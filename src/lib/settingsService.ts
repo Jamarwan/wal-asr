@@ -24,6 +24,16 @@ export type CalculationMethodKey =
 
 export type MadhabKey = 'shafi' | 'hanafi';
 
+export type HighLatitudeRuleKey =
+  | 'middleofthenight'
+  | 'seventhofthenight'
+  | 'twilightangle';
+
+export type PolarCircleResolutionKey =
+  | 'AqrabBalad'
+  | 'AqrabYaum'
+  | 'Unresolved';
+
 export interface PrayerOffsets {
   fajr: number;
   sunrise: number;
@@ -48,6 +58,8 @@ export interface AppSettings {
   selectedCity: CityConfig;
   calculationMethod: CalculationMethodKey;
   madhab: MadhabKey;
+  highLatitudeRule: HighLatitudeRuleKey;
+  polarCircleResolution: PolarCircleResolutionKey;
   offsets: PrayerOffsets;
   adhanAudio: AdhanSoundConfig;
   temperatureUnit: 'C' | 'F';
@@ -161,11 +173,49 @@ export const CALCULATION_METHODS: { key: CalculationMethodKey; label: string; de
   },
 ];
 
+export const HIGH_LATITUDE_RULES: { key: HighLatitudeRuleKey; label: string; description: string }[] = [
+  {
+    key: 'middleofthenight',
+    label: 'Milieu de la Nuit (Middle of the Night)',
+    description: 'Fajr et Isha ne dépassent pas la moitié de la durée de la nuit.',
+  },
+  {
+    key: 'seventhofthenight',
+    label: 'Un Septième de la Nuit (Seventh of the Night)',
+    description: 'Fajr et Isha sont limités à 1/7ème de la nuit. Recommandé au-delà de 48°N.',
+  },
+  {
+    key: 'twilightangle',
+    label: 'Angle de Crépuscule (Twilight Angle)',
+    description: 'Calcul proportionnel basé sur le ratio d\'angle crépusculaire.',
+  },
+];
+
+export const POLAR_CIRCLE_RESOLUTIONS: { key: PolarCircleResolutionKey; label: string; description: string }[] = [
+  {
+    key: 'AqrabBalad',
+    label: 'Ville la plus proche (Aqrab Balad)',
+    description: 'Utilise les horaires de la ville la plus proche en dessous du cercle polaire (recommandé).',
+  },
+  {
+    key: 'AqrabYaum',
+    label: 'Jour le plus proche (Aqrab Yaum)',
+    description: 'Utilise les horaires du dernier jour normal avant le soleil de minuit.',
+  },
+  {
+    key: 'Unresolved',
+    label: 'Non résolu (Standard)',
+    description: 'Aucune correction de substitution pour le soleil de minuit.',
+  },
+];
+
 export const DEFAULT_SETTINGS: AppSettings = {
   locationMode: 'gps',
   selectedCity: PREDEFINED_CITIES[25], // Paris by default
   calculationMethod: 'MuslimWorldLeague',
   madhab: 'shafi',
+  highLatitudeRule: 'middleofthenight',
+  polarCircleResolution: 'AqrabBalad',
   offsets: {
     fajr: 0,
     sunrise: 0,

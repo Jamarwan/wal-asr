@@ -2,10 +2,18 @@ import Coordinates from './adhan/Coordinates';
 import CalculationMethod from './adhan/CalculationMethod';
 import CalculationParameters from './adhan/CalculationParameters';
 import { Madhab } from './adhan/Madhab';
+import HighLatitudeRule from './adhan/HighLatitudeRule';
+import { PolarCircleResolution } from './adhan/PolarCircleResolution';
 import PrayerTimes from './adhan/PrayerTimes';
 import SunnahTimes from './adhan/SunnahTimes';
 import Qibla from './adhan/Qibla';
-import { CalculationMethodKey, MadhabKey, PrayerOffsets } from './settingsService';
+import {
+  CalculationMethodKey,
+  MadhabKey,
+  HighLatitudeRuleKey,
+  PolarCircleResolutionKey,
+  PrayerOffsets,
+} from './settingsService';
 
 export type PrayerItem = {
   id: string;
@@ -67,7 +75,9 @@ function formatHhMm(d: Date): string {
 export function getCalculationParameters(
   methodKey: CalculationMethodKey = 'MuslimWorldLeague',
   madhabKey: MadhabKey = 'shafi',
-  offsets?: PrayerOffsets
+  offsets?: PrayerOffsets,
+  highLatKey: HighLatitudeRuleKey = 'middleofthenight',
+  polarKey: PolarCircleResolutionKey = 'AqrabBalad'
 ): CalculationParameters {
   let params: CalculationParameters;
   const methodFn = (CalculationMethod as any)[methodKey];
@@ -79,6 +89,24 @@ export function getCalculationParameters(
 
   // Madhab jurisprudence
   params.madhab = madhabKey === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
+
+  // High latitude rule
+  if (highLatKey === 'seventhofthenight') {
+    params.highLatitudeRule = HighLatitudeRule.SeventhOfTheNight;
+  } else if (highLatKey === 'twilightangle') {
+    params.highLatitudeRule = HighLatitudeRule.TwilightAngle;
+  } else {
+    params.highLatitudeRule = HighLatitudeRule.MiddleOfTheNight;
+  }
+
+  // Polar circle resolution
+  if (polarKey === 'AqrabYaum') {
+    params.polarCircleResolution = PolarCircleResolution.AqrabYaum;
+  } else if (polarKey === 'Unresolved') {
+    params.polarCircleResolution = PolarCircleResolution.Unresolved;
+  } else {
+    params.polarCircleResolution = PolarCircleResolution.AqrabBalad;
+  }
 
   // Custom user minute adjustments
   if (offsets) {
@@ -99,10 +127,12 @@ export function getPrayerTimesForLocation(
   date: Date = new Date(),
   methodKey: CalculationMethodKey = 'MuslimWorldLeague',
   madhabKey: MadhabKey = 'shafi',
-  offsets?: PrayerOffsets
+  offsets?: PrayerOffsets,
+  highLatKey: HighLatitudeRuleKey = 'middleofthenight',
+  polarKey: PolarCircleResolutionKey = 'AqrabBalad'
 ): PrayerSummary {
   const coordinates = new Coordinates(lat, lon);
-  const params = getCalculationParameters(methodKey, madhabKey, offsets);
+  const params = getCalculationParameters(methodKey, madhabKey, offsets, highLatKey, polarKey);
   
   const pt = new PrayerTimes(coordinates, date, params);
   const sunnah = new SunnahTimes(pt);

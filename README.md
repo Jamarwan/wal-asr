@@ -8,7 +8,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 
-**Application mobile d'une précision astronomique réunissant la Météo en temps réel, les Prières canoniques islamiques, les Éphémérides célestes et la Boussole de la Qibla.**
+**Application mobile d'une précision astronomique absolue réunissant la Météo en temps réel, les Prières canoniques islamiques, les Éphémérides célestes et la Boussole de la Qibla.**
 
 </div>
 
@@ -16,55 +16,67 @@
 
 ## 📖 À propos
 
-Inspirée par la sourate éponyme *« Par le Temps »* (وَالْعَصْرِ), **Wal-asr** est conçue pour offrir aux utilisateurs une conscience temporelle et spirituelle absolue du cycle de la journée et de la nuit.
+Inspirée par la sourate éponyme *« Par le Temps »* (وَالْعَصْرِ), **Wal-asr** offre aux utilisateurs une conscience temporelle et spirituelle totale du cycle solaire et lunaire.
 
-L'application combine la précision des calculs astronomiques d'**Adhan-JS** et d'**Astronomy Engine**, la beauté visuelle des animations vectorielles **Meteocons Lottie** alignées sur le standard **Google Weather**, et une ergonomie sombre et luxueuse aux accents or et célestes.
+L'application réalise l'alignement parfait entre deux moteurs de pointe :
+1. **Adhan-JS** (utilisé à 100% dans son intégralité) pour les calculs géométriques et religieux.
+2. **Astronomy Engine** pour les éphémérides solaires, les trois crépuscules et les phases lunaires.
+
+---
+
+## 🔬 Alignement Astronomique Rigoureux
+
+Toutes les heures de prière et les phénomènes célestes sont calculés selon des formules trigonométriques sphériques rigoureusement alignées :
+
+| Événement Céleste | Algorithme Astronomy Engine | Correspondance Religieuse Adhan-JS | Élévation / Condition Solaire |
+| :--- | :--- | :--- | :--- |
+| **Aube Astronomique** | `SearchAltitude(Sun, -18°)` | **Prière du Fajr** (MWL 18°) | Premier blanchiment de l'horizon (-18°) |
+| **Aube Nautique** | `SearchAltitude(Sun, -12°)` | *Crépuscule nautique* | Étoiles visibles / navigation (-12°) |
+| **Aube Civile** | `SearchAltitude(Sun, -6°)` | *Crépuscule civil* | Clarté suffisante à l'œil nu (-6°) |
+| **Lever du Soleil** | `SearchRiseSet(Sun, +1)` | **Chourouq (Sunrise)** | Réfraction atmosphérique (-0.833°) |
+| **Midi Solaire (Zénith)** | `SearchHourAngle(Sun, 0)` | **Prière du Dhouhr** | Passage au méridien local + 1 min |
+| **Après-midi** | Trigonométrie de l'ombre | **Prière du Asr** | Ombre = 1x (Standard) ou 2x (Hanafi) |
+| **Coucher du Soleil** | `SearchRiseSet(Sun, -1)` | **Prière du Maghrib** | Disparition du disque solaire (-0.833°) |
+| **Crépuscule 17° / 18°** | `SearchAltitude(Sun, -17°/-18°)` | **Prière de l'Icha** | Nuit noire / disparition crépuscule |
+| **Tiers de Nuit (Sunnah)** | Calcul de l'intervalle Maghrib-Fajr | **Nisf al-Layl & Tahajjud** | Milieu et dernier tiers de la nuit |
 
 ---
 
 ## ✨ Fonctionnalités Clés
 
-### 🕌 1. Horaires de Prière & Compte à Rebours
-- **Calcul exact des 5 prières canoniques** : *Fajr*, *Dhuhr*, *Asr*, *Maghrib*, *Isha* ainsi que le lever du Soleil (*Shurooq*).
-- **Compte à rebours dynamique** en temps réel jusqu'au prochain Adhan avec calcul du pourcentage d'intervalle écoulé.
-- **Tiers de la nuit selon la Sunnah** :
-  - *Nisf al-Layl* (Milieu de la nuit).
-  - *Thuluth al-Layl al-Akhir* (Dernier tiers de la nuit pour la prière de *Tahajjud* et l'invocation).
-- **Calendrier Hégirien Umm Al-Qura** : Conversion astronomique précise affichée en français et en arabe.
+### 🕌 1. Horaires de Prière & Compte à Rebours Dynamique
+- Calcul exact des 5 prières (*Fajr*, *Dhouhr*, *Asr*, *Maghrib*, *Icha*) et du lever (*Chourouq*).
+- Compte à rebours dynamique jusqu'au prochain Adhan avec jauge de progression en pourcentage.
+- Mise en surbrillance automatique de la prière courante avec bordure émeraude.
 
-### 🧭 2. Boussole Qibla Interactive
-- Calcul mathématique en temps réel de l'azimut orthodromique vers la **Kaaba** (*Al-Masjid Al-Haram* à La Mecque).
-- Cadran dynamique alimenté par le magnétomètre et le gyroscope de l'appareil (`expo-sensors`).
+### 🌙 2. Nuit Céleste & Sunnah
+- Calcul en temps réel de **Nisf al-Layl** (moitié de la nuit).
+- Calcul de **Thuluth al-Layl al-Akhir** (dernier tiers de la nuit pour *Tahajjud* et invocations).
+- Âge de la Lune en jours, pourcentage d'illumination et nom de la phase.
+- Date hégirienne Umm Al-Qura en français et arabe.
 
-### ☀️ 3. Éphémérides Célestes & Les 3 Crépuscules
-- **Les 3 crépuscules et aubes** calculés selon l'élévation exacte du Soleil :
-  - *Aube & Crépuscule civil* (-6°).
-  - *Aube & Crépuscule nautique* (-12°).
-  - *Aube & Crépuscule astronomique* (-18°).
-- Heure de la *Golden Hour* (heure dorée), du midi solaire (zénith) et de la durée totale du jour.
+### 🧭 3. Boussole Qibla Interactive
+- Calcul mathématique de l'azimut orthodromique vers la **Kaaba** à La Mecque.
+- Cadran dynamique alimenté par le magnétomètre et gyroscope de l'appareil (`expo-sensors`).
 
-### 🌙 4. Cycle & Phases de la Lune
-- Âge de la Lune en jours et pourcentage précis d'illumination.
-- Nom scientifique de la phase courante (*Nouvelle lune*, *Premier croissant*, *Gibbeuse croissante*, *Pleine lune*, etc.).
+### ☀️ 4. Éphémérides Célestes & Les 3 Crépuscules
+- Durée totale du jour (*Daylight hours*).
+- Aube et crépuscule civils (-6°), nautiques (-12°), et astronomiques (-18°).
+- Heure de la *Golden Hour* et midi solaire (zénith).
 
-### 🌦️ 5. Météo Google Weather & Lottie Animations
-- Intégration de **43 animations vectorielles Lottie Meteocons** officielles embarquées localement.
-- Correspondance jour/nuit stricte calquée sur la spécification officielle `icons.json` de Google Weather.
-- Prévisions horaires détaillées sur **24h** avec défilement horizontal fluide.
+### 🌦️ 5. Météo Google Weather & Lottie Meteocons
+- **43 animations vectorielles Lottie** officielles de Meteocons.
+- Correspondance stricte jour/nuit calquée sur le standard officiel Google Weather `icons.json`.
+- Prévisions horaires détaillées sur **24 heures** avec slider horizontal.
 
-### ⚙️ 6. Écran de Réglages & Personnalisation
-- **Localisation** :
-  - Mode GPS automatique (satellite).
-  - Catalogue embarqué de plus de **40 villes mondiales majeures** (*Makkah, Médine, Al-Quds, Casablanca, Alger, Tunis, Dakar, Paris, Lyon, Marseille, Montréal, New York, Istanbul, Dubaï...*) avec recherche instantanée.
-- **Méthodes de calcul astronomique** :
-  - *Ligue Islamique Mondiale (MWL)* (standard France et Europe).
-  - *Oumm al-Qura (La Mecque)*.
-  - *Autorité Générale Égyptienne*.
-  - *ISNA (Amérique du Nord)*.
-  - *Diyanet (Turquie)*, *Dubaï*, *Qatar*, *Koweït*, etc.
-- **Jurisprudence pour le Asr** : *Standard (Chaféite, Malikite, Hanbalite)* vs *Hanafite*.
-- **Calibrage des minutes (+/- 30 min)** : Ajustement précis pour concorder à la seconde près avec l'horloge de votre mosquée locale.
-- **Adhan & Alertes sonores** : Activation individuelle par prière et choix de la voix (*La Mecque, Médine, Al-Quds, Takbeer court, Bip discret*).
+### ⚙️ 6. Paramètres & Personnalisation (Adhan-JS à 100%)
+- **Localisation** : Mode GPS automatique par satellite ou catalogue mondial de **40+ villes** avec recherche instantanée.
+- **Méthodes de calcul astronomique** : *Ligue Islamique Mondiale (MWL)*, *Oumm al-Qura*, *Égypte*, *ISNA*, *Diyanet Turquie*, *Comité d'observation lunaire*, *Dubaï*, *Qatar*, *Koweït*, *Singapour*.
+- **Jurisprudence Asr (Madhab)** : *Standard (Chaféite, Malikite, Hanbalite)* vs *Hanafite*.
+- **Hautes Latitudes (`HighLatitudeRule`)** : *Milieu de nuit*, *1/7ème de nuit*, ou *Angle de crépuscule* pour les pays nordiques en été.
+- **Régions Polaires (`PolarCircleResolution`)** : *Aqrab Balad* (ville la plus proche) ou *Aqrab Yaum* (jour le plus proche) pour le soleil de minuit.
+- **Calibrage minute par minute** : Ajustement personnalisé (+/- 30 min) pour synchronisation mosquée.
+- **Alertes sonores Adhan** : Toggles par prière avec choix de voix (*La Mecque, Médine, Al-Quds, Takbeer court, Bip*).
 
 ---
 
@@ -82,11 +94,11 @@ wal-asr/
 │   │   ├── PrayerHeroCard.tsx # Hero carte: Prochaine prière, compte à rebours & date
 │   │   ├── PrayerTimesList.tsx# Liste des 6 horaires avec badge actif
 │   │   ├── QiblaCompass.tsx   # Boussole animée vers la Qibla
-│   │   ├── SettingsModal.tsx  # Modalité des réglages complets
+│   │   ├── SettingsModal.tsx  # Modalité complète des réglages (Adhan 100%)
 │   │   ├── WeatherCard.tsx    # Météo actuelle + slider horaire 24h
 │   │   └── WeatherLottie.tsx  # Lecteur Lottie pour les 28 conditions météo
 │   ├── lib/
-│   │   ├── adhan/             # Moteur mathématique et astronomique Adhan complet
+│   │   ├── adhan/             # Moteur mathématique et astronomique Adhan complet (20 modules)
 │   │   ├── ephemeris.ts       # Calculateur solaire & crépuscules (astronomy-engine)
 │   │   ├── hijri.ts           # Moteur astronomique de date hégirienne
 │   │   ├── prayerService.ts   # Service unifié de prière, compte à rebours & qibla
@@ -105,41 +117,20 @@ wal-asr/
 
 ## 🚀 Installation & Démarrage
 
-### Prérequis
-- [Node.js](https://nodejs.org/) (version 18 ou supérieure)
-- [Android Studio](https://developer.android.com/studio) et le SDK Android (pour exécuter sur appareil ou émulateur)
-
-### 1. Cloner le dépôt
 ```bash
+# 1. Cloner le projet
 git clone https://github.com/Jamarwan/wal-asr.git
 cd wal-asr
-```
 
-### 2. Installer les dépendances
-```bash
+# 2. Installer les dépendances
 npm install --legacy-peer-deps
-```
 
-### 3. Lancer en mode développement
-```bash
+# 3. Lancer en mode développement
 npx expo start
-```
 
-### 4. Compiler et exécuter directement sur Android
-```bash
+# 4. Compiler et installer sur votre téléphone Android connecté
 npx expo run:android
 ```
-
----
-
-## 🛠️ Stack Technique
-
-- **Framework** : [React Native](https://reactnative.dev/) (v0.83) via [Expo SDK 55](https://expo.dev/)
-- **Langage** : [TypeScript](https://www.typescriptlang.org/)
-- **Calculs Islamiques** : [Adhan-JS](https://github.com/batoulapps/adhan-js)
-- **Calculs Astronomiques** : [Astronomy Engine](https://github.com/cosinekitty/astronomy)
-- **Animations Météo** : [Meteocons](https://bas.dev/work/meteocons) via [lottie-react-native](https://github.com/lottie-react-native/lottie-react-native)
-- **Capteurs Mobiles** : [expo-sensors](https://docs.expo.dev/versions/latest/sdk/sensors/) & [expo-location](https://docs.expo.dev/versions/latest/sdk/location/)
 
 ---
 

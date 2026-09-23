@@ -16,8 +16,12 @@ import {
   CityConfig,
   PREDEFINED_CITIES,
   CALCULATION_METHODS,
+  HIGH_LATITUDE_RULES,
+  POLAR_CIRCLE_RESOLUTIONS,
   CalculationMethodKey,
   MadhabKey,
+  HighLatitudeRuleKey,
+  PolarCircleResolutionKey,
 } from '../lib/settingsService';
 
 interface SettingsModalProps {
@@ -92,6 +96,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     onSaveSettings(updated);
   };
 
+  const handleSelectHighLat = (rule: HighLatitudeRuleKey) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      highLatitudeRule: rule,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  const handleSelectPolar = (res: PolarCircleResolutionKey) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      polarCircleResolution: res,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
   const adjustOffset = (prayerKey: keyof AppSettings['offsets'], delta: number) => {
     const currentVal = localSettings.offsets[prayerKey] || 0;
     const newVal = Math.max(-30, Math.min(30, currentVal + delta));
@@ -144,7 +166,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <View style={styles.header}>
             <View>
               <Text style={styles.headerTitle}>Paramètres & Calculs</Text>
-              <Text style={styles.headerSubtitle}>Personnalisation de Wal-asr</Text>
+              <Text style={styles.headerSubtitle}>Personnalisation Adhan-JS & Wal-asr</Text>
             </View>
             <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
               <Ionicons name="close" size={24} color={colors.textPrimary} />
@@ -355,6 +377,64 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </Text>
                     <Text style={styles.madhabSubtext}>Ombre = 2x</Text>
                   </TouchableOpacity>
+                </View>
+
+                {/* High Latitude Rule */}
+                <Text style={styles.sectionTitle}>Règle des Hautes Latitudes (HighLatitudeRule)</Text>
+                <Text style={styles.sectionHelp}>
+                  Pour les latitudes élevées en été (Scandinavie, UK, Canada) où la nuit noire ne tombe jamais.
+                </Text>
+                <View style={styles.methodsContainer}>
+                  {HIGH_LATITUDE_RULES.map((r) => {
+                    const isSelected = localSettings.highLatitudeRule === r.key;
+                    return (
+                      <TouchableOpacity
+                        key={r.key}
+                        style={[
+                          styles.methodCard,
+                          isSelected && styles.methodCardSelected,
+                        ]}
+                        onPress={() => handleSelectHighLat(r.key)}
+                      >
+                        <View style={styles.methodHeader}>
+                          <Text style={styles.methodLabel}>{r.label}</Text>
+                          {isSelected && (
+                            <Ionicons name="radio-button-on" size={18} color={colors.gold} />
+                          )}
+                        </View>
+                        <Text style={styles.methodDesc}>{r.description}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {/* Polar Circle Resolution */}
+                <Text style={styles.sectionTitle}>Résolution Cercle Polaire (PolarCircleResolution)</Text>
+                <Text style={styles.sectionHelp}>
+                  Gestion du soleil de minuit et de la nuit polaire au-delà de 65°N/S.
+                </Text>
+                <View style={styles.methodsContainer}>
+                  {POLAR_CIRCLE_RESOLUTIONS.map((p) => {
+                    const isSelected = localSettings.polarCircleResolution === p.key;
+                    return (
+                      <TouchableOpacity
+                        key={p.key}
+                        style={[
+                          styles.methodCard,
+                          isSelected && styles.methodCardSelected,
+                        ]}
+                        onPress={() => handleSelectPolar(p.key)}
+                      >
+                        <View style={styles.methodHeader}>
+                          <Text style={styles.methodLabel}>{p.label}</Text>
+                          {isSelected && (
+                            <Ionicons name="radio-button-on" size={18} color={colors.gold} />
+                          )}
+                        </View>
+                        <Text style={styles.methodDesc}>{p.description}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
 
                 {/* Minute Offsets calibration */}
