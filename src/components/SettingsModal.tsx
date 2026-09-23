@@ -1,5 +1,5 @@
-import { colors } from '../theme/colors';
-import React, { useState } from 'react';
+import { ThemeColors } from '../theme/colors';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -43,6 +43,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onRequestGpsLocation,
 }) => {
   const { theme: colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const [activeTab, setActiveTab] = useState<TabType>('location');
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -179,7 +180,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <Text style={[styles.headerSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>Personnalisation Adhan-JS & Wal-asr</Text>
             </View>
             <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-              <Ionicons name="close" size={24} color={colors.textPrimary} />
+              <Ionicons name="close" size={20} color={isDark ? colors.textPrimary : colors.emerald} />
             </TouchableOpacity>
           </View>
 
@@ -565,14 +566,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <TouchableOpacity
                         key={t.key}
                         style={[
-    styles.methodCard,
-    {
-      backgroundColor: isSelected
-        ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
-        : (isDark ? '#182032' : '#F8FAFC'),
-      borderColor: isSelected ? colors.emerald : (isDark ? '#1F293D' : '#E2E8F0'),
-    },
-  ]}
+                          styles.methodCard,
+                          {
+                            backgroundColor: isSelected
+                              ? colors.emeraldMuted
+                              : colors.bgCard,
+                            borderColor: isSelected ? colors.emerald : colors.border,
+                          },
+                        ]}
                         onPress={() => handleSelectTheme(t.key as any)}
                       >
                         <View style={styles.methodHeader}>
@@ -582,13 +583,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               size={20}
                               color={isSelected ? colors.emerald : colors.textSecondary}
                             />
-                            <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : (isDark ? '#F8FAFC' : '#1A1814') }]}>{t.label}</Text>
+                            <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>{t.label}</Text>
                           </View>
                           {isSelected && (
                             <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
                           )}
                         </View>
-                        <Text style={[styles.methodDesc, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : (isDark ? '#94A3B8' : '#64748B') }]}>{t.sub}</Text>
+                        <Text style={[styles.methodDesc, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textSecondary }]}>{t.sub}</Text>
                       </TouchableOpacity>
                     );
                   })}
@@ -698,7 +699,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.7)',
@@ -736,7 +737,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: colors.bgCard,
+    backgroundColor: isDark ? colors.bgCard : colors.emeraldTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -810,7 +811,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(212, 175, 55, 0.15)',
+    backgroundColor: colors.emeraldMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -832,7 +833,7 @@ const styles = StyleSheet.create({
   activeBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.bgPrimary,
+    color: '#FFFFFF',
   },
   searchBar: {
     flexDirection: 'row',
@@ -868,7 +869,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   cityRowSelected: {
-    backgroundColor: 'rgba(212, 175, 55, 0.1)',
+    backgroundColor: colors.emeraldMuted,
   },
   cityLeft: {
     flexDirection: 'row',
@@ -929,7 +930,7 @@ const styles = StyleSheet.create({
   },
   madhabBtnActive: {
     borderColor: colors.emerald,
-    backgroundColor: 'rgba(212, 175, 55, 0.1)',
+    backgroundColor: colors.emeraldMuted,
   },
   madhabBtnText: {
     fontSize: 13,
@@ -1056,6 +1057,6 @@ const styles = StyleSheet.create({
   saveBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.bgPrimary,
+    color: '#FFFFFF',
   },
 });
