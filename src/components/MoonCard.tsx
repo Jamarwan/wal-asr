@@ -14,6 +14,7 @@ function MoonProgressBar({
   fraction: number;
   isDark: boolean;
 }) {
+  const { theme } = useTheme();
   const anim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -52,7 +53,7 @@ function MoonProgressBar({
           styles.nextPhaseFill,
           {
             width: widthInterpolated,
-            backgroundColor: isDark ? '#818CF8' : '#3B82F6',
+            backgroundColor: theme.emerald,
           },
         ]}
       />
@@ -61,7 +62,7 @@ function MoonProgressBar({
           styles.nextPhaseThumb,
           {
             left: leftInterpolated,
-            backgroundColor: isDark ? '#A5B4FC' : '#60A5FA',
+            backgroundColor: isDark ? theme.emeraldLight : theme.emerald,
           },
         ]}
       />
@@ -103,7 +104,7 @@ export function MoonCard({
             isDark={isDark}
           />
           <Text style={[styles.moonPhaseName, { color: theme.textPrimary }]}>{ephem.moonPhase}</Text>
-          <Text style={[styles.moonIllum, { color: theme.cyan }]}>
+          <Text style={[styles.moonIllum, { color: theme.emerald }]}>
             {Math.round(ephem.moonFraction || 0)}% illuminée
           </Text>
         </View>
@@ -131,9 +132,9 @@ export function MoonCard({
             <Text style={[styles.infoVal, { color: theme.textPrimary }]}>{prayer.middleOfTheNight}</Text>
           </View>
 
-          <View style={[styles.infoRowHighlight, { backgroundColor: theme.goldMuted, borderColor: theme.gold }]}>
-            <Text style={[styles.infoLabelGold, { color: theme.goldText }]}>Dernier 1/3 (Tahajjud)</Text>
-            <Text style={[styles.infoValGold, { color: theme.goldLight }]}>{prayer.lastThirdOfTheNight}</Text>
+          <View style={[styles.infoRowHighlight, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
+            <Text style={[styles.infoLabelGold, { color: isDark ? theme.emeraldLight : theme.emerald }]}>Dernier 1/3 (Tahajjud)</Text>
+            <Text style={[styles.infoValGold, { color: isDark ? theme.emeraldLight : theme.emerald }]}>{prayer.lastThirdOfTheNight}</Text>
           </View>
         </View>
       </View>
@@ -144,8 +145,8 @@ export function MoonCard({
           style={[
             styles.nextPhaseCard,
             {
-              backgroundColor: isDark ? 'rgba(129, 140, 248, 0.08)' : '#F8FAFC',
-              borderColor: isDark ? 'rgba(129, 140, 248, 0.20)' : 'rgba(226, 232, 240, 0.9)',
+              backgroundColor: isDark ? 'rgba(70, 160, 129, 0.10)' : 'rgba(31, 95, 74, 0.08)',
+              borderColor: isDark ? 'rgba(70, 160, 129, 0.25)' : 'rgba(31, 95, 74, 0.20)',
             },
           ]}
         >
@@ -156,7 +157,7 @@ export function MoonCard({
                 style={[
                   styles.nextPhaseIconBubble,
                   {
-                    backgroundColor: isDark ? 'rgba(129, 140, 248, 0.18)' : '#EEF2FF',
+                    backgroundColor: theme.emeraldMuted,
                   },
                 ]}
               >
@@ -179,13 +180,13 @@ export function MoonCard({
               style={[
                 styles.nextPhaseCountdownBadge,
                 {
-                  backgroundColor: isDark ? 'rgba(129, 140, 248, 0.18)' : '#EEF2FF',
-                  borderColor: isDark ? 'rgba(129, 140, 248, 0.28)' : 'rgba(199, 210, 254, 0.6)',
+                  backgroundColor: theme.emeraldMuted,
+                  borderColor: theme.emerald,
                 },
               ]}
             >
-              <Feather name="clock" size={11} color={isDark ? '#A5B4FC' : '#4F46E5'} />
-              <Text style={[styles.nextPhaseCountdownText, { color: isDark ? '#C7D2FE' : '#4338CA' }]}>
+              <Feather name="clock" size={11} color={theme.emerald} />
+              <Text style={[styles.nextPhaseCountdownText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
                 {countdownLabel}
               </Text>
             </View>
@@ -200,7 +201,7 @@ export function MoonCard({
                   {' '}actuel
                 </Text>
               </Text>
-              <Text style={[styles.nextPhaseProgressTarget, { color: isDark ? '#A5B4FC' : '#4F46E5' }]}>
+              <Text style={[styles.nextPhaseProgressTarget, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
                 {targetFraction}%
                 <Text style={[styles.nextPhaseProgressSubLabel, { color: theme.textMuted }]}>
                   {' '}{next.label}
@@ -213,7 +214,7 @@ export function MoonCard({
 
           {/* Ligne 3 : Date & Heure du pic céleste */}
           <View style={styles.nextPhaseFooter}>
-            <Feather name="calendar" size={12} color={isDark ? '#818CF8' : '#6366F1'} />
+            <Feather name="calendar" size={12} color={theme.emerald} />
             <Text style={[styles.nextPhaseDateText, { color: theme.textSecondary }]}>
               {next.formattedDate}
             </Text>

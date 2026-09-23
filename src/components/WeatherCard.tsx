@@ -64,7 +64,7 @@ export function WeatherCard({ weather }: { weather: CurrentWeather }) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll}>
             {weather.hourly.map((h, i) => (
               <View key={i} style={[styles.hourlyItem, { backgroundColor: theme.cardAlt }]}>
-                <Text style={[styles.hourText, { color: i === 0 ? theme.gold : theme.textSecondary }]}>
+                <Text style={[styles.hourText, { color: i === 0 ? theme.emerald : theme.textSecondary }]}>
                   {formatHourlyTime(h.time, i)}
                 </Text>
                 <WeatherLottieIcon

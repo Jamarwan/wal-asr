@@ -13,16 +13,16 @@ export function EphemerisCard({ ephem }: { ephem: EphemerisData }) {
       {/* Header : Titre + Badge Durée du Jour */}
       <View style={styles.cardHeader}>
         <View style={styles.headerLeft}>
-          <View style={[styles.iconBubble, { backgroundColor: theme.goldMuted }]}>
-            <Ionicons name="sunny" size={16} color={theme.gold} />
+          <View style={[styles.iconBubble, { backgroundColor: theme.emeraldMuted }]}>
+            <Ionicons name="sunny" size={16} color={theme.emerald} />
           </View>
           <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>SOLEIL & ÉPHÉMÉRIDES</Text>
         </View>
 
         {ephem.dayLength && (
-          <View style={[styles.dayLengthBadge, { backgroundColor: theme.goldMuted, borderColor: theme.gold }]}>
+          <View style={[styles.dayLengthBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
             <Feather name="clock" size={11} color={theme.gold} />
-            <Text style={[styles.dayLengthText, { color: theme.goldText }]}>
+            <Text style={[styles.dayLengthText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
               Jour : {ephem.dayLength}
             </Text>
           </View>

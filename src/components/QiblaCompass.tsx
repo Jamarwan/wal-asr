@@ -48,12 +48,12 @@ export function QiblaCompass({ targetAngleDeg = 75 }: { targetAngleDeg?: number 
               { transform: [{ rotate: (targetAngleDeg - heading) + 'deg' }] },
             ]}
           >
-            <Ionicons name="location" size={28} color={theme.gold} />
+            <Ionicons name="location" size={28} color={theme.emerald} />
           </View>
 
           {/* Center Hub */}
-          <View style={[styles.hub, { backgroundColor: theme.card, borderColor: theme.gold }]}>
-            <Ionicons name="compass" size={22} color={isAligned ? theme.emerald : theme.gold} />
+          <View style={[styles.hub, { backgroundColor: theme.card, borderColor: theme.emerald }]}>
+            <Ionicons name="compass" size={22} color={isAligned ? theme.emerald : theme.emerald} />
           </View>
         </View>
       </View>
@@ -66,7 +66,7 @@ export function QiblaCompass({ targetAngleDeg = 75 }: { targetAngleDeg?: number 
         </View>
         <View style={[styles.statusBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
           <Text style={[styles.statusLabel, { color: theme.textMuted }]}>Qibla</Text>
-          <Text style={[styles.statusVal, { color: theme.goldLight }]}>{targetAngleDeg}°</Text>
+          <Text style={[styles.statusVal, { color: theme.emerald }]}>{targetAngleDeg}°</Text>
         </View>
         <View
           style={[

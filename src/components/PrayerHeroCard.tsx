@@ -22,11 +22,11 @@ export function PrayerHeroCard({
       {/* Top Header: Ville & Date Hégirienne */}
       <View style={styles.topRow}>
         <View style={[styles.cityPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-          <Ionicons name="location-sharp" size={13} color={theme.gold} />
+          <Ionicons name="location-sharp" size={13} color={theme.emerald} />
           <Text style={[styles.cityText, { color: theme.textPrimary }]}>{cityName}</Text>
         </View>
         <View style={[styles.hijriPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-          <Feather name="moon" size={12} color={theme.cyan} />
+          <Feather name="moon" size={12} color={theme.emerald} />
           <Text style={[styles.hijriText, { color: theme.textPrimary }]}>{hijriFormatted}</Text>
         </View>
       </View>
@@ -36,13 +36,13 @@ export function PrayerHeroCard({
         <Text style={[styles.eyebrow, { color: theme.textMuted }]}>PROCHAINE PRIÈRE</Text>
         <View style={styles.prayerTitleRow}>
           <Text style={[styles.prayerNameEn, { color: theme.textPrimary }]}>{prayer.nextPrayerName}</Text>
-          <Text style={[styles.prayerNameAr, { color: theme.goldLight }]}>{prayer.nextPrayerNameAr}</Text>
+          <Text style={[styles.prayerNameAr, { color: theme.emerald }]}>{prayer.nextPrayerNameAr}</Text>
         </View>
 
-        <View style={[styles.countdownBadge, { backgroundColor: theme.goldMuted, borderColor: theme.gold }]}>
-          <Feather name="clock" size={14} color={theme.goldLight} />
-          <Text style={[styles.countdownText, { color: theme.goldText }]}>
-            dans {prayer.timeRemainingStr}
+        <View style={[styles.countdownBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
+          <Feather name="clock" size={14} color={isDark ? theme.emeraldLight : theme.emerald} />
+          <Text style={[styles.countdownText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+            {prayer.timeRemainingStr}
           </Text>
         </View>
       </View>
@@ -53,7 +53,7 @@ export function PrayerHeroCard({
           <View
             style={[
               styles.progressBarFill,
-              { width: progressWidth, backgroundColor: theme.gold },
+              { width: progressWidth, backgroundColor: theme.emerald },
             ]}
           />
         </View>

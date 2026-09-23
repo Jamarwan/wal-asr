@@ -164,7 +164,7 @@ function MainScreen({
       <View style={[styles.appHeader, { paddingTop: topPadding }]}>
         <View>
           <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>Wal-asr</Text>
-          <Text style={[styles.brandSub, { color: theme.goldText }]}>وَالْعَصْرِ · Par le Temps</Text>
+          <Text style={[styles.brandSub, { color: theme.emerald }]}>وَالْعَصْرِ · Par le Temps</Text>
         </View>
 
         <View style={styles.headerRight}>
@@ -180,7 +180,7 @@ function MainScreen({
             onPress={() => setSettingsModalVisible(true)}
             activeOpacity={0.8}
           >
-            <Ionicons name="options-outline" size={20} color={theme.gold} />
+            <Ionicons name="options-outline" size={20} color={theme.emerald} />
           </TouchableOpacity>
         </View>
       </View>
@@ -200,7 +200,7 @@ function MainScreen({
               style={[
                 styles.tabButton,
                 { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                isActive && { backgroundColor: theme.goldMuted, borderColor: theme.gold },
+                isActive && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
               ]}
               onPress={() => setActiveTab(t.key as Tab)}
             >
@@ -208,7 +208,7 @@ function MainScreen({
                 style={[
                   styles.tabText,
                   { color: theme.textSecondary },
-                  isActive && { color: theme.goldLight, fontWeight: '700' },
+                  isActive && { color: isDark ? theme.emeraldLight : theme.emerald, fontWeight: '800' },
                 ]}
               >
                 {t.label}
@@ -224,7 +224,7 @@ function MainScreen({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={theme.gold}
+            tintColor={theme.emerald}
           />
         }
       >

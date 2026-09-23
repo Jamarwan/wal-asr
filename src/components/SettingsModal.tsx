@@ -171,7 +171,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onRequestClose={onClose}
     >
       <View style={[styles.modalOverlay, { backgroundColor: colors.modalOverlay }]}>
-        <View style={[styles.modalContainer, { backgroundColor: colors.bgSecondary, borderColor: colors.borderGold }]}>
+        <View style={[styles.modalContainer, { backgroundColor: colors.bgSecondary, borderColor: colors.emerald }]}>
           {/* Header */}
           <View style={styles.header}>
             <View>
@@ -192,7 +192,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <Ionicons
                 name="location-outline"
                 size={18}
-                color={activeTab === 'location' ? colors.gold : colors.textSecondary}
+                color={activeTab === 'location' ? colors.emerald : colors.textSecondary}
               />
               <Text
                 style={[
@@ -211,7 +211,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <Ionicons
                 name="time-outline"
                 size={18}
-                color={activeTab === 'prayer' ? colors.gold : colors.textSecondary}
+                color={activeTab === 'prayer' ? colors.emerald : colors.textSecondary}
               />
               <Text
                 style={[
@@ -230,7 +230,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <Ionicons
                 name="color-palette-outline"
                 size={18}
-                color={activeTab === 'theme' ? colors.gold : colors.textSecondary}
+                color={activeTab === 'theme' ? colors.emerald : colors.textSecondary}
               />
               <Text
                 style={[
@@ -249,7 +249,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <Ionicons
                 name="volume-high-outline"
                 size={18}
-                color={activeTab === 'audio' ? colors.gold : colors.textSecondary}
+                color={activeTab === 'audio' ? colors.emerald : colors.textSecondary}
               />
               <Text
                 style={[
@@ -277,7 +277,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   <View style={styles.gpsLeft}>
                     <View style={styles.gpsIconCircle}>
-                      <Ionicons name="navigate" size={20} color={colors.gold} />
+                      <Ionicons name="navigate" size={20} color={colors.emerald} />
                     </View>
                     <View>
                       <Text style={styles.gpsTitle}>Localisation GPS automatique</Text>
@@ -330,7 +330,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           </View>
                         </View>
                         {isSelected && (
-                          <Ionicons name="checkmark-circle" size={22} color={colors.gold} />
+                          <Ionicons name="checkmark-circle" size={22} color={colors.emerald} />
                         )}
                       </TouchableOpacity>
                     );
@@ -354,9 +354,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     styles.methodCard,
     {
       backgroundColor: isSelected
-        ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
+        ? colors.emeraldMuted
         : (isDark ? '#182032' : '#F8FAFC'),
-      borderColor: isSelected ? colors.gold : (isDark ? '#1F293D' : '#E2E8F0'),
+      borderColor: isSelected ? colors.emerald : colors.border,
     },
   ]}
                         onPress={() => handleSelectMethod(m.key)}
@@ -364,7 +364,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <View style={styles.methodHeader}>
                           <Text style={styles.methodLabel}>{m.label}</Text>
                           {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color={colors.gold} />
+                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
                           )}
                         </View>
                         <Text style={styles.methodDesc}>{m.description}</Text>
@@ -430,7 +430,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       backgroundColor: isSelected
         ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
         : (isDark ? '#182032' : '#F8FAFC'),
-      borderColor: isSelected ? colors.gold : (isDark ? '#1F293D' : '#E2E8F0'),
+      borderColor: isSelected ? colors.emerald : (isDark ? '#1F293D' : '#E2E8F0'),
     },
   ]}
                         onPress={() => handleSelectHighLat(r.key)}
@@ -438,7 +438,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <View style={styles.methodHeader}>
                           <Text style={styles.methodLabel}>{r.label}</Text>
                           {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color={colors.gold} />
+                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
                           )}
                         </View>
                         <Text style={styles.methodDesc}>{r.description}</Text>
@@ -464,7 +464,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       backgroundColor: isSelected
         ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
         : (isDark ? '#182032' : '#F8FAFC'),
-      borderColor: isSelected ? colors.gold : (isDark ? '#1F293D' : '#E2E8F0'),
+      borderColor: isSelected ? colors.emerald : (isDark ? '#1F293D' : '#E2E8F0'),
     },
   ]}
                         onPress={() => handleSelectPolar(p.key)}
@@ -472,7 +472,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <View style={styles.methodHeader}>
                           <Text style={styles.methodLabel}>{p.label}</Text>
                           {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color={colors.gold} />
+                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
                           )}
                         </View>
                         <Text style={styles.methodDesc}>{p.description}</Text>
@@ -570,7 +570,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       backgroundColor: isSelected
         ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
         : (isDark ? '#182032' : '#F8FAFC'),
-      borderColor: isSelected ? colors.gold : (isDark ? '#1F293D' : '#E2E8F0'),
+      borderColor: isSelected ? colors.emerald : (isDark ? '#1F293D' : '#E2E8F0'),
     },
   ]}
                         onPress={() => handleSelectTheme(t.key as any)}
@@ -580,15 +580,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             <Ionicons
                               name={t.icon as any}
                               size={20}
-                              color={isSelected ? colors.gold : colors.textSecondary}
+                              color={isSelected ? colors.emerald : colors.textSecondary}
                             />
-                            <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.goldLight : '#92400E') : (isDark ? '#FFFFFF' : '#0F172A') }]}>{t.label}</Text>
+                            <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : (isDark ? '#F8FAFC' : '#1A1814') }]}>{t.label}</Text>
                           </View>
                           {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color={colors.gold} />
+                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
                           )}
                         </View>
-                        <Text style={[styles.methodDesc, { color: isSelected ? (isDark ? '#FDE68A' : '#78350F') : (isDark ? '#94A3B8' : '#64748B') }]}>{t.sub}</Text>
+                        <Text style={[styles.methodDesc, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : (isDark ? '#94A3B8' : '#64748B') }]}>{t.sub}</Text>
                       </TouchableOpacity>
                     );
                   })}
@@ -621,7 +621,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onValueChange={() =>
                             toggleAdhanPrayer(p.key as keyof AppSettings['adhanAudio'])
                           }
-                          trackColor={{ false: colors.bgCard, true: colors.gold }}
+                          trackColor={{ false: colors.bgCard, true: colors.emerald }}
                           thumbColor={colors.textPrimary}
                         />
                       </View>
@@ -672,7 +672,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <View style={styles.soundHeader}>
                           <Text style={styles.soundLabel}>{s.label}</Text>
                           {isSelected && (
-                            <Ionicons name="checkmark-circle" size={20} color={colors.gold} />
+                            <Ionicons name="checkmark-circle" size={20} color={colors.emerald} />
                           )}
                         </View>
                         <Text style={styles.soundSub}>{s.sub}</Text>
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
     height: '88%',
     paddingTop: 16,
     borderTopWidth: 1,
-    borderColor: colors.borderGold,
+    borderColor: colors.emerald,
   },
   header: {
     flexDirection: 'row',
@@ -757,7 +757,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tabItemActive: {
-    backgroundColor: 'rgba(212, 175, 55, 0.12)',
+    backgroundColor: colors.emeraldMuted,
   },
   tabLabel: {
     fontSize: 13,
@@ -765,7 +765,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   tabLabelActive: {
-    color: colors.gold,
+    color: colors.emerald,
   },
   body: {
     flex: 1,
@@ -798,8 +798,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   gpsCardActive: {
-    borderColor: colors.gold,
-    backgroundColor: 'rgba(212, 175, 55, 0.08)',
+    borderColor: colors.emerald,
+    backgroundColor: colors.emeraldMuted,
   },
   gpsLeft: {
     flexDirection: 'row',
@@ -824,7 +824,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   activeBadge: {
-    backgroundColor: colors.gold,
+    backgroundColor: colors.emerald,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -898,8 +898,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   methodCardSelected: {
-    borderColor: colors.gold,
-    backgroundColor: 'rgba(212, 175, 55, 0.08)',
+    borderColor: colors.emerald,
+    backgroundColor: colors.emeraldMuted,
   },
   methodHeader: {
     flexDirection: 'row',
@@ -928,7 +928,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   madhabBtnActive: {
-    borderColor: colors.gold,
+    borderColor: colors.emerald,
     backgroundColor: 'rgba(212, 175, 55, 0.1)',
   },
   madhabBtnText: {
@@ -937,7 +937,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   madhabBtnTextActive: {
-    color: colors.gold,
+    color: colors.emerald,
   },
   madhabSubtext: {
     fontSize: 11,
@@ -981,7 +981,7 @@ const styles = StyleSheet.create({
   offsetValue: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.gold,
+    color: colors.emerald,
     minWidth: 55,
     textAlign: 'center',
   },
@@ -1021,8 +1021,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   soundCardSelected: {
-    borderColor: colors.gold,
-    backgroundColor: 'rgba(212, 175, 55, 0.08)',
+    borderColor: colors.emerald,
+    backgroundColor: colors.emeraldMuted,
   },
   soundHeader: {
     flexDirection: 'row',
@@ -1047,7 +1047,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgSecondary,
   },
   saveBtn: {
-    backgroundColor: colors.gold,
+    backgroundColor: colors.emerald,
     height: 48,
     borderRadius: 14,
     alignItems: 'center',

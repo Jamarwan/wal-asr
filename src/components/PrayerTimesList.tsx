@@ -21,7 +21,7 @@ export function PrayerTimesList({ prayers }: { prayers: PrayerItem[] }) {
               style={[
                 styles.itemRow,
                 { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-                isNext && { backgroundColor: theme.goldMuted, borderColor: theme.gold },
+                isNext && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
               ]}
             >
               <View style={styles.itemLeft}>
@@ -29,7 +29,7 @@ export function PrayerTimesList({ prayers }: { prayers: PrayerItem[] }) {
                   style={[
                     styles.iconBubble,
                     { backgroundColor: theme.card },
-                    isNext && { backgroundColor: theme.gold },
+                    isNext && { backgroundColor: theme.emerald },
                   ]}
                 >
                   <Feather
@@ -47,7 +47,7 @@ export function PrayerTimesList({ prayers }: { prayers: PrayerItem[] }) {
                         : 'moon'
                     }
                     size={16}
-                    color={isNext ? '#0A0E17' : isPassed ? theme.textMuted : theme.gold}
+                    color={isNext ? '#FFFFFF' : isPassed ? theme.textMuted : theme.emerald}
                   />
                 </View>
                 <View>
@@ -56,12 +56,12 @@ export function PrayerTimesList({ prayers }: { prayers: PrayerItem[] }) {
                       styles.nameEn,
                       { color: theme.textPrimary },
                       isPassed && { color: theme.textMuted },
-                      isNext && { color: theme.goldLight, fontWeight: '800' },
+                      isNext && { color: isDark ? theme.emeraldLight : theme.emerald, fontWeight: '800' },
                     ]}
                   >
                     {p.name}
                   </Text>
-                  <Text style={[styles.nameAr, { color: theme.textMuted }, isNext && { color: theme.goldText }]}>
+                  <Text style={[styles.nameAr, { color: theme.textMuted }, isNext && { color: isDark ? theme.emeraldLight : theme.emerald }]}>
                     {p.nameAr}
                   </Text>
                 </View>
@@ -73,13 +73,13 @@ export function PrayerTimesList({ prayers }: { prayers: PrayerItem[] }) {
                     styles.timeText,
                     { color: theme.textPrimary },
                     isPassed && { color: theme.textMuted },
-                    isNext && { color: theme.goldLight, fontWeight: '900', fontSize: 18 },
+                    isNext && { color: isDark ? theme.emeraldLight : theme.emerald, fontWeight: '900', fontSize: 18 },
                   ]}
                 >
                   {p.time}
                 </Text>
                 {isNext && (
-                  <View style={[styles.nextBadge, { backgroundColor: theme.gold }]}>
+                  <View style={[styles.nextBadge, { backgroundColor: theme.emerald }]}>
                     <Text style={styles.nextBadgeText}>Bientôt</Text>
                   </View>
                 )}
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   nextBadgeText: {
-    color: '#0A0E17',
+    color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '800',
   },
