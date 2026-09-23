@@ -22,6 +22,7 @@ import { MoonCard } from './src/components/MoonCard';
 import { QiblaCompass } from './src/components/QiblaCompass';
 import { SettingsModal } from './src/components/SettingsModal';
 import { OnboardingFlow } from './src/components/OnboardingFlow';
+import { MihrabSplashScreen } from './src/components/MihrabSplashScreen';
 
 import { getPrayerTimesForLocation } from './src/lib/prayerService';
 import { calculateEphemeris } from './src/lib/ephemeris';
@@ -288,6 +289,7 @@ function MainScreen({
 
 export default function App() {
   const [settings, setSettings] = useState<AppSettings>(() => getSettings());
+  const [isSplashDone, setIsSplashDone] = useState(false);
 
   const handleSaveSettings = (newPartial: Partial<AppSettings>) => {
     const updated = saveSettings(newPartial);
@@ -297,7 +299,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider themeMode={settings.themeMode}>
-        {!settings.hasCompletedOnboarding ? (
+        {!isSplashDone ? (
+          <MihrabSplashScreen onFinish={() => setIsSplashDone(true)} />
+        ) : !settings.hasCompletedOnboarding ? (
           <OnboardingFlow
             initialSettings={settings}
             onComplete={handleSaveSettings}
