@@ -278,7 +278,6 @@ function MainScreen({
               cityName={activeCityName}
             />
             <PrayerTimesList prayers={prayer.prayers} />
-            <MoonCard ephem={ephem} prayer={prayer} />
           </>
         )}
 
@@ -292,11 +291,6 @@ function MainScreen({
         {activeTab === 'moon' && (
           <>
             <MoonCard ephem={ephem} prayer={prayer} />
-            <PrayerHeroCard
-              prayer={prayer}
-              hijriFormatted={hijri.formatted}
-              cityName={activeCityName}
-            />
           </>
         )}
 
