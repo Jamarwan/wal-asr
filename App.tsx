@@ -34,7 +34,7 @@ import {
   saveSettings,
 } from './src/lib/settingsService';
 
-type Tab = 'dashboard' | 'prayers' | 'ephemeris' | 'qibla';
+type Tab = 'dashboard' | 'prayers' | 'ephemeris' | 'moon' | 'qibla';
 
 function MainScreen({
   settings,
@@ -218,7 +218,8 @@ function MainScreen({
         {[
           { key: 'dashboard', label: 'Accueil' },
           { key: 'prayers', label: 'Prières' },
-          { key: 'ephemeris', label: 'Ciel' },
+          { key: 'ephemeris', label: 'Soleil' },
+          { key: 'moon', label: 'Lune' },
         ].map((t) => {
           const isActive = activeTab === t.key;
           return (
@@ -283,9 +284,19 @@ function MainScreen({
 
         {activeTab === 'ephemeris' && (
           <>
-            <WeatherCard weather={weather} />
             <EphemerisCard ephem={ephem} />
+            <WeatherCard weather={weather} />
+          </>
+        )}
+
+        {activeTab === 'moon' && (
+          <>
             <MoonCard ephem={ephem} prayer={prayer} />
+            <PrayerHeroCard
+              prayer={prayer}
+              hijriFormatted={hijri.formatted}
+              cityName={activeCityName}
+            />
           </>
         )}
 
