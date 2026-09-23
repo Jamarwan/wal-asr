@@ -32,7 +32,7 @@ interface SettingsModalProps {
   onRequestGpsLocation: () => void;
 }
 
-type TabType = 'location' | 'prayer' | 'audio';
+type TabType = 'location' | 'prayer' | 'audio' | 'theme';
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   visible,
@@ -58,6 +58,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       c.country.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const handleSelectTheme = (theme: AppSettings['themeMode']) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      themeMode: theme,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
   const handleSelectCity = (city: CityConfig) => {
     const updated: AppSettings = {
       ...localSettings,
@@ -210,6 +218,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ]}
               >
                 Prières
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabItem, activeTab === 'theme' && styles.tabItemActive]}
+              onPress={() => setActiveTab('theme')}
+            >
+              <Ionicons
+                name="color-palette-outline"
+                size={18}
+                color={activeTab === 'theme' ? colors.gold : colors.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  activeTab === 'theme' && styles.tabLabelActive,
+                ]}
+              >
+                Thème
               </Text>
             </TouchableOpacity>
 
@@ -481,6 +508,66 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           </TouchableOpacity>
                         </View>
                       </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            {/* TAB 4: THEME / APPEARANCE */}
+            {activeTab === 'theme' && (
+              <View style={styles.tabContent}>
+                <Text style={styles.sectionTitle}>Apparence & Thème Visuel</Text>
+                <Text style={styles.sectionHelp}>
+                  Choisissez entre le mode sombre céleste, le mode clair haute visibilité, ou laissez l'application s'adapter automatiquement à votre système.
+                </Text>
+
+                <View style={styles.methodsContainer}>
+                  {[
+                    {
+                      key: 'auto',
+                      icon: 'contrast-outline',
+                      label: 'Automatique (Système)',
+                      sub: 'Bascule automatiquement selon le réglage de votre téléphone Android',
+                    },
+                    {
+                      key: 'dark',
+                      icon: 'moon-outline',
+                      label: 'Mode Sombre (Céleste)',
+                      sub: 'Noir profond, tons or et indigo, idéal pour la nuit et préserver la batterie',
+                    },
+                    {
+                      key: 'light',
+                      icon: 'sunny-outline',
+                      label: 'Mode Clair (Journée)',
+                      sub: 'Fond épuré, contraste élevé, idéal pour la lecture sous le soleil',
+                    },
+                  ].map((t) => {
+                    const isSelected = localSettings.themeMode === t.key;
+                    return (
+                      <TouchableOpacity
+                        key={t.key}
+                        style={[
+                          styles.methodCard,
+                          isSelected && styles.methodCardSelected,
+                        ]}
+                        onPress={() => handleSelectTheme(t.key as any)}
+                      >
+                        <View style={styles.methodHeader}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                            <Ionicons
+                              name={t.icon as any}
+                              size={20}
+                              color={isSelected ? colors.gold : colors.textSecondary}
+                            />
+                            <Text style={styles.methodLabel}>{t.label}</Text>
+                          </View>
+                          {isSelected && (
+                            <Ionicons name="radio-button-on" size={18} color={colors.gold} />
+                          )}
+                        </View>
+                        <Text style={styles.methodDesc}>{t.sub}</Text>
+                      </TouchableOpacity>
                     );
                   })}
                 </View>

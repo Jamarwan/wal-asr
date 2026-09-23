@@ -1,3 +1,5 @@
+import { LogBox } from 'react-native';
+LogBox.ignoreAllLogs();
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   SafeAreaView,
@@ -8,10 +10,13 @@ import {
   StatusBar,
   RefreshControl,
   TouchableOpacity,
+  useColorScheme,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { Colors } from './src/theme/colors';
+import { useSafeAreaInsets, SafeAreaProvider } from 'react-native-safe-area-context';
+import { getThemeColors, ThemeColors } from './src/theme/colors';
 import { formatHijriUmmAlQura } from './src/lib/hijri';
 import { calculateEphemeris } from './src/lib/ephemeris';
 import { getPrayerTimesForLocation } from './src/lib/prayerService';
@@ -31,14 +36,28 @@ import { SettingsModal } from './src/components/SettingsModal';
 
 type Tab = 'dashboard' | 'prayers' | 'ephemeris' | 'qibla';
 
-export default function App() {
+function MainScreen() {
+  const insets = useSafeAreaInsets();
+  const systemScheme = useColorScheme();
+
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(new Date());
 
-  // Settings & Location state
+  // Settings & Theme
   const [settings, setSettings] = useState<AppSettings>(getSettings());
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+
+  // Compute theme
+  const isDark =
+    settings.themeMode === 'auto'
+      ? systemScheme !== 'light'
+      : settings.themeMode === 'dark';
+  const theme: ThemeColors = getThemeColors(isDark);
+
+  // Top padding respecting notch / camera punch hole
+  const androidBarHeight = StatusBar.currentHeight || 24;
+  const topPadding = Math.max(insets.top, Platform.OS === 'android' ? androidBarHeight : 0) + 12;
 
   // GPS position cache
   const [gpsCoords, setGpsCoords] = useState<{
@@ -138,75 +157,78 @@ export default function App() {
     now,
     settings.calculationMethod,
     settings.madhab,
-    settings.offsets
+    settings.offsets,
+    settings.highLatitudeRule,
+    settings.polarCircleResolution
   );
 
   const ephem = calculateEphemeris(activeLat, activeLon, now);
   const hijri = formatHijriUmmAlQura(now);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={Colors.bg} />
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={theme.bg}
+        translucent={true}
+      />
 
-      {/* App Header */}
-      <View style={styles.appHeader}>
+      {/* App Header with safe notch padding */}
+      <View style={[styles.appHeader, { paddingTop: topPadding }]}>
         <View>
-          <Text style={styles.brandTitle}>Wal-asr</Text>
-          <Text style={styles.brandSub}>وَالْعَصْرِ · Par le Temps</Text>
+          <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>Wal-asr</Text>
+          <Text style={[styles.brandSub, { color: theme.goldText }]}>وَالْعَصْرِ · Par le Temps</Text>
         </View>
 
         <View style={styles.headerRight}>
-          <View style={styles.liveClock}>
-            <Text style={styles.liveClockText}>
+          <View style={[styles.liveClock, { backgroundColor: theme.badgeBg }]}>
+            <Text style={[styles.liveClockText, { color: theme.textPrimary }]}>
               {String(now.getHours()).padStart(2, '0')}:
               {String(now.getMinutes()).padStart(2, '0')}
             </Text>
           </View>
 
           <TouchableOpacity
-            style={styles.settingsBtn}
+            style={[styles.settingsBtn, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}
             onPress={() => setSettingsModalVisible(true)}
             activeOpacity={0.8}
           >
-            <Ionicons name="options-outline" size={20} color={Colors.gold} />
+            <Ionicons name="options-outline" size={20} color={theme.gold} />
           </TouchableOpacity>
         </View>
       </View>
 
       {/* Tabs */}
       <View style={styles.tabRow}>
-        <TouchableOpacity
-          style={[styles.tabButton, activeTab === 'dashboard' && styles.tabButtonActive]}
-          onPress={() => setActiveTab('dashboard')}
-        >
-          <Text style={[styles.tabText, activeTab === 'dashboard' && styles.tabTextActive]}>
-            Accueil
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tabButton, activeTab === 'prayers' && styles.tabButtonActive]}
-          onPress={() => setActiveTab('prayers')}
-        >
-          <Text style={[styles.tabText, activeTab === 'prayers' && styles.tabTextActive]}>
-            Prières
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tabButton, activeTab === 'ephemeris' && styles.tabButtonActive]}
-          onPress={() => setActiveTab('ephemeris')}
-        >
-          <Text style={[styles.tabText, activeTab === 'ephemeris' && styles.tabTextActive]}>
-            Ciel
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tabButton, activeTab === 'qibla' && styles.tabButtonActive]}
-          onPress={() => setActiveTab('qibla')}
-        >
-          <Text style={[styles.tabText, activeTab === 'qibla' && styles.tabTextActive]}>
-            Qibla
-          </Text>
-        </TouchableOpacity>
+        {[
+          { key: 'dashboard', label: 'Accueil' },
+          { key: 'prayers', label: 'Prières' },
+          { key: 'ephemeris', label: 'Ciel' },
+          { key: 'qibla', label: 'Qibla' },
+        ].map((t) => {
+          const isActive = activeTab === t.key;
+          return (
+            <TouchableOpacity
+              key={t.key}
+              style={[
+                styles.tabButton,
+                { backgroundColor: theme.card, borderColor: theme.cardBorder },
+                isActive && { backgroundColor: theme.goldMuted, borderColor: theme.gold },
+              ]}
+              onPress={() => setActiveTab(t.key as Tab)}
+            >
+              <Text
+                style={[
+                  styles.tabText,
+                  { color: theme.textSecondary },
+                  isActive && { color: theme.goldLight, fontWeight: '700' },
+                ]}
+              >
+                {t.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       <ScrollView
@@ -215,7 +237,7 @@ export default function App() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={Colors.gold}
+            tintColor={theme.gold}
           />
         }
       >
@@ -277,27 +299,31 @@ export default function App() {
   );
 }
 
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <MainScreen />
+    </SafeAreaProvider>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.bg,
   },
   appHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingBottom: 10,
   },
   brandTitle: {
-    color: Colors.textPrimary,
     fontSize: 24,
     fontWeight: '900',
     letterSpacing: -0.5,
   },
   brandSub: {
-    color: Colors.goldText,
     fontSize: 12,
     fontWeight: '600',
     marginTop: 2,
@@ -308,13 +334,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   liveClock: {
-    backgroundColor: Colors.badgeBg,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 14,
   },
   liveClockText: {
-    color: Colors.textPrimary,
     fontSize: 16,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
@@ -323,9 +347,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: Colors.badgeBg,
     borderWidth: 1,
-    borderColor: Colors.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -339,23 +361,12 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: Colors.card,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: Colors.cardBorder,
-  },
-  tabButtonActive: {
-    backgroundColor: Colors.goldMuted,
-    borderColor: Colors.gold,
   },
   tabText: {
-    color: Colors.textSecondary,
     fontSize: 12,
     fontWeight: '600',
-  },
-  tabTextActive: {
-    color: Colors.goldLight,
-    fontWeight: '700',
   },
   scrollContent: {
     paddingBottom: 32,

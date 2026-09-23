@@ -64,12 +64,18 @@ Toutes les heures de prière et les phénomènes célestes sont calculés selon 
 - Aube et crépuscule civils (-6°), nautiques (-12°), et astronomiques (-18°).
 - Heure de la *Golden Hour* et midi solaire (zénith).
 
-### 🌦️ 5. Météo Google Weather & Lottie Meteocons
+### 🎨 5. Thème Dynamique (Dark / Light / Auto)
+- **Mode Sombre (Céleste)** : Palette sombre haut de gamme aux tons nuit profonde (`#0A0E17`), or impérial (`#F59E0B`), cyan et émeraude.
+- **Mode Clair (Jour)** : Palette immaculée et lumineuse, idéale pour la lisibilité en plein soleil.
+- **Mode Automatique (Système)** : Bascule dynamique synchronisée avec le thème de l'appareil (sombre la nuit, clair le jour).
+- **Prise en charge avancée des encoches (Notch / Poinçon caméra)** : Marges d'en-tête adaptatives (`useSafeAreaInsets`) assurant un espacement aéré sous la barre d'état et les notifications système.
+
+### 🌦️ 6. Météo Google Weather & Lottie Meteocons
 - **43 animations vectorielles Lottie** officielles de Meteocons.
 - Correspondance stricte jour/nuit calquée sur le standard officiel Google Weather `icons.json`.
 - Prévisions horaires détaillées sur **24 heures** avec slider horizontal.
 
-### ⚙️ 6. Paramètres & Personnalisation (Adhan-JS à 100%)
+### ⚙️ 7. Paramètres & Personnalisation (Adhan-JS à 100%)
 - **Localisation** : Mode GPS automatique par satellite ou catalogue mondial de **40+ villes** avec recherche instantanée.
 - **Méthodes de calcul astronomique** : *Ligue Islamique Mondiale (MWL)*, *Oumm al-Qura*, *Égypte*, *ISNA*, *Diyanet Turquie*, *Comité d'observation lunaire*, *Dubaï*, *Qatar*, *Koweït*, *Singapour*.
 - **Jurisprudence Asr (Madhab)** : *Standard (Chaféite, Malikite, Hanbalite)* vs *Hanafite*.

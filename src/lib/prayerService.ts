@@ -139,17 +139,26 @@ export function getPrayerTimesForLocation(
   const qiblaDeg = Math.round(Qibla(coordinates));
 
   const currentKey = pt.currentPrayer();
-  const nextKey = pt.nextPrayer();
-  const nextDate = pt.timeForPrayer(nextKey) || pt.fajr;
+  let nextKey = pt.nextPrayer();
+  let nextDate = pt.timeForPrayer(nextKey);
 
   const nowMs = date.getTime();
-  let timeRemainingMs = Math.max(0, nextDate.getTime() - nowMs);
-  if (timeRemainingMs === 0 && nextKey === 'none') {
+  let nextPrayerName = PRAYER_NAMES_FR[nextKey] || 'Fajr';
+  let nextPrayerNameAr = PRAYER_NAMES_AR[nextKey] || 'الفجر';
+
+  let timeRemainingMs = 0;
+  if (!nextDate || nextKey === 'none') {
     // Prochaine prière = Fajr de demain
     const tomorrow = new Date(date);
     tomorrow.setDate(tomorrow.getDate() + 1);
     const ptTomorrow = new PrayerTimes(coordinates, tomorrow, params);
-    timeRemainingMs = Math.max(0, ptTomorrow.fajr.getTime() - nowMs);
+    nextDate = ptTomorrow.fajr;
+    timeRemainingMs = Math.max(0, nextDate.getTime() - nowMs);
+    nextKey = 'fajr';
+    nextPrayerName = 'Fajr (demain)';
+    nextPrayerNameAr = 'الفجر';
+  } else {
+    timeRemainingMs = Math.max(0, nextDate.getTime() - nowMs);
   }
 
   const hoursRem = Math.floor(timeRemainingMs / 3600000);
@@ -199,8 +208,8 @@ export function getPrayerTimesForLocation(
     isha: formatHhMm(pt.isha),
     currentPrayer: currentKey,
     nextPrayer: nextKey,
-    nextPrayerName: PRAYER_NAMES_FR[nextKey] || 'Fajr',
-    nextPrayerNameAr: PRAYER_NAMES_AR[nextKey] || 'الفجر',
+    nextPrayerName,
+    nextPrayerNameAr,
     timeRemainingMs,
     timeRemainingStr,
     progressPercent,

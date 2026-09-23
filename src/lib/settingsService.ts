@@ -29,6 +29,8 @@ export type HighLatitudeRuleKey =
   | 'seventhofthenight'
   | 'twilightangle';
 
+export type ThemeModeKey = 'auto' | 'dark' | 'light';
+
 export type PolarCircleResolutionKey =
   | 'AqrabBalad'
   | 'AqrabYaum'
@@ -60,6 +62,7 @@ export interface AppSettings {
   madhab: MadhabKey;
   highLatitudeRule: HighLatitudeRuleKey;
   polarCircleResolution: PolarCircleResolutionKey;
+  themeMode: ThemeModeKey;
   offsets: PrayerOffsets;
   adhanAudio: AdhanSoundConfig;
   temperatureUnit: 'C' | 'F';
@@ -216,6 +219,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   madhab: 'shafi',
   highLatitudeRule: 'middleofthenight',
   polarCircleResolution: 'AqrabBalad',
+  themeMode: 'auto',
   offsets: {
     fajr: 0,
     sunrise: 0,
