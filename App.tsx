@@ -23,6 +23,8 @@ import { QiblaCompass } from './src/components/QiblaCompass';
 import { SettingsModal } from './src/components/SettingsModal';
 import { OnboardingFlow } from './src/components/OnboardingFlow';
 import { MihrabSplashScreen } from './src/components/MihrabSplashScreen';
+import { SunDetailView } from './src/components/SunDetailView';
+import { MoonDetailView } from './src/components/MoonDetailView';
 
 import { getPrayerTimesForLocation } from './src/lib/prayerService';
 import { calculateEphemeris } from './src/lib/ephemeris';
@@ -282,16 +284,22 @@ function MainScreen({
         )}
 
         {activeTab === 'ephemeris' && (
-          <>
-            <EphemerisCard ephem={ephem} />
-            <WeatherCard weather={weather} />
-          </>
+          <SunDetailView
+            lat={activeLat}
+            lon={activeLon}
+            cityName={activeCityName}
+            ephem={ephem}
+          />
         )}
 
         {activeTab === 'moon' && (
-          <>
-            <MoonCard ephem={ephem} prayer={prayer} />
-          </>
+          <MoonDetailView
+            lat={activeLat}
+            lon={activeLon}
+            cityName={activeCityName}
+            ephem={ephem}
+            prayer={prayer}
+          />
         )}
 
         {activeTab === 'qibla' && (
