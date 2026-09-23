@@ -295,14 +295,7 @@ function MainScreen({
         )}
 
         {activeTab === 'qibla' && (
-          <>
-            <QiblaCompass targetAngleDeg={prayer.qiblaAngleDeg} />
-            <PrayerHeroCard
-              prayer={prayer}
-              hijriFormatted={hijri.formatted}
-              cityName={activeCityName}
-            />
-          </>
+          <QiblaCompass targetAngleDeg={prayer.qiblaAngleDeg} />
         )}
       </ScrollView>
 
