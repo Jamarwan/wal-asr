@@ -18,4 +18,11 @@ export const Colors = {
   textMuted: '#64748B',
   line: '#1E293B',
   badgeBg: '#1A2337',
+  border: '#1F293D',
+  borderGold: '#F59E0B',
+  bgPrimary: '#0A0E17',
+  bgSecondary: '#121826',
+  bgCard: '#182032',
 };
+
+export const colors = Colors;

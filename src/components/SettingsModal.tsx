@@ -1,0 +1,872 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  TouchableOpacity,
+  ScrollView,
+  TextInput,
+  Switch,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../theme/colors';
+import {
+  AppSettings,
+  CityConfig,
+  PREDEFINED_CITIES,
+  CALCULATION_METHODS,
+  CalculationMethodKey,
+  MadhabKey,
+} from '../lib/settingsService';
+
+interface SettingsModalProps {
+  visible: boolean;
+  onClose: () => void;
+  settings: AppSettings;
+  onSaveSettings: (newSettings: Partial<AppSettings>) => void;
+  onRequestGpsLocation: () => void;
+}
+
+type TabType = 'location' | 'prayer' | 'audio';
+
+export const SettingsModal: React.FC<SettingsModalProps> = ({
+  visible,
+  onClose,
+  settings,
+  onSaveSettings,
+  onRequestGpsLocation,
+}) => {
+  const [activeTab, setActiveTab] = useState<TabType>('location');
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  // Local state for draft settings
+  const [localSettings, setLocalSettings] = useState<AppSettings>(settings);
+
+  // Sync with prop when opened
+  React.useEffect(() => {
+    setLocalSettings(settings);
+  }, [visible, settings]);
+
+  const filteredCities = PREDEFINED_CITIES.filter(
+    (c) =>
+      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.country.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleSelectCity = (city: CityConfig) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      locationMode: 'city',
+      selectedCity: city,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  const handleToggleGps = () => {
+    const updated: AppSettings = {
+      ...localSettings,
+      locationMode: 'gps',
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+    onRequestGpsLocation();
+  };
+
+  const handleSelectMethod = (key: CalculationMethodKey) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      calculationMethod: key,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  const handleSelectMadhab = (madhab: MadhabKey) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      madhab,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  const adjustOffset = (prayerKey: keyof AppSettings['offsets'], delta: number) => {
+    const currentVal = localSettings.offsets[prayerKey] || 0;
+    const newVal = Math.max(-30, Math.min(30, currentVal + delta));
+    const updated: AppSettings = {
+      ...localSettings,
+      offsets: {
+        ...localSettings.offsets,
+        [prayerKey]: newVal,
+      },
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  const toggleAdhanPrayer = (prayerKey: keyof AppSettings['adhanAudio']) => {
+    if (typeof localSettings.adhanAudio[prayerKey] !== 'boolean') return;
+    const updated: AppSettings = {
+      ...localSettings,
+      adhanAudio: {
+        ...localSettings.adhanAudio,
+        [prayerKey]: !localSettings.adhanAudio[prayerKey],
+      },
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  const setSoundType = (type: AppSettings['adhanAudio']['soundType']) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      adhanAudio: {
+        ...localSettings.adhanAudio,
+        soundType: type,
+      },
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent={true}
+      onRequestClose={onClose}
+    >
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalContainer}>
+          {/* Header */}
+          <View style={styles.header}>
+            <View>
+              <Text style={styles.headerTitle}>Paramètres & Calculs</Text>
+              <Text style={styles.headerSubtitle}>Personnalisation de Wal-asr</Text>
+            </View>
+            <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
+              <Ionicons name="close" size={24} color={colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Navigation Tabs */}
+          <View style={styles.tabBar}>
+            <TouchableOpacity
+              style={[styles.tabItem, activeTab === 'location' && styles.tabItemActive]}
+              onPress={() => setActiveTab('location')}
+            >
+              <Ionicons
+                name="location-outline"
+                size={18}
+                color={activeTab === 'location' ? colors.gold : colors.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  activeTab === 'location' && styles.tabLabelActive,
+                ]}
+              >
+                Localisation
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabItem, activeTab === 'prayer' && styles.tabItemActive]}
+              onPress={() => setActiveTab('prayer')}
+            >
+              <Ionicons
+                name="time-outline"
+                size={18}
+                color={activeTab === 'prayer' ? colors.gold : colors.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  activeTab === 'prayer' && styles.tabLabelActive,
+                ]}
+              >
+                Prières
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabItem, activeTab === 'audio' && styles.tabItemActive]}
+              onPress={() => setActiveTab('audio')}
+            >
+              <Ionicons
+                name="volume-high-outline"
+                size={18}
+                color={activeTab === 'audio' ? colors.gold : colors.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  activeTab === 'audio' && styles.tabLabelActive,
+                ]}
+              >
+                Adhan & Sons
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Content Body */}
+          <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+            {/* TAB 1: LOCATION */}
+            {activeTab === 'location' && (
+              <View style={styles.tabContent}>
+                {/* GPS Auto Button */}
+                <TouchableOpacity
+                  style={[
+                    styles.gpsCard,
+                    localSettings.locationMode === 'gps' && styles.gpsCardActive,
+                  ]}
+                  onPress={handleToggleGps}
+                >
+                  <View style={styles.gpsLeft}>
+                    <View style={styles.gpsIconCircle}>
+                      <Ionicons name="navigate" size={20} color={colors.gold} />
+                    </View>
+                    <View>
+                      <Text style={styles.gpsTitle}>Localisation GPS automatique</Text>
+                      <Text style={styles.gpsSubtitle}>Position actuelle par satellite</Text>
+                    </View>
+                  </View>
+                  {localSettings.locationMode === 'gps' && (
+                    <View style={styles.activeBadge}>
+                      <Text style={styles.activeBadgeText}>Actif</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+
+                <Text style={styles.sectionTitle}>Ou choisir une ville dans le monde</Text>
+
+                {/* City Search Bar */}
+                <View style={styles.searchBar}>
+                  <Ionicons name="search" size={18} color={colors.textMuted} />
+                  <TextInput
+                    style={styles.searchInput}
+                    placeholder="Rechercher une ville, un pays..."
+                    placeholderTextColor={colors.textMuted}
+                    value={searchQuery}
+                    onChangeText={setSearchQuery}
+                  />
+                  {searchQuery.length > 0 && (
+                    <TouchableOpacity onPress={() => setSearchQuery('')}>
+                      <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                {/* Cities List */}
+                <View style={styles.citiesContainer}>
+                  {filteredCities.map((city) => {
+                    const isSelected =
+                      localSettings.locationMode === 'city' &&
+                      localSettings.selectedCity.id === city.id;
+                    return (
+                      <TouchableOpacity
+                        key={city.id}
+                        style={[styles.cityRow, isSelected && styles.cityRowSelected]}
+                        onPress={() => handleSelectCity(city)}
+                      >
+                        <View style={styles.cityLeft}>
+                          <Text style={styles.cityFlag}>{city.flag}</Text>
+                          <View>
+                            <Text style={styles.cityName}>{city.name}</Text>
+                            <Text style={styles.cityCountry}>{city.country}</Text>
+                          </View>
+                        </View>
+                        {isSelected && (
+                          <Ionicons name="checkmark-circle" size={22} color={colors.gold} />
+                        )}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            {/* TAB 2: PRAYER CALCULATIONS */}
+            {activeTab === 'prayer' && (
+              <View style={styles.tabContent}>
+                {/* Method selector */}
+                <Text style={styles.sectionTitle}>Méthode de calcul astronomique</Text>
+                <View style={styles.methodsContainer}>
+                  {CALCULATION_METHODS.map((m) => {
+                    const isSelected = localSettings.calculationMethod === m.key;
+                    return (
+                      <TouchableOpacity
+                        key={m.key}
+                        style={[
+                          styles.methodCard,
+                          isSelected && styles.methodCardSelected,
+                        ]}
+                        onPress={() => handleSelectMethod(m.key)}
+                      >
+                        <View style={styles.methodHeader}>
+                          <Text style={styles.methodLabel}>{m.label}</Text>
+                          {isSelected && (
+                            <Ionicons name="radio-button-on" size={18} color={colors.gold} />
+                          )}
+                        </View>
+                        <Text style={styles.methodDesc}>{m.description}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {/* Asr Madhab */}
+                <Text style={styles.sectionTitle}>Jurisprudence du Asr (Madhab)</Text>
+                <View style={styles.madhabToggleRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.madhabBtn,
+                      localSettings.madhab === 'shafi' && styles.madhabBtnActive,
+                    ]}
+                    onPress={() => handleSelectMadhab('shafi')}
+                  >
+                    <Text
+                      style={[
+                        styles.madhabBtnText,
+                        localSettings.madhab === 'shafi' && styles.madhabBtnTextActive,
+                      ]}
+                    >
+                      Standard (Chaféite, Malikite, Hanbalite)
+                    </Text>
+                    <Text style={styles.madhabSubtext}>Ombre = 1x</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.madhabBtn,
+                      localSettings.madhab === 'hanafi' && styles.madhabBtnActive,
+                    ]}
+                    onPress={() => handleSelectMadhab('hanafi')}
+                  >
+                    <Text
+                      style={[
+                        styles.madhabBtnText,
+                        localSettings.madhab === 'hanafi' && styles.madhabBtnTextActive,
+                      ]}
+                    >
+                      Hanafite
+                    </Text>
+                    <Text style={styles.madhabSubtext}>Ombre = 2x</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Minute Offsets calibration */}
+                <Text style={styles.sectionTitle}>
+                  Calibrage des minutes (Mosquée locale)
+                </Text>
+                <Text style={styles.sectionHelp}>
+                  Ajustez les horaires (+/- minutes) pour concorder avec l'horloge de votre mosquée.
+                </Text>
+
+                <View style={styles.offsetsContainer}>
+                  {[
+                    { key: 'fajr', label: 'Fajr' },
+                    { key: 'sunrise', label: 'Chourouq' },
+                    { key: 'dhuhr', label: 'Dhouhr' },
+                    { key: 'asr', label: 'Asr' },
+                    { key: 'maghrib', label: 'Maghrib' },
+                    { key: 'isha', label: 'Icha' },
+                  ].map((p) => {
+                    const offsetVal =
+                      localSettings.offsets[p.key as keyof AppSettings['offsets']] || 0;
+                    return (
+                      <View key={p.key} style={styles.offsetRow}>
+                        <Text style={styles.offsetLabel}>{p.label}</Text>
+                        <View style={styles.offsetControls}>
+                          <TouchableOpacity
+                            style={styles.offsetBtn}
+                            onPress={() =>
+                              adjustOffset(p.key as keyof AppSettings['offsets'], -1)
+                            }
+                          >
+                            <Ionicons name="remove" size={16} color={colors.textPrimary} />
+                          </TouchableOpacity>
+                          <Text style={styles.offsetValue}>
+                            {offsetVal > 0 ? `+${offsetVal}` : offsetVal} min
+                          </Text>
+                          <TouchableOpacity
+                            style={styles.offsetBtn}
+                            onPress={() =>
+                              adjustOffset(p.key as keyof AppSettings['offsets'], 1)
+                            }
+                          >
+                            <Ionicons name="add" size={16} color={colors.textPrimary} />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            {/* TAB 3: AUDIO & ADHAN */}
+            {activeTab === 'audio' && (
+              <View style={styles.tabContent}>
+                <Text style={styles.sectionTitle}>Sonneries de l'Adhan par Prière</Text>
+                <View style={styles.adhanTogglesCard}>
+                  {[
+                    { key: 'fajr', label: 'Adhan du Fajr', sub: 'Avertissement de l\'aube' },
+                    { key: 'dhuhr', label: 'Adhan du Dhouhr', sub: 'Midi solaire' },
+                    { key: 'asr', label: 'Adhan du Asr', sub: 'Après-midi' },
+                    { key: 'maghrib', label: 'Adhan du Maghrib', sub: 'Coucher du soleil' },
+                    { key: 'isha', label: 'Adhan de l\'Icha', sub: 'Nuit' },
+                  ].map((p) => {
+                    const enabled =
+                      localSettings.adhanAudio[p.key as keyof AppSettings['adhanAudio']];
+                    return (
+                      <View key={p.key} style={styles.adhanRow}>
+                        <View>
+                          <Text style={styles.adhanLabel}>{p.label}</Text>
+                          <Text style={styles.adhanSub}>{p.sub}</Text>
+                        </View>
+                        <Switch
+                          value={!!enabled}
+                          onValueChange={() =>
+                            toggleAdhanPrayer(p.key as keyof AppSettings['adhanAudio'])
+                          }
+                          trackColor={{ false: colors.bgCard, true: colors.gold }}
+                          thumbColor={colors.textPrimary}
+                        />
+                      </View>
+                    );
+                  })}
+                </View>
+
+                {/* Sound Type Selection */}
+                <Text style={styles.sectionTitle}>Voix du Muadhin & Type d'Alerte</Text>
+                <View style={styles.soundTypesContainer}>
+                  {[
+                    {
+                      key: 'makkah',
+                      label: 'Adhan de La Mecque (Al-Masjid Al-Haram)',
+                      sub: 'Voix majestueuse du Muadhin de La Mecque',
+                    },
+                    {
+                      key: 'madinah',
+                      label: 'Adhan de Médine (Masjid An-Nabawi)',
+                      sub: 'Douceur et sérénité de Médine l\'Illuminée',
+                    },
+                    {
+                      key: 'quds',
+                      label: 'Adhan d\'Al-Quds (Mosquée Al-Aqsa)',
+                      sub: 'Tonalité traditionnelle palestinienne',
+                    },
+                    {
+                      key: 'short_takbeer',
+                      label: 'Takbeer Court (Allahu Akbar)',
+                      sub: 'Annonce brève et discrète (2x)',
+                    },
+                    {
+                      key: 'beep',
+                      label: 'Bip / Notification discrète',
+                      sub: 'Sonnerie discrète pour le bureau ou réunions',
+                    },
+                  ].map((s) => {
+                    const isSelected = localSettings.adhanAudio.soundType === s.key;
+                    return (
+                      <TouchableOpacity
+                        key={s.key}
+                        style={[
+                          styles.soundCard,
+                          isSelected && styles.soundCardSelected,
+                        ]}
+                        onPress={() => setSoundType(s.key as any)}
+                      >
+                        <View style={styles.soundHeader}>
+                          <Text style={styles.soundLabel}>{s.label}</Text>
+                          {isSelected && (
+                            <Ionicons name="checkmark-circle" size={20} color={colors.gold} />
+                          )}
+                        </View>
+                        <Text style={styles.soundSub}>{s.sub}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            <View style={{ height: 40 }} />
+          </ScrollView>
+
+          {/* Footer Save Button */}
+          <View style={styles.footer}>
+            <TouchableOpacity style={styles.saveBtn} onPress={onClose}>
+              <Text style={styles.saveBtnText}>Appliquer & Fermer</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    backgroundColor: colors.bgSecondary,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    height: '88%',
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderColor: colors.borderGold,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.bgCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  tabItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 12,
+    gap: 6,
+  },
+  tabItemActive: {
+    backgroundColor: 'rgba(212, 175, 55, 0.12)',
+  },
+  tabLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  tabLabelActive: {
+    color: colors.gold,
+  },
+  body: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+  },
+  tabContent: {
+    gap: 16,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginTop: 8,
+    letterSpacing: 0.3,
+  },
+  sectionHelp: {
+    fontSize: 12,
+    color: colors.textMuted,
+    marginTop: -8,
+  },
+  gpsCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.bgCard,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  gpsCardActive: {
+    borderColor: colors.gold,
+    backgroundColor: 'rgba(212, 175, 55, 0.08)',
+  },
+  gpsLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  gpsIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(212, 175, 55, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gpsTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  gpsSubtitle: {
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  activeBadge: {
+    backgroundColor: colors.gold,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  activeBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.bgPrimary,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.bgCard,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 44,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.textPrimary,
+  },
+  citiesContainer: {
+    backgroundColor: colors.bgCard,
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 20,
+  },
+  cityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  cityRowSelected: {
+    backgroundColor: 'rgba(212, 175, 55, 0.1)',
+  },
+  cityLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  cityFlag: {
+    fontSize: 22,
+  },
+  cityName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  cityCountry: {
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  methodsContainer: {
+    gap: 10,
+  },
+  methodCard: {
+    backgroundColor: colors.bgCard,
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  methodCardSelected: {
+    borderColor: colors.gold,
+    backgroundColor: 'rgba(212, 175, 55, 0.08)',
+  },
+  methodHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  methodLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  methodDesc: {
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  madhabToggleRow: {
+    gap: 10,
+  },
+  madhabBtn: {
+    backgroundColor: colors.bgCard,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  madhabBtnActive: {
+    borderColor: colors.gold,
+    backgroundColor: 'rgba(212, 175, 55, 0.1)',
+  },
+  madhabBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  madhabBtnTextActive: {
+    color: colors.gold,
+  },
+  madhabSubtext: {
+    fontSize: 11,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  offsetsContainer: {
+    backgroundColor: colors.bgCard,
+    borderRadius: 14,
+    padding: 12,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  offsetRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
+  offsetLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  offsetControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  offsetBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.bgSecondary,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  offsetValue: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.gold,
+    minWidth: 55,
+    textAlign: 'center',
+  },
+  adhanTogglesCard: {
+    backgroundColor: colors.bgCard,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  adhanRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  adhanLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  adhanSub: {
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  soundTypesContainer: {
+    gap: 10,
+  },
+  soundCard: {
+    backgroundColor: colors.bgCard,
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  soundCardSelected: {
+    borderColor: colors.gold,
+    backgroundColor: 'rgba(212, 175, 55, 0.08)',
+  },
+  soundHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  soundLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  soundSub: {
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  footer: {
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.bgSecondary,
+  },
+  saveBtn: {
+    backgroundColor: colors.gold,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.bgPrimary,
+  },
+});

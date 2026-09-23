@@ -1,9 +1,11 @@
 import Coordinates from './adhan/Coordinates';
 import CalculationMethod from './adhan/CalculationMethod';
+import CalculationParameters from './adhan/CalculationParameters';
+import { Madhab } from './adhan/Madhab';
 import PrayerTimes from './adhan/PrayerTimes';
 import SunnahTimes from './adhan/SunnahTimes';
 import Qibla from './adhan/Qibla';
-import Prayer from './adhan/Prayer';
+import { CalculationMethodKey, MadhabKey, PrayerOffsets } from './settingsService';
 
 export type PrayerItem = {
   id: string;
@@ -62,14 +64,45 @@ function formatHhMm(d: Date): string {
   return `${hh}:${mm}`;
 }
 
+export function getCalculationParameters(
+  methodKey: CalculationMethodKey = 'MuslimWorldLeague',
+  madhabKey: MadhabKey = 'shafi',
+  offsets?: PrayerOffsets
+): CalculationParameters {
+  let params: CalculationParameters;
+  const methodFn = (CalculationMethod as any)[methodKey];
+  if (typeof methodFn === 'function') {
+    params = methodFn();
+  } else {
+    params = CalculationMethod.MuslimWorldLeague();
+  }
+
+  // Madhab jurisprudence
+  params.madhab = madhabKey === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
+
+  // Custom user minute adjustments
+  if (offsets) {
+    params.adjustments.fajr = offsets.fajr || 0;
+    params.adjustments.sunrise = offsets.sunrise || 0;
+    params.adjustments.dhuhr = offsets.dhuhr || 0;
+    params.adjustments.asr = offsets.asr || 0;
+    params.adjustments.maghrib = offsets.maghrib || 0;
+    params.adjustments.isha = offsets.isha || 0;
+  }
+
+  return params;
+}
+
 export function getPrayerTimesForLocation(
-  lat: number = 14.6937,
-  lon: number = -17.4441,
+  lat: number = 48.8566,
+  lon: number = 2.3522,
   date: Date = new Date(),
+  methodKey: CalculationMethodKey = 'MuslimWorldLeague',
+  madhabKey: MadhabKey = 'shafi',
+  offsets?: PrayerOffsets
 ): PrayerSummary {
   const coordinates = new Coordinates(lat, lon);
-  // Méthode de la Ligue Islamique Mondiale (adaptée à l'Afrique de l'Ouest / Sénégal)
-  const params = CalculationMethod.MuslimWorldLeague();
+  const params = getCalculationParameters(methodKey, madhabKey, offsets);
   
   const pt = new PrayerTimes(coordinates, date, params);
   const sunnah = new SunnahTimes(pt);
