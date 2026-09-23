@@ -169,6 +169,33 @@ function MainScreen({
         </View>
 
         <View style={styles.headerRight}>
+          {/* Pastille Qibla */}
+          <TouchableOpacity
+            style={[
+              styles.qiblaBadge,
+              {
+                backgroundColor: activeTab === 'qibla' ? theme.emerald : theme.badgeBg,
+                borderColor: activeTab === 'qibla' ? theme.emeraldLight : theme.border,
+              },
+            ]}
+            onPress={() => setActiveTab(activeTab === 'qibla' ? 'dashboard' : 'qibla')}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name="compass-outline"
+              size={15}
+              color={activeTab === 'qibla' ? '#FFFFFF' : theme.emerald}
+            />
+            <Text
+              style={[
+                styles.qiblaBadgeText,
+                { color: activeTab === 'qibla' ? '#FFFFFF' : theme.textPrimary },
+              ]}
+            >
+              Qibla
+            </Text>
+          </TouchableOpacity>
+
           <View style={[styles.liveClock, { backgroundColor: theme.badgeBg }]}>
             <Text style={[styles.liveClockText, { color: theme.textPrimary }]}>
               {String(now.getHours()).padStart(2, '0')}:
@@ -192,7 +219,6 @@ function MainScreen({
           { key: 'dashboard', label: 'Accueil' },
           { key: 'prayers', label: 'Prières' },
           { key: 'ephemeris', label: 'Ciel' },
-          { key: 'qibla', label: 'Qibla' },
         ].map((t) => {
           const isActive = activeTab === t.key;
           return (
@@ -339,6 +365,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  qiblaBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  qiblaBadgeText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   liveClock: {
     paddingHorizontal: 12,
