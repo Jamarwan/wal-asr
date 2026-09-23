@@ -21,6 +21,7 @@ import { EphemerisCard } from './src/components/EphemerisCard';
 import { MoonCard } from './src/components/MoonCard';
 import { QiblaCompass } from './src/components/QiblaCompass';
 import { SettingsModal } from './src/components/SettingsModal';
+import { OnboardingFlow } from './src/components/OnboardingFlow';
 
 import { getPrayerTimesForLocation } from './src/lib/prayerService';
 import { calculateEphemeris } from './src/lib/ephemeris';
@@ -296,7 +297,14 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider themeMode={settings.themeMode}>
-        <MainScreen settings={settings} onSaveSettings={handleSaveSettings} />
+        {!settings.hasCompletedOnboarding ? (
+          <OnboardingFlow
+            initialSettings={settings}
+            onComplete={handleSaveSettings}
+          />
+        ) : (
+          <MainScreen settings={settings} onSaveSettings={handleSaveSettings} />
+        )}
       </ThemeProvider>
     </SafeAreaProvider>
   );

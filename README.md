@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![Wal-asr Banner](https://img.shields.io/badge/Wal--asr-%D9%88%D9%8E%D8%A7%D9%84%D8%B9%D9%8E%D8%B5%D9%92%D8%B1%D9%90-d4af37?style=for-the-badge)
+![Wal-asr Banner](https://img.shields.io/badge/Wal--asr-%D9%88%D9%8E%D8%A7%D9%84%D8%B9%D9%8E%D8%B5%D9%92%D8%B1%D9%90-1F5F4A?style=for-the-badge)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactnative.dev/)
 [![Expo](https://img.shields.io/badge/Expo_SDK-55-000020?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -21,59 +21,64 @@ Conçue sans dépendance à des clés payantes, l'application fonctionne de mani
 
 ---
 
-## 🔑 Autonomie & Gestion des Clés API
+## 🎨 Charte Graphique : Émeraude Noble & Ardoise Céleste (Mihrab)
 
-> **Faut-il des clés d'API éventuelles ?**  
-> **Non, aucune clé n'est obligatoire !** Tout le cœur de l'application est conçu pour fonctionner sans friction et sans coût :
-> - **Météo en direct & Prévisions 24h** : Utilise l'API ouverte **Open-Meteo** (haute précision WMO, entièrement libre, zéro clé API requise, zéro quota bloquant).
+Wal-asr adopte la charte graphique noble de **Mihrab**, conjuguant spiritualité, pureté et lisibilité maximale :
+
+### 🌌 Mode Sombre : Ardoise Profonde & Émeraude Lumineux
+- **Fond d'écran principal** : Ardoise nocturne profonde (`#0B1120`, *Midnight Slate*).
+- **Cartes & Conteneurs** : Ardoise texturée (`#1E293B`, *Slate 800*).
+- **Surfaces de contrôle & Puces** : Ardoise relevée (`#283548` / `#334155`).
+- **Vert Émeraude d'accent** : `#46A081` (*Lifted Emerald*, contraste optimisé de 5.9:1 sur fond sombre).
+- **Surbrillances douces (*Tint*)** : `#13382C` (fond doux pour les états actifs et badges).
+- **Or céleste (*Gold*)** : `#F59E0B` / `#FBBF24` (compte à rebours de prière et identité Wal-asr).
+
+### ☀️ Mode Clair : Papier Chaud & Émeraude Profond
+- **Fond d'écran principal** : Papier chaud naturel (`#FAF7F2`, *Warm Paper* issu de Mihrab).
+- **Cartes & Conteneurs** : Blanc pur (`#FFFFFF`) et parchemin doux (`#FFFDF9`).
+- **Vert Émeraude d'accent** : `#1F5F4A` (*Deep Emerald* officiel, contraste exceptionnel de 7:1 sur fond papier).
+- **Surbrillances douces (*Tint*)** : `#E2EEE9`.
+- **Typographie Encre** : `#1A1814` (*Deep Ink*).
+
+---
+
+## 🚀 Parcours d'Onboarding Interactif (Premier Lancement)
+
+À la première ouverture, Wal-asr guide l'utilisateur à travers 4 étapes épurées et intuitives :
+
+1. **Écran 1 — Bienvenue & Sérénité** :
+   - Présentation de l'identité visuelle avec calligraphie arabe *وَالْعَصْرِ* et animation céleste Meteocons.
+   - Présentation des piliers : calculs 100% hors-ligne, zéro publicité, respect absolu de la vie privée.
+2. **Écran 2 — Localisation & Position** :
+   - Détection GPS automatique en un clic avec géocodage inversé de la ville.
+   - Sélection alternative instantanée parmi une sélection de métropoles majeures (La Mecque, Médine, Jérusalem, Le Caire, Dubaï, Dakar, Paris, Istanbul, etc.).
+3. **Écran 3 — Convention de Calcul & Madhhab** :
+   - Choix de la méthode officielle (Ligue Islamique Mondiale, Oumm al-Qura, Égypte, ISNA, Diyanet, etc.).
+   - Choix de l'école juridique (Madhhab Standard / Shafi'i / Maliki vs Hanafi pour l'Asr).
+4. **Écran 4 — Ambiance Visuelle & Démarrage** :
+   - Sélection du thème initial : *Ardoise & Émeraude (Nuit)*, *Papier Chaud (Jour)* ou *Automatique (Système)*.
+   - Bouton d'action « Commencer l'expérience » assurant la transition fluide vers le tableau de bord.
+
+---
+
+## 🔑 Autonomie & Zéro Clé API
+
+> **Faut-il des clés d'API ?**  
+> **Non, aucune clé n'est obligatoire !** Tout le cœur de l'application est conçu pour être 100% autonome :
+> - **Météo en direct & Prévisions 24h** : Utilise l'API ouverte **Open-Meteo** (précision WMO, zéro clé, zéro quota bloquant).
 > - **Horaires de Prière & Sunnah** : Calculs 100% locaux et hors-ligne via l'implémentation complète de **adhan-js**.
-> - **Mécanique Céleste & Lune** : Calculs géocentriques et topocentriques en temps réel propulsés par **astronomy-engine** (hors-ligne).
+> - **Mécanique Céleste & Lune** : Calculs géocentriques en temps réel propulsés par **astronomy-engine** (hors-ligne).
 > - **Orientation & Localisation** : Capteurs matériels intégrés de l'appareil (GPS via `expo-location`, magnétomètre via `expo-sensors`).
 
 ---
 
-## ✨ Fonctionnalités Clés
+## ✨ Fonctionnalités Célestes & Météo
 
-### 1. 🕌 Moteur de Prière Complet (Adhan-js Développeur)
-- **Calculs officiels mondiaux** : Ligue Islamique Mondiale (MWL), Oumm al-Qura (Makkah), ISNA, autorité égyptienne, Karachi, Téhéran, Koweït, Qatar, Singapour, Turquie (Diyanet), France (UOIF 12°), Russie, Dubaï, etc.
-- **Règles juridiques (Madhhab)** : Shafi'i / Maliki / Hanbali (`standard`) et Hanafi (`hanafi`).
-- **Résolution des hautes latitudes** : Nuit médiane (*Middle of the Night*), septième de nuit (*Seventh of the Night*), basé sur l'angle (*Angle-based*).
-- **Résolution du cercle polaire** : Méthode de la ville la plus proche (*AqrabBalad*) et de la latitude la plus proche (*AqrabLat*).
-- **Ajustements manuels (offsets)** : Décalage en minutes configurable indépendamment pour chaque prière (Fajr, Chourouq, Dhouhr, Asr, Maghrib, Icha).
-- **Temps Sunnah de la nuit** : Calcul automatique du *Milieu de la Nuit* et du *Dernier Tiers* (temps privilégié de Tahajjud).
-
-### 2. ☀️ Éphémérides Solaires Épurées (Alignement Haute Visibilité)
-- **Présentation sans redondance** :
-  - La **Durée du Jour** est élégamment affichée dans un badge d'en-tête horodaté (`Jour : 12h 06m`).
-  - Les métriques solaires sont organisées sur **une seule rangée équilibrée à 3 colonnes** :
-    - 🌅 **Lever** (animation Lottie `sunrise`)
-    - ☀️ **Zénith / Midi Solaire** (animation Lottie `clear-day`)
-    - 🌇 **Coucher** (animation Lottie `sunset`)
-- **Tableau des crépuscules astronomiques** :
-  - Crépuscule civil (-6°)
-  - Crépuscule nautique (-12°)
-  - Crépuscule astronomique (-18°)
-
-### 3. 🌙 Lune, Phases & « Prochaine Phase » Majeure
-- **Phase actuelle** : Illumination exacte en temps réel et terminateur SVG dynamically morphing (`MoonPhaseIcon`).
-- **Mini-carte d'Évolution Astro (« Prochaine Phase »)** :
-  - Détection automatique du prochain quartier majeur via `Astronomy.SearchMoonQuarter`.
-  - Bulle d'icône dédiée représentant la phase à venir.
-  - Compte à rebours textuel intelligent (`Aujourd'hui`, `Demain`, `Dans X j`).
-  - Jauge de progression animée (`MoonProgressBar`) avec indicateur du pourcentage actuel et cible.
-  - Date et heure exacte du pic céleste (`Samedi 28 sept. à 14:45`).
-
-### 4. 🌤️ Météo & Prévisions 24 Heures
-- **43 Animations Lottie Meteocons** : Rendu vectoriel dynamique haute fidélité selon les conditions météo et le cycle jour/nuit.
-- **Prévisions 24 Heures horizontales** : Horodatage convivial (`Maintenant`, `22:00`, `23:00`, ...) au lieu des chaînes ISO brutes, avec icônes animées, températures et probabilités de précipitations.
-
-### 5. 🎨 Thème Dynamique (Sombre Céleste / Clair Haute Visibilité / Auto)
-- Support complet du mode sombre et clair via `ThemeProvider` et le hook `useTheme()`.
-- Adaptation dynamique immédiate de toutes les cartes, bordures, contrastes typographiques et modale de personnalisation.
-
-### 6. 🧭 Boussole Qibla Sensorielle
-- Calcul trigonométrique du grand cercle vers la Kaaba à La Mecque (21.4225° N, 39.8262° E).
-- Aiguille de boussole réactive orientée en direct grâce au magnétomètre matériel avec statut d'alignement.
+- **🕌 Horaires de Prière & Sunnah** : 6 prières quotidiennes, compte à rebours précis, barre de progression journalière, milieu de la nuit et dernier tiers (Tahajjud).
+- **☀️ Éphémérides Solaires Épurées** : Badge d'en-tête horodaté (`Jour : 12h 06m`), rangée de 3 métriques sans doublon (Lever, Zénith, Coucher) et tableau des crépuscules (civil, nautique, astronomique).
+- **🌙 Lune & Mini-Carte « Prochaine Phase »** : Terminateur SVG dynamique (`MoonPhaseIcon`), compte à rebours, jauge animée (`MoonProgressBar`) et date/heure du pic céleste.
+- **🌤️ Météo 24 Heures** : 43 animations vectorielles Lottie Meteocons avec horodatage convivial (`Maintenant`, `22:00`, `23:00`, ...).
+- **🧭 Boussole Qibla Sensorielle** : Cap magnétique direct vers la Kaaba avec statut d'alignement interactif.
 
 ---
 

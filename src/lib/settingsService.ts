@@ -67,6 +67,7 @@ export interface AppSettings {
   adhanAudio: AdhanSoundConfig;
   temperatureUnit: 'C' | 'F';
   timeFormat24h: boolean;
+  hasCompletedOnboarding: boolean;
 }
 
 // 40+ Major worldwide cities
@@ -239,6 +240,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   temperatureUnit: 'C',
   timeFormat24h: true,
+  hasCompletedOnboarding: false,
 };
 
 let currentSettings: AppSettings = { ...DEFAULT_SETTINGS };
