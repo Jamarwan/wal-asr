@@ -50,6 +50,12 @@ Toutes les heures de prière et les phénomènes célestes sont calculés selon 
 - Mise en surbrillance automatique de la prière courante avec bordure émeraude.
 
 ### 🌙 2. Nuit Céleste & Sunnah
+### 🎬 4. Configuration Visuelle & Icônes Animées Fidèles à YO
+L'application embarque la configuration complète issue de la modale météo de YO :
+- **`WeatherLottieIcon`** : Mappage officiel des 43 animations Meteocons (style fill) avec gestion stricte jour/nuit selon la spécification Google Weather (`icons.json`).
+- **`AstroLottie`** : Animations vectorielles dédiées aux jalons solaires et lunaires (`sunrise`, `sunrise-dark`, `sunset`, `sunset-dark`, `clear-day` pour le zénith, `moonrise`, `moonset`).
+- **`MoonPhaseIcon`** : Tracé SVG géométrique dynamique en temps réel calculant l'arc exact du terminateur lunaire selon l'angle d'élongation astronomique (`phaseAngle`).
+
 - Calcul en temps réel de **Nisf al-Layl** (moitié de la nuit).
 - Calcul de **Thuluth al-Layl al-Akhir** (dernier tiers de la nuit pour *Tahajjud* et invocations).
 - Âge de la Lune en jours, pourcentage d'illumination et nom de la phase.
