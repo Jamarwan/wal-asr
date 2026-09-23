@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, DimensionValue } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
-import { Colors } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
 import { PrayerSummary } from '../lib/prayerService';
 
 export function PrayerHeroCard({
@@ -13,41 +13,55 @@ export function PrayerHeroCard({
   hijriFormatted: string;
   cityName: string;
 }) {
+  const { theme, isDark } = useTheme();
+
+  const progressWidth: DimensionValue = (Math.round(prayer.progressPercent) + '%') as DimensionValue;
+
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       {/* Top Header: Ville & Date Hégirienne */}
       <View style={styles.topRow}>
-        <View style={styles.cityPill}>
-          <Ionicons name="location-sharp" size={13} color={Colors.gold} />
-          <Text style={styles.cityText}>{cityName}</Text>
+        <View style={[styles.cityPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <Ionicons name="location-sharp" size={13} color={theme.gold} />
+          <Text style={[styles.cityText, { color: theme.textPrimary }]}>{cityName}</Text>
         </View>
-        <View style={styles.hijriPill}>
-          <Feather name="moon" size={12} color={Colors.cyan} />
-          <Text style={styles.hijriText}>{hijriFormatted}</Text>
+        <View style={[styles.hijriPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <Feather name="moon" size={12} color={theme.cyan} />
+          <Text style={[styles.hijriText, { color: theme.textPrimary }]}>{hijriFormatted}</Text>
         </View>
       </View>
 
       {/* Main Focus: Prochaine Prière */}
       <View style={styles.centerBlock}>
-        <Text style={styles.preTitle}>PROCHAINE PRIÈRE</Text>
-        <View style={styles.titleRow}>
-          <Text style={styles.prayerTitle}>{prayer.nextPrayerName}</Text>
-          <Text style={styles.prayerTitleAr}>{prayer.nextPrayerNameAr}</Text>
+        <Text style={[styles.eyebrow, { color: theme.textMuted }]}>PROCHAINE PRIÈRE</Text>
+        <View style={styles.prayerTitleRow}>
+          <Text style={[styles.prayerNameEn, { color: theme.textPrimary }]}>{prayer.nextPrayerName}</Text>
+          <Text style={[styles.prayerNameAr, { color: theme.goldLight }]}>{prayer.nextPrayerNameAr}</Text>
         </View>
-        <View style={styles.timeBadge}>
-          <Feather name="clock" size={14} color={Colors.goldLight} />
-          <Text style={styles.timeBadgeText}>{prayer.timeRemainingStr}</Text>
+
+        <View style={[styles.countdownBadge, { backgroundColor: theme.goldMuted, borderColor: theme.gold }]}>
+          <Feather name="clock" size={14} color={theme.goldLight} />
+          <Text style={[styles.countdownText, { color: theme.goldText }]}>
+            dans {prayer.timeRemainingStr}
+          </Text>
         </View>
       </View>
 
       {/* Progress Bar */}
-      <View style={styles.progressContainer}>
-        <View style={styles.progressBarTrack}>
-          <View style={[styles.progressBarFill, { width: `${prayer.progressPercent}%` }]} />
+      <View style={styles.progressSection}>
+        <View style={[styles.progressBarTrack, { backgroundColor: theme.cardAlt }]}>
+          <View
+            style={[
+              styles.progressBarFill,
+              { width: progressWidth, backgroundColor: theme.gold },
+            ]}
+          />
         </View>
         <View style={styles.progressLabels}>
-          <Text style={styles.progressLabelLeft}>Prière précédente</Text>
-          <Text style={styles.progressLabelRight}>{prayer.progressPercent}% écoulé</Text>
+          <Text style={[styles.progressSub, { color: theme.textMuted }]}>Prière précédente</Text>
+          <Text style={[styles.progressPercent, { color: theme.textMuted }]}>
+            {Math.round(prayer.progressPercent)}% écoulé
+          </Text>
         </View>
       </View>
     </View>
@@ -56,110 +70,91 @@ export function PrayerHeroCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    padding: 18,
+    borderRadius: 24,
+    padding: 20,
     marginHorizontal: 16,
-    marginVertical: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 6,
+    marginTop: 12,
+    borderWidth: 1,
   },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
   },
   cityPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: Colors.badgeBg,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    borderWidth: 1,
   },
   cityText: {
-    color: Colors.textPrimary,
     fontSize: 12,
     fontWeight: '700',
   },
   hijriPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: Colors.cyanMuted,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    borderWidth: 1,
   },
   hijriText: {
-    color: Colors.cyan,
     fontSize: 11,
     fontWeight: '600',
   },
   centerBlock: {
     alignItems: 'center',
-    marginVertical: 4,
+    marginVertical: 18,
   },
-  preTitle: {
-    color: Colors.textSecondary,
+  eyebrow: {
     fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.5,
-    marginBottom: 6,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 12,
-    marginBottom: 8,
-  },
-  prayerTitle: {
-    color: Colors.textPrimary,
-    fontSize: 32,
     fontWeight: '800',
-    letterSpacing: 0.5,
+    letterSpacing: 1.2,
   },
-  prayerTitleAr: {
-    color: Colors.goldText,
-    fontSize: 28,
-    fontWeight: '700',
-  },
-  timeBadge: {
+  prayerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: Colors.goldMuted,
-    borderColor: Colors.gold,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    gap: 12,
+    marginVertical: 6,
+  },
+  prayerNameEn: {
+    fontSize: 28,
+    fontWeight: '900',
+    letterSpacing: -0.5,
+  },
+  prayerNameAr: {
+    fontSize: 28,
+    fontWeight: '800',
+  },
+  countdownBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     borderRadius: 20,
+    borderWidth: 1,
     marginTop: 4,
   },
-  timeBadgeText: {
-    color: Colors.goldLight,
+  countdownText: {
     fontSize: 13,
     fontWeight: '700',
   },
-  progressContainer: {
-    marginTop: 18,
+  progressSection: {
+    marginTop: 8,
   },
   progressBarTrack: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: Colors.cardBorder,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: Colors.gold,
     borderRadius: 3,
   },
   progressLabels: {
@@ -167,12 +162,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 6,
   },
-  progressLabelLeft: {
-    color: Colors.textMuted,
+  progressSub: {
     fontSize: 10,
+    fontWeight: '500',
   },
-  progressLabelRight: {
-    color: Colors.textMuted,
+  progressPercent: {
     fontSize: 10,
     fontWeight: '600',
   },

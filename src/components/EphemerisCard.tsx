@@ -1,98 +1,84 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Feather } from '@expo/vector-icons';
-import { Colors } from '../theme/colors';
+import { Feather, Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme/ThemeContext';
 import { EphemerisData } from '../lib/ephemeris';
 import { AstroLottie } from './AstroLottie';
 
-export function EphemerisCard({
-  ephem,
-  isDark = true,
-}: {
-  ephem: EphemerisData;
-  isDark?: boolean;
-}) {
+export function EphemerisCard({ ephem }: { ephem: EphemerisData }) {
+  const { theme, isDark } = useTheme();
+
   return (
-    <View style={styles.card}>
-      <View style={styles.headerRow}>
-        <View style={styles.titleWrap}>
-          <Text style={styles.sectionTitle}>ÉPHÉMÉRIDES & CRÉPUSCULES</Text>
+    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      {/* Header : Titre + Badge Durée du Jour */}
+      <View style={styles.cardHeader}>
+        <View style={styles.headerLeft}>
+          <View style={[styles.iconBubble, { backgroundColor: theme.goldMuted }]}>
+            <Ionicons name="sunny" size={16} color={theme.gold} />
+          </View>
+          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>SOLEIL & ÉPHÉMÉRIDES</Text>
         </View>
+
         {ephem.dayLength && (
-          <View style={styles.badge}>
-            <Feather name="clock" size={11} color={Colors.gold} />
-            <Text style={styles.badgeText}>Jour: {ephem.dayLength}</Text>
+          <View style={[styles.dayLengthBadge, { backgroundColor: theme.goldMuted, borderColor: theme.gold }]}>
+            <Feather name="clock" size={11} color={theme.gold} />
+            <Text style={[styles.dayLengthText, { color: theme.goldText }]}>
+              Jour : {ephem.dayLength}
+            </Text>
           </View>
         )}
       </View>
 
-      {/* 3 Main Solar Milestones with animated AstroLottie */}
+      {/* 3 Métriques Solaires sur 1 seule ligne (Lever - Zénith - Coucher) */}
       <View style={styles.metricsRow}>
-        <View style={styles.metricCell}>
+        {/* Lever */}
+        <View style={[styles.metricCell, { backgroundColor: theme.cardAlt }]}>
           <View style={styles.metricIconWrap}>
-            <AstroLottie name="sunrise" size={32} isDark={isDark} />
-            <Text style={styles.metricLabel}>Lever</Text>
+            <AstroLottie name="sunrise" size={28} isDark={isDark} />
+            <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Lever</Text>
           </View>
-          <Text style={styles.metricValue}>{ephem.sunriseTime ?? '—'}</Text>
+          <Text style={[styles.metricValue, { color: theme.textPrimary }]}>{ephem.sunriseTime ?? '—'}</Text>
         </View>
 
-        <View style={styles.metricCell}>
+        {/* Zénith / Midi solaire */}
+        <View style={[styles.metricCell, { backgroundColor: theme.cardAlt }]}>
           <View style={styles.metricIconWrap}>
             <AstroLottie name="clear-day" size={28} isDark={isDark} />
-            <Text style={styles.metricLabel}>Zénith</Text>
+            <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Zénith</Text>
           </View>
-          <Text style={styles.metricValue}>{ephem.solarNoonTime ?? '—'}</Text>
+          <Text style={[styles.metricValue, { color: theme.textPrimary }]}>{ephem.solarNoonTime ?? '—'}</Text>
         </View>
 
-        <View style={styles.metricCell}>
+        {/* Coucher */}
+        <View style={[styles.metricCell, { backgroundColor: theme.cardAlt }]}>
           <View style={styles.metricIconWrap}>
-            <AstroLottie name="sunset" size={32} isDark={isDark} />
-            <Text style={styles.metricLabel}>Coucher</Text>
+            <AstroLottie name="sunset" size={28} isDark={isDark} />
+            <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Coucher</Text>
           </View>
-          <Text style={styles.metricValue}>{ephem.sunsetTime ?? '—'}</Text>
+          <Text style={[styles.metricValue, { color: theme.textPrimary }]}>{ephem.sunsetTime ?? '—'}</Text>
         </View>
       </View>
 
-      {/* Detailed 3 Twilights Matrix */}
-      <View style={styles.twilightGrid}>
-        {/* Morning Dawn */}
-        <View style={styles.twilightCol}>
-          <View style={styles.twilightColHeader}>
-            <AstroLottie name="sunrise" size={18} isDark={isDark} />
-            <Text style={styles.twilightColTitle}>Aube (Matin)</Text>
-          </View>
-          <View style={styles.twilightRow}>
-            <Text style={styles.twilightLabel}>Civile (-6°)</Text>
-            <Text style={styles.twilightVal}>{ephem.civilDawn ?? '—'}</Text>
-          </View>
-          <View style={styles.twilightRow}>
-            <Text style={styles.twilightLabel}>Nautique (-12°)</Text>
-            <Text style={styles.twilightVal}>{ephem.nauticalDawn ?? '—'}</Text>
-          </View>
-          <View style={styles.twilightRow}>
-            <Text style={styles.twilightLabel}>Astro (-18°)</Text>
-            <Text style={styles.twilightValBold}>{ephem.astronomicalDawn ?? '—'}</Text>
-          </View>
+      {/* Twilight Table */}
+      <View style={styles.twilightTable}>
+        <Text style={[styles.subTitle, { color: theme.textMuted }]}>CRÉPUSCULES ASTRONOMIQUES</Text>
+
+        <View style={[styles.tRow, { borderBottomColor: theme.cardBorder }]}>
+          <Text style={[styles.tCellLabel, { color: theme.textMuted }]}>Civil (-6°)</Text>
+          <Text style={[styles.tCellVal, { color: theme.textPrimary }]}>{ephem.civilDawn ?? '—'}</Text>
+          <Text style={[styles.tCellVal, { color: theme.textPrimary }]}>{ephem.civilDusk ?? '—'}</Text>
         </View>
 
-        {/* Evening Dusk */}
-        <View style={styles.twilightCol}>
-          <View style={styles.twilightColHeader}>
-            <AstroLottie name="sunset" size={18} isDark={isDark} />
-            <Text style={styles.twilightColTitle}>Crépuscule (Soir)</Text>
-          </View>
-          <View style={styles.twilightRow}>
-            <Text style={styles.twilightLabel}>Civil (-6°)</Text>
-            <Text style={styles.twilightVal}>{ephem.civilDusk ?? '—'}</Text>
-          </View>
-          <View style={styles.twilightRow}>
-            <Text style={styles.twilightLabel}>Nautique (-12°)</Text>
-            <Text style={styles.twilightVal}>{ephem.nauticalDusk ?? '—'}</Text>
-          </View>
-          <View style={styles.twilightRow}>
-            <Text style={styles.twilightLabel}>Nuit noire (-18°)</Text>
-            <Text style={styles.twilightValBold}>{ephem.astronomicalDusk ?? '—'}</Text>
-          </View>
+        <View style={[styles.tRow, { borderBottomColor: theme.cardBorder }]}>
+          <Text style={[styles.tCellLabel, { color: theme.textMuted }]}>Nautique (-12°)</Text>
+          <Text style={[styles.tCellVal, { color: theme.textPrimary }]}>{ephem.nauticalDawn ?? '—'}</Text>
+          <Text style={[styles.tCellVal, { color: theme.textPrimary }]}>{ephem.nauticalDusk ?? '—'}</Text>
+        </View>
+
+        <View style={styles.tRow}>
+          <Text style={[styles.tCellLabel, { color: theme.textMuted }]}>Astronomique (-18°)</Text>
+          <Text style={[styles.tCellVal, { color: theme.textPrimary }]}>{ephem.astronomicalDawn ?? '—'}</Text>
+          <Text style={[styles.tCellVal, { color: theme.textPrimary }]}>{ephem.astronomicalDusk ?? '—'}</Text>
         </View>
       </View>
     </View>
@@ -101,115 +87,101 @@ export function EphemerisCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.card,
     borderRadius: 20,
     padding: 16,
     marginHorizontal: 16,
     marginTop: 12,
     borderWidth: 1,
-    borderColor: Colors.cardBorder,
   },
-  headerRow: {
+  cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 14,
   },
-  titleWrap: {
+  headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  sectionTitle: {
-    color: Colors.textSecondary,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+  iconBubble: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  badge: {
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  dayLengthBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.goldMuted,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    gap: 4,
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
   },
-  badgeText: {
-    color: Colors.goldText,
+  dayLengthText: {
     fontSize: 11,
     fontWeight: '700',
   },
   metricsRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 14,
   },
   metricCell: {
     flex: 1,
-    backgroundColor: Colors.cardAlt,
     borderRadius: 14,
-    padding: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 88,
+    justifyContent: 'center',
   },
   metricIconWrap: {
     alignItems: 'center',
-    gap: 2,
+    marginBottom: 4,
   },
   metricLabel: {
-    color: Colors.textMuted,
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '600',
     marginTop: 2,
   },
   metricValue: {
-    color: Colors.textPrimary,
     fontSize: 14,
     fontWeight: '800',
+    marginTop: 2,
   },
-  twilightGrid: {
-    flexDirection: 'row',
-    gap: 10,
+  twilightTable: {
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(150, 150, 150, 0.1)',
   },
-  twilightCol: {
-    flex: 1,
-    backgroundColor: Colors.cardAlt,
-    borderRadius: 14,
-    padding: 12,
-    gap: 8,
+  subTitle: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    marginBottom: 8,
   },
-  twilightColHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingBottom: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.line,
-  },
-  twilightColTitle: {
-    color: Colors.textPrimary,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  twilightRow: {
+  tRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    paddingVertical: 7,
+    borderBottomWidth: 1,
   },
-  twilightLabel: {
-    color: Colors.textMuted,
-    fontSize: 11,
+  tCellLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+    flex: 1.5,
   },
-  twilightVal: {
-    color: Colors.textSecondary,
+  tCellVal: {
     fontSize: 12,
     fontWeight: '700',
-  },
-  twilightValBold: {
-    color: Colors.goldLight,
-    fontSize: 12,
-    fontWeight: '800',
+    flex: 1,
+    textAlign: 'right',
   },
 });

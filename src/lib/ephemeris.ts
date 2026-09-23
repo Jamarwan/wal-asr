@@ -10,26 +10,33 @@ export type MoonPhaseCode =
   | 'LAST_QUARTER'
   | 'WANING_CRESCENT';
 
+export type NextMajorPhase = {
+  code: MoonPhaseCode;
+  label: string;
+  dateIso: string;
+  formattedDate: string;
+  daysRemaining: number;
+};
+
 export type EphemerisData = {
   sunriseTime: string | null;
   sunsetTime: string | null;
   solarNoonTime: string | null;
   dayLength: string | null;
   dayLengthMinutes: number | null;
-  // Aube & Crépuscules solaires
-  astronomicalDawn: string | null; // -18°
-  nauticalDawn: string | null;     // -12°
-  civilDawn: string | null;        // -6°
-  civilDusk: string | null;        // -6°
-  nauticalDusk: string | null;     // -12°
-  astronomicalDusk: string | null; // -18°
-  // Lune
+  astronomicalDawn: string | null;
+  nauticalDawn: string | null;
+  civilDawn: string | null;
+  civilDusk: string | null;
+  nauticalDusk: string | null;
+  astronomicalDusk: string | null;
   moonriseTime: string | null;
   moonsetTime: string | null;
   moonPhase: string;
   moonPhaseCode: MoonPhaseCode;
   phaseAngle: number;
   moonFraction: number;
+  nextMajorPhase: NextMajorPhase | null;
 };
 
 export const MOON_PHASE_FR: Record<MoonPhaseCode, { label: string }> = {
@@ -42,6 +49,33 @@ export const MOON_PHASE_FR: Record<MoonPhaseCode, { label: string }> = {
   LAST_QUARTER: { label: 'Dernier quartier' },
   WANING_CRESCENT: { label: 'Dernier croissant' },
 };
+
+const QUARTER_TO_CODE: Record<number, MoonPhaseCode> = {
+  0: 'NEW_MOON',
+  1: 'FIRST_QUARTER',
+  2: 'FULL_MOON',
+  3: 'LAST_QUARTER',
+};
+
+export function getPhaseTargetFraction(code?: string | null): number {
+  switch (code) {
+    case 'FULL_MOON':
+      return 100;
+    case 'NEW_MOON':
+      return 0;
+    case 'FIRST_QUARTER':
+    case 'LAST_QUARTER':
+      return 50;
+    case 'WAXING_GIBBOUS':
+    case 'WANING_GIBBOUS':
+      return 75;
+    case 'WAXING_CRESCENT':
+    case 'WANING_CRESCENT':
+      return 25;
+    default:
+      return 100;
+  }
+}
 
 export function getMoonPhaseCode(phaseAngle: number): MoonPhaseCode {
   const angle = ((phaseAngle % 360) + 360) % 360;
@@ -59,7 +93,21 @@ function formatTime(d?: Date | null): string | null {
   if (!d) return null;
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
+  return hh + ':' + mm;
+}
+
+function formatNextPhaseDate(d: Date): string {
+  try {
+    const weekday = d.toLocaleDateString('fr-FR', { weekday: 'short' });
+    const day = d.getDate();
+    const month = d.toLocaleDateString('fr-FR', { month: 'short' });
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+    return capitalizedWeekday + ' ' + day + ' ' + month + ' à ' + hours + ':' + minutes;
+  } catch {
+    return d.toLocaleDateString();
+  }
 }
 
 export function calculateEphemeris(
@@ -86,7 +134,7 @@ export function calculateEphemeris(
     dayLengthMinutes = Math.round(diffMs / 60000);
     const h = Math.floor(diffMs / 3600000);
     const m = Math.floor((diffMs % 3600000) / 60000);
-    dayLength = `${h}h ${String(m).padStart(2, '0')}m`;
+    dayLength = h + 'h ' + String(m).padStart(2, '0') + 'm';
   }
 
   // Crépuscules solaires
@@ -104,6 +152,28 @@ export function calculateEphemeris(
   const moonFraction = Math.round(Math.max(0, Math.min(1, illum.phase_fraction)) * 100);
   const phaseAngle = Astronomy.MoonPhase(date);
   const phaseCode = getMoonPhaseCode(phaseAngle);
+
+  // Prochaine phase majeure
+  let nextMajorPhase: NextMajorPhase | null = null;
+  try {
+    const mq = Astronomy.SearchMoonQuarter(date);
+    if (mq && mq.time?.date) {
+      const qCode = QUARTER_TO_CODE[mq.quarter] ?? 'FULL_MOON';
+      const qMeta = MOON_PHASE_FR[qCode];
+      const qDate = mq.time.date;
+      const msDiff = qDate.getTime() - date.getTime();
+      const daysRemaining = Math.max(0, Math.round(msDiff / 86400000));
+      nextMajorPhase = {
+        code: qCode,
+        label: qMeta.label,
+        dateIso: qDate.toISOString(),
+        formattedDate: formatNextPhaseDate(qDate),
+        daysRemaining,
+      };
+    }
+  } catch (e) {
+    // fallback
+  }
 
   return {
     sunriseTime: formatTime(sunriseDate),
@@ -123,6 +193,7 @@ export function calculateEphemeris(
     moonPhaseCode: phaseCode,
     phaseAngle,
     moonFraction,
+    nextMajorPhase,
   };
 }
 

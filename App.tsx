@@ -1,65 +1,57 @@
-import { LogBox } from 'react-native';
-LogBox.ignoreAllLogs();
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  SafeAreaView,
-  ScrollView,
+  StyleSheet,
   View,
   Text,
-  StyleSheet,
+  ScrollView,
   StatusBar,
-  RefreshControl,
   TouchableOpacity,
-  useColorScheme,
+  RefreshControl,
   Platform,
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { useSafeAreaInsets, SafeAreaProvider } from 'react-native-safe-area-context';
-import { getThemeColors, ThemeColors } from './src/theme/colors';
-import { formatHijriUmmAlQura } from './src/lib/hijri';
-import { calculateEphemeris } from './src/lib/ephemeris';
-import { getPrayerTimesForLocation } from './src/lib/prayerService';
-import { fetchCurrentWeather, CurrentWeather } from './src/lib/weatherService';
-import {
-  getSettings,
-  saveSettings,
-  AppSettings,
-} from './src/lib/settingsService';
+
+import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { PrayerHeroCard } from './src/components/PrayerHeroCard';
-import { PrayerTimesList } from './src/components/PrayerTimesList';
 import { WeatherCard } from './src/components/WeatherCard';
+import { PrayerTimesList } from './src/components/PrayerTimesList';
 import { EphemerisCard } from './src/components/EphemerisCard';
 import { MoonCard } from './src/components/MoonCard';
 import { QiblaCompass } from './src/components/QiblaCompass';
 import { SettingsModal } from './src/components/SettingsModal';
 
+import { getPrayerTimesForLocation } from './src/lib/prayerService';
+import { calculateEphemeris } from './src/lib/ephemeris';
+import { formatHijriUmmAlQura } from './src/lib/hijri';
+import { fetchCurrentWeather, CurrentWeather } from './src/lib/weatherService';
+import {
+  AppSettings,
+  getSettings,
+  saveSettings,
+} from './src/lib/settingsService';
+
 type Tab = 'dashboard' | 'prayers' | 'ephemeris' | 'qibla';
 
-function MainScreen() {
+function MainScreen({
+  settings,
+  onSaveSettings,
+}: {
+  settings: AppSettings;
+  onSaveSettings: (p: Partial<AppSettings>) => void;
+}) {
   const insets = useSafeAreaInsets();
-  const systemScheme = useColorScheme();
+  const { theme, isDark } = useTheme();
 
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(new Date());
 
-  // Settings & Theme
-  const [settings, setSettings] = useState<AppSettings>(getSettings());
-  const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+  const androidStatusBarHeight = StatusBar.currentHeight ?? 0;
+  const topPadding = Math.max(insets.top, androidStatusBarHeight) + 8;
 
-  // Compute theme
-  const isDark =
-    settings.themeMode === 'auto'
-      ? systemScheme !== 'light'
-      : settings.themeMode === 'dark';
-  const theme: ThemeColors = getThemeColors(isDark);
-
-  // Top padding respecting notch / camera punch hole
-  const androidBarHeight = StatusBar.currentHeight || 24;
-  const topPadding = Math.max(insets.top, Platform.OS === 'android' ? androidBarHeight : 0) + 12;
-
-  // GPS position cache
   const [gpsCoords, setGpsCoords] = useState<{
     lat: number;
     lon: number;
@@ -91,7 +83,6 @@ function MainScreen() {
     }
   }, []);
 
-  // Determine active coordinates
   const activeLat =
     settings.locationMode === 'city'
       ? settings.selectedCity.latitude
@@ -145,11 +136,6 @@ function MainScreen() {
     await loadWeather();
     setRefreshing(false);
   }, [loadWeather, requestGpsLocation, settings.locationMode]);
-
-  const handleSaveSettings = (newPartial: Partial<AppSettings>) => {
-    const updated = saveSettings(newPartial);
-    setSettings({ ...updated });
-  };
 
   const prayer = getPrayerTimesForLocation(
     activeLat,
@@ -292,7 +278,7 @@ function MainScreen() {
         visible={settingsModalVisible}
         onClose={() => setSettingsModalVisible(false)}
         settings={settings}
-        onSaveSettings={handleSaveSettings}
+        onSaveSettings={onSaveSettings}
         onRequestGpsLocation={requestGpsLocation}
       />
     </SafeAreaView>
@@ -300,9 +286,18 @@ function MainScreen() {
 }
 
 export default function App() {
+  const [settings, setSettings] = useState<AppSettings>(() => getSettings());
+
+  const handleSaveSettings = (newPartial: Partial<AppSettings>) => {
+    const updated = saveSettings(newPartial);
+    setSettings({ ...updated });
+  };
+
   return (
     <SafeAreaProvider>
-      <MainScreen />
+      <ThemeProvider themeMode={settings.themeMode}>
+        <MainScreen settings={settings} onSaveSettings={handleSaveSettings} />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

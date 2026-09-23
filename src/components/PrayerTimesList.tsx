@@ -1,71 +1,85 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../theme/colors';
+import { Feather } from '@expo/vector-icons';
+import { useTheme } from '../theme/ThemeContext';
 import { PrayerItem } from '../lib/prayerService';
 
-const PRAYER_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
-  fajr: 'cloudy-night-outline',
-  sunrise: 'sunny-outline',
-  dhuhr: 'sunny',
-  asr: 'partly-sunny-outline',
-  maghrib: 'partly-sunny-outline',
-  isha: 'moon-outline',
-};
-
 export function PrayerTimesList({ prayers }: { prayers: PrayerItem[] }) {
+  const { theme, isDark } = useTheme();
+
   return (
-    <View style={styles.card}>
-      <Text style={styles.sectionTitle}>HORAIRES DE PRIÈRE</Text>
+    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>HORAIRES DE PRIÈRE</Text>
       <View style={styles.list}>
         {prayers.map((p) => {
-          const icon = PRAYER_ICONS[p.id] || 'time-outline';
+          const isNext = p.isNext;
+          const isPassed = p.passed;
+
           return (
             <View
               key={p.id}
               style={[
                 styles.itemRow,
-                p.isNext && styles.itemRowActive,
-                p.isCurrent && styles.itemRowCurrent,
+                { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                isNext && { backgroundColor: theme.goldMuted, borderColor: theme.gold },
               ]}
             >
-              <View style={styles.leftCol}>
+              <View style={styles.itemLeft}>
                 <View
                   style={[
                     styles.iconBubble,
-                    p.isNext && { backgroundColor: Colors.goldMuted },
+                    { backgroundColor: theme.card },
+                    isNext && { backgroundColor: theme.gold },
                   ]}
                 >
-                  <Ionicons
-                    name={icon}
+                  <Feather
+                    name={
+                      p.id === 'fajr'
+                        ? 'sunrise'
+                        : p.id === 'sunrise'
+                        ? 'sun'
+                        : p.id === 'dhuhr'
+                        ? 'sun'
+                        : p.id === 'asr'
+                        ? 'sunset'
+                        : p.id === 'maghrib'
+                        ? 'sunset'
+                        : 'moon'
+                    }
                     size={16}
-                    color={p.isNext ? Colors.gold : Colors.textSecondary}
+                    color={isNext ? '#0A0E17' : isPassed ? theme.textMuted : theme.gold}
                   />
                 </View>
                 <View>
                   <Text
                     style={[
-                      styles.prayerName,
-                      p.isNext && { color: Colors.goldLight, fontWeight: '700' },
+                      styles.nameEn,
+                      { color: theme.textPrimary },
+                      isPassed && { color: theme.textMuted },
+                      isNext && { color: theme.goldLight, fontWeight: '800' },
                     ]}
                   >
                     {p.name}
                   </Text>
-                  <Text style={styles.prayerNameAr}>{p.nameAr}</Text>
+                  <Text style={[styles.nameAr, { color: theme.textMuted }, isNext && { color: theme.goldText }]}>
+                    {p.nameAr}
+                  </Text>
                 </View>
               </View>
 
-              <View style={styles.rightCol}>
+              <View style={styles.itemRight}>
                 <Text
                   style={[
-                    styles.prayerTime,
-                    p.isNext && { color: Colors.goldLight, fontSize: 16, fontWeight: '800' },
+                    styles.timeText,
+                    { color: theme.textPrimary },
+                    isPassed && { color: theme.textMuted },
+                    isNext && { color: theme.goldLight, fontWeight: '900', fontSize: 18 },
                   ]}
                 >
                   {p.time}
                 </Text>
-                {p.isNext && (
-                  <View style={styles.nextBadge}>
+                {isNext && (
+                  <View style={[styles.nextBadge, { backgroundColor: theme.gold }]}>
                     <Text style={styles.nextBadgeText}>Bientôt</Text>
                   </View>
                 )}
@@ -80,19 +94,16 @@ export function PrayerTimesList({ prayers }: { prayers: PrayerItem[] }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.card,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
     padding: 16,
     marginHorizontal: 16,
-    marginVertical: 8,
+    marginTop: 12,
+    borderWidth: 1,
   },
   sectionTitle: {
-    color: Colors.textSecondary,
     fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
+    fontWeight: '800',
+    letterSpacing: 0.8,
     marginBottom: 12,
   },
   list: {
@@ -100,63 +111,52 @@ const styles = StyleSheet.create({
   },
   itemRow: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: Colors.cardAlt,
-  },
-  itemRowActive: {
-    backgroundColor: 'rgba(245, 158, 11, 0.12)',
-    borderColor: Colors.gold,
+    borderRadius: 14,
     borderWidth: 1,
   },
-  itemRowCurrent: {
-    borderColor: Colors.emerald,
-    borderWidth: 1,
-  },
-  leftCol: {
+  itemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   iconBubble: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.badgeBg,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  prayerName: {
-    color: Colors.textPrimary,
+  nameEn: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
   },
-  prayerNameAr: {
-    color: Colors.textMuted,
+  nameAr: {
     fontSize: 11,
+    fontWeight: '500',
+    marginTop: 1,
   },
-  rightCol: {
+  itemRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  prayerTime: {
-    color: Colors.textPrimary,
-    fontSize: 15,
+  timeText: {
+    fontSize: 16,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   nextBadge: {
-    backgroundColor: Colors.gold,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 10,
   },
   nextBadgeText: {
-    color: '#000',
+    color: '#0A0E17',
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 });

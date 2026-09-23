@@ -1,3 +1,4 @@
+import { colors } from '../theme/colors';
 import React, { useState } from 'react';
 import {
   View,
@@ -10,7 +11,7 @@ import {
   Switch,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
 import {
   AppSettings,
   CityConfig,
@@ -41,6 +42,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSaveSettings,
   onRequestGpsLocation,
 }) => {
+  const { theme: colors, isDark } = useTheme();
   const [activeTab, setActiveTab] = useState<TabType>('location');
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -168,13 +170,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       transparent={true}
       onRequestClose={onClose}
     >
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContainer}>
+      <View style={[styles.modalOverlay, { backgroundColor: colors.modalOverlay }]}>
+        <View style={[styles.modalContainer, { backgroundColor: colors.bgSecondary, borderColor: colors.borderGold }]}>
           {/* Header */}
           <View style={styles.header}>
             <View>
-              <Text style={styles.headerTitle}>Paramètres & Calculs</Text>
-              <Text style={styles.headerSubtitle}>Personnalisation Adhan-JS & Wal-asr</Text>
+              <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#0F172A' }]}>Paramètres & Calculs</Text>
+              <Text style={[styles.headerSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>Personnalisation Adhan-JS & Wal-asr</Text>
             </View>
             <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
               <Ionicons name="close" size={24} color={colors.textPrimary} />
@@ -182,7 +184,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </View>
 
           {/* Navigation Tabs */}
-          <View style={styles.tabBar}>
+          <View style={[styles.tabBar, { borderBottomColor: isDark ? '#1F293D' : '#E2E8F0' }]}>
             <TouchableOpacity
               style={[styles.tabItem, activeTab === 'location' && styles.tabItemActive]}
               onPress={() => setActiveTab('location')}
@@ -349,9 +351,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <TouchableOpacity
                         key={m.key}
                         style={[
-                          styles.methodCard,
-                          isSelected && styles.methodCardSelected,
-                        ]}
+    styles.methodCard,
+    {
+      backgroundColor: isSelected
+        ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
+        : (isDark ? '#182032' : '#F8FAFC'),
+      borderColor: isSelected ? colors.gold : (isDark ? '#1F293D' : '#E2E8F0'),
+    },
+  ]}
                         onPress={() => handleSelectMethod(m.key)}
                       >
                         <View style={styles.methodHeader}>
@@ -418,9 +425,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <TouchableOpacity
                         key={r.key}
                         style={[
-                          styles.methodCard,
-                          isSelected && styles.methodCardSelected,
-                        ]}
+    styles.methodCard,
+    {
+      backgroundColor: isSelected
+        ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
+        : (isDark ? '#182032' : '#F8FAFC'),
+      borderColor: isSelected ? colors.gold : (isDark ? '#1F293D' : '#E2E8F0'),
+    },
+  ]}
                         onPress={() => handleSelectHighLat(r.key)}
                       >
                         <View style={styles.methodHeader}>
@@ -447,9 +459,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <TouchableOpacity
                         key={p.key}
                         style={[
-                          styles.methodCard,
-                          isSelected && styles.methodCardSelected,
-                        ]}
+    styles.methodCard,
+    {
+      backgroundColor: isSelected
+        ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
+        : (isDark ? '#182032' : '#F8FAFC'),
+      borderColor: isSelected ? colors.gold : (isDark ? '#1F293D' : '#E2E8F0'),
+    },
+  ]}
                         onPress={() => handleSelectPolar(p.key)}
                       >
                         <View style={styles.methodHeader}>
@@ -548,9 +565,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <TouchableOpacity
                         key={t.key}
                         style={[
-                          styles.methodCard,
-                          isSelected && styles.methodCardSelected,
-                        ]}
+    styles.methodCard,
+    {
+      backgroundColor: isSelected
+        ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
+        : (isDark ? '#182032' : '#F8FAFC'),
+      borderColor: isSelected ? colors.gold : (isDark ? '#1F293D' : '#E2E8F0'),
+    },
+  ]}
                         onPress={() => handleSelectTheme(t.key as any)}
                       >
                         <View style={styles.methodHeader}>
@@ -560,13 +582,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               size={20}
                               color={isSelected ? colors.gold : colors.textSecondary}
                             />
-                            <Text style={styles.methodLabel}>{t.label}</Text>
+                            <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.goldLight : '#92400E') : (isDark ? '#FFFFFF' : '#0F172A') }]}>{t.label}</Text>
                           </View>
                           {isSelected && (
                             <Ionicons name="radio-button-on" size={18} color={colors.gold} />
                           )}
                         </View>
-                        <Text style={styles.methodDesc}>{t.sub}</Text>
+                        <Text style={[styles.methodDesc, { color: isSelected ? (isDark ? '#FDE68A' : '#78350F') : (isDark ? '#94A3B8' : '#64748B') }]}>{t.sub}</Text>
                       </TouchableOpacity>
                     );
                   })}
