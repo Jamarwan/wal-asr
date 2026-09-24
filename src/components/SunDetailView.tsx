@@ -107,7 +107,7 @@ export const SunDetailView: React.FC<Props> = ({
             />
           }
           progressRatio={sun.arc.progressRatio}
-          centerStatusText={sun.arc.isUp ? 'Jour' : 'Nuit'}
+          centerStatusText={sun.arc.isUp ? 'Visible' : 'Non visible'}
           centerStatusIcon={sun.arc.isUp ? 'eye' : 'eye-off'}
           accentColor={theme.gold}
         />

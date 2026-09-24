@@ -155,18 +155,20 @@ export const CelestialTrajectoryArc: React.FC<CelestialTrajectoryArcProps> = ({
         </View>
       </View>
 
-      {/* Status indicator below arc (e.g. Nuit, Jour, or Moon Phase) */}
+      {/* Status indicator below arc: Visible / Non visible */}
       {centerStatusText ? (
         <View style={styles.centerStatusRow}>
           <Ionicons
             name={centerStatusIcon === 'eye-off' ? 'eye-off-outline' : 'eye-outline'}
-            size={15}
-            color={isUp ? theme.emerald : theme.textMuted}
+            size={16}
+            color={isUp ? (type === 'sun' ? theme.gold : theme.emerald) : theme.textMuted}
           />
           <Text
             style={[
               styles.centerStatusText,
-              { color: isUp ? theme.textPrimary : theme.textMuted },
+              {
+                color: isUp ? (type === 'sun' ? theme.gold : theme.emerald) : theme.textMuted,
+              },
             ]}
           >
             {centerStatusText}

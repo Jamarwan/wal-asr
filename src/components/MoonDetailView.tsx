@@ -190,7 +190,7 @@ export const MoonDetailView: React.FC<Props> = ({
             />
           }
           progressRatio={moon.arc.progressRatio}
-          centerStatusText={moon.arc.isUp ? `${moon.phaseName} ${moon.fractionPct}` : 'Sous l\'horizon'}
+          centerStatusText={moon.arc.isUp ? 'Visible' : 'Non visible'}
           centerStatusIcon={moon.arc.isUp ? 'eye' : 'eye-off'}
           accentColor={theme.cyan}
         />
