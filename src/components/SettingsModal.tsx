@@ -306,8 +306,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <View style={styles.gpsIconCircle}>
                         <Ionicons name="navigate" size={20} color={colors.emerald} />
                       </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.gpsTitle}>Localisation GPS ultra-précise</Text>
+                      <View style={{ flex: 1, flexShrink: 1 }}>
+                        <Text style={styles.gpsTitle} numberOfLines={1}>Localisation GPS ultra-précise</Text>
                         <Text style={styles.gpsSubtitle}>Capteurs GNSS & satellites actifs</Text>
                       </View>
                     </View>
@@ -931,7 +931,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
   gpsLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
+    flex: 1,
+    marginRight: 8,
   },
   gpsIconCircle: {
     width: 40,
@@ -952,9 +954,11 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
   },
   activeBadge: {
     backgroundColor: colors.emerald,
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 8,
+    flexShrink: 0,
+    alignSelf: 'center',
   },
   activeBadgeText: {
     fontSize: 11,
