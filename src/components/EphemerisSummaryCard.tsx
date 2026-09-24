@@ -109,7 +109,7 @@ export function EphemerisSummaryCard({
               {ephem.moonPhase || 'Gibbeuse'}
             </Text>
             <Text style={[styles.moonFractionText, { color: theme.textSecondary }]}>
-              {Math.round(ephem.moonFraction * 100)}% illuminée
+              {Math.round(ephem.moonFraction > 1 ? ephem.moonFraction : ephem.moonFraction * 100)}% illuminée
             </Text>
           </View>
 

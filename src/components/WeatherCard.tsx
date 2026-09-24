@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Pressable } from 'react-native';
+import React, { useState, useMemo, useRef, useCallback } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import Svg, { Path, Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
@@ -69,13 +69,110 @@ function getWindDirectionText(
   return format === 'long' ? directions[index].long : directions[index].short;
 }
 
-export function WeatherCard({ weather }: { weather: CurrentWeather }) {
+export interface WeatherCardProps {
+  weather: CurrentWeather;
+  scrollRef?: React.RefObject<ScrollView | null>;
+}
+
+export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
   const { theme, isDark } = useTheme();
 
-  // Accordion toggle states (exact YO behavior)
-  const [precipExpanded, setPrecipExpanded] = useState<boolean>(true);
-  const [windExpanded, setWindExpanded] = useState<boolean>(true);
-  const [humidityExpanded, setHumidityExpanded] = useState<boolean>(true);
+  // Accordions start collapsed (false) exactly like in YO WeatherDetailModal
+  const [precipExpanded, setPrecipExpanded] = useState<boolean>(false);
+  const [windExpanded, setWindExpanded] = useState<boolean>(false);
+  const [humidityExpanded, setHumidityExpanded] = useState<boolean>(false);
+
+  // Auto-scroll layout refs (exact YO implementation)
+  const shouldScrollToHumidityRef = useRef(false);
+  const shouldScrollToWindRef = useRef(false);
+  const shouldScrollToPrecipRef = useRef(false);
+  const humidityYRef = useRef<number>(0);
+  const windYRef = useRef<number>(0);
+  const precipYRef = useRef<number>(0);
+
+  const handleTogglePrecip = useCallback(() => {
+    setPrecipExpanded((prev) => {
+      const willExpand = !prev;
+      if (willExpand) {
+        shouldScrollToPrecipRef.current = true;
+        const doScroll = () => {
+          if (!shouldScrollToPrecipRef.current) return;
+          const y = precipYRef.current;
+          if (y > 0) {
+            scrollRef?.current?.scrollTo({
+              y: Math.max(0, y - 16),
+              animated: true,
+            });
+          }
+        };
+        setTimeout(doScroll, 80);
+        setTimeout(doScroll, 220);
+        setTimeout(() => {
+          doScroll();
+          shouldScrollToPrecipRef.current = false;
+        }, 450);
+      } else {
+        shouldScrollToPrecipRef.current = false;
+      }
+      return willExpand;
+    });
+  }, [scrollRef]);
+
+  const handleToggleWind = useCallback(() => {
+    setWindExpanded((prev) => {
+      const willExpand = !prev;
+      if (willExpand) {
+        shouldScrollToWindRef.current = true;
+        const doScroll = () => {
+          if (!shouldScrollToWindRef.current) return;
+          const y = windYRef.current;
+          if (y > 0) {
+            scrollRef?.current?.scrollTo({
+              y: Math.max(0, y - 16),
+              animated: true,
+            });
+          }
+        };
+        setTimeout(doScroll, 80);
+        setTimeout(doScroll, 220);
+        setTimeout(() => {
+          doScroll();
+          shouldScrollToWindRef.current = false;
+        }, 450);
+      } else {
+        shouldScrollToWindRef.current = false;
+      }
+      return willExpand;
+    });
+  }, [scrollRef]);
+
+  const handleToggleHumidity = useCallback(() => {
+    setHumidityExpanded((prev) => {
+      const willExpand = !prev;
+      if (willExpand) {
+        shouldScrollToHumidityRef.current = true;
+        const doScroll = () => {
+          if (!shouldScrollToHumidityRef.current) return;
+          const y = humidityYRef.current;
+          if (y > 0) {
+            scrollRef?.current?.scrollTo({
+              y: Math.max(0, y - 16),
+              animated: true,
+            });
+          }
+        };
+        setTimeout(doScroll, 80);
+        setTimeout(doScroll, 220);
+        setTimeout(() => {
+          doScroll();
+          shouldScrollToHumidityRef.current = false;
+        }, 450);
+      } else {
+        shouldScrollToHumidityRef.current = false;
+      }
+      return willExpand;
+    });
+  }, [scrollRef]);
 
   // Prepare humidity spline curve data
   const { humidityPoints, humLineD, humAreaD } = useMemo(() => {
@@ -86,7 +183,6 @@ export function WeatherCard({ weather }: { weather: CurrentWeather }) {
     const height = 44;
     const pts = weather.hourly.map((h, i) => {
       const hum = Math.min(100, Math.max(0, h.humidityPct));
-      // Inverse: 100% at y=4, 0% at y=40
       const y = height - (hum / 100.0) * (height - 8) - 4;
       return { x: i * stepX + 29, y };
     });
@@ -226,11 +322,22 @@ export function WeatherCard({ weather }: { weather: CurrentWeather }) {
         </View>
       )}
 
-      {/* ── 4. Accordion 1: Précipitations (Comportement & design exact YO) ── */}
-      <View style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      {/* ── 4. Accordion 1: Précipitations (Auto-scroll YO) ── */}
+      <View
+        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+        onLayout={(e) => {
+          precipYRef.current = e.nativeEvent.layout.y;
+          if (shouldScrollToPrecipRef.current) {
+            scrollRef?.current?.scrollTo({
+              y: Math.max(0, e.nativeEvent.layout.y - 16),
+              animated: true,
+            });
+          }
+        }}
+      >
         <Pressable
           style={styles.accordionHeader}
-          onPress={() => setPrecipExpanded((prev) => !prev)}
+          onPress={handleTogglePrecip}
         >
           <View style={styles.accordionHeaderLeft}>
             <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
@@ -293,11 +400,22 @@ export function WeatherCard({ weather }: { weather: CurrentWeather }) {
         )}
       </View>
 
-      {/* ── 5. Accordion 2: Vent (Comportement & orientation compas exacte YO) ── */}
-      <View style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      {/* ── 5. Accordion 2: Vent (Auto-scroll YO) ── */}
+      <View
+        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+        onLayout={(e) => {
+          windYRef.current = e.nativeEvent.layout.y;
+          if (shouldScrollToWindRef.current) {
+            scrollRef?.current?.scrollTo({
+              y: Math.max(0, e.nativeEvent.layout.y - 16),
+              animated: true,
+            });
+          }
+        }}
+      >
         <Pressable
           style={styles.accordionHeader}
-          onPress={() => setWindExpanded((prev) => !prev)}
+          onPress={handleToggleWind}
         >
           <View style={styles.accordionHeaderLeft}>
             <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#F0FDF4' }]}>
@@ -363,11 +481,22 @@ export function WeatherCard({ weather }: { weather: CurrentWeather }) {
         )}
       </View>
 
-      {/* ── 6. Accordion 3: Humidité (Courbe spline SVG & points exacts YO) ── */}
-      <View style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder, marginBottom: 20 }]}>
+      {/* ── 6. Accordion 3: Humidité (Auto-scroll & Spline YO) ── */}
+      <View
+        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder, marginBottom: 20 }]}
+        onLayout={(e) => {
+          humidityYRef.current = e.nativeEvent.layout.y;
+          if (shouldScrollToHumidityRef.current) {
+            scrollRef?.current?.scrollTo({
+              y: Math.max(0, e.nativeEvent.layout.y - 16),
+              animated: true,
+            });
+          }
+        }}
+      >
         <Pressable
           style={styles.accordionHeader}
-          onPress={() => setHumidityExpanded((prev) => !prev)}
+          onPress={handleToggleHumidity}
         >
           <View style={styles.accordionHeaderLeft}>
             <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
@@ -400,7 +529,6 @@ export function WeatherCard({ weather }: { weather: CurrentWeather }) {
                 contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 8 }}
               >
                 <View>
-                  {/* Valeurs en pourcentage au-dessus de la courbe */}
                   <View style={{ flexDirection: 'row' }}>
                     {weather.hourly.map((h: HourlyWeather, i: number) => (
                       <View key={`hum-val-${i}`} style={{ width: 58, alignItems: 'center' }}>
@@ -411,7 +539,6 @@ export function WeatherCard({ weather }: { weather: CurrentWeather }) {
                     ))}
                   </View>
 
-                  {/* Vague SVG Spline de YO avec dégradé et points */}
                   <Svg
                     width={weather.hourly.length * 58}
                     height={44}
@@ -445,7 +572,6 @@ export function WeatherCard({ weather }: { weather: CurrentWeather }) {
                     ))}
                   </Svg>
 
-                  {/* Ligne des heures en dessous */}
                   <View style={{ flexDirection: 'row' }}>
                     {weather.hourly.map((h: HourlyWeather, i: number) => (
                       <View key={`hum-lbl-${i}`} style={{ width: 58, alignItems: 'center' }}>

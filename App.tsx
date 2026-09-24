@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -49,6 +49,7 @@ function MainScreen({
 }) {
   const insets = useSafeAreaInsets();
   const { theme, isDark } = useTheme();
+  const mainScrollRef = useRef<ScrollView>(null);
 
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
@@ -409,6 +410,7 @@ function MainScreen({
       </View>
 
       <ScrollView
+        ref={mainScrollRef}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl
@@ -454,7 +456,7 @@ function MainScreen({
         )}
 
         {activeTab === 'weather' && (
-          <WeatherCard weather={weather} />
+          <WeatherCard weather={weather} scrollRef={mainScrollRef} />
         )}
 
         {activeTab === 'ephemeris' && (
