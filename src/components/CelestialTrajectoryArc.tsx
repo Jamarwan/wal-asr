@@ -1,124 +1,149 @@
 import React from 'react';
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
-import Svg, { Path, Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Path, Circle } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 
-interface Props {
+export interface CelestialTrajectoryArcProps {
   type: 'sun' | 'moon';
+  isUp: boolean;
   leftLabel: string;
+  leftTime: string;
   leftSub?: string;
   leftIcon?: React.ReactNode;
   rightLabel: string;
+  rightTime: string;
   rightSub?: string;
   rightIcon?: React.ReactNode;
   progressRatio: number; // 0 to 1
+  centerStatusText?: string;
+  centerStatusIcon?: 'eye' | 'eye-off';
   accentColor?: string;
 }
 
 const { width } = Dimensions.get('window');
 const arcWidth = Math.min(width - 48, 360);
-const arcHeight = 70;
+const arcHeight = 72;
 
-export const CelestialTrajectoryArc: React.FC<Props> = ({
+function splitQuadBezier(
+  p0: { x: number; y: number },
+  p1: { x: number; y: number },
+  p2: { x: number; y: number },
+  t: number
+) {
+  const oneMinusT = 1 - t;
+  const q0 = { x: oneMinusT * p0.x + t * p1.x, y: oneMinusT * p0.y + t * p1.y };
+  const q1 = { x: oneMinusT * p1.x + t * p2.x, y: oneMinusT * p1.y + t * p2.y };
+  const b = { x: oneMinusT * q0.x + t * q1.x, y: oneMinusT * q0.y + t * q1.y };
+  return {
+    traversedD: `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${q0.x.toFixed(1)} ${q0.y.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`,
+    remainingD: `M ${b.x.toFixed(1)} ${b.y.toFixed(1)} Q ${q1.x.toFixed(1)} ${q1.y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
+    bx: b.x,
+    by: b.y,
+  };
+}
+
+export const CelestialTrajectoryArc: React.FC<CelestialTrajectoryArcProps> = ({
   type,
+  isUp,
   leftLabel,
+  leftTime,
   leftSub,
   leftIcon,
   rightLabel,
+  rightTime,
   rightSub,
   rightIcon,
   progressRatio,
+  centerStatusText,
+  centerStatusIcon = isUp ? 'eye' : 'eye-off',
   accentColor,
 }) => {
   const { theme, isDark } = useTheme();
-  const color = accentColor || (type === 'sun' ? theme.gold : theme.cyan);
+  const color = accentColor || (type === 'sun' ? '#FBBF24' : '#E2E8F0');
 
   const t = Math.max(0.04, Math.min(0.96, progressRatio));
 
-  // Bezier curve points: P0=(20, 58), P1=(arcWidth/2, 10), P2=(arcWidth - 20, 58)
-  const p0 = { x: 20, y: 55 };
-  const p1 = { x: arcWidth / 2, y: 12 };
-  const p2 = { x: arcWidth - 20, y: 55 };
+  // If isUp: Arch up (curve starts low at y=52, peaks high at y=14, ends low at y=52)
+  // If !isUp: Dip down (curve starts high at y=16, dips low at y=56, ends high at y=16)
+  const p0 = isUp ? { x: 24, y: 52 } : { x: 24, y: 16 };
+  const p1 = isUp ? { x: arcWidth / 2, y: 14 } : { x: arcWidth / 2, y: 56 };
+  const p2 = isUp ? { x: arcWidth - 24, y: 52 } : { x: arcWidth - 24, y: 16 };
 
-  // Calculate body position on quadratic bezier: B(t) = (1-t)^2*P0 + 2(1-t)t*P1 + t^2*P2
-  const oneMinusT = 1 - t;
-  const bodyX = oneMinusT * oneMinusT * p0.x + 2 * oneMinusT * t * p1.x + t * t * p2.x;
-  const bodyY = oneMinusT * oneMinusT * p0.y + 2 * oneMinusT * t * p1.y + t * t * p2.y;
-
-  const fullPathD = `M ${p0.x} ${p0.y} Q ${p1.x} ${p1.y} ${p2.x} ${p2.y}`;
+  const { traversedD, remainingD, bx, by } = splitQuadBezier(p0, p1, p2, t);
 
   return (
     <View style={styles.container}>
-      {/* End Labels with Animated Icons */}
+      {/* Endpoints Info Row (Left: Start Event, Right: End Event) */}
       <View style={styles.labelsRow}>
+        {/* Left Endpoint */}
         <View style={styles.endpointWrapLeft}>
           {leftIcon ? <View style={styles.endpointIconWrap}>{leftIcon}</View> : null}
-          <View style={styles.labelColLeft}>
-            <Text style={[styles.timeLabel, { color: theme.emerald }]}>{leftLabel}</Text>
-            {leftSub ? <Text style={[styles.subLabel, { color: theme.textMuted }]}>{leftSub}</Text> : null}
+          <View style={styles.endpointTextGroupLeft}>
+            <Text style={[styles.eventLabel, { color: theme.emerald }]}>{leftLabel}</Text>
+            <Text style={[styles.eventTime, { color: theme.emerald }]}>{leftTime}</Text>
+            {leftSub ? <Text style={[styles.eventSub, { color: theme.textMuted }]}>{leftSub}</Text> : null}
           </View>
         </View>
 
+        {/* Right Endpoint */}
         <View style={styles.endpointWrapRight}>
-          <View style={styles.labelColRight}>
-            <Text style={[styles.timeLabel, { color: theme.emerald }]}>{rightLabel}</Text>
-            {rightSub ? <Text style={[styles.subLabel, { color: theme.textMuted }]}>{rightSub}</Text> : null}
+          <View style={styles.endpointTextGroupRight}>
+            <Text style={[styles.eventLabel, { color: theme.emerald }]}>{rightLabel}</Text>
+            <Text style={[styles.eventTime, { color: theme.emerald }]}>{rightTime}</Text>
+            {rightSub ? <Text style={[styles.eventSub, { color: theme.textMuted }]}>{rightSub}</Text> : null}
           </View>
           {rightIcon ? <View style={styles.endpointIconWrap}>{rightIcon}</View> : null}
         </View>
       </View>
 
-      {/* SVG Arc */}
+      {/* SVG Arc with Body at Progress Ratio */}
       <View style={{ width: arcWidth, height: arcHeight, alignItems: 'center' }}>
         <Svg width={arcWidth} height={arcHeight}>
-          <Defs>
-            <LinearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <Stop offset="0%" stopColor={color} stopOpacity="0.4" />
-              <Stop offset="50%" stopColor={color} stopOpacity="1" />
-              <Stop offset="100%" stopColor={theme.cardBorder} stopOpacity="0.8" />
-            </LinearGradient>
-          </Defs>
-
-          {/* Full dashed path */}
+          {/* Traversed Arc: Solid Thick Line */}
           <Path
-            d={fullPathD}
+            d={traversedD}
             fill="none"
-            stroke={theme.border}
-            strokeWidth={3}
+            stroke="#FFFFFF"
+            strokeWidth={3.8}
+            strokeLinecap="round"
+          />
+
+          {/* Remaining Arc: Dashed Dotted Grey Line */}
+          <Path
+            d={remainingD}
+            fill="none"
+            stroke={isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.25)'}
+            strokeWidth={3.2}
             strokeDasharray="4, 4"
             strokeLinecap="round"
           />
 
-          {/* Traversed solid curve */}
-          <Path
-            d={fullPathD}
-            fill="none"
-            stroke="url(#arcGrad)"
-            strokeWidth={3.5}
-            strokeLinecap="round"
-            strokeDasharray={`${arcWidth * t}, ${arcWidth}`}
-          />
-
-          {/* Celestial Body Glowing Core */}
+          {/* Glowing Aura around body */}
           <Circle
-            cx={bodyX}
-            cy={bodyY}
-            r={10}
+            cx={bx}
+            cy={by}
+            r={11}
+            fill={type === 'sun' ? 'rgba(245, 158, 11, 0.25)' : 'rgba(226, 232, 240, 0.25)'}
+          />
+          {/* Inner body core */}
+          <Circle
+            cx={bx}
+            cy={by}
+            r={8}
             fill={type === 'sun' ? '#F59E0B' : '#E2E8F0'}
-            stroke={type === 'sun' ? '#FBBF24' : '#FFFFFF'}
+            stroke={type === 'sun' ? '#FEF08A' : '#FFFFFF'}
             strokeWidth={2}
           />
         </Svg>
 
-        {/* Overlay Icon */}
+        {/* Overlay Icon with Sun Rays / Moon Symbol */}
         <View
           style={[
             styles.bodyIconWrap,
             {
-              left: bodyX - 12,
-              top: bodyY - 12,
-              shadowColor: type === 'sun' ? '#F59E0B' : '#38BDF8',
+              left: bx - 12,
+              top: by - 12,
             },
           ]}
         >
@@ -129,6 +154,25 @@ export const CelestialTrajectoryArc: React.FC<Props> = ({
           />
         </View>
       </View>
+
+      {/* Status indicator below arc (e.g. Nuit, Jour, or Moon Phase) */}
+      {centerStatusText ? (
+        <View style={styles.centerStatusRow}>
+          <Ionicons
+            name={centerStatusIcon === 'eye-off' ? 'eye-off-outline' : 'eye-outline'}
+            size={15}
+            color={isUp ? theme.emerald : theme.textMuted}
+          />
+          <Text
+            style={[
+              styles.centerStatusText,
+              { color: isUp ? theme.textPrimary : theme.textMuted },
+            ]}
+          >
+            {centerStatusText}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 };
@@ -137,42 +181,47 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     alignItems: 'center',
-    marginVertical: 12,
+    marginVertical: 10,
   },
   labelsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     width: '100%',
     paddingHorizontal: 8,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   endpointWrapLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   endpointWrapRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   endpointIconWrap: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  labelColLeft: {
+  endpointTextGroupLeft: {
     alignItems: 'flex-start',
   },
-  labelColRight: {
+  endpointTextGroupRight: {
     alignItems: 'flex-end',
   },
-  timeLabel: {
-    fontSize: 13,
+  eventLabel: {
+    fontSize: 12,
     fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
-  subLabel: {
+  eventTime: {
+    fontSize: 14,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    marginTop: 1,
+  },
+  eventSub: {
     fontSize: 10,
     fontWeight: '500',
     marginTop: 1,
@@ -183,9 +232,15 @@ const styles = StyleSheet.create({
     height: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 6,
-    elevation: 6,
+  },
+  centerStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+  },
+  centerStatusText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

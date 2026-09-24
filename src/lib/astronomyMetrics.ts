@@ -1,5 +1,16 @@
 import * as Astronomy from 'astronomy-engine';
 
+export interface ArcData {
+  isUp: boolean;
+  startLabel: 'Lev' | 'Couch';
+  startTimeStr: string;
+  startSub: string;
+  endLabel: 'Lev' | 'Couch';
+  endTimeStr: string;
+  endSub: string;
+  progressRatio: number;
+}
+
 export interface SunMetrics {
   altitudeDms: string;
   azimuthDms: string;
@@ -13,6 +24,7 @@ export interface SunMetrics {
   altitudeDeg: number;
   azimuthDeg: number;
   progressRatio: number;
+  arc: ArcData;
 }
 
 export interface MoonMetrics {
@@ -31,6 +43,7 @@ export interface MoonMetrics {
   altitudeDeg: number;
   azimuthDeg: number;
   progressRatio: number;
+  arc: ArcData;
 }
 
 const ZODIAC_SIGNS = [
@@ -61,6 +74,19 @@ export function formatTimeHM(date: Date | null): string {
   const h = String(date.getHours()).padStart(2, '0');
   const m = String(date.getMinutes()).padStart(2, '0');
   return `${h}:${m}`;
+}
+
+export function getDayRelativeLabel(eventDate: Date | null, refDate: Date): string {
+  if (!eventDate || isNaN(eventDate.getTime())) return '';
+  const eD = new Date(eventDate);
+  const rD = new Date(refDate);
+  eD.setHours(0, 0, 0, 0);
+  rD.setHours(0, 0, 0, 0);
+  const diffDays = Math.round((eD.getTime() - rD.getTime()) / 86400000);
+  if (diffDays <= -1) return 'hier';
+  if (diffDays === 0) return "aujourd'hui";
+  if (diffDays >= 1) return 'demain';
+  return '';
 }
 
 export function formatCoordinates(lat: number, lon: number): string {
@@ -101,19 +127,51 @@ export function getSunAstronomicalData(lat: number, lon: number, date: Date = ne
     dayLengthStr = `${hours}h${String(mins).padStart(2, '0')}m`;
   }
 
+  // Exact Lever-Coucher Arc Logic:
+  // If isDay (Sun > horizon): current arc started at last sunrise (direction -1), ends at next sunset (direction +1)
+  // If !isDay (Sun <= horizon, Night): current arc started at last sunset (direction -1), ends at next sunrise (direction +1)
+  const isDay = sunHorizon.altitude > 0;
+  let startEvent: Date | null = null;
+  let endEvent: Date | null = null;
+  let startLabel: 'Lev' | 'Couch' = 'Lev';
+  let endLabel: 'Lev' | 'Couch' = 'Couch';
+
+  if (isDay) {
+    const lastRise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, +1, date, -1);
+    const nextSet = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, -1, date, +1);
+    startEvent = lastRise ? lastRise.date : null;
+    endEvent = nextSet ? nextSet.date : null;
+    startLabel = 'Lev';
+    endLabel = 'Couch';
+  } else {
+    const lastSet = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, -1, date, -1);
+    const nextRise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, +1, date, +1);
+    startEvent = lastSet ? lastSet.date : null;
+    endEvent = nextRise ? nextRise.date : null;
+    startLabel = 'Couch';
+    endLabel = 'Lev';
+  }
+
   let progressRatio = 0.5;
-  if (riseDate && setDate) {
+  if (startEvent && endEvent) {
+    const startMs = startEvent.getTime();
+    const endMs = endEvent.getTime();
     const nowMs = date.getTime();
-    const riseMs = riseDate.getTime();
-    const setMs = setDate.getTime();
-    if (nowMs >= riseMs && nowMs <= setMs) {
-      progressRatio = (nowMs - riseMs) / (setMs - riseMs);
-    } else {
-      const nextRise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, +1, date, +1);
-      const nextRiseMs = nextRise ? nextRise.date.getTime() : setMs + 12 * 3600000;
-      progressRatio = Math.max(0, Math.min(1, (nowMs - setMs) / (nextRiseMs - setMs)));
+    if (endMs > startMs) {
+      progressRatio = Math.max(0.04, Math.min(0.96, (nowMs - startMs) / (endMs - startMs)));
     }
   }
+
+  const arc: ArcData = {
+    isUp: isDay,
+    startLabel,
+    startTimeStr: formatTimeHM(startEvent),
+    startSub: getDayRelativeLabel(startEvent, date),
+    endLabel,
+    endTimeStr: formatTimeHM(endEvent),
+    endSub: getDayRelativeLabel(endEvent, date),
+    progressRatio,
+  };
 
   return {
     altitudeDms: formatDMS(sunHorizon.altitude),
@@ -124,10 +182,11 @@ export function getSunAstronomicalData(lat: number, lon: number, date: Date = ne
     dayLengthStr,
     riseStr: formatTimeHM(riseDate),
     setStr: formatTimeHM(setDate),
-    isDay: sunHorizon.altitude > 0,
+    isDay,
     altitudeDeg: sunHorizon.altitude,
     azimuthDeg: sunHorizon.azimuth,
-    progressRatio: Math.max(0.05, Math.min(0.95, progressRatio)),
+    progressRatio,
+    arc,
   };
 }
 
@@ -176,15 +235,51 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
     phaseName = 'Dernier quartier';
   }
 
+  // Exact Lever-Coucher Arc Logic for Moon:
+  // If isUp (Moon > horizon): started at last rise (direction -1), ends at next set (direction +1)
+  // If !isUp (Moon <= horizon): started at last set (direction -1), ends at next rise (direction +1)
+  const isUp = moonHorizon.altitude > 0;
+  let startEvent: Date | null = null;
+  let endEvent: Date | null = null;
+  let startLabel: 'Lev' | 'Couch' = 'Lev';
+  let endLabel: 'Lev' | 'Couch' = 'Couch';
+
+  if (isUp) {
+    const lastRise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, date, -1);
+    const nextSet = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, date, +1);
+    startEvent = lastRise ? lastRise.date : null;
+    endEvent = nextSet ? nextSet.date : null;
+    startLabel = 'Lev';
+    endLabel = 'Couch';
+  } else {
+    const lastSet = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, date, -1);
+    const nextRise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, date, +1);
+    startEvent = lastSet ? lastSet.date : null;
+    endEvent = nextRise ? nextRise.date : null;
+    startLabel = 'Couch';
+    endLabel = 'Lev';
+  }
+
   let progressRatio = 0.5;
-  if (rise && set) {
-    const riseMs = rise.date.getTime();
-    const setMs = set.date.getTime();
+  if (startEvent && endEvent) {
+    const startMs = startEvent.getTime();
+    const endMs = endEvent.getTime();
     const nowMs = date.getTime();
-    if (setMs > riseMs) {
-      progressRatio = (nowMs - riseMs) / (setMs - riseMs);
+    if (endMs > startMs) {
+      progressRatio = Math.max(0.04, Math.min(0.96, (nowMs - startMs) / (endMs - startMs)));
     }
   }
+
+  const arc: ArcData = {
+    isUp,
+    startLabel,
+    startTimeStr: formatTimeHM(startEvent),
+    startSub: getDayRelativeLabel(startEvent, date),
+    endLabel,
+    endTimeStr: formatTimeHM(endEvent),
+    endSub: getDayRelativeLabel(endEvent, date),
+    progressRatio,
+  };
 
   return {
     altitudeDms: formatDMS(moonHorizon.altitude),
@@ -198,9 +293,10 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
     fractionPct: (illum.phase_fraction * 100).toFixed(1).replace('.', ',') + '%',
     phaseName,
     phaseAngle: illum.phase_angle,
-    isUp: moonHorizon.altitude > 0,
+    isUp,
     altitudeDeg: moonHorizon.altitude,
     azimuthDeg: moonHorizon.azimuth,
-    progressRatio: Math.max(0.05, Math.min(0.95, progressRatio || 0.5)),
+    progressRatio,
+    arc,
   };
 }

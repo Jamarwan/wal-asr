@@ -165,16 +165,33 @@ export const MoonDetailView: React.FC<Props> = ({
           </View>
         </View>
 
-        {/* Dynamic Trajectory Arc with Animated Lottie Endpoints (Moonrise & Moonset) */}
+        {/* Dynamic Trajectory Arc: Follows Lever-Coucher logic & Sky arch / Under-horizon dip */}
         <CelestialTrajectoryArc
           type="moon"
-          leftLabel={`Lev ${moon.riseStr}`}
-          leftSub="aujourd'hui"
-          leftIcon={<AstroLottie name="moonrise" size={24} isDark={isDark} />}
-          rightLabel={`Couch ${moon.setStr}`}
-          rightSub="demain"
-          rightIcon={<AstroLottie name="moonset" size={24} isDark={isDark} />}
-          progressRatio={moon.progressRatio}
+          isUp={moon.arc.isUp}
+          leftLabel={moon.arc.startLabel}
+          leftTime={moon.arc.startTimeStr}
+          leftSub={moon.arc.startSub}
+          leftIcon={
+            <AstroLottie
+              name={moon.arc.startLabel === 'Lev' ? 'moonrise' : 'moonset'}
+              size={24}
+              isDark={isDark}
+            />
+          }
+          rightLabel={moon.arc.endLabel}
+          rightTime={moon.arc.endTimeStr}
+          rightSub={moon.arc.endSub}
+          rightIcon={
+            <AstroLottie
+              name={moon.arc.endLabel === 'Couch' ? 'moonset' : 'moonrise'}
+              size={24}
+              isDark={isDark}
+            />
+          }
+          progressRatio={moon.arc.progressRatio}
+          centerStatusText={moon.arc.isUp ? `${moon.phaseName} ${moon.fractionPct}` : 'Sous l\'horizon'}
+          centerStatusIcon={moon.arc.isUp ? 'eye' : 'eye-off'}
           accentColor={theme.cyan}
         />
 

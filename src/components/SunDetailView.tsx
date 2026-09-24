@@ -82,16 +82,33 @@ export const SunDetailView: React.FC<Props> = ({
           </View>
         </View>
 
-        {/* Dynamic Trajectory Arc with Animated Lottie Endpoints */}
+        {/* Dynamic Trajectory Arc: Exactly follows Lever-Coucher logic & Day arch / Night dip */}
         <CelestialTrajectoryArc
           type="sun"
-          leftLabel={sun.isDay ? `Lev ${sun.riseStr}` : `Couch ${sun.setStr}`}
-          leftSub={sun.isDay ? "aujourd'hui" : "aujourd'hui"}
-          leftIcon={<AstroLottie name={sun.isDay ? "sunrise" : "sunset"} size={24} isDark={isDark} />}
-          rightLabel={sun.isDay ? `Couch ${sun.setStr}` : `Lev ${sun.riseStr}`}
-          rightSub={sun.isDay ? "aujourd'hui" : "demain"}
-          rightIcon={<AstroLottie name={sun.isDay ? "sunset" : "sunrise"} size={24} isDark={isDark} />}
-          progressRatio={sun.progressRatio}
+          isUp={sun.arc.isUp}
+          leftLabel={sun.arc.startLabel}
+          leftTime={sun.arc.startTimeStr}
+          leftSub={sun.arc.startSub}
+          leftIcon={
+            <AstroLottie
+              name={sun.arc.startLabel === 'Lev' ? 'sunrise' : 'sunset'}
+              size={24}
+              isDark={isDark}
+            />
+          }
+          rightLabel={sun.arc.endLabel}
+          rightTime={sun.arc.endTimeStr}
+          rightSub={sun.arc.endSub}
+          rightIcon={
+            <AstroLottie
+              name={sun.arc.endLabel === 'Couch' ? 'sunset' : 'sunrise'}
+              size={24}
+              isDark={isDark}
+            />
+          }
+          progressRatio={sun.arc.progressRatio}
+          centerStatusText={sun.arc.isUp ? 'Jour' : 'Nuit'}
+          centerStatusIcon={sun.arc.isUp ? 'eye' : 'eye-off'}
           accentColor={theme.gold}
         />
 
