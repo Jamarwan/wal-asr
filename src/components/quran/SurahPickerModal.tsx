@@ -1,0 +1,399 @@
+import React, { useMemo, useState } from 'react';
+import {
+  FlatList,
+  Modal,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../theme/ThemeContext';
+import { SURAHS_CATALOG } from '../../quran/surahsCatalog';
+import { SurahMeta } from '../../quran/types';
+import { searchSurahs } from '../../quran/quranService';
+
+interface Props {
+  visible: boolean;
+  selectedSurahNumber: number;
+  onSelectSurah: (surah: SurahMeta) => void;
+  onClose: () => void;
+}
+
+export const SurahPickerModal: React.FC<Props> = ({
+  visible,
+  selectedSurahNumber,
+  onSelectSurah,
+  onClose,
+}) => {
+  const { theme } = useTheme();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState<'all' | 'meccan' | 'medinan'>('all');
+
+  const filteredSurahs = useMemo(() => {
+    let list = searchSurahs(searchQuery);
+    if (filterType !== 'all') {
+      list = list.filter((s) => s.type === filterType);
+    }
+    return list;
+  }, [searchQuery, filterType]);
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+    >
+      <View style={styles.overlay}>
+        <View style={[styles.modalContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          {/* Header */}
+          <View style={[styles.header, { borderBottomColor: theme.border }]}>
+            <View>
+              <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
+                Sourates du Saint Coran
+              </Text>
+              <Text style={[styles.headerSub, { color: theme.emerald }]}>
+                114 Sourates · Tanzil Uthmani
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.closeBtn, { backgroundColor: theme.badgeBg }]}
+              accessibilityLabel="Fermer"
+            >
+              <Ionicons name="close" size={20} color={theme.textPrimary} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Search bar */}
+          <View style={styles.searchContainer}>
+            <View
+              style={[
+                styles.searchBar,
+                {
+                  backgroundColor: theme.badgeBg,
+                  borderColor: theme.border,
+                },
+              ]}
+            >
+              <Ionicons name="search" size={18} color={theme.emerald} />
+              <TextInput
+                style={[styles.searchInput, { color: theme.textPrimary }]}
+                placeholder="Rechercher par nom, numéro (ex: 1, Fatiha, Vache)..."
+                placeholderTextColor={theme.textSecondary}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                clearButtonMode="while-editing"
+                autoCorrect={false}
+              />
+              {searchQuery.length > 0 && (
+                <TouchableOpacity onPress={() => setSearchQuery('')}>
+                  <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+
+          {/* Filter Pills */}
+          <View style={styles.filterRow}>
+            <TouchableOpacity
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor: filterType === 'all' ? theme.emerald : theme.badgeBg,
+                  borderColor: filterType === 'all' ? theme.emerald : theme.border,
+                },
+              ]}
+              onPress={() => setFilterType('all')}
+            >
+              <Text
+                style={[
+                  styles.filterChipText,
+                  { color: filterType === 'all' ? '#FFFFFF' : theme.textPrimary },
+                ]}
+              >
+                Toutes (114)
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor: filterType === 'meccan' ? theme.emerald : theme.badgeBg,
+                  borderColor: filterType === 'meccan' ? theme.emerald : theme.border,
+                },
+              ]}
+              onPress={() => setFilterType('meccan')}
+            >
+              <Text
+                style={[
+                  styles.filterChipText,
+                  { color: filterType === 'meccan' ? '#FFFFFF' : theme.textPrimary },
+                ]}
+              >
+                Mecquoises (86)
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor: filterType === 'medinan' ? theme.emerald : theme.badgeBg,
+                  borderColor: filterType === 'medinan' ? theme.emerald : theme.border,
+                },
+              ]}
+              onPress={() => setFilterType('medinan')}
+            >
+              <Text
+                style={[
+                  styles.filterChipText,
+                  { color: filterType === 'medinan' ? '#FFFFFF' : theme.textPrimary },
+                ]}
+              >
+                Médinoises (28)
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Surah List */}
+          <FlatList
+            data={filteredSurahs}
+            keyExtractor={(item) => String(item.number)}
+            contentContainerStyle={styles.listContent}
+            initialNumToRender={20}
+            maxToRenderPerBatch={25}
+            windowSize={10}
+            renderItem={({ item }) => {
+              const isSelected = item.number === selectedSurahNumber;
+              return (
+                <TouchableOpacity
+                  style={[
+                    styles.surahItem,
+                    {
+                      backgroundColor: isSelected ? theme.emerald + '15' : theme.badgeBg,
+                      borderColor: isSelected ? theme.emerald : theme.border,
+                    },
+                  ]}
+                  onPress={() => {
+                    onSelectSurah(item);
+                    onClose();
+                  }}
+                  activeOpacity={0.7}
+                >
+                  {/* Surah Number Badge */}
+                  <View
+                    style={[
+                      styles.numberBadge,
+                      {
+                        backgroundColor: isSelected ? theme.emerald : theme.cardBorder,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.numberText,
+                        { color: isSelected ? '#FFFFFF' : theme.emerald },
+                      ]}
+                    >
+                      {item.number}
+                    </Text>
+                  </View>
+
+                  {/* Name & Translation */}
+                  <View style={styles.surahInfo}>
+                    <View style={styles.titleRow}>
+                      <Text style={[styles.surahRomanized, { color: theme.textPrimary }]}>
+                        {item.romanized}
+                      </Text>
+                      <View
+                        style={[
+                          styles.typeBadge,
+                          {
+                            backgroundColor:
+                              item.type === 'meccan'
+                                ? theme.gold + '20'
+                                : theme.emerald + '20',
+                            borderColor:
+                              item.type === 'meccan' ? theme.gold : theme.emerald,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.typeBadgeText,
+                            {
+                              color:
+                                item.type === 'meccan' ? theme.gold : theme.emerald,
+                            },
+                          ]}
+                        >
+                          {item.type === 'meccan' ? 'Mecquoise' : 'Médinoise'}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <Text style={[styles.frenchName, { color: theme.textSecondary }]}>
+                      {item.french}
+                    </Text>
+
+                    <Text style={[styles.metaRow, { color: theme.textSecondary }]}>
+                      {item.ayahCount} versets · Juz {item.juz}
+                    </Text>
+                  </View>
+
+                  {/* Arabic Calligraphy Name */}
+                  <Text style={[styles.arabicTitle, { color: theme.textPrimary }]}>
+                    {item.arabic}
+                  </Text>
+                </TouchableOpacity>
+              );
+            }}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    height: '88%',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    overflow: 'hidden',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  headerSub: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 6,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 10,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '500',
+    padding: 0,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  filterChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 30,
+    paddingTop: 6,
+    gap: 8,
+  },
+  surahItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 12,
+  },
+  numberBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  numberText: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  surahInfo: {
+    flex: 1,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  surahRomanized: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  typeBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  typeBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '700',
+  },
+  frenchName: {
+    fontSize: 12.5,
+    marginTop: 2,
+  },
+  metaRow: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  arabicTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    textAlign: 'right',
+    paddingRight: 4,
+  },
+});

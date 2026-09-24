@@ -27,6 +27,13 @@ import { OnboardingFlow } from './src/components/OnboardingFlow';
 import { MihrabSplashScreen } from './src/components/MihrabSplashScreen';
 import { SunDetailView } from './src/components/SunDetailView';
 import { MoonDetailView } from './src/components/MoonDetailView';
+import { AlAdhanPrayerVerificationCard } from './src/components/AlAdhanPrayerVerificationCard';
+import { QuranModal } from './src/components/quran/QuranModal';
+import { syncPrayerWidget } from './src/widget/syncPrayerWidget';
+import {
+  schedulePrayerNotifications,
+  requestNotificationPermission,
+} from './src/notifications/prayerNotifications';
 
 import { getPrayerTimesForLocation } from './src/lib/prayerService';
 import { calculateEphemeris } from './src/lib/ephemeris';
@@ -186,6 +193,7 @@ function MainScreen({
 
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+  const [quranModalVisible, setQuranModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(new Date());
 
@@ -452,6 +460,39 @@ function MainScreen({
   const ephem = calculateEphemeris(activeLat, activeLon, now);
   const hijri = formatHijriUmmAlQura(now, settings.language, settings.hijriAdjustment);
 
+  // Request notification permission once on launch
+  useEffect(() => {
+    requestNotificationPermission();
+  }, []);
+
+  // Synchronize native widgets and schedule exact prayer notifications
+  useEffect(() => {
+    syncPrayerWidget({
+      prayer,
+      cityName: activeCityName,
+      hijri,
+      language: settings.language,
+    });
+    schedulePrayerNotifications({
+      prayers: prayer.prayers,
+      cityName: activeCityName,
+      settings,
+      language: settings.language,
+      latitude: activeLat,
+      longitude: activeLon,
+    });
+  }, [
+    activeLat,
+    activeLon,
+    activeCityName,
+    settings,
+    prayer.fajr,
+    prayer.dhuhr,
+    prayer.asr,
+    prayer.maghrib,
+    prayer.isha,
+  ]);
+
   const tabs: { key: Tab; label: string }[] = [
     { key: 'dashboard', label: t.tabDashboard },
     { key: 'prayers', label: t.tabPrayers },
@@ -516,11 +557,30 @@ function MainScreen({
             </Text>
           </TouchableOpacity>
 
-          <View style={[styles.liveClock, { backgroundColor: theme.badgeBg }]}>
+          {/* Pastille Horloge -> Point d'entrée Lecture & Écoute du Saint Coran */}
+          <TouchableOpacity
+            style={[
+              styles.liveClock,
+              {
+                backgroundColor: theme.badgeBg,
+                borderColor: theme.border,
+                borderWidth: 1,
+              },
+            ]}
+            onPress={() => setQuranModalVisible(true)}
+            activeOpacity={0.75}
+            accessibilityLabel="Saint Coran - Lecture et Écoute"
+          >
+            <Ionicons
+              name="book-outline"
+              size={13}
+              color={theme.emerald}
+              style={{ marginRight: 4 }}
+            />
             <Text style={[styles.liveClockText, { color: theme.textPrimary }]}>
               {clockDisplay}
             </Text>
-          </View>
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.settingsBtn, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}
@@ -612,6 +672,25 @@ function MainScreen({
               lon={activeLon}
               settings={settings}
             />
+            <AlAdhanPrayerVerificationCard
+              lat={activeLat}
+              lon={activeLon}
+              date={now}
+              cityName={activeCityName}
+              methodKey={settings.calculationMethod}
+              madhabKey={settings.madhab}
+              highLatKey={settings.highLatitudeRule}
+              offsets={settings.offsets}
+              localTimings={{
+                fajr: prayer.fajr,
+                sunrise: prayer.sunrise,
+                dhuhr: prayer.dhuhr,
+                asr: prayer.asr,
+                maghrib: prayer.maghrib,
+                isha: prayer.isha,
+              }}
+              language={settings.language}
+            />
           </>
         )}
 
@@ -668,6 +747,12 @@ function MainScreen({
         gpsDetails={gpsDetails}
         isLocating={isLocating}
         gpsError={gpsError}
+      />
+
+      {/* Saint Coran - Module de Lecture et d'Écoute */}
+      <QuranModal
+        visible={quranModalVisible}
+        onClose={() => setQuranModalVisible(false)}
       />
     </SafeAreaView>
   );
@@ -762,7 +847,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   liveClock: {
-    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 14,
   },

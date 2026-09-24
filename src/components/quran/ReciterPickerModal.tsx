@@ -1,0 +1,195 @@
+import React from 'react';
+import {
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  FlatList,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../theme/ThemeContext';
+import { RECITERS_CATALOG } from '../../quran/recitersCatalog';
+import { Reciter } from '../../quran/types';
+
+interface Props {
+  visible: boolean;
+  selectedReciterId: string;
+  onSelect: (reciter: Reciter) => void;
+  onClose: () => void;
+}
+
+export const ReciterPickerModal: React.FC<Props> = ({
+  visible,
+  selectedReciterId,
+  onSelect,
+  onClose,
+}) => {
+  const { theme } = useTheme();
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+    >
+      <View style={styles.overlay}>
+        <View style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          {/* Header */}
+          <View style={[styles.header, { borderBottomColor: theme.border }]}>
+            <View>
+              <Text style={[styles.title, { color: theme.textPrimary }]}>
+                Récitateurs du Coran
+              </Text>
+              <Text style={[styles.subTitle, { color: theme.textSecondary }]}>
+                Choisissez la voix pour l'écoute
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.closeBtn, { backgroundColor: theme.badgeBg }]}
+              accessibilityLabel="Fermer"
+            >
+              <Ionicons name="close" size={20} color={theme.textPrimary} />
+            </TouchableOpacity>
+          </View>
+
+          {/* List */}
+          <FlatList
+            data={RECITERS_CATALOG}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => {
+              const isSelected = item.id === selectedReciterId;
+              return (
+                <TouchableOpacity
+                  style={[
+                    styles.reciterItem,
+                    {
+                      backgroundColor: isSelected ? theme.emerald + '18' : theme.badgeBg,
+                      borderColor: isSelected ? theme.emerald : theme.border,
+                    },
+                  ]}
+                  onPress={() => {
+                    onSelect(item);
+                    onClose();
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <View style={styles.reciterInfo}>
+                    <View style={styles.nameRow}>
+                      <Text style={[styles.reciterName, { color: isSelected ? theme.emerald : theme.textPrimary }]}>
+                        {item.name}
+                      </Text>
+                      {item.riwayah === 'warsh' && (
+                        <View style={[styles.warshBadge, { backgroundColor: theme.gold + '25', borderColor: theme.gold }]}>
+                          <Text style={[styles.warshText, { color: theme.gold }]}>Warsh</Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={[styles.reciterSub, { color: theme.textSecondary }]}>
+                      {item.sub}
+                    </Text>
+                    <Text style={[styles.arabicName, { color: theme.textSecondary }]}>
+                      {item.arabicName}
+                    </Text>
+                  </View>
+
+                  {isSelected ? (
+                    <Ionicons name="checkmark-circle" size={24} color={theme.emerald} />
+                  ) : (
+                    <Ionicons name="radio-button-off" size={22} color={theme.textSecondary} />
+                  )}
+                </TouchableOpacity>
+              );
+            }}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    maxHeight: '75%',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    paddingBottom: 24,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  subTitle: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  listContent: {
+    padding: 16,
+    gap: 10,
+  },
+  reciterItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  reciterInfo: {
+    flex: 1,
+    paddingRight: 10,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  reciterName: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  warshBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  warshText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  reciterSub: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  arabicName: {
+    fontSize: 13,
+    marginTop: 4,
+    textAlign: 'left',
+  },
+});

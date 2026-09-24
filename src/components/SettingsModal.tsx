@@ -25,6 +25,7 @@ import {
   SOUND_CATALOG,
   SoundOptionItem,
 } from '../lib/audioService';
+import { triggerTestAdhanNotification } from '../notifications/prayerNotifications';
 import {
   AppSettings,
   CityConfig,
@@ -2013,6 +2014,43 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </Text>
                       </>
                     )}
+                  </TouchableOpacity>
+                </View>
+
+                {/* 6. TEST DE L'APPEL À LA PRIÈRE EN DIRECT */}
+                <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
+                  {lang === 'ar' ? 'اختبار تنبيه الأذان' : lang === 'en' ? 'Test Prayer Call Notification' : "Test de l'Appel à la Prière"}
+                </Text>
+                <View style={[styles.customAudioCard, { padding: 16, alignItems: 'center' }]}>
+                  <Text style={[styles.soundSub, { textAlign: 'center', marginBottom: 12 }]}>
+                    {lang === 'ar'
+                      ? 'اضغط لاختبار إشعار الأذان فوراً بصوت المؤذن المحدد لتأكيد عمل التنبيهات'
+                      : lang === 'en'
+                      ? 'Tap to test the real Adhan notification immediately with the selected muadhin sound'
+                      : "Appuyez pour tester immédiatement la notification d'appel à la prière avec le son du muezzin sélectionné"}
+                  </Text>
+                  <TouchableOpacity
+                    style={[
+                      styles.uploadBtn,
+                      { backgroundColor: colors.emerald, width: '100%', justifyContent: 'center', gap: 8 },
+                    ]}
+                    onPress={async () => {
+                      try {
+                        await triggerTestAdhanNotification(localSettings, lang);
+                      } catch (e) {
+                        console.warn('Error triggering test adhan:', e);
+                      }
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="notifications" size={18} color="#FFFFFF" />
+                    <Text style={[styles.uploadBtnText, { color: '#FFFFFF' }]}>
+                      {lang === 'ar'
+                        ? 'إطلاق إشعار الأذان الآن'
+                        : lang === 'en'
+                        ? 'Trigger Test Adhan Notification'
+                        : "Déclencher l'Adhan de test maintenant"}
+                    </Text>
                   </TouchableOpacity>
                 </View>
               </View>

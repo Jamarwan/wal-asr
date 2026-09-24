@@ -1,34 +1,24 @@
 import sharp from 'sharp';
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'module';
+import { fileURLToPath } from 'url';
 
-const require = createRequire(import.meta.url);
-const { convertir } = require('../plugins/svgVersVectorDrawable.js');
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-const ICON_CONFIGS = [
-  {
-    name: 'client',
-    appDir: 'apps/client',
-    sourceIcon: 'apps/client/assets/icon.png',
-    sourceAdaptive: 'apps/client/assets/adaptive-icon.png',
-    sourceNotificationIcon: 'apps/client/assets/notification-icon.png',
-  },
-  {
-    name: 'driver',
-    appDir: 'apps/driver',
-    sourceIcon: 'apps/driver/assets/icon.png',
-    sourceAdaptive: 'apps/driver/assets/adaptive-icon.png',
-    sourceNotificationIcon: 'apps/driver/assets/notification-icon.png',
-  },
-  {
-    name: 'supplier',
-    appDir: 'apps/supplier',
-    sourceIcon: 'apps/supplier/assets/icon.png',
-    sourceAdaptive: 'apps/supplier/assets/adaptive-icon.png',
-    sourceNotificationIcon: 'apps/supplier/assets/notification-icon.png',
-  },
-];
+// Root of wal-asr project
+const rootDir = path.resolve(__dirname, '../..');
+const assetsDir = path.join(rootDir, 'assets');
+const newIconsDir = path.join(assetsDir, 'Nouvelles icones');
+const resDir = path.join(rootDir, 'android/app/src/main/res');
+const srcAssetsDir = path.join(rootDir, 'src/assets');
+
+const SOURCE_ICON_PNG = path.join(newIconsDir, '01_mihrab.png');
+const SOURCE_ICON_SVG = path.join(newIconsDir, '01_mihrab.svg');
+const SOURCE_FOREGROUND_PNG = path.join(newIconsDir, '01_mihrab_foreground.png');
+const SOURCE_FOREGROUND_SVG = path.join(newIconsDir, '01_mihrab_foreground.svg');
+const SOURCE_NOTIFICATION_PNG = path.join(newIconsDir, '01_mihrab-notification-icon.png');
+const SOURCE_FAVICON_SVG = path.join(newIconsDir, 'favicon.svg');
 
 const DENSITIES = [
   { folder: 'mipmap-mdpi', iconSize: 48, foregroundSize: 108 },
@@ -46,133 +36,295 @@ const NOTIFICATION_DENSITIES = [
   { folder: 'drawable-xxxhdpi', size: 96 },
 ];
 
-async function syncIcons() {
-  for (const config of ICON_CONFIGS) {
-    console.log(`\n=== Generating Android icons for ${config.name} ===`);
-    const resDir = path.join(config.appDir, 'android/app/src/main/res');
-
-    if (!fs.existsSync(resDir)) {
-      console.warn(`Resource dir does not exist: ${resDir}`);
-      continue;
-    }
-
-    for (const density of DENSITIES) {
-      const targetDir = path.join(resDir, density.folder);
-      if (!fs.existsSync(targetDir)) {
-        fs.mkdirSync(targetDir, { recursive: true });
-      }
-
-      // 1. ic_launcher.webp (standard icon)
-      const launcherPath = path.join(targetDir, 'ic_launcher.webp');
-      await sharp(config.sourceIcon)
-        .resize(density.iconSize, density.iconSize, { fit: 'contain' })
-        .webp({ quality: 100, lossless: true })
-        .toFile(launcherPath);
-      console.log(`Generated ${launcherPath} (${density.iconSize}x${density.iconSize})`);
-
-      // 2. ic_launcher_round.webp (circular icon)
-      const roundPath = path.join(targetDir, 'ic_launcher_round.webp');
-      // Create circular mask
-      const radius = density.iconSize / 2;
-      const circleSvg = Buffer.from(
-        `<svg width="${density.iconSize}" height="${density.iconSize}"><circle cx="${radius}" cy="${radius}" r="${radius}" fill="#ffffff"/></svg>`
-      );
-      await sharp(config.sourceIcon)
-        .resize(density.iconSize, density.iconSize, { fit: 'cover' })
-        .composite([{ input: circleSvg, blend: 'dest-in' }])
-        .webp({ quality: 100, lossless: true })
-        .toFile(roundPath);
-      console.log(`Generated ${roundPath} (${density.iconSize}x${density.iconSize})`);
-
-      // 3. ic_launcher_foreground.webp (adaptive icon foreground)
-      const foregroundPath = path.join(targetDir, 'ic_launcher_foreground.webp');
-      await sharp(config.sourceAdaptive)
-        .resize(density.foregroundSize, density.foregroundSize, { fit: 'contain' })
-        .webp({ quality: 100, lossless: true })
-        .toFile(foregroundPath);
-      console.log(`Generated ${foregroundPath} (${density.foregroundSize}x${density.foregroundSize})`);
-    }
-
-    // Generate notification icons (small icons for status bar / notifications)
-    if (config.sourceNotificationIcon && fs.existsSync(config.sourceNotificationIcon)) {
-      for (const density of NOTIFICATION_DENSITIES) {
-        const targetDir = path.join(resDir, density.folder);
-        if (!fs.existsSync(targetDir)) {
-          fs.mkdirSync(targetDir, { recursive: true });
-        }
-
-        const notifPath = path.join(targetDir, 'notification_icon.png');
-        await sharp(config.sourceNotificationIcon)
-          .resize(density.size, density.size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-          .png()
-          .toFile(notifPath);
-        console.log(`Generated ${notifPath} (${density.size}x${density.size})`);
-
-        if (config.name === 'driver') {
-          const locNotifPath = path.join(targetDir, 'location_foreground_service_icon.png');
-          await sharp(config.sourceNotificationIcon)
-            .resize(density.size, density.size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-            .png()
-            .toFile(locNotifPath);
-          console.log(`Generated ${locNotifPath} (${density.size}x${density.size})`);
-        }
+/**
+ * Transforme les classes CSS internes (<style>) en attributs SVG directs
+ * pour assurer une compatibilité 100% avec SvgXml / react-native-svg
+ */
+function inlineSvgStyles(svgContent) {
+  const styleMatch = svgContent.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+  if (!styleMatch) {
+    return svgContent;
+  }
+  const css = styleMatch[1];
+  
+  const classStyles = {};
+  const ruleRegex = /([^{]+)\{([^}]+)\}/g;
+  let ruleMatch;
+  while ((ruleMatch = ruleRegex.exec(css)) !== null) {
+    const selectors = ruleMatch[1].split(',').map(s => s.trim());
+    const declarations = ruleMatch[2].split(';').map(d => d.trim()).filter(Boolean);
+    const props = {};
+    for (const decl of declarations) {
+      const [prop, val] = decl.split(':').map(s => s.trim());
+      if (prop && val) {
+        props[prop] = val;
       }
     }
-
-    // Sync backgroundColor for adaptive icon from app.json
-    const colorsXmlPath = path.join(resDir, 'values/colors.xml');
-    const appJsonPath = path.join(config.appDir, 'app.json');
-    if (fs.existsSync(colorsXmlPath) && fs.existsSync(appJsonPath)) {
-      try {
-        const appJson = JSON.parse(fs.readFileSync(appJsonPath, 'utf8'));
-        const bg = appJson.expo?.android?.adaptiveIcon?.backgroundColor;
-        if (bg) {
-          let colorsXml = fs.readFileSync(colorsXmlPath, 'utf8');
-          colorsXml = colorsXml.replace(
-            /<color name="iconBackground">.*?<\/color>/,
-            `<color name="iconBackground">${bg}</color>`
-          );
-          fs.writeFileSync(colorsXmlPath, colorsXml, 'utf8');
-          console.log(`Updated ${colorsXmlPath} with iconBackground = ${bg}`);
-        }
-      } catch (err) {
-        console.warn(`Could not sync iconBackground for ${config.name}:`, err);
-      }
-    }
-
-    // 4. Sync Splash vector drawables from splash-icon.svg and splash-icon-dark.svg
-    const splashSvg = path.join(config.appDir, 'assets/splash-icon.svg');
-    const splashDarkSvg = path.join(config.appDir, 'assets/splash-icon-dark.svg');
-
-    if (fs.existsSync(splashSvg)) {
-      try {
-        const xml = convertir(fs.readFileSync(splashSvg, 'utf8'), 240);
-        const drawableDir = path.join(resDir, 'drawable');
-        fs.mkdirSync(drawableDir, { recursive: true });
-        fs.writeFileSync(path.join(drawableDir, 'splashscreen_logo.xml'), xml, 'utf8');
-        console.log(`Generated ${path.join(drawableDir, 'splashscreen_logo.xml')} from ${splashSvg}`);
-      } catch (err) {
-        console.warn(`Could not convert ${splashSvg}:`, err.message);
-      }
-    }
-
-    if (fs.existsSync(splashDarkSvg)) {
-      try {
-        const xml = convertir(fs.readFileSync(splashDarkSvg, 'utf8'), 240);
-        const drawableNightDir = path.join(resDir, 'drawable-night');
-        fs.mkdirSync(drawableNightDir, { recursive: true });
-        fs.writeFileSync(path.join(drawableNightDir, 'splashscreen_logo.xml'), xml, 'utf8');
-        console.log(`Generated ${path.join(drawableNightDir, 'splashscreen_logo.xml')} from ${splashDarkSvg}`);
-      } catch (err) {
-        console.warn(`Could not convert ${splashDarkSvg}:`, err.message);
+    for (const sel of selectors) {
+      if (sel.startsWith('.')) {
+        const cls = sel.slice(1);
+        classStyles[cls] = { ...(classStyles[cls] || {}), ...props };
       }
     }
   }
 
-  console.log('\nAll Android launcher icons and splash vector drawables successfully synchronized!');
+  // Nettoyer <style>
+  let inlined = svgContent.replace(/<style[^>]*>[\s\S]*?<\/style>/i, '');
+
+  // Remplacer class="..." par les attributs directs sur les balises
+  inlined = inlined.replace(/<([a-zA-Z0-9]+)([^>]*?)class="([^"]+)"([^>]*?)>/g, (match, tag, before, classNames, after) => {
+    const classes = classNames.split(/\s+/).filter(Boolean);
+    const mergedProps = {};
+    for (const cls of classes) {
+      if (classStyles[cls]) {
+        Object.assign(mergedProps, classStyles[cls]);
+      }
+    }
+    const attrString = Object.entries(mergedProps)
+      .map(([k, v]) => `${k}="${v}"`)
+      .join(' ');
+    
+    const combined = [before.trim(), attrString, after.trim()].filter(Boolean).join(' ');
+    return `<${tag} ${combined}>`.replace(/\s+/g, ' ');
+  });
+
+  return inlined;
+}
+
+async function syncIcons() {
+  console.log('=== Synchronisation complète des icônes pour Wal-asr ===\n');
+
+  if (!fs.existsSync(SOURCE_ICON_PNG)) {
+    throw new Error(`Fichier source introuvable: ${SOURCE_ICON_PNG}`);
+  }
+  if (!fs.existsSync(SOURCE_ICON_SVG)) {
+    throw new Error(`Fichier source SVG introuvable: ${SOURCE_ICON_SVG}`);
+  }
+  if (!fs.existsSync(SOURCE_FOREGROUND_PNG)) {
+    throw new Error(`Fichier foreground PNG source introuvable: ${SOURCE_FOREGROUND_PNG}`);
+  }
+  if (!fs.existsSync(SOURCE_FOREGROUND_SVG)) {
+    throw new Error(`Fichier foreground SVG source introuvable: ${SOURCE_FOREGROUND_SVG}`);
+  }
+  if (!fs.existsSync(SOURCE_NOTIFICATION_PNG)) {
+    throw new Error(`Fichier notification source introuvable: ${SOURCE_NOTIFICATION_PNG}`);
+  }
+
+  // 1. Synchronisation et inlining des SVG dans assets/ et src/assets/mihrabSvg.ts
+  console.log('--- 1. Synchronisation vectorielle SVG (Privilège SVG pour Splash Screen) ---');
+  
+  // A. Copie des SVG sources vers assets/
+  const destIconSvg = path.join(assetsDir, '01_mihrab.svg');
+  const destForegroundSvg = path.join(assetsDir, '01_mihrab_foreground.svg');
+  fs.copyFileSync(SOURCE_ICON_SVG, destIconSvg);
+  fs.copyFileSync(SOURCE_FOREGROUND_SVG, destForegroundSvg);
+  console.log(`✓ Copié ${destIconSvg}`);
+  console.log(`✓ Copié ${destForegroundSvg}`);
+
+  // B. Génération des versions inlinées pour react-native-svg
+  const rawIconSvg = fs.readFileSync(SOURCE_ICON_SVG, 'utf8');
+  const rawFgSvg = fs.readFileSync(SOURCE_FOREGROUND_SVG, 'utf8');
+  
+  const inlinedIconSvg = inlineSvgStyles(rawIconSvg);
+  const inlinedFgSvg = inlineSvgStyles(rawFgSvg);
+
+  const destIconInlinedSvg = path.join(assetsDir, '01_mihrab_inlined.svg');
+  const destFgInlinedSvg = path.join(assetsDir, '01_mihrab_foreground_inlined.svg');
+  fs.writeFileSync(destIconInlinedSvg, inlinedIconSvg, 'utf8');
+  fs.writeFileSync(destFgInlinedSvg, inlinedFgSvg, 'utf8');
+  console.log(`✓ Généré ${destIconInlinedSvg}`);
+  console.log(`✓ Généré ${destFgInlinedSvg}`);
+
+  // C. Génération de src/assets/mihrabSvg.ts
+  if (!fs.existsSync(srcAssetsDir)) {
+    fs.mkdirSync(srcAssetsDir, { recursive: true });
+  }
+  const mihrabSvgTsContent = `// Auto-generated by assets/Nouvelles icones/sync-app-icons.mjs
+export const MIHRAB_SVG_INLINED = ${JSON.stringify(inlinedIconSvg)};
+export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvg)};
+`;
+  fs.writeFileSync(path.join(srcAssetsDir, 'mihrabSvg.ts'), mihrabSvgTsContent, 'utf8');
+  console.log(`✓ Mis à jour ${path.join(srcAssetsDir, 'mihrabSvg.ts')}`);
+
+  // 2. Génération des assets racine Expo (assets/)
+  console.log('\n--- 2. Génération des assets racine Expo (assets/) ---');
+  const expoIconPath = path.join(assetsDir, '01_mihrab.png');
+  await sharp(SOURCE_ICON_PNG)
+    .resize(1024, 1024, { fit: 'contain' })
+    .png()
+    .toFile(expoIconPath);
+  console.log(`✓ Généré ${expoIconPath} (1024x1024)`);
+
+  const expoAdaptivePath = path.join(assetsDir, 'adaptive-icon.png');
+  const innerSize = Math.round(1024 * 0.70);
+  const innerBuf = await sharp(SOURCE_FOREGROUND_PNG)
+    .resize(innerSize, innerSize, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .toBuffer();
+
+  await sharp({
+    create: {
+      width: 1024,
+      height: 1024,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .composite([{ input: innerBuf, gravity: 'center' }])
+    .png()
+    .toFile(expoAdaptivePath);
+  console.log(`✓ Généré ${expoAdaptivePath} (1024x1024 avec zone de sécurité 70%)`);
+
+  // Génération de mihrab_splash.png (1024x1024 avec fond #0F4D44 et foreground centré)
+  const splashPath = path.join(assetsDir, 'mihrab_splash.png');
+  const splashFgHeight = 680;
+  const splashFgBuf = await sharp(SOURCE_FOREGROUND_PNG)
+    .resize(null, splashFgHeight, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .toBuffer();
+
+  await sharp({
+    create: {
+      width: 1024,
+      height: 1024,
+      channels: 4,
+      background: '#0F4D44',
+    },
+  })
+    .composite([{ input: splashFgBuf, gravity: 'center' }])
+    .png()
+    .toFile(splashPath);
+  console.log(`✓ Généré ${splashPath} (1024x1024 fond #0F4D44)`);
+
+  const expoNotifPath = path.join(assetsDir, 'notification-icon.png');
+  await sharp(SOURCE_NOTIFICATION_PNG)
+    .resize(192, 192, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toFile(expoNotifPath);
+  console.log(`✓ Généré ${expoNotifPath} (192x192)`);
+
+  // 3. Génération des icônes Android mipmap (standard, ronde, adaptative)
+  console.log('\n--- 3. Génération des icônes Android mipmap (res/mipmap-*) ---');
+  for (const density of DENSITIES) {
+    const targetDir = path.join(resDir, density.folder);
+    if (!fs.existsSync(targetDir)) {
+      fs.mkdirSync(targetDir, { recursive: true });
+    }
+
+    // A. ic_launcher.webp (standard icon)
+    const launcherWebp = path.join(targetDir, 'ic_launcher.webp');
+    await sharp(SOURCE_ICON_PNG)
+      .resize(density.iconSize, density.iconSize, { fit: 'contain' })
+      .webp({ quality: 100, lossless: true })
+      .toFile(launcherWebp);
+
+    const oldLauncherPng = path.join(targetDir, 'ic_launcher.png');
+    if (fs.existsSync(oldLauncherPng)) {
+      fs.unlinkSync(oldLauncherPng);
+    }
+    console.log(`✓ Généré ${launcherWebp} (${density.iconSize}x${density.iconSize})`);
+
+    // B. ic_launcher_round.webp (circular icon)
+    const roundWebp = path.join(targetDir, 'ic_launcher_round.webp');
+    const radius = density.iconSize / 2;
+    const circleSvg = Buffer.from(
+      `<svg width="${density.iconSize}" height="${density.iconSize}"><circle cx="${radius}" cy="${radius}" r="${radius}" fill="#ffffff"/></svg>`
+    );
+    await sharp(SOURCE_ICON_PNG)
+      .resize(density.iconSize, density.iconSize, { fit: 'cover' })
+      .composite([{ input: circleSvg, blend: 'dest-in' }])
+      .webp({ quality: 100, lossless: true })
+      .toFile(roundWebp);
+
+    const oldRoundPng = path.join(targetDir, 'ic_launcher_round.png');
+    if (fs.existsSync(oldRoundPng)) {
+      fs.unlinkSync(oldRoundPng);
+    }
+    console.log(`✓ Généré ${roundWebp} (${density.iconSize}x${density.iconSize})`);
+
+    // C. ic_launcher_foreground.webp (adaptive icon foreground centré dans la zone de sécurité)
+    const foregroundWebp = path.join(targetDir, 'ic_launcher_foreground.webp');
+    const fgInnerSize = Math.round(density.foregroundSize * 0.70);
+    const fgInnerBuf = await sharp(SOURCE_FOREGROUND_PNG)
+      .resize(fgInnerSize, fgInnerSize, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .toBuffer();
+
+    await sharp({
+      create: {
+        width: density.foregroundSize,
+        height: density.foregroundSize,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      },
+    })
+      .composite([{ input: fgInnerBuf, gravity: 'center' }])
+      .webp({ quality: 100, lossless: true })
+      .toFile(foregroundWebp);
+
+    const oldFgPng = path.join(targetDir, 'ic_launcher_foreground.png');
+    if (fs.existsSync(oldFgPng)) {
+      fs.unlinkSync(oldFgPng);
+    }
+    console.log(`✓ Généré ${foregroundWebp} (${density.foregroundSize}x${density.foregroundSize})`);
+  }
+
+  // 4. Configuration des icônes adaptatives XML Android 8.0+ (mipmap-anydpi-v26)
+  console.log('\n--- 4. Configuration Android Adaptive Icons (mipmap-anydpi-v26) ---');
+  const anydpiDir = path.join(resDir, 'mipmap-anydpi-v26');
+  fs.mkdirSync(anydpiDir, { recursive: true });
+
+  const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/iconBackground"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
+`;
+
+  fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
+  fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
+  console.log(`✓ Généré ${path.join(anydpiDir, 'ic_launcher.xml')}`);
+  console.log(`✓ Généré ${path.join(anydpiDir, 'ic_launcher_round.xml')}`);
+
+  // 5. Synchronisation de colors.xml pour iconBackground
+  const valuesDir = path.join(resDir, 'values');
+  const colorsXmlPath = path.join(valuesDir, 'colors.xml');
+  if (fs.existsSync(colorsXmlPath)) {
+    let colorsXml = fs.readFileSync(colorsXmlPath, 'utf8');
+    if (!colorsXml.includes('name="iconBackground"')) {
+      colorsXml = colorsXml.replace(
+        '</resources>',
+        '  <color name="iconBackground">#0F4D44</color>\n</resources>'
+      );
+      fs.writeFileSync(colorsXmlPath, colorsXml, 'utf8');
+      console.log(`✓ Ajouté <color name="iconBackground">#0F4D44</color> dans ${colorsXmlPath}`);
+    } else {
+      colorsXml = colorsXml.replace(
+        /<color name="iconBackground">.*?<\/color>/,
+        '<color name="iconBackground">#0F4D44</color>'
+      );
+      fs.writeFileSync(colorsXmlPath, colorsXml, 'utf8');
+      console.log(`✓ Mis à jour iconBackground = #0F4D44 dans ${colorsXmlPath}`);
+    }
+  }
+
+  // 6. Génération des icônes de notification (drawable-*)
+  console.log('\n--- 5. Génération des icônes de notification Android (res/drawable-*) ---');
+  for (const density of NOTIFICATION_DENSITIES) {
+    const targetDir = path.join(resDir, density.folder);
+    if (!fs.existsSync(targetDir)) {
+      fs.mkdirSync(targetDir, { recursive: true });
+    }
+
+    const notifPath = path.join(targetDir, 'notification_icon.png');
+    await sharp(SOURCE_NOTIFICATION_PNG)
+      .resize(density.size, density.size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .png()
+      .toFile(notifPath);
+    console.log(`✓ Généré ${notifPath} (${density.size}x${density.size})`);
+  }
+
+  console.log('\n=== Synchronisation des icônes et SVG terminée avec succès à 100% ! ===\n');
 }
 
 syncIcons().catch((err) => {
-  console.error(err);
+  console.error('Erreur lors de la synchronisation des icônes:', err);
   process.exit(1);
 });

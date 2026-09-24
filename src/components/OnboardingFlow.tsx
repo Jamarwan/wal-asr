@@ -171,7 +171,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={styles.stepContainer}>
             {/* Icône officielle de l'application (Mihrab Vector) */}
             <View style={styles.heroIconBox}>
-              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={56} height={84} />
+              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={56} height={96} />
             </View>
 
             {/* Arabic Calligraphic Greeting */}

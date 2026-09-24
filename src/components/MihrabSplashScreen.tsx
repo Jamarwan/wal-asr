@@ -57,7 +57,7 @@ export const MihrabSplashScreen: React.FC<Props> = ({
   }, [duration, onFinish]);
 
   const svgWidth = Math.min(width * 0.56, 220);
-  const svgHeight = Math.round(svgWidth * (396 / 264));
+  const svgHeight = Math.round(svgWidth * (453.09 / 264));
 
   return (
     <Animated.View style={[styles.container, { opacity: screenFadeAnim }]}>

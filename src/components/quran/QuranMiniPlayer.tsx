@@ -1,0 +1,197 @@
+import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../theme/ThemeContext';
+import { getReciter } from '../../quran/recitersCatalog';
+import { getSurahMeta } from '../../quran/surahsCatalog';
+
+interface Props {
+  surahNumber: number;
+  ayahNumber: number;
+  reciterId: string;
+  isPlaying: boolean;
+  isLoading: boolean;
+  onPlayPause: () => void;
+  onNext: () => void;
+  onPrevious: () => void;
+  onStop: () => void;
+  onOpenReciterPicker: () => void;
+}
+
+export const QuranMiniPlayer: React.FC<Props> = ({
+  surahNumber,
+  ayahNumber,
+  reciterId,
+  isPlaying,
+  isLoading,
+  onPlayPause,
+  onNext,
+  onPrevious,
+  onStop,
+  onOpenReciterPicker,
+}) => {
+  const { theme } = useTheme();
+  const surahMeta = getSurahMeta(surahNumber);
+  const reciter = getReciter(reciterId);
+
+  return (
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: theme.card,
+          borderColor: theme.emerald,
+        },
+      ]}
+    >
+      {/* Left: Recitation details */}
+      <View style={styles.infoCol}>
+        <View style={styles.titleRow}>
+          <Text style={[styles.surahTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+            {surahMeta ? `${surahMeta.number}. ${surahMeta.romanized}` : 'Coran'}
+          </Text>
+          <View style={[styles.ayahPill, { backgroundColor: theme.emerald + '25' }]}>
+            <Text style={[styles.ayahPillText, { color: theme.emerald }]}>
+              Verset {ayahNumber} / {surahMeta?.ayahCount || '-'}
+            </Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          style={styles.reciterBtn}
+          onPress={onOpenReciterPicker}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="mic-outline" size={13} color={theme.emerald} />
+          <Text style={[styles.reciterName, { color: theme.textSecondary }]} numberOfLines={1}>
+            {reciter.name}
+          </Text>
+          <Ionicons name="chevron-down" size={12} color={theme.textSecondary} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Right: Audio playback controls */}
+      <View style={styles.controlsRow}>
+        <TouchableOpacity
+          style={[styles.smallBtn, { backgroundColor: theme.badgeBg }]}
+          onPress={onPrevious}
+          activeOpacity={0.7}
+          accessibilityLabel="Verset précédent"
+        >
+          <Ionicons name="play-skip-back" size={16} color={theme.textPrimary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.playBtn, { backgroundColor: theme.emerald }]}
+          onPress={onPlayPause}
+          activeOpacity={0.7}
+          accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
+        >
+          {isLoading ? (
+            <Ionicons name="reload" size={20} color="#FFFFFF" />
+          ) : isPlaying ? (
+            <Ionicons name="pause" size={20} color="#FFFFFF" />
+          ) : (
+            <Ionicons name="play" size={20} color="#FFFFFF" />
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.smallBtn, { backgroundColor: theme.badgeBg }]}
+          onPress={onNext}
+          activeOpacity={0.7}
+          accessibilityLabel="Verset suivant"
+        >
+          <Ionicons name="play-skip-forward" size={16} color={theme.textPrimary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.stopBtn, { backgroundColor: theme.badgeBg }]}
+          onPress={onStop}
+          activeOpacity={0.7}
+          accessibilityLabel="Arrêter l'audio"
+        >
+          <Ionicons name="close" size={16} color={theme.textSecondary} />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  infoCol: {
+    flex: 1,
+    paddingRight: 10,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  surahTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  ayahPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  ayahPillText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+  },
+  reciterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+  },
+  reciterName: {
+    fontSize: 11.5,
+    fontWeight: '500',
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  smallBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stopBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 4,
+  },
+});

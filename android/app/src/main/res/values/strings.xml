@@ -1,3 +1,9 @@
 <resources>
   <string name="app_name">Wal-asr</string>
+  <string name="widget_name_medium">Wal-Asr · Horaires de prière</string>
+  <string name="widget_desc_medium">Horaires canoniques du jour et décompte de la prochaine prière.</string>
+  <string name="widget_name_small">Wal-Asr · Prochaine prière</string>
+  <string name="widget_desc_small">Carte compacte avec décompte et prochaine prière.</string>
+  <string name="widget_name_hijri">Wal-Asr · Date Hégirienne</string>
+  <string name="widget_desc_hijri">Calendrier officiel Oumm al-Qura (KACST) et date grégorienne.</string>
 </resources>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_hijri_shell"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="@dimen/widget_card_inset">
+
+    <ImageView
+        android:id="@+id/widget_hijri_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_card"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:gravity="center">
+
+        <TextView
+            android:id="@+id/hijri_widget_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="تقويم أم القرى · KACST"
+            android:textColor="#F59E0B"
+            android:textSize="9.5sp"
+            android:fontFamily="sans-serif-medium" />
+
+        <TextView
+            android:id="@+id/hijri_widget_day"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="13"
+            android:textColor="#46A081"
+            android:textSize="36sp"
+            android:fontFamily="sans-serif-black"
+            android:layout_marginTop="-2dp"
+            android:layout_marginBottom="-4dp" />
+
+        <TextView
+            android:id="@+id/hijri_widget_month_year"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Rabīʿ al-Thānī 1448"
+            android:textColor="#F8FAFC"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-bold"
+            android:gravity="center" />
+
+        <TextView
+            android:id="@+id/hijri_widget_gregorian"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="24 Septembre 2026"
+            android:textColor="#A1A7B4"
+            android:textSize="10sp"
+            android:fontFamily="sans-serif-medium"
+            android:layout_marginTop="5dp" />
+
+    </LinearLayout>
+
+</FrameLayout>

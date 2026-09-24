@@ -111,6 +111,21 @@ export interface TranslationStrings {
   settingsTabTheme: string;
   settingsTabAudio: string;
   settingsTabAbout: string;
+
+  // AlAdhan Verification
+  aladhanVerificationTitle: string;
+  aladhanVerificationSub: string;
+  aladhanExactMatch: string;
+  aladhanSlightDiff: string;
+  aladhanDivergent: string;
+  aladhanOffline: string;
+  aladhanLocalHeader: string;
+  aladhanApiHeader: string;
+  aladhanDiffHeader: string;
+  aladhanSyncBtn: string;
+  aladhanSyncing: string;
+  aladhanLastSync: string;
+  aladhanMethodServer: string;
 }
 
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
@@ -215,6 +230,20 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     settingsTabTheme: 'Thème',
     settingsTabAudio: 'Sons',
     settingsTabAbout: 'À propos',
+
+    aladhanVerificationTitle: 'Vérification Officielle AlAdhan',
+    aladhanVerificationSub: 'Contrôle de concordance avec l’API AlAdhan v1',
+    aladhanExactMatch: 'Concordance parfaite (0 min)',
+    aladhanSlightDiff: 'Conforme (écart mineur ≤ 2 min)',
+    aladhanDivergent: 'Écart détecté (> 2 min)',
+    aladhanOffline: 'Mode hors-ligne autonome',
+    aladhanLocalHeader: 'Wal-Asr (Local)',
+    aladhanApiHeader: 'AlAdhan (En ligne)',
+    aladhanDiffHeader: 'Écart',
+    aladhanSyncBtn: 'Vérifier maintenant',
+    aladhanSyncing: 'Vérification...',
+    aladhanLastSync: 'Dernier contrôle',
+    aladhanMethodServer: 'Méthode API',
   },
 
   en: {
@@ -318,6 +347,20 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     settingsTabTheme: 'Theme',
     settingsTabAudio: 'Audio',
     settingsTabAbout: 'About',
+
+    aladhanVerificationTitle: 'Official AlAdhan Verification',
+    aladhanVerificationSub: 'Compliance check against AlAdhan API v1',
+    aladhanExactMatch: 'Exact match (0 min)',
+    aladhanSlightDiff: 'Compliant (minor diff ≤ 2 min)',
+    aladhanDivergent: 'Difference detected (> 2 min)',
+    aladhanOffline: 'Autonomous offline mode',
+    aladhanLocalHeader: 'Wal-Asr (Local)',
+    aladhanApiHeader: 'AlAdhan (Online)',
+    aladhanDiffHeader: 'Diff',
+    aladhanSyncBtn: 'Verify now',
+    aladhanSyncing: 'Verifying...',
+    aladhanLastSync: 'Last check',
+    aladhanMethodServer: 'API Method',
   },
 
   ar: {
@@ -421,6 +464,20 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     settingsTabTheme: 'المظهر',
     settingsTabAudio: 'الأذان',
     settingsTabAbout: 'حول',
+
+    aladhanVerificationTitle: 'التحقق الرسمي عبر منصة الأذان',
+    aladhanVerificationSub: 'مقارنة التوافق اللحظي مع واجهة AlAdhan API v1',
+    aladhanExactMatch: 'تطابق تام (٠ دقيقة)',
+    aladhanSlightDiff: 'متوافق شرعياً (فارق طفيف ≤ ٢ د)',
+    aladhanDivergent: 'اختلاف ملحوظ (> ٢ د)',
+    aladhanOffline: 'وضع الحساب المحلي المستقل',
+    aladhanLocalHeader: 'وَالْعَصْرِ (محلي)',
+    aladhanApiHeader: 'الأذان (الشبكة)',
+    aladhanDiffHeader: 'الفارق',
+    aladhanSyncBtn: 'تحقق الآن',
+    aladhanSyncing: 'جارٍ التحقق...',
+    aladhanLastSync: 'آخر فحص',
+    aladhanMethodServer: 'طريقة الهيئة',
   },
 };
 

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_small_shell"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="@dimen/widget_card_inset">
+
+    <ImageView
+        android:id="@+id/widget_small_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_card"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:gravity="center_vertical">
+
+        <!-- City & Brand -->
+        <TextView
+            android:id="@+id/small_widget_location"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Wal-Asr"
+            android:textColor="#A1A7B4"
+            android:textSize="10.5sp"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <!-- Next Prayer Name -->
+        <TextView
+            android:id="@+id/small_widget_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Dhouhr"
+            android:textColor="#46A081"
+            android:textSize="18sp"
+            android:fontFamily="sans-serif-bold"
+            android:layout_marginTop="2dp" />
+
+        <!-- Next Prayer Time -->
+        <TextView
+            android:id="@+id/small_widget_time"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="13:43"
+            android:textColor="#F8FAFC"
+            android:textSize="22sp"
+            android:fontFamily="sans-serif-black" />
+
+        <!-- Countdown badge -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/widget_badge_emerald"
+            android:paddingHorizontal="7dp"
+            android:paddingVertical="3dp"
+            android:layout_marginTop="4dp">
+            <TextView
+                android:id="@+id/small_widget_countdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="dans 01:24"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+
+        <!-- Hijri date -->
+        <TextView
+            android:id="@+id/small_widget_hijri"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="13 Rabīʿ II"
+            android:textColor="#F59E0B"
+            android:textSize="10sp"
+            android:fontFamily="sans-serif-medium"
+            android:layout_marginTop="6dp" />
+
+    </LinearLayout>
+
+</FrameLayout>

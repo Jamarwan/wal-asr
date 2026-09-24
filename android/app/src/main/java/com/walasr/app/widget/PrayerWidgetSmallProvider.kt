@@ -1,0 +1,94 @@
+package com.walasr.app.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.widget.RemoteViews
+import com.walasr.app.MainActivity
+import com.walasr.app.R
+import org.json.JSONObject
+
+class PrayerWidgetSmallProvider : AppWidgetProvider() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        when (intent.action) {
+            Intent.ACTION_USER_PRESENT,
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            PrayerWidgetProvider.ACTION_REFRESH -> {
+                requestUpdate(context)
+            }
+        }
+    }
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        for (id in appWidgetIds) {
+            val views = buildViews(context)
+            appWidgetManager.updateAppWidget(id, views)
+        }
+    }
+
+    companion object {
+        fun requestUpdate(context: Context) {
+            val mgr = AppWidgetManager.getInstance(context)
+            val cn = ComponentName(context, PrayerWidgetSmallProvider::class.java)
+            val ids = mgr.getAppWidgetIds(cn)
+            if (ids.isNotEmpty()) {
+                val views = buildViews(context)
+                for (id in ids) {
+                    mgr.updateAppWidget(id, views)
+                }
+            }
+        }
+
+        fun buildViews(context: Context): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.prayer_widget_small)
+            val prefs = context.getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
+            val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null)
+
+            // Click opens the app
+            val launchIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pendingLaunch = PendingIntent.getActivity(
+                context,
+                0,
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_small_shell, pendingLaunch)
+
+            if (!rawJson.isNullOrEmpty()) {
+                try {
+                    val json = JSONObject(rawJson)
+                    val cityName = json.optString("cityName", "Wal-Asr")
+                    val hijriDate = json.optString("hijriDate", "")
+                    val nextName = json.optString("nextPrayerName", "Dhouhr")
+                    val nextCountdown = json.optString("nextPrayerCountdown", "")
+                    val nextKey = json.optString("nextPrayerKey", "dhuhr").lowercase()
+
+                    val times = json.optJSONObject("times")
+                    val scheduledTime = times?.optString(nextKey, "") ?: ""
+
+                    views.setTextViewText(R.id.small_widget_location, cityName)
+                    views.setTextViewText(R.id.small_widget_name, nextName)
+                    views.setTextViewText(R.id.small_widget_time, scheduledTime.ifEmpty { "13:43" })
+                    views.setTextViewText(R.id.small_widget_countdown, nextCountdown)
+                    views.setTextViewText(R.id.small_widget_hijri, hijriDate)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+            return views
+        }
+    }
+}
