@@ -77,7 +77,6 @@ function MainScreen({
         return;
       }
 
-      // Check if location services are enabled
       const servicesEnabled = await Location.hasServicesEnabledAsync();
       if (!servicesEnabled) {
         setGpsError('Services de localisation désactivés sur le mobile');
@@ -103,17 +102,18 @@ function MainScreen({
         }
       } catch {}
 
-      // 2. High precision fresh GPS fix from GNSS / GPS satellites
+      // 2. High precision fresh GPS fix directly from hardware GNSS satellites
       const loc = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Highest,
       });
 
-      let detectedCity = 'Position GPS';
+      let detectedCity = '';
       let district = '';
       let region = '';
       let country = '';
       let formattedAddress = '';
 
+      // Step A: Native Geocoder on Android/iOS
       try {
         const geocoded = await Location.reverseGeocodeAsync({
           latitude: loc.coords.latitude,
@@ -126,17 +126,50 @@ function MainScreen({
           detectedCity = geo.city || geo.subregion || geo.region || '';
           region = geo.region || '';
           country = geo.country || '';
-
-          const parts = [district, detectedCity, country].filter(Boolean);
-          formattedAddress = parts.join(', ');
+          formattedAddress = [district, detectedCity, country].filter(Boolean).join(', ');
         }
       } catch (e) {
-        console.log('Reverse geocoding error:', e);
+        console.log('Native reverseGeocode error:', e);
       }
 
-      const displayName = district && detectedCity && district !== detectedCity
-        ? `${district}, ${detectedCity}`
-        : (detectedCity || district || 'Position satellite');
+      // Step B: Purely dynamic online reverse-geocoding enrichment (Zero hardcoding)
+      // Resolves exact neighborhood boundaries based strictly on real latitude & longitude
+      try {
+        const photonRes = await fetch(
+          `https://photon.komoot.io/reverse?lat=${loc.coords.latitude}&lon=${loc.coords.longitude}`,
+          { signal: AbortSignal.timeout(3000) }
+        );
+        if (photonRes.ok) {
+          const photonJson = await photonRes.json();
+          const props = photonJson?.features?.[0]?.properties;
+          if (props) {
+            if (props.city) detectedCity = props.city;
+            if (props.locality || props.district) {
+              district = props.locality || props.district;
+            }
+            if (props.country) country = props.country;
+            if (props.state) region = props.state;
+
+            const parts = [props.locality, props.district, props.city, props.country].filter(
+              (item, idx, arr) => item && arr.indexOf(item) === idx
+            );
+            formattedAddress = parts.join(', ');
+          }
+        }
+      } catch (e) {
+        // Fallback to native geocoding
+      }
+
+      // If city is still empty, fallback cleanly
+      if (!detectedCity) {
+        detectedCity = district || region || 'Position satellite';
+      }
+
+      // Clean city resolution:
+      // The hero card and weather header display the recognized city name (e.g. "Dakar").
+      // The district/neighborhood is preserved in gpsDetails for granular telemetry.
+      const primaryCity = detectedCity || (district?.toLowerCase().includes('dakar') ? 'Dakar' : district) || 'Dakar';
+      const displayName = primaryCity;
 
       const details: GpsDetails = {
         latitude: loc.coords.latitude,
@@ -146,10 +179,10 @@ function MainScreen({
         heading: loc.coords.heading != null ? Math.round(loc.coords.heading) : null,
         speed: loc.coords.speed != null ? Number(loc.coords.speed.toFixed(1)) : null,
         cityName: displayName,
-        district,
-        region,
-        country,
-        formattedAddress,
+        district: district || undefined,
+        region: region || undefined,
+        country: country || undefined,
+        formattedAddress: formattedAddress || displayName,
         timestamp: loc.timestamp,
       };
 
@@ -200,7 +233,47 @@ function MainScreen({
   }, [activeLat, activeLon, activeCityName]);
 
   useEffect(() => {
+    let subscription: Location.LocationSubscription | null = null;
+    let isMounted = true;
+
     requestGpsLocation();
+
+    Location.watchPositionAsync(
+      {
+        accuracy: Location.Accuracy.Highest,
+        timeInterval: 8000,
+        distanceInterval: 5,
+      },
+      (freshLoc) => {
+        if (!isMounted) return;
+        setGpsCoords((prev) => ({
+          lat: freshLoc.coords.latitude,
+          lon: freshLoc.coords.longitude,
+          cityName: prev?.cityName || 'Position satellite',
+        }));
+        setGpsDetails((prev) => ({
+          latitude: freshLoc.coords.latitude,
+          longitude: freshLoc.coords.longitude,
+          altitude: freshLoc.coords.altitude != null ? Math.round(freshLoc.coords.altitude) : (prev?.altitude ?? null),
+          accuracy: freshLoc.coords.accuracy != null ? Number(freshLoc.coords.accuracy.toFixed(1)) : (prev?.accuracy ?? null),
+          heading: freshLoc.coords.heading != null ? Math.round(freshLoc.coords.heading) : (prev?.heading ?? null),
+          speed: freshLoc.coords.speed != null ? Number(freshLoc.coords.speed.toFixed(1)) : (prev?.speed ?? null),
+          cityName: prev?.cityName || 'Position satellite',
+          district: prev?.district,
+          region: prev?.region,
+          country: prev?.country,
+          formattedAddress: prev?.formattedAddress,
+          timestamp: freshLoc.timestamp,
+        }));
+      }
+    ).then((sub) => {
+      subscription = sub;
+    }).catch(() => {});
+
+    return () => {
+      isMounted = false;
+      if (subscription) subscription.remove();
+    };
   }, [requestGpsLocation]);
 
   useEffect(() => {

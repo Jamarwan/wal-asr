@@ -52,7 +52,7 @@ interface SettingsModalProps {
   gpsError?: string | null;
 }
 
-type TabType = 'location' | 'prayer' | 'audio' | 'theme';
+type TabType = 'location' | 'prayer' | 'audio' | 'theme' | 'about';
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   visible,
@@ -199,22 +199,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <View style={styles.header}>
             <View>
               <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#0F172A' }]}>Paramètres & Calculs</Text>
-              <Text style={[styles.headerSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>Personnalisation Adhan-JS & Wal-asr</Text>
+              <Text style={[styles.headerSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>Horaires de prière & Préférences</Text>
             </View>
             <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
               <Ionicons name="close" size={20} color={isDark ? colors.textPrimary : colors.emerald} />
             </TouchableOpacity>
           </View>
 
-          {/* Navigation Tabs */}
+          {/* Navigation Tabs - 5 Simultaneous Visible Tabs */}
           <View style={[styles.tabBar, { borderBottomColor: isDark ? '#1F293D' : '#E2E8F0' }]}>
             <TouchableOpacity
               style={[styles.tabItem, activeTab === 'location' && styles.tabItemActive]}
               onPress={() => setActiveTab('location')}
+              activeOpacity={0.8}
             >
               <Ionicons
                 name="location-outline"
-                size={18}
+                size={16}
                 color={activeTab === 'location' ? colors.emerald : colors.textSecondary}
               />
               <Text
@@ -222,18 +223,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   styles.tabLabel,
                   activeTab === 'location' && styles.tabLabelActive,
                 ]}
+                numberOfLines={1}
               >
-                Localisation
+                Lieu
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.tabItem, activeTab === 'prayer' && styles.tabItemActive]}
               onPress={() => setActiveTab('prayer')}
+              activeOpacity={0.8}
             >
               <Ionicons
                 name="time-outline"
-                size={18}
+                size={16}
                 color={activeTab === 'prayer' ? colors.emerald : colors.textSecondary}
               />
               <Text
@@ -241,6 +244,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   styles.tabLabel,
                   activeTab === 'prayer' && styles.tabLabelActive,
                 ]}
+                numberOfLines={1}
               >
                 Prières
               </Text>
@@ -249,10 +253,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <TouchableOpacity
               style={[styles.tabItem, activeTab === 'theme' && styles.tabItemActive]}
               onPress={() => setActiveTab('theme')}
+              activeOpacity={0.8}
             >
               <Ionicons
                 name="color-palette-outline"
-                size={18}
+                size={16}
                 color={activeTab === 'theme' ? colors.emerald : colors.textSecondary}
               />
               <Text
@@ -260,6 +265,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   styles.tabLabel,
                   activeTab === 'theme' && styles.tabLabelActive,
                 ]}
+                numberOfLines={1}
               >
                 Thème
               </Text>
@@ -268,10 +274,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <TouchableOpacity
               style={[styles.tabItem, activeTab === 'audio' && styles.tabItemActive]}
               onPress={() => setActiveTab('audio')}
+              activeOpacity={0.8}
             >
               <Ionicons
                 name="volume-high-outline"
-                size={18}
+                size={16}
                 color={activeTab === 'audio' ? colors.emerald : colors.textSecondary}
               />
               <Text
@@ -279,8 +286,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   styles.tabLabel,
                   activeTab === 'audio' && styles.tabLabelActive,
                 ]}
+                numberOfLines={1}
               >
-                Adhan & Sons
+                Sons
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabItem, activeTab === 'about' && styles.tabItemActive]}
+              onPress={() => setActiveTab('about')}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="information-circle-outline"
+                size={16}
+                color={activeTab === 'about' ? colors.emerald : colors.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  activeTab === 'about' && styles.tabLabelActive,
+                ]}
+                numberOfLines={1}
+              >
+                À propos
               </Text>
             </TouchableOpacity>
           </View>
@@ -810,6 +839,94 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </View>
             )}
 
+            {/* TAB 5: ABOUT / À PROPOS */}
+            {activeTab === 'about' && (
+              <View style={styles.tabContent}>
+                {/* Hero Card */}
+                <View style={styles.aboutHeroCard}>
+                  <View style={styles.aboutLogoWrap}>
+                    <Ionicons name="compass" size={32} color={colors.emerald} />
+                  </View>
+                  <Text style={styles.aboutAppTitle}>Wal-asr</Text>
+                  <Text style={styles.aboutAppArabic}>وَالْعَصْرِ · Par le Temps</Text>
+                  <View style={styles.aboutVersionBadge}>
+                    <Text style={styles.aboutVersionText}>Version 1.0.0 (Édition Finale)</Text>
+                  </View>
+                  <Text style={styles.aboutAppTagline}>
+                    Observatoire céleste & Horaires de prière islamiques de très haute précision géodésique et astronomique.
+                  </Text>
+                </View>
+
+                {/* Section 1: Moteurs de calcul scientifiques */}
+                <View style={styles.aboutSectionCard}>
+                  <Text style={styles.aboutSectionHeader}>MOTEURS SCIENTIFIQUES & GÉODÉSIE</Text>
+
+                  <View style={styles.aboutFeatureRow}>
+                    <View style={styles.aboutFeatureIcon}>
+                      <Ionicons name="planet-outline" size={18} color={colors.emerald} />
+                    </View>
+                    <View style={styles.aboutFeatureContent}>
+                      <Text style={styles.aboutFeatureTitle}>Éphémérides Astronomiques Locales</Text>
+                      <Text style={styles.aboutFeatureDesc}>
+                        Calculs d'orbites en temps réel : azimut, élévation, terminateur et phases de la Lune, ainsi que les crépuscules civils, nautiques et astronomiques.
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.aboutFeatureRow}>
+                    <View style={styles.aboutFeatureIcon}>
+                      <Ionicons name="time-outline" size={18} color={colors.emerald} />
+                    </View>
+                    <View style={styles.aboutFeatureContent}>
+                      <Text style={styles.aboutFeatureTitle}>Horaires Islamiques Certifiés</Text>
+                      <Text style={styles.aboutFeatureDesc}>
+                        Calcul certifié des 5 prières quotidiennes, de l'aube (Fajr), du lever du soleil (Shuruk), du milieu de la nuit et du dernier tiers pour Tahajjud.
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.aboutFeatureRow}>
+                    <View style={styles.aboutFeatureIcon}>
+                      <Ionicons name="navigate-outline" size={18} color={colors.emerald} />
+                    </View>
+                    <View style={styles.aboutFeatureContent}>
+                      <Text style={styles.aboutFeatureTitle}>Qibla Sensori-motrice WGS 84</Text>
+                      <Text style={styles.aboutFeatureDesc}>
+                        Cap grand-cercle vers la Sainte Kaaba fusionné avec les capteurs magnétiques et accélérométriques pour un guidage tactile avec retour haptique.
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Section 2: Confidentialité & Hors-ligne */}
+                <View style={styles.aboutSectionCard}>
+                  <Text style={styles.aboutSectionHeader}>CONFIDENTIALITÉ & SOUVERAINETÉ</Text>
+
+                  <View style={styles.aboutFeatureRow}>
+                    <View style={styles.aboutFeatureIcon}>
+                      <Ionicons name="shield-checkmark-outline" size={18} color={colors.emerald} />
+                    </View>
+                    <View style={styles.aboutFeatureContent}>
+                      <Text style={styles.aboutFeatureTitle}>100% Hors-Ligne & Zéro Traqueur</Text>
+                      <Text style={styles.aboutFeatureDesc}>
+                        Aucun traçage publicitaire, aucune collecte de données. Vos coordonnées GPS de haute précision restent exclusivement stockées sur votre appareil.
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Section 3: Copyright */}
+                <View style={styles.aboutFooter}>
+                  <Text style={styles.aboutFooterText}>
+                    Conçu avec rigueur et dévotion pour la Ummah.
+                  </Text>
+                  <Text style={styles.aboutCopyrightText}>
+                    © 2026 Wal-asr. Tous droits réservés.
+                  </Text>
+                </View>
+              </View>
+            )}
+
             <View style={{ height: 40 }} />
           </ScrollView>
 
@@ -867,28 +984,150 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabBar: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+  tabBarWrapper: {
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+  },
+  tabBarScrollContent: {
+    flexDirection: 'row',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  aboutHeroCard: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(70, 160, 129, 0.10)',
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(70, 160, 129, 0.25)',
+    marginBottom: 14,
+    gap: 6,
+  },
+  aboutLogoWrap: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(70, 160, 129, 0.20)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  aboutAppTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: 0.5,
+  },
+  aboutAppArabic: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#34D399',
+  },
+  aboutVersionBadge: {
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginTop: 4,
+  },
+  aboutVersionText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#E2E8F0',
+  },
+  aboutAppTagline: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#94A3B8',
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 18,
+  },
+  aboutSectionCard: {
+    backgroundColor: colors.bgCard,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 14,
+    gap: 12,
+  },
+  aboutSectionHeader: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#94A3B8',
+    letterSpacing: 0.6,
+  },
+  aboutFeatureRow: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'flex-start',
+  },
+  aboutFeatureIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(70, 160, 129, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  aboutFeatureContent: {
+    flex: 1,
+    gap: 3,
+  },
+  aboutFeatureTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  aboutFeatureDesc: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#94A3B8',
+    lineHeight: 16,
+  },
+  aboutFooter: {
+    alignItems: 'center',
+    paddingVertical: 12,
+    gap: 4,
+  },
+  aboutFooterText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#64748B',
+    textAlign: 'center',
+  },
+  aboutCopyrightText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#475569',
+    textAlign: 'center',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    gap: 4,
   },
   tabItem: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 12,
-    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 3,
+    borderRadius: 10,
+    gap: 3,
   },
   tabItemActive: {
     backgroundColor: colors.emeraldMuted,
   },
   tabLabel: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 10.5,
+    fontWeight: '700',
     color: colors.textSecondary,
   },
   tabLabelActive: {

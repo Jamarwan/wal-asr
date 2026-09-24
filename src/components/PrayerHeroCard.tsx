@@ -23,7 +23,7 @@ export function PrayerHeroCard({
       <View style={styles.topRow}>
         <View style={[styles.cityPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
           <Ionicons name="location-sharp" size={13} color={theme.emerald} />
-          <Text style={[styles.cityText, { color: theme.textPrimary }]}>{cityName}</Text>
+          <Text style={[styles.cityText, { color: theme.textPrimary }]} numberOfLines={1} ellipsizeMode="tail">{cityName}</Text>
         </View>
         <View style={[styles.hijriPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
           <Feather name="moon" size={12} color={theme.emerald} />
