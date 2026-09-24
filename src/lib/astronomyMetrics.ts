@@ -11,6 +11,22 @@ export interface ArcData {
   progressRatio: number;
 }
 
+export interface TwilightsData {
+  currentPhaseName: string;
+  morning: {
+    astronomical: string;
+    nautical: string;
+    civil: string;
+    sunrise: string;
+  };
+  evening: {
+    sunset: string;
+    civil: string;
+    nautical: string;
+    astronomical: string;
+  };
+}
+
 export interface SunMetrics {
   altitudeDms: string;
   azimuthDms: string;
@@ -24,6 +40,8 @@ export interface SunMetrics {
   altitudeDeg: number;
   azimuthDeg: number;
   progressRatio: number;
+  currentPhaseName: string;
+  twilights: TwilightsData;
   arc: ArcData;
 }
 
@@ -103,6 +121,59 @@ export function formatCoordinates(lat: number, lon: number): string {
   return `${latD}°${String(latM).padStart(2, '0')}'${latDir} / ${lonD}°${String(lonM).padStart(2, '0')}'${lonDir}`;
 }
 
+
+interface ComputedTwilights {
+  morning: {
+    astronomical: string;
+    nautical: string;
+    civil: string;
+    sunrise: string;
+  };
+  evening: {
+    sunset: string;
+    civil: string;
+    nautical: string;
+    astronomical: string;
+  };
+}
+
+function computeTwilights(obs: Astronomy.Observer, noon: Date): ComputedTwilights {
+  const safeSearch = (dir: number, targetAlt: number) => {
+    try {
+      if (targetAlt === 0) {
+        const res = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, dir, noon, dir === 1 ? -1 : 1);
+        return res ? res.date : null;
+      }
+      const res = Astronomy.SearchAltitude(Astronomy.Body.Sun, obs, dir, noon, dir === 1 ? -1 : 1, targetAlt);
+      return res ? res.date : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const fmt = (d: Date | null) => {
+    if (!d || isNaN(d.getTime())) return '--:--';
+    const h = String(d.getHours()).padStart(2, '0');
+    const m = String(d.getMinutes()).padStart(2, '0');
+    return `${h}:${m}`;
+  };
+
+  return {
+    morning: {
+      astronomical: fmt(safeSearch(+1, -18)),
+      nautical: fmt(safeSearch(+1, -12)),
+      civil: fmt(safeSearch(+1, -6)),
+      sunrise: fmt(safeSearch(+1, 0)),
+    },
+    evening: {
+      sunset: fmt(safeSearch(-1, 0)),
+      civil: fmt(safeSearch(-1, -6)),
+      nautical: fmt(safeSearch(-1, -12)),
+      astronomical: fmt(safeSearch(-1, -18)),
+    },
+  };
+}
+
 export function getSunAstronomicalData(lat: number, lon: number, date: Date = new Date()): SunMetrics {
   const observer = new Astronomy.Observer(lat, lon, 0);
   const sunEquator = Astronomy.Equator(Astronomy.Body.Sun, date, observer, true, true);
@@ -175,6 +246,27 @@ export function getSunAstronomicalData(lat: number, lon: number, date: Date = ne
     progressRatio,
   };
 
+  const tw = computeTwilights(observer, noon);
+
+  let currentPhaseName = 'Journée en cours';
+  if (sunHorizon.altitude > 0) {
+    currentPhaseName = 'Journée en cours';
+  } else if (sunHorizon.altitude > -6) {
+    currentPhaseName = 'Crépuscule civil';
+  } else if (sunHorizon.altitude > -12) {
+    currentPhaseName = 'Crépuscule nautique';
+  } else if (sunHorizon.altitude > -18) {
+    currentPhaseName = 'Crépuscule astronomique';
+  } else {
+    currentPhaseName = 'Nuit astronomique';
+  }
+
+  const twilights: TwilightsData = {
+    currentPhaseName,
+    morning: tw.morning,
+    evening: tw.evening,
+  };
+
   return {
     altitudeDms: formatDMS(sunHorizon.altitude),
     azimuthDms: formatAzimuthDMS(sunHorizon.azimuth),
@@ -188,6 +280,8 @@ export function getSunAstronomicalData(lat: number, lon: number, date: Date = ne
     altitudeDeg: sunHorizon.altitude,
     azimuthDeg: sunHorizon.azimuth,
     progressRatio,
+    currentPhaseName,
+    twilights,
     arc,
   };
 }

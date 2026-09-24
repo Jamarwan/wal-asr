@@ -62,12 +62,12 @@ export const SunDetailView: React.FC<Props> = ({
 
       {/* Main Celestial Card */}
       <View style={[styles.mainCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        {/* Dynamic Lottie Sun Animation */}
+        {/* Dynamic Lottie Sun Animation - Sized to match the Moon's visual footprint */}
         <View style={styles.lottieWrap}>
-          <AstroLottie name="clear-day" size={136} isDark={isDark} />
+          <AstroLottie name="clear-day" size={168} isDark={isDark} />
         </View>
 
-        {/* State Badge */}
+        {/* State Badge with Exact Twilight & Solar Phase */}
         <View style={[styles.stateBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
           <Ionicons
             name={sun.isDay ? 'sunny' : 'moon-outline'}
@@ -75,14 +75,14 @@ export const SunDetailView: React.FC<Props> = ({
             color={sun.isDay ? theme.gold : theme.textSecondary}
           />
           <Text style={[styles.stateText, { color: theme.textPrimary }]}>
-            {sun.isDay ? 'Journée en cours' : 'Nuit astronomique'}
+            {sun.currentPhaseName}
           </Text>
           <View style={[styles.altTag, { backgroundColor: theme.emeraldMuted }]}>
             <Text style={[styles.altTagText, { color: theme.emerald }]}>Alt: {sun.altitudeDms}</Text>
           </View>
         </View>
 
-        {/* Dynamic Trajectory Arc: Exactly follows Lever-Coucher logic & Day arch / Night dip */}
+        {/* Dynamic Trajectory Arc: Follows Lever-Coucher logic & Day arch / Night dip */}
         <CelestialTrajectoryArc
           type="sun"
           isUp={sun.arc.isUp}
@@ -171,6 +171,101 @@ export const SunDetailView: React.FC<Props> = ({
             </View>
           </View>
         </View>
+
+        {/* Crépuscules Card: Civil, Nautique, Astronomique (Aube & Crépuscule du soir) */}
+        <View style={[styles.twilightCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <View style={styles.twilightHeader}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Ionicons name="sunny-outline" size={15} color={theme.gold} />
+              <Text style={[styles.twilightTitle, { color: theme.textSecondary }]}>
+                CRÉPUSCULES ASTRONOMIQUES
+              </Text>
+            </View>
+            <View style={[styles.twilightPhaseBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
+              <Text style={[styles.twilightPhaseText, { color: theme.emerald }]}>
+                {sun.currentPhaseName}
+              </Text>
+            </View>
+          </View>
+
+          {/* 2 Columns: Aube (Matin) & Crépuscule (Soir) */}
+          <View style={styles.twilightColumnsRow}>
+            {/* Colonne Matin */}
+            <View style={styles.twilightCol}>
+              <View style={styles.twilightColHeader}>
+                <Ionicons name="partly-sunny-outline" size={13} color={theme.gold} />
+                <Text style={[styles.twilightColTitle, { color: theme.gold }]}>Aube (Matin)</Text>
+              </View>
+
+              <View style={styles.twilightRow}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Astronomique (-18°)</Text>
+                <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
+                  {sun.twilights.morning.astronomical}
+                </Text>
+              </View>
+
+              <View style={styles.twilightRow}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Nautique (-12°)</Text>
+                <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
+                  {sun.twilights.morning.nautical}
+                </Text>
+              </View>
+
+              <View style={styles.twilightRow}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Civil (-6°)</Text>
+                <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
+                  {sun.twilights.morning.civil}
+                </Text>
+              </View>
+
+              <View style={[styles.twilightRowHighlight, { backgroundColor: 'rgba(0,0,0,0.18)' }]}>
+                <Text style={[styles.twilightRowLabelHighlight, { color: theme.emerald }]}>Lever (0°)</Text>
+                <Text style={[styles.twilightRowValueHighlight, { color: theme.emerald }]}>
+                  {sun.twilights.morning.sunrise}
+                </Text>
+              </View>
+            </View>
+
+            {/* Séparateur vertical */}
+            <View style={[styles.twilightColDivider, { backgroundColor: theme.cardBorder }]} />
+
+            {/* Colonne Soir */}
+            <View style={styles.twilightCol}>
+              <View style={styles.twilightColHeader}>
+                <Ionicons name="moon-outline" size={13} color={theme.cyan} />
+                <Text style={[styles.twilightColTitle, { color: theme.cyan }]}>Crépuscule (Soir)</Text>
+              </View>
+
+              <View style={[styles.twilightRowHighlight, { backgroundColor: 'rgba(0,0,0,0.18)' }]}>
+                <Text style={[styles.twilightRowLabelHighlight, { color: theme.gold }]}>Coucher (0°)</Text>
+                <Text style={[styles.twilightRowValueHighlight, { color: theme.gold }]}>
+                  {sun.twilights.evening.sunset}
+                </Text>
+              </View>
+
+              <View style={styles.twilightRow}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Civil (-6°)</Text>
+                <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
+                  {sun.twilights.evening.civil}
+                </Text>
+              </View>
+
+              <View style={styles.twilightRow}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Nautique (-12°)</Text>
+                <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
+                  {sun.twilights.evening.nautical}
+                </Text>
+              </View>
+
+              <View style={styles.twilightRow}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Astronomique (-18°)</Text>
+                <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
+                  {sun.twilights.evening.astronomical}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </View>
       </View>
     </ScrollView>
   );
@@ -222,8 +317,8 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   lottieWrap: {
-    width: 140,
-    height: 140,
+    width: 168,
+    height: 168,
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: 4,
@@ -304,6 +399,89 @@ const styles = StyleSheet.create({
   },
   metricVal: {
     fontSize: 13,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  twilightCard: {
+    width: '100%',
+    marginTop: 16,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    gap: 12,
+  },
+  twilightHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  twilightTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  twilightPhaseBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  twilightPhaseText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  twilightColumnsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  twilightCol: {
+    flex: 1,
+    gap: 6,
+  },
+  twilightColDivider: {
+    width: 1,
+    height: '100%',
+  },
+  twilightColHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginBottom: 2,
+  },
+  twilightColTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  twilightRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 3,
+    paddingHorizontal: 2,
+  },
+  twilightRowLabel: {
+    fontSize: 10,
+    fontWeight: '500',
+  },
+  twilightRowValue: {
+    fontSize: 11,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  twilightRowHighlight: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+    borderRadius: 6,
+  },
+  twilightRowLabelHighlight: {
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  twilightRowValueHighlight: {
+    fontSize: 11,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
