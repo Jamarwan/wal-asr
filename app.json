@@ -5,6 +5,11 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/01_mihrab.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F4D44"
+    },
     "ios": {
       "supportsTablet": true
     },

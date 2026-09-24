@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Dimensions, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, Animated, Dimensions, StatusBar, Image } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { MIHRAB_SVG_INLINED } from '../assets/mihrabSvg';
+import { MIHRAB_FOREGROUND_SVG_INLINED } from '../assets/mihrabSvg';
 
 const { width } = Dimensions.get('window');
 
@@ -56,7 +56,8 @@ export const MihrabSplashScreen: React.FC<Props> = ({
     return () => clearTimeout(timer);
   }, [duration, onFinish]);
 
-  const svgSize = Math.min(width * 0.58, 240);
+  const svgWidth = Math.min(width * 0.56, 220);
+  const svgHeight = Math.round(svgWidth * (396 / 264));
 
   return (
     <Animated.View style={[styles.container, { opacity: screenFadeAnim }]}>
@@ -71,7 +72,7 @@ export const MihrabSplashScreen: React.FC<Props> = ({
             },
           ]}
         >
-          <SvgXml xml={MIHRAB_SVG_INLINED} width={svgSize} height={svgSize} />
+          <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={svgWidth} height={svgHeight} />
         </Animated.View>
 
         <Animated.View style={[styles.textWrapper, { opacity: contentFadeAnim }]}>
@@ -99,11 +100,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconWrapper: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   textWrapper: {
     alignItems: 'center',

@@ -2,11 +2,36 @@
 export interface CityConfig {
   id: string;
   name: string;
+  nameAr?: string;
+  nameEn?: string;
   country: string;
+  countryAr?: string;
+  countryEn?: string;
   flag: string;
   latitude: number;
   longitude: number;
   timezone: string;
+}
+
+export function getCountryFlag(countryCode?: string): string {
+  if (!countryCode || countryCode.length !== 2) return '🌍';
+  const codePoints = countryCode
+    .toUpperCase()
+    .split('')
+    .map((char) => 127397 + char.charCodeAt(0));
+  return String.fromCodePoint(...codePoints);
+}
+
+export function getCityDisplayName(city: CityConfig, lang: 'fr' | 'en' | 'ar' = 'fr'): string {
+  if (lang === 'ar' && city.nameAr) return city.nameAr;
+  if (lang === 'en' && city.nameEn) return city.nameEn;
+  return city.name;
+}
+
+export function getCityDisplayCountry(city: CityConfig, lang: 'fr' | 'en' | 'ar' = 'fr'): string {
+  if (lang === 'ar' && city.countryAr) return city.countryAr;
+  if (lang === 'en' && city.countryEn) return city.countryEn;
+  return city.country;
 }
 
 export type CalculationMethodKey =
@@ -47,11 +72,15 @@ export interface PrayerOffsets {
 
 export interface AdhanSoundConfig {
   fajr: boolean;
+  sunrise: boolean;
   dhuhr: boolean;
   asr: boolean;
   maghrib: boolean;
   isha: boolean;
-  soundType: 'makkah' | 'madinah' | 'quds' | 'short_takbeer' | 'beep';
+  soundType: string;
+  fajrSoundType: string;
+  useSpecificFajrSound: boolean;
+  customAudio?: { uri: string; name: string } | null;
   preReminderMinutes: number; // 0 = off, 10, 15
 }
 
@@ -68,60 +97,68 @@ export interface AppSettings {
   temperatureUnit: 'C' | 'F';
   timeFormat24h: boolean;
   hasCompletedOnboarding: boolean;
+  language: 'fr' | 'en' | 'ar';
+  hijriAdjustment: number; // -2, -1, 0 (Auto), +1, +2
 }
 
-// 40+ Major worldwide cities
+// 40+ Major worldwide cities with multilingual names
 export const PREDEFINED_CITIES: CityConfig[] = [
   // Holy Cities & Middle East
-  { id: 'makkah', name: 'Makkah (La Mecque)', country: 'Arabie Saoudite', flag: '🇸🇦', latitude: 21.4225, longitude: 39.8262, timezone: 'Asia/Riyadh' },
-  { id: 'madinah', name: 'Médine', country: 'Arabie Saoudite', flag: '🇸🇦', latitude: 24.4672, longitude: 39.6111, timezone: 'Asia/Riyadh' },
-  { id: 'quds', name: 'Al-Quds (Jérusalem)', country: 'Palestine', flag: '🇵🇸', latitude: 31.7683, longitude: 35.2137, timezone: 'Asia/Jerusalem' },
-  { id: 'cairo', name: 'Le Caire', country: 'Égypte', flag: '🇪🇬', latitude: 30.0444, longitude: 31.2357, timezone: 'Africa/Cairo' },
-  { id: 'dubai', name: 'Dubaï', country: 'Émirats Arabes Unis', flag: '🇦🇪', latitude: 25.2048, longitude: 55.2708, timezone: 'Asia/Dubai' },
-  { id: 'doha', name: 'Doha', country: 'Qatar', flag: '🇶🇦', latitude: 25.2854, longitude: 51.531, timezone: 'Asia/Qatar' },
-  { id: 'kuwait', name: 'Koweït City', country: 'Koweït', flag: '🇰🇼', latitude: 29.3759, longitude: 47.9774, timezone: 'Asia/Kuwait' },
-  { id: 'riyadh', name: 'Riyad', country: 'Arabie Saoudite', flag: '🇸🇦', latitude: 24.7136, longitude: 46.6753, timezone: 'Asia/Riyadh' },
-  { id: 'istanbul', name: 'Istanbul', country: 'Turquie', flag: '🇹🇷', latitude: 41.0082, longitude: 28.9784, timezone: 'Europe/Istanbul' },
-  { id: 'amman', name: 'Amman', country: 'Jordanie', flag: '🇯🇴', latitude: 31.9539, longitude: 35.9106, timezone: 'Asia/Amman' },
-  { id: 'beirut', name: 'Beyrouth', country: 'Liban', flag: '🇱🇧', latitude: 33.8938, longitude: 35.5018, timezone: 'Asia/Beirut' },
-  { id: 'baghdad', name: 'Bagdad', country: 'Irak', flag: '🇮🇶', latitude: 33.3152, longitude: 44.3661, timezone: 'Asia/Baghdad' },
+  { id: 'makkah', name: 'Makkah (La Mecque)', nameAr: 'مكة المكرمة', nameEn: 'Makkah', country: 'Arabie Saoudite', countryAr: 'المملكة العربية السعودية', countryEn: 'Saudi Arabia', flag: '🇸🇦', latitude: 21.4225, longitude: 39.8262, timezone: 'Asia/Riyadh' },
+  { id: 'madinah', name: 'Médine', nameAr: 'المدينة المنورة', nameEn: 'Madinah', country: 'Arabie Saoudite', countryAr: 'المملكة العربية السعودية', countryEn: 'Saudi Arabia', flag: '🇸🇦', latitude: 24.4672, longitude: 39.6111, timezone: 'Asia/Riyadh' },
+  { id: 'quds', name: 'Al-Quds (Jérusalem)', nameAr: 'القدس الشريف', nameEn: 'Jerusalem (Al-Quds)', country: 'Palestine', countryAr: 'فلسطين', countryEn: 'Palestine', flag: '🇵🇸', latitude: 31.7683, longitude: 35.2137, timezone: 'Asia/Jerusalem' },
+  { id: 'cairo', name: 'Le Caire', nameAr: 'القاهرة', nameEn: 'Cairo', country: 'Égypte', countryAr: 'مصر', countryEn: 'Egypt', flag: '🇪🇬', latitude: 30.0444, longitude: 31.2357, timezone: 'Africa/Cairo' },
+  { id: 'dubai', name: 'Dubaï', nameAr: 'دبي', nameEn: 'Dubai', country: 'Émirats Arabes Unis', countryAr: 'الإمارات العربية المتحدة', countryEn: 'United Arab Emirates', flag: '🇦🇪', latitude: 25.2048, longitude: 55.2708, timezone: 'Asia/Dubai' },
+  { id: 'doha', name: 'Doha', nameAr: 'الدوحة', nameEn: 'Doha', country: 'Qatar', countryAr: 'قطر', countryEn: 'Qatar', flag: '🇶🇦', latitude: 25.2854, longitude: 51.531, timezone: 'Asia/Qatar' },
+  { id: 'kuwait', name: 'Koweït City', nameAr: 'مدينة الكويت', nameEn: 'Kuwait City', country: 'Koweït', countryAr: 'الكويت', countryEn: 'Kuwait', flag: '🇰🇼', latitude: 29.3759, longitude: 47.9774, timezone: 'Asia/Kuwait' },
+  { id: 'riyadh', name: 'Riyad', nameAr: 'الرياض', nameEn: 'Riyadh', country: 'Arabie Saoudite', countryAr: 'المملكة العربية السعودية', countryEn: 'Saudi Arabia', flag: '🇸🇦', latitude: 24.7136, longitude: 46.6753, timezone: 'Asia/Riyadh' },
+  { id: 'istanbul', name: 'Istanbul', nameAr: 'إسطنبول', nameEn: 'Istanbul', country: 'Turquie', countryAr: 'تركيا', countryEn: 'Turkey', flag: '🇹🇷', latitude: 41.0082, longitude: 28.9784, timezone: 'Europe/Istanbul' },
+  { id: 'amman', name: 'Amman', nameAr: 'عَمّان', nameEn: 'Amman', country: 'Jordanie', countryAr: 'الأردن', countryEn: 'Jordan', flag: '🇯🇴', latitude: 31.9539, longitude: 35.9106, timezone: 'Asia/Amman' },
+  { id: 'beirut', name: 'Beyrouth', nameAr: 'بيروت', nameEn: 'Beirut', country: 'Liban', countryAr: 'لبنان', countryEn: 'Lebanon', flag: '🇱🇧', latitude: 33.8938, longitude: 35.5018, timezone: 'Asia/Beirut' },
+  { id: 'baghdad', name: 'Bagdad', nameAr: 'بغداد', nameEn: 'Baghdad', country: 'Irak', countryAr: 'العراق', countryEn: 'Iraq', flag: '🇮🇶', latitude: 33.3152, longitude: 44.3661, timezone: 'Asia/Baghdad' },
 
   // Maghreb & North Africa
-  { id: 'casablanca', name: 'Casablanca', country: 'Maroc', flag: '🇲🇦', latitude: 33.5731, longitude: -7.5898, timezone: 'Africa/Casablanca' },
-  { id: 'rabat', name: 'Rabat', country: 'Maroc', flag: '🇲🇦', latitude: 34.0209, longitude: -6.8416, timezone: 'Africa/Casablanca' },
-  { id: 'marrakech', name: 'Marrakech', country: 'Maroc', flag: '🇲🇦', latitude: 31.6295, longitude: -7.9811, timezone: 'Africa/Casablanca' },
-  { id: 'algiers', name: 'Alger', country: 'Algérie', flag: '🇩🇿', latitude: 36.7538, longitude: 3.0588, timezone: 'Africa/Algiers' },
-  { id: 'oran', name: 'Oran', country: 'Algérie', flag: '🇩🇿', latitude: 35.6987, longitude: -0.6349, timezone: 'Africa/Algiers' },
-  { id: 'constantine', name: 'Constantine', country: 'Algérie', flag: '🇩🇿', latitude: 36.365, longitude: 6.6147, timezone: 'Africa/Algiers' },
-  { id: 'tunis', name: 'Tunis', country: 'Tunisie', flag: '🇹🇳', latitude: 36.8065, longitude: 10.1815, timezone: 'Africa/Tunis' },
-  { id: 'sfax', name: 'Sfax', country: 'Tunisie', flag: '🇹🇳', latitude: 34.7406, longitude: 10.7603, timezone: 'Africa/Tunis' },
-  { id: 'tripoli', name: 'Tripoli', country: 'Libye', flag: '🇱🇾', latitude: 32.8872, longitude: 13.1913, timezone: 'Africa/Tripoli' },
+  { id: 'casablanca', name: 'Casablanca', nameAr: 'الدار البيضاء', nameEn: 'Casablanca', country: 'Maroc', countryAr: 'المغرب', countryEn: 'Morocco', flag: '🇲🇦', latitude: 33.5731, longitude: -7.5898, timezone: 'Africa/Casablanca' },
+  { id: 'rabat', name: 'Rabat', nameAr: 'الرباط', nameEn: 'Rabat', country: 'Maroc', countryAr: 'المغرب', countryEn: 'Morocco', flag: '🇲🇦', latitude: 34.0209, longitude: -6.8416, timezone: 'Africa/Casablanca' },
+  { id: 'marrakech', name: 'Marrakech', nameAr: 'مراكش', nameEn: 'Marrakech', country: 'Maroc', countryAr: 'المغرب', countryEn: 'Morocco', flag: '🇲🇦', latitude: 31.6295, longitude: -7.9811, timezone: 'Africa/Casablanca' },
+  { id: 'algiers', name: 'Alger', nameAr: 'الجزائر العاصمة', nameEn: 'Algiers', country: 'Algérie', countryAr: 'الجزائر', countryEn: 'Algeria', flag: '🇩🇿', latitude: 36.7538, longitude: 3.0588, timezone: 'Africa/Algiers' },
+  { id: 'oran', name: 'Oran', nameAr: 'وهران', nameEn: 'Oran', country: 'Algérie', countryAr: 'الجزائر', countryEn: 'Algeria', flag: '🇩🇿', latitude: 35.6987, longitude: -0.6349, timezone: 'Africa/Algiers' },
+  { id: 'constantine', name: 'Constantine', nameAr: 'قسنطينة', nameEn: 'Constantine', country: 'Algérie', countryAr: 'الجزائر', countryEn: 'Algeria', flag: '🇩🇿', latitude: 36.365, longitude: 6.6147, timezone: 'Africa/Algiers' },
+  { id: 'tunis', name: 'Tunis', nameAr: 'تونس العاصمة', nameEn: 'Tunis', country: 'Tunisie', countryAr: 'تونس', countryEn: 'Tunisia', flag: '🇹🇳', latitude: 36.8065, longitude: 10.1815, timezone: 'Africa/Tunis' },
+  { id: 'sfax', name: 'Sfax', nameAr: 'صفاقس', nameEn: 'Sfax', country: 'Tunisie', countryAr: 'تونس', countryEn: 'Tunisia', flag: '🇹🇳', latitude: 34.7406, longitude: 10.7603, timezone: 'Africa/Tunis' },
+  { id: 'tripoli', name: 'Tripoli', nameAr: 'طرابلس', nameEn: 'Tripoli', country: 'Libye', countryAr: 'ليبيا', countryEn: 'Libya', flag: '🇱🇾', latitude: 32.8872, longitude: 13.1913, timezone: 'Africa/Tripoli' },
 
   // Sub-Saharan Africa
-  { id: 'dakar', name: 'Dakar', country: 'Sénégal', flag: '🇸🇳', latitude: 14.7167, longitude: -17.4677, timezone: 'Africa/Dakar' },
-  { id: 'abidjan', name: 'Abidjan', country: 'Côte d\'Ivoire', flag: '🇨🇮', latitude: 5.36, longitude: -4.0083, timezone: 'Africa/Abidjan' },
-  { id: 'bamako', name: 'Bamako', country: 'Mali', flag: '🇲🇱', latitude: 12.6392, longitude: -8.0029, timezone: 'Africa/Bamako' },
-  { id: 'niamey', name: 'Niamey', country: 'Niger', flag: '🇳🇪', latitude: 13.5116, longitude: 2.1254, timezone: 'Africa/Niamey' },
-  { id: 'nouakchott', name: 'Nouakchott', country: 'Mauritanie', flag: '🇲🇷', latitude: 18.0735, longitude: -15.9582, timezone: 'Africa/Nouakchott' },
+  { id: 'dakar', name: 'Dakar', nameAr: 'داكار', nameEn: 'Dakar', country: 'Sénégal', countryAr: 'السنغال', countryEn: 'Senegal', flag: '🇸🇳', latitude: 14.7167, longitude: -17.4677, timezone: 'Africa/Dakar' },
+  { id: 'conakry', name: 'Conakry', nameAr: 'كوناكري', nameEn: 'Conakry', country: 'Guinée', countryAr: 'غينيا', countryEn: 'Guinea', flag: '🇬🇳', latitude: 9.5379, longitude: -13.6773, timezone: 'Africa/Conakry' },
+  { id: 'abidjan', name: 'Abidjan', nameAr: 'أبيدجان', nameEn: 'Abidjan', country: 'Côte d\'Ivoire', countryAr: 'ساحل العاج', countryEn: 'Ivory Coast', flag: '🇨🇮', latitude: 5.36, longitude: -4.0083, timezone: 'Africa/Abidjan' },
+  { id: 'bamako', name: 'Bamako', nameAr: 'باماكو', nameEn: 'Bamako', country: 'Mali', countryAr: 'مالي', countryEn: 'Mali', flag: '🇲🇱', latitude: 12.6392, longitude: -8.0029, timezone: 'Africa/Bamako' },
+  { id: 'niamey', name: 'Niamey', nameAr: 'نيامي', nameEn: 'Niamey', country: 'Niger', countryAr: 'النيجر', countryEn: 'Niger', flag: '🇳🇪', latitude: 13.5116, longitude: 2.1254, timezone: 'Africa/Niamey' },
+  { id: 'nouakchott', name: 'Nouakchott', nameAr: 'نواكشوط', nameEn: 'Nouakchott', country: 'Mauritanie', countryAr: 'موريتانيا', countryEn: 'Mauritania', flag: '🇲🇷', latitude: 18.0735, longitude: -15.9582, timezone: 'Africa/Nouakchott' },
+  { id: 'ouagadougou', name: 'Ouagadougou', nameAr: 'واغادوغو', nameEn: 'Ouagadougou', country: 'Burkina Faso', countryAr: 'بوركينا فاسو', countryEn: 'Burkina Faso', flag: '🇧🇫', latitude: 12.3714, longitude: -1.5197, timezone: 'Africa/Ouagadougou' },
+  { id: 'lome', name: 'Lomé', nameAr: 'لومي', nameEn: 'Lome', country: 'Togo', countryAr: 'توغو', countryEn: 'Togo', flag: '🇹🇬', latitude: 6.1375, longitude: 1.2125, timezone: 'Africa/Lome' },
+  { id: 'cotonou', name: 'Cotonou', nameAr: 'كوتونو', nameEn: 'Cotonou', country: 'Bénin', countryAr: 'بنين', countryEn: 'Benin', flag: '🇧🇯', latitude: 6.3654, longitude: 2.4183, timezone: 'Africa/Porto-Novo' },
+  { id: 'ndjamena', name: 'N\'Djamena', nameAr: 'انجمينا', nameEn: 'N\'Djamena', country: 'Tchad', countryAr: 'تشاد', countryEn: 'Chad', flag: '🇹🇩', latitude: 12.1348, longitude: 15.0557, timezone: 'Africa/Ndjamena' },
+  { id: 'yaounde', name: 'Yaoundé', nameAr: 'ياوندي', nameEn: 'Yaounde', country: 'Cameroun', countryAr: 'الكاميرون', countryEn: 'Cameroon', flag: '🇨🇲', latitude: 3.848, longitude: 11.5021, timezone: 'Africa/Douala' },
 
   // France & Europe
-  { id: 'paris', name: 'Paris', country: 'France', flag: '🇫🇷', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' },
-  { id: 'marseille', name: 'Marseille', country: 'France', flag: '🇫🇷', latitude: 43.2965, longitude: 5.3698, timezone: 'Europe/Paris' },
-  { id: 'lyon', name: 'Lyon', country: 'France', flag: '🇫🇷', latitude: 45.764, longitude: 4.8357, timezone: 'Europe/Paris' },
-  { id: 'toulouse', name: 'Toulouse', country: 'France', flag: '🇫🇷', latitude: 43.6047, longitude: 1.4442, timezone: 'Europe/Paris' },
-  { id: 'nice', name: 'Nice', country: 'France', flag: '🇫🇷', latitude: 43.7102, longitude: 7.262, timezone: 'Europe/Paris' },
-  { id: 'strasbourg', name: 'Strasbourg', country: 'France', flag: '🇫🇷', latitude: 48.5734, longitude: 7.7521, timezone: 'Europe/Paris' },
-  { id: 'lille', name: 'Lille', country: 'France', flag: '🇫🇷', latitude: 50.6292, longitude: 3.0573, timezone: 'Europe/Paris' },
-  { id: 'bordeaux', name: 'Bordeaux', country: 'France', flag: '🇫🇷', latitude: 44.8378, longitude: -0.5792, timezone: 'Europe/Paris' },
-  { id: 'brussels', name: 'Bruxelles', country: 'Belgique', flag: '🇧🇪', latitude: 50.8503, longitude: 4.3517, timezone: 'Europe/Brussels' },
-  { id: 'london', name: 'Londres', country: 'Royaume-Uni', flag: '🇬🇧', latitude: 51.5074, longitude: -0.1278, timezone: 'Europe/London' },
-  { id: 'geneva', name: 'Genève', country: 'Suisse', flag: '🇨🇭', latitude: 46.2044, longitude: 6.1432, timezone: 'Europe/Zurich' },
+  { id: 'paris', name: 'Paris', nameAr: 'باريس', nameEn: 'Paris', country: 'France', countryAr: 'فرنسا', countryEn: 'France', flag: '🇫🇷', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' },
+  { id: 'marseille', name: 'Marseille', nameAr: 'مارسيليا', nameEn: 'Marseille', country: 'France', countryAr: 'فرنسا', countryEn: 'France', flag: '🇫🇷', latitude: 43.2965, longitude: 5.3698, timezone: 'Europe/Paris' },
+  { id: 'lyon', name: 'Lyon', nameAr: 'ليون', nameEn: 'Lyon', country: 'France', countryAr: 'فرنسا', countryEn: 'France', flag: '🇫🇷', latitude: 45.764, longitude: 4.8357, timezone: 'Europe/Paris' },
+  { id: 'toulouse', name: 'Toulouse', nameAr: 'تولوز', nameEn: 'Toulouse', country: 'France', countryAr: 'فرنسا', countryEn: 'France', flag: '🇫🇷', latitude: 43.6047, longitude: 1.4442, timezone: 'Europe/Paris' },
+  { id: 'nice', name: 'Nice', nameAr: 'نيس', nameEn: 'Nice', country: 'France', countryAr: 'فرنسا', countryEn: 'France', flag: '🇫🇷', latitude: 43.7102, longitude: 7.262, timezone: 'Europe/Paris' },
+  { id: 'strasbourg', name: 'Strasbourg', nameAr: 'ستراسبورغ', nameEn: 'Strasbourg', country: 'France', countryAr: 'فرنسا', countryEn: 'France', flag: '🇫🇷', latitude: 48.5734, longitude: 7.7521, timezone: 'Europe/Paris' },
+  { id: 'lille', name: 'Lille', nameAr: 'ليل', nameEn: 'Lille', country: 'France', countryAr: 'فرنسا', countryEn: 'France', flag: '🇫🇷', latitude: 50.6292, longitude: 3.0573, timezone: 'Europe/Paris' },
+  { id: 'bordeaux', name: 'Bordeaux', nameAr: 'بوردو', nameEn: 'Bordeaux', country: 'France', countryAr: 'فرنسا', countryEn: 'France', flag: '🇫🇷', latitude: 44.8378, longitude: -0.5792, timezone: 'Europe/Paris' },
+  { id: 'brussels', name: 'Bruxelles', nameAr: 'بروكسل', nameEn: 'Brussels', country: 'Belgique', countryAr: 'بلجيكا', countryEn: 'Belgium', flag: '🇧🇪', latitude: 50.8503, longitude: 4.3517, timezone: 'Europe/Brussels' },
+  { id: 'london', name: 'Londres', nameAr: 'لندن', nameEn: 'London', country: 'Royaume-Uni', countryAr: 'المملكة المتحدة', countryEn: 'United Kingdom', flag: '🇬🇧', latitude: 51.5074, longitude: -0.1278, timezone: 'Europe/London' },
+  { id: 'geneva', name: 'Genève', nameAr: 'جنيف', nameEn: 'Geneva', country: 'Suisse', countryAr: 'سويسرا', countryEn: 'Switzerland', flag: '🇨🇭', latitude: 46.2044, longitude: 6.1432, timezone: 'Europe/Zurich' },
 
   // Americas & Asia
-  { id: 'montreal', name: 'Montréal', country: 'Canada', flag: '🇨🇦', latitude: 45.5017, longitude: -73.5673, timezone: 'America/Toronto' },
-  { id: 'newyork', name: 'New York', country: 'États-Unis', flag: '🇺🇸', latitude: 40.7128, longitude: -74.006, timezone: 'America/New_York' },
-  { id: 'jakarta', name: 'Jakarta', country: 'Indonésie', flag: '🇮🇩', latitude: -6.2088, longitude: 106.8456, timezone: 'Asia/Jakarta' },
-  { id: 'kualalumpur', name: 'Kuala Lumpur', country: 'Malaisie', flag: '🇲🇾', latitude: 3.139, longitude: 101.6869, timezone: 'Asia/Kuala_Lumpur' },
+  { id: 'montreal', name: 'Montréal', nameAr: 'مونتريال', nameEn: 'Montreal', country: 'Canada', countryAr: 'كندا', countryEn: 'Canada', flag: '🇨🇦', latitude: 45.5017, longitude: -73.5673, timezone: 'America/Toronto' },
+  { id: 'newyork', name: 'New York', nameAr: 'نيويورك', nameEn: 'New York', country: 'États-Unis', countryAr: 'الولايات المتحدة', countryEn: 'United States', flag: '🇺🇸', latitude: 40.7128, longitude: -74.006, timezone: 'America/New_York' },
+  { id: 'jakarta', name: 'Jakarta', nameAr: 'جاكرتا', nameEn: 'Jakarta', country: 'Indonésie', countryAr: 'إندونيسيا', countryEn: 'Indonesia', flag: '🇮🇩', latitude: -6.2088, longitude: 106.8456, timezone: 'Asia/Jakarta' },
+  { id: 'kualalumpur', name: 'Kuala Lumpur', nameAr: 'كوالالمبور', nameEn: 'Kuala Lumpur', country: 'Malaisie', countryAr: 'ماليزيا', countryEn: 'Malaysia', flag: '🇲🇾', latitude: 3.139, longitude: 101.6869, timezone: 'Asia/Kuala_Lumpur' },
 ];
 
 export const CALCULATION_METHODS: { key: CalculationMethodKey; label: string; description: string }[] = [
@@ -213,6 +250,208 @@ export const POLAR_CIRCLE_RESOLUTIONS: { key: PolarCircleResolutionKey; label: s
   },
 ];
 
+export interface AutomatedPrayerProfile {
+  method: CalculationMethodKey;
+  madhab: MadhabKey;
+  highLatitudeRule: HighLatitudeRuleKey;
+  regionNameFr: string;
+  regionNameAr: string;
+  regionNameEn: string;
+  reasonFr: string;
+  reasonAr: string;
+  reasonEn: string;
+}
+
+/**
+ * Détermine et configure automatiquement la convention de prière optimale
+ * (Méthode de calcul, Madhab, Règle de haute latitude) selon la position géographique.
+ */
+export function getAutomatedPrayerProfile(
+  country?: string,
+  countryCode?: string,
+  latitude?: number,
+  longitude?: number
+): AutomatedPrayerProfile {
+  const c = (country || '').toLowerCase();
+  const code = (countryCode || '').toUpperCase();
+  const lat = latitude ?? 0;
+
+  // 1. Règle des hautes latitudes automatique (latitude >= 48°N ou <= -48°S)
+  const isHighLat = Math.abs(lat) >= 48.0;
+  const highLatRule: HighLatitudeRuleKey = isHighLat ? 'seventhofthenight' : 'middleofthenight';
+
+  // 2. Arabie Saoudite, Yémen, Oman, Bahreïn -> Oumm al-Qura & Standard
+  if (
+    code === 'SA' || code === 'YE' || code === 'OM' || code === 'BH' ||
+    c.includes('saoudite') || c.includes('saudi') || c.includes('yémen') || c.includes('yemen') || c.includes('oman')
+  ) {
+    return {
+      method: 'UmmAlQura',
+      madhab: 'shafi',
+      highLatitudeRule: highLatRule,
+      regionNameFr: 'Péninsule Arabique & Arabie Saoudite',
+      regionNameAr: 'المملكة العربية السعودية والخليج',
+      regionNameEn: 'Saudi Arabia & Arabian Peninsula',
+      reasonFr: "Méthode officielle d'Oumm al-Qura (La Mecque / KACST) · Madhab Standard (1x)",
+      reasonAr: 'تقويم أم القرى الرسمي (مكة المكرمة) · المذهب المعتمد (١x)',
+      reasonEn: 'Official Umm al-Qura method (Makkah / KACST) · Standard Madhab (1x)',
+    };
+  }
+
+  // 3. Émirats Arabes Unis -> Dubaï
+  if (code === 'AE' || c.includes('émirats') || c.includes('emirates') || c.includes('dubai') || c.includes('dubaï')) {
+    return {
+      method: 'Dubai',
+      madhab: 'shafi',
+      highLatitudeRule: highLatRule,
+      regionNameFr: 'Émirats Arabes Unis',
+      regionNameAr: 'الإمارات العربية المتحدة',
+      regionNameEn: 'United Arab Emirates',
+      reasonFr: 'Affaires Islamiques de Dubaï (Fajr 18.2°, Icha 18.2°)',
+      reasonAr: 'دائرة الشؤون الإسلامية بدبي (الفجر ١٨.٢°، العشاء ١٨.٢°)',
+      reasonEn: 'Dubai Islamic Affairs standard (Fajr 18.2°, Isha 18.2°)',
+    };
+  }
+
+  // 4. Qatar
+  if (code === 'QA' || c.includes('qatar')) {
+    return {
+      method: 'Qatar',
+      madhab: 'shafi',
+      highLatitudeRule: highLatRule,
+      regionNameFr: 'État du Qatar',
+      regionNameAr: 'دولة قطر',
+      regionNameEn: 'State of Qatar',
+      reasonFr: 'Ministère des Awqaf du Qatar (Icha 90 min)',
+      reasonAr: 'تقويم وزارة الأوقاف بقطر',
+      reasonEn: 'Ministry of Awqaf Qatar standard',
+    };
+  }
+
+  // 5. Koweït
+  if (code === 'KW' || c.includes('kuwait') || c.includes('koweït')) {
+    return {
+      method: 'Kuwait',
+      madhab: 'shafi',
+      highLatitudeRule: highLatRule,
+      regionNameFr: 'État du Koweït',
+      regionNameAr: 'دولة الكويت',
+      regionNameEn: 'State of Kuwait',
+      reasonFr: 'Ministère des Awqaf du Koweït (Fajr 18°, Icha 17.5°)',
+      reasonAr: 'تقويم وزارة الأوقاف بالكويت',
+      reasonEn: 'Kuwait Ministry of Awqaf standard',
+    };
+  }
+
+  // 6. Turquie, Azerbaïdjan, Balkans, Asie Centrale -> Diyanet & Madhab Hanafite
+  if (
+    code === 'TR' || code === 'AZ' || code === 'UZ' || code === 'KZ' || code === 'TM' || code === 'KG' ||
+    code === 'BA' || code === 'AL' || code === 'XK' ||
+    c.includes('turquie') || c.includes('turkey') || c.includes('azerbaïdjan') || c.includes('bosnie')
+  ) {
+    return {
+      method: 'Turkey',
+      madhab: 'hanafi',
+      highLatitudeRule: highLatRule,
+      regionNameFr: 'Turquie & Régions Hanafites',
+      regionNameAr: 'تركيا ومناطق المذهب الحنفي',
+      regionNameEn: 'Turkey & Hanafi regions',
+      reasonFr: 'Diyanet İşleri Başkanlığı · Madhab Hanafite (Ombre = 2x)',
+      reasonAr: 'رئاسة الشؤون الدينية التركية (ديانت) · مذهب حنفي (٢x)',
+      reasonEn: 'Presidency of Religious Affairs (Diyanet) · Hanafi Madhab',
+    };
+  }
+
+  // 7. Asie du Sud (Pakistan, Inde, Bangladesh, Afghanistan) -> MWL & Madhab Hanafite
+  if (
+    code === 'PK' || code === 'IN' || code === 'BD' || code === 'AF' ||
+    c.includes('pakistan') || c.includes('inde') || c.includes('india') || c.includes('bangladesh')
+  ) {
+    return {
+      method: 'MuslimWorldLeague',
+      madhab: 'hanafi',
+      highLatitudeRule: highLatRule,
+      regionNameFr: 'Asie du Sud',
+      regionNameAr: 'جنوب آسيا',
+      regionNameEn: 'South Asia',
+      reasonFr: 'Convention MWL 18°/17° · Madhab Hanafite prédominant (Ombre = 2x)',
+      reasonAr: 'معيار ١٨° / ١٧° · المذهب الحنفي (ظل ٢x)',
+      reasonEn: 'MWL standard · Hanafi Madhab (Shadow = 2x)',
+    };
+  }
+
+  // 8. Égypte, Soudan, Libye, Tunisie, Algérie, Maroc, Mauritanie -> Autorité Égyptienne & Madhab Standard
+  if (
+    code === 'EG' || code === 'MA' || code === 'DZ' || code === 'TN' || code === 'LY' || code === 'SD' ||
+    code === 'MR' || code === 'TD' || code === 'NE' ||
+    c.includes('égypte') || c.includes('egypt') || c.includes('maroc') || c.includes('morocco') ||
+    c.includes('algérie') || c.includes('algeria') || c.includes('tunisie') || c.includes('tunisia') ||
+    c.includes('libye') || c.includes('libya') || c.includes('soudan') || c.includes('sudan') ||
+    c.includes('mauritanie') || c.includes('tchad') || c.includes('niger')
+  ) {
+    return {
+      method: 'Egyptian',
+      madhab: 'shafi',
+      highLatitudeRule: highLatRule,
+      regionNameFr: 'Égypte, Maghreb & Sahel',
+      regionNameAr: 'مصر والمغرب العربي وبلاد الساحل',
+      regionNameEn: 'Egypt, Maghreb & North Africa',
+      reasonFr: 'Autorité Générale Égyptienne (Fajr 19.5°, Icha 17.5°) · Madhab Standard (Malikite)',
+      reasonAr: 'الهيئة المصرية العامة للمساحة (الفجر ١٩.٥°، العشاء ١٧.٥°) · مذهب مالكي',
+      reasonEn: 'Egyptian General Authority (Fajr 19.5°, Isha 17.5°) · Standard Madhab',
+    };
+  }
+
+  // 9. Amérique du Nord (USA, Canada) -> ISNA
+  if (
+    code === 'US' || code === 'CA' ||
+    c.includes('états-unis') || c.includes('united states') || c.includes('canada')
+  ) {
+    return {
+      method: 'NorthAmerica',
+      madhab: 'shafi',
+      highLatitudeRule: highLatRule,
+      regionNameFr: 'Amérique du Nord (USA & Canada)',
+      regionNameAr: 'أمريكا الشمالية (ISNA)',
+      regionNameEn: 'North America (ISNA)',
+      reasonFr: 'ISNA (Fajr 15°, Icha 15°) · Madhab Standard',
+      reasonAr: 'الجمعية الإسلامية لأمريكا الشمالية (ISNA : ١٥° / ١٥°)',
+      reasonEn: 'Islamic Society of North America (15°/15°) · Standard Madhab',
+    };
+  }
+
+  // 10. Singapour, Malaisie, Indonésie -> MUIS
+  if (
+    code === 'SG' || code === 'MY' || code === 'ID' || code === 'BN' ||
+    c.includes('singapour') || c.includes('singapore') || c.includes('malaisie') || c.includes('indonésie')
+  ) {
+    return {
+      method: 'Singapore',
+      madhab: 'shafi',
+      highLatitudeRule: highLatRule,
+      regionNameFr: 'Asie du Sud-Est (Singapour, Malaisie, Indonésie)',
+      regionNameAr: 'جنوب شرق آسيا (MUIS)',
+      regionNameEn: 'Southeast Asia (MUIS)',
+      reasonFr: 'MUIS Singapour (Fajr 20°, Icha 18°) · Madhab Chaféite',
+      reasonAr: 'المجلس الإسلامي لسنغافورة (MUIS) · مذهب شافعي',
+      reasonEn: 'MUIS Singapore standard (Fajr 20°, Isha 18°) · Shafi\'i Madhab',
+    };
+  }
+
+  // 11. France, Sénégal, Guinée, Mali, Côte d'Ivoire, Europe & Reste du monde -> MWL
+  return {
+    method: 'MuslimWorldLeague',
+    madhab: 'shafi',
+    highLatitudeRule: highLatRule,
+    regionNameFr: "France, Afrique de l'Ouest & Europe",
+    regionNameAr: 'رابطة العالم الإسلامي (أوروبا وغرب إفريقيا)',
+    regionNameEn: 'Muslim World League (Europe & West Africa)',
+    reasonFr: 'Ligue Islamique Mondiale (MWL : Fajr 18°, Icha 17°) · Madhab Standard (Malikite / Chafi\'i)',
+    reasonAr: 'رابطة العالم الإسلامي (الفجر ١٨°، العشاء ١٧°) · مذهب مالكي / شافعي',
+    reasonEn: 'Muslim World League standard (Fajr 18°, Isha 17°) · Standard Madhab',
+  };
+}
+
 export const DEFAULT_SETTINGS: AppSettings = {
   locationMode: 'gps',
   selectedCity: PREDEFINED_CITIES[25], // Paris by default
@@ -231,21 +470,54 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   adhanAudio: {
     fajr: true,
+    sunrise: true,
     dhuhr: true,
     asr: true,
     maghrib: true,
     isha: true,
     soundType: 'makkah',
+    fajrSoundType: 'fajr_makkah',
+    useSpecificFajrSound: true,
+    customAudio: null,
     preReminderMinutes: 0,
   },
   temperatureUnit: 'C',
   timeFormat24h: true,
   hasCompletedOnboarding: false,
+  language: 'fr',
+  hijriAdjustment: 0,
 };
 
+const SETTINGS_KEY = 'wal_asr_settings_v1';
 let currentSettings: AppSettings = { ...DEFAULT_SETTINGS };
 
 export function getSettings(): AppSettings {
+  return currentSettings;
+}
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+export async function loadSettingsFromStorage(): Promise<AppSettings> {
+  try {
+    const raw = await AsyncStorage.getItem(SETTINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      currentSettings = {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        offsets: {
+          ...DEFAULT_SETTINGS.offsets,
+          ...(parsed.offsets || {}),
+        },
+        adhanAudio: {
+          ...DEFAULT_SETTINGS.adhanAudio,
+          ...(parsed.adhanAudio || {}),
+        },
+      };
+    }
+  } catch (e) {
+    console.warn('[settingsService] Error reading AsyncStorage:', e);
+  }
   return currentSettings;
 }
 
@@ -258,9 +530,16 @@ export function saveSettings(newSettings: Partial<AppSettings>): AppSettings {
       ...(newSettings.offsets || {}),
     },
     adhanAudio: {
+      ...DEFAULT_SETTINGS.adhanAudio,
       ...currentSettings.adhanAudio,
       ...(newSettings.adhanAudio || {}),
     },
   };
+
+  // Persist asynchronously
+  AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(currentSettings)).catch((err) => {
+    console.warn('[settingsService] Error saving to AsyncStorage:', err);
+  });
+
   return currentSettings;
 }

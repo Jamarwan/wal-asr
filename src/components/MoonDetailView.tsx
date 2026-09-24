@@ -8,6 +8,20 @@ import { PrayerSummary } from '../lib/prayerService';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { MoonPhaseIcon } from './MoonPhaseIcon';
 import { AstroLottie } from './AstroLottie';
+import { SaudiUmmAlQuraCard } from './SaudiUmmAlQuraCard';
+import {
+  SupportedLanguage,
+  toArabicDigits,
+  getTranslation,
+  getMoonPhaseName,
+  getZodiacName,
+  formatRelativeDay,
+  formatArcLabel,
+  formatArcCenterStatus,
+  formatMoonAgeString,
+  formatAstronomicalPeak,
+  formatDmsString,
+} from '../lib/i18n/translations';
 
 interface Props {
   lat: number;
@@ -15,14 +29,18 @@ interface Props {
   cityName?: string;
   ephem?: EphemerisData;
   prayer?: PrayerSummary;
+  language?: SupportedLanguage;
+  hijriAdjustment?: number;
 }
 
 function MoonProgressBar({
   fraction,
   isDark,
+  isRTL = false,
 }: {
   fraction: number;
   isDark: boolean;
+  isRTL?: boolean;
 }) {
   const { theme } = useTheme();
   const anim = useRef(new Animated.Value(0)).current;
@@ -42,7 +60,7 @@ function MoonProgressBar({
     outputRange: ['0%', '100%'],
   });
 
-  const leftInterpolated = anim.interpolate({
+  const posInterpolated = anim.interpolate({
     inputRange: [0, 100],
     outputRange: ['0%', '100%'],
   });
@@ -56,6 +74,7 @@ function MoonProgressBar({
             ? 'rgba(255, 255, 255, 0.12)'
             : 'rgba(0, 0, 0, 0.08)',
         },
+        isRTL && { alignItems: 'flex-end' },
       ]}
     >
       <Animated.View
@@ -70,10 +89,17 @@ function MoonProgressBar({
       <Animated.View
         style={[
           styles.nextPhaseThumb,
-          {
-            left: leftInterpolated,
-            backgroundColor: isDark ? theme.emeraldLight : theme.emerald,
-          },
+          isRTL
+            ? {
+                right: posInterpolated,
+                marginRight: -6,
+                marginLeft: 0,
+                backgroundColor: isDark ? theme.emeraldLight : theme.emerald,
+              }
+            : {
+                left: posInterpolated,
+                backgroundColor: isDark ? theme.emeraldLight : theme.emerald,
+              },
         ]}
       />
     </View>
@@ -83,12 +109,19 @@ function MoonProgressBar({
 export const MoonDetailView: React.FC<Props> = ({
   lat,
   lon,
-  cityName = 'Position actuelle',
+  cityName,
   ephem,
   prayer,
+  language = 'fr',
+  hijriAdjustment = 0,
 }) => {
   const { theme, isDark } = useTheme();
+  const t = getTranslation(language);
+  const isRTL = t.isRTL;
   const [now, setNow] = useState(new Date());
+
+  const effectiveCityName =
+    cityName || (isRTL ? 'الموقع الحالي' : language === 'en' ? 'Current location' : 'Position actuelle');
 
   // Real-time ticking every second for celestial observatory precision
   useEffect(() => {
@@ -99,13 +132,13 @@ export const MoonDetailView: React.FC<Props> = ({
   const moon = getMoonAstronomicalData(lat, lon, now);
   const coordStr = formatCoordinates(lat, lon);
 
-  const dateStr = now.toLocaleDateString('fr-FR', {
+  const dateStr = now.toLocaleDateString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     weekday: 'short',
   });
-  const timeStr = now.toLocaleTimeString('fr-FR', {
+  const timeStr = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -119,24 +152,24 @@ export const MoonDetailView: React.FC<Props> = ({
 
   const countdownLabel = next
     ? next.daysRemaining === 0
-      ? "Aujourd'hui"
+      ? (isRTL ? 'اليوم' : language === 'en' ? 'Today' : "Aujourd'hui")
       : next.daysRemaining === 1
-        ? 'Demain'
-        : `Dans ${next.daysRemaining} j`
+        ? (isRTL ? 'غداً' : language === 'en' ? 'Tomorrow' : 'Demain')
+        : (isRTL ? `خلال ${toArabicDigits(next.daysRemaining)} يوماً` : language === 'en' ? `In ${next.daysRemaining} d` : `Dans ${next.daysRemaining} j`)
     : '';
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       {/* Top Observatory Time & Coordinates Bar */}
       <View style={[styles.observatoryBar, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        <View style={styles.timeRow}>
-          <Text style={[styles.obsDate, { color: theme.emerald }]}>{dateStr}</Text>
-          <Text style={[styles.obsTime, { color: theme.emerald }]}>{timeStr}</Text>
+        <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.obsDate, { color: theme.emerald }]}>{isRTL ? toArabicDigits(dateStr) : dateStr}</Text>
+          <Text style={[styles.obsTime, { color: theme.emerald }]}>{isRTL ? toArabicDigits(timeStr) : timeStr}</Text>
         </View>
-        <View style={styles.coordRow}>
+        <View style={[styles.coordRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <Ionicons name="location-outline" size={13} color={theme.emerald} />
           <Text style={[styles.obsCoord, { color: theme.emeraldLight }]}>
-            {cityName} · {coordStr}
+            {effectiveCityName} · {isRTL ? formatDmsString(coordStr, true) : coordStr}
           </Text>
         </View>
       </View>
@@ -155,13 +188,15 @@ export const MoonDetailView: React.FC<Props> = ({
         </View>
 
         {/* State & Phase Badge */}
-        <View style={[styles.stateBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+        <View style={[styles.stateBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
           <Ionicons name="eye-outline" size={16} color={theme.emerald} />
           <Text style={[styles.stateText, { color: theme.textPrimary }]}>
-            {moon.phaseName}
+            {getMoonPhaseName(moon.phaseCode, language)}
           </Text>
           <View style={[styles.altTag, { backgroundColor: theme.emeraldMuted }]}>
-            <Text style={[styles.altTagText, { color: theme.emerald }]}>{moon.fractionPct}</Text>
+            <Text style={[styles.altTagText, { color: theme.emerald }]}>
+              {isRTL ? `${toArabicDigits(moon.fractionPct.replace('%', ''))}٪` : moon.fractionPct}
+            </Text>
           </View>
         </View>
 
@@ -169,20 +204,20 @@ export const MoonDetailView: React.FC<Props> = ({
         <CelestialTrajectoryArc
           type="moon"
           isUp={moon.arc.isUp}
-          leftLabel={moon.arc.startLabel}
-          leftTime={moon.arc.startTimeStr}
-          leftSub={moon.arc.startSub}
-          leftIcon={
+          startLabel={formatArcLabel(moon.arc.startLabel, language)}
+          startTime={isRTL ? toArabicDigits(moon.arc.startTimeStr) : moon.arc.startTimeStr}
+          startSub={formatRelativeDay(moon.arc.startSub, language)}
+          startIcon={
             <AstroLottie
               name={moon.arc.startLabel === 'Lev' ? 'moonrise' : 'moonset'}
               size={24}
               isDark={isDark}
             />
           }
-          rightLabel={moon.arc.endLabel}
-          rightTime={moon.arc.endTimeStr}
-          rightSub={moon.arc.endSub}
-          rightIcon={
+          endLabel={formatArcLabel(moon.arc.endLabel, language)}
+          endTime={isRTL ? toArabicDigits(moon.arc.endTimeStr) : moon.arc.endTimeStr}
+          endSub={formatRelativeDay(moon.arc.endSub, language)}
+          endIcon={
             <AstroLottie
               name={moon.arc.endLabel === 'Couch' ? 'moonset' : 'moonrise'}
               size={24}
@@ -190,67 +225,72 @@ export const MoonDetailView: React.FC<Props> = ({
             />
           }
           progressRatio={moon.arc.progressRatio}
-          centerStatusText={moon.arc.isUp ? 'Visible' : 'Non visible'}
+          centerStatusText={formatArcCenterStatus(moon.arc.isUp, language)}
           centerStatusIcon={moon.arc.isUp ? 'eye' : 'eye-off'}
           accentColor={theme.cyan}
+          isRTL={isRTL}
         />
 
         {/* 3 Quick Ephemeris Metrics Row with Animated Lotties (Lever, Culmination, Coucher) */}
-        <View style={styles.quickEphemerisRow}>
+        <View style={[styles.quickEphemerisRow, isRTL && { flexDirection: 'row-reverse' }]}>
           {/* Lever Lune */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
             <AstroLottie name="moonrise" size={28} isDark={isDark} />
-            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>Lever</Text>
-            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{moon.riseStr}</Text>
+            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الشروق' : language === 'en' ? 'Rise' : 'Lever'}</Text>
+            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(moon.riseStr) : moon.riseStr}</Text>
           </View>
 
           {/* Culmination / Transit */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
             <Ionicons name="compass-outline" size={24} color={theme.emerald} style={{ marginVertical: 2 }} />
-            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>Transit</Text>
-            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{moon.transitStr}</Text>
+            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الزوال' : language === 'en' ? 'Transit' : 'Transit'}</Text>
+            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(moon.transitStr) : moon.transitStr}</Text>
           </View>
 
           {/* Coucher Lune */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
             <AstroLottie name="moonset" size={28} isDark={isDark} />
-            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>Coucher</Text>
-            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{moon.setStr}</Text>
+            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الغروب' : language === 'en' ? 'Set' : 'Coucher'}</Text>
+            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(moon.setStr) : moon.setStr}</Text>
           </View>
         </View>
 
         {/* 2-Column Astronomical Metrics Grid */}
         <View style={styles.metricsGrid}>
-          <View style={styles.metricRow}>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Altitude</Text>
-              <Text style={[styles.metricVal, { color: theme.emerald }]}>{moon.altitudeDms}</Text>
+          <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'الارتفاع' : language === 'en' ? 'Altitude' : 'Altitude'}</Text>
+              <Text style={[styles.metricVal, { color: theme.emerald }]}>{isRTL ? formatDmsString(moon.altitudeDms, true) : moon.altitudeDms}</Text>
             </View>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Azimut</Text>
-              <Text style={[styles.metricVal, { color: theme.emerald }]}>{moon.azimuthDms}</Text>
-            </View>
-          </View>
-
-          <View style={styles.metricRow}>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Transit (Culmination)</Text>
-              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>{moon.transitStr}</Text>
-            </View>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Zodiaque</Text>
-              <Text style={[styles.metricVal, { color: theme.emeraldLight }]}>{moon.zodiac}</Text>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'السمت' : language === 'en' ? 'Azimuth' : 'Azimut'}</Text>
+              <Text style={[styles.metricVal, { color: theme.emerald }]}>{isRTL ? formatDmsString(moon.azimuthDms, true) : moon.azimuthDms}</Text>
             </View>
           </View>
 
-          <View style={styles.metricRow}>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Âge de la lune</Text>
-              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>{moon.ageStr}</Text>
+          <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'الزوال (المنتصف)' : language === 'en' ? 'Transit' : 'Transit (Culmination)'}</Text>
+              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(moon.transitStr) : moon.transitStr}</Text>
             </View>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Distance</Text>
-              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>{moon.distanceKmStr}</Text>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'البرج' : language === 'en' ? 'Zodiac' : 'Zodiaque'}</Text>
+              <Text style={[styles.metricVal, { color: theme.emeraldLight }]}>{getZodiacName(moon.zodiac, language)}</Text>
+            </View>
+          </View>
+
+          <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'العمر' : language === 'en' ? 'Age' : 'Âge'}</Text>
+              <Text style={[styles.metricVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+                {formatMoonAgeString(moon.ageStr, language)}
+              </Text>
+            </View>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'المسافة' : language === 'en' ? 'Distance' : 'Distance'}</Text>
+              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>
+                {isRTL ? `${toArabicDigits(moon.distanceKmStr.replace(' km', ''))} كم` : moon.distanceKmStr}
+              </Text>
             </View>
           </View>
         </View>
@@ -267,8 +307,8 @@ export const MoonDetailView: React.FC<Props> = ({
             ]}
           >
             {/* Ligne 1 : Bulle Icône Phase Suivante + Titre + Compte à rebours */}
-            <View style={styles.nextPhaseHeader}>
-              <View style={styles.nextPhaseHeaderLeft}>
+            <View style={[styles.nextPhaseHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.nextPhaseHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View
                   style={[
                     styles.nextPhaseIconBubble,
@@ -279,15 +319,15 @@ export const MoonDetailView: React.FC<Props> = ({
                 >
                   <MoonPhaseIcon code={next.code} size={28} isDark={isDark} />
                 </View>
-                <View style={styles.nextPhaseTitleGroup}>
+                <View style={[styles.nextPhaseTitleGroup, isRTL && { alignItems: 'flex-end' }]}>
                   <Text style={[styles.nextPhaseSubtitle, { color: theme.textMuted }]}>
-                    Prochaine phase
+                    {isRTL ? 'الطور الرئيسي القادم' : language === 'en' ? 'Next major phase' : 'Prochaine phase'}
                   </Text>
                   <Text
                     numberOfLines={1}
                     style={[styles.nextPhaseTitle, { color: theme.textPrimary }]}
                   >
-                    {next.label}
+                    {getMoonPhaseName(next.code, language)}
                   </Text>
                 </View>
               </View>
@@ -299,6 +339,7 @@ export const MoonDetailView: React.FC<Props> = ({
                     backgroundColor: theme.emeraldMuted,
                     borderColor: theme.emerald,
                   },
+                  isRTL && { flexDirection: 'row-reverse' },
                 ]}
               >
                 <Feather name="clock" size={11} color={theme.emerald} />
@@ -310,29 +351,33 @@ export const MoonDetailView: React.FC<Props> = ({
 
             {/* Ligne 2 : Progression (actuel vs cible) + Animated MoonProgressBar */}
             <View style={styles.nextPhaseProgressSection}>
-              <View style={styles.nextPhaseProgressLabels}>
+              <View style={[styles.nextPhaseProgressLabels, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Text style={[styles.nextPhaseProgressCurrent, { color: theme.textPrimary }]}>
-                  {currentFractionVal}%
+                  {isRTL ? `${toArabicDigits(currentFractionVal)}٪` : `${currentFractionVal}%`}
                   <Text style={[styles.nextPhaseProgressSubLabel, { color: theme.textMuted }]}>
-                    {' '}actuel
+                    {isRTL ? ' حالياً' : language === 'en' ? ' current' : ' actuel'}
                   </Text>
                 </Text>
                 <Text style={[styles.nextPhaseProgressTarget, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                  {targetFraction}%
+                  {isRTL ? `${toArabicDigits(targetFraction)}٪` : `${targetFraction}%`}
                   <Text style={[styles.nextPhaseProgressSubLabel, { color: theme.textMuted }]}>
-                    {' '}{next.label}
+                    {isRTL ? ` ${getMoonPhaseName(next.code, language)}` : ` ${next.label}`}
                   </Text>
                 </Text>
               </View>
 
-              <MoonProgressBar fraction={currentFractionVal} isDark={isDark} />
+              <MoonProgressBar fraction={currentFractionVal} isDark={isDark} isRTL={isRTL} />
             </View>
 
             {/* Ligne 3 : Date & Heure du pic céleste */}
-            <View style={styles.nextPhaseFooter}>
+            <View style={[styles.nextPhaseFooter, isRTL && { flexDirection: 'row-reverse' }]}>
               <Feather name="calendar" size={12} color={theme.emerald} />
               <Text style={[styles.nextPhaseDateText, { color: theme.textSecondary }]}>
-                Pic astronomique : {next.formattedDate}
+                {isRTL
+                  ? `الذروة الفلكية : ${formatAstronomicalPeak(next.dateIso, 'ar')}`
+                  : language === 'en'
+                  ? `Astronomical peak : ${formatAstronomicalPeak(next.dateIso, 'en')}`
+                  : `Pic astronomique : ${next.formattedDate}`}
               </Text>
             </View>
           </View>
@@ -341,24 +386,35 @@ export const MoonDetailView: React.FC<Props> = ({
         {/* Islamic Night Sunnah Timings (Tahajjud & Mid-night) */}
         {prayer && (
           <View style={[styles.sunnahCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-            <View style={styles.sunnahHeader}>
+            <View style={[styles.sunnahHeader, isRTL && { flexDirection: 'row-reverse' }]}>
               <Ionicons name="moon" size={14} color={theme.emerald} />
               <Text style={[styles.sunnahTitle, { color: theme.textSecondary }]}>
-                REPÈRES NOCTURNES ISLAMIQUES
+                {isRTL ? 'المعالم الليلية الشرعية' : language === 'en' ? 'ISLAMIC NIGHT TIMINGS' : 'REPÈRES NOCTURNES ISLAMIQUES'}
               </Text>
             </View>
-            <View style={styles.sunnahRow}>
+            <View style={[styles.sunnahRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={[styles.sunnahCell, { backgroundColor: 'rgba(0,0,0,0.15)' }]}>
-                <Text style={[styles.sunnahLabel, { color: theme.textMuted }]}>Milieu de la nuit</Text>
-                <Text style={[styles.sunnahVal, { color: theme.textPrimary }]}>{prayer.middleOfTheNight}</Text>
+                <Text style={[styles.sunnahLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'منتصف الليل الشرعي' : language === 'en' ? 'Midnight' : 'Milieu de la nuit'}
+                </Text>
+                <Text style={[styles.sunnahVal, { color: theme.textPrimary }]}>
+                  {isRTL ? toArabicDigits(prayer.middleOfTheNight) : prayer.middleOfTheNight}
+                </Text>
               </View>
               <View style={[styles.sunnahCell, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald, borderWidth: 1 }]}>
-                <Text style={[styles.sunnahLabel, { color: theme.emerald }]}>Dernier 1/3 (Tahajjud)</Text>
-                <Text style={[styles.sunnahVal, { color: theme.emerald }]}>{prayer.lastThirdOfTheNight}</Text>
+                <Text style={[styles.sunnahLabel, { color: theme.emerald }]}>
+                  {isRTL ? 'الثلث الأخير (التهجد)' : language === 'en' ? 'Last 1/3 (Tahajjud)' : 'Dernier 1/3 (Tahajjud)'}
+                </Text>
+                <Text style={[styles.sunnahVal, { color: theme.emerald }]}>
+                  {isRTL ? toArabicDigits(prayer.lastThirdOfTheNight) : prayer.lastThirdOfTheNight}
+                </Text>
               </View>
             </View>
           </View>
         )}
+
+        {/* Algorithme officiel d'Arabie Saoudite (Oumm al-Qura) : Calcul astronomique et explications */}
+        <SaudiUmmAlQuraCard language={language} currentDate={now} hijriAdjustment={hijriAdjustment} />
       </View>
     </ScrollView>
   );

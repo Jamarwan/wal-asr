@@ -13,12 +13,14 @@ const ASTRO_LOTTIE = {
   'moonset-dark': require('../../assets/weather-lottie/moonset-dark.json'),
   'clear-day': require('../../assets/weather-lottie/clear-day.json'),
   'clear-night': require('../../assets/weather-lottie/clear-night.json'),
+  'mostly-clear-day': require('../../assets/weather-lottie/mostly-clear-day.json'),
+  'mostly-clear-day-dark': require('../../assets/weather-lottie/mostly-clear-day.json'),
 } as const;
 
-export type AstroLottieName = keyof typeof ASTRO_LOTTIE | 'clear-night';
+export type AstroLottieName = keyof typeof ASTRO_LOTTIE;
 
 export interface AstroLottieProps {
-  name: 'sunrise' | 'sunset' | 'moonrise' | 'moonset' | 'clear-day' | 'clear-night';
+  name: 'sunrise' | 'sunset' | 'moonrise' | 'moonset' | 'clear-day' | 'clear-night' | 'mostly-clear-day';
   size?: number;
   isDark?: boolean;
 }

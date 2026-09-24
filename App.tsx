@@ -36,9 +36,139 @@ import {
   AppSettings,
   getSettings,
   saveSettings,
+  loadSettingsFromStorage,
+  getCityDisplayName,
 } from './src/lib/settingsService';
+import {
+  SupportedLanguage,
+  getTranslation,
+  toArabicDigits,
+} from './src/lib/i18n/translations';
 
 type Tab = 'dashboard' | 'prayers' | 'weather' | 'ephemeris' | 'moon' | 'qibla';
+
+function calculateHaversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * (Math.PI / 180);
+  const dLon = (lon2 - lon1) * (Math.PI / 180);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * (Math.PI / 180)) *
+      Math.cos(lat2 * (Math.PI / 180)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+async function resolveLocationTelemetry(
+  coords: {
+    latitude: number;
+    longitude: number;
+    altitude?: number | null;
+    accuracy?: number | null;
+    heading?: number | null;
+    speed?: number | null;
+  },
+  lang: SupportedLanguage,
+  timestamp: number = Date.now()
+): Promise<GpsDetails> {
+  let detectedCity = '';
+  let district = '';
+  let region = '';
+  let country = '';
+  let formattedAddress = '';
+
+  const lat = coords.latitude;
+  const lon = coords.longitude;
+
+  // 1. Primary: Multilingual online reverse-geocode via BigDataCloud client API
+  // Fully localized into Arabic (دكار، السنغال), French, English with zero API keys
+  try {
+    const res = await fetch(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${lang}`,
+      { signal: AbortSignal.timeout(3500) }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      district = data.locality || '';
+      detectedCity = data.city || data.principalSubdivision || '';
+      region = data.principalSubdivision || '';
+      country = data.countryName || '';
+
+      const parts = [district, detectedCity, country].filter(
+        (item, idx, arr) => Boolean(item) && arr.indexOf(item) === idx
+      );
+      formattedAddress = parts.join(', ');
+    }
+  } catch (e) {
+    // network timeout or offline
+  }
+
+  // 2. Secondary fallback: Photon Komoot (OpenStreetMap)
+  if (!detectedCity && !district) {
+    try {
+      const photonRes = await fetch(
+        `https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`,
+        { signal: AbortSignal.timeout(3000) }
+      );
+      if (photonRes.ok) {
+        const photonJson = await photonRes.json();
+        const props = photonJson?.features?.[0]?.properties;
+        if (props) {
+          if (props.city) detectedCity = props.city;
+          if (props.locality || props.district) {
+            district = props.locality || props.district;
+          }
+          if (props.country) country = props.country;
+          if (props.state) region = props.state;
+
+          const parts = [props.locality, props.district, props.city, props.country].filter(
+            (item, idx, arr) => Boolean(item) && arr.indexOf(item) === idx
+          );
+          formattedAddress = parts.join(', ');
+        }
+      }
+    } catch (e) {}
+  }
+
+  // 3. Tertiary fallback: Native OS geocoder
+  if (!detectedCity && !district) {
+    try {
+      const geocoded = await Location.reverseGeocodeAsync({
+        latitude: lat,
+        longitude: lon,
+      });
+      if (geocoded && geocoded.length > 0) {
+        const geo = geocoded[0];
+        district = geo.district || geo.subregion || geo.street || '';
+        detectedCity = geo.city || geo.subregion || geo.region || '';
+        region = geo.region || '';
+        country = geo.country || '';
+        formattedAddress = [district, detectedCity, country].filter(Boolean).join(', ');
+      }
+    } catch (e) {}
+  }
+
+  const fallbackName =
+    lang === 'ar' ? 'الموقع الحالي' : lang === 'en' ? 'Current location' : 'Position actuelle';
+  const primaryCity = detectedCity || district || region || fallbackName;
+
+  return {
+    latitude: lat,
+    longitude: lon,
+    altitude: coords.altitude != null ? Math.round(coords.altitude) : null,
+    accuracy: coords.accuracy != null ? Number(coords.accuracy.toFixed(1)) : null,
+    heading: coords.heading != null ? Math.round(coords.heading) : null,
+    speed: coords.speed != null ? Number(coords.speed.toFixed(1)) : null,
+    cityName: primaryCity,
+    district: district || undefined,
+    region: region || undefined,
+    country: country || undefined,
+    formattedAddress: formattedAddress || primaryCity,
+    timestamp,
+  };
+}
 
 function MainScreen({
   settings,
@@ -50,6 +180,9 @@ function MainScreen({
   const insets = useSafeAreaInsets();
   const { theme, isDark } = useTheme();
   const mainScrollRef = useRef<ScrollView>(null);
+
+  const t = getTranslation(settings.language);
+  const isRTL = t.isRTL;
 
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
@@ -67,6 +200,16 @@ function MainScreen({
   const [gpsDetails, setGpsDetails] = useState<GpsDetails | null>(null);
   const [isLocating, setIsLocating] = useState<boolean>(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
+
+  const lastLocRef = useRef<Location.LocationObject | null>(null);
+  const lastGeocodedCoordsRef = useRef<{ lat: number; lon: number } | null>(null);
+  const lastWeatherCoordsRef = useRef<{ lat: number; lon: number; cityName?: string } | null>(null);
+  const isGeocodingRef = useRef<boolean>(false);
+  const settingsLanguageRef = useRef(settings.language);
+
+  useEffect(() => {
+    settingsLanguageRef.current = settings.language;
+  }, [settings.language]);
 
   const requestGpsLocation = useCallback(async () => {
     try {
@@ -97,10 +240,11 @@ function MainScreen({
       try {
         const lastKnown = await Location.getLastKnownPositionAsync();
         if (lastKnown && lastKnown.coords) {
+          lastLocRef.current = lastKnown;
           setGpsCoords((prev) => prev || {
             lat: lastKnown.coords.latitude,
             lon: lastKnown.coords.longitude,
-            cityName: 'Position actuelle',
+            cityName: settings.language === 'ar' ? 'الموقع الحالي' : settings.language === 'en' ? 'Current location' : 'Position actuelle',
           });
         }
       } catch {}
@@ -110,90 +254,15 @@ function MainScreen({
         accuracy: Location.Accuracy.Highest,
       });
 
-      let detectedCity = '';
-      let district = '';
-      let region = '';
-      let country = '';
-      let formattedAddress = '';
+      lastLocRef.current = loc;
+      lastGeocodedCoordsRef.current = { lat: loc.coords.latitude, lon: loc.coords.longitude };
 
-      // Step A: Native Geocoder on Android/iOS
-      try {
-        const geocoded = await Location.reverseGeocodeAsync({
-          latitude: loc.coords.latitude,
-          longitude: loc.coords.longitude,
-        });
-
-        if (geocoded && geocoded.length > 0) {
-          const geo = geocoded[0];
-          district = geo.district || geo.subregion || geo.street || '';
-          detectedCity = geo.city || geo.subregion || geo.region || '';
-          region = geo.region || '';
-          country = geo.country || '';
-          formattedAddress = [district, detectedCity, country].filter(Boolean).join(', ');
-        }
-      } catch (e) {
-        console.log('Native reverseGeocode error:', e);
-      }
-
-      // Step B: Purely dynamic online reverse-geocoding enrichment (Zero hardcoding)
-      // Resolves exact neighborhood boundaries based strictly on real latitude & longitude
-      try {
-        const photonRes = await fetch(
-          `https://photon.komoot.io/reverse?lat=${loc.coords.latitude}&lon=${loc.coords.longitude}`,
-          { signal: AbortSignal.timeout(3000) }
-        );
-        if (photonRes.ok) {
-          const photonJson = await photonRes.json();
-          const props = photonJson?.features?.[0]?.properties;
-          if (props) {
-            if (props.city) detectedCity = props.city;
-            if (props.locality || props.district) {
-              district = props.locality || props.district;
-            }
-            if (props.country) country = props.country;
-            if (props.state) region = props.state;
-
-            const parts = [props.locality, props.district, props.city, props.country].filter(
-              (item, idx, arr) => item && arr.indexOf(item) === idx
-            );
-            formattedAddress = parts.join(', ');
-          }
-        }
-      } catch (e) {
-        // Fallback to native geocoding
-      }
-
-      // If city is still empty, fallback cleanly
-      if (!detectedCity) {
-        detectedCity = district || region || 'Position satellite';
-      }
-
-      // Clean city resolution:
-      // The hero card and weather header display the recognized city name (e.g. "Dakar").
-      // The district/neighborhood is preserved in gpsDetails for granular telemetry.
-      const primaryCity = detectedCity || (district?.toLowerCase().includes('dakar') ? 'Dakar' : district) || 'Dakar';
-      const displayName = primaryCity;
-
-      const details: GpsDetails = {
-        latitude: loc.coords.latitude,
-        longitude: loc.coords.longitude,
-        altitude: loc.coords.altitude != null ? Math.round(loc.coords.altitude) : null,
-        accuracy: loc.coords.accuracy != null ? Number(loc.coords.accuracy.toFixed(1)) : null,
-        heading: loc.coords.heading != null ? Math.round(loc.coords.heading) : null,
-        speed: loc.coords.speed != null ? Number(loc.coords.speed.toFixed(1)) : null,
-        cityName: displayName,
-        district: district || undefined,
-        region: region || undefined,
-        country: country || undefined,
-        formattedAddress: formattedAddress || displayName,
-        timestamp: loc.timestamp,
-      };
-
+      const details = await resolveLocationTelemetry(loc.coords, settingsLanguageRef.current, loc.timestamp);
       setGpsDetails(details);
       setGpsCoords({
         lat: loc.coords.latitude,
         lon: loc.coords.longitude,
-        cityName: displayName,
+        cityName: details.cityName,
       });
     } catch (e: any) {
       console.log('GPS Error:', e);
@@ -201,7 +270,7 @@ function MainScreen({
     } finally {
       setIsLocating(false);
     }
-  }, []);
+  }, [settings.language]);
 
   const activeLat =
     settings.locationMode === 'city'
@@ -215,8 +284,8 @@ function MainScreen({
 
   const activeCityName =
     settings.locationMode === 'city'
-      ? settings.selectedCity.name
-      : (gpsCoords?.cityName ?? settings.selectedCity.name);
+      ? getCityDisplayName(settings.selectedCity, settings.language)
+      : (gpsCoords?.cityName ?? getCityDisplayName(settings.selectedCity, settings.language));
 
   const [weather, setWeather] = useState<CurrentWeather>({
     tempC: 28,
@@ -234,11 +303,16 @@ function MainScreen({
     cityName: activeCityName,
   });
 
-  const loadWeather = useCallback(async () => {
-    const data = await fetchCurrentWeather(activeLat, activeLon, activeCityName);
-    setWeather(data);
-  }, [activeLat, activeLon, activeCityName]);
+  const loadWeather = useCallback(async (lat: number, lon: number, cityName: string) => {
+    try {
+      const data = await fetchCurrentWeather(lat, lon, cityName);
+      setWeather(data);
+    } catch (e) {
+      console.log('Weather fetch error:', e);
+    }
+  }, []);
 
+  // Real-time GPS movement watcher
   useEffect(() => {
     let subscription: Location.LocationSubscription | null = null;
     let isMounted = true;
@@ -248,30 +322,63 @@ function MainScreen({
     Location.watchPositionAsync(
       {
         accuracy: Location.Accuracy.Highest,
-        timeInterval: 8000,
+        timeInterval: 4000,
         distanceInterval: 5,
       },
-      (freshLoc) => {
+      async (freshLoc) => {
         if (!isMounted) return;
+        lastLocRef.current = freshLoc;
+
+        const newLat = freshLoc.coords.latitude;
+        const newLon = freshLoc.coords.longitude;
+
+        // A. Instant hardware telemetry stream (coordinates, speed, heading, altitude)
         setGpsCoords((prev) => ({
-          lat: freshLoc.coords.latitude,
-          lon: freshLoc.coords.longitude,
-          cityName: prev?.cityName || 'Position satellite',
+          lat: newLat,
+          lon: newLon,
+          cityName: prev?.cityName || (settingsLanguageRef.current === 'ar' ? 'الموقع الحالي' : settingsLanguageRef.current === 'en' ? 'Current location' : 'Position actuelle'),
         }));
+
         setGpsDetails((prev) => ({
-          latitude: freshLoc.coords.latitude,
-          longitude: freshLoc.coords.longitude,
+          latitude: newLat,
+          longitude: newLon,
           altitude: freshLoc.coords.altitude != null ? Math.round(freshLoc.coords.altitude) : (prev?.altitude ?? null),
           accuracy: freshLoc.coords.accuracy != null ? Number(freshLoc.coords.accuracy.toFixed(1)) : (prev?.accuracy ?? null),
           heading: freshLoc.coords.heading != null ? Math.round(freshLoc.coords.heading) : (prev?.heading ?? null),
           speed: freshLoc.coords.speed != null ? Number(freshLoc.coords.speed.toFixed(1)) : (prev?.speed ?? null),
-          cityName: prev?.cityName || 'Position satellite',
+          cityName: prev?.cityName || 'Position actuelle',
           district: prev?.district,
           region: prev?.region,
           country: prev?.country,
           formattedAddress: prev?.formattedAddress,
           timestamp: freshLoc.timestamp,
         }));
+
+        // B. Dynamic reverse geocoding if moved >= 300 meters from last reverse-geocoded location
+        const lastGeo = lastGeocodedCoordsRef.current;
+        const distFromLastGeo = lastGeo
+          ? calculateHaversineDistanceKm(lastGeo.lat, lastGeo.lon, newLat, newLon)
+          : Infinity;
+
+        if (distFromLastGeo >= 0.3 && !isGeocodingRef.current) {
+          isGeocodingRef.current = true;
+          try {
+            const details = await resolveLocationTelemetry(freshLoc.coords, settingsLanguageRef.current, freshLoc.timestamp);
+            if (isMounted) {
+              lastGeocodedCoordsRef.current = { lat: newLat, lon: newLon };
+              setGpsDetails(details);
+              setGpsCoords({
+                lat: newLat,
+                lon: newLon,
+                cityName: details.cityName,
+              });
+            }
+          } catch (e) {
+            console.log('Error resolving telemetry on movement:', e);
+          } finally {
+            isGeocodingRef.current = false;
+          }
+        }
       }
     ).then((sub) => {
       subscription = sub;
@@ -283,13 +390,42 @@ function MainScreen({
     };
   }, [requestGpsLocation]);
 
+  // Sync localized address and city when user changes language
   useEffect(() => {
-    loadWeather();
+    if (settings.locationMode === 'gps' && lastLocRef.current) {
+      resolveLocationTelemetry(
+        lastLocRef.current.coords,
+        settings.language,
+        lastLocRef.current.timestamp
+      ).then((details) => {
+        setGpsDetails(details);
+        setGpsCoords((prev) =>
+          prev ? { ...prev, cityName: details.cityName } : null
+        );
+      }).catch(() => {});
+    }
+  }, [settings.language, settings.locationMode]);
+
+  // Weather update on location or significant movement (>= 1.5 km or city switch)
+  useEffect(() => {
+    const lastWeather = lastWeatherCoordsRef.current;
+    const dist = lastWeather
+      ? calculateHaversineDistanceKm(lastWeather.lat, lastWeather.lon, activeLat, activeLon)
+      : Infinity;
+
+    if (dist >= 1.5 || !lastWeather || lastWeather.cityName !== activeCityName) {
+      lastWeatherCoordsRef.current = { lat: activeLat, lon: activeLon, cityName: activeCityName };
+      loadWeather(activeLat, activeLon, activeCityName);
+    }
+  }, [activeLat, activeLon, activeCityName, loadWeather]);
+
+  // Live clock tick
+  useEffect(() => {
     const interval = setInterval(() => {
       setNow(new Date());
     }, 10000);
     return () => clearInterval(interval);
-  }, [loadWeather]);
+  }, []);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -297,9 +433,10 @@ function MainScreen({
     if (settings.locationMode === 'gps') {
       await requestGpsLocation();
     }
-    await loadWeather();
+    await loadWeather(activeLat, activeLon, activeCityName);
+    lastWeatherCoordsRef.current = { lat: activeLat, lon: activeLon, cityName: activeCityName };
     setRefreshing(false);
-  }, [loadWeather, requestGpsLocation, settings.locationMode]);
+  }, [activeLat, activeLon, activeCityName, loadWeather, requestGpsLocation, settings.locationMode]);
 
   const prayer = getPrayerTimesForLocation(
     activeLat,
@@ -313,7 +450,25 @@ function MainScreen({
   );
 
   const ephem = calculateEphemeris(activeLat, activeLon, now);
-  const hijri = formatHijriUmmAlQura(now);
+  const hijri = formatHijriUmmAlQura(now, settings.language, settings.hijriAdjustment);
+
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'dashboard', label: t.tabDashboard },
+    { key: 'prayers', label: t.tabPrayers },
+    { key: 'weather', label: t.tabWeather },
+    { key: 'ephemeris', label: t.tabSun },
+    { key: 'moon', label: t.tabMoon },
+  ];
+
+  const brandSubText =
+    settings.language === 'ar'
+      ? 'وَالْعَصْرِ · إِنَّ الْإِنسَانَ لَفِي خُسْرٍ'
+      : settings.language === 'en'
+      ? 'وَالْعَصْرِ · By Time'
+      : 'وَالْعَصْرِ · Par le Temps';
+
+  const timeFormatted = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const clockDisplay = isRTL ? toArabicDigits(timeFormatted) : timeFormatted;
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
@@ -324,13 +479,15 @@ function MainScreen({
       />
 
       {/* App Header with safe notch padding */}
-      <View style={[styles.appHeader, { paddingTop: topPadding }]}>
+      <View style={[styles.appHeader, { paddingTop: topPadding }, isRTL && { flexDirection: 'row-reverse' }]}>
         <View>
-          <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>Wal-asr</Text>
-          <Text style={[styles.brandSub, { color: theme.emerald }]}>وَالْعَصْرِ · Par le Temps</Text>
+          <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>
+            {settings.language === 'ar' ? 'العَصْر' : 'Wal-asr'}
+          </Text>
+          <Text style={[styles.brandSub, { color: theme.emerald }]}>{brandSubText}</Text>
         </View>
 
-        <View style={styles.headerRight}>
+        <View style={[styles.headerRight, isRTL && { flexDirection: 'row-reverse' }]}>
           {/* Pastille Qibla */}
           <TouchableOpacity
             style={[
@@ -339,6 +496,7 @@ function MainScreen({
                 backgroundColor: activeTab === 'qibla' ? theme.emerald : theme.badgeBg,
                 borderColor: activeTab === 'qibla' ? theme.emeraldLight : theme.border,
               },
+              isRTL && { flexDirection: 'row-reverse' },
             ]}
             onPress={() => setActiveTab(activeTab === 'qibla' ? 'dashboard' : 'qibla')}
             activeOpacity={0.8}
@@ -354,14 +512,13 @@ function MainScreen({
                 { color: activeTab === 'qibla' ? '#FFFFFF' : theme.textPrimary },
               ]}
             >
-              Qibla
+              {t.tabQibla}
             </Text>
           </TouchableOpacity>
 
           <View style={[styles.liveClock, { backgroundColor: theme.badgeBg }]}>
             <Text style={[styles.liveClockText, { color: theme.textPrimary }]}>
-              {String(now.getHours()).padStart(2, '0')}:
-              {String(now.getMinutes()).padStart(2, '0')}
+              {clockDisplay}
             </Text>
           </View>
 
@@ -376,24 +533,18 @@ function MainScreen({
       </View>
 
       {/* Tabs */}
-      <View style={styles.tabRow}>
-        {[
-          { key: 'dashboard', label: 'Accueil' },
-          { key: 'prayers', label: 'Prières' },
-          { key: 'weather', label: 'Météo' },
-          { key: 'ephemeris', label: 'Soleil' },
-          { key: 'moon', label: 'Lune' },
-        ].map((t) => {
-          const isActive = activeTab === t.key;
+      <View style={[styles.tabRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        {tabs.map((tabItem) => {
+          const isActive = activeTab === tabItem.key;
           return (
             <TouchableOpacity
-              key={t.key}
+              key={tabItem.key}
               style={[
                 styles.tabButton,
                 { backgroundColor: theme.card, borderColor: theme.cardBorder },
                 isActive && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
               ]}
-              onPress={() => setActiveTab(t.key as Tab)}
+              onPress={() => setActiveTab(tabItem.key)}
             >
               <Text
                 style={[
@@ -402,7 +553,7 @@ function MainScreen({
                   isActive && { color: isDark ? theme.emeraldLight : theme.emerald, fontWeight: '800' },
                 ]}
               >
-                {t.label}
+                {tabItem.label}
               </Text>
             </TouchableOpacity>
           );
@@ -427,12 +578,14 @@ function MainScreen({
               prayer={prayer}
               hijriFormatted={hijri.formatted}
               cityName={activeCityName}
+              language={settings.language}
             />
 
             {/* Résumé 2 : Météo Actuelle */}
             <WeatherSummaryCard
               weather={weather}
               onPressDetails={() => setActiveTab('weather')}
+              language={settings.language}
             />
 
             {/* Résumé 3 : Éphémérides Célestes (Soleil & Lune) */}
@@ -440,6 +593,7 @@ function MainScreen({
               ephem={ephem}
               onPressSun={() => setActiveTab('ephemeris')}
               onPressMoon={() => setActiveTab('moon')}
+              language={settings.language}
             />
           </>
         )}
@@ -450,13 +604,26 @@ function MainScreen({
               prayer={prayer}
               hijriFormatted={hijri.formatted}
               cityName={activeCityName}
+              language={settings.language}
             />
-            <PrayerTimesList prayers={prayer.prayers} />
+            <PrayerTimesList
+              prayers={prayer.prayers}
+              lat={activeLat}
+              lon={activeLon}
+              settings={settings}
+            />
           </>
         )}
 
         {activeTab === 'weather' && (
-          <WeatherCard weather={weather} scrollRef={mainScrollRef} />
+          <WeatherCard
+            weather={weather}
+            scrollRef={mainScrollRef}
+            language={settings.language}
+            lat={activeLat}
+            lon={activeLon}
+            cityName={activeCityName}
+          />
         )}
 
         {activeTab === 'ephemeris' && (
@@ -465,6 +632,7 @@ function MainScreen({
             lon={activeLon}
             cityName={activeCityName}
             ephem={ephem}
+            language={settings.language}
           />
         )}
 
@@ -475,11 +643,18 @@ function MainScreen({
             cityName={activeCityName}
             ephem={ephem}
             prayer={prayer}
+            language={settings.language}
+            hijriAdjustment={settings.hijriAdjustment}
           />
         )}
 
         {activeTab === 'qibla' && (
-          <QiblaCompass targetAngleDeg={prayer.qiblaAngleDeg} />
+          <QiblaCompass
+            targetAngleDeg={prayer.qiblaAngleDeg}
+            latitude={activeLat}
+            longitude={activeLon}
+            language={settings.language}
+          />
         )}
       </ScrollView>
 
@@ -501,6 +676,28 @@ function MainScreen({
 export default function App() {
   const [settings, setSettings] = useState<AppSettings>(() => getSettings());
   const [isSplashDone, setIsSplashDone] = useState(false);
+  const [isSettingsLoaded, setIsSettingsLoaded] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    loadSettingsFromStorage()
+      .then((loaded) => {
+        if (isMounted) {
+          setSettings({ ...loaded });
+          setIsSettingsLoaded(true);
+        }
+      })
+      .catch((err) => {
+        console.warn('[App] Error loading persistent settings:', err);
+        if (isMounted) {
+          setIsSettingsLoaded(true);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleSaveSettings = (newPartial: Partial<AppSettings>) => {
     const updated = saveSettings(newPartial);
@@ -510,7 +707,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider themeMode={settings.themeMode}>
-        {!isSplashDone ? (
+        {!isSplashDone || !isSettingsLoaded ? (
           <MihrabSplashScreen onFinish={() => setIsSplashDone(true)} />
         ) : !settings.hasCompletedOnboarding ? (
           <OnboardingFlow

@@ -180,3 +180,29 @@ dependencies {
         implementation jscFlavor
     }
 }
+
+// Déploiement automatique de l'APK vers C:/Users/AI_SSE/YO/builds/walasr.apk à chaque compilation
+tasks.register('copyReleaseApkToBuilds') {
+    doLast {
+        def releaseDir = file("${project.layout.buildDirectory.get().asFile}/outputs/apk/release")
+        def targetDir = file("C:/Users/AI_SSE/YO/builds")
+        if (releaseDir.exists()) {
+            def apkFiles = releaseDir.listFiles().findAll { it.name.endsWith('.apk') }
+            if (apkFiles) {
+                targetDir.mkdirs()
+                def srcApk = apkFiles.find { it.name.contains('release') } ?: apkFiles[0]
+                copy {
+                    from srcApk
+                    into targetDir
+                    rename { 'walasr.apk' }
+                }
+                println ">>> [WAL-ASR] APK copié avec succès vers: ${targetDir.absolutePath}/walasr.apk (${srcApk.name})"
+            }
+        }
+    }
+}
+
+afterEvaluate {
+    tasks.findByName('assembleRelease')?.finalizedBy('copyReleaseApkToBuilds')
+}
+

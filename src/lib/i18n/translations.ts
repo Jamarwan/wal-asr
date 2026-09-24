@@ -1,0 +1,865 @@
+export type SupportedLanguage = 'fr' | 'en' | 'ar';
+
+export interface TranslationStrings {
+  languageName: string;
+  isRTL: boolean;
+
+  // Onboarding
+  salam: string;
+  salamTranslation: string;
+  welcomeTitle: string;
+  welcomeSubtitle: string;
+  featureOfflineTitle: string;
+  featureOfflineDesc: string;
+  featurePrivacyTitle: string;
+  featurePrivacyDesc: string;
+  continue: string;
+  back: string;
+  skip: string;
+  stepLocationTitle: string;
+  stepLocationDesc: string;
+  useGpsBtn: string;
+  detectingGps: string;
+  gpsDetected: string;
+  orChooseCity: string;
+  stepMethodTitle: string;
+  stepMethodDesc: string;
+  madhabTitle: string;
+  madhabStandard: string;
+  madhabStandardDesc: string;
+  madhabHanafi: string;
+  madhabHanafiDesc: string;
+  stepReadyTitle: string;
+  stepReadyDesc: string;
+  startBtn: string;
+
+  // Tabs
+  tabDashboard: string;
+  tabPrayers: string;
+  tabWeather: string;
+  tabSun: string;
+  tabMoon: string;
+  tabQibla: string;
+
+  // Hero Card
+  nextPrayerLabel: string;
+  previousPrayerLabel: string;
+  elapsedLabel: string;
+  inTimePrefix: string;
+  hoursShort: string;
+  minutesShort: string;
+
+  // Calendar Card
+  calendarCardTitle: string;
+  calendarCardSubtitle: string;
+  todayLabel: string;
+  solarGregorian: string;
+  lunarHijri: string;
+  weekSchedule: string;
+
+  // Prayer Times List & Table
+  prayerListTitle: string;
+  dailyViewSub: string;
+  weeklyViewSub: string;
+  monthlyViewSub: string;
+  annualViewSub: string;
+  viewDay: string;
+  viewWeek: string;
+  viewMonth: string;
+  viewYear: string;
+  soonBadge: string;
+  landscapeHint: string;
+  landscapeActive: string;
+  landscapeTableBtn: string;
+  tableDateCol: string;
+  tableHijriCol: string;
+
+  // Weather Card
+  weatherCardTitle: string;
+  details24h: string;
+  feelsLike: string;
+  humidity: string;
+
+  // Ephemeris Card
+  ephemerisCardTitle: string;
+  sunLabel: string;
+  moonLabel: string;
+  riseLabel: string;
+  setLabel: string;
+  dayLengthLabel: string;
+
+  // Qibla Compass
+  qiblaCompassTitle: string;
+  fromTrueNorth: string;
+  alignedMecca: string;
+  turnDegree: string;
+  turnRight: string;
+  turnLeft: string;
+  phoneHeading: string;
+  kaabaDistance: string;
+  hardwareAccuracy: string;
+  accuracyExcellent: string;
+  accuracyMedium: string;
+  accuracyLow: string;
+
+  // Settings
+  settingsTitle: string;
+  settingsSubtitle: string;
+  applyAndClose: string;
+  settingsTabLocation: string;
+  settingsTabPrayers: string;
+  settingsTabTheme: string;
+  settingsTabAudio: string;
+  settingsTabAbout: string;
+}
+
+export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
+  fr: {
+    languageName: 'Français',
+    isRTL: false,
+    salam: 'السلام عليكم ورحمة الله تعالى وبركاته',
+    salamTranslation: "Que la paix soit sur vous, ainsi que la miséricorde d'Allah et Ses bénédictions.",
+    welcomeTitle: 'Bienvenue dans Wal-asr',
+    welcomeSubtitle: 'Une harmonie parfaite entre mécanique céleste en temps réel, prières canoniques et prévisions météo.',
+    featureOfflineTitle: '100% Hors-Ligne & Précis',
+    featureOfflineDesc: "Calculs mathématiques purs sans dépendre d'un serveur tiers.",
+    featurePrivacyTitle: 'Privé & Sans Publicité',
+    featurePrivacyDesc: 'Aucune collecte, aucune donnée personnelle requise.',
+    continue: 'Continuer',
+    back: 'Retour',
+    skip: 'Passer',
+    stepLocationTitle: 'Votre Localisation',
+    stepLocationDesc: 'Nécessaire pour calculer avec exactitude les angles du Soleil et les horaires canoniques.',
+    useGpsBtn: 'Activer la localisation GPS automatique',
+    detectingGps: 'Détection satellite en cours...',
+    gpsDetected: 'Position satellite verrouillée',
+    orChooseCity: 'Ou choisissez une ville de référence',
+    stepMethodTitle: 'Convention de Calcul',
+    stepMethodDesc: 'Sélectionnez la convention reconnue par les autorités religieuses de votre région.',
+    madhabTitle: 'École Juridique (Prière du Asr)',
+    madhabStandard: "Standard (Chafi'i, Maliki, Hanbali)",
+    madhabStandardDesc: "Ombre égale à 1x la taille de l'objet (majorité du monde musulman).",
+    madhabHanafi: 'Hanafi',
+    madhabHanafiDesc: "Ombre égale à 2x la taille de l'objet (Turquie, Asie du Sud).",
+    stepReadyTitle: 'Tout est configuré',
+    stepReadyDesc: "Vos horaires, la boussole de la Qibla et les éphémérides célestes sont prêts à l'emploi.",
+    startBtn: "Entrer dans l'application",
+
+    tabDashboard: 'Accueil',
+    tabPrayers: 'Prières',
+    tabWeather: 'Météo',
+    tabSun: 'Soleil',
+    tabMoon: 'Lune',
+    tabQibla: 'Qibla',
+
+    nextPrayerLabel: 'PROCHAINE PRIÈRE',
+    previousPrayerLabel: 'Prière précédente',
+    elapsedLabel: 'écoulé',
+    inTimePrefix: 'dans',
+    hoursShort: 'h',
+    minutesShort: 'min',
+
+    calendarCardTitle: 'CALENDRIER & CONCORDANCE',
+    calendarCardSubtitle: 'Grégorien · Oumm al-Qura (KACST)',
+    todayLabel: "Aujourd'hui",
+    solarGregorian: 'SOLAIRE / GRÉGORIEN',
+    lunarHijri: 'LUNAIRE / HÉGIRIEN',
+    weekSchedule: 'SEMAINE EN COURS · CONCORDANCE JOUR PAR JOUR',
+
+    prayerListTitle: 'HORAIRES DE PRIÈRE',
+    dailyViewSub: 'Temps réel canonique',
+    weeklyViewSub: 'Tableau hebdomadaire (7 jours)',
+    monthlyViewSub: 'Tableau mensuel complet',
+    annualViewSub: 'Éphéméride annuelle (12 mois)',
+    viewDay: 'Jour',
+    viewWeek: 'Hebdo',
+    viewMonth: 'Mois',
+    viewYear: 'Annuel',
+    soonBadge: 'Bientôt',
+    landscapeHint: 'Pivotez pour le plein écran',
+    landscapeActive: 'Mode Paysage actif · Vue tableau panoramique',
+    landscapeTableBtn: 'Tableau',
+    tableDateCol: 'Date Grég.',
+    tableHijriCol: 'Hégirien',
+
+    weatherCardTitle: 'MÉTÉO ACTUELLE',
+    details24h: 'Détails 24h',
+    feelsLike: 'Ressenti',
+    humidity: 'hum.',
+
+    ephemerisCardTitle: 'ÉPHÉMÉRIDES CÉLESTES',
+    sunLabel: 'Soleil',
+    moonLabel: 'Lune',
+    riseLabel: 'Lever',
+    setLabel: 'Coucher',
+    dayLengthLabel: 'durée du jour',
+
+    qiblaCompassTitle: 'BOUSSOLE SENSORIELLE DE LA QIBLA',
+    fromTrueNorth: 'depuis le Nord géographique',
+    alignedMecca: '✓ ALIGNÉ VERS LA MECQUE',
+    turnDegree: 'Tournez de',
+    turnRight: 'à droite',
+    turnLeft: 'à gauche',
+    phoneHeading: 'CAP DU TÉLÉPHONE',
+    kaabaDistance: 'DISTANCE KAABA',
+    hardwareAccuracy: 'PRÉCISION MATÉRIELLE',
+    accuracyExcellent: 'Excellente (3D)',
+    accuracyMedium: 'Moyenne',
+    accuracyLow: 'Perturbée',
+
+    settingsTitle: 'Paramètres & Calculs',
+    settingsSubtitle: 'Horaires de prière & Préférences',
+    applyAndClose: 'Appliquer & Fermer',
+    settingsTabLocation: 'Lieu',
+    settingsTabPrayers: 'Prières',
+    settingsTabTheme: 'Thème',
+    settingsTabAudio: 'Sons',
+    settingsTabAbout: 'À propos',
+  },
+
+  en: {
+    languageName: 'English',
+    isRTL: false,
+    salam: 'السلام عليكم ورحمة الله تعالى وبركاته',
+    salamTranslation: 'Peace be upon you, and the mercy of Allah and His blessings.',
+    welcomeTitle: 'Welcome to Wal-asr',
+    welcomeSubtitle: 'A seamless blend of real-time celestial mechanics, canonical prayer times, and weather.',
+    featureOfflineTitle: '100% Offline & Accurate',
+    featureOfflineDesc: 'Pure mathematical algorithms running locally without third-party servers.',
+    featurePrivacyTitle: 'Private & Ad-Free',
+    featurePrivacyDesc: 'No tracking, no accounts, and no personal data collected.',
+    continue: 'Continue',
+    back: 'Back',
+    skip: 'Skip',
+    stepLocationTitle: 'Your Location',
+    stepLocationDesc: 'Essential for calculating exact solar zenith angles and prayer timings.',
+    useGpsBtn: 'Enable Automatic GPS Location',
+    detectingGps: 'Acquiring satellite fix...',
+    gpsDetected: 'Satellite location locked',
+    orChooseCity: 'Or choose a reference city',
+    stepMethodTitle: 'Calculation Convention',
+    stepMethodDesc: 'Select the calculation authority recognized in your country or region.',
+    madhabTitle: 'Juridical School (Asr Prayer)',
+    madhabStandard: "Standard (Shafi'i, Maliki, Hanbali)",
+    madhabStandardDesc: 'Shadow length equals object height (majority of countries).',
+    madhabHanafi: 'Hanafi',
+    madhabHanafiDesc: 'Shadow length equals twice object height (Turkey, South Asia).',
+    stepReadyTitle: "You're All Set",
+    stepReadyDesc: 'Your prayer times, Qibla compass, and celestial ephemeris are ready.',
+    startBtn: 'Start Using Wal-asr',
+
+    tabDashboard: 'Home',
+    tabPrayers: 'Prayers',
+    tabWeather: 'Weather',
+    tabSun: 'Sun',
+    tabMoon: 'Moon',
+    tabQibla: 'Qibla',
+
+    nextPrayerLabel: 'NEXT PRAYER',
+    previousPrayerLabel: 'Previous prayer',
+    elapsedLabel: 'elapsed',
+    inTimePrefix: 'in',
+    hoursShort: 'h',
+    minutesShort: 'min',
+
+    calendarCardTitle: 'CALENDAR & CONCORDANCE',
+    calendarCardSubtitle: 'Gregorian · Umm al-Qura (KACST)',
+    todayLabel: 'Today',
+    solarGregorian: 'SOLAR / GREGORIAN',
+    lunarHijri: 'LUNAR / HIJRI',
+    weekSchedule: 'CURRENT WEEK · DAY-BY-DAY CONCORDANCE',
+
+    prayerListTitle: 'PRAYER TIMES',
+    dailyViewSub: 'Real-time canonical schedule',
+    weeklyViewSub: 'Weekly table (7 days)',
+    monthlyViewSub: 'Complete monthly timetable',
+    annualViewSub: 'Annual ephemeris (12 months)',
+    viewDay: 'Day',
+    viewWeek: 'Week',
+    viewMonth: 'Month',
+    viewYear: 'Annual',
+    soonBadge: 'Soon',
+    landscapeHint: 'Rotate for fullscreen table',
+    landscapeActive: 'Landscape Mode Active · Panoramic View',
+    landscapeTableBtn: 'Table',
+    tableDateCol: 'Greg. Date',
+    tableHijriCol: 'Hijri Date',
+
+    weatherCardTitle: 'CURRENT WEATHER',
+    details24h: '24h Details',
+    feelsLike: 'Feels like',
+    humidity: 'hum.',
+
+    ephemerisCardTitle: 'CELESTIAL EPHEMERIS',
+    sunLabel: 'Sun',
+    moonLabel: 'Moon',
+    riseLabel: 'Rise',
+    setLabel: 'Set',
+    dayLengthLabel: 'day length',
+
+    qiblaCompassTitle: 'SENSORY QIBLA COMPASS',
+    fromTrueNorth: 'from true geographic North',
+    alignedMecca: '✓ ALIGNED TOWARDS MECCA',
+    turnDegree: 'Turn',
+    turnRight: 'right',
+    turnLeft: 'left',
+    phoneHeading: 'DEVICE HEADING',
+    kaabaDistance: 'KAABA DISTANCE',
+    hardwareAccuracy: 'HARDWARE ACCURACY',
+    accuracyExcellent: 'Excellent (3D)',
+    accuracyMedium: 'Medium',
+    accuracyLow: 'Disturbed',
+
+    settingsTitle: 'Settings & Calculations',
+    settingsSubtitle: 'Prayer Times & Preferences',
+    applyAndClose: 'Apply & Close',
+    settingsTabLocation: 'Location',
+    settingsTabPrayers: 'Prayers',
+    settingsTabTheme: 'Theme',
+    settingsTabAudio: 'Audio',
+    settingsTabAbout: 'About',
+  },
+
+  ar: {
+    languageName: 'العربية',
+    isRTL: true,
+    salam: 'السلام عليكم ورحمة الله تعالى وبركاته',
+    salamTranslation: 'تحية الإسلام المباركة الطيبة، نسأل الله لكم القبول والتوفيق.',
+    welcomeTitle: 'مرحباً بك في وَالْعَصْرِ',
+    welcomeSubtitle: 'تناغم دقيق بين الميكانيكا الفلكية اللحظية، مواقيت الصلاة الشرعية، والطقس الحي.',
+    featureOfflineTitle: '١٠٠٪ دون اتصال وفائق الدقة',
+    featureOfflineDesc: 'حسابات فلكية ورياضية محلية ومستقلة تماماً دون الحاجة لخوادم.',
+    featurePrivacyTitle: 'خصوصية تامة وبلا إعلانات',
+    featurePrivacyDesc: 'لا جمع للبيانات ولا تتبع على الإطلاق، خصوصيتك مصانة.',
+    continue: 'متابعة',
+    back: 'رجوع',
+    skip: 'تخطي',
+    stepLocationTitle: 'تحديد الموقع الجغرافي',
+    stepLocationDesc: 'ضروري لتحديد زوايا الشمس بدقة متناهية وحساب مواقيت الصلاة الشرعية.',
+    useGpsBtn: 'تفعيل التحديد التلقائي عبر نظام GPS',
+    detectingGps: 'جارٍ البحث عن إشارة الأقمار الصناعية...',
+    gpsDetected: 'تم تثبيت الموقع عبر الأقمار الصناعية بنجاح',
+    orChooseCity: 'أو اختر مدينة من المدن المعتمدة',
+    stepMethodTitle: 'الهيئة الفلكية المعتمدة',
+    stepMethodDesc: 'اختر طريقة الحساب المعتمدة في بلدك أو منطقتك الجغرافية.',
+    madhabTitle: 'المذهب الفقهي (صلاة العصر)',
+    madhabStandard: 'الجمهور (الشافعي، المالكي، الحنبلي)',
+    madhabStandardDesc: 'ظل الشيء مثله (المعتمد في غالب العالم الإسلامي).',
+    madhabHanafi: 'الحنفي',
+    madhabHanafiDesc: 'ظل الشيء مثليه (تركيا، شبه القارة الهندية).',
+    stepReadyTitle: 'تم إعداد كل شيء بنجاح',
+    stepReadyDesc: 'مواقيت الصلاة، بوصلة القبلة الحساسة، والبيانات الفلكية جاهزة الآن.',
+    startBtn: 'الدخول إلى التطبيق',
+
+    tabDashboard: 'الرئيسية',
+    tabPrayers: 'الصلوات',
+    tabWeather: 'الطقس',
+    tabSun: 'الشمس',
+    tabMoon: 'القمر',
+    tabQibla: 'القبلة',
+
+    nextPrayerLabel: 'الصلاة القادمة',
+    previousPrayerLabel: 'الصلاة السابقة',
+    elapsedLabel: 'مضى',
+    inTimePrefix: 'خلال',
+    hoursShort: 'س',
+    minutesShort: 'د',
+
+    calendarCardTitle: 'التقويم والتوافق الهجري',
+    calendarCardSubtitle: 'الميلادي والقمري · تقويم أم القرى الرسمي',
+    todayLabel: 'اليوم',
+    solarGregorian: 'شمسي / ميلادي',
+    lunarHijri: 'قمري / هجري',
+    weekSchedule: 'أيام الأسبوع الحالي · التوافق اليومي الشامل',
+
+    prayerListTitle: 'مواقيت الصلاة',
+    dailyViewSub: 'المواقيت الشرعية اللحظية',
+    weeklyViewSub: 'جدول الأسبوع (٧ أيام)',
+    monthlyViewSub: 'جدول الشهر الكامل',
+    annualViewSub: 'الإمساكية السنوية (١٢ شهراً)',
+    viewDay: 'يوم',
+    viewWeek: 'أسبوع',
+    viewMonth: 'شهر',
+    viewYear: 'سنوي',
+    soonBadge: 'قريباً',
+    landscapeHint: 'قم بتدوير الهاتف للشاشة العريضة',
+    landscapeActive: 'وضع الشاشة العريضة مفعّل · جدول بانورامي',
+    landscapeTableBtn: 'الجدول',
+    tableDateCol: 'التاريخ الميلادي',
+    tableHijriCol: 'التاريخ الهجري',
+
+    weatherCardTitle: 'الطقس الحالي',
+    details24h: 'تفاصيل ٢٤ ساعة',
+    feelsLike: 'الحرارة المحسوسة',
+    humidity: 'رطوبة',
+
+    ephemerisCardTitle: 'الأجرام والظواهر السماوية',
+    sunLabel: 'الشمس',
+    moonLabel: 'القمر',
+    riseLabel: 'الشروق',
+    setLabel: 'الغروب',
+    dayLengthLabel: 'طول النهار',
+
+    qiblaCompassTitle: 'بوصلة القبلة الفلكية الحسية',
+    fromTrueNorth: 'عن الشمال الجغرافي الحقيقي',
+    alignedMecca: '✓ باتجاه الكعبة المشرفة بدقة',
+    turnDegree: 'أدر الهاتف بمقدار',
+    turnRight: 'يميناً',
+    turnLeft: 'يساراً',
+    phoneHeading: 'وجهة الهاتف',
+    kaabaDistance: 'المسافة إلى الكعبة',
+    hardwareAccuracy: 'دقة المستشعرات',
+    accuracyExcellent: 'ممتازة (ثلاثية الأبعاد)',
+    accuracyMedium: 'متوسطة',
+    accuracyLow: 'مشوشة',
+
+    settingsTitle: 'الإعدادات والحسابات',
+    settingsSubtitle: 'مواقيت الصلاة والتفضيلات الشخصية',
+    applyAndClose: 'حفظ وإغلاق',
+    settingsTabLocation: 'الموقع',
+    settingsTabPrayers: 'الصلوات',
+    settingsTabTheme: 'المظهر',
+    settingsTabAudio: 'الأذان',
+    settingsTabAbout: 'حول',
+  },
+};
+
+export function getTranslation(lang?: SupportedLanguage): TranslationStrings {
+  const code = (lang && ['fr', 'en', 'ar'].includes(lang) ? lang : 'fr') as SupportedLanguage;
+  return TRANSLATIONS[code];
+}
+
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+/**
+ * Converts Western digits (0-9) to Eastern Arabic-Indic digits (٠-٩)
+ */
+export function toArabicDigits(val: string | number | null | undefined): string {
+  if (val === null || val === undefined) return '';
+  return String(val).replace(/[0-9]/g, (d) => ARABIC_DIGITS[+d]);
+}
+
+/**
+ * Formats a number or string with digits based on language or RTL mode
+ */
+export function formatDigits(val: string | number | null | undefined, isRTL: boolean = false): string {
+  if (val === null || val === undefined) return '';
+  return isRTL ? toArabicDigits(val) : String(val);
+}
+
+/**
+ * Formats a coordinate or DMS angle string with strict LTR isolation for Arabic/RTL contexts.
+ * Prevents bidi reordering where negative/positive signs and degree/minute/second symbols get inverted.
+ */
+export function formatDmsString(dms: string | null | undefined, isRTL: boolean = false): string {
+  if (!dms) return '';
+  if (!isRTL) return dms;
+  const arabicDigits = toArabicDigits(dms);
+  return `\u200E\u2066${arabicDigits}\u2069\u200E`;
+}
+
+/**
+ * Localized Moon Phase Name
+ */
+export function getMoonPhaseName(code?: string | null, lang: SupportedLanguage = 'fr'): string {
+  if (!code) return lang === 'ar' ? 'أحدب متزايد' : lang === 'en' ? 'Waxing Gibbous' : 'Lune gibbeuse croissante';
+  
+  if (lang === 'ar') {
+    switch (code) {
+      case 'NEW_MOON': return 'محاق';
+      case 'WAXING_CRESCENT': return 'هلال متزايد';
+      case 'FIRST_QUARTER': return 'التربيع الأول';
+      case 'WAXING_GIBBOUS': return 'أحدب متزايد';
+      case 'FULL_MOON': return 'بدر';
+      case 'WANING_GIBBOUS': return 'أحدب متناقص';
+      case 'LAST_QUARTER': return 'التربيع الأخير';
+      case 'WANING_CRESCENT': return 'هلال متناقص';
+      default: return 'أحدب متزايد';
+    }
+  }
+
+  if (lang === 'en') {
+    switch (code) {
+      case 'NEW_MOON': return 'New Moon';
+      case 'WAXING_CRESCENT': return 'Waxing Crescent';
+      case 'FIRST_QUARTER': return 'First Quarter';
+      case 'WAXING_GIBBOUS': return 'Waxing Gibbous';
+      case 'FULL_MOON': return 'Full Moon';
+      case 'WANING_GIBBOUS': return 'Waning Gibbous';
+      case 'LAST_QUARTER': return 'Last Quarter';
+      case 'WANING_CRESCENT': return 'Waning Crescent';
+      default: return 'Waxing Gibbous';
+    }
+  }
+
+  // French default
+  switch (code) {
+    case 'NEW_MOON': return 'Nouvelle lune';
+    case 'WAXING_CRESCENT': return 'Premier croissant';
+    case 'FIRST_QUARTER': return 'Premier quartier';
+    case 'WAXING_GIBBOUS': return 'Lune gibbeuse croissante';
+    case 'FULL_MOON': return 'Pleine lune';
+    case 'WANING_GIBBOUS': return 'Lune gibbeuse décroissante';
+    case 'LAST_QUARTER': return 'Dernier quartier';
+    case 'WANING_CRESCENT': return 'Dernier croissant';
+    default: return 'Lune gibbeuse croissante';
+  }
+}
+
+/**
+ * Localized Zodiac Sign Name
+ */
+export function getZodiacName(sign?: string | null, lang: SupportedLanguage = 'fr'): string {
+  if (!sign) return '';
+  const s = sign.toLowerCase();
+
+  const AR_ZODIAC: Record<string, string> = {
+    bélier: 'الحمل',
+    taureau: 'الثور',
+    gémeaux: 'الجوزاء',
+    cancer: 'السرطان',
+    lion: 'الأسد',
+    vierge: 'العذراء',
+    balance: 'الميزان',
+    scorpion: 'العقرب',
+    sagittaire: 'القوس',
+    capricorne: 'الجدي',
+    verseau: 'الدلو',
+    poissons: 'الحوت',
+  };
+
+  const EN_ZODIAC: Record<string, string> = {
+    bélier: 'Aries',
+    taureau: 'Taurus',
+    gémeaux: 'Gemini',
+    cancer: 'Cancer',
+    lion: 'Leo',
+    vierge: 'Virgo',
+    balance: 'Libra',
+    scorpion: 'Scorpio',
+    sagittaire: 'Sagittarius',
+    capricorne: 'Capricorn',
+    verseau: 'Aquarius',
+    poissons: 'Pisces',
+  };
+
+  if (lang === 'ar') return AR_ZODIAC[s] || sign;
+  if (lang === 'en') return EN_ZODIAC[s] || sign;
+  return sign;
+}
+
+/**
+ * Localized Solar Twilight / Current Phase Name
+ */
+export function getSolarPhaseName(phase?: string | null, lang: SupportedLanguage = 'fr'): string {
+  if (!phase) return lang === 'ar' ? 'نهار جاري' : lang === 'en' ? 'Daytime' : 'Journée en cours';
+  const p = phase.toLowerCase();
+
+  if (lang === 'ar') {
+    if (p.includes('jour')) return 'نهار جاري';
+    if (p.includes('civil')) return 'شفق مدني';
+    if (p.includes('nautique')) return 'شفق بحري';
+    if (p.includes('astronomique') && p.includes('crépuscule')) return 'شفق فلكي';
+    if (p.includes('nuit')) return 'ليل فلكي';
+    return phase;
+  }
+
+  if (lang === 'en') {
+    if (p.includes('jour')) return 'Daytime';
+    if (p.includes('civil')) return 'Civil Twilight';
+    if (p.includes('nautique')) return 'Nautical Twilight';
+    if (p.includes('astronomique') && p.includes('crépuscule')) return 'Astronomical Twilight';
+    if (p.includes('nuit')) return 'Astronomical Night';
+    return phase;
+  }
+
+  return phase;
+}
+
+/**
+ * Localized Weather Condition Description
+ */
+export function getWeatherConditionDesc(
+  descOrCode?: string | number | null,
+  lang: SupportedLanguage = 'fr',
+  isDay: boolean = true
+): string {
+  if (descOrCode === null || descOrCode === undefined) {
+    return lang === 'ar' ? 'سماء صافية' : lang === 'en' ? 'Clear' : 'Ciel dégagé';
+  }
+
+  const str = String(descOrCode).toLowerCase();
+
+  if (typeof descOrCode === 'number' || /^\d+$/.test(str)) {
+    const code = Number(descOrCode);
+    if (code === 800) return isDay ? (lang === 'ar' ? 'مشمس' : lang === 'en' ? 'Sunny' : 'Ensoleillé') : (lang === 'ar' ? 'سماء صافية' : lang === 'en' ? 'Clear night' : 'Nuit claire');
+    if (code === 801) return isDay ? (lang === 'ar' ? 'صحو جزئي' : lang === 'en' ? 'Few clouds' : 'Éclaircies') : (lang === 'ar' ? 'ليل صافٍ' : lang === 'en' ? 'Clear night' : 'Nuit dégagée');
+    if (code === 802) return lang === 'ar' ? 'غائم جزئياً' : lang === 'en' ? 'Partly cloudy' : 'Partiellement nuageux';
+    if (code >= 803) return lang === 'ar' ? 'غائم كلياً' : lang === 'en' ? 'Overcast' : 'Couvert';
+    if (code >= 700 && code < 800) return lang === 'ar' ? 'ضباب' : lang === 'en' ? 'Fog' : 'Brouillard';
+    if (code >= 300 && code < 400) return lang === 'ar' ? 'رذاذ' : lang === 'en' ? 'Drizzle' : 'Bruine';
+    if (code >= 500 && code < 600) return lang === 'ar' ? 'أمطار' : lang === 'en' ? 'Rain' : 'Pluie';
+    if (code >= 200 && code < 300) return lang === 'ar' ? 'عواصف رعدية' : lang === 'en' ? 'Thunderstorm' : 'Orage';
+  }
+
+  if (lang === 'ar') {
+    if (str.includes('ensoleillé') || str.includes('soleil') || str.includes('sunny')) return 'مشمس';
+    if (str.includes('dégagé') || str.includes('claire') || str.includes('clear')) return isDay ? 'سماء صافية' : 'ليل صافٍ';
+    if (str.includes('éclaircies')) return 'صحو جزئي';
+    if (str.includes('partiellement') || str.includes('partly')) return 'غائم جزئياً';
+    if (str.includes('couvert') || str.includes('overcast') || str.includes('nuageux')) return 'غائم كلياً';
+    if (str.includes('brouillard') || str.includes('fog')) return 'ضباب';
+    if (str.includes('bruine') || str.includes('drizzle')) return 'رذاذ';
+    if (str.includes('averses') || str.includes('shower')) return 'زخات مطر';
+    if (str.includes('forte pluie') || str.includes('heavy rain')) return 'أمطار غزيرة';
+    if (str.includes('pluie') || str.includes('rain')) return 'أمطار';
+    if (str.includes('orage') || str.includes('thunder')) return 'عواصف رعدية';
+  }
+
+  if (lang === 'en') {
+    if (str.includes('ensoleillé')) return 'Sunny';
+    if (str.includes('dégagé') || str.includes('claire')) return isDay ? 'Clear sky' : 'Clear night';
+    if (str.includes('éclaircies')) return 'Partly sunny';
+    if (str.includes('partiellement nuageux')) return 'Partly cloudy';
+    if (str.includes('couvert')) return 'Overcast';
+    if (str.includes('brouillard')) return 'Fog';
+    if (str.includes('bruine')) return 'Drizzle';
+    if (str.includes('averses')) return 'Showers';
+    if (str.includes('forte pluie')) return 'Heavy rain';
+    if (str.includes('pluie')) return 'Rain';
+    if (str.includes('orage')) return 'Thunderstorm';
+  }
+
+  return String(descOrCode);
+}
+
+/**
+ * Localized Day Length String (e.g. 12h 05m -> ١٢ س ٠٥ د)
+ */
+export function formatDayLength(dayLength?: string | null, lang: SupportedLanguage = 'fr'): string {
+  if (!dayLength) return '--:--';
+  const match = dayLength.match(/(\d+)\s*[h:]\s*(\d+)/i);
+  if (!match) return lang === 'ar' ? toArabicDigits(dayLength) : dayLength;
+
+  const h = parseInt(match[1], 10);
+  const m = parseInt(match[2], 10);
+  const mPad = String(m).padStart(2, '0');
+
+  if (lang === 'ar') {
+    return `${toArabicDigits(h)} س ${toArabicDigits(mPad)} د`;
+  }
+  return `${h}h ${mPad}m`;
+}
+
+/**
+ * Localized Relative Day (aujourd'hui, hier, demain)
+ */
+export function formatRelativeDay(sub?: string | null, lang: SupportedLanguage = 'fr'): string {
+  if (!sub) return '';
+  const s = sub.toLowerCase();
+  if (lang === 'ar') {
+    if (s.includes('aujourd') || s.includes('today')) return 'اليوم';
+    if (s.includes('hier') || s.includes('yesterday')) return 'أمس';
+    if (s.includes('demain') || s.includes('tomorrow')) return 'غداً';
+  }
+  if (lang === 'en') {
+    if (s.includes('aujourd') || s.includes('today')) return 'today';
+    if (s.includes('hier') || s.includes('yesterday')) return 'yesterday';
+    if (s.includes('demain') || s.includes('tomorrow')) return 'tomorrow';
+  }
+  return sub;
+}
+
+/**
+ * Localized Arc Label (Lev / Couch)
+ */
+export function formatArcLabel(label: string, lang: SupportedLanguage = 'fr'): string {
+  if (lang === 'ar') {
+    if (label === 'Lev') return 'شروق';
+    if (label === 'Couch') return 'غروب';
+  }
+  if (lang === 'en') {
+    if (label === 'Lev') return 'Rise';
+    if (label === 'Couch') return 'Set';
+  }
+  return label;
+}
+
+/**
+ * Localized Arc Status (Visible / Non visible)
+ */
+export function formatArcCenterStatus(isUp: boolean, lang: SupportedLanguage = 'fr'): string {
+  if (lang === 'ar') return isUp ? 'مرئي' : 'غير مرئي';
+  if (lang === 'en') return isUp ? 'Visible' : 'Hidden';
+  return isUp ? 'Visible' : 'Non visible';
+}
+
+/**
+ * Localized Moon Age (e.g. 13 j 7 h 58 m 59 s)
+ */
+export function formatMoonAgeString(ageStr?: string | null, lang: SupportedLanguage = 'fr'): string {
+  if (!ageStr) return '';
+  const match = ageStr.match(/(\d+)\s*j\s*(\d+)\s*h\s*(\d+)\s*m\s*(\d+)\s*s/i);
+  if (!match) return lang === 'ar' ? toArabicDigits(ageStr) : ageStr;
+
+  const [_, d, h, m, s] = match;
+  if (lang === 'ar') {
+    return `${toArabicDigits(d)} ي ${toArabicDigits(h)} س ${toArabicDigits(m)} د ${toArabicDigits(s)} ث`;
+  }
+  if (lang === 'en') {
+    return `${d}d ${h}h ${m}m ${s}s`;
+  }
+  return `${d} j ${h} h ${m} m ${s} s`;
+}
+
+/**
+ * Localized Weather Day Label (Auj., Ven., Sam., Dim., etc.)
+ */
+export function getWeatherDayLabel(dayLabel?: string | null, lang: SupportedLanguage = 'fr'): string {
+  if (!dayLabel) return '';
+  const d = dayLabel.trim().toLowerCase();
+  if (lang === 'ar') {
+    if (d.includes('auj') || d.includes('today')) return 'اليوم';
+    if (d.includes('dim') || d.includes('sun')) return 'الأحد';
+    if (d.includes('lun') || d.includes('mon')) return 'الإثنين';
+    if (d.includes('mar') || d.includes('tue')) return 'الثلاثاء';
+    if (d.includes('mer') || d.includes('wed')) return 'الأربعاء';
+    if (d.includes('jeu') || d.includes('thu')) return 'الخميس';
+    if (d.includes('ven') || d.includes('fri')) return 'الجمعة';
+    if (d.includes('sam') || d.includes('sat')) return 'السبت';
+    return dayLabel;
+  }
+  if (lang === 'en') {
+    if (d.includes('auj')) return 'Today';
+    if (d.includes('dim')) return 'Sun';
+    if (d.includes('lun')) return 'Mon';
+    if (d.includes('mar')) return 'Tue';
+    if (d.includes('mer')) return 'Wed';
+    if (d.includes('jeu')) return 'Thu';
+    if (d.includes('ven')) return 'Fri';
+    if (d.includes('sam')) return 'Sat';
+    return dayLabel;
+  }
+  return dayLabel;
+}
+
+/**
+ * Localized Wind Direction Label (N, NE, ESE, etc.)
+ */
+export function getWindDirectionLabel(
+  deg: number | null | undefined,
+  format: 'short' | 'long' = 'short',
+  lang: SupportedLanguage = 'fr'
+): string {
+  if (deg == null || isNaN(deg)) return '—';
+  const normalized = ((Math.round(deg) % 360) + 360) % 360;
+  const index = Math.round(normalized / 22.5) % 16;
+
+  if (lang === 'ar') {
+    const AR_DIRS = [
+      { short: 'شمال', long: 'شمال' },
+      { short: 'ش.ش.ش', long: 'شمال شمال شرقي' },
+      { short: 'ش.ش', long: 'شمال شرقي' },
+      { short: 'ش.ش.ش', long: 'شرق شمال شرقي' },
+      { short: 'شرق', long: 'شرق' },
+      { short: 'ش.ج.ش', long: 'شرق جنوب شرقي' },
+      { short: 'ج.ش', long: 'جنوب شرقي' },
+      { short: 'ج.ج.ش', long: 'جنوب جنوب شرقي' },
+      { short: 'جنوب', long: 'جنوب' },
+      { short: 'ج.ج.غ', long: 'جنوب جنوب غربي' },
+      { short: 'ج.غ', long: 'جنوب غربي' },
+      { short: 'غ.ج.غ', long: 'غرب جنوب غربي' },
+      { short: 'غرب', long: 'غرب' },
+      { short: 'غ.ش.غ', long: 'غرب شمال غربي' },
+      { short: 'ش.غ', long: 'شمال غربي' },
+      { short: 'ش.ش.غ', long: 'شمال شمال غربي' },
+    ];
+    return format === 'long' ? AR_DIRS[index].long : AR_DIRS[index].short;
+  }
+
+  if (lang === 'en') {
+    const EN_DIRS = [
+      { short: 'N', long: 'North' },
+      { short: 'NNE', long: 'North-Northeast' },
+      { short: 'NE', long: 'Northeast' },
+      { short: 'ENE', long: 'East-Northeast' },
+      { short: 'E', long: 'East' },
+      { short: 'ESE', long: 'East-Southeast' },
+      { short: 'SE', long: 'Southeast' },
+      { short: 'SSE', long: 'South-Southeast' },
+      { short: 'S', long: 'South' },
+      { short: 'SSW', long: 'South-Southwest' },
+      { short: 'SW', long: 'Southwest' },
+      { short: 'WSW', long: 'West-Southwest' },
+      { short: 'W', long: 'West' },
+      { short: 'WNW', long: 'West-Northwest' },
+      { short: 'NW', long: 'Northwest' },
+      { short: 'NNW', long: 'North-Northwest' },
+    ];
+    return format === 'long' ? EN_DIRS[index].long : EN_DIRS[index].short;
+  }
+
+  const FR_DIRS = [
+    { short: 'N', long: 'Nord' },
+    { short: 'NNE', long: 'Nord-Nord-Est' },
+    { short: 'NE', long: 'Nord-Est' },
+    { short: 'ENE', long: 'Est-Nord-Est' },
+    { short: 'E', long: 'Est' },
+    { short: 'ESE', long: 'Est-Sud-Est' },
+    { short: 'SE', long: 'Sud-Est' },
+    { short: 'SSE', long: 'Sud-Sud-Est' },
+    { short: 'S', long: 'Sud' },
+    { short: 'SSO', long: 'Sud-Sud-Ouest' },
+    { short: 'SO', long: 'Sud-Ouest' },
+    { short: 'OSO', long: 'Ouest-Sud-Ouest' },
+    { short: 'O', long: 'Ouest' },
+    { short: 'ONO', long: 'Ouest-Nord-Ouest' },
+    { short: 'NO', long: 'Nord-Ouest' },
+    { short: 'NNO', long: 'Nord-Nord-Ouest' },
+  ];
+  return format === 'long' ? FR_DIRS[index].long : FR_DIRS[index].short;
+}
+
+/**
+ * Localized Astronomical Peak Date (e.g. Sam. 26 sept. à 16:49 -> السبت ٢٦ سبتمبر الساعة ١٦:٤٩)
+ */
+export function formatAstronomicalPeak(dateIso?: string | null, lang: SupportedLanguage = 'fr'): string {
+  if (!dateIso) return '';
+  try {
+    const d = new Date(dateIso);
+    if (isNaN(d.getTime())) return '';
+    if (lang === 'ar') {
+      const dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+      const monthNames = [
+        'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+        'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+      ];
+      const day = dayNames[d.getDay()];
+      const dayNum = toArabicDigits(d.getDate());
+      const month = monthNames[d.getMonth()];
+      const hh = toArabicDigits(String(d.getHours()).padStart(2, '0'));
+      const mm = toArabicDigits(String(d.getMinutes()).padStart(2, '0'));
+      return `${day} ${dayNum} ${month} الساعة ${hh}:${mm}`;
+    }
+    if (lang === 'en') {
+      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const day = dayNames[d.getDay()];
+      const dayNum = d.getDate();
+      const month = monthNames[d.getMonth()];
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${day}. ${month} ${dayNum} at ${hh}:${mm}`;
+    }
+    const dayNames = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
+    const monthNames = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    const day = dayNames[d.getDay()];
+    const dayNum = d.getDate();
+    const month = monthNames[d.getMonth()];
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${day} ${dayNum} ${month} à ${hh}:${mm}`;
+  } catch {
+    return '';
+  }
+}

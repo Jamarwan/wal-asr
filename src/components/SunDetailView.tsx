@@ -6,12 +6,25 @@ import { getSunAstronomicalData, formatCoordinates } from '../lib/astronomyMetri
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { AstroLottie } from './AstroLottie';
 import { EphemerisData } from '../lib/ephemeris';
+import {
+  SupportedLanguage,
+  toArabicDigits,
+  getTranslation,
+  getSolarPhaseName,
+  getZodiacName,
+  formatDayLength,
+  formatRelativeDay,
+  formatArcLabel,
+  formatArcCenterStatus,
+  formatDmsString,
+} from '../lib/i18n/translations';
 
 interface Props {
   lat: number;
   lon: number;
   cityName?: string;
   ephem?: EphemerisData;
+  language?: SupportedLanguage;
 }
 
 export const SunDetailView: React.FC<Props> = ({
@@ -19,8 +32,11 @@ export const SunDetailView: React.FC<Props> = ({
   lon,
   cityName = 'Position actuelle',
   ephem,
+  language = 'fr',
 }) => {
   const { theme, isDark } = useTheme();
+  const t = getTranslation(language);
+  const isRTL = t.isRTL;
   const [now, setNow] = useState(new Date());
 
   // Real-time ticking every second for celestial observatory precision
@@ -32,13 +48,13 @@ export const SunDetailView: React.FC<Props> = ({
   const sun = getSunAstronomicalData(lat, lon, now);
   const coordStr = formatCoordinates(lat, lon);
 
-  const dateStr = now.toLocaleDateString('fr-FR', {
+  const dateStr = now.toLocaleDateString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     weekday: 'short',
   });
-  const timeStr = now.toLocaleTimeString('fr-FR', {
+  const timeStr = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -48,14 +64,14 @@ export const SunDetailView: React.FC<Props> = ({
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       {/* Top Observatory Time & Coordinates Bar */}
       <View style={[styles.observatoryBar, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        <View style={styles.timeRow}>
-          <Text style={[styles.obsDate, { color: theme.gold }]}>{dateStr}</Text>
-          <Text style={[styles.obsTime, { color: theme.gold }]}>{timeStr}</Text>
+        <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.obsDate, { color: theme.gold }]}>{isRTL ? toArabicDigits(dateStr) : dateStr}</Text>
+          <Text style={[styles.obsTime, { color: theme.gold }]}>{isRTL ? toArabicDigits(timeStr) : timeStr}</Text>
         </View>
-        <View style={styles.coordRow}>
+        <View style={[styles.coordRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <Ionicons name="location-outline" size={13} color={theme.emerald} />
           <Text style={[styles.obsCoord, { color: theme.emeraldLight }]}>
-            {cityName} · {coordStr}
+            {cityName} · {isRTL ? toArabicDigits(coordStr) : coordStr}
           </Text>
         </View>
       </View>
@@ -68,17 +84,19 @@ export const SunDetailView: React.FC<Props> = ({
         </View>
 
         {/* State Badge with Exact Twilight & Solar Phase */}
-        <View style={[styles.stateBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+        <View style={[styles.stateBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
           <Ionicons
             name={sun.isDay ? 'sunny' : 'moon-outline'}
             size={16}
             color={sun.isDay ? theme.gold : theme.textSecondary}
           />
           <Text style={[styles.stateText, { color: theme.textPrimary }]}>
-            {sun.currentPhaseName}
+            {getSolarPhaseName(sun.currentPhaseName, language)}
           </Text>
           <View style={[styles.altTag, { backgroundColor: theme.emeraldMuted }]}>
-            <Text style={[styles.altTagText, { color: theme.emerald }]}>Alt: {sun.altitudeDms}</Text>
+            <Text style={[styles.altTagText, { color: theme.emerald }]}>
+              {isRTL ? `الارتفاع: ${formatDmsString(sun.altitudeDms, true)}` : `Alt: ${sun.altitudeDms}`}
+            </Text>
           </View>
         </View>
 
@@ -86,20 +104,20 @@ export const SunDetailView: React.FC<Props> = ({
         <CelestialTrajectoryArc
           type="sun"
           isUp={sun.arc.isUp}
-          leftLabel={sun.arc.startLabel}
-          leftTime={sun.arc.startTimeStr}
-          leftSub={sun.arc.startSub}
-          leftIcon={
+          startLabel={formatArcLabel(sun.arc.startLabel, language)}
+          startTime={isRTL ? toArabicDigits(sun.arc.startTimeStr) : sun.arc.startTimeStr}
+          startSub={formatRelativeDay(sun.arc.startSub, language)}
+          startIcon={
             <AstroLottie
               name={sun.arc.startLabel === 'Lev' ? 'sunrise' : 'sunset'}
               size={24}
               isDark={isDark}
             />
           }
-          rightLabel={sun.arc.endLabel}
-          rightTime={sun.arc.endTimeStr}
-          rightSub={sun.arc.endSub}
-          rightIcon={
+          endLabel={formatArcLabel(sun.arc.endLabel, language)}
+          endTime={isRTL ? toArabicDigits(sun.arc.endTimeStr) : sun.arc.endTimeStr}
+          endSub={formatRelativeDay(sun.arc.endSub, language)}
+          endIcon={
             <AstroLottie
               name={sun.arc.endLabel === 'Couch' ? 'sunset' : 'sunrise'}
               size={24}
@@ -107,121 +125,138 @@ export const SunDetailView: React.FC<Props> = ({
             />
           }
           progressRatio={sun.arc.progressRatio}
-          centerStatusText={sun.arc.isUp ? 'Visible' : 'Non visible'}
+          centerStatusText={formatArcCenterStatus(sun.arc.isUp, language)}
           centerStatusIcon={sun.arc.isUp ? 'eye' : 'eye-off'}
           accentColor={theme.gold}
+          isRTL={isRTL}
         />
 
         {/* 3 Quick Ephemeris Metrics Row with Animated Lotties (Lever, Zénith, Coucher) */}
-        <View style={styles.quickEphemerisRow}>
+        <View style={[styles.quickEphemerisRow, isRTL && { flexDirection: 'row-reverse' }]}>
           {/* Lever */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
             <AstroLottie name="sunrise" size={28} isDark={isDark} />
-            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>Lever</Text>
-            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{sun.riseStr}</Text>
+            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الشروق' : language === 'en' ? 'Rise' : 'Lever'}</Text>
+            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(sun.riseStr) : sun.riseStr}</Text>
           </View>
 
           {/* Zénith (Midi Solaire) */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
             <AstroLottie name="clear-day" size={26} isDark={isDark} />
-            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>Zénith</Text>
-            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{sun.transitStr}</Text>
+            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الزوال' : language === 'en' ? 'Zenith' : 'Zénith'}</Text>
+            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(sun.transitStr) : sun.transitStr}</Text>
           </View>
 
           {/* Coucher */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
             <AstroLottie name="sunset" size={28} isDark={isDark} />
-            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>Coucher</Text>
-            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{sun.setStr}</Text>
+            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الغروب' : language === 'en' ? 'Set' : 'Coucher'}</Text>
+            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(sun.setStr) : sun.setStr}</Text>
           </View>
         </View>
 
         {/* 2-Column Astronomical Metrics Grid */}
         <View style={styles.metricsGrid}>
-          <View style={styles.metricRow}>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Altitude</Text>
-              <Text style={[styles.metricVal, { color: theme.emerald }]}>{sun.altitudeDms}</Text>
+          <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'الارتفاع' : language === 'en' ? 'Altitude' : 'Altitude'}</Text>
+              <Text style={[styles.metricVal, { color: theme.emerald }]}>{isRTL ? formatDmsString(sun.altitudeDms, true) : sun.altitudeDms}</Text>
             </View>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Azimut</Text>
-              <Text style={[styles.metricVal, { color: theme.emerald }]}>{sun.azimuthDms}</Text>
-            </View>
-          </View>
-
-          <View style={styles.metricRow}>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Transit (Midi)</Text>
-              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>{sun.transitStr}</Text>
-            </View>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Zodiaque</Text>
-              <Text style={[styles.metricVal, { color: theme.emeraldLight }]}>{sun.zodiac}</Text>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'السمت' : language === 'en' ? 'Azimuth' : 'Azimut'}</Text>
+              <Text style={[styles.metricVal, { color: theme.emerald }]}>{isRTL ? formatDmsString(sun.azimuthDms, true) : sun.azimuthDms}</Text>
             </View>
           </View>
 
-          <View style={styles.metricRow}>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Durée du jour</Text>
-              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>{sun.dayLengthStr}</Text>
+          <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'الزوال (المنتصف)' : language === 'en' ? 'Transit (Noon)' : 'Transit (Midi)'}</Text>
+              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(sun.transitStr) : sun.transitStr}</Text>
             </View>
-            <View style={styles.metricCell}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>Distance</Text>
-              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>{sun.distanceAU}</Text>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'البرج' : language === 'en' ? 'Zodiac' : 'Zodiaque'}</Text>
+              <Text style={[styles.metricVal, { color: theme.emeraldLight }]}>{getZodiacName(sun.zodiac, language)}</Text>
+            </View>
+          </View>
+
+          <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'طول النهار' : language === 'en' ? 'Day Length' : 'Durée du jour'}</Text>
+              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>{formatDayLength(sun.dayLengthStr, language)}</Text>
+            </View>
+            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'المسافة' : language === 'en' ? 'Distance' : 'Distance'}</Text>
+              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>
+                {isRTL
+                  ? `${toArabicDigits(sun.distanceAU.replace(' UA', '').replace(',', '٫'))} و.ف`
+                  : language === 'en'
+                  ? sun.distanceAU.replace(' UA', ' AU').replace(',', '.')
+                  : sun.distanceAU}
+              </Text>
             </View>
           </View>
         </View>
 
         {/* Crépuscules Card: Civil, Nautique, Astronomique (Aube & Crépuscule du soir) */}
         <View style={[styles.twilightCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-          <View style={styles.twilightHeader}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={[styles.twilightHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
               <Ionicons name="sunny-outline" size={15} color={theme.gold} />
               <Text style={[styles.twilightTitle, { color: theme.textSecondary }]}>
-                CRÉPUSCULES ASTRONOMIQUES
+                {isRTL ? 'أطوار الشفق الفلكي' : language === 'en' ? 'ASTRONOMICAL TWILIGHTS' : 'CRÉPUSCULES ASTRONOMIQUES'}
               </Text>
             </View>
             <View style={[styles.twilightPhaseBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
               <Text style={[styles.twilightPhaseText, { color: theme.emerald }]}>
-                {sun.currentPhaseName}
+                {getSolarPhaseName(sun.currentPhaseName, language)}
               </Text>
             </View>
           </View>
 
           {/* 2 Columns: Aube (Matin) & Crépuscule (Soir) */}
-          <View style={styles.twilightColumnsRow}>
+          <View style={[styles.twilightColumnsRow, isRTL && { flexDirection: 'row-reverse' }]}>
             {/* Colonne Matin */}
             <View style={styles.twilightCol}>
-              <View style={styles.twilightColHeader}>
+              <View style={[styles.twilightColHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Ionicons name="partly-sunny-outline" size={13} color={theme.gold} />
-                <Text style={[styles.twilightColTitle, { color: theme.gold }]}>Aube (Matin)</Text>
-              </View>
-
-              <View style={styles.twilightRow}>
-                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Astronomique (-18°)</Text>
-                <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
-                  {sun.twilights.morning.astronomical}
+                <Text style={[styles.twilightColTitle, { color: theme.gold }]}>
+                  {isRTL ? 'الفجر (صباحاً)' : language === 'en' ? 'Dawn (Morning)' : 'Aube (Matin)'}
                 </Text>
               </View>
 
-              <View style={styles.twilightRow}>
-                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Nautique (-12°)</Text>
+              <View style={[styles.twilightRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'فلكي (\u200E-١٨°)' : language === 'en' ? 'Astronomical (-18°)' : 'Astronomique (-18°)'}
+                </Text>
                 <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
-                  {sun.twilights.morning.nautical}
+                  {isRTL ? toArabicDigits(sun.twilights.morning.astronomical) : sun.twilights.morning.astronomical}
                 </Text>
               </View>
 
-              <View style={styles.twilightRow}>
-                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Civil (-6°)</Text>
+              <View style={[styles.twilightRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'بحري (\u200E-١٢°)' : language === 'en' ? 'Nautical (-12°)' : 'Nautique (-12°)'}
+                </Text>
                 <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
-                  {sun.twilights.morning.civil}
+                  {isRTL ? toArabicDigits(sun.twilights.morning.nautical) : sun.twilights.morning.nautical}
                 </Text>
               </View>
 
-              <View style={[styles.twilightRowHighlight, { backgroundColor: 'rgba(0,0,0,0.18)' }]}>
-                <Text style={[styles.twilightRowLabelHighlight, { color: theme.emerald }]}>Lever (0°)</Text>
+              <View style={[styles.twilightRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'مدني (\u200E-٦°)' : language === 'en' ? 'Civil (-6°)' : 'Civil (-6°)'}
+                </Text>
+                <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
+                  {isRTL ? toArabicDigits(sun.twilights.morning.civil) : sun.twilights.morning.civil}
+                </Text>
+              </View>
+
+              <View style={[styles.twilightRowHighlight, { backgroundColor: 'rgba(0,0,0,0.18)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.twilightRowLabelHighlight, { color: theme.emerald }]}>
+                  {isRTL ? 'شروق (٠°)' : language === 'en' ? 'Rise (0°)' : 'Lever (0°)'}
+                </Text>
                 <Text style={[styles.twilightRowValueHighlight, { color: theme.emerald }]}>
-                  {sun.twilights.morning.sunrise}
+                  {isRTL ? toArabicDigits(sun.twilights.morning.sunrise) : sun.twilights.morning.sunrise}
                 </Text>
               </View>
             </View>
@@ -231,36 +266,46 @@ export const SunDetailView: React.FC<Props> = ({
 
             {/* Colonne Soir */}
             <View style={styles.twilightCol}>
-              <View style={styles.twilightColHeader}>
+              <View style={[styles.twilightColHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Ionicons name="moon-outline" size={13} color={theme.cyan} />
-                <Text style={[styles.twilightColTitle, { color: theme.cyan }]}>Crépuscule (Soir)</Text>
+                <Text style={[styles.twilightColTitle, { color: theme.cyan }]}>
+                  {isRTL ? 'الغسق (مساءً)' : language === 'en' ? 'Dusk (Evening)' : 'Crépuscule (Soir)'}
+                </Text>
               </View>
 
-              <View style={[styles.twilightRowHighlight, { backgroundColor: 'rgba(0,0,0,0.18)' }]}>
-                <Text style={[styles.twilightRowLabelHighlight, { color: theme.gold }]}>Coucher (0°)</Text>
+              <View style={[styles.twilightRowHighlight, { backgroundColor: 'rgba(0,0,0,0.18)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.twilightRowLabelHighlight, { color: theme.gold }]}>
+                  {isRTL ? 'غروب (٠°)' : language === 'en' ? 'Set (0°)' : 'Coucher (0°)'}
+                </Text>
                 <Text style={[styles.twilightRowValueHighlight, { color: theme.gold }]}>
-                  {sun.twilights.evening.sunset}
+                  {isRTL ? toArabicDigits(sun.twilights.evening.sunset) : sun.twilights.evening.sunset}
                 </Text>
               </View>
 
-              <View style={styles.twilightRow}>
-                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Civil (-6°)</Text>
+              <View style={[styles.twilightRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'مدني (\u200E-٦°)' : language === 'en' ? 'Civil (-6°)' : 'Civil (-6°)'}
+                </Text>
                 <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
-                  {sun.twilights.evening.civil}
+                  {isRTL ? toArabicDigits(sun.twilights.evening.civil) : sun.twilights.evening.civil}
                 </Text>
               </View>
 
-              <View style={styles.twilightRow}>
-                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Nautique (-12°)</Text>
+              <View style={[styles.twilightRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'بحري (\u200E-١٢°)' : language === 'en' ? 'Nautical (-12°)' : 'Nautique (-12°)'}
+                </Text>
                 <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
-                  {sun.twilights.evening.nautical}
+                  {isRTL ? toArabicDigits(sun.twilights.evening.nautical) : sun.twilights.evening.nautical}
                 </Text>
               </View>
 
-              <View style={styles.twilightRow}>
-                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>Astronomique (-18°)</Text>
+              <View style={[styles.twilightRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.twilightRowLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'فلكي (\u200E-١٨°)' : language === 'en' ? 'Astronomical (-18°)' : 'Astronomique (-18°)'}
+                </Text>
                 <Text style={[styles.twilightRowValue, { color: theme.textPrimary }]}>
-                  {sun.twilights.evening.astronomical}
+                  {isRTL ? toArabicDigits(sun.twilights.evening.astronomical) : sun.twilights.evening.astronomical}
                 </Text>
               </View>
             </View>

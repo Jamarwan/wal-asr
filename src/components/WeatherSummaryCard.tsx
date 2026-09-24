@@ -4,65 +4,79 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { CurrentWeather } from '../lib/weatherService';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
+import { SupportedLanguage, toArabicDigits, getTranslation, getWeatherConditionDesc } from '../lib/i18n/translations';
 
 export interface WeatherSummaryCardProps {
   weather: CurrentWeather;
   onPressDetails?: () => void;
+  language?: SupportedLanguage;
 }
 
-export function WeatherSummaryCard({ weather, onPressDetails }: WeatherSummaryCardProps) {
+export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }: WeatherSummaryCardProps) {
   const { theme, isDark } = useTheme();
+  const t = getTranslation(language);
+  const isRTL = t.isRTL;
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       {/* Top Header Row */}
-      <View style={styles.headerRow}>
-        <View style={[styles.badge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+      <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[styles.badge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
           <Ionicons name="partly-sunny-outline" size={13} color={theme.cyan} />
-          <Text style={[styles.badgeText, { color: theme.textSecondary }]}>MÉTÉO ACTUELLE</Text>
+          <Text style={[styles.badgeText, { color: theme.textSecondary }]}>
+            {isRTL ? 'الطقس الحالي' : language === 'en' ? 'CURRENT WEATHER' : 'MÉTÉO ACTUELLE'}
+          </Text>
         </View>
 
         {onPressDetails && (
           <TouchableOpacity
-            style={styles.moreBtn}
+            style={[styles.moreBtn, isRTL && { flexDirection: 'row-reverse' }]}
             onPress={onPressDetails}
             activeOpacity={0.7}
           >
-            <Text style={[styles.moreText, { color: theme.cyan }]}>Détails 24h</Text>
-            <Feather name="chevron-right" size={14} color={theme.cyan} />
+            <Text style={[styles.moreText, { color: theme.cyan }]}>
+              {isRTL ? 'تفاصيل ٢٤ س' : language === 'en' ? '24h Details' : 'Détails 24h'}
+            </Text>
+            <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={14} color={theme.cyan} />
           </TouchableOpacity>
         )}
       </View>
 
       {/* Main Content Row */}
-      <View style={styles.mainRow}>
+      <View style={[styles.mainRow, isRTL && { flexDirection: 'row-reverse' }]}>
         {/* Left: Temp & Descriptions */}
-        <View style={styles.leftCol}>
-          <View style={styles.tempRow}>
-            <Text style={[styles.tempNumber, { color: theme.textPrimary }]}>{weather.tempC}°</Text>
-            <View style={styles.descWrap}>
+        <View style={[styles.leftCol, isRTL && { alignItems: 'flex-end' }]}>
+          <View style={[styles.tempRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Text style={[styles.tempNumber, { color: theme.textPrimary }]}>
+              {'\u200E'}{isRTL ? toArabicDigits(weather.tempC) : weather.tempC}°
+            </Text>
+            <View style={[styles.descWrap, isRTL && { alignItems: 'flex-end' }]}>
               <Text style={[styles.descTitle, { color: theme.cyan }]} numberOfLines={1}>
-                {weather.description}
+                {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
               </Text>
               <Text style={[styles.feelsLike, { color: theme.textMuted }]}>
-                Ressenti {weather.feelsLikeC}°
+                {isRTL
+                  ? `المحسوسة ${toArabicDigits(weather.feelsLikeC)}°\u200E`
+                  : language === 'en'
+                  ? `Feels like ${weather.feelsLikeC}°`
+                  : `Ressenti ${weather.feelsLikeC}°`}
               </Text>
             </View>
           </View>
 
           {/* Badges: Humidité & Vent */}
-          <View style={styles.metricsRow}>
-            <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }]}>
+          <View style={[styles.metricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
               <Feather name="droplet" size={12} color={theme.cyan} />
               <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-                {weather.humidity}% hum.
+                {isRTL ? `${toArabicDigits(weather.humidity)}٪ رطوبة` : `${weather.humidity}% hum.`}
               </Text>
             </View>
 
-            <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }]}>
+            <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
               <Feather name="wind" size={12} color={theme.emerald} />
               <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-                {weather.windKph} km/h
+                {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
               </Text>
             </View>
           </View>
@@ -87,7 +101,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     padding: 18,
     marginHorizontal: 16,
-    marginTop: 12,
+    marginTop: 10,
     borderWidth: 1,
   },
   headerRow: {

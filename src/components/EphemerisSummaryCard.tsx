@@ -4,80 +4,93 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { EphemerisData } from '../lib/ephemeris';
 import { MoonPhaseIcon } from './MoonPhaseIcon';
+import { SupportedLanguage, toArabicDigits, getTranslation, getMoonPhaseName, formatDayLength } from '../lib/i18n/translations';
 
 export interface EphemerisSummaryCardProps {
   ephem: EphemerisData;
   onPressSun?: () => void;
   onPressMoon?: () => void;
+  language?: SupportedLanguage;
 }
 
 export function EphemerisSummaryCard({
   ephem,
   onPressSun,
   onPressMoon,
+  language = 'fr',
 }: EphemerisSummaryCardProps) {
   const { theme, isDark } = useTheme();
+  const t = getTranslation(language);
+  const isRTL = t.isRTL;
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       {/* Top Header Row */}
-      <View style={styles.headerRow}>
-        <View style={[styles.badge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+      <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[styles.badge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
           <Ionicons name="planet-outline" size={13} color={theme.emerald} />
-          <Text style={[styles.badgeText, { color: theme.textSecondary }]}>ÉPHÉMÉRIDES CÉLESTES</Text>
+          <Text style={[styles.badgeText, { color: theme.textSecondary }]}>
+            {isRTL ? 'الأفلاك السماوية' : language === 'en' ? 'CELESTIAL EPHEMERIS' : 'ÉPHÉMÉRIDES CÉLESTES'}
+          </Text>
         </View>
 
         {ephem.dayLength && (
-          <View style={[styles.dayLengthBadge, { backgroundColor: theme.goldMuted }]}>
+          <View style={[styles.dayLengthBadge, { backgroundColor: theme.goldMuted }, isRTL && { flexDirection: 'row-reverse' }]}>
             <Feather name="sun" size={11} color={theme.gold} />
             <Text style={[styles.dayLengthText, { color: isDark ? theme.goldText : theme.gold }]}>
-              {ephem.dayLength}
+              {formatDayLength(ephem.dayLength, language)}
             </Text>
           </View>
         )}
       </View>
 
       {/* Dual Column Tiles: Soleil & Lune */}
-      <View style={styles.tilesRow}>
+      <View style={[styles.tilesRow, isRTL && { flexDirection: 'row-reverse' }]}>
         {/* Soleil Summary Tile */}
         <TouchableOpacity
           style={[styles.tile, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}
           onPress={onPressSun}
           activeOpacity={0.75}
         >
-          <View style={styles.tileHeader}>
-            <View style={styles.tileTitleGroup}>
+          <View style={[styles.tileHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.tileTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={[styles.iconCircle, { backgroundColor: theme.goldMuted }]}>
                 <Feather name="sun" size={14} color={theme.gold} />
               </View>
-              <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>Soleil</Text>
+              <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
+                {isRTL ? 'الشمس' : language === 'en' ? 'Sun' : 'Soleil'}
+              </Text>
             </View>
-            <Feather name="chevron-right" size={14} color={theme.gold} />
+            <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={14} color={theme.gold} />
           </View>
 
           <View style={styles.tileDataBody}>
-            <View style={styles.timeRow}>
-              <View style={styles.timeItem}>
-                <Text style={[styles.timeLabel, { color: theme.textMuted }]}>Lever</Text>
+            <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.timeItem, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.timeLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'الشروق' : language === 'en' ? 'Rise' : 'Lever'}
+                </Text>
                 <Text style={[styles.timeValue, { color: theme.textPrimary }]}>
-                  {ephem.sunriseTime || '--:--'}
+                  {isRTL ? toArabicDigits(ephem.sunriseTime) : ephem.sunriseTime || '--:--'}
                 </Text>
               </View>
 
               <View style={styles.timeDivider} />
 
-              <View style={styles.timeItem}>
-                <Text style={[styles.timeLabel, { color: theme.textMuted }]}>Coucher</Text>
+              <View style={[styles.timeItem, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.timeLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'الغروب' : language === 'en' ? 'Set' : 'Coucher'}
+                </Text>
                 <Text style={[styles.timeValue, { color: theme.textPrimary }]}>
-                  {ephem.sunsetTime || '--:--'}
+                  {isRTL ? toArabicDigits(ephem.sunsetTime) : ephem.sunsetTime || '--:--'}
                 </Text>
               </View>
             </View>
           </View>
 
-          <View style={styles.tileFooter}>
+          <View style={[styles.tileFooter, isRTL && { alignItems: 'flex-start' }]}>
             <Text style={[styles.footerLink, { color: theme.gold }]}>
-              Trajectoire & Crépuscules →
+              {isRTL ? '← المسار والشفق' : language === 'en' ? 'Trajectory & Twilights →' : 'Trajectoire & Crépuscules →'}
             </Text>
           </View>
         </TouchableOpacity>
@@ -88,8 +101,8 @@ export function EphemerisSummaryCard({
           onPress={onPressMoon}
           activeOpacity={0.75}
         >
-          <View style={styles.tileHeader}>
-            <View style={styles.tileTitleGroup}>
+          <View style={[styles.tileHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.tileTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={[styles.iconCircle, { backgroundColor: theme.emeraldMuted }]}>
                 <MoonPhaseIcon
                   code={ephem.moonPhaseCode}
@@ -99,23 +112,27 @@ export function EphemerisSummaryCard({
                   isDark={isDark}
                 />
               </View>
-              <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>Lune</Text>
+              <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
+                {isRTL ? 'القمر' : language === 'en' ? 'Moon' : 'Lune'}
+              </Text>
             </View>
-            <Feather name="chevron-right" size={14} color={theme.emerald} />
+            <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={14} color={theme.emerald} />
           </View>
 
-          <View style={styles.tileDataBody}>
+          <View style={[styles.tileDataBody, isRTL && { alignItems: 'flex-end' }]}>
             <Text style={[styles.moonPhaseName, { color: theme.emeraldLight }]} numberOfLines={1}>
-              {ephem.moonPhase || 'Gibbeuse'}
+              {getMoonPhaseName(ephem.moonPhaseCode, language)}
             </Text>
             <Text style={[styles.moonFractionText, { color: theme.textSecondary }]}>
-              {Math.round(ephem.moonFraction > 1 ? ephem.moonFraction : ephem.moonFraction * 100)}% illuminée
+              {isRTL
+                ? `${toArabicDigits(Math.round(ephem.moonFraction > 1 ? ephem.moonFraction : ephem.moonFraction * 100))}٪ مضاءة`
+                : `${Math.round(ephem.moonFraction > 1 ? ephem.moonFraction : ephem.moonFraction * 100)}% illuminée`}
             </Text>
           </View>
 
-          <View style={styles.tileFooter}>
+          <View style={[styles.tileFooter, isRTL && { alignItems: 'flex-start' }]}>
             <Text style={[styles.footerLink, { color: theme.emerald }]}>
-              Cycle & Éphémérides →
+              {isRTL ? '← الدورة والأطوار' : language === 'en' ? 'Cycle & Phases →' : 'Cycle & Éphémérides →'}
             </Text>
           </View>
         </TouchableOpacity>
@@ -129,7 +146,8 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     padding: 18,
     marginHorizontal: 16,
-    marginTop: 12,
+    marginTop: 10,
+    marginBottom: 16,
     borderWidth: 1,
   },
   headerRow: {

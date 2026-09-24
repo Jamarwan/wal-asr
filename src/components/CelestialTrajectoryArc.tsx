@@ -7,18 +7,28 @@ import { useTheme } from '../theme/ThemeContext';
 export interface CelestialTrajectoryArcProps {
   type: 'sun' | 'moon';
   isUp: boolean;
-  leftLabel: string;
-  leftTime: string;
+  startLabel?: string;
+  startTime?: string;
+  startSub?: string;
+  startIcon?: React.ReactNode;
+  endLabel?: string;
+  endTime?: string;
+  endSub?: string;
+  endIcon?: React.ReactNode;
+  // Compatibility with left/right props
+  leftLabel?: string;
+  leftTime?: string;
   leftSub?: string;
   leftIcon?: React.ReactNode;
-  rightLabel: string;
-  rightTime: string;
+  rightLabel?: string;
+  rightTime?: string;
   rightSub?: string;
   rightIcon?: React.ReactNode;
   progressRatio: number; // 0 to 1
   centerStatusText?: string;
   centerStatusIcon?: 'eye' | 'eye-off';
   accentColor?: string;
+  isRTL?: boolean;
 }
 
 const { width } = Dimensions.get('window');
@@ -46,6 +56,14 @@ function splitQuadBezier(
 export const CelestialTrajectoryArc: React.FC<CelestialTrajectoryArcProps> = ({
   type,
   isUp,
+  startLabel,
+  startTime,
+  startSub,
+  startIcon,
+  endLabel,
+  endTime,
+  endSub,
+  endIcon,
   leftLabel,
   leftTime,
   leftSub,
@@ -58,42 +76,85 @@ export const CelestialTrajectoryArc: React.FC<CelestialTrajectoryArcProps> = ({
   centerStatusText,
   centerStatusIcon = isUp ? 'eye' : 'eye-off',
   accentColor,
+  isRTL = false,
 }) => {
   const { theme, isDark } = useTheme();
   const color = accentColor || (type === 'sun' ? '#FBBF24' : '#E2E8F0');
 
+  const sLabel = startLabel ?? leftLabel ?? '';
+  const sTime = startTime ?? leftTime ?? '';
+  const sSub = startSub ?? leftSub;
+  const sIcon = startIcon ?? leftIcon;
+
+  const eLabel = endLabel ?? rightLabel ?? '';
+  const eTime = endTime ?? rightTime ?? '';
+  const eSub = endSub ?? rightSub;
+  const eIcon = endIcon ?? rightIcon;
+
   const t = Math.max(0.04, Math.min(0.96, progressRatio));
 
-  // If isUp: Arch up (curve starts low at y=52, peaks high at y=14, ends low at y=52)
-  // If !isUp: Dip down (curve starts high at y=16, dips low at y=56, ends high at y=16)
-  const p0 = isUp ? { x: 24, y: 52 } : { x: 24, y: 16 };
+  // In LTR: Starts on physical Left (x=24), ends on physical Right (x=arcWidth - 24)
+  // In RTL: Starts on physical Right (x=arcWidth - 24), ends on physical Left (x=24)
+  const p0 = isRTL
+    ? (isUp ? { x: arcWidth - 24, y: 52 } : { x: arcWidth - 24, y: 16 })
+    : (isUp ? { x: 24, y: 52 } : { x: 24, y: 16 });
+
   const p1 = isUp ? { x: arcWidth / 2, y: 14 } : { x: arcWidth / 2, y: 56 };
-  const p2 = isUp ? { x: arcWidth - 24, y: 52 } : { x: arcWidth - 24, y: 16 };
+
+  const p2 = isRTL
+    ? (isUp ? { x: 24, y: 52 } : { x: 24, y: 16 })
+    : (isUp ? { x: arcWidth - 24, y: 52 } : { x: arcWidth - 24, y: 16 });
 
   const { traversedD, remainingD, bx, by } = splitQuadBezier(p0, p1, p2, t);
 
   return (
     <View style={styles.container}>
-      {/* Endpoints Info Row (Left: Start Event, Right: End Event) */}
-      <View style={styles.labelsRow}>
-        {/* Left Endpoint */}
-        <View style={styles.endpointWrapLeft}>
-          {leftIcon ? <View style={styles.endpointIconWrap}>{leftIcon}</View> : null}
-          <View style={styles.endpointTextGroupLeft}>
-            <Text style={[styles.eventLabel, { color: theme.emerald }]}>{leftLabel}</Text>
-            <Text style={[styles.eventTime, { color: theme.emerald }]}>{leftTime}</Text>
-            {leftSub ? <Text style={[styles.eventSub, { color: theme.textMuted }]}>{leftSub}</Text> : null}
-          </View>
+      {/* Endpoints Info Row */}
+      <View style={[styles.labelsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        {/* Start Endpoint: Left in LTR, Right in RTL */}
+        <View style={isRTL ? styles.endpointWrapRight : styles.endpointWrapLeft}>
+          {isRTL ? (
+            <>
+              <View style={styles.endpointTextGroupRight}>
+                <Text style={[styles.eventLabel, { color: theme.emerald }]}>{sLabel}</Text>
+                <Text style={[styles.eventTime, { color: theme.emerald }]}>{sTime}</Text>
+                {sSub ? <Text style={[styles.eventSub, { color: theme.textMuted }]}>{sSub}</Text> : null}
+              </View>
+              {sIcon ? <View style={styles.endpointIconWrap}>{sIcon}</View> : null}
+            </>
+          ) : (
+            <>
+              {sIcon ? <View style={styles.endpointIconWrap}>{sIcon}</View> : null}
+              <View style={styles.endpointTextGroupLeft}>
+                <Text style={[styles.eventLabel, { color: theme.emerald }]}>{sLabel}</Text>
+                <Text style={[styles.eventTime, { color: theme.emerald }]}>{sTime}</Text>
+                {sSub ? <Text style={[styles.eventSub, { color: theme.textMuted }]}>{sSub}</Text> : null}
+              </View>
+            </>
+          )}
         </View>
 
-        {/* Right Endpoint */}
-        <View style={styles.endpointWrapRight}>
-          <View style={styles.endpointTextGroupRight}>
-            <Text style={[styles.eventLabel, { color: theme.emerald }]}>{rightLabel}</Text>
-            <Text style={[styles.eventTime, { color: theme.emerald }]}>{rightTime}</Text>
-            {rightSub ? <Text style={[styles.eventSub, { color: theme.textMuted }]}>{rightSub}</Text> : null}
-          </View>
-          {rightIcon ? <View style={styles.endpointIconWrap}>{rightIcon}</View> : null}
+        {/* End Endpoint: Right in LTR, Left in RTL */}
+        <View style={isRTL ? styles.endpointWrapLeft : styles.endpointWrapRight}>
+          {isRTL ? (
+            <>
+              {eIcon ? <View style={styles.endpointIconWrap}>{eIcon}</View> : null}
+              <View style={styles.endpointTextGroupLeft}>
+                <Text style={[styles.eventLabel, { color: theme.emerald }]}>{eLabel}</Text>
+                <Text style={[styles.eventTime, { color: theme.emerald }]}>{eTime}</Text>
+                {eSub ? <Text style={[styles.eventSub, { color: theme.textMuted }]}>{eSub}</Text> : null}
+              </View>
+            </>
+          ) : (
+            <>
+              <View style={styles.endpointTextGroupRight}>
+                <Text style={[styles.eventLabel, { color: theme.emerald }]}>{eLabel}</Text>
+                <Text style={[styles.eventTime, { color: theme.emerald }]}>{eTime}</Text>
+                {eSub ? <Text style={[styles.eventSub, { color: theme.textMuted }]}>{eSub}</Text> : null}
+              </View>
+              {eIcon ? <View style={styles.endpointIconWrap}>{eIcon}</View> : null}
+            </>
+          )}
         </View>
       </View>
 
@@ -157,7 +218,7 @@ export const CelestialTrajectoryArc: React.FC<CelestialTrajectoryArcProps> = ({
 
       {/* Status indicator below arc: Visible / Non visible */}
       {centerStatusText ? (
-        <View style={styles.centerStatusRow}>
+        <View style={[styles.centerStatusRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <Ionicons
             name={centerStatusIcon === 'eye-off' ? 'eye-off-outline' : 'eye-outline'}
             size={16}

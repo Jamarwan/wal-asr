@@ -1,10 +1,11 @@
-import React, { useState, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import Svg, { Path, Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
 import { CurrentWeather, HourlyWeather, DailyWeather } from '../lib/weatherService';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
+import { formatCoordinates } from '../lib/astronomyMetrics';
 
 function buildHumiditySpline(
   data: { x: number; y: number }[],
@@ -39,43 +40,72 @@ function buildHumiditySpline(
   return { lineD: d, areaD };
 }
 
+import {
+  SupportedLanguage,
+  toArabicDigits,
+  getTranslation,
+  getWeatherConditionDesc,
+  getWeatherDayLabel,
+  getWindDirectionLabel,
+  formatDmsString,
+} from '../lib/i18n/translations';
+
 function getWindDirectionText(
   deg: number | null | undefined,
-  format: 'short' | 'long' = 'short'
+  format: 'short' | 'long' = 'short',
+  lang: SupportedLanguage = 'fr'
 ): string {
-  if (deg == null || isNaN(deg)) return '—';
-  const normalized = ((Math.round(deg) % 360) + 360) % 360;
-
-  const directions = [
-    { short: 'N', long: 'Nord' },
-    { short: 'NNE', long: 'Nord-Nord-Est' },
-    { short: 'NE', long: 'Nord-Est' },
-    { short: 'ENE', long: 'Est-Nord-Est' },
-    { short: 'E', long: 'Est' },
-    { short: 'ESE', long: 'Est-Sud-Est' },
-    { short: 'SE', long: 'Sud-Est' },
-    { short: 'SSE', long: 'Sud-Sud-Est' },
-    { short: 'S', long: 'Sud' },
-    { short: 'SSO', long: 'Sud-Sud-Ouest' },
-    { short: 'SO', long: 'Sud-Ouest' },
-    { short: 'OSO', long: 'Ouest-Sud-Ouest' },
-    { short: 'O', long: 'Ouest' },
-    { short: 'ONO', long: 'Ouest-Nord-Ouest' },
-    { short: 'NO', long: 'Nord-Ouest' },
-    { short: 'NNO', long: 'Nord-Nord-Ouest' },
-  ];
-
-  const index = Math.round(normalized / 22.5) % 16;
-  return format === 'long' ? directions[index].long : directions[index].short;
+  return getWindDirectionLabel(deg, format, lang);
 }
 
 export interface WeatherCardProps {
   weather: CurrentWeather;
   scrollRef?: React.RefObject<ScrollView | null>;
+  language?: SupportedLanguage;
+  lat?: number;
+  lon?: number;
+  cityName?: string;
 }
 
-export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
+export function WeatherCard({
+  weather,
+  scrollRef,
+  language = 'fr',
+  lat,
+  lon,
+  cityName = 'Position actuelle',
+}: WeatherCardProps) {
   const { theme, isDark } = useTheme();
+  const t = getTranslation(language);
+  const isRTL = t.isRTL;
+
+  const [now, setNow] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const dateStr = now.toLocaleDateString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    weekday: 'short',
+  });
+  const timeStr = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
+  const coordStr = (lat != null && lon != null) ? formatCoordinates(lat, lon) : '';
+  const displayCity = cityName || weather.cityName || 'Position actuelle';
+
+  const hourlyScrollRef = useRef<ScrollView>(null);
+  const dailyScrollRef = useRef<ScrollView>(null);
+  const precipScrollRef = useRef<ScrollView>(null);
+  const windScrollRef = useRef<ScrollView>(null);
+  const humScrollRef = useRef<ScrollView>(null);
 
   // Accordions start collapsed (false) exactly like in YO WeatherDetailModal
   const [precipExpanded, setPrecipExpanded] = useState<boolean>(false);
@@ -192,12 +222,26 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
 
   return (
     <View style={styles.container}>
+      {/* Top Observatory Time & Coordinates Bar */}
+      <View style={[styles.observatoryBar, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.obsDate, { color: theme.emerald }]}>{isRTL ? toArabicDigits(dateStr) : dateStr}</Text>
+          <Text style={[styles.obsTime, { color: theme.emerald }]}>{isRTL ? toArabicDigits(timeStr) : timeStr}</Text>
+        </View>
+        <View style={[styles.coordRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Ionicons name="location-outline" size={13} color={theme.emerald} />
+          <Text style={[styles.obsCoord, { color: theme.emeraldLight }]}>
+            {displayCity} {coordStr ? `· ${isRTL ? formatDmsString(coordStr, true) : coordStr}` : ''}
+          </Text>
+        </View>
+      </View>
+
       {/* ── 1. Current conditions hero block (Modale YO style) ── */}
-      <View style={[styles.heroCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        <View style={styles.heroLeft}>
-          <Text style={[styles.heroMaintLabel, { color: theme.textMuted }]}>Maint.</Text>
-          <View style={styles.tempRow}>
-            <Text style={[styles.heroTemp, { color: theme.textPrimary }]}>{weather.tempC}°</Text>
+      <View style={[styles.heroCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[styles.heroLeft, isRTL && { alignItems: 'flex-end' }]}>
+          <Text style={[styles.heroMaintLabel, { color: theme.textMuted }]}>{isRTL ? 'الآن' : language === 'en' ? 'Now' : 'Maint.'}</Text>
+          <View style={[styles.tempRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Text style={[styles.heroTemp, { color: theme.textPrimary }]}>{'\u200E'}{isRTL ? toArabicDigits(weather.tempC) : weather.tempC}°</Text>
             <View style={styles.heroIconContainer}>
               <WeatherLottieIcon
                 conditionCode={weather.conditionCode}
@@ -210,12 +254,12 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
           </View>
         </View>
 
-        <View style={styles.heroRight}>
-          <Text style={[styles.conditionText, { color: theme.textPrimary }]}>
-            {weather.description}
+        <View style={[styles.heroRight, isRTL && { alignItems: 'flex-end' }]}>
+          <Text style={[styles.conditionText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+            {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
           </Text>
-          <Text style={[styles.feelsLikeText, { color: theme.textMuted }]}>
-            Température ressentie : {weather.feelsLikeC}°
+          <Text style={[styles.feelsLikeText, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+            {isRTL ? 'الحرارة المحسوسة :' : language === 'en' ? 'Feels like :' : 'Température ressentie :'} {'\u200E'}{isRTL ? toArabicDigits(weather.feelsLikeC) : weather.feelsLikeC}°
           </Text>
         </View>
       </View>
@@ -223,25 +267,33 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
       {/* ── 2. 24h Hourly Forecast (Modale YO style) ── */}
       {weather.hourly && weather.hourly.length > 0 && (
         <View style={styles.sectionWrap}>
-          <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>PRÉVISIONS 24 HEURES</Text>
+          <Text style={[styles.sectionTitle, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+            {isRTL ? 'توقعات ٢٤ ساعة' : language === 'en' ? '24-HOUR FORECAST' : 'PRÉVISIONS 24 HEURES'}
+          </Text>
           <ScrollView
+            ref={hourlyScrollRef}
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
             contentContainerStyle={styles.hourlyList}
           >
             {weather.hourly.map((item: HourlyWeather, idx: number) => (
               <View
                 key={`${item.time}-${idx}`}
-                style={[styles.hourlyItem, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+                style={[
+                  styles.hourlyItem,
+                  { backgroundColor: theme.card, borderColor: theme.cardBorder },
+                  isRTL && { transform: [{ scaleX: -1 }] },
+                ]}
               >
                 <Text style={[styles.hourlyTemp, { color: theme.textPrimary }]}>
-                  {item.tempC}°
+                  {'\u200E'}{isRTL ? toArabicDigits(item.tempC) : item.tempC}°
                 </Text>
 
                 <View style={styles.hourlyRainContainer}>
                   {item.precipitationProbabilityPct > 0 ? (
                     <Text style={styles.hourlyRainBadge}>
-                      {item.precipitationProbabilityPct}%
+                      {isRTL ? `${toArabicDigits(item.precipitationProbabilityPct)}٪` : `${item.precipitationProbabilityPct}%`}
                     </Text>
                   ) : null}
                 </View>
@@ -257,7 +309,7 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
                 </View>
 
                 <Text style={[styles.hourlyLabel, { color: idx === 0 ? theme.emerald : theme.textSecondary }]}>
-                  {item.label}
+                  {item.label === 'Maint.' ? (isRTL ? 'الآن' : language === 'en' ? 'Now' : 'Maint.') : (isRTL ? toArabicDigits(item.label) : item.label)}
                 </Text>
               </View>
             ))}
@@ -268,10 +320,14 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
       {/* ── 3. 7-Day Forecast Cards (Modale YO style) ── */}
       {weather.daily && weather.daily.length > 0 && (
         <View style={styles.sectionWrap}>
-          <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>PRÉVISIONS 7 JOURS</Text>
+          <Text style={[styles.sectionTitle, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+            {isRTL ? 'توقعات ٧ أيام' : language === 'en' ? '7-DAY FORECAST' : 'PRÉVISIONS 7 JOURS'}
+          </Text>
           <ScrollView
+            ref={dailyScrollRef}
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
             contentContainerStyle={styles.dailyList}
           >
             {weather.daily.map((item: DailyWeather, idx: number) => (
@@ -283,6 +339,7 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
                     backgroundColor: theme.card,
                     borderColor: idx === 0 ? theme.emerald : theme.cardBorder,
                   },
+                  isRTL && { transform: [{ scaleX: -1 }] },
                 ]}
               >
                 <Text
@@ -291,7 +348,7 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
                     { color: idx === 0 ? theme.emerald : theme.textSecondary },
                   ]}
                 >
-                  {item.dayLabel}
+                  {getWeatherDayLabel(item.dayLabel, language)}
                 </Text>
 
                 <View style={styles.dailyIconContainer}>
@@ -305,14 +362,14 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
                 </View>
 
                 <Text style={[styles.dailyTempRange, { color: theme.textPrimary }]}>
-                  {item.maxTempC}° / {item.minTempC}°
+                  {isRTL ? `\u200E${toArabicDigits(item.maxTempC)}° / \u200E${toArabicDigits(item.minTempC)}°` : `${item.maxTempC}° / ${item.minTempC}°`}
                 </Text>
 
                 {item.precipitationProbabilityPct > 0 && (
-                  <View style={styles.dailyRainRow}>
+                  <View style={[styles.dailyRainRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Feather name="droplet" size={10} color={theme.cyan} />
                     <Text style={[styles.dailyRainText, { color: theme.cyan }]}>
-                      {item.precipitationProbabilityPct}%
+                      {isRTL ? `${toArabicDigits(item.precipitationProbabilityPct)}٪` : `${item.precipitationProbabilityPct}%`}
                     </Text>
                   </View>
                 )}
@@ -336,19 +393,19 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
         }}
       >
         <Pressable
-          style={styles.accordionHeader}
+          style={[styles.accordionHeader, isRTL && { flexDirection: 'row-reverse' }]}
           onPress={handleTogglePrecip}
         >
-          <View style={styles.accordionHeaderLeft}>
+          <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
               <Ionicons name="rainy-outline" size={18} color="#3B82F6" />
             </View>
             <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
-              Précipitations
+              {isRTL ? 'الأمطار والهطول' : language === 'en' ? 'Precipitation' : 'Précipitations'}
             </Text>
             {weather.precipitationProbabilityPct != null && (
               <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
-                · {weather.precipitationProbabilityPct}%
+                · {isRTL ? `${toArabicDigits(weather.precipitationProbabilityPct)}٪` : `${weather.precipitationProbabilityPct}%`}
               </Text>
             )}
           </View>
@@ -361,20 +418,25 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
 
         {precipExpanded && (
           <View style={styles.accordionBody}>
-            <Text style={[styles.accordionSubtext, { color: theme.textMuted }]}>
-              Niveau prévu : {weather.precipitationMm > 0 ? `${weather.precipitationMm.toFixed(1)} mm` : '0,0 mm'}
+            <Text style={[styles.accordionSubtext, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+              {isRTL ? 'الكمية المتوقعة :' : language === 'en' ? 'Expected level :' : 'Niveau prévu :'} {weather.precipitationMm > 0 ? `${isRTL ? toArabicDigits(weather.precipitationMm.toFixed(1)) : weather.precipitationMm.toFixed(1)} ${isRTL ? 'ملم' : 'mm'}` : isRTL ? '٠٫٠ ملم' : '0,0 mm'}
             </Text>
 
             {weather.hourly && weather.hourly.length > 0 && (
               <ScrollView
+                ref={precipScrollRef}
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
                 contentContainerStyle={styles.timelineList}
               >
                 {weather.hourly.map((h: HourlyWeather, i: number) => (
-                  <View key={`rain-${h.time}-${i}`} style={styles.timelineItem}>
+                  <View
+                    key={`rain-${h.time}-${i}`}
+                    style={[styles.timelineItem, isRTL && { transform: [{ scaleX: -1 }] }]}
+                  >
                     <Text style={[styles.timelineTopText, { color: theme.textPrimary }]}>
-                      {h.precipitationProbabilityPct}%
+                      {isRTL ? `${toArabicDigits(h.precipitationProbabilityPct)}٪` : `${h.precipitationProbabilityPct}%`}
                     </Text>
 
                     <View style={[styles.progressTrack, { backgroundColor: theme.cardAlt }]}>
@@ -390,7 +452,7 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
                     </View>
 
                     <Text style={[styles.hourlyLabel, { color: theme.textMuted }]}>
-                      {h.label}
+                      {h.label === 'Maint.' ? (isRTL ? 'الآن' : language === 'en' ? 'Now' : 'Maint.') : (isRTL ? toArabicDigits(h.label) : h.label)}
                     </Text>
                   </View>
                 ))}
@@ -414,18 +476,18 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
         }}
       >
         <Pressable
-          style={styles.accordionHeader}
+          style={[styles.accordionHeader, isRTL && { flexDirection: 'row-reverse' }]}
           onPress={handleToggleWind}
         >
-          <View style={styles.accordionHeaderLeft}>
+          <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#F0FDF4' }]}>
               <Ionicons name="navigate-outline" size={18} color="#38BDF8" />
             </View>
             <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
-              Vent
+              {isRTL ? 'الرياح' : language === 'en' ? 'Wind' : 'Vent'}
             </Text>
             <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
-              · {weather.windKph} km/h
+              · {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
             </Text>
           </View>
           <Ionicons
@@ -437,20 +499,25 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
 
         {windExpanded && (
           <View style={styles.accordionBody}>
-            <Text style={[styles.accordionSubtext, { color: theme.textMuted }]}>
-              Vitesse mesurée : {weather.windKph} km/h · {getWindDirectionText(weather.windDirectionDeg, 'long')} ({getWindDirectionText(weather.windDirectionDeg, 'short')})
+            <Text style={[styles.accordionSubtext, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+              {isRTL ? 'السرعة المقاسة :' : language === 'en' ? 'Measured speed :' : 'Vitesse mesurée :'} {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`} · {getWindDirectionText(weather.windDirectionDeg, 'long', language)} ({getWindDirectionText(weather.windDirectionDeg, 'short', language)})
             </Text>
 
             {weather.hourly && weather.hourly.length > 0 && (
               <ScrollView
+                ref={windScrollRef}
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
                 contentContainerStyle={styles.timelineList}
               >
                 {weather.hourly.map((h: HourlyWeather, i: number) => (
-                  <View key={`wind-${h.time}-${i}`} style={styles.timelineItem}>
+                  <View
+                    key={`wind-${h.time}-${i}`}
+                    style={[styles.timelineItem, isRTL && { transform: [{ scaleX: -1 }] }]}
+                  >
                     <Text style={[styles.timelineTopText, { color: theme.textPrimary, fontWeight: '700' }]}>
-                      {h.windSpeedKmh}
+                      {isRTL ? toArabicDigits(h.windSpeedKmh) : h.windSpeedKmh}
                     </Text>
 
                     <View
@@ -460,18 +527,21 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
                         alignItems: 'center',
                         justifyContent: 'center',
                         marginVertical: 4,
-                        transform: [{ rotate: `${(h.windDirectionDeg + 180) % 360}deg` }],
+                        transform: [
+                          ...(isRTL ? [{ scaleX: -1 as const }] : []),
+                          { rotate: `${(h.windDirectionDeg + 180) % 360}deg` },
+                        ],
                       }}
                     >
                       <Ionicons name="navigate" size={18} color="#38BDF8" />
                     </View>
 
                     <Text style={[styles.timelineSubUnit, { color: theme.cyan, fontWeight: '700' }]}>
-                      {getWindDirectionText(h.windDirectionDeg, 'short')}
+                      {getWindDirectionText(h.windDirectionDeg, 'short', language)}
                     </Text>
 
                     <Text style={[styles.hourlyLabel, { color: theme.textMuted }]}>
-                      {h.label}
+                      {h.label === 'Maint.' ? (isRTL ? 'الآن' : language === 'en' ? 'Now' : 'Maint.') : (isRTL ? toArabicDigits(h.label) : h.label)}
                     </Text>
                   </View>
                 ))}
@@ -495,18 +565,18 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
         }}
       >
         <Pressable
-          style={styles.accordionHeader}
+          style={[styles.accordionHeader, isRTL && { flexDirection: 'row-reverse' }]}
           onPress={handleToggleHumidity}
         >
-          <View style={styles.accordionHeaderLeft}>
+          <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
               <Ionicons name="water-outline" size={18} color="#3B82F6" />
             </View>
             <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
-              Humidité
+              {isRTL ? 'الرطوبة النسبية' : language === 'en' ? 'Humidity' : 'Humidité'}
             </Text>
             <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
-              · {weather.humidity}%
+              · {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}%`}
             </Text>
           </View>
           <Ionicons
@@ -518,22 +588,27 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
 
         {humidityExpanded && (
           <View style={styles.accordionBody}>
-            <Text style={[styles.accordionSubtext, { color: theme.textMuted }]}>
-              Humidité relative mesurée : {weather.humidity}%
+            <Text style={[styles.accordionSubtext, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+              {isRTL ? 'الرطوبة المقاسة :' : language === 'en' ? 'Measured relative humidity :' : 'Humidité relative mesurée :'} {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}%`}
             </Text>
 
             {weather.hourly && weather.hourly.length > 0 && (
               <ScrollView
+                ref={humScrollRef}
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
                 contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 8 }}
               >
                 <View>
                   <View style={{ flexDirection: 'row' }}>
                     {weather.hourly.map((h: HourlyWeather, i: number) => (
-                      <View key={`hum-val-${i}`} style={{ width: 58, alignItems: 'center' }}>
+                      <View
+                        key={`hum-val-${i}`}
+                        style={[{ width: 58, alignItems: 'center' }, isRTL && { transform: [{ scaleX: -1 }] }]}
+                      >
                         <Text style={[styles.timelineTopText, { color: theme.textPrimary, fontWeight: '700' }]}>
-                          {h.humidityPct}%
+                          {isRTL ? `${toArabicDigits(h.humidityPct)}٪` : `${h.humidityPct}%`}
                         </Text>
                       </View>
                     ))}
@@ -574,9 +649,12 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
 
                   <View style={{ flexDirection: 'row' }}>
                     {weather.hourly.map((h: HourlyWeather, i: number) => (
-                      <View key={`hum-lbl-${i}`} style={{ width: 58, alignItems: 'center' }}>
+                      <View
+                        key={`hum-lbl-${i}`}
+                        style={[{ width: 58, alignItems: 'center' }, isRTL && { transform: [{ scaleX: -1 }] }]}
+                      >
                         <Text style={[styles.hourlyLabel, { color: theme.textMuted }]}>
-                          {h.label}
+                          {h.label === 'Maint.' ? (isRTL ? 'الآن' : language === 'en' ? 'Now' : 'Maint.') : (isRTL ? toArabicDigits(h.label) : h.label)}
                         </Text>
                       </View>
                     ))}
@@ -594,6 +672,40 @@ export function WeatherCard({ weather, scrollRef }: WeatherCardProps) {
 const styles = StyleSheet.create({
   container: {
     paddingBottom: 24,
+  },
+  observatoryBar: {
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    marginTop: 8,
+    marginBottom: 4,
+    marginHorizontal: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    gap: 4,
+  },
+  timeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  obsDate: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  obsTime: {
+    fontSize: 15,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  coordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  obsCoord: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   heroCard: {
     borderRadius: 24,

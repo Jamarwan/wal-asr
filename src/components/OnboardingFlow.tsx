@@ -7,28 +7,36 @@ import {
   ScrollView,
   StatusBar,
   ActivityIndicator,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons, Feather } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
+import Svg, { Path, Rect, G, SvgXml } from 'react-native-svg';
 import * as Location from 'expo-location';
+import { MIHRAB_FOREGROUND_SVG_INLINED } from '../assets/mihrabSvg';
 
-import { useTheme } from '../theme/ThemeContext';
-import { AstroLottie } from './AstroLottie';
-import { WeatherLottieIcon } from './WeatherLottieIcon';
 import {
   AppSettings,
   PREDEFINED_CITIES,
   CALCULATION_METHODS,
   CalculationMethodKey,
   MadhabKey,
-  ThemeModeKey,
+  getCityDisplayName,
+  getAutomatedPrayerProfile,
+  AutomatedPrayerProfile,
 } from '../lib/settingsService';
+import { TRANSLATIONS, SupportedLanguage } from '../lib/i18n/translations';
 
-
-const MADHAB_OPTIONS: { key: MadhabKey; name: string; desc: string }[] = [
-  { key: 'shafi', name: 'Standard (Chafi\'i, Maliki, Hanbali)', desc: 'Ombre égale à 1x la taille de l\'objet (majorité des pays)' },
-  { key: 'hanafi', name: 'Hanafi', desc: 'Ombre égale à 2x la taille de l\'objet (Turquie, Asie du Sud)' },
-];
+// Charte Graphique Officielle
+const BRAND = {
+  bg: '#0F4D44', // Vert émeraude profond officiel (01_mihrab)
+  cream: '#F2E7D2', // Beige crème pierre du Mihrab
+  creamMuted: 'rgba(242, 231, 210, 0.72)',
+  creamSubtle: 'rgba(242, 231, 210, 0.1)',
+  border: 'rgba(242, 231, 210, 0.22)',
+  gold: '#D4AF37', // Or noble de la Kiswa
+  goldMuted: 'rgba(212, 175, 55, 0.18)',
+};
 
 interface OnboardingFlowProps {
   initialSettings: AppSettings;
@@ -36,17 +44,25 @@ interface OnboardingFlowProps {
 }
 
 export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowProps) {
-  const { theme, isDark } = useTheme();
   const [step, setStep] = useState<number>(1);
+  const [lang, setLang] = useState<SupportedLanguage>(initialSettings.language || 'fr');
+  const [langModalVisible, setLangModalVisible] = useState(false);
+
   const [detectingGps, setDetectingGps] = useState<boolean>(false);
   const [detectedCityName, setDetectedCityName] = useState<string | null>(null);
 
   // Local state for onboarding selections
   const [selectedCity, setSelectedCity] = useState(initialSettings.selectedCity);
   const [locationMode, setLocationMode] = useState<'gps' | 'city'>(initialSettings.locationMode);
-  const [method, setMethod] = useState<CalculationMethodKey>(initialSettings.calculationMethod);
-  const [madhab, setMadhab] = useState<MadhabKey>(initialSettings.madhab);
-  const [themeMode, setThemeMode] = useState<ThemeModeKey>(initialSettings.themeMode);
+  const [autoProfile, setAutoProfile] = useState<AutomatedPrayerProfile>(() =>
+    getAutomatedPrayerProfile(initialSettings.selectedCity.country, undefined, initialSettings.selectedCity.latitude, initialSettings.selectedCity.longitude)
+  );
+  const [method, setMethod] = useState<CalculationMethodKey>(() => autoProfile.method || initialSettings.calculationMethod);
+  const [madhab, setMadhab] = useState<MadhabKey>(() => autoProfile.madhab || initialSettings.madhab);
+  const [isCustomMethodExpanded, setIsCustomMethodExpanded] = useState<boolean>(false);
+
+  const t = TRANSLATIONS[lang];
+  const isRTL = lang === 'ar';
 
   const handleDetectGps = async () => {
     setDetectingGps(true);
@@ -55,21 +71,42 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       if (status === 'granted') {
         const loc = await Location.getCurrentPositionAsync({});
         let name = 'Position Détectée';
+        let country: string | undefined;
+        let countryCode: string | undefined;
         try {
           const [geo] = await Location.reverseGeocodeAsync({
             latitude: loc.coords.latitude,
             longitude: loc.coords.longitude,
           });
           if (geo?.city) name = geo.city;
-        } catch (e) {}
+          if (geo?.country) country = geo.country;
+          if (geo?.isoCountryCode) countryCode = geo.isoCountryCode;
+        } catch (_) {}
         setDetectedCityName(name);
         setLocationMode('gps');
+
+        // Automatisation globale des prières selon le pays / coordonnées GPS
+        const prof = getAutomatedPrayerProfile(country, countryCode, loc.coords.latitude, loc.coords.longitude);
+        setAutoProfile(prof);
+        setMethod(prof.method);
+        setMadhab(prof.madhab);
       }
     } catch (e) {
       console.log('GPS detection error:', e);
     } finally {
       setDetectingGps(false);
-    };
+    }
+  };
+
+  const handleSelectCity = (city: typeof PREDEFINED_CITIES[0]) => {
+    setSelectedCity(city);
+    setLocationMode('city');
+
+    // Automatisation globale des prières selon la ville choisie
+    const prof = getAutomatedPrayerProfile(city.country, undefined, city.latitude, city.longitude);
+    setAutoProfile(prof);
+    setMethod(prof.method);
+    setMadhab(prof.madhab);
   };
 
   const handleFinish = () => {
@@ -78,139 +115,160 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       selectedCity,
       calculationMethod: method,
       madhab,
-      themeMode,
+      highLatitudeRule: autoProfile.highLatitudeRule,
+      language: lang,
       hasCompletedOnboarding: true,
     });
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={theme.bg} />
+    <SafeAreaView style={[styles.container, { backgroundColor: BRAND.bg }]}>
+      <StatusBar barStyle="light-content" backgroundColor={BRAND.bg} />
 
-      {/* Top Header with Progress Indicator */}
+      {/* Top Bar with Language Selector and Navigation */}
       <View style={styles.topBar}>
         {step > 1 ? (
-          <TouchableOpacity style={styles.backBtn} onPress={() => setStep(step - 1)}>
-            <Ionicons name="arrow-back" size={22} color={theme.textPrimary} />
+          <TouchableOpacity style={styles.navBtn} onPress={() => setStep(step - 1)}>
+            <Ionicons name="arrow-back" size={22} color={BRAND.cream} />
           </TouchableOpacity>
         ) : (
-          <View style={styles.backPlaceholder} />
+          <View style={styles.navPlaceholder} />
         )}
 
+        {/* Step Indicator Dots */}
         <View style={styles.indicatorRow}>
-          {[1, 2, 3, 4].map((s) => (
+          {[1, 2, 3, 4].map((i) => (
             <View
-              key={s}
+              key={i}
               style={[
                 styles.dot,
-                { backgroundColor: theme.cardBorder },
-                s === step && { backgroundColor: theme.emerald, width: 24 },
-                s < step && { backgroundColor: theme.emeraldLight },
+                {
+                  backgroundColor: step === i ? BRAND.gold : 'rgba(242, 231, 210, 0.25)',
+                  width: step === i ? 22 : 6,
+                },
               ]}
             />
           ))}
         </View>
 
-        <TouchableOpacity style={styles.skipBtn} onPress={handleFinish}>
-          <Text style={[styles.skipText, { color: theme.textMuted }]}>Passer</Text>
+        {/* Language Pill Selector */}
+        <TouchableOpacity
+          style={styles.langPill}
+          onPress={() => setLangModalVisible(true)}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="globe-outline" size={15} color={BRAND.gold} style={{ marginRight: 6 }} />
+          <Text style={styles.langPillText}>{t.languageName}</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Step Content */}
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* ── STEP 1: Bienvenue ── */}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* STEP 1 : GREETING & VALUE PROPOSITION */}
         {step === 1 && (
           <View style={styles.stepContainer}>
-            <View style={styles.lottieWrap}>
-              <AstroLottie name="clear-day" size={110} isDark={isDark} />
+            {/* Icône officielle de l'application (Mihrab Vector) */}
+            <View style={styles.heroIconBox}>
+              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={56} height={84} />
             </View>
 
-            <Text style={[styles.arabicCalligraphy, { color: theme.gold }]}>وَالْعَصْرِ</Text>
-            <Text style={[styles.mainTitle, { color: theme.textPrimary }]}>Bienvenue sur Wal-asr</Text>
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Une harmonie parfaite entre mécanique céleste en temps réel, prières canoniques et prévisions météo.
+            {/* Arabic Calligraphic Greeting */}
+            <Text style={styles.arabicGreeting}>
+              {t.salam}
             </Text>
 
-            <View style={styles.featureGrid}>
-              <View style={[styles.featureCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-                <View style={[styles.featureIconBubble, { backgroundColor: theme.emeraldMuted }]}>
-                  <Ionicons name="compass" size={20} color={theme.emerald} />
+            {/* Translation in subtle italic */}
+            <Text style={styles.greetingTranslation}>
+              {t.salamTranslation}
+            </Text>
+
+            {/* Welcome Title & Subtitle */}
+            <Text style={styles.welcomeTitle}>{t.welcomeTitle}</Text>
+            <Text style={styles.welcomeSubtitle}>{t.welcomeSubtitle}</Text>
+
+            {/* Feature Cards */}
+            <View style={styles.featuresList}>
+              <View style={styles.featureCard}>
+                <View style={[styles.featureIconWrap, { backgroundColor: BRAND.goldMuted }]}>
+                  <Ionicons name="compass" size={20} color={BRAND.gold} />
                 </View>
                 <View style={styles.featureTextWrap}>
-                  <Text style={[styles.featureTitle, { color: theme.textPrimary }]}>100% Hors-Ligne & Précis</Text>
-                  <Text style={[styles.featureDesc, { color: theme.textMuted }]}>Calculs mathématiques purs sans dépendre d'un serveur tiers.</Text>
+                  <Text style={styles.featureTitle}>{t.featureOfflineTitle}</Text>
+                  <Text style={styles.featureDesc}>{t.featureOfflineDesc}</Text>
                 </View>
               </View>
 
-              <View style={[styles.featureCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-                <View style={[styles.featureIconBubble, { backgroundColor: theme.goldMuted }]}>
-                  <Feather name="shield" size={18} color={theme.gold} />
+              <View style={styles.featureCard}>
+                <View style={[styles.featureIconWrap, { backgroundColor: BRAND.goldMuted }]}>
+                  <Ionicons name="shield-checkmark" size={20} color={BRAND.gold} />
                 </View>
                 <View style={styles.featureTextWrap}>
-                  <Text style={[styles.featureTitle, { color: theme.textPrimary }]}>Privé & Sans Publicité</Text>
-                  <Text style={[styles.featureDesc, { color: theme.textMuted }]}>Aucune collecte, aucune donnée personnelle requise.</Text>
+                  <Text style={styles.featureTitle}>{t.featurePrivacyTitle}</Text>
+                  <Text style={styles.featureDesc}>{t.featurePrivacyDesc}</Text>
                 </View>
               </View>
             </View>
           </View>
         )}
 
-        {/* ── STEP 2: Localisation ── */}
+        {/* STEP 2 : LOCATION */}
         {step === 2 && (
           <View style={styles.stepContainer}>
-            <View style={[styles.stepIconBubble, { backgroundColor: theme.emeraldMuted }]}>
-              <Ionicons name="location" size={32} color={theme.emerald} />
+            <View style={styles.stepIconBox}>
+              <Ionicons name="location-sharp" size={32} color={BRAND.gold} />
             </View>
-            <Text style={[styles.mainTitle, { color: theme.textPrimary }]}>Votre Position</Text>
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Wal-asr calcule la position exacte du soleil et de la lune pour vos coordonnées géographiques.
-            </Text>
+            <Text style={styles.stepTitle}>{t.stepLocationTitle}</Text>
+            <Text style={styles.stepDesc}>{t.stepLocationDesc}</Text>
 
+            {/* GPS Detection Button */}
             <TouchableOpacity
-              style={[styles.gpsActionBtn, { backgroundColor: theme.emerald, borderColor: theme.emeraldLight }]}
+              style={[
+                styles.gpsActionBtn,
+                locationMode === 'gps' && styles.selectedActionBtn,
+              ]}
               onPress={handleDetectGps}
               disabled={detectingGps}
               activeOpacity={0.8}
             >
-              {detectingGps ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <>
-                  <Ionicons name="navigate" size={18} color="#FFFFFF" />
-                  <Text style={styles.gpsActionText}>
-                    {detectedCityName ? `GPS Activé : ${detectedCityName}` : 'Détecter ma position automatiquement'}
-                  </Text>
-                </>
-              )}
+              <View style={styles.btnIconWrap}>
+                {detectingGps ? (
+                  <ActivityIndicator size="small" color={BRAND.gold} />
+                ) : (
+                  <Ionicons name="navigate-circle" size={28} color={BRAND.gold} />
+                )}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.gpsBtnTitle}>
+                  {detectingGps
+                    ? t.detectingGps
+                    : detectedCityName
+                    ? `${t.gpsDetected} (${detectedCityName})`
+                    : t.useGpsBtn}
+                </Text>
+                <Text style={styles.gpsBtnSub}>
+                  {locationMode === 'gps' ? '✓ Mode sélectionné' : 'Position haute précision'}
+                </Text>
+              </View>
             </TouchableOpacity>
 
-            <Text style={[styles.sectionDividerText, { color: theme.textMuted }]}>OU CHOISIR UNE VILLE</Text>
+            <Text style={styles.orDividerText}>— {t.orChooseCity} —</Text>
 
-            <View style={styles.cityChipsGrid}>
-              {PREDEFINED_CITIES.slice(0, 10).map((c) => {
-                const isSelected = selectedCity.id === c.id && locationMode === 'city';
+            {/* Quick Cities Grid */}
+            <View style={styles.citiesGrid}>
+              {PREDEFINED_CITIES.slice(0, 10).map((city) => {
+                const isSelected = locationMode === 'city' && selectedCity.id === city.id;
                 return (
                   <TouchableOpacity
-                    key={c.id}
-                    style={[
-                      styles.cityChip,
-                      { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                      isSelected && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
-                    ]}
-                    onPress={() => {
-                      setSelectedCity(c);
-                      setLocationMode('city');
-                    }}
+                    key={city.id}
+                    style={[styles.cityChip, isSelected && styles.cityChipSelected]}
+                    onPress={() => handleSelectCity(city)}
+                    activeOpacity={0.7}
                   >
-                    <Text style={styles.cityFlag}>{c.flag}</Text>
-                    <Text
-                      style={[
-                        styles.cityChipName,
-                        { color: theme.textPrimary },
-                        isSelected && { color: theme.emerald, fontWeight: '800' },
-                      ]}
-                    >
-                      {c.name}
+                    <Text style={styles.cityFlag}>{city.flag}</Text>
+                    <Text style={[styles.cityName, isSelected && styles.cityNameSelected]}>
+                      {getCityDisplayName(city, lang)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -219,147 +277,266 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           </View>
         )}
 
-        {/* ── STEP 3: Méthode & Madhhab ── */}
+        {/* STEP 3 : JURISPRUDENCE & METHODE DE CALCUL AUTOMATISÉE */}
         {step === 3 && (
           <View style={styles.stepContainer}>
-            <View style={[styles.stepIconBubble, { backgroundColor: theme.goldMuted }]}>
-              <Feather name="book-open" size={28} color={theme.gold} />
+            <View style={styles.stepIconBox}>
+              <Ionicons name="book-outline" size={32} color={BRAND.gold} />
             </View>
-            <Text style={[styles.mainTitle, { color: theme.textPrimary }]}>Convention de Calcul</Text>
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Choisissez l'autorité de calcul reconnue dans votre région.
+            <Text style={styles.stepTitle}>
+              {lang === 'ar' ? 'الفقه ومواقيت الصلاة' : lang === 'en' ? 'Jurisprudence & Prayer Times' : 'Jurisprudence & Calcul des Prières'}
+            </Text>
+            <Text style={styles.stepDesc}>
+              {lang === 'ar'
+                ? 'تم ضبط طريقة الحساب تلقائياً لتناسب منطقتك، مع اختيار مذهبك لصلاة العصر.'
+                : lang === 'en'
+                ? 'The calculation method is automatically tailored to your location. Select your Asr Madhab.'
+                : 'La méthode est automatiquement adaptée à votre région. Choisissez votre école pour la prière du Asr.'}
             </Text>
 
-            <View style={styles.methodList}>
-              {CALCULATION_METHODS.slice(0, 4).map((m) => {
-                const isSelected = method === m.key;
-                return (
-                  <TouchableOpacity
-                    key={m.key}
-                    style={[
-                      styles.methodRowCard,
-                      { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                      isSelected && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
-                    ]}
-                    onPress={() => setMethod(m.key)}
-                  >
-                    <View style={styles.methodCardLeft}>
-                      <Text style={[styles.methodCardTitle, { color: theme.textPrimary }]}>{m.label}</Text>
-                      <Text style={[styles.methodCardDesc, { color: theme.textMuted }]}>{m.description}</Text>
-                    </View>
-                    {isSelected && <Ionicons name="checkmark-circle" size={22} color={theme.emerald} />}
-                  </TouchableOpacity>
-                );
-              })}
+            {/* 1. SECTION MADHAB AU PREMIER PLAN */}
+            <View style={{ width: '100%', marginBottom: 20 }}>
+              <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="school-outline" size={16} color={BRAND.gold} />
+                <Text style={styles.sectionHeaderTitle}>{t.madhabTitle}</Text>
+              </View>
+              <Text style={[styles.sectionHeaderSub, isRTL && { textAlign: 'right' }]}>
+                {lang === 'ar'
+                  ? 'يحدد وقت دخول صلاة العصر بناءً على طول ظل الشيء'
+                  : lang === 'en'
+                  ? 'Sets Asr entry time based on the shadow length rule'
+                  : "Détermine l'heure d'entrée du Asr selon la règle de l'ombre"}
+              </Text>
+
+              <View style={styles.madhabRow}>
+                <TouchableOpacity
+                  style={[styles.madhabCard, madhab === 'shafi' && styles.madhabCardSelected]}
+                  onPress={() => setMadhab('shafi')}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.cardHeaderWithCheck, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={[styles.madhabName, madhab === 'shafi' && styles.madhabNameSelected]}>
+                      {t.madhabStandard}
+                    </Text>
+                    {madhab === 'shafi' && (
+                      <Ionicons name="checkmark-circle" size={18} color={BRAND.gold} />
+                    )}
+                  </View>
+                  <Text style={styles.madhabDesc}>{t.madhabStandardDesc}</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.madhabCard, madhab === 'hanafi' && styles.madhabCardSelected]}
+                  onPress={() => setMadhab('hanafi')}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.cardHeaderWithCheck, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={[styles.madhabName, madhab === 'hanafi' && styles.madhabNameSelected]}>
+                      {t.madhabHanafi}
+                    </Text>
+                    {madhab === 'hanafi' && (
+                      <Ionicons name="checkmark-circle" size={18} color={BRAND.gold} />
+                    )}
+                  </View>
+                  <Text style={styles.madhabDesc}>{t.madhabHanafiDesc}</Text>
+                </TouchableOpacity>
+              </View>
             </View>
 
-            <Text style={[styles.sectionDividerText, { color: theme.textMuted, marginTop: 16 }]}>MADHHAB (HORAIRE DU ASR)</Text>
+            {/* 2. SECTION METHODE DE CALCUL AUTOMATISÉE */}
+            <View style={{ width: '100%', marginBottom: 12 }}>
+              <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="sparkles" size={16} color={BRAND.gold} />
+                <Text style={styles.sectionHeaderTitle}>{t.stepMethodTitle}</Text>
+              </View>
 
-            <View style={styles.madhabRow}>
-              {MADHAB_OPTIONS.map((opt) => {
-                const isSelected = madhab === opt.key;
-                return (
-                  <TouchableOpacity
-                    key={opt.key}
-                    style={[
-                      styles.madhabBtn,
-                      { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                      isSelected && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
-                    ]}
-                    onPress={() => setMadhab(opt.key)}
-                  >
-                    <Text style={[styles.madhabName, { color: theme.textPrimary }, isSelected && { color: theme.emerald, fontWeight: '800' }]}>
-                      {opt.name}
-                    </Text>
-                    <Text style={[styles.madhabDesc, { color: theme.textMuted }]}>{opt.desc}</Text>
-                  </TouchableOpacity>
-                );
-              })}
+              {/* Carte de la méthode automatique recommandée */}
+              <View style={styles.autoMethodCard}>
+                <View style={[styles.autoBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="checkmark-done" size={15} color={BRAND.gold} />
+                  <Text style={styles.autoBadgeText}>
+                    {lang === 'ar'
+                      ? `موصى به تلقائياً : ${autoProfile.regionNameAr}`
+                      : lang === 'en'
+                      ? `Auto-recommended for ${autoProfile.regionNameEn}`
+                      : `Recommandé automatiquement : ${autoProfile.regionNameFr}`}
+                  </Text>
+                </View>
+
+                <Text style={[styles.autoMethodTitle, isRTL && { textAlign: 'right' }]}>
+                  {CALCULATION_METHODS.find((m) => m.key === method)?.label || method}
+                </Text>
+
+                <Text style={[styles.autoMethodSub, isRTL && { textAlign: 'right' }]}>
+                  {lang === 'ar'
+                    ? autoProfile.reasonAr
+                    : lang === 'en'
+                    ? autoProfile.reasonEn
+                    : autoProfile.reasonFr}
+                </Text>
+
+                {/* Bouton pour personnaliser si besoin */}
+                <TouchableOpacity
+                  style={[styles.customMethodToggleBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                  onPress={() => setIsCustomMethodExpanded((prev) => !prev)}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons
+                    name={isCustomMethodExpanded ? 'chevron-up' : 'settings-outline'}
+                    size={14}
+                    color={BRAND.creamMuted}
+                  />
+                  <Text style={styles.customMethodToggleText}>
+                    {isCustomMethodExpanded
+                      ? (lang === 'ar' ? 'طي خيارات الطرق الأخرى' : lang === 'en' ? 'Hide other calculation methods' : 'Masquer les autres méthodes')
+                      : (lang === 'ar' ? 'تعديل لطريقة خاصة أو مسجد محدد...' : lang === 'en' ? 'Change method (for specific mosque or rule)...' : 'Modifier pour une situation spécifique / mosquée...')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Liste déroulante des autres méthodes si dépliée */}
+              {isCustomMethodExpanded && (
+                <View style={[styles.optionsList, { marginTop: 10 }]}>
+                  {CALCULATION_METHODS.map((m) => {
+                    const isSelected = method === m.key;
+                    return (
+                      <TouchableOpacity
+                        key={m.key}
+                        style={[styles.optionCard, isSelected && styles.optionCardSelected]}
+                        onPress={() => setMethod(m.key)}
+                        activeOpacity={0.8}
+                      >
+                        <View style={styles.optionRadio}>
+                          {isSelected && <View style={styles.optionRadioInner} />}
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.optionTitle, isSelected && styles.optionTitleSelected]}>
+                            {m.label}
+                          </Text>
+                          <Text style={styles.optionDesc}>{m.description}</Text>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
             </View>
           </View>
         )}
 
-        {/* ── STEP 4: Thème Visuel ── */}
+        {/* STEP 4 : READY & RECAP COMPLET */}
         {step === 4 && (
           <View style={styles.stepContainer}>
-            <View style={[styles.stepIconBubble, { backgroundColor: theme.emeraldMuted }]}>
-              <Ionicons name="color-palette" size={30} color={theme.emerald} />
+            <View style={[styles.stepIconBox, { backgroundColor: BRAND.goldMuted }]}>
+              <Ionicons name="checkmark-done-circle" size={44} color={BRAND.gold} />
             </View>
-            <Text style={[styles.mainTitle, { color: theme.textPrimary }]}>Ambiance Visuelle</Text>
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Sélectionnez la palette qui vous accompagnera au quotidien.
-            </Text>
+            <Text style={styles.stepTitle}>{t.stepReadyTitle}</Text>
+            <Text style={styles.stepDesc}>{t.stepReadyDesc}</Text>
 
-            <View style={styles.themeOptionsGrid}>
-              {[
-                {
-                  key: 'dark',
-                  title: 'Ardoise & Émeraude (Nuit)',
-                  desc: 'Ardoise sombre céleste, émeraude relevé et touches dorées.',
-                  icon: 'moon',
-                },
-                {
-                  key: 'light',
-                  title: 'Papier Chaud (Jour)',
-                  desc: 'Papier noble, émeraude profond et contraste maximal.',
-                  icon: 'sunny',
-                },
-                {
-                  key: 'auto',
-                  title: 'Automatique (Système)',
-                  desc: "S'adapte dynamiquement selon les réglages de votre téléphone.",
-                  icon: 'contrast',
-                },
-              ].map((t) => {
-                const isSelected = themeMode === t.key;
-                return (
-                  <TouchableOpacity
-                    key={t.key}
-                    style={[
-                      styles.themeCard,
-                      { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                      isSelected && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
-                    ]}
-                    onPress={() => setThemeMode(t.key as ThemeModeKey)}
-                  >
-                    <View style={styles.themeCardLeft}>
-                      <Ionicons name={t.icon as any} size={22} color={isSelected ? theme.emerald : theme.textSecondary} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.themeCardTitle, { color: theme.textPrimary }]}>{t.title}</Text>
-                        <Text style={[styles.themeCardDesc, { color: theme.textMuted }]}>{t.desc}</Text>
-                      </View>
-                    </View>
-                    {isSelected && <Ionicons name="radio-button-on" size={20} color={theme.emerald} />}
-                  </TouchableOpacity>
-                );
-              })}
+            {/* Recap Box Complet avec Madhab et Calcul */}
+            <View style={styles.recapCard}>
+              <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="location" size={18} color={BRAND.gold} />
+                <Text style={styles.recapLabel}>{t.stepLocationTitle} :</Text>
+                <Text style={styles.recapValue}>
+                  {locationMode === 'gps'
+                    ? (detectedCityName ? `GPS (${detectedCityName})` : 'Position GPS automatique')
+                    : selectedCity.name}
+                </Text>
+              </View>
+
+              <View style={styles.recapDivider} />
+
+              <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="school" size={18} color={BRAND.gold} />
+                <Text style={styles.recapLabel}>{t.madhabTitle} :</Text>
+                <Text style={styles.recapValue}>
+                  {madhab === 'hanafi' ? t.madhabHanafi : t.madhabStandard}
+                </Text>
+              </View>
+
+              <View style={styles.recapDivider} />
+
+              <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="time" size={18} color={BRAND.gold} />
+                <Text style={styles.recapLabel}>{t.stepMethodTitle} :</Text>
+                <Text style={styles.recapValue} numberOfLines={1}>
+                  {CALCULATION_METHODS.find((m) => m.key === method)?.label || method}
+                </Text>
+              </View>
+
+              <View style={styles.recapDivider} />
+
+              <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="compass" size={18} color={BRAND.gold} />
+                <Text style={styles.recapLabel}>Boussole Qibla :</Text>
+                <Text style={styles.recapValue}>Capteurs GNSS & WGS84 3D</Text>
+              </View>
             </View>
           </View>
         )}
       </ScrollView>
 
-      {/* Bottom Action Button */}
-      <View style={[styles.bottomBar, { backgroundColor: theme.bg, borderTopColor: theme.cardBorder }]}>
-        {step < 4 ? (
-          <TouchableOpacity
-            style={[styles.nextBtn, { backgroundColor: theme.emerald }]}
-            onPress={() => setStep(step + 1)}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.nextBtnText}>Continuer</Text>
-            <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            style={[styles.nextBtn, { backgroundColor: theme.emerald }]}
-            onPress={handleFinish}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.nextBtnText}>Commencer l'expérience</Text>
-            <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
-          </TouchableOpacity>
-        )}
+      {/* Bottom Sticky Action Button */}
+      <View style={styles.bottomBar}>
+        <TouchableOpacity
+          style={styles.primaryBtn}
+          onPress={() => {
+            if (step < 4) {
+              setStep(step + 1);
+            } else {
+              handleFinish();
+            }
+          }}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.primaryBtnText}>
+            {step === 4 ? t.startBtn : t.continue}
+          </Text>
+          <Ionicons
+            name={isRTL ? 'arrow-back' : 'arrow-forward'}
+            size={18}
+            color={BRAND.bg}
+            style={{ marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 }}
+          />
+        </TouchableOpacity>
       </View>
+
+      {/* Language Selection Modal */}
+      <Modal visible={langModalVisible} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Langue / Language / اللغة</Text>
+
+            {(['fr', 'en', 'ar'] as SupportedLanguage[]).map((code) => {
+              const active = lang === code;
+              return (
+                <TouchableOpacity
+                  key={code}
+                  style={[styles.langOption, active && styles.langOptionActive]}
+                  onPress={() => {
+                    setLang(code);
+                    setLangModalVisible(false);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.langOptionName, active && styles.langOptionNameActive]}>
+                    {TRANSLATIONS[code].languageName}
+                  </Text>
+                  {active && <Ionicons name="checkmark-circle" size={20} color={BRAND.gold} />}
+                </TouchableOpacity>
+              );
+            })}
+
+            <TouchableOpacity
+              style={styles.modalCloseBtn}
+              onPress={() => setLangModalVisible(false)}
+            >
+              <Text style={styles.modalCloseText}>Fermer</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -370,19 +547,21 @@ const styles = StyleSheet.create({
   },
   topBar: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
-  backBtn: {
-    width: 36,
-    height: 36,
+  navBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: BRAND.creamSubtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backPlaceholder: {
-    width: 36,
+  navPlaceholder: {
+    width: 38,
   },
   indicatorRow: {
     flexDirection: 'row',
@@ -390,17 +569,23 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    height: 6,
+    borderRadius: 3,
   },
-  skipBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+  langPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: BRAND.creamSubtle,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: BRAND.border,
   },
-  skipText: {
+  langPillText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
+    color: BRAND.cream,
   },
   scrollContent: {
     paddingHorizontal: 24,
@@ -410,204 +595,426 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 16,
   },
-  lottieWrap: {
-    width: 120,
-    height: 120,
+  heroIconBox: {
+    marginBottom: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
   },
-  stepIconBubble: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  arabicCalligraphy: {
-    fontSize: 32,
-    fontWeight: '800',
-    letterSpacing: 2,
-    marginBottom: 4,
-  },
-  mainTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    letterSpacing: -0.5,
+  arabicGreeting: {
+    fontSize: 27,
+    fontWeight: '700',
+    color: BRAND.cream,
     textAlign: 'center',
+    lineHeight: 40,
+    marginBottom: 10,
+    letterSpacing: 0.5,
   },
-  subtitle: {
-    fontSize: 14,
+  greetingTranslation: {
+    fontSize: 13.5,
+    fontStyle: 'italic',
+    color: BRAND.creamMuted,
+    textAlign: 'center',
     lineHeight: 20,
-    textAlign: 'center',
-    marginTop: 8,
-    marginBottom: 24,
+    marginBottom: 26,
     paddingHorizontal: 12,
   },
-  featureGrid: {
+  welcomeTitle: {
+    fontSize: 23,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    marginBottom: 10,
+    letterSpacing: -0.3,
+  },
+  welcomeSubtitle: {
+    fontSize: 14,
+    color: BRAND.creamMuted,
+    textAlign: 'center',
+    lineHeight: 21,
+    marginBottom: 28,
+    paddingHorizontal: 8,
+  },
+  featuresList: {
     width: '100%',
     gap: 12,
   },
   featureCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: BRAND.creamSubtle,
     padding: 16,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    gap: 14,
+    borderColor: BRAND.border,
   },
-  featureIconBubble: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  featureIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: 14,
   },
   featureTextWrap: {
     flex: 1,
   },
   featureTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
+    color: BRAND.cream,
+    marginBottom: 3,
   },
   featureDesc: {
-    fontSize: 12,
-    lineHeight: 16,
-    marginTop: 2,
+    fontSize: 12.5,
+    color: BRAND.creamMuted,
+    lineHeight: 18,
+  },
+  stepIconBox: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: BRAND.creamSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 18,
+  },
+  stepTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: BRAND.cream,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  stepDesc: {
+    fontSize: 13.5,
+    color: BRAND.creamMuted,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 24,
+    paddingHorizontal: 12,
   },
   gpsActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: BRAND.creamSubtle,
+    padding: 16,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: BRAND.border,
     width: '100%',
-    paddingVertical: 14,
-    borderRadius: 16,
-    gap: 8,
-    borderWidth: 1,
-    marginBottom: 20,
+    marginBottom: 18,
   },
-  gpsActionText: {
-    color: '#FFFFFF',
-    fontSize: 14,
+  selectedActionBtn: {
+    borderColor: BRAND.gold,
+    backgroundColor: BRAND.goldMuted,
+  },
+  btnIconWrap: {
+    marginRight: 14,
+  },
+  gpsBtnTitle: {
+    fontSize: 15,
     fontWeight: '700',
+    color: BRAND.cream,
   },
-  sectionDividerText: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    marginBottom: 12,
-    alignSelf: 'flex-start',
+  gpsBtnSub: {
+    fontSize: 12,
+    color: BRAND.gold,
+    marginTop: 2,
   },
-  cityChipsGrid: {
+  orDividerText: {
+    fontSize: 12,
+    color: 'rgba(242, 231, 210, 0.45)',
+    marginVertical: 12,
+    letterSpacing: 1,
+  },
+  citiesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
     width: '100%',
+    justifyContent: 'center',
   },
   cityChip: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: BRAND.creamSubtle,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    gap: 6,
+    borderColor: BRAND.border,
+  },
+  cityChipSelected: {
+    backgroundColor: BRAND.gold,
+    borderColor: BRAND.gold,
   },
   cityFlag: {
-    fontSize: 14,
+    fontSize: 16,
+    marginRight: 6,
   },
-  cityChipName: {
-    fontSize: 12,
+  cityName: {
+    fontSize: 13,
     fontWeight: '600',
+    color: BRAND.cream,
   },
-  methodList: {
+  cityNameSelected: {
+    color: '#0F4D44',
+    fontWeight: '800',
+  },
+  optionsList: {
     width: '100%',
     gap: 10,
   },
-  methodRowCard: {
+  optionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    backgroundColor: BRAND.creamSubtle,
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
+    borderColor: BRAND.border,
   },
-  methodCardLeft: {
-    flex: 1,
-    paddingRight: 10,
+  optionCardSelected: {
+    borderColor: BRAND.gold,
+    backgroundColor: BRAND.goldMuted,
   },
-  methodCardTitle: {
-    fontSize: 14,
+  optionRadio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: BRAND.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  optionRadioInner: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: BRAND.gold,
+  },
+  optionTitle: {
+    fontSize: 14.5,
     fontWeight: '700',
+    color: BRAND.cream,
+    marginBottom: 2,
   },
-  methodCardDesc: {
-    fontSize: 11,
-    marginTop: 2,
+  optionTitleSelected: {
+    color: BRAND.gold,
+  },
+  optionDesc: {
+    fontSize: 12,
+    color: BRAND.creamMuted,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  sectionHeaderTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: BRAND.cream,
+  },
+  sectionHeaderSub: {
+    fontSize: 12,
+    color: BRAND.creamMuted,
+    marginBottom: 10,
+    lineHeight: 17,
+  },
+  cardHeaderWithCheck: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  autoMethodCard: {
+    width: '100%',
+    backgroundColor: 'rgba(212, 175, 55, 0.12)',
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: BRAND.gold,
+    padding: 14,
+    gap: 4,
+  },
+  autoBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  autoBadgeText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: BRAND.gold,
+  },
+  autoMethodTitle: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    color: BRAND.cream,
+  },
+  autoMethodSub: {
+    fontSize: 12,
+    color: BRAND.creamMuted,
+    lineHeight: 17,
+  },
+  customMethodToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    backgroundColor: BRAND.creamSubtle,
+    marginTop: 8,
+  },
+  customMethodToggleText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: BRAND.creamMuted,
   },
   madhabRow: {
     flexDirection: 'row',
     gap: 10,
     width: '100%',
   },
-  madhabBtn: {
+  madhabCard: {
     flex: 1,
-    padding: 12,
-    borderRadius: 14,
+    backgroundColor: BRAND.creamSubtle,
+    padding: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    alignItems: 'center',
+    borderColor: BRAND.border,
+  },
+  madhabCardSelected: {
+    borderColor: BRAND.gold,
+    backgroundColor: BRAND.goldMuted,
   },
   madhabName: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
+    color: BRAND.cream,
+    marginBottom: 4,
+  },
+  madhabNameSelected: {
+    color: BRAND.gold,
   },
   madhabDesc: {
-    fontSize: 10,
-    marginTop: 2,
-    textAlign: 'center',
+    fontSize: 11.5,
+    color: BRAND.creamMuted,
+    lineHeight: 16,
   },
-  themeOptionsGrid: {
+  recapCard: {
     width: '100%',
-    gap: 10,
-  },
-  themeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 14,
-    borderRadius: 14,
+    backgroundColor: BRAND.creamSubtle,
+    borderRadius: 20,
+    padding: 18,
     borderWidth: 1,
+    borderColor: BRAND.border,
   },
-  themeCardLeft: {
+  recapRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    flex: 1,
+    paddingVertical: 8,
   },
-  themeCardTitle: {
-    fontSize: 14,
+  recapLabel: {
+    fontSize: 13,
+    color: BRAND.creamMuted,
+    marginLeft: 8,
+    marginRight: 6,
+  },
+  recapValue: {
+    fontSize: 13.5,
     fontWeight: '700',
+    color: BRAND.cream,
   },
-  themeCardDesc: {
-    fontSize: 11,
-    marginTop: 2,
+  recapDivider: {
+    height: 1,
+    backgroundColor: BRAND.border,
   },
   bottomBar: {
     paddingHorizontal: 24,
-    paddingVertical: 14,
+    paddingVertical: 16,
     borderTopWidth: 1,
+    borderTopColor: BRAND.border,
+    backgroundColor: BRAND.bg,
   },
-  nextBtn: {
+  primaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 16,
-    gap: 8,
+    backgroundColor: BRAND.cream,
+    paddingVertical: 16,
+    borderRadius: 22,
+    shadowColor: BRAND.cream,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 4,
   },
-  nextBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
+  primaryBtnText: {
+    fontSize: 16,
     fontWeight: '800',
+    color: BRAND.bg,
+    letterSpacing: 0.5,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    width: '100%',
+    backgroundColor: BRAND.bg,
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: BRAND.cream,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  langOption: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    backgroundColor: BRAND.creamSubtle,
+    marginBottom: 8,
+  },
+  langOptionActive: {
+    backgroundColor: BRAND.goldMuted,
+    borderWidth: 1,
+    borderColor: BRAND.gold,
+  },
+  langOptionName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: BRAND.cream,
+  },
+  langOptionNameActive: {
+    color: BRAND.gold,
+  },
+  modalCloseBtn: {
+    marginTop: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  modalCloseText: {
+    fontSize: 14,
+    color: BRAND.creamMuted,
   },
 });

@@ -11,8 +11,11 @@
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
+    "@react-native-async-storage/async-storage": "^2.2.0",
     "astronomy-engine": "^2.1.19",
     "expo": "~55.0.28",
+    "expo-audio": "~55.0.18",
+    "expo-document-picker": "~55.0.17",
     "expo-font": "~55.0.8",
     "expo-haptics": "~55.0.16",
     "expo-linear-gradient": "~55.0.16",

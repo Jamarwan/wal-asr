@@ -1,45 +1,68 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Dimensions, Platform } from 'react-native';
-import { Magnetometer } from 'expo-sensors';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import React, { useEffect, useRef, useMemo } from 'react';
+import { View, Text, StyleSheet, Dimensions, Platform, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
+import { useCompassSensor } from '../lib/compass/useCompassSensor';
+import { qiblaBearingFrom, normalizeHeadingDeg, distanceToKaabaKm } from '../lib/compass/qiblaMath';
+import { CompassDial } from './compass/CompassDial';
+import { NativeModules } from 'react-native';
+import { getTranslation, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 
 interface Props {
   targetAngleDeg?: number;
+  latitude?: number;
+  longitude?: number;
+  language?: SupportedLanguage;
 }
 
-export function QiblaCompass({ targetAngleDeg = 75 }: Props) {
-  const { theme, isDark } = useTheme();
-  const [heading, setHeading] = useState(0);
+export function QiblaCompass({
+  targetAngleDeg,
+  latitude = 14.739, // Default to user coordinates or fallback
+  longitude = -17.440,
+  language = 'fr',
+}: Props) {
+  const { theme } = useTheme();
+  const t = getTranslation(language);
+  const isRTL = t.isRTL;
+
+  // 1. Calculate true great-circle Qibla bearing and distance from coordinates
+  const calculatedQiblaDeg = useMemo(() => {
+    if (targetAngleDeg != null) return targetAngleDeg;
+    return Math.round(qiblaBearingFrom(latitude, longitude));
+  }, [targetAngleDeg, latitude, longitude]);
+
+  const distanceKm = useMemo(() => {
+    return distanceToKaabaKm(latitude, longitude);
+  }, [latitude, longitude]);
+
+  const formattedDistance = useMemo(() => {
+    return distanceKm.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  }, [distanceKm]);
+
+  // 2. Stream hardware-fused, tilt-compensated heading
+  const { heading, mode, signalStrength, signalQuality } = useCompassSensor(
+    true,
+    latitude,
+    longitude
+  );
+
+  // 3. Compute needle angle: rotation relative to phone front
+  const needleDeg = useMemo(
+    () => normalizeHeadingDeg(calculatedQiblaDeg - heading),
+    [calculatedQiblaDeg, heading]
+  );
+
+  // 4. Alignment detection (within +/- 3 degrees)
+  const isAligned = needleDeg < 3 || needleDeg > 357;
+  const shortestDiff = needleDeg <= 180 ? needleDeg : 360 - needleDeg;
+  const turnDirection = needleDeg <= 180 ? t.turnRight : t.turnLeft;
+
   const lastAlignedRef = useRef(false);
 
-  useEffect(() => {
-    let sub: any = null;
-    Magnetometer.isAvailableAsync().then((avail) => {
-      if (avail) {
-        Magnetometer.setUpdateInterval(80);
-        sub = Magnetometer.addListener((data) => {
-          let angle = Math.atan2(data.y, data.x) * (180 / Math.PI);
-          angle = (angle + 360) % 360;
-          const rounded = Math.round(angle);
-          setHeading(rounded);
-        });
-      }
-    });
-    return () => {
-      if (sub) sub.remove();
-    };
-  }, []);
-
-  const diff = (targetAngleDeg - heading + 360) % 360;
-  const isAligned = diff < 5 || diff > 355;
-  const shortestDiff = diff <= 180 ? diff : 360 - diff;
-  const turnDirection = diff <= 180 ? 'droite' : 'gauche';
-
-  // Haptic feedback when crossing into alignment
+  // Haptic feedback upon entering aligned state
   useEffect(() => {
     if (isAligned && !lastAlignedRef.current) {
       if (Platform.OS !== 'web') {
@@ -49,130 +72,132 @@ export function QiblaCompass({ targetAngleDeg = 75 }: Props) {
     lastAlignedRef.current = isAligned;
   }, [isAligned]);
 
-  const dialSize = Math.min(width * 0.72, 280);
-  const dialRadius = dialSize / 2;
+  const handleOpenSystemCompass = async () => {
+    try {
+      const Native = NativeModules.CompassModule;
+      if (Native?.openSystemCompass) {
+        await Native.openSystemCompass();
+      }
+    } catch (_) {}
+  };
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: isAligned ? theme.emerald : theme.cardBorder }]}>
-      {/* Header */}
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: theme.card,
+          borderColor: isAligned ? theme.emerald : theme.cardBorder,
+        },
+      ]}
+    >
+      {/* Header with Title and Bearing */}
       <View style={styles.headerBox}>
-        <Text style={[styles.title, { color: theme.textSecondary }]}>BOUSSOLE SENSORIELLE DE LA QIBLA</Text>
-        <Text style={[styles.subtitle, { color: isAligned ? theme.emerald : theme.textMuted }]}>
-          {isAligned ? '✓ ALIGNÉ VERS LA MECCE' : 'Orientez l\'appareil à plat'}
-        </Text>
-      </View>
-
-      {/* Compass Dial */}
-      <View style={[styles.compassContainer, { width: dialSize, height: dialSize }]}>
-        {/* Dial Background Ring */}
-        <View
-          style={[
-            styles.dial,
-            {
-              width: dialSize,
-              height: dialSize,
-              borderRadius: dialRadius,
-              backgroundColor: theme.cardAlt,
-              borderColor: isAligned ? theme.emerald : theme.cardBorder,
-              borderWidth: isAligned ? 3 : 2,
-            },
-          ]}
-        >
-          {/* Cardinal Directions */}
-          <Text style={[styles.cardinal, styles.cardinalN]}>N</Text>
-          <Text style={[styles.cardinal, styles.cardinalE, { color: theme.textMuted }]}>E</Text>
-          <Text style={[styles.cardinal, styles.cardinalS, { color: theme.textMuted }]}>S</Text>
-          <Text style={[styles.cardinal, styles.cardinalW, { color: theme.textMuted }]}>O</Text>
-
-          {/* Compass Needle (points North) */}
-          <View
-            style={[
-              styles.needleWrap,
-              {
-                width: dialSize - 30,
-                height: dialSize - 30,
-                transform: [{ rotate: `${-heading}deg` }],
-              },
-            ]}
-          >
-            <View style={styles.needleNorth} />
-            <View style={styles.needleSouth} />
-          </View>
-
-          {/* Qibla Direction Pointer (Points towards Mecca) */}
-          <View
-            style={[
-              styles.qiblaPointerWrap,
-              {
-                width: dialSize,
-                height: dialSize,
-                transform: [{ rotate: `${targetAngleDeg - heading}deg` }],
-              },
-            ]}
-          >
-            <View style={[styles.qiblaPin, { backgroundColor: isAligned ? theme.emerald : theme.emeraldMuted, borderColor: theme.emerald }]}>
-              <MaterialCommunityIcons name="mosque" size={16} color={isAligned ? '#FFFFFF' : theme.emerald} />
-            </View>
-          </View>
-
-          {/* Center Hub */}
-          <View style={[styles.hub, { backgroundColor: theme.card, borderColor: isAligned ? theme.emerald : theme.cardBorder }]}>
-            <Ionicons
-              name={isAligned ? 'checkmark-circle' : 'compass'}
-              size={24}
-              color={isAligned ? theme.emerald : theme.textSecondary}
-            />
-          </View>
-        </View>
-      </View>
-
-      {/* Guidance Banner */}
-      <View
-        style={[
-          styles.guidanceBox,
-          {
-            backgroundColor: isAligned ? theme.emeraldMuted : theme.cardAlt,
-            borderColor: isAligned ? theme.emerald : theme.cardBorder,
-          },
-        ]}
-      >
-        <Ionicons
-          name={isAligned ? 'shield-checkmark' : 'arrow-forward-circle-outline'}
-          size={20}
-          color={isAligned ? theme.emerald : theme.gold}
-        />
-        <Text style={[styles.guidanceText, { color: isAligned ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textPrimary }]}>
-          {isAligned
-            ? 'Vous êtes face à la Sainte Kaaba (La Mecque)'
-            : `Tournez de ${Math.round(shortestDiff)}° vers la ${turnDirection}`}
-        </Text>
-      </View>
-
-      {/* Info Status Grid */}
-      <View style={styles.statusRow}>
-        <View style={[styles.statusBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-          <Text style={[styles.statusLabel, { color: theme.textMuted }]}>Cap actuel</Text>
-          <Text style={[styles.statusVal, { color: theme.textPrimary }]}>{heading}°</Text>
-        </View>
-
-        <View style={[styles.statusBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-          <Text style={[styles.statusLabel, { color: theme.textMuted }]}>Qibla (La Mecque)</Text>
-          <Text style={[styles.statusVal, { color: theme.emerald }]}>{targetAngleDeg}°</Text>
-        </View>
-
-        <View
-          style={[
-            styles.statusBadge,
-            {
-              backgroundColor: isAligned ? theme.emeraldMuted : theme.cardAlt,
-              borderColor: isAligned ? theme.emerald : theme.cardBorder,
-            },
-          ]}
-        >
-          <Text style={[styles.statusLabel, { color: theme.textMuted }]}>Écart</Text>
-          <Text style={[styles.statusVal, { color: isAligned ? theme.emerald : theme.gold }]}>
-            {isAligned ? '0° (Aligné)' : `${Math.round(shortestDiff)}°`}
+        <View style={[styles.titleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Ionicons name="compass-outline" size={18} color={theme.emerald} style={{ marginHorizontal: 6 }} />
+          <Text style={[styles.title, { color: theme.textSecondary }]}>
+            {t.qiblaCompassTitle}
           </Text>
+        </View>
+
+        <View style={styles.bearingHero}>
+          <Text style={[styles.bearingValue, { color: isAligned ? theme.emerald : theme.textPrimary }]}>
+            {isRTL ? toArabicDigits(calculatedQiblaDeg) : calculatedQiblaDeg}°
+          </Text>
+          <Text style={[styles.bearingSub, { color: theme.textMuted }]}>
+            {t.fromTrueNorth}
+          </Text>
+        </View>
+
+        <View
+          style={[
+            styles.alignmentBadge,
+            {
+              backgroundColor: isAligned
+                ? 'rgba(70, 160, 129, 0.16)'
+                : 'rgba(255, 255, 255, 0.05)',
+              borderColor: isAligned ? theme.emerald : theme.cardBorder,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.alignmentText,
+              { color: isAligned ? theme.emerald : theme.textMuted },
+            ]}
+          >
+            {isAligned
+              ? t.alignedMecca
+              : `${t.turnDegree} ${isRTL ? toArabicDigits(Math.round(shortestDiff)) : Math.round(shortestDiff)}° ${turnDirection}`}
+          </Text>
+        </View>
+      </View>
+
+      {/* High-Precision Instrument Dial */}
+      <View style={styles.dialContainer}>
+        <CompassDial
+          heading={heading}
+          qiblaDeg={calculatedQiblaDeg}
+          isAligned={isAligned}
+          signalStrength={signalStrength >= 0 ? signalStrength : 85}
+          isLoading={mode === 'checking'}
+          theme={{
+            emerald: theme.emerald,
+            emeraldMuted: theme.emeraldMuted,
+            textPrimary: theme.textPrimary,
+            textSecondary: theme.textSecondary,
+            textMuted: theme.textMuted,
+            cardAlt: theme.cardAlt,
+            cardBorder: theme.cardBorder,
+          }}
+        />
+      </View>
+
+      {/* Footer Info: Live Heading, Dynamic Distance & Signal Quality */}
+      <View style={[styles.footerRow, { borderTopColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={styles.footerItem}>
+          <Text style={[styles.footerLabel, { color: theme.textMuted }]}>{t.phoneHeading}</Text>
+          <Text style={[styles.footerVal, { color: theme.textPrimary }]}>
+            {isRTL ? toArabicDigits(Math.round(heading)) : Math.round(heading)}°
+          </Text>
+        </View>
+
+        <View style={styles.footerDivider} />
+
+        <View style={styles.footerItem}>
+          <Text style={[styles.footerLabel, { color: theme.textMuted }]}>{t.kaabaDistance}</Text>
+          <Text style={[styles.footerVal, { color: isAligned ? theme.emerald : theme.textPrimary }]}>
+            {isRTL ? toArabicDigits(formattedDistance) : formattedDistance} {isRTL ? 'كم' : 'km'}
+          </Text>
+        </View>
+
+        <View style={styles.footerDivider} />
+
+        <View style={styles.footerItem}>
+          <Text style={[styles.footerLabel, { color: theme.textMuted }]}>{t.hardwareAccuracy}</Text>
+          <View style={[styles.signalBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View
+              style={[
+                styles.signalDot,
+                {
+                  backgroundColor:
+                    signalQuality === 'good'
+                      ? theme.emerald
+                      : signalQuality === 'weak'
+                      ? '#E6A15C'
+                      : '#E05D52',
+                },
+                isRTL ? { marginLeft: 6 } : { marginRight: 6 },
+              ]}
+            />
+            <Text style={[styles.footerVal, { color: theme.textPrimary }]}>
+              {signalQuality === 'good'
+                ? t.accuracyExcellent
+                : signalQuality === 'weak'
+                ? t.accuracyMedium
+                : t.accuracyLow}
+            </Text>
+          </View>
         </View>
       </View>
     </View>
@@ -182,136 +207,112 @@ export function QiblaCompass({ targetAngleDeg = 75 }: Props) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: 24,
-    padding: 22,
+    borderWidth: 1.5,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
     marginHorizontal: 16,
-    marginTop: 12,
-    marginBottom: 20,
-    borderWidth: 1,
+    marginVertical: 10,
     alignItems: 'center',
-    minHeight: height * 0.68,
-    justifyContent: 'space-between',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 4,
   },
   headerBox: {
     alignItems: 'center',
-    gap: 4,
+    width: '100%',
+    marginBottom: 8,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 6,
   },
   title: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-  },
-  subtitle: {
     fontSize: 12,
-    fontWeight: '600',
-  },
-  compassContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 16,
-  },
-  dial: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardinal: {
-    position: 'absolute',
-    fontSize: 14,
     fontWeight: '800',
+    letterSpacing: 1.5,
   },
-  cardinalN: {
-    top: 8,
-    color: '#EF4444',
-  },
-  cardinalE: {
-    right: 10,
-  },
-  cardinalS: {
-    bottom: 8,
-  },
-  cardinalW: {
-    left: 10,
-  },
-  needleWrap: {
-    position: 'absolute',
+  bearingHero: {
     alignItems: 'center',
-    justifyContent: 'center',
+    marginVertical: 4,
   },
-  needleNorth: {
-    width: 4,
-    height: 90,
-    backgroundColor: '#EF4444',
-    borderTopLeftRadius: 2,
-    borderTopRightRadius: 2,
-    marginBottom: 90,
+  bearingValue: {
+    fontSize: 38,
+    fontWeight: '800',
+    letterSpacing: -0.5,
   },
-  needleSouth: {
-    position: 'absolute',
-    bottom: 10,
-    width: 4,
-    height: 90,
-    backgroundColor: '#94A3B8',
-    borderBottomLeftRadius: 2,
-    borderBottomRightRadius: 2,
+  bearingSub: {
+    fontSize: 12,
+    fontWeight: '500',
+    marginTop: -2,
   },
-  qiblaPointerWrap: {
-    position: 'absolute',
-    alignItems: 'center',
-    top: 0,
-  },
-  qiblaPin: {
-    marginTop: 6,
-    padding: 6,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-  },
-  hub: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  guidanceBox: {
+  distanceBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    marginTop: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
     borderRadius: 14,
     borderWidth: 1,
-    width: '100%',
+  },
+  distanceText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  alignmentBadge: {
+    marginTop: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  alignmentText: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  dialContainer: {
+    marginVertical: 10,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  guidanceText: {
-    fontSize: 13,
+  footerRow: {
+    flexDirection: 'row',
+    width: '100%',
+    paddingTop: 14,
+    marginTop: 8,
+    borderTopWidth: 1,
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
+  footerItem: {
+    alignItems: 'center',
+  },
+  footerDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  footerLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginBottom: 4,
+  },
+  footerVal: {
+    fontSize: 14,
     fontWeight: '700',
   },
-  statusRow: {
+  signalBadge: {
     flexDirection: 'row',
-    gap: 10,
-    width: '100%',
-  },
-  statusBadge: {
-    flex: 1,
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
     alignItems: 'center',
-    borderWidth: 1,
   },
-  statusLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  statusVal: {
-    fontSize: 13,
-    fontWeight: '800',
-    marginTop: 4,
+  signalDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    marginRight: 6,
   },
 });

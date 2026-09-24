@@ -9,14 +9,27 @@ import {
   ScrollView,
   TextInput,
   Switch,
+  Linking,
+  ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { SvgXml } from 'react-native-svg';
+import { MIHRAB_SVG_INLINED } from '../assets/mihrabSvg';
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
+import {
+  toggleAudioPreview,
+  stopAudioPreview,
+  subscribeAudioState,
+  SOUND_CATALOG,
+  SoundOptionItem,
+} from '../lib/audioService';
 import {
   AppSettings,
   CityConfig,
   PREDEFINED_CITIES,
+  DEFAULT_SETTINGS,
   CALCULATION_METHODS,
   HIGH_LATITUDE_RULES,
   POLAR_CIRCLE_RESOLUTIONS,
@@ -24,7 +37,13 @@ import {
   MadhabKey,
   HighLatitudeRuleKey,
   PolarCircleResolutionKey,
+  getCityDisplayName,
+  getCityDisplayCountry,
+  getCountryFlag,
+  getAutomatedPrayerProfile,
+  AutomatedPrayerProfile,
 } from '../lib/settingsService';
+import { getTranslation, formatDigits, toArabicDigits } from '../lib/i18n/translations';
 
 export interface GpsDetails {
   latitude: number;
@@ -54,6 +73,368 @@ interface SettingsModalProps {
 
 type TabType = 'location' | 'prayer' | 'audio' | 'theme' | 'about';
 
+const SETTINGS_I18N = {
+  fr: {
+    locationGpsTitle: 'Localisation GPS ultra-précise',
+    locationGpsSub: 'Capteurs GNSS & satellites actifs',
+    locationGpsActive: 'Actif',
+    locationGpsAcquiring: 'Acquisition des signaux satellites GNSS en cours...',
+    locationLat: 'Latitude',
+    locationLng: 'Longitude',
+    locationAccuracy: 'Précision GNSS',
+    locationAltitude: 'Altitude',
+    locationSatelliteActive: 'Satellite actif',
+    locationCalculating: 'Calcul en cours',
+    locationTapGps: 'Appuyez ci-dessous pour capturer vos coordonnées satellites précises.',
+    locationUpdateBtn: 'Actualiser ma position précise',
+    locationUpdatingBtn: 'Acquisition satellite...',
+    locationCityTitle: 'Ou choisir une ville dans le monde',
+    locationSearchPlaceholder: 'Rechercher une ville, un pays...',
+
+    prayerCalcMethodTitle: 'Méthode de calcul astronomique',
+    prayerMadhabTitle: 'Jurisprudence du Asr (Madhab)',
+    prayerMadhabShafi: 'Standard (Chaféite, Malikite, Hanbalite)',
+    prayerMadhabShafiSub: 'Ombre = 1x',
+    prayerMadhabHanafi: 'Hanafite',
+    prayerMadhabHanafiSub: 'Ombre = 2x',
+    prayerHighLatTitle: 'Règle des Hautes Latitudes',
+    prayerHighLatHelp: 'Pour les latitudes élevées en été (Scandinavie, UK, Canada) où la nuit noire ne tombe jamais.',
+    prayerPolarTitle: 'Résolution Cercle Polaire',
+    prayerPolarHelp: 'Gestion du soleil de minuit et de la nuit polaire au-delà de 65°N/S.',
+    prayerOffsetsTitle: 'Calibrage des minutes (Mosquée locale)',
+    prayerOffsetsHelp: "Ajustez les horaires (+/- minutes) pour concorder avec l'horloge de votre mosquée.",
+    hijriAdjustTitle: 'Ajustement Calendrier Hégirien (Décrets Cour Suprême)',
+    hijriAdjustHelp: "Conforme à la règle astronomique d'Oumm al-Qura. En cas de décret religieux de la Cour Suprême saoudienne (Ramadan, Aïd), vous pouvez ajuster manuellement de ±1 ou ±2 jours.",
+    hijriAdjustAuto: 'Auto (0 j)',
+    fajr: 'Fajr',
+    sunrise: 'Chourouq',
+    dhuhr: 'Dhouhr',
+    asr: 'Asr',
+    maghrib: 'Maghrib',
+    isha: 'Icha',
+
+    themeTitle: 'Apparence & Thème Visuel',
+    themeHelp: "Choisissez entre le mode sombre céleste, le mode clair haute visibilité, ou laissez l'application s'adapter automatiquement à votre système.",
+    themeAutoLabel: 'Automatique (Système)',
+    themeAutoSub: 'Bascule automatiquement selon le réglage de votre téléphone Android',
+    themeDarkLabel: 'Mode Sombre (Céleste)',
+    themeDarkSub: 'Noir profond, tons or et indigo, idéal pour la nuit et préserver la batterie',
+    themeLightLabel: 'Mode Clair (Journée)',
+    themeLightSub: 'Fond épuré, contraste élevé, idéal pour la lecture sous le soleil',
+    themeLangTitle: "Langue de l'Application",
+    themeLangHelp: "Choisissez la langue d'affichage globale pour tous les écrans, calculs et notifications.",
+    langFrSub: 'Interface intégrale en français, termes islamiques et transcriptions phonétiques',
+    langEnSub: 'Full English interface with standard Islamic terminology and English metrics',
+    langArSub: 'واجهة كاملة باللغة العربية مع دعم الخط العربي الأصيل والمصطلحات الشرعية',
+
+    audioTitle: "Sonneries de l'Adhan & Notifications",
+    audioFajrLabel: 'Adhan du Fajr',
+    audioFajrSub: "Avertissement de l'aube · Formule spécifique avec Tathwib",
+    audioSunriseLabel: 'Notification du Chourouq',
+    audioSunriseSub: "Lever du soleil · Fin de l'heure du Fajr",
+    audioDhuhrLabel: 'Adhan du Dhouhr',
+    audioDhuhrSub: 'Midi solaire',
+    audioAsrLabel: 'Adhan du Asr',
+    audioAsrSub: 'Après-midi',
+    audioMaghribLabel: 'Adhan du Maghrib',
+    audioMaghribSub: 'Coucher du soleil',
+    audioIshaLabel: "Adhan de l'Icha",
+    audioIshaSub: 'Nuit',
+    audioFajrSpecificTitle: "Spécificité de l'Adhan du Fajr",
+    audioFajrSpecificHelp: "L'Adhan de l'aube (Fajr) se distingue par l'adjonction de la formule sacrée du Tathwib : « الصلاة خير من النوم » (La prière est meilleure que le sommeil). Vous pouvez choisir une voix dédiée spécialement au Fajr.",
+    audioFajrSpecificToggleTitle: 'Adhan spécifique pour le Fajr',
+    audioFajrSpecificToggleSub: 'Activer une voix avec formule du Tathwib pour le matin',
+    audioMuadhinTitle: 'Voix du Muadhin (Prières standard : Dhouhr, Asr, Maghrib, Icha)',
+    audioDeviceTitle: "Notifications & Sonneries de l'Appareil",
+    audioDeviceDefaultLabel: "Notification par défaut de l'appareil",
+    audioDeviceDefaultSub: 'Utilise la sonnerie système configurée sur votre téléphone Android',
+    audioBeepLabel: 'Bip discret / Réunion',
+    audioBeepSub: 'Sonnerie discrète pour le bureau ou réunions',
+    audioOpenDeviceSettingsTitle: "Ouvrir les sons de l'appareil",
+    audioOpenDeviceSettingsSub: 'Gérer les tonalités et volumes de notifications dans les paramètres Android',
+    audioCustomTitle: 'Fichier Audio Personnalisé (Téléversement)',
+    audioCustomImported: 'Audio personnalisé importé',
+    audioCustomReplace: 'Remplacer le fichier audio (MP3, WAV, M4A)',
+    audioCustomUpload: 'Téléverser un fichier audio (Adhan personnel)',
+    audioCustomSelected: 'Sélectionné',
+    audioCustomChoose: 'Choisir',
+  },
+  en: {
+    locationGpsTitle: 'Ultra-Precise GPS Location',
+    locationGpsSub: 'Active GNSS & satellite sensors',
+    locationGpsActive: 'Active',
+    locationGpsAcquiring: 'Acquiring GNSS satellite signals...',
+    locationLat: 'Latitude',
+    locationLng: 'Longitude',
+    locationAccuracy: 'GNSS Accuracy',
+    locationAltitude: 'Altitude',
+    locationSatelliteActive: 'Active satellite',
+    locationCalculating: 'Calculating...',
+    locationTapGps: 'Tap below to acquire your precise satellite coordinates.',
+    locationUpdateBtn: 'Update my precise location',
+    locationUpdatingBtn: 'Acquiring satellite...',
+    locationCityTitle: 'Or choose a city worldwide',
+    locationSearchPlaceholder: 'Search a city, country...',
+
+    prayerCalcMethodTitle: 'Astronomical Calculation Method',
+    prayerMadhabTitle: 'Asr Jurisprudence (Madhab)',
+    prayerMadhabShafi: "Standard (Shafi'i, Maliki, Hanbali)",
+    prayerMadhabShafiSub: 'Shadow = 1x',
+    prayerMadhabHanafi: 'Hanafi',
+    prayerMadhabHanafiSub: 'Shadow = 2x',
+    prayerHighLatTitle: 'High Latitude Rule',
+    prayerHighLatHelp: 'For high latitudes in summer where night never gets completely dark.',
+    prayerPolarTitle: 'Polar Circle Resolution',
+    prayerPolarHelp: 'Handling midnight sun and polar night beyond 65°N/S.',
+    prayerOffsetsTitle: 'Minute Adjustments (Local Mosque)',
+    prayerOffsetsHelp: 'Adjust prayer times (+/- minutes) to match your local mosque timetable.',
+    hijriAdjustTitle: 'Hijri Calendar Adjustment (Supreme Court Decrees)',
+    hijriAdjustHelp: 'In accordance with the official Umm al-Qura astronomical standard. In case of a religious decree by the Saudi Supreme Court (Ramadan, Eid), you can manually adjust by ±1 or ±2 days.',
+    hijriAdjustAuto: 'Auto (0 d)',
+    fajr: 'Fajr',
+    sunrise: 'Sunrise',
+    dhuhr: 'Dhuhr',
+    asr: 'Asr',
+    maghrib: 'Maghrib',
+    isha: 'Isha',
+
+    themeTitle: 'Appearance & Visual Theme',
+    themeHelp: 'Choose between celestial dark mode, high-visibility light mode, or let the app adapt automatically to your system.',
+    themeAutoLabel: 'Automatic (System)',
+    themeAutoSub: 'Switches automatically based on your Android device settings',
+    themeDarkLabel: 'Dark Mode (Celestial)',
+    themeDarkSub: 'Deep black, gold & indigo tones, ideal for night and battery saving',
+    themeLightLabel: 'Light Mode (Daylight)',
+    themeLightSub: 'Crisp background, high contrast, ideal for reading under daylight',
+    themeLangTitle: 'Application Language',
+    themeLangHelp: 'Choose the global display language for all screens, calculations, and notifications.',
+    langFrSub: 'Interface intégrale en français, termes islamiques et transcriptions phonétiques',
+    langEnSub: 'Full English interface with standard Islamic terminology and English metrics',
+    langArSub: 'واجهة كاملة باللغة العربية مع دعم الخط العربي الأصيل والمصطلحات الشرعية',
+
+    audioTitle: 'Adhan Audio & Notifications',
+    audioFajrLabel: 'Fajr Adhan',
+    audioFajrSub: 'Dawn notification · Specific formula with Tathweeb',
+    audioSunriseLabel: 'Sunrise Notification',
+    audioSunriseSub: 'Sunrise · End of Fajr prayer window',
+    audioDhuhrLabel: 'Dhuhr Adhan',
+    audioDhuhrSub: 'Solar noon',
+    audioAsrLabel: 'Asr Adhan',
+    audioAsrSub: 'Afternoon',
+    audioMaghribLabel: 'Maghrib Adhan',
+    audioMaghribSub: 'Sunset and breaking fast',
+    audioIshaLabel: 'Isha Adhan',
+    audioIshaSub: 'Night',
+    audioFajrSpecificTitle: 'Fajr Adhan Specification',
+    audioFajrSpecificHelp: "The dawn Adhan includes the sacred Tathweeb formula: « الصلاة خير من النوم » (Prayer is better than sleep). You can choose a specific voice dedicated to Fajr.",
+    audioFajrSpecificToggleTitle: 'Specific Fajr Adhan',
+    audioFajrSpecificToggleSub: 'Enable a voice with Tathweeb formula for the morning',
+    audioMuadhinTitle: 'Muadhin Voice (Standard Prayers: Dhuhr, Asr, Maghrib, Isha)',
+    audioDeviceTitle: 'Device Notifications & Ringtones',
+    audioDeviceDefaultLabel: 'System Default Notification',
+    audioDeviceDefaultSub: 'Uses the system notification ringtone configured on your Android device',
+    audioBeepLabel: 'Discreet Beep / Meeting',
+    audioBeepSub: 'Subtle sound suitable for office or meetings',
+    audioOpenDeviceSettingsTitle: 'Open Device Sounds',
+    audioOpenDeviceSettingsSub: 'Manage notification tones and volume in Android settings',
+    audioCustomTitle: 'Custom Audio File (Upload)',
+    audioCustomImported: 'Imported custom audio',
+    audioCustomReplace: 'Replace audio file (MP3, WAV, M4A)',
+    audioCustomUpload: 'Upload audio file (Personal Adhan)',
+    audioCustomSelected: 'Selected',
+    audioCustomChoose: 'Choose',
+  },
+  ar: {
+    locationGpsTitle: 'تحديد الموقع عبر GPS عالي الدقة',
+    locationGpsSub: 'مستشعرات GNSS والأقمار الصناعية نشطة',
+    locationGpsActive: 'نشط',
+    locationGpsAcquiring: 'جاري استقبال إشارات الأقمار الصناعية GNSS...',
+    locationLat: 'خط العرض',
+    locationLng: 'خط الطول',
+    locationAccuracy: 'دقة GNSS',
+    locationAltitude: 'الارتفاع',
+    locationSatelliteActive: 'قمر صناعي متصل',
+    locationCalculating: 'جاري الحساب...',
+    locationTapGps: 'اضغط بالأسفل لجلب إحداثيات موقعك الدقيقة عبر الأقمار الصناعية.',
+    locationUpdateBtn: 'تحديث موقعي الدقيق',
+    locationUpdatingBtn: 'جاري الاتصال بالأقمار...',
+    locationCityTitle: 'أو اختر مدينة من العالم',
+    locationSearchPlaceholder: 'ابحث عن مدينة أو دولة...',
+
+    prayerCalcMethodTitle: 'طريقة الحساب الفلكي للمواقيت',
+    prayerMadhabTitle: 'المذهب الفقهي لصلاة العصر',
+    prayerMadhabShafi: 'الجمهور (شافعي، مالكي، حنبلي)',
+    prayerMadhabShafiSub: 'ظل المثل (١x)',
+    prayerMadhabHanafi: 'المذهب الحنفي',
+    prayerMadhabHanafiSub: 'ظل المثلين (٢x)',
+    prayerHighLatTitle: 'قاعدة خطوط العرض العليا',
+    prayerHighLatHelp: 'للمناطق الشمالية في الصيف (إسكندنافيا، بريطانيا، كندا) حيث لا يغيب الشفق تماماً.',
+    prayerPolarTitle: 'معالجة الدائرة القطبية',
+    prayerPolarHelp: 'معالجة ظاهرة شمس منتصف الليل والليل القطبي للمناطق وراء خط ٦٥°.',
+    prayerOffsetsTitle: 'ضبط الدقائق (حسب مسجد حيك)',
+    prayerOffsetsHelp: 'تعديل أوقات الصلاة بالزيادة أو النقصان لمطابقة توقيت مسجدك المحلي.',
+    hijriAdjustTitle: 'تعديل التقويم الهجري (قرارات المحكمة العليا)',
+    hijriAdjustHelp: 'مطابق لخوارزمية تقويم أم القرى الفلكية المعتمدة. في حال صدور قرار شرعي من المحكمة العليا السعودية (رمضان، الأعياد)، يمكنك تعديل اليوم بـ ±١ أو ±٢ يوم يدوياً.',
+    hijriAdjustAuto: 'تلقائي (٠ ي)',
+    fajr: 'الفجر',
+    sunrise: 'الشروق',
+    dhuhr: 'الظهر',
+    asr: 'العصر',
+    maghrib: 'المغرب',
+    isha: 'العشاء',
+
+    themeTitle: 'المظهر والسمات البصرية',
+    themeHelp: 'اختر بين الوضع الداكن الفلكي، الوضع الفاتح عالي التباين، أو الضبط التلقائي حسب نظام هاتفك.',
+    themeAutoLabel: 'تلقائي (حسب النظام)',
+    themeAutoSub: 'يتغير تلقائياً حسب إعدادات المظهر في هاتفك الأندرويد',
+    themeDarkLabel: 'الوضع الداكن (فلكي)',
+    themeDarkSub: 'سواد عميق مع لمسات ذهبية وليليّة مريح للعين وموفر للبطارية',
+    themeLightLabel: 'الوضع الفاتح (نهاري)',
+    themeLightSub: 'خلفية نقية بتباين عالي مثالية للقراءة في وضح النهار',
+    themeLangTitle: 'لغة التطبيق',
+    themeLangHelp: 'اختر لغة العرض العامة لكافة الشاشات، الحسابات والإشعارات.',
+    langFrSub: 'Interface intégrale en français, termes islamiques et transcriptions phonétiques',
+    langEnSub: 'Full English interface with standard Islamic terminology and English metrics',
+    langArSub: 'واجهة كاملة باللغة العربية مع دعم الخط العربي الأصيل والمصطلحات الشرعية',
+
+    audioTitle: 'أصوات الأذان والتنبيهات',
+    audioFajrLabel: 'أذان الفجر',
+    audioFajrSub: 'نداء الصباح المبارك · صيغة خاصة مع التثويب',
+    audioSunriseLabel: 'تنبيه الشروق',
+    audioSunriseSub: 'شروق الشمس · خروج وقت صلاة الفجر',
+    audioDhuhrLabel: 'أذان الظهر',
+    audioDhuhrSub: 'الزوال ومنتصف النهار الفلكي',
+    audioAsrLabel: 'أذان العصر',
+    audioAsrSub: 'دخول وقت صلاة العصر',
+    audioMaghribLabel: 'أذان المغرب',
+    audioMaghribSub: 'غروب الشمس وموعد الإفطار',
+    audioIshaLabel: 'أذان العشاء',
+    audioIshaSub: 'دخول وقت صلاة العشاء وبداية الليل',
+    audioFajrSpecificTitle: 'خصوصية أذان الفجر (التثويب)',
+    audioFajrSpecificHelp: 'يتميز أذان الفجر بإضافة جملة التثويب النبوية: «الصلاة خير من النوم». يمكنك اختيار صوت مخصص لأذان الفجر.',
+    audioFajrSpecificToggleTitle: 'تخصيص أذان مستقل للفجر',
+    audioFajrSpecificToggleSub: 'تفعيل مؤذن بصوت التثويب لصلاة الفجر',
+    audioMuadhinTitle: 'أصوات المؤذنين (الظهر، العصر، المغرب، العشاء)',
+    audioDeviceTitle: 'نغمات وإشعارات الجهاز',
+    audioDeviceDefaultLabel: 'نغمة الإشعار الافتراضية للجهاز',
+    audioDeviceDefaultSub: 'استخدام صوت الإشعارات المضبوط في هاتفك الأندرويد',
+    audioBeepLabel: 'نغمة تنبيه خافتة / للاجتماعات',
+    audioBeepSub: 'رنين هادئ وخفيف مناسب لأوقات العمل والاجتماعات',
+    audioOpenDeviceSettingsTitle: 'فتح إعدادات أصوات الجهاز',
+    audioOpenDeviceSettingsSub: 'إدارة نغمات ومستويات صوت الإشعارات في إعدادات أندرويد',
+    audioCustomTitle: 'ملف أذان مخصص (من هاتفك)',
+    audioCustomImported: 'تم استيراد الصوت المخصص بنجاح',
+    audioCustomReplace: 'استبدال الملف الصوتي (MP3, WAV, M4A)',
+    audioCustomUpload: 'تحميل ملف صوتي (أذان شخصي من جهازك)',
+    audioCustomSelected: 'مُفعّل',
+    audioCustomChoose: 'اختيار',
+  },
+};
+
+const CALC_METHODS_I18N: Record<string, Record<string, { label: string; desc: string }>> = {
+  ar: {
+    MuslimWorldLeague: { label: 'رابطة العالم الإسلامي (MWL)', desc: 'الفجر ١٨°، العشاء ١٧°. معتمدة وموصى بها في أوروبا وفرنسا.' },
+    UmmAlQura: { label: 'أم القرى (مكة المكرمة)', desc: 'الفجر ١٨.٥°، العشاء ٩٠ دقيقة بعد المغرب (١٢٠ دقيقة في رمضان).' },
+    Egyptian: { label: 'الهيئة المصرية العامة للمساحة', desc: 'الفجر ١٩.٥°، العشاء ١٧.٥°. مصر، شمال إفريقيا والشرق الأوسط.' },
+    NorthAmerica: { label: 'الجمعية الإسلامية لأمريكا الشمالية (ISNA)', desc: 'الفجر ١٥°، العشاء ١٥°. الولايات المتحدة وكندا.' },
+    Turkey: { label: 'رئاسة الشؤون الدينية التركية (Diyanet)', desc: 'الفجر ١٨°، العشاء ١٧°. تركيا والجاليات في أوروبا.' },
+    MoonsightingCommittee: { label: 'لجنة رؤية الهلال (Moonsighting)', desc: 'الفجر ١٨°، العشاء ١٨°. حساب فلكي دقيق بالرؤية.' },
+    Dubai: { label: 'دبي (الإمارات العربية المتحدة)', desc: 'الفجر ١٨.٢°، العشاء ١٨.٢°. معتمدة في دولة الإمارات.' },
+    Qatar: { label: 'قطر', desc: 'الفجر ١٨°، العشاء ٩٠ دقيقة بعد المغرب.' },
+    Kuwait: { label: 'الكويت', desc: 'الفجر ١٨°، العشاء ١٧.٥°.' },
+    Singapore: { label: 'سنغافورة (MUIS)', desc: 'الفجر ٢٠°، العشاء ١٨°.' },
+    Tehran: { label: 'جامعة طهران', desc: 'الفجر ١٧.٧°، المغرب ٤.٥°، العشاء ١٤°.' },
+  },
+  en: {
+    MuslimWorldLeague: { label: 'Muslim World League (MWL)', desc: 'Fajr 18°, Isha 17°. Recommended in Europe & France.' },
+    UmmAlQura: { label: 'Umm al-Qura (Makkah)', desc: 'Fajr 18.5°, Isha 90 min after Maghrib (120 min during Ramadan).' },
+    Egyptian: { label: 'Egyptian General Authority', desc: 'Fajr 19.5°, Isha 17.5°. Africa & Middle East.' },
+    NorthAmerica: { label: 'ISNA (North America)', desc: 'Fajr 15°, Isha 15°. USA & Canada.' },
+    Turkey: { label: 'Diyanet (Turkey)', desc: 'Fajr 18°, Isha 17°. Turkey & Turkish communities.' },
+    MoonsightingCommittee: { label: 'Moonsighting Committee', desc: 'Fajr 18°, Isha 18°. Strict astronomical moonsighting.' },
+    Dubai: { label: 'Dubai (UAE)', desc: 'Fajr 18.2°, Isha 18.2°. Recommended in the UAE.' },
+    Qatar: { label: 'Qatar', desc: 'Fajr 18°, Isha 90 min after Maghrib.' },
+    Kuwait: { label: 'Kuwait', desc: 'Fajr 18°, Isha 17.5°.' },
+    Singapore: { label: 'Singapore (MUIS)', desc: 'Fajr 20°, Isha 18°.' },
+    Tehran: { label: 'University of Tehran', desc: 'Fajr 17.7°, Maghrib 4.5°, Isha 14°.' },
+  },
+};
+
+const HIGH_LAT_I18N: Record<string, Record<string, { label: string; desc: string }>> = {
+  ar: {
+    middleofthenight: { label: 'منتصف الليل (Middle of the Night)', desc: 'الفجر والعشاء لا يتجاوزان نصف طول الليل.' },
+    seventhofthenight: { label: 'سُبع الليل (Seventh of the Night)', desc: 'الفجر والعشاء محصوران في سُبع الليل. موصى به فوق ٤٨° شمالاً.' },
+    twilightangle: { label: 'زاوية الشفق (Twilight Angle)', desc: 'حساب نسبي يعتمد على نسبة زاوية الشفق.' },
+  },
+  en: {
+    middleofthenight: { label: 'Middle of the Night', desc: 'Fajr and Isha do not exceed half of the night duration.' },
+    seventhofthenight: { label: 'Seventh of the Night', desc: 'Fajr and Isha are limited to 1/7th of the night. Recommended above 48°N.' },
+    twilightangle: { label: 'Twilight Angle', desc: 'Proportional calculation based on twilight angle ratio.' },
+  },
+};
+
+const POLAR_I18N: Record<string, Record<string, { label: string; desc: string }>> = {
+  ar: {
+    AqrabBalad: { label: 'أقرب بلدة معتدلة (Aqrab Balad)', desc: 'اعتماد مواقيت أقرب مدينة تقع تحت الدائرة القطبية (موصى به).' },
+    AqrabYaum: { label: 'أقرب يوم عادي (Aqrab Yaum)', desc: 'اعتماد مواقيت آخر يوم طبيعي قبل شمس منتصف الليل.' },
+    Unresolved: { label: 'بدون تعديل (Unresolved)', desc: 'لا يتم تطبيق أي تعويض بديل لشمس منتصف الليل.' },
+  },
+  en: {
+    AqrabBalad: { label: 'Nearest City (Aqrab Balad)', desc: 'Uses prayer times of the nearest city below the polar circle (recommended).' },
+    AqrabYaum: { label: 'Nearest Day (Aqrab Yaum)', desc: 'Uses prayer times of the last regular day before midnight sun.' },
+    Unresolved: { label: 'Standard (Unresolved)', desc: 'No substitute correction for midnight sun.' },
+  },
+};
+
+const FAJR_VOICES_I18N: Record<string, Record<string, { label: string; sub: string }>> = {
+  ar: {
+    fajr_makkah: { label: 'فجر مكة المكرمة (المسجد الحرام)', sub: 'نداء الفجر الخاشع مع التثويب من الحرم المكي' },
+    fajr_madinah: { label: 'فجر المدينة المنورة (المسجد النبوي)', sub: 'سكينة وطمأنينة الحرم النبوي مع التثويب' },
+    fajr_abdul_basit: { label: 'فجر الشيخ عبد الباسط عبد الصمد', sub: 'المقام المصري التراثي الخالد مع التثويب' },
+    fajr_aqsa: { label: 'فجر المسجد الأقصى المبارك (القدس)', sub: 'نداء الفجر من رحاب أولى القبلتين الشريف' },
+  },
+  en: {
+    fajr_makkah: { label: 'Fajr · Makkah (Al-Masjid Al-Haram)', sub: 'Dawn call with Tathweeb from the Holy Mosque' },
+    fajr_madinah: { label: 'Fajr · Madinah (Masjid An-Nabawi)', sub: "Serene dawn call from the Prophet's Mosque" },
+    fajr_abdul_basit: { label: 'Fajr · Sheikh Abdul Basit', sub: 'Classic Egyptian makam with wake-up call' },
+    fajr_aqsa: { label: 'Fajr · Al-Aqsa Mosque (Al-Quds)', sub: 'Sacred dawn over Jerusalem with Tathweeb' },
+  },
+};
+
+const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: string }>> = {
+  ar: {
+    makkah: { label: 'أذان مكة المكرمة (المسجد الحرام)', sub: 'صوت جليل ومهيب من الحرم المكي' },
+    madinah: { label: 'أذان المدينة المنورة (المسجد النبوي)', sub: 'سكينة ونفحات إيمانية من مدينة رسول الله' },
+    quds: { label: 'أذان القدس الشريف (المسجد الأقصى)', sub: 'نغم مقدسي فلسطيني أصيل' },
+    abdul_basit: { label: 'أذان الشيخ عبد الباسط عبد الصمد', sub: 'تلاوة وأداء تراثي مصري عريق' },
+    minshawi: { label: 'أذان الشيخ محمد صديق المنشاوي', sub: 'أداء خاشع مؤثر ومتقن' },
+    short_takbeer: { label: 'تكبيرات مختصرة (الله أكبر ٢x)', sub: 'تنبيه هادئ وسريع ومختصر' },
+  },
+  en: {
+    makkah: { label: 'Adhan of Makkah (Al-Masjid Al-Haram)', sub: 'Majestic voice from the Grand Mosque' },
+    madinah: { label: 'Adhan of Madinah (Masjid An-Nabawi)', sub: 'Peaceful and serene tones of Madinah' },
+    quds: { label: 'Adhan of Al-Quds (Al-Aqsa Mosque)', sub: 'Traditional Palestinian melody' },
+    abdul_basit: { label: 'Sheikh Abdul Basit Abdus Samad', sub: 'Classic heritage recording from Egypt' },
+    minshawi: { label: 'Sheikh Mohamed Siddiq El-Minshawi', sub: 'Deeply spiritual and reverent recitation' },
+    short_takbeer: { label: 'Short Takbeer (Allahu Akbar 2x)', sub: 'Brief and subtle notification' },
+  },
+};
+
+async function safeFetch(url: string, timeoutMs = 5000): Promise<Response> {
+  let timer: any;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Network timeout')), timeoutMs);
+  });
+  try {
+    const res = await Promise.race([fetch(url), timeoutPromise]);
+    clearTimeout(timer);
+    return res;
+  } catch (err) {
+    clearTimeout(timer);
+    throw err;
+  }
+}
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   visible,
   onClose,
@@ -65,23 +446,185 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   gpsError = null,
 }) => {
   const { theme: colors, isDark } = useTheme();
-  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+
+  // Local state for draft settings with complete adhanAudio defaults
+  const sanitizedSettings = useMemo(() => ({
+    ...settings,
+    adhanAudio: Object.assign({}, DEFAULT_SETTINGS.adhanAudio, settings.adhanAudio),
+  }), [settings]);
+
+  const [localSettings, setLocalSettings] = useState<AppSettings>(sanitizedSettings);
+  const lang = (localSettings.language || 'fr') as 'fr' | 'en' | 'ar';
+  const t = getTranslation(lang);
+  const isRTL = lang === 'ar';
+  const i18n = SETTINGS_I18N[lang] || SETTINGS_I18N.fr;
+  const styles = useMemo(() => getStyles(colors, isDark, isRTL), [colors, isDark, isRTL]);
   const [activeTab, setActiveTab] = useState<TabType>('location');
   const [searchQuery, setSearchQuery] = useState('');
-  
-  // Local state for draft settings
-  const [localSettings, setLocalSettings] = useState<AppSettings>(settings);
+  const [currentlyPlayingKey, setCurrentlyPlayingKey] = useState<string | null>(null);
+  const [isUploadingAudio, setIsUploadingAudio] = useState(false);
 
-  // Sync with prop when opened
+  // Profil automatique des prières basé sur le lieu actuel
+  const autoProfile = useMemo(() => {
+    if (localSettings.locationMode === 'gps' && gpsDetails) {
+      return getAutomatedPrayerProfile(gpsDetails.country, undefined, gpsDetails.latitude, gpsDetails.longitude);
+    }
+    return getAutomatedPrayerProfile(localSettings.selectedCity.country, undefined, localSettings.selectedCity.latitude, localSettings.selectedCity.longitude);
+  }, [localSettings.locationMode, localSettings.selectedCity, gpsDetails]);
+
+  // Sync with prop when opened or settings change
   React.useEffect(() => {
-    setLocalSettings(settings);
-  }, [visible, settings]);
+    setLocalSettings(sanitizedSettings);
+  }, [visible, sanitizedSettings]);
 
-  const filteredCities = PREDEFINED_CITIES.filter(
-    (c) =>
-      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.country.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Stop audio preview when modal is closed
+  React.useEffect(() => {
+    if (!visible) {
+      stopAudioPreview();
+    }
+  }, [visible]);
+
+  // Listen to audio player state changes (playing key)
+  React.useEffect(() => {
+    const unsub = subscribeAudioState((playingKey) => {
+      setCurrentlyPlayingKey(playingKey);
+    });
+    return () => unsub();
+  }, []);
+
+  const [onlineResults, setOnlineResults] = useState<CityConfig[]>([]);
+  const [isSearchingOnline, setIsSearchingOnline] = useState(false);
+
+  // Instant local filtering + Debounced worldwide online search (Open-Meteo with Photon fallback)
+  React.useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
+      setOnlineResults([]);
+      setIsSearchingOnline(false);
+      return;
+    }
+
+    setIsSearchingOnline(true);
+    let isCancelled = false;
+
+    const timer = setTimeout(async () => {
+      const results: CityConfig[] = [];
+      const targetLang = localSettings.language || 'fr';
+
+      // 1. Primary: Open-Meteo Worldwide Geocoding API
+      try {
+        const res = await safeFetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=12&language=${targetLang}`,
+          5000
+        );
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.results && Array.isArray(json.results)) {
+            for (const r of json.results) {
+              results.push({
+                id: `om_${r.id}`,
+                name: r.name,
+                nameAr: targetLang === 'ar' ? r.name : undefined,
+                nameEn: targetLang === 'en' ? r.name : undefined,
+                country: r.country || r.admin1 || '',
+                countryAr: targetLang === 'ar' ? (r.country || r.admin1 || '') : undefined,
+                countryEn: targetLang === 'en' ? (r.country || r.admin1 || '') : undefined,
+                flag: getCountryFlag(r.country_code),
+                latitude: r.latitude,
+                longitude: r.longitude,
+                timezone: r.timezone || 'UTC',
+              });
+            }
+          }
+        }
+      } catch (e) {
+        // Fallback to Photon
+      }
+
+      // 2. Secondary fallback: Photon (OpenStreetMap) if Open-Meteo returned 0 results or failed
+      if (results.length === 0) {
+        try {
+          const photonRes = await safeFetch(
+            `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&limit=12`,
+            5000
+          );
+          if (photonRes.ok) {
+            const photonJson = await photonRes.json();
+            if (photonJson?.features && Array.isArray(photonJson.features)) {
+              for (const f of photonJson.features) {
+                const p = f.properties;
+                const coords = f.geometry?.coordinates;
+                if (p && coords && coords.length >= 2) {
+                  const name = p.name || p.city || p.locality || trimmed;
+                  const country = p.country || p.state || '';
+                  results.push({
+                    id: `ph_${p.osm_id || Math.random()}`,
+                    name,
+                    nameAr: targetLang === 'ar' ? name : undefined,
+                    nameEn: targetLang === 'en' ? name : undefined,
+                    country,
+                    countryAr: targetLang === 'ar' ? country : undefined,
+                    countryEn: targetLang === 'en' ? country : undefined,
+                    flag: getCountryFlag(p.countrycode),
+                    latitude: coords[1],
+                    longitude: coords[0],
+                    timezone: 'UTC',
+                  });
+                }
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!isCancelled) {
+        setOnlineResults(results);
+        setIsSearchingOnline(false);
+      }
+    }, 300);
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery, localSettings.language]);
+
+  const filteredLocalCities = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return PREDEFINED_CITIES;
+    return PREDEFINED_CITIES.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.nameAr && c.nameAr.toLowerCase().includes(q)) ||
+        (c.nameEn && c.nameEn.toLowerCase().includes(q)) ||
+        c.country.toLowerCase().includes(q) ||
+        (c.countryAr && c.countryAr.toLowerCase().includes(q)) ||
+        (c.countryEn && c.countryEn.toLowerCase().includes(q))
+    );
+  }, [searchQuery]);
+
+  const displayedCities = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!q) return PREDEFINED_CITIES;
+
+    // Merge local matches with online results, prioritizing local and deduplicating
+    if (onlineResults.length > 0) {
+      const merged = [...filteredLocalCities];
+      for (const online of onlineResults) {
+        const alreadyExists = merged.some(
+          (m) =>
+            m.name.toLowerCase() === online.name.toLowerCase() ||
+            (Math.abs(m.latitude - online.latitude) < 0.05 && Math.abs(m.longitude - online.longitude) < 0.05)
+        );
+        if (!alreadyExists) {
+          merged.push(online);
+        }
+      }
+      return merged;
+    }
+
+    return filteredLocalCities;
+  }, [searchQuery, onlineResults, filteredLocalCities]);
 
   const handleSelectTheme = (theme: AppSettings['themeMode']) => {
     const updated: AppSettings = {
@@ -91,20 +634,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setLocalSettings(updated);
     onSaveSettings(updated);
   };
+
+  const handleSelectLanguage = (lang: AppSettings['language']) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      language: lang,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
   const handleSelectCity = (city: CityConfig) => {
+    const autoProf = getAutomatedPrayerProfile(city.country, undefined, city.latitude, city.longitude);
     const updated: AppSettings = {
       ...localSettings,
       locationMode: 'city',
       selectedCity: city,
+      calculationMethod: autoProf.method,
+      highLatitudeRule: autoProf.highLatitudeRule,
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
   };
 
   const handleToggleGps = () => {
+    let autoMethod = localSettings.calculationMethod;
+    let autoHighLat = localSettings.highLatitudeRule;
+    if (gpsDetails) {
+      const prof = getAutomatedPrayerProfile(gpsDetails.country, undefined, gpsDetails.latitude, gpsDetails.longitude);
+      autoMethod = prof.method;
+      autoHighLat = prof.highLatitudeRule;
+    }
     const updated: AppSettings = {
       ...localSettings,
       locationMode: 'gps',
+      calculationMethod: autoMethod,
+      highLatitudeRule: autoHighLat,
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
@@ -161,25 +725,112 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     onSaveSettings(updated);
   };
 
+  const selectHijriAdjustment = (adj: number) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      hijriAdjustment: adj,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  // Fixed toggle ensuring sunrise and all prayers toggle cleanly
   const toggleAdhanPrayer = (prayerKey: keyof AppSettings['adhanAudio']) => {
-    if (typeof localSettings.adhanAudio[prayerKey] !== 'boolean') return;
+    const currentVal = !!localSettings.adhanAudio?.[prayerKey];
     const updated: AppSettings = {
       ...localSettings,
       adhanAudio: {
         ...localSettings.adhanAudio,
-        [prayerKey]: !localSettings.adhanAudio[prayerKey],
+        [prayerKey]: !currentVal,
       },
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
   };
 
-  const setSoundType = (type: AppSettings['adhanAudio']['soundType']) => {
+  const toggleUseSpecificFajrSound = () => {
+    const currentVal = !!localSettings.adhanAudio?.useSpecificFajrSound;
+    const updated: AppSettings = {
+      ...localSettings,
+      adhanAudio: {
+        ...localSettings.adhanAudio,
+        useSpecificFajrSound: !currentVal,
+      },
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  const setSoundType = (type: string) => {
     const updated: AppSettings = {
       ...localSettings,
       adhanAudio: {
         ...localSettings.adhanAudio,
         soundType: type,
+      },
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  const setFajrSoundType = (type: string) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      adhanAudio: {
+        ...localSettings.adhanAudio,
+        fajrSoundType: type,
+      },
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  const handlePickCustomAudio = async () => {
+    try {
+      setIsUploadingAudio(true);
+      const hasNative = !!(globalThis as any)?.expo?.modules?.ExpoDocumentPicker;
+      if (!hasNative) {
+        alert('Le sélecteur de fichiers nécessite l\'installation du nouvel APK.');
+        return;
+      }
+      const pickerMod = require('expo-document-picker');
+
+      const result = await pickerMod.getDocumentAsync({
+        type: ['audio/*'],
+        copyToCacheDirectory: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const file = result.assets[0];
+        const updated: AppSettings = {
+          ...localSettings,
+          adhanAudio: {
+            ...localSettings.adhanAudio,
+            soundType: 'custom',
+            customAudio: {
+              uri: file.uri,
+              name: file.name || 'Adhan_personnalise.mp3',
+            },
+          },
+        };
+        setLocalSettings(updated);
+        onSaveSettings(updated);
+      }
+    } catch (err) {
+      console.warn('Erreur téléversement audio:', err);
+    } finally {
+      setIsUploadingAudio(false);
+    }
+  };
+
+  const handleRemoveCustomAudio = () => {
+    stopAudioPreview();
+    const updated: AppSettings = {
+      ...localSettings,
+      adhanAudio: {
+        ...localSettings.adhanAudio,
+        soundType: 'makkah',
+        customAudio: null,
       },
     };
     setLocalSettings(updated);
@@ -196,18 +847,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       <View style={[styles.modalOverlay, { backgroundColor: colors.modalOverlay }]}>
         <View style={[styles.modalContainer, { backgroundColor: colors.bgSecondary, borderColor: colors.emerald }]}>
           {/* Header */}
-          <View style={styles.header}>
-            <View>
-              <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#0F172A' }]}>Paramètres & Calculs</Text>
-              <Text style={[styles.headerSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>Horaires de prière & Préférences</Text>
+          <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[{ flex: 1 }, isRTL ? { paddingLeft: 12, alignItems: 'flex-end' } : { paddingRight: 12, alignItems: 'flex-start' }]}>
+              <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#0F172A', textAlign: isRTL ? 'right' : 'left' }]}>
+                {t.settingsTitle}
+              </Text>
+              <Text style={[styles.headerSubtitle, { color: isDark ? '#94A3B8' : '#64748B', textAlign: isRTL ? 'right' : 'left' }]}>
+                {t.settingsSubtitle}
+              </Text>
             </View>
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-              <Ionicons name="close" size={20} color={isDark ? colors.textPrimary : colors.emerald} />
-            </TouchableOpacity>
+
+            {/* Quick Language Selector Pill + Close Button */}
+            <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.headerLangSelector, isRTL && { flexDirection: 'row-reverse' }]}>
+                {(['fr', 'en', 'ar'] as const).map((l) => {
+                  const isActive = (localSettings.language || 'fr') === l;
+                  return (
+                    <TouchableOpacity
+                      key={l}
+                      style={[
+                        styles.headerLangBtn,
+                        isActive && {
+                          backgroundColor: colors.emerald,
+                        },
+                      ]}
+                      onPress={() => handleSelectLanguage(l)}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[
+                          styles.headerLangText,
+                          isActive && styles.headerLangTextActive,
+                        ]}
+                      >
+                        {l.toUpperCase()}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <TouchableOpacity style={styles.closeBtn} onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Ionicons name="close" size={20} color={isDark ? colors.textPrimary : colors.emerald} />
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Navigation Tabs - 5 Simultaneous Visible Tabs */}
-          <View style={[styles.tabBar, { borderBottomColor: isDark ? '#1F293D' : '#E2E8F0' }]}>
+          <View style={[styles.tabBar, isRTL && { flexDirection: 'row-reverse' }, { borderBottomColor: isDark ? '#1F293D' : '#E2E8F0' }]}>
             <TouchableOpacity
               style={[styles.tabItem, activeTab === 'location' && styles.tabItemActive]}
               onPress={() => setActiveTab('location')}
@@ -225,7 +912,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ]}
                 numberOfLines={1}
               >
-                Lieu
+                {t.settingsTabLocation}
               </Text>
             </TouchableOpacity>
 
@@ -246,7 +933,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ]}
                 numberOfLines={1}
               >
-                Prières
+                {t.settingsTabPrayers}
               </Text>
             </TouchableOpacity>
 
@@ -267,7 +954,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ]}
                 numberOfLines={1}
               >
-                Thème
+                {t.settingsTabTheme}
               </Text>
             </TouchableOpacity>
 
@@ -288,7 +975,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ]}
                 numberOfLines={1}
               >
-                Sons
+                {t.settingsTabAudio}
               </Text>
             </TouchableOpacity>
 
@@ -309,7 +996,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ]}
                 numberOfLines={1}
               >
-                À propos
+                {t.settingsTabAbout}
               </Text>
             </TouchableOpacity>
           </View>
@@ -327,22 +1014,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   ]}
                 >
                   <TouchableOpacity
-                    style={styles.gpsCardHeader}
+                    style={[styles.gpsCardHeader, isRTL && { flexDirection: 'row-reverse' }]}
                     onPress={handleToggleGps}
                     activeOpacity={0.8}
                   >
-                    <View style={styles.gpsLeft}>
+                    <View style={[styles.gpsLeft, isRTL && { flexDirection: 'row-reverse', marginRight: 0, marginLeft: 8 }]}>
                       <View style={styles.gpsIconCircle}>
                         <Ionicons name="navigate" size={20} color={colors.emerald} />
                       </View>
-                      <View style={{ flex: 1, flexShrink: 1 }}>
-                        <Text style={styles.gpsTitle} numberOfLines={1}>Localisation GPS ultra-précise</Text>
-                        <Text style={styles.gpsSubtitle}>Capteurs GNSS & satellites actifs</Text>
+                      <View style={[{ flex: 1, flexShrink: 1 }, isRTL && { alignItems: 'flex-end' }]}>
+                        <Text style={styles.gpsTitle} numberOfLines={1}>{i18n.locationGpsTitle}</Text>
+                        <Text style={styles.gpsSubtitle}>{i18n.locationGpsSub}</Text>
                       </View>
                     </View>
                     {localSettings.locationMode === 'gps' && (
                       <View style={styles.activeBadge}>
-                        <Text style={styles.activeBadgeText}>Actif</Text>
+                        <Text style={styles.activeBadgeText}>{i18n.locationGpsActive}</Text>
                       </View>
                     )}
                   </TouchableOpacity>
@@ -353,23 +1040,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <View style={styles.gpsDivider} />
 
                       {isLocating && !gpsDetails ? (
-                        <View style={styles.gpsLoadingBox}>
+                        <View style={[styles.gpsLoadingBox, isRTL && { flexDirection: 'row-reverse' }]}>
                           <Ionicons name="sync" size={20} color={colors.emerald} />
                           <Text style={styles.gpsLoadingText}>
-                            Acquisition des signaux satellites GNSS en cours...
+                            {i18n.locationGpsAcquiring}
                           </Text>
                         </View>
                       ) : gpsError ? (
-                        <View style={styles.gpsErrorBox}>
+                        <View style={[styles.gpsErrorBox, isRTL && { flexDirection: 'row-reverse' }]}>
                           <Ionicons name="warning-outline" size={18} color="#F87171" />
                           <Text style={styles.gpsErrorText}>{gpsError}</Text>
                         </View>
                       ) : gpsDetails ? (
                         <>
                           {/* Resolved City & Neighborhood */}
-                          <View style={styles.gpsLocationRow}>
+                          <View style={[styles.gpsLocationRow, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Ionicons name="location" size={15} color={colors.emerald} />
-                            <Text style={styles.gpsLocationText} numberOfLines={1}>
+                            <Text style={[styles.gpsLocationText, isRTL && { textAlign: 'right' }]} numberOfLines={1}>
                               {gpsDetails.formattedAddress || gpsDetails.cityName}
                             </Text>
                           </View>
@@ -378,59 +1065,59 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <View style={styles.gpsTelemetryGrid}>
                             {/* Latitude */}
                             <View style={styles.gpsTelemetryCell}>
-                              <Text style={styles.gpsTelemetryLabel}>Latitude</Text>
+                              <Text style={styles.gpsTelemetryLabel}>{i18n.locationLat}</Text>
                               <Text style={styles.gpsTelemetryValue}>
-                                {gpsDetails.latitude.toFixed(6)}°
+                                {formatDigits(gpsDetails.latitude.toFixed(6), isRTL)}°
                               </Text>
                             </View>
 
                             {/* Longitude */}
                             <View style={styles.gpsTelemetryCell}>
-                              <Text style={styles.gpsTelemetryLabel}>Longitude</Text>
+                              <Text style={styles.gpsTelemetryLabel}>{i18n.locationLng}</Text>
                               <Text style={styles.gpsTelemetryValue}>
-                                {gpsDetails.longitude.toFixed(6)}°
+                                {formatDigits(gpsDetails.longitude.toFixed(6), isRTL)}°
                               </Text>
                             </View>
 
                             {/* Précision Satellite */}
                             <View style={styles.gpsTelemetryCell}>
-                              <Text style={styles.gpsTelemetryLabel}>Précision GNSS</Text>
-                              <View style={styles.gpsAccuracyRow}>
+                              <Text style={styles.gpsTelemetryLabel}>{i18n.locationAccuracy}</Text>
+                              <View style={[styles.gpsAccuracyRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                 <View style={[styles.gpsAccuracyDot, { backgroundColor: gpsDetails.accuracy && gpsDetails.accuracy <= 10 ? '#34D399' : '#FBBF24' }]} />
                                 <Text style={styles.gpsTelemetryValueEmerald}>
-                                  {gpsDetails.accuracy != null ? `±${gpsDetails.accuracy} m` : 'Satellite actif'}
+                                  {gpsDetails.accuracy != null ? `±${formatDigits(gpsDetails.accuracy, isRTL)} ${isRTL ? 'متر' : 'm'}` : i18n.locationSatelliteActive}
                                 </Text>
                               </View>
                             </View>
 
                             {/* Altitude */}
                             <View style={styles.gpsTelemetryCell}>
-                              <Text style={styles.gpsTelemetryLabel}>Altitude</Text>
+                              <Text style={styles.gpsTelemetryLabel}>{i18n.locationAltitude}</Text>
                               <Text style={styles.gpsTelemetryValue}>
-                                {gpsDetails.altitude != null ? `${gpsDetails.altitude} m` : 'Calcul en cours'}
+                                {gpsDetails.altitude != null ? `${formatDigits(gpsDetails.altitude, isRTL)} ${isRTL ? 'متر' : 'm'}` : i18n.locationCalculating}
                               </Text>
                             </View>
                           </View>
 
                           {/* DMS Coordinates */}
-                          <View style={styles.gpsDmsRow}>
+                          <View style={[styles.gpsDmsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Ionicons name="compass-outline" size={13} color={colors.emerald} />
                             <Text style={styles.gpsDmsText}>
-                              {formatHighPrecisionCoordinates(gpsDetails.latitude, gpsDetails.longitude)}
+                              {formatDigits(formatHighPrecisionCoordinates(gpsDetails.latitude, gpsDetails.longitude), isRTL)}
                             </Text>
                           </View>
                         </>
                       ) : (
                         <View style={styles.gpsPendingBox}>
                           <Text style={styles.gpsPendingText}>
-                            Appuyez ci-dessous pour capturer vos coordonnées satellites précises.
+                            {i18n.locationTapGps}
                           </Text>
                         </View>
                       )}
 
                       {/* Refresh Position Button */}
                       <TouchableOpacity
-                        style={[styles.gpsRefreshBtn, isLocating && { opacity: 0.7 }]}
+                        style={[styles.gpsRefreshBtn, isLocating && { opacity: 0.7 }, isRTL && { flexDirection: 'row-reverse' }]}
                         onPress={onRequestGpsLocation}
                         disabled={isLocating}
                       >
@@ -440,21 +1127,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           color="#FFFFFF"
                         />
                         <Text style={styles.gpsRefreshText}>
-                          {isLocating ? 'Acquisition satellite...' : 'Actualiser ma position précise'}
+                          {isLocating ? i18n.locationUpdatingBtn : i18n.locationUpdateBtn}
                         </Text>
                       </TouchableOpacity>
                     </View>
                   )}
                 </View>
 
-                <Text style={styles.sectionTitle}>Ou choisir une ville dans le monde</Text>
+                <Text style={styles.sectionTitle}>{i18n.locationCityTitle}</Text>
 
                 {/* City Search Bar */}
-                <View style={styles.searchBar}>
+                <View style={[styles.searchBar, isRTL && { flexDirection: 'row-reverse' }]}>
                   <Ionicons name="search" size={18} color={colors.textMuted} />
                   <TextInput
                     style={styles.searchInput}
-                    placeholder="Rechercher une ville, un pays..."
+                    placeholder={i18n.locationSearchPlaceholder}
                     placeholderTextColor={colors.textMuted}
                     value={searchQuery}
                     onChangeText={setSearchQuery}
@@ -468,21 +1155,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Cities List */}
                 <View style={styles.citiesContainer}>
-                  {filteredCities.map((city) => {
+                  {isSearchingOnline && (
+                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14 }}>
+                      <ActivityIndicator size="small" color={colors.emerald} />
+                      <Text style={{ fontSize: 12.5, color: colors.emerald, fontWeight: '600' }}>
+                        {isRTL ? 'جاري البحث في مدن العالم...' : lang === 'en' ? 'Searching worldwide cities...' : 'Recherche mondiale en cours...'}
+                      </Text>
+                    </View>
+                  )}
+                  {displayedCities.map((city) => {
                     const isSelected =
                       localSettings.locationMode === 'city' &&
                       localSettings.selectedCity.id === city.id;
+                    const displayName = getCityDisplayName(city, lang);
+                    const displayCountry = getCityDisplayCountry(city, lang);
+
                     return (
                       <TouchableOpacity
                         key={city.id}
-                        style={[styles.cityRow, isSelected && styles.cityRowSelected]}
-                        onPress={() => handleSelectCity(city)}
+                        style={[styles.cityRow, isSelected && styles.cityRowSelected, isRTL && { flexDirection: 'row-reverse' }]}
+                        onPress={() => handleSelectCity({ ...city, name: displayName, country: displayCountry })}
                       >
-                        <View style={styles.cityLeft}>
+                        <View style={[styles.cityLeft, isRTL && { flexDirection: 'row-reverse' }]}>
                           <Text style={styles.cityFlag}>{city.flag}</Text>
-                          <View>
-                            <Text style={styles.cityName}>{city.name}</Text>
-                            <Text style={styles.cityCountry}>{city.country}</Text>
+                          <View style={isRTL && { alignItems: 'flex-end' }}>
+                            <Text style={styles.cityName}>{displayName}</Text>
+                            <Text style={styles.cityCountry}>{displayCountry}</Text>
                           </View>
                         </View>
                         {isSelected && (
@@ -491,6 +1189,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </TouchableOpacity>
                     );
                   })}
+                  {!isSearchingOnline && searchQuery.trim().length >= 2 && displayedCities.length === 0 && (
+                    <View style={{ paddingVertical: 24, alignItems: 'center' }}>
+                      <Text style={{ fontSize: 13, color: colors.textMuted }}>
+                        {isRTL ? 'لم يتم العثور على أي مدينة' : lang === 'en' ? 'No cities found' : 'Aucune ville trouvée'}
+                      </Text>
+                    </View>
+                  )}
                 </View>
               </View>
             )}
@@ -499,39 +1204,80 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === 'prayer' && (
               <View style={styles.tabContent}>
                 {/* Method selector */}
-                <Text style={styles.sectionTitle}>Méthode de calcul astronomique</Text>
+                <Text style={styles.sectionTitle}>{i18n.prayerCalcMethodTitle}</Text>
+
+                {/* Bannière de recommandation automatique selon la localisation */}
+                <TouchableOpacity
+                  style={[
+                    styles.autoRecommendBanner,
+                    {
+                      backgroundColor: colors.emeraldMuted,
+                      borderColor: colors.emerald,
+                    },
+                    isRTL && { flexDirection: 'row-reverse' },
+                  ]}
+                  onPress={() => handleSelectMethod(autoProfile.method)}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="sparkles" size={16} color={colors.emerald} />
+                  <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
+                    <Text style={[styles.autoBannerTitle, { color: colors.emerald }]}>
+                      {lang === 'ar' ? `موصى به تلقائياً : ${autoProfile.regionNameAr}` : lang === 'en' ? `Auto-recommended: ${autoProfile.regionNameEn}` : `Recommandé pour votre lieu : ${autoProfile.regionNameFr}`}
+                    </Text>
+                    <Text style={[styles.autoBannerDesc, { color: colors.textSecondary }]}>
+                      {lang === 'ar' ? autoProfile.reasonAr : lang === 'en' ? autoProfile.reasonEn : autoProfile.reasonFr}
+                    </Text>
+                  </View>
+                  {localSettings.calculationMethod === autoProfile.method && (
+                    <View style={[styles.activePill, { backgroundColor: colors.emerald }]}>
+                      <Text style={styles.activePillText}>{lang === 'ar' ? 'نشط' : lang === 'en' ? 'Active' : 'Actif'}</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+
                 <View style={styles.methodsContainer}>
                   {CALCULATION_METHODS.map((m) => {
                     const isSelected = localSettings.calculationMethod === m.key;
+                    const isRecommended = autoProfile.method === m.key;
+                    const methodInfo = CALC_METHODS_I18N[lang]?.[m.key] || { label: m.label, desc: m.description };
                     return (
                       <TouchableOpacity
                         key={m.key}
                         style={[
-    styles.methodCard,
-    {
-      backgroundColor: isSelected
-        ? colors.emeraldMuted
-        : (isDark ? '#182032' : '#F8FAFC'),
-      borderColor: isSelected ? colors.emerald : colors.border,
-    },
-  ]}
+                          styles.methodCard,
+                          {
+                            backgroundColor: isSelected
+                              ? colors.emeraldMuted
+                              : (isDark ? '#182032' : '#F8FAFC'),
+                            borderColor: isSelected ? colors.emerald : colors.border,
+                          },
+                        ]}
                         onPress={() => handleSelectMethod(m.key)}
                       >
-                        <View style={styles.methodHeader}>
-                          <Text style={styles.methodLabel}>{m.label}</Text>
+                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={styles.methodLabel}>{methodInfo.label}</Text>
+                            {isRecommended && (
+                              <View style={[styles.recommendedPill, { backgroundColor: colors.emeraldMuted, borderColor: colors.emerald }]}>
+                                <Text style={[styles.recommendedPillText, { color: colors.emerald }]}>
+                                  {lang === 'ar' ? '★ موصى به' : lang === 'en' ? '★ Recommended' : '★ Recommandé'}
+                                </Text>
+                              </View>
+                            )}
+                          </View>
                           {isSelected && (
                             <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
                           )}
                         </View>
-                        <Text style={styles.methodDesc}>{m.description}</Text>
+                        <Text style={styles.methodDesc}>{methodInfo.desc}</Text>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
 
                 {/* Asr Madhab */}
-                <Text style={styles.sectionTitle}>Jurisprudence du Asr (Madhab)</Text>
-                <View style={styles.madhabToggleRow}>
+                <Text style={styles.sectionTitle}>{i18n.prayerMadhabTitle}</Text>
+                <View style={[styles.madhabToggleRow, isRTL && { flexDirection: 'row-reverse' }]}>
                   <TouchableOpacity
                     style={[
                       styles.madhabBtn,
@@ -545,9 +1291,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         localSettings.madhab === 'shafi' && styles.madhabBtnTextActive,
                       ]}
                     >
-                      Standard (Chaféite, Malikite, Hanbalite)
+                      {i18n.prayerMadhabShafi}
                     </Text>
-                    <Text style={styles.madhabSubtext}>Ombre = 1x</Text>
+                    <Text style={styles.madhabSubtext}>{i18n.prayerMadhabShafiSub}</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -563,75 +1309,77 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         localSettings.madhab === 'hanafi' && styles.madhabBtnTextActive,
                       ]}
                     >
-                      Hanafite
+                      {i18n.prayerMadhabHanafi}
                     </Text>
-                    <Text style={styles.madhabSubtext}>Ombre = 2x</Text>
+                    <Text style={styles.madhabSubtext}>{i18n.prayerMadhabHanafiSub}</Text>
                   </TouchableOpacity>
                 </View>
 
                 {/* High Latitude Rule */}
-                <Text style={styles.sectionTitle}>Règle des Hautes Latitudes (HighLatitudeRule)</Text>
+                <Text style={styles.sectionTitle}>{i18n.prayerHighLatTitle}</Text>
                 <Text style={styles.sectionHelp}>
-                  Pour les latitudes élevées en été (Scandinavie, UK, Canada) où la nuit noire ne tombe jamais.
+                  {i18n.prayerHighLatHelp}
                 </Text>
                 <View style={styles.methodsContainer}>
                   {HIGH_LATITUDE_RULES.map((r) => {
                     const isSelected = localSettings.highLatitudeRule === r.key;
+                    const highLatInfo = HIGH_LAT_I18N[lang]?.[r.key] || { label: r.label, desc: r.description };
                     return (
                       <TouchableOpacity
                         key={r.key}
                         style={[
-    styles.methodCard,
-    {
-      backgroundColor: isSelected
-        ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
-        : (isDark ? '#182032' : '#F8FAFC'),
-      borderColor: isSelected ? colors.emerald : (isDark ? '#1F293D' : '#E2E8F0'),
-    },
-  ]}
+                          styles.methodCard,
+                          {
+                            backgroundColor: isSelected
+                              ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
+                              : (isDark ? '#182032' : '#F8FAFC'),
+                            borderColor: isSelected ? colors.emerald : (isDark ? '#1F293D' : '#E2E8F0'),
+                          },
+                        ]}
                         onPress={() => handleSelectHighLat(r.key)}
                       >
-                        <View style={styles.methodHeader}>
-                          <Text style={styles.methodLabel}>{r.label}</Text>
+                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text style={styles.methodLabel}>{highLatInfo.label}</Text>
                           {isSelected && (
                             <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
                           )}
                         </View>
-                        <Text style={styles.methodDesc}>{r.description}</Text>
+                        <Text style={styles.methodDesc}>{highLatInfo.desc}</Text>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
 
                 {/* Polar Circle Resolution */}
-                <Text style={styles.sectionTitle}>Résolution Cercle Polaire (PolarCircleResolution)</Text>
+                <Text style={styles.sectionTitle}>{i18n.prayerPolarTitle}</Text>
                 <Text style={styles.sectionHelp}>
-                  Gestion du soleil de minuit et de la nuit polaire au-delà de 65°N/S.
+                  {i18n.prayerPolarHelp}
                 </Text>
                 <View style={styles.methodsContainer}>
                   {POLAR_CIRCLE_RESOLUTIONS.map((p) => {
                     const isSelected = localSettings.polarCircleResolution === p.key;
+                    const polarInfo = POLAR_I18N[lang]?.[p.key] || { label: p.label, desc: p.description };
                     return (
                       <TouchableOpacity
                         key={p.key}
                         style={[
-    styles.methodCard,
-    {
-      backgroundColor: isSelected
-        ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
-        : (isDark ? '#182032' : '#F8FAFC'),
-      borderColor: isSelected ? colors.emerald : (isDark ? '#1F293D' : '#E2E8F0'),
-    },
-  ]}
+                          styles.methodCard,
+                          {
+                            backgroundColor: isSelected
+                              ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
+                              : (isDark ? '#182032' : '#F8FAFC'),
+                            borderColor: isSelected ? colors.emerald : (isDark ? '#1F293D' : '#E2E8F0'),
+                          },
+                        ]}
                         onPress={() => handleSelectPolar(p.key)}
                       >
-                        <View style={styles.methodHeader}>
-                          <Text style={styles.methodLabel}>{p.label}</Text>
+                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text style={styles.methodLabel}>{polarInfo.label}</Text>
                           {isSelected && (
                             <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
                           )}
                         </View>
-                        <Text style={styles.methodDesc}>{p.description}</Text>
+                        <Text style={styles.methodDesc}>{polarInfo.desc}</Text>
                       </TouchableOpacity>
                     );
                   })}
@@ -639,27 +1387,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Minute Offsets calibration */}
                 <Text style={styles.sectionTitle}>
-                  Calibrage des minutes (Mosquée locale)
+                  {i18n.prayerOffsetsTitle}
                 </Text>
                 <Text style={styles.sectionHelp}>
-                  Ajustez les horaires (+/- minutes) pour concorder avec l'horloge de votre mosquée.
+                  {i18n.prayerOffsetsHelp}
                 </Text>
 
                 <View style={styles.offsetsContainer}>
                   {[
-                    { key: 'fajr', label: 'Fajr' },
-                    { key: 'sunrise', label: 'Chourouq' },
-                    { key: 'dhuhr', label: 'Dhouhr' },
-                    { key: 'asr', label: 'Asr' },
-                    { key: 'maghrib', label: 'Maghrib' },
-                    { key: 'isha', label: 'Icha' },
+                    { key: 'fajr', label: i18n.fajr },
+                    { key: 'sunrise', label: i18n.sunrise },
+                    { key: 'dhuhr', label: i18n.dhuhr },
+                    { key: 'asr', label: i18n.asr },
+                    { key: 'maghrib', label: i18n.maghrib },
+                    { key: 'isha', label: i18n.isha },
                   ].map((p) => {
                     const offsetVal =
                       localSettings.offsets[p.key as keyof AppSettings['offsets']] || 0;
                     return (
-                      <View key={p.key} style={styles.offsetRow}>
+                      <View key={p.key} style={[styles.offsetRow, isRTL && { flexDirection: 'row-reverse' }]}>
                         <Text style={styles.offsetLabel}>{p.label}</Text>
-                        <View style={styles.offsetControls}>
+                        <View style={[styles.offsetControls, isRTL && { flexDirection: 'row-reverse' }]}>
                           <TouchableOpacity
                             style={styles.offsetBtn}
                             onPress={() =>
@@ -669,7 +1417,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             <Ionicons name="remove" size={16} color={colors.textPrimary} />
                           </TouchableOpacity>
                           <Text style={styles.offsetValue}>
-                            {offsetVal > 0 ? `+${offsetVal}` : offsetVal} min
+                            {offsetVal > 0 ? `+${formatDigits(offsetVal, isRTL)}` : formatDigits(offsetVal, isRTL)} {isRTL ? 'د' : 'min'}
                           </Text>
                           <TouchableOpacity
                             style={styles.offsetBtn}
@@ -684,15 +1432,46 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     );
                   })}
                 </View>
+
+                {/* HIJRI ADJUSTMENT (OUMM AL-QURA / SAUDI SUPREME COURT) */}
+                <View style={{ marginTop: 24, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.border }}>
+                  <Text style={styles.sectionTitle}>{i18n.hijriAdjustTitle}</Text>
+                  <Text style={styles.sectionHelp}>{i18n.hijriAdjustHelp}</Text>
+                  <View style={[styles.hijriAdjustRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    {[-2, -1, 0, 1, 2].map((adj) => {
+                      const isSelected = (localSettings.hijriAdjustment ?? 0) === adj;
+                      const label = adj === 0 ? i18n.hijriAdjustAuto : adj > 0 ? `+${formatDigits(adj, isRTL)} j` : `${formatDigits(adj, isRTL)} j`;
+                      return (
+                        <TouchableOpacity
+                          key={adj}
+                          style={[
+                            styles.hijriAdjustChip,
+                            isSelected && { backgroundColor: colors.emerald, borderColor: colors.emerald },
+                          ]}
+                          onPress={() => selectHijriAdjustment(adj)}
+                        >
+                          <Text
+                            style={[
+                              styles.hijriAdjustChipText,
+                              isSelected ? { color: '#FFFFFF', fontWeight: '800' } : { color: colors.textPrimary },
+                            ]}
+                          >
+                            {label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
               </View>
             )}
 
             {/* TAB 4: THEME / APPEARANCE */}
             {activeTab === 'theme' && (
               <View style={styles.tabContent}>
-                <Text style={styles.sectionTitle}>Apparence & Thème Visuel</Text>
+                <Text style={styles.sectionTitle}>{i18n.themeTitle}</Text>
                 <Text style={styles.sectionHelp}>
-                  Choisissez entre le mode sombre céleste, le mode clair haute visibilité, ou laissez l'application s'adapter automatiquement à votre système.
+                  {i18n.themeHelp}
                 </Text>
 
                 <View style={styles.methodsContainer}>
@@ -700,20 +1479,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {
                       key: 'auto',
                       icon: 'contrast-outline',
-                      label: 'Automatique (Système)',
-                      sub: 'Bascule automatiquement selon le réglage de votre téléphone Android',
+                      label: i18n.themeAutoLabel,
+                      sub: i18n.themeAutoSub,
                     },
                     {
                       key: 'dark',
                       icon: 'moon-outline',
-                      label: 'Mode Sombre (Céleste)',
-                      sub: 'Noir profond, tons or et indigo, idéal pour la nuit et préserver la batterie',
+                      label: i18n.themeDarkLabel,
+                      sub: i18n.themeDarkSub,
                     },
                     {
                       key: 'light',
                       icon: 'sunny-outline',
-                      label: 'Mode Clair (Journée)',
-                      sub: 'Fond épuré, contraste élevé, idéal pour la lecture sous le soleil',
+                      label: i18n.themeLightLabel,
+                      sub: i18n.themeLightSub,
                     },
                   ].map((t) => {
                     const isSelected = localSettings.themeMode === t.key;
@@ -731,8 +1510,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         ]}
                         onPress={() => handleSelectTheme(t.key as any)}
                       >
-                        <View style={styles.methodHeader}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Ionicons
                               name={t.icon as any}
                               size={20}
@@ -749,27 +1528,107 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     );
                   })}
                 </View>
+
+                {/* 2. LANGUE DE L'APPLICATION */}
+                <Text style={[styles.sectionTitle, { marginTop: 24 }]}>{i18n.themeLangTitle}</Text>
+                <Text style={styles.sectionHelp}>
+                  {i18n.themeLangHelp}
+                </Text>
+
+                <View style={styles.methodsContainer}>
+                  {[
+                    {
+                      key: 'fr',
+                      flag: '🇫🇷',
+                      label: 'Français',
+                      sub: i18n.langFrSub,
+                    },
+                    {
+                      key: 'en',
+                      flag: '🇬🇧',
+                      label: 'English',
+                      sub: i18n.langEnSub,
+                    },
+                    {
+                      key: 'ar',
+                      flag: '🇸🇦',
+                      label: 'العربية',
+                      sub: i18n.langArSub,
+                    },
+                  ].map((l) => {
+                    const isSelected = (localSettings.language || 'fr') === l.key;
+                    return (
+                      <TouchableOpacity
+                        key={l.key}
+                        style={[
+                          styles.methodCard,
+                          {
+                            backgroundColor: isSelected
+                              ? colors.emeraldMuted
+                              : colors.bgCard,
+                            borderColor: isSelected ? colors.emerald : colors.border,
+                          },
+                        ]}
+                        onPress={() => handleSelectLanguage(l.key as any)}
+                        activeOpacity={0.8}
+                      >
+                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={{ fontSize: 20 }}>{l.flag}</Text>
+                            <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>
+                              {l.label}
+                            </Text>
+                          </View>
+                          {isSelected && (
+                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
+                          )}
+                        </View>
+                        <Text style={[styles.methodDesc, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textSecondary }]}>
+                          {l.sub}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
               </View>
             )}
 
             {/* TAB 3: AUDIO & ADHAN */}
             {activeTab === 'audio' && (
               <View style={styles.tabContent}>
-                <Text style={styles.sectionTitle}>Sonneries de l'Adhan par Prière</Text>
+                {/* 1. ACTIVATION PAR PRIÈRE & CHOUROUQ */}
+                <Text style={styles.sectionTitle}>{i18n.audioTitle}</Text>
                 <View style={styles.adhanTogglesCard}>
                   {[
-                    { key: 'fajr', label: 'Adhan du Fajr', sub: 'Avertissement de l\'aube' },
-                    { key: 'dhuhr', label: 'Adhan du Dhouhr', sub: 'Midi solaire' },
-                    { key: 'asr', label: 'Adhan du Asr', sub: 'Après-midi' },
-                    { key: 'maghrib', label: 'Adhan du Maghrib', sub: 'Coucher du soleil' },
-                    { key: 'isha', label: 'Adhan de l\'Icha', sub: 'Nuit' },
+                    {
+                      key: 'fajr',
+                      label: i18n.audioFajrLabel,
+                      sub: i18n.audioFajrSub,
+                      badge: 'الصلاة خير من النوم',
+                    },
+                    {
+                      key: 'sunrise',
+                      label: i18n.audioSunriseLabel,
+                      sub: i18n.audioSunriseSub,
+                    },
+                    { key: 'dhuhr', label: i18n.audioDhuhrLabel, sub: i18n.audioDhuhrSub },
+                    { key: 'asr', label: i18n.audioAsrLabel, sub: i18n.audioAsrSub },
+                    { key: 'maghrib', label: i18n.audioMaghribLabel, sub: i18n.audioMaghribSub },
+                    { key: 'isha', label: i18n.audioIshaLabel, sub: i18n.audioIshaSub },
                   ].map((p) => {
                     const enabled =
                       localSettings.adhanAudio[p.key as keyof AppSettings['adhanAudio']];
                     return (
-                      <View key={p.key} style={styles.adhanRow}>
-                        <View>
-                          <Text style={styles.adhanLabel}>{p.label}</Text>
+                      <View key={p.key} style={[styles.adhanRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <View style={[{ flex: 1 }, isRTL ? { paddingLeft: 10, alignItems: 'flex-end' } : { paddingRight: 10 }]}>
+                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={styles.adhanLabel}>{p.label}</Text>
+                            {p.badge && (
+                              <View style={styles.fajrTathwibBadge}>
+                                <Text style={styles.fajrTathwibBadgeText}>{p.badge}</Text>
+                              </View>
+                            )}
+                          </View>
                           <Text style={styles.adhanSub}>{p.sub}</Text>
                         </View>
                         <Switch
@@ -785,8 +1644,113 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   })}
                 </View>
 
-                {/* Sound Type Selection */}
-                <Text style={styles.sectionTitle}>Voix du Muadhin & Type d'Alerte</Text>
+                {/* 2. SPÉCIFICITÉ DU FAJR (TATHWIB) */}
+                <View style={{ marginTop: 20 }}>
+                  <View style={[styles.fajrSectionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Ionicons name="moon" size={18} color={colors.emerald} />
+                    <Text style={styles.sectionTitleWithoutMargin}>{i18n.audioFajrSpecificTitle}</Text>
+                  </View>
+                  <View style={styles.fajrExplanationCard}>
+                    <Text style={styles.fajrExplanationText}>
+                      {i18n.audioFajrSpecificHelp}
+                    </Text>
+
+                    <View style={[styles.fajrToggleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={[{ flex: 1 }, isRTL ? { paddingLeft: 8, alignItems: 'flex-end' } : { paddingRight: 8 }]}>
+                        <Text style={styles.fajrToggleTitle}>{i18n.audioFajrSpecificToggleTitle}</Text>
+                        <Text style={styles.fajrToggleSub}>{i18n.audioFajrSpecificToggleSub}</Text>
+                      </View>
+                      <Switch
+                        value={!!localSettings.adhanAudio.useSpecificFajrSound}
+                        onValueChange={toggleUseSpecificFajrSound}
+                        trackColor={{ false: colors.bgCard, true: colors.emerald }}
+                        thumbColor={colors.textPrimary}
+                      />
+                    </View>
+                  </View>
+
+                  {localSettings.adhanAudio.useSpecificFajrSound && (
+                    <View style={[styles.soundTypesContainer, { marginTop: 10 }]}>
+                      {[
+                        {
+                          key: 'fajr_makkah',
+                          label: 'Fajr · La Mecque (Al-Masjid Al-Haram)',
+                          sub: 'Appel de l\'aube avec Tathwib à la Grande Mosquée',
+                        },
+                        {
+                          key: 'fajr_madinah',
+                          label: 'Fajr · Médine (Masjid An-Nabawi)',
+                          sub: 'Douceur sereine de Médine avec Tathwib',
+                        },
+                        {
+                          key: 'fajr_abdul_basit',
+                          label: 'Fajr · Cheikh Abdul Basit',
+                          sub: 'Makam traditionnel égyptien avec formule du réveil',
+                        },
+                        {
+                          key: 'fajr_aqsa',
+                          label: 'Fajr · Mosquée Al-Aqsa (Al-Quds)',
+                          sub: 'Aube sacrée sur Al-Quds avec appel au réveil',
+                        },
+                      ].map((s) => {
+                        const isSelected = localSettings.adhanAudio.fajrSoundType === s.key;
+                        const isPlaying = currentlyPlayingKey === s.key;
+                        const voiceInfo = FAJR_VOICES_I18N[lang]?.[s.key] || { label: s.label, sub: s.sub };
+                        return (
+                          <TouchableOpacity
+                            key={s.key}
+                            style={[
+                              styles.soundCard,
+                              isSelected && styles.soundCardSelected,
+                              isRTL && { flexDirection: 'row-reverse' },
+                            ]}
+                            onPress={() => setFajrSoundType(s.key)}
+                            activeOpacity={0.8}
+                          >
+                            <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
+                              <View style={[styles.soundHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                                <Text style={styles.soundLabel}>{voiceInfo.label}</Text>
+                                {isSelected && (
+                                  <Ionicons name="checkmark-circle" size={18} color={colors.emerald} />
+                                )}
+                              </View>
+                              <Text style={styles.soundSub}>{voiceInfo.sub}</Text>
+                            </View>
+
+                            <TouchableOpacity
+                              style={[
+                                styles.playStopBtn,
+                                isPlaying && styles.playStopBtnActive,
+                                isRTL && { flexDirection: 'row-reverse' },
+                              ]}
+                              onPress={() => toggleAudioPreview(s.key)}
+                              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                            >
+                              <Ionicons
+                                name={isPlaying ? 'stop' : 'play'}
+                                size={14}
+                                color={isPlaying ? '#FFFFFF' : colors.emerald}
+                              />
+                              <Text
+                                style={[
+                                  styles.playStopText,
+                                  isPlaying && styles.playStopTextActive,
+                                ]}
+                              >
+                                {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
+                              </Text>
+                            </TouchableOpacity>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  )}
+                </View>
+
+                {/* 3. ADHANS STANDARDS (Dhouhr, Asr, Maghrib, Icha) */}
+                <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
+                  {i18n.audioMuadhinTitle}
+                </Text>
                 <View style={styles.soundTypesContainer}>
                   {[
                     {
@@ -805,36 +1769,251 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       sub: 'Tonalité traditionnelle palestinienne',
                     },
                     {
-                      key: 'short_takbeer',
-                      label: 'Takbeer Court (Allahu Akbar)',
-                      sub: 'Annonce brève et discrète (2x)',
+                      key: 'abdul_basit',
+                      label: 'Adhan Cheikh Abdul Basit Abdus Samad',
+                      sub: 'Makam traditionnel d\'Égypte',
                     },
                     {
-                      key: 'beep',
-                      label: 'Bip / Notification discrète',
-                      sub: 'Sonnerie discrète pour le bureau ou réunions',
+                      key: 'minshawi',
+                      label: 'Adhan Cheikh Mohamed Siddiq El-Minshawi',
+                      sub: 'Élévation spirituelle et recueillement',
+                    },
+                    {
+                      key: 'short_takbeer',
+                      label: 'Takbeer Court (Allahu Akbar 2x)',
+                      sub: 'Annonce brève et discrète',
                     },
                   ].map((s) => {
                     const isSelected = localSettings.adhanAudio.soundType === s.key;
+                    const isPlaying = currentlyPlayingKey === s.key;
+                    const stdInfo = STANDARD_VOICES_I18N[lang]?.[s.key] || { label: s.label, sub: s.sub };
                     return (
                       <TouchableOpacity
                         key={s.key}
                         style={[
                           styles.soundCard,
                           isSelected && styles.soundCardSelected,
+                          isRTL && { flexDirection: 'row-reverse' },
                         ]}
-                        onPress={() => setSoundType(s.key as any)}
+                        onPress={() => setSoundType(s.key)}
+                        activeOpacity={0.8}
                       >
-                        <View style={styles.soundHeader}>
-                          <Text style={styles.soundLabel}>{s.label}</Text>
-                          {isSelected && (
-                            <Ionicons name="checkmark-circle" size={20} color={colors.emerald} />
-                          )}
+                        <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
+                          <View style={[styles.soundHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={styles.soundLabel}>{stdInfo.label}</Text>
+                            {isSelected && (
+                              <Ionicons name="checkmark-circle" size={18} color={colors.emerald} />
+                            )}
+                          </View>
+                          <Text style={styles.soundSub}>{stdInfo.sub}</Text>
                         </View>
-                        <Text style={styles.soundSub}>{s.sub}</Text>
+
+                        <TouchableOpacity
+                          style={[
+                            styles.playStopBtn,
+                            isPlaying && styles.playStopBtnActive,
+                            isRTL && { flexDirection: 'row-reverse' },
+                          ]}
+                          onPress={() => toggleAudioPreview(s.key)}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        >
+                          <Ionicons
+                            name={isPlaying ? 'stop' : 'play'}
+                            size={14}
+                            color={isPlaying ? '#FFFFFF' : colors.emerald}
+                          />
+                          <Text
+                            style={[
+                              styles.playStopText,
+                              isPlaying && styles.playStopTextActive,
+                            ]}
+                          >
+                            {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
+                          </Text>
+                        </TouchableOpacity>
                       </TouchableOpacity>
                     );
                   })}
+                </View>
+
+                {/* 4. NOTIFICATIONS DE L'APPAREIL */}
+                <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
+                  {i18n.audioDeviceTitle}
+                </Text>
+                <View style={styles.soundTypesContainer}>
+                  {[
+                    {
+                      key: 'system_default',
+                      label: i18n.audioDeviceDefaultLabel,
+                      sub: i18n.audioDeviceDefaultSub,
+                    },
+                    {
+                      key: 'beep',
+                      label: i18n.audioBeepLabel,
+                      sub: i18n.audioBeepSub,
+                    },
+                  ].map((s) => {
+                    const isSelected = localSettings.adhanAudio.soundType === s.key;
+                    const isPlaying = currentlyPlayingKey === s.key;
+                    return (
+                      <TouchableOpacity
+                        key={s.key}
+                        style={[
+                          styles.soundCard,
+                          isSelected && styles.soundCardSelected,
+                          isRTL && { flexDirection: 'row-reverse' },
+                        ]}
+                        onPress={() => setSoundType(s.key)}
+                        activeOpacity={0.8}
+                      >
+                        <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
+                          <View style={[styles.soundHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={styles.soundLabel}>{s.label}</Text>
+                            {isSelected && (
+                              <Ionicons name="checkmark-circle" size={18} color={colors.emerald} />
+                            )}
+                          </View>
+                          <Text style={styles.soundSub}>{s.sub}</Text>
+                        </View>
+
+                        <TouchableOpacity
+                          style={[
+                            styles.playStopBtn,
+                            isPlaying && styles.playStopBtnActive,
+                            isRTL && { flexDirection: 'row-reverse' },
+                          ]}
+                          onPress={() => toggleAudioPreview(s.key)}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        >
+                          <Ionicons
+                            name={isPlaying ? 'stop' : 'play'}
+                            size={14}
+                            color={isPlaying ? '#FFFFFF' : colors.emerald}
+                          />
+                          <Text
+                            style={[
+                              styles.playStopText,
+                              isPlaying && styles.playStopTextActive,
+                            ]}
+                          >
+                            {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
+                          </Text>
+                        </TouchableOpacity>
+                      </TouchableOpacity>
+                    );
+                  })}
+
+                  {/* Bouton pour ouvrir les paramètres système Android */}
+                  <TouchableOpacity
+                    style={[styles.openDeviceSettingsBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                    onPress={() => Linking.openSettings()}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="settings-outline" size={18} color={colors.emerald} />
+                    <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
+                      <Text style={styles.openDeviceSettingsTitle}>{i18n.audioOpenDeviceSettingsTitle}</Text>
+                      <Text style={styles.openDeviceSettingsSub}>
+                        {i18n.audioOpenDeviceSettingsSub}
+                      </Text>
+                    </View>
+                    <Ionicons name={isRTL ? "arrow-back-outline" : "open-outline"} size={16} color={colors.textSecondary} />
+                  </TouchableOpacity>
+                </View>
+
+                {/* 5. TÉLÉVERSEMENT FICHIER AUDIO PERSONNALISÉ */}
+                <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
+                  {i18n.audioCustomTitle}
+                </Text>
+                <View style={styles.customAudioCard}>
+                  {localSettings.adhanAudio.customAudio ? (
+                    <View style={[styles.customAudioActiveRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={[{ flex: 1 }, isRTL ? { marginLeft: 8, alignItems: 'flex-end' } : { marginRight: 8 }]}>
+                        <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Ionicons name="musical-notes" size={18} color={colors.emerald} />
+                          <Text style={styles.customAudioName} numberOfLines={1}>
+                            {localSettings.adhanAudio.customAudio.name}
+                          </Text>
+                        </View>
+                        <Text style={styles.customAudioSub}>{i18n.audioCustomImported}</Text>
+                      </View>
+
+                      <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <TouchableOpacity
+                          style={[
+                            styles.playStopBtn,
+                            currentlyPlayingKey === 'custom' && styles.playStopBtnActive,
+                            isRTL && { flexDirection: 'row-reverse' },
+                          ]}
+                          onPress={() =>
+                            toggleAudioPreview('custom', localSettings.adhanAudio.customAudio?.uri)
+                          }
+                        >
+                          <Ionicons
+                            name={currentlyPlayingKey === 'custom' ? 'stop' : 'play'}
+                            size={14}
+                            color={currentlyPlayingKey === 'custom' ? '#FFFFFF' : colors.emerald}
+                          />
+                          <Text
+                            style={[
+                              styles.playStopText,
+                              currentlyPlayingKey === 'custom' && styles.playStopTextActive,
+                            ]}
+                          >
+                            {currentlyPlayingKey === 'custom' ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
+                          </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          style={[
+                            styles.soundSelectBtn,
+                            localSettings.adhanAudio.soundType === 'custom' &&
+                              styles.soundSelectBtnActive,
+                          ]}
+                          onPress={() => setSoundType('custom')}
+                        >
+                          <Text
+                            style={[
+                              styles.soundSelectText,
+                              localSettings.adhanAudio.soundType === 'custom' &&
+                                styles.soundSelectTextActive,
+                            ]}
+                          >
+                            {localSettings.adhanAudio.soundType === 'custom'
+                              ? i18n.audioCustomSelected
+                              : i18n.audioCustomChoose}
+                          </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          style={styles.trashBtn}
+                          onPress={handleRemoveCustomAudio}
+                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        >
+                          <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ) : null}
+
+                  <TouchableOpacity
+                    style={[styles.uploadBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                    onPress={handlePickCustomAudio}
+                    disabled={isUploadingAudio}
+                    activeOpacity={0.8}
+                  >
+                    {isUploadingAudio ? (
+                      <ActivityIndicator size="small" color={colors.emerald} />
+                    ) : (
+                      <>
+                        <Ionicons name="cloud-upload-outline" size={20} color={colors.emerald} />
+                        <Text style={styles.uploadBtnText}>
+                          {localSettings.adhanAudio.customAudio
+                            ? i18n.audioCustomReplace
+                            : i18n.audioCustomUpload}
+                        </Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
                 </View>
               </View>
             )}
@@ -845,54 +2024,80 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Hero Card */}
                 <View style={styles.aboutHeroCard}>
                   <View style={styles.aboutLogoWrap}>
-                    <Ionicons name="compass" size={32} color={colors.emerald} />
+                    <SvgXml xml={MIHRAB_SVG_INLINED} width={64} height={64} />
                   </View>
                   <Text style={styles.aboutAppTitle}>Wal-asr</Text>
-                  <Text style={styles.aboutAppArabic}>وَالْعَصْرِ · Par le Temps</Text>
+                  <Text style={styles.aboutAppArabic}>وَالْعَصْرِ · {lang === 'en' ? 'By Time' : lang === 'ar' ? 'وَالْعَصْرِ' : 'Par le Temps'}</Text>
                   <View style={styles.aboutVersionBadge}>
-                    <Text style={styles.aboutVersionText}>Version 1.0.0 (Édition Finale)</Text>
+                    <Text style={styles.aboutVersionText}>
+                      {lang === 'en' ? 'Version 1.0.0 (Final Edition)' : lang === 'ar' ? 'الإصدار ١.٠.٠ (النهائي)' : 'Version 1.0.0 (Édition Finale)'}
+                    </Text>
                   </View>
                   <Text style={styles.aboutAppTagline}>
-                    Observatoire céleste & Horaires de prière islamiques de très haute précision géodésique et astronomique.
+                    {lang === 'en'
+                      ? 'Celestial Observatory & High-Precision Islamic Prayer Timetable.'
+                      : lang === 'ar'
+                      ? 'مرصد فلكي ومواقيت صلاة إسلامية فائقة الدقة الفلكية والجغرافية.'
+                      : 'Observatoire céleste & Horaires de prière islamiques de très haute précision géodésique et astronomique.'}
                   </Text>
                 </View>
 
                 {/* Section 1: Moteurs de calcul scientifiques */}
                 <View style={styles.aboutSectionCard}>
-                  <Text style={styles.aboutSectionHeader}>MOTEURS SCIENTIFIQUES & GÉODÉSIE</Text>
+                  <Text style={styles.aboutSectionHeader}>
+                    {lang === 'en' ? 'SCIENTIFIC ENGINES & GEODESY' : lang === 'ar' ? 'المحركات العلمية والفلكية' : 'MOTEURS SCIENTIFIQUES & GÉODÉSIE'}
+                  </Text>
 
-                  <View style={styles.aboutFeatureRow}>
+                  <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={styles.aboutFeatureIcon}>
                       <Ionicons name="planet-outline" size={18} color={colors.emerald} />
                     </View>
-                    <View style={styles.aboutFeatureContent}>
-                      <Text style={styles.aboutFeatureTitle}>Éphémérides Astronomiques Locales</Text>
-                      <Text style={styles.aboutFeatureDesc}>
-                        Calculs d'orbites en temps réel : azimut, élévation, terminateur et phases de la Lune, ainsi que les crépuscules civils, nautiques et astronomiques.
+                    <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
+                      <Text style={styles.aboutFeatureTitle}>
+                        {lang === 'en' ? 'Local Astronomical Ephemeris' : lang === 'ar' ? 'التقويم الفلكي المحلي' : 'Éphémérides Astronomiques Locales'}
+                      </Text>
+                      <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
+                        {lang === 'en'
+                          ? 'Real-time orbit calculations: azimuth, elevation, lunar phase & terminator, and civil/nautical/astronomical twilights.'
+                          : lang === 'ar'
+                          ? 'حسابات المدارات اللحظية: السمت، الارتفاع، أطوار القمر والشفق المدني والبحري والفلكي.'
+                          : "Calculs d'orbites en temps réel : azimut, élévation, terminateur et phases de la Lune, ainsi que les crépuscules civils, nautiques et astronomiques."}
                       </Text>
                     </View>
                   </View>
 
-                  <View style={styles.aboutFeatureRow}>
+                  <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={styles.aboutFeatureIcon}>
                       <Ionicons name="time-outline" size={18} color={colors.emerald} />
                     </View>
-                    <View style={styles.aboutFeatureContent}>
-                      <Text style={styles.aboutFeatureTitle}>Horaires Islamiques Certifiés</Text>
-                      <Text style={styles.aboutFeatureDesc}>
-                        Calcul certifié des 5 prières quotidiennes, de l'aube (Fajr), du lever du soleil (Shuruk), du milieu de la nuit et du dernier tiers pour Tahajjud.
+                    <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
+                      <Text style={styles.aboutFeatureTitle}>
+                        {lang === 'en' ? 'Certified Islamic Timetable' : lang === 'ar' ? 'مواقيت شرعية موثقة' : 'Horaires Islamiques Certifiés'}
+                      </Text>
+                      <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
+                        {lang === 'en'
+                          ? 'Certified calculations for all 5 daily prayers, Fajr dawn, Sunrise (Shuruk), Midnight, and the Last Third for Tahajjud.'
+                          : lang === 'ar'
+                          ? 'حساب شرعي دقيق للصلوات الخمس، الشروق، منتصف الليل والثلث الأخير لقيام الليل.'
+                          : "Calcul certifié des 5 prières quotidiennes, de l'aube (Fajr), du lever du soleil (Shuruk), du milieu de la nuit et du dernier tiers pour Tahajjud."}
                       </Text>
                     </View>
                   </View>
 
-                  <View style={styles.aboutFeatureRow}>
+                  <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={styles.aboutFeatureIcon}>
                       <Ionicons name="navigate-outline" size={18} color={colors.emerald} />
                     </View>
-                    <View style={styles.aboutFeatureContent}>
-                      <Text style={styles.aboutFeatureTitle}>Qibla Sensori-motrice WGS 84</Text>
-                      <Text style={styles.aboutFeatureDesc}>
-                        Cap grand-cercle vers la Sainte Kaaba fusionné avec les capteurs magnétiques et accélérométriques pour un guidage tactile avec retour haptique.
+                    <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
+                      <Text style={styles.aboutFeatureTitle}>
+                        {lang === 'en' ? 'Sensor-Motor WGS 84 Qibla' : lang === 'ar' ? 'قبلة بمستشعرات WGS ٨٤' : 'Qibla Sensori-motrice WGS 84'}
+                      </Text>
+                      <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
+                        {lang === 'en'
+                          ? 'Great-circle bearing towards the Holy Kaaba fused with magnetometer and accelerometer sensors for haptic feedback.'
+                          : lang === 'ar'
+                          ? 'حساب اتجاه الكعبة المشرفة بدائرة عظمى مدمجة مع مستشعرات الهاتف وتنبيه اهتزازي.'
+                          : "Cap grand-cercle vers la Sainte Kaaba fusionné avec les capteurs magnétiques et accélérométriques pour un guidage tactile avec retour haptique."}
                       </Text>
                     </View>
                   </View>
@@ -900,16 +2105,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Section 2: Confidentialité & Hors-ligne */}
                 <View style={styles.aboutSectionCard}>
-                  <Text style={styles.aboutSectionHeader}>CONFIDENTIALITÉ & SOUVERAINETÉ</Text>
+                  <Text style={styles.aboutSectionHeader}>
+                    {lang === 'en' ? 'PRIVACY & SOVEREIGNTY' : lang === 'ar' ? 'الخصوصية والأمان' : 'CONFIDENTIALITÉ & SOUVERAINETÉ'}
+                  </Text>
 
-                  <View style={styles.aboutFeatureRow}>
+                  <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={styles.aboutFeatureIcon}>
                       <Ionicons name="shield-checkmark-outline" size={18} color={colors.emerald} />
                     </View>
-                    <View style={styles.aboutFeatureContent}>
-                      <Text style={styles.aboutFeatureTitle}>100% Hors-Ligne & Zéro Traqueur</Text>
-                      <Text style={styles.aboutFeatureDesc}>
-                        Aucun traçage publicitaire, aucune collecte de données. Vos coordonnées GPS de haute précision restent exclusivement stockées sur votre appareil.
+                    <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
+                      <Text style={styles.aboutFeatureTitle}>
+                        {lang === 'en' ? '100% Offline & Zero Trackers' : lang === 'ar' ? '١٠٠٪ بدون إنترنت ودون تعقب' : '100% Hors-Ligne & Zéro Traqueur'}
+                      </Text>
+                      <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
+                        {lang === 'en'
+                          ? 'No advertising tracking, no data collection. Your high-precision GPS coordinates remain strictly on your device.'
+                          : lang === 'ar'
+                          ? 'لا توجد إعلانات أو جمع للبيانات. تبقى بيانات موقعك وإحداثياتك مخزنة فقط على جهازك.'
+                          : 'Aucun traçage publicitaire, aucune collecte de données. Vos coordonnées GPS de haute précision restent exclusivement stockées sur votre appareil.'}
                       </Text>
                     </View>
                   </View>
@@ -918,10 +2131,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Section 3: Copyright */}
                 <View style={styles.aboutFooter}>
                   <Text style={styles.aboutFooterText}>
-                    Conçu avec rigueur et dévotion pour la Ummah.
+                    {lang === 'en'
+                      ? 'Engineered with rigor and devotion for the Ummah.'
+                      : lang === 'ar'
+                      ? 'صُمم بإتقان وعناية للأمة الإسلامية.'
+                      : 'Conçu avec rigueur et dévotion pour la Ummah.'}
                   </Text>
                   <Text style={styles.aboutCopyrightText}>
-                    © 2026 Wal-asr. Tous droits réservés.
+                    © {isRTL ? '٢٠٢٦' : '2026'} Wal-asr. {lang === 'en' ? 'All rights reserved.' : lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}
                   </Text>
                 </View>
               </View>
@@ -929,20 +2146,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <View style={{ height: 40 }} />
           </ScrollView>
-
-          {/* Footer Save Button */}
-          <View style={styles.footer}>
-            <TouchableOpacity style={styles.saveBtn} onPress={onClose}>
-              <Text style={styles.saveBtnText}>Appliquer & Fermer</Text>
-            </TouchableOpacity>
-          </View>
         </View>
       </View>
     </Modal>
   );
 };
 
-const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
+const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false) => StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.7)',
@@ -966,6 +2176,11 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
@@ -984,6 +2199,28 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  headerLangSelector: {
+    flexDirection: 'row',
+    backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
+    borderRadius: 16,
+    padding: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  headerLangBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 13,
+  },
+  headerLangText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  headerLangTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+  },
   tabBarWrapper: {
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
@@ -996,36 +2233,38 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
   },
   aboutHeroCard: {
     alignItems: 'center',
-    backgroundColor: 'rgba(70, 160, 129, 0.10)',
+    backgroundColor: isDark ? 'rgba(70, 160, 129, 0.12)' : 'rgba(31, 95, 74, 0.08)',
     borderRadius: 16,
     padding: 20,
     borderWidth: 1,
-    borderColor: 'rgba(70, 160, 129, 0.25)',
+    borderColor: isDark ? 'rgba(70, 160, 129, 0.3)' : 'rgba(31, 95, 74, 0.22)',
     marginBottom: 14,
     gap: 6,
   },
   aboutLogoWrap: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: 'rgba(70, 160, 129, 0.20)',
+    width: 72,
+    height: 72,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: 6,
+    overflow: 'hidden',
   },
   aboutAppTitle: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: isDark ? '#FFFFFF' : '#0F172A',
     letterSpacing: 0.5,
   },
   aboutAppArabic: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#34D399',
+    color: isDark ? '#34D399' : '#1F5F4A',
   },
   aboutVersionBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(31, 95, 74, 0.10)',
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(31, 95, 74, 0.22)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -1034,29 +2273,29 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
   aboutVersionText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#E2E8F0',
+    color: isDark ? '#E2E8F0' : '#1E293B',
   },
   aboutAppTagline: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '500',
-    color: '#94A3B8',
+    color: isDark ? '#94A3B8' : '#334155',
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 18,
   },
   aboutSectionCard: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: isDark ? colors.bgCard : '#FFFFFF',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: isDark ? colors.border : 'rgba(0, 0, 0, 0.08)',
     marginBottom: 14,
     gap: 12,
   },
   aboutSectionHeader: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: isDark ? '#94A3B8' : '#1F5F4A',
     letterSpacing: 0.6,
   },
   aboutFeatureRow: {
@@ -1065,10 +2304,10 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     alignItems: 'flex-start',
   },
   aboutFeatureIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(70, 160, 129, 0.15)',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: isDark ? 'rgba(70, 160, 129, 0.15)' : 'rgba(31, 95, 74, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
@@ -1078,15 +2317,15 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     gap: 3,
   },
   aboutFeatureTitle: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: isDark ? '#FFFFFF' : '#0F172A',
   },
   aboutFeatureDesc: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
-    color: '#94A3B8',
-    lineHeight: 16,
+    color: isDark ? '#94A3B8' : '#475569',
+    lineHeight: 17,
   },
   aboutFooter: {
     alignItems: 'center',
@@ -1094,15 +2333,15 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     gap: 4,
   },
   aboutFooterText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
-    color: '#64748B',
+    color: isDark ? '#94A3B8' : '#475569',
     textAlign: 'center',
   },
   aboutCopyrightText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
-    color: '#475569',
+    color: isDark ? '#64748B' : '#6B6660',
     textAlign: 'center',
   },
   tabBar: {
@@ -1147,11 +2386,13 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     color: colors.textPrimary,
     marginTop: 8,
     letterSpacing: 0.3,
+    textAlign: isRTL ? 'right' : 'left',
   },
   sectionHelp: {
     fontSize: 12,
     color: colors.textMuted,
     marginTop: -8,
+    textAlign: isRTL ? 'right' : 'left',
   },
   gpsCard: {
     flexDirection: 'column',
@@ -1186,10 +2427,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: colors.textPrimary,
+    textAlign: isRTL ? 'right' : 'left',
   },
   gpsSubtitle: {
     fontSize: 12,
     color: colors.textMuted,
+    textAlign: isRTL ? 'right' : 'left',
   },
   activeBadge: {
     backgroundColor: colors.emerald,
@@ -1219,6 +2462,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     flex: 1,
     fontSize: 14,
     color: colors.textPrimary,
+    textAlign: isRTL ? 'right' : 'left',
   },
   citiesContainer: {
     backgroundColor: colors.bgCard,
@@ -1252,10 +2496,50 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: colors.textPrimary,
+    textAlign: isRTL ? 'right' : 'left',
   },
   cityCountry: {
     fontSize: 11,
     color: colors.textMuted,
+    textAlign: isRTL ? 'right' : 'left',
+  },
+  autoRecommendBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  autoBannerTitle: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  autoBannerDesc: {
+    fontSize: 11,
+    lineHeight: 15,
+  },
+  activePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  activePillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  recommendedPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 0.5,
+  },
+  recommendedPillText: {
+    fontSize: 9.5,
+    fontWeight: '700',
   },
   methodsContainer: {
     gap: 10,
@@ -1281,10 +2565,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: colors.textPrimary,
+    textAlign: isRTL ? 'right' : 'left',
   },
   methodDesc: {
     fontSize: 11,
     color: colors.textMuted,
+    textAlign: isRTL ? 'right' : 'left',
   },
   madhabToggleRow: {
     gap: 10,
@@ -1332,6 +2618,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: colors.textPrimary,
+    textAlign: isRTL ? 'right' : 'left',
   },
   offsetControls: {
     flexDirection: 'row',
@@ -1375,10 +2662,70 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: colors.textPrimary,
+    textAlign: isRTL ? 'right' : 'left',
   },
   adhanSub: {
     fontSize: 11,
     color: colors.textMuted,
+    textAlign: isRTL ? 'right' : 'left',
+  },
+  fajrTathwibBadge: {
+    backgroundColor: colors.emerald,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  fajrTathwibBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  fajrSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  sectionTitleWithoutMargin: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    textAlign: isRTL ? 'right' : 'left',
+  },
+  fajrExplanationCard: {
+    backgroundColor: colors.bgCard,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.emerald,
+    marginBottom: 10,
+  },
+  fajrExplanationText: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    lineHeight: 18,
+    marginBottom: 12,
+    textAlign: isRTL ? 'right' : 'left',
+  },
+  fajrToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  fajrToggleTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    textAlign: isRTL ? 'right' : 'left',
+  },
+  fajrToggleSub: {
+    fontSize: 11,
+    color: colors.textMuted,
+    marginTop: 2,
+    textAlign: isRTL ? 'right' : 'left',
   },
   soundTypesContainer: {
     gap: 10,
@@ -1386,28 +2733,155 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
   soundCard: {
     backgroundColor: colors.bgCard,
     borderRadius: 12,
-    padding: 14,
+    padding: 12,
     borderWidth: 1,
     borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   soundCardSelected: {
     borderColor: colors.emerald,
     backgroundColor: colors.emeraldMuted,
   },
+  soundLeft: {
+    flex: 1,
+    marginRight: 10,
+  },
   soundHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    gap: 6,
+    marginBottom: 3,
   },
   soundLabel: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 13.5,
+    fontWeight: '700',
     color: colors.textPrimary,
+    textAlign: isRTL ? 'right' : 'left',
   },
   soundSub: {
     fontSize: 11,
     color: colors.textMuted,
+    textAlign: isRTL ? 'right' : 'left',
+  },
+  playStopBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.emerald,
+    backgroundColor: colors.bgSecondary,
+  },
+  playStopBtnActive: {
+    backgroundColor: colors.emerald,
+    borderColor: colors.emerald,
+  },
+  playStopText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: colors.emerald,
+  },
+  playStopTextActive: {
+    color: '#FFFFFF',
+  },
+  openDeviceSettingsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.bgCard,
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginTop: 4,
+  },
+  openDeviceSettingsTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    textAlign: isRTL ? 'right' : 'left',
+  },
+  openDeviceSettingsSub: {
+    fontSize: 10.5,
+    color: colors.textMuted,
+    marginTop: 1,
+    textAlign: isRTL ? 'right' : 'left',
+  },
+  customAudioCard: {
+    backgroundColor: colors.bgCard,
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: 10,
+  },
+  customAudioActiveRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  customAudioName: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    maxWidth: 160,
+    textAlign: isRTL ? 'right' : 'left',
+  },
+  customAudioSub: {
+    fontSize: 10.5,
+    color: colors.textMuted,
+    marginTop: 2,
+    textAlign: isRTL ? 'right' : 'left',
+  },
+  soundSelectBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bgSecondary,
+  },
+  soundSelectBtnActive: {
+    backgroundColor: colors.emeraldMuted,
+    borderColor: colors.emerald,
+  },
+  soundSelectText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  soundSelectTextActive: {
+    color: colors.emerald,
+  },
+  trashBtn: {
+    padding: 6,
+    borderRadius: 6,
+    backgroundColor: '#FEE2E2',
+  },
+  uploadBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.emerald,
+    backgroundColor: colors.emeraldMuted,
+  },
+  uploadBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.emerald,
+    textAlign: isRTL ? 'right' : 'left',
   },
   footer: {
     paddingHorizontal: 20,
@@ -1490,7 +2964,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
   gpsLocationText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: isDark ? '#FFFFFF' : '#0F172A',
     flex: 1,
   },
   gpsTelemetryGrid: {
@@ -1501,21 +2975,25 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
   },
   gpsTelemetryCell: {
     width: '48%',
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 255, 255, 0.95)',
     borderRadius: 8,
-    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(70, 160, 129, 0.25)',
+    paddingVertical: 7,
     paddingHorizontal: 10,
-    gap: 2,
+    gap: 3,
+    alignItems: isRTL ? 'flex-end' : 'flex-start',
   },
   gpsTelemetryLabel: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: isDark ? '#94A3B8' : '#475569',
+    textAlign: isRTL ? 'right' : 'left',
   },
   gpsTelemetryValue: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: isDark ? '#FFFFFF' : '#0F172A',
     fontVariant: ['tabular-nums'],
   },
   gpsAccuracyRow: {
@@ -1527,28 +3005,30 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#34D399',
+    backgroundColor: '#10B981',
   },
   gpsTelemetryValueEmerald: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
-    color: '#34D399',
+    color: isDark ? '#34D399' : '#065F46',
     fontVariant: ['tabular-nums'],
   },
   gpsDmsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(70, 160, 129, 0.12)',
-    paddingVertical: 5,
-    paddingHorizontal: 8,
+    backgroundColor: isDark ? 'rgba(70, 160, 129, 0.15)' : 'rgba(70, 160, 129, 0.12)',
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(70, 160, 129, 0.25)' : 'rgba(70, 160, 129, 0.22)',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
     borderRadius: 8,
     marginTop: 2,
   },
   gpsDmsText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
-    color: '#E2E8F0',
+    color: isDark ? '#A7F3D0' : '#064E3B',
     fontVariant: ['tabular-nums'],
   },
   gpsRefreshBtn: {
@@ -1556,14 +3036,36 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#1F5F4A',
-    paddingVertical: 9,
+    backgroundColor: colors.emerald,
+    paddingVertical: 10,
     borderRadius: 10,
     marginTop: 4,
   },
   gpsRefreshText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  hijriAdjustRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginTop: 10,
+  },
+  hijriAdjustChip: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bgCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hijriAdjustChipText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

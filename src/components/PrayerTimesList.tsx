@@ -1,110 +1,823 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  useWindowDimensions,
+  Modal,
+  StatusBar,
+  Platform,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { PrayerItem } from '../lib/prayerService';
+import { PrayerItem, getPrayerTimesForLocation } from '../lib/prayerService';
+import { formatHijriUmmAlQura } from '../lib/hijri';
+import { AppSettings } from '../lib/settingsService';
+import { getTranslation, toArabicDigits } from '../lib/i18n/translations';
+import { AstroLottie } from './AstroLottie';
 
-export function PrayerTimesList({ prayers }: { prayers: PrayerItem[] }) {
+export type PrayerScheduleMode = 'day' | 'week' | 'month' | 'year';
+
+const getPrayerLottieName = (
+  id: string
+): 'sunrise' | 'sunset' | 'moonrise' | 'moonset' | 'clear-day' | 'clear-night' | 'mostly-clear-day' => {
+  switch (id) {
+    case 'fajr':
+      return 'sunrise';
+    case 'sunrise':
+      return 'sunrise';
+    case 'dhuhr':
+      return 'clear-day';
+    case 'asr':
+      return 'mostly-clear-day';
+    case 'maghrib':
+      return 'sunset';
+    case 'isha':
+      return 'clear-night';
+    default:
+      return 'clear-day';
+  }
+};
+
+interface Props {
+  prayers: PrayerItem[];
+  lat?: number;
+  lon?: number;
+  settings?: AppSettings;
+}
+
+const DAYS_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const DAYS_FULL = [
+  'Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi',
+];
+const MONTHS_FULL = [
+  'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+  'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
+];
+
+const DAYS_SHORT_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS_FULL_EN = [
+  'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+];
+const MONTHS_FULL_EN = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const DAYS_SHORT_AR = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+const DAYS_FULL_AR = [
+  'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت',
+];
+const MONTHS_FULL_AR = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+];
+
+export function PrayerTimesList({ prayers, lat = 14.739, lon = -17.440, settings }: Props) {
   const { theme, isDark } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const isLandscape = width > height;
+
+  const lang = settings?.language || 'fr';
+  const t = getTranslation(lang);
+  const isRTL = t.isRTL;
+
+  const daysShort = lang === 'ar' ? DAYS_SHORT_AR : lang === 'en' ? DAYS_SHORT_EN : DAYS_SHORT;
+  const daysFull = lang === 'ar' ? DAYS_FULL_AR : lang === 'en' ? DAYS_FULL_EN : DAYS_FULL;
+  const monthsFull = lang === 'ar' ? MONTHS_FULL_AR : lang === 'en' ? MONTHS_FULL_EN : MONTHS_FULL;
+
+  const [mode, setMode] = useState<PrayerScheduleMode>('day');
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [isLandscapeModalVisible, setIsLandscapeModalVisible] = useState(false);
+
+  const toggleForceLandscape = () => {
+    setIsLandscapeModalVisible(!isLandscapeModalVisible);
+  };
+
+  // Helper to compute prayers for any given date
+  const computeTimes = useMemo(() => {
+    return (d: Date) => {
+      return getPrayerTimesForLocation(
+        lat,
+        lon,
+        d,
+        settings?.calculationMethod,
+        settings?.madhab,
+        settings?.offsets,
+        settings?.highLatitudeRule,
+        settings?.polarCircleResolution
+      );
+    };
+  }, [lat, lon, settings]);
+
+  // 1. WEEK DATA: 7 consecutive days starting from Monday of the selected week
+  const weekData = useMemo(() => {
+    const base = new Date(selectedDate);
+    const day = base.getDay();
+    const diffToMonday = (day === 0 ? -6 : 1) - day;
+    const monday = new Date(base);
+    monday.setDate(base.getDate() + diffToMonday);
+
+    const today = new Date();
+    const list = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      const times = computeTimes(d);
+      const hijri = formatHijriUmmAlQura(d);
+      const isDayToday =
+        d.getDate() === today.getDate() &&
+        d.getMonth() === today.getMonth() &&
+        d.getFullYear() === today.getFullYear();
+      const isFriday = d.getDay() === 5;
+
+      list.push({
+        date: d,
+        dayName: daysShort[d.getDay()],
+        dayFullName: daysFull[d.getDay()],
+        dayNum: d.getDate(),
+        monthShort: monthsFull[d.getMonth()].slice(0, 4),
+        hijriDay: hijri.day,
+        hijriMonth: hijri.monthName,
+        isToday: isDayToday,
+        isFriday,
+        isWhiteDay: hijri.isWhiteDay,
+        times,
+      });
+    }
+    return list;
+  }, [selectedDate, computeTimes, daysShort, daysFull, monthsFull]);
+
+  // 2. MONTH DATA: All days of selected month
+  const monthData = useMemo(() => {
+    const year = selectedDate.getFullYear();
+    const month = selectedDate.getMonth();
+    const daysCount = new Date(year, month + 1, 0).getDate();
+
+    const today = new Date();
+    const list = [];
+    for (let day = 1; day <= daysCount; day++) {
+      const d = new Date(year, month, day);
+      const times = computeTimes(d);
+      const hijri = formatHijriUmmAlQura(d);
+      const isDayToday =
+        d.getDate() === today.getDate() &&
+        d.getMonth() === today.getMonth() &&
+        d.getFullYear() === today.getFullYear();
+      const isFriday = d.getDay() === 5;
+
+      list.push({
+        date: d,
+        dayNum: day,
+        dayName: daysShort[d.getDay()],
+        dayFullName: daysFull[d.getDay()],
+        hijriDay: hijri.day,
+        hijriMonth: hijri.monthName,
+        isToday: isDayToday,
+        isFriday,
+        isWhiteDay: hijri.isWhiteDay,
+        fajr: times.fajr,
+        sunrise: times.sunrise,
+        dhuhr: times.dhuhr,
+        asr: times.asr,
+        maghrib: times.maghrib,
+        isha: times.isha,
+      });
+    }
+    return list;
+  }, [selectedDate, computeTimes, daysShort, daysFull]);
+
+  // 3. YEAR DATA: 12 months overview
+  const yearData = useMemo(() => {
+    const year = selectedDate.getFullYear();
+    return monthsFull.map((name, monthIndex) => {
+      const firstDay = new Date(year, monthIndex, 1);
+      const midDay = new Date(year, monthIndex, 15);
+      const lastDay = new Date(year, monthIndex + 1, 0);
+
+      const firstTimes = computeTimes(firstDay);
+      const lastTimes = computeTimes(lastDay);
+      const hijriMid = formatHijriUmmAlQura(midDay);
+
+      return {
+        monthIndex,
+        name,
+        daysCount: lastDay.getDate(),
+        hijriMonth: hijriMid.monthName,
+        fajrSpan: `${firstTimes.fajr} → ${lastTimes.fajr}`,
+        maghribSpan: `${firstTimes.maghrib} → ${lastTimes.maghrib}`,
+      };
+    });
+  }, [selectedDate, computeTimes, monthsFull]);
+
+  // Navigation handlers
+  const shiftWeek = (delta: number) => {
+    const next = new Date(selectedDate);
+    next.setDate(next.getDate() + delta * 7);
+    setSelectedDate(next);
+  };
+
+  const shiftMonth = (delta: number) => {
+    const next = new Date(selectedDate);
+    next.setMonth(next.getMonth() + delta);
+    setSelectedDate(next);
+  };
+
+  const shiftYear = (delta: number) => {
+    const next = new Date(selectedDate);
+    next.setFullYear(next.getFullYear() + delta);
+    setSelectedDate(next);
+  };
+
+  // Reusable Full Table View (used both inline and in landscape modal)
+  const renderTableView = (data: typeof monthData | typeof weekData, title: string, subtitle: string) => {
+    return (
+      <View style={[styles.tableCardWrapper, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        <View style={[styles.tableHeaderSection, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={isRTL ? { alignItems: 'flex-end' } : {}}>
+            <Text style={[styles.tableHeroTitle, { color: theme.textPrimary }]}>{title}</Text>
+            <Text style={[styles.tableHeroSub, { color: theme.textMuted }]}>{subtitle}</Text>
+          </View>
+          <View style={[styles.tableLegendRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.legendItem, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.legendDot, { backgroundColor: theme.emerald }]} />
+              <Text style={[styles.legendText, { color: theme.textMuted }]}>
+                {isRTL ? 'اليوم' : lang === 'en' ? 'Today' : "Aujourd'hui"}
+              </Text>
+            </View>
+            <View style={[styles.legendItem, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.legendDot, { backgroundColor: '#D4AF37' }]} />
+              <Text style={[styles.legendText, { color: theme.textMuted }]}>
+                {isRTL ? 'الجمعة / البيض' : lang === 'en' ? "Jumu'ah / White Days" : "Jumu'ah / Blanc"}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <ScrollView horizontal={!isLandscape} showsHorizontalScrollIndicator={true}>
+          <View style={{ minWidth: isLandscape ? '100%' : 680 }}>
+            {/* Table Header Row */}
+            <View style={[styles.gridHeaderRow, isRTL && { flexDirection: 'row-reverse' }, { backgroundColor: theme.cardAlt, borderBottomColor: theme.cardBorder }]}>
+              <Text style={[styles.thCell, { width: 110, textAlign: isRTL ? 'right' : 'left', paddingHorizontal: 10, color: theme.textSecondary }]}>
+                {t.tableDateCol}
+              </Text>
+              <Text style={[styles.thCell, { width: 95, textAlign: isRTL ? 'right' : 'left', color: '#D4AF37' }]}>
+                {t.tableHijriCol}
+              </Text>
+              <Text style={[styles.thCell, { color: theme.textSecondary }]}>{isRTL ? 'الفجر' : 'Fajr'}</Text>
+              <Text style={[styles.thCell, { color: theme.textSecondary }]}>{isRTL ? 'الشروق' : lang === 'en' ? 'Sunrise' : 'Chourouq'}</Text>
+              <Text style={[styles.thCell, { color: theme.textSecondary }]}>{isRTL ? 'الظهر' : lang === 'en' ? 'Dhuhr' : 'Dhouhr'}</Text>
+              <Text style={[styles.thCell, { color: theme.textSecondary }]}>{isRTL ? 'العصر' : 'Asr'}</Text>
+              <Text style={[styles.thCell, { color: theme.textSecondary }]}>{isRTL ? 'المغرب' : 'Maghrib'}</Text>
+              <Text style={[styles.thCell, { color: theme.textSecondary }]}>{isRTL ? 'العشاء' : lang === 'en' ? 'Isha' : 'Icha'}</Text>
+            </View>
+
+            {/* Table Body Rows */}
+            <ScrollView style={{ maxHeight: isLandscape ? height - 160 : 420 }} nestedScrollEnabled>
+              {data.map((row: any, idx: number) => {
+                const isEven = idx % 2 === 0;
+                const isRowToday = row.isToday;
+                const isRowFriday = row.isFriday;
+                const fajr = row.times ? row.times.fajr : row.fajr;
+                const sunrise = row.times ? row.times.sunrise : row.sunrise;
+                const dhuhr = row.times ? row.times.dhuhr : row.dhuhr;
+                const asr = row.times ? row.times.asr : row.asr;
+                const maghrib = row.times ? row.times.maghrib : row.maghrib;
+                const isha = row.times ? row.times.isha : row.isha;
+
+                return (
+                  <View
+                    key={idx}
+                    style={[
+                      styles.gridBodyRow,
+                      isRTL && { flexDirection: 'row-reverse' },
+                      {
+                        backgroundColor: isRowToday
+                          ? (isDark ? 'rgba(15, 77, 68, 0.45)' : 'rgba(15, 77, 68, 0.15)')
+                          : isEven
+                          ? 'transparent'
+                          : (isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)'),
+                        borderBottomColor: theme.cardBorder,
+                      },
+                      isRowToday && (isRTL ? { borderRightWidth: 3, borderRightColor: theme.emerald } : { borderLeftWidth: 3, borderLeftColor: theme.emerald }),
+                    ]}
+                  >
+                    <View style={[styles.tdCellBox, { width: 110, paddingHorizontal: 10, alignItems: isRTL ? 'flex-end' : 'flex-start' }]}>
+                      <Text
+                        style={[
+                          styles.tdDayName,
+                          { color: isRowToday ? theme.emerald : theme.textPrimary },
+                          isRowFriday && { color: '#D4AF37', fontWeight: '800' },
+                        ]}
+                      >
+                        {row.dayName} {isRTL ? toArabicDigits(row.dayNum) : row.dayNum}
+                      </Text>
+                      {row.monthShort && (
+                        <Text style={[styles.tdSubDate, { color: theme.textMuted }]}>{row.monthShort}</Text>
+                      )}
+                    </View>
+
+                    <View style={[styles.tdCellBox, { width: 95, alignItems: isRTL ? 'flex-end' : 'flex-start' }]}>
+                      <Text
+                        style={[
+                          styles.tdHijri,
+                          { color: row.isWhiteDay ? '#D4AF37' : theme.textSecondary },
+                          row.isWhiteDay && { fontWeight: '700' },
+                        ]}
+                      >
+                        {isRTL ? toArabicDigits(row.hijriDay) : row.hijriDay} {row.hijriMonth?.slice(0, 7) || 'AH'}
+                      </Text>
+                    </View>
+
+                    <Text style={[styles.tdTime, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(fajr) : fajr}</Text>
+                    <Text style={[styles.tdTime, { color: theme.textMuted }]}>{isRTL ? toArabicDigits(sunrise) : sunrise}</Text>
+                    <Text style={[styles.tdTime, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(dhuhr) : dhuhr}</Text>
+                    <Text style={[styles.tdTime, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(asr) : asr}</Text>
+                    <Text style={[styles.tdTime, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(maghrib) : maghrib}</Text>
+                    <Text style={[styles.tdTime, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(isha) : isha}</Text>
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </ScrollView>
+      </View>
+    );
+  };
+
+  const modalModeLabel = isRTL
+    ? (mode === 'week' ? 'أسبوعي' : mode === 'month' ? 'شهري' : 'سنوي')
+    : lang === 'en'
+    ? (mode === 'week' ? 'Weekly' : mode === 'month' ? 'Monthly' : 'Annual')
+    : (mode === 'week' ? 'Hebdomadaire' : mode === 'month' ? 'Mensuel' : 'Annuel');
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-      <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>HORAIRES DE PRIÈRE</Text>
-      <View style={styles.list}>
-        {prayers.map((p) => {
-          const isNext = p.isNext;
-          const isPassed = p.passed;
+      {/* Header with Title and Mode Switcher */}
+      <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>{t.prayerListTitle.toUpperCase()}</Text>
+          <Text style={[styles.sectionSubtitle, { color: theme.textMuted }]}>
+            {mode === 'day'
+              ? t.dailyViewSub
+              : mode === 'week'
+              ? t.weeklyViewSub
+              : mode === 'month'
+              ? t.monthlyViewSub
+              : t.annualViewSub}
+          </Text>
+        </View>
 
-          return (
-            <View
-              key={p.id}
-              style={[
-                styles.itemRow,
-                { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-                isNext && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
-              ]}
-            >
-              <View style={styles.itemLeft}>
-                <View
-                  style={[
-                    styles.iconBubble,
-                    { backgroundColor: theme.card },
-                    isNext && { backgroundColor: theme.emerald },
-                  ]}
-                >
-                  <Feather
-                    name={
-                      p.id === 'fajr'
-                        ? 'sunrise'
-                        : p.id === 'sunrise'
-                        ? 'sun'
-                        : p.id === 'dhuhr'
-                        ? 'sun'
-                        : p.id === 'asr'
-                        ? 'sunset'
-                        : p.id === 'maghrib'
-                        ? 'sunset'
-                        : 'moon'
-                    }
-                    size={16}
-                    color={isNext ? '#FFFFFF' : isPassed ? theme.textMuted : theme.emerald}
-                  />
-                </View>
-                <View>
-                  <Text
-                    style={[
-                      styles.nameEn,
-                      { color: theme.textPrimary },
-                      isPassed && { color: theme.textMuted },
-                      isNext && { color: isDark ? theme.emeraldLight : theme.emerald, fontWeight: '800' },
-                    ]}
-                  >
-                    {p.name}
-                  </Text>
-                  <Text style={[styles.nameAr, { color: theme.textMuted }, isNext && { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                    {p.nameAr}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.itemRight}>
+        {/* View Mode Segmented Controls */}
+        <View style={[styles.modeSwitcher, isRTL && { flexDirection: 'row-reverse' }, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          {[
+            { key: 'day', label: t.viewDay },
+            { key: 'week', label: t.viewWeek },
+            { key: 'month', label: t.viewMonth },
+            { key: 'year', label: t.viewYear },
+          ].map((m) => {
+            const isActive = mode === m.key;
+            return (
+              <TouchableOpacity
+                key={m.key}
+                style={[
+                  styles.modeBtn,
+                  isActive && {
+                    backgroundColor: theme.emerald,
+                  },
+                ]}
+                onPress={() => setMode(m.key as PrayerScheduleMode)}
+                activeOpacity={0.8}
+              >
                 <Text
                   style={[
-                    styles.timeText,
-                    { color: theme.textPrimary },
-                    isPassed && { color: theme.textMuted },
-                    isNext && { color: isDark ? theme.emeraldLight : theme.emerald, fontWeight: '900', fontSize: 18 },
+                    styles.modeBtnText,
+                    { color: isActive ? '#FFFFFF' : theme.textSecondary },
+                    isActive && { fontWeight: '800' },
                   ]}
                 >
-                  {p.time}
+                  {m.label}
                 </Text>
-                {isNext && (
-                  <View style={[styles.nextBadge, { backgroundColor: theme.emerald }]}>
-                    <Text style={styles.nextBadgeText}>Bientôt</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Auto Orientation Hint & Landscape Button */}
+      {mode !== 'day' && (
+        <View
+          style={[
+            styles.orientationBanner,
+            isRTL && { flexDirection: 'row-reverse' },
+            { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+          ]}
+        >
+          <View
+            style={[
+              styles.orientationHintContainer,
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+          >
+            <Ionicons name="phone-landscape-outline" size={16} color={theme.emerald} style={{ flexShrink: 0 }} />
+            <Text
+              style={[styles.orientationHint, { color: theme.textMuted }]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {isLandscape ? t.landscapeActive : t.landscapeHint}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={[
+              styles.landscapeBtn,
+              isRTL && { flexDirection: 'row-reverse' },
+              { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
+            ]}
+            onPress={toggleForceLandscape}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons name="arrow-expand-all" size={13} color={isDark ? theme.emeraldLight : theme.emerald} />
+            <Text style={[styles.landscapeBtnText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+              {t.landscapeTableBtn}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* 1. DAILY VIEW */}
+      {mode === 'day' && (
+        <View style={styles.list}>
+          {prayers.map((p) => {
+            const isNext = p.isNext;
+            const isPassed = p.passed;
+
+            return (
+              <View
+                key={p.id}
+                style={[
+                  styles.itemRow,
+                  isRTL && { flexDirection: 'row-reverse' },
+                  { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                  isNext && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
+                ]}
+              >
+                <View style={[styles.itemLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <View
+                    style={[
+                      styles.iconBubble,
+                      {
+                        backgroundColor: theme.card,
+                        borderColor: theme.cardBorder,
+                        borderWidth: 1,
+                      },
+                      isNext && {
+                        backgroundColor: theme.emerald,
+                        borderColor: isDark ? theme.emeraldLight : theme.emerald,
+                      },
+                      isPassed && !isNext && { opacity: 0.65 },
+                    ]}
+                  >
+                    <AstroLottie
+                      name={getPrayerLottieName(p.id)}
+                      size={24}
+                      isDark={isNext || isDark}
+                    />
                   </View>
-                )}
+                  <View style={isRTL ? { alignItems: 'flex-end' } : {}}>
+                    <Text
+                      style={[
+                        styles.nameEn,
+                        { color: theme.textPrimary },
+                        isPassed && { color: theme.textMuted },
+                        isNext && { color: isDark ? theme.emeraldLight : theme.emerald, fontWeight: '800' },
+                      ]}
+                    >
+                      {isRTL ? p.nameAr : p.name}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.nameAr,
+                        { color: theme.textMuted },
+                        isNext && { color: isDark ? theme.emeraldLight : theme.emerald },
+                      ]}
+                    >
+                      {isRTL ? p.name : p.nameAr}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={[styles.itemRight, isRTL && { alignItems: 'flex-start' }]}>
+                  <Text
+                    style={[
+                      styles.timeText,
+                      { color: theme.textPrimary },
+                      isPassed && { color: theme.textMuted },
+                      isNext && {
+                        color: isDark ? theme.emeraldLight : theme.emerald,
+                        fontWeight: '900',
+                        fontSize: 18,
+                      },
+                    ]}
+                  >
+                    {isRTL ? toArabicDigits(p.time) : p.time}
+                  </Text>
+                  {isNext && (
+                    <View style={[styles.nextBadge, { backgroundColor: theme.emerald }]}>
+                      <Text style={styles.nextBadgeText}>{t.soonBadge}</Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      )}
+
+      {/* 2. WEEKLY VIEW TABLE */}
+      {mode === 'week' && (
+        <View style={styles.scheduleContainer}>
+          {/* Week Navigator */}
+          <View style={[styles.navBar, isRTL && { flexDirection: 'row-reverse' }]}>
+            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftWeek(isRTL ? 1 : -1)}>
+              <Feather name={isRTL ? "chevron-right" : "chevron-left"} size={18} color={theme.textPrimary} />
+            </TouchableOpacity>
+            <View style={styles.navLabelBox}>
+              <Text style={[styles.navTitle, { color: theme.textPrimary }]}>
+                {isRTL
+                  ? `أسبوع ${toArabicDigits(weekData[0]?.dayNum)} إلى ${toArabicDigits(weekData[6]?.dayNum)} ${weekData[6]?.monthShort}`
+                  : `Semaine du ${weekData[0]?.dayNum} au ${weekData[6]?.dayNum} ${weekData[6]?.monthShort}`}
+              </Text>
+              <Text style={[styles.navSub, { color: theme.textMuted }]}>
+                {isRTL ? toArabicDigits(selectedDate.getFullYear()) : selectedDate.getFullYear()} · {isRTL ? '٧ أيام شرعية' : '7 jours canoniques'}
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftWeek(isRTL ? -1 : 1)}>
+              <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={18} color={theme.textPrimary} />
+            </TouchableOpacity>
+          </View>
+
+          {renderTableView(
+            weekData,
+            isRTL ? 'جدول الأسبوع' : `Tableau Hebdomadaire`,
+            isRTL
+              ? `من ${toArabicDigits(weekData[0]?.dayNum)} إلى ${toArabicDigits(weekData[6]?.dayNum)} ${weekData[6]?.monthShort}`
+              : `Semaine du ${weekData[0]?.dayNum} au ${weekData[6]?.dayNum} ${weekData[6]?.monthShort}`
+          )}
+        </View>
+      )}
+
+      {/* 3. MONTHLY VIEW TABLE */}
+      {mode === 'month' && (
+        <View style={styles.scheduleContainer}>
+          {/* Month Navigator */}
+          <View style={[styles.navBar, isRTL && { flexDirection: 'row-reverse' }]}>
+            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftMonth(isRTL ? 1 : -1)}>
+              <Feather name={isRTL ? "chevron-right" : "chevron-left"} size={18} color={theme.textPrimary} />
+            </TouchableOpacity>
+            <View style={styles.navLabelBox}>
+              <Text style={[styles.navTitle, { color: theme.textPrimary }]}>
+                {monthsFull[selectedDate.getMonth()]} {isRTL ? toArabicDigits(selectedDate.getFullYear()) : selectedDate.getFullYear()}
+              </Text>
+              <Text style={[styles.navSub, { color: theme.textMuted }]}>
+                {isRTL ? `${toArabicDigits(monthData.length)} يوماً · تقويم أم القرى` : `${monthData.length} jours · Concordance Oumm al-Qura`}
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftMonth(isRTL ? -1 : 1)}>
+              <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={18} color={theme.textPrimary} />
+            </TouchableOpacity>
+          </View>
+
+          {renderTableView(
+            monthData,
+            isRTL ? `إمساكية شهر ${monthsFull[selectedDate.getMonth()]} ${toArabicDigits(selectedDate.getFullYear())}` : `Calendrier de ${monthsFull[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`,
+            isRTL ? `${toArabicDigits(monthData.length)} يوماً · مواقيت الصلاة الدقيقة` : `${monthData.length} jours · Horaires précis de prière`
+          )}
+        </View>
+      )}
+
+      {/* 4. ANNUAL VIEW */}
+      {mode === 'year' && (
+        <View style={styles.scheduleContainer}>
+          {/* Year Navigator */}
+          <View style={[styles.navBar, isRTL && { flexDirection: 'row-reverse' }]}>
+            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftYear(isRTL ? 1 : -1)}>
+              <Feather name={isRTL ? "chevron-right" : "chevron-left"} size={18} color={theme.textPrimary} />
+            </TouchableOpacity>
+            <View style={styles.navLabelBox}>
+              <Text style={[styles.navTitle, { color: theme.textPrimary }]}>
+                {isRTL ? `عام ${toArabicDigits(selectedDate.getFullYear())}` : `Année ${selectedDate.getFullYear()}`}
+              </Text>
+              <Text style={[styles.navSub, { color: theme.textMuted }]}>
+                {isRTL ? 'إمساكية الـ ١٢ شهراً الفلكية والشرعية' : 'Tableau des 12 mois astronomiques & islamiques'}
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftYear(isRTL ? -1 : 1)}>
+              <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={18} color={theme.textPrimary} />
+            </TouchableOpacity>
+          </View>
+
+          {/* 12 Months Grid */}
+          <View style={styles.yearGrid}>
+            {yearData.map((m) => (
+              <TouchableOpacity
+                key={m.monthIndex}
+                style={[
+                  styles.yearCard,
+                  { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                  selectedDate.getMonth() === m.monthIndex && {
+                    borderColor: theme.emerald,
+                  },
+                ]}
+                onPress={() => {
+                  const d = new Date(selectedDate);
+                  d.setMonth(m.monthIndex);
+                  setSelectedDate(d);
+                  setMode('month');
+                }}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.yearCardTop, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.yearMonthName, { color: theme.textPrimary }]}>
+                    {m.name}
+                  </Text>
+                  <Text style={[styles.yearHijriBadge, { color: '#D4AF37' }]}>
+                    {m.hijriMonth.slice(0, 10)}
+                  </Text>
+                </View>
+
+                <View style={[styles.yearSpanRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.yearSpanLabel, { color: theme.textMuted }]}>{isRTL ? 'الفجر :' : 'Fajr :'}</Text>
+                  <Text style={[styles.yearSpanVal, { color: theme.textSecondary }]}>{isRTL ? toArabicDigits(m.fajrSpan) : m.fajrSpan}</Text>
+                </View>
+
+                <View style={[styles.yearSpanRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.yearSpanLabel, { color: theme.textMuted }]}>{isRTL ? 'المغرب :' : 'Maghrib :'}</Text>
+                  <Text style={[styles.yearSpanVal, { color: theme.textSecondary }]}>{isRTL ? toArabicDigits(m.maghribSpan) : m.maghribSpan}</Text>
+                </View>
+
+                <View style={[styles.yearCardBottom, isRTL && { alignItems: 'flex-start' }]}>
+                  <Text style={[styles.yearCardLink, { color: theme.emerald }]}>
+                    {isRTL ? '← فتح جدول الشهر' : 'Ouvrir le tableau du mois →'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* FULLSCREEN LANDSCAPE MODAL TABLE */}
+      <Modal
+        visible={isLandscapeModalVisible}
+        transparent={false}
+        animationType="fade"
+        onRequestClose={toggleForceLandscape}
+      >
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={isDark ? '#0D131A' : '#F8FAFC'} />
+        <View
+          style={[
+            styles.modalLandscapeContainer,
+            {
+              backgroundColor: isDark ? '#0D131A' : '#F8FAFC',
+              paddingTop: Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight || 28) : 20),
+            },
+          ]}
+        >
+          {/* Modal Header */}
+          <View style={[styles.modalLandscapeHeader, isRTL && { flexDirection: 'row-reverse' }, { borderBottomColor: theme.cardBorder }]}>
+            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, marginRight: 8 }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="calendar-sharp" size={20} color={theme.emerald} />
+              <View style={{ flex: 1, ...(isRTL ? { alignItems: 'flex-end' } : {}) }}>
+                <Text style={[styles.modalTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                  {isRTL
+                    ? `وَالْعَصْرِ · جدول الصلوات (${modalModeLabel})`
+                    : lang === 'en'
+                    ? `Wal-asr · Prayer Schedule (${modalModeLabel})`
+                    : `Wal-asr · Tableau des Prières (${modalModeLabel})`}
+                </Text>
+                <Text style={[styles.modalSub, { color: theme.textMuted }]} numberOfLines={1}>
+                  {isRTL
+                    ? 'عرض أفقي فائق الدقة · إحداثيات الموقع متصلة'
+                    : lang === 'en'
+                    ? 'High-Precision Landscape View · GPS Connected'
+                    : 'Orientation Paysage Haute Précision · Coordonnées GPS actives'}
+                </Text>
               </View>
             </View>
-          );
-        })}
-      </View>
+
+            <TouchableOpacity
+              style={styles.modalCloseBtn}
+              onPress={toggleForceLandscape}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            >
+              <Ionicons name="close" size={22} color={theme.textPrimary} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Modal Content */}
+          <View style={{ flex: 1, padding: 12 }}>
+            {mode === 'week' &&
+              renderTableView(
+                weekData,
+                isRTL ? `جدول الأسبوع بكامل الشاشة` : `Tableau Hebdomadaire Plein Écran`,
+                isRTL
+                  ? `أسبوع ${toArabicDigits(weekData[0]?.dayNum)} إلى ${toArabicDigits(weekData[6]?.dayNum)} ${weekData[6]?.monthShort} ${toArabicDigits(selectedDate.getFullYear())}`
+                  : `Semaine du ${weekData[0]?.dayNum} au ${weekData[6]?.dayNum} ${weekData[6]?.monthShort} ${selectedDate.getFullYear()}`
+              )}
+            {(mode === 'month' || mode === 'day' || mode === 'year') &&
+              renderTableView(
+                monthData,
+                isRTL ? `إمساكية شهر ${monthsFull[selectedDate.getMonth()]} ${toArabicDigits(selectedDate.getFullYear())}` : `Calendrier de ${monthsFull[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`,
+                isRTL ? `${toArabicDigits(monthData.length)} يوماً · عرض بانورامي شامل` : `${monthData.length} jours · Vue Panoramique`
+              )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
+    borderRadius: 22,
     padding: 16,
     marginHorizontal: 16,
     marginTop: 12,
     borderWidth: 1,
   },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+    gap: 8,
+  },
   sectionTitle: {
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.8,
+  },
+  sectionSubtitle: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  modeSwitcher: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    padding: 2,
+    borderWidth: 1,
+  },
+  modeBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  modeBtnText: {
+    fontSize: 10.5,
+    fontWeight: '600',
+  },
+  orientationBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     marginBottom: 12,
+    gap: 8,
+  },
+  orientationHintContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+    minWidth: 0,
+  },
+  orientationHint: {
+    fontSize: 10.5,
+    fontWeight: '500',
+    flex: 1,
+  },
+  landscapeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    flexShrink: 0,
+  },
+  landscapeBtnText: {
+    fontSize: 10,
+    fontWeight: '800',
   },
   list: {
     gap: 8,
@@ -129,6 +842,7 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   nameEn: {
     fontSize: 14,
@@ -158,5 +872,187 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '800',
+  },
+  scheduleContainer: {
+    gap: 10,
+  },
+  navBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.06)',
+    marginBottom: 4,
+  },
+  arrowBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navLabelBox: {
+    alignItems: 'center',
+  },
+  navTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  navSub: {
+    fontSize: 10.5,
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  tableCardWrapper: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 10,
+    overflow: 'hidden',
+  },
+  tableHeaderSection: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  tableHeroTitle: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  tableHeroSub: {
+    fontSize: 10.5,
+    fontWeight: '500',
+  },
+  tableLegendRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  legendDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  legendText: {
+    fontSize: 9.5,
+    fontWeight: '500',
+  },
+  gridHeaderRow: {
+    flexDirection: 'row',
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderBottomWidth: 1,
+  },
+  thCell: {
+    width: 78,
+    fontSize: 11,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  gridBodyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+  },
+  tdCellBox: {
+    justifyContent: 'center',
+  },
+  tdDayName: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  tdSubDate: {
+    fontSize: 9.5,
+    fontWeight: '500',
+  },
+  tdHijri: {
+    fontSize: 10.5,
+    fontWeight: '500',
+  },
+  tdTime: {
+    width: 78,
+    textAlign: 'center',
+    fontSize: 11.5,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  yearGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  yearCard: {
+    width: '48.5%',
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 10,
+    gap: 4,
+  },
+  yearCardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 2,
+  },
+  yearMonthName: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  yearHijriBadge: {
+    fontSize: 9.5,
+    fontWeight: '600',
+  },
+  yearSpanRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  yearSpanLabel: {
+    fontSize: 10,
+    fontWeight: '500',
+  },
+  yearSpanVal: {
+    fontSize: 10,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  yearCardBottom: {
+    marginTop: 4,
+    alignItems: 'flex-end',
+  },
+  yearCardLink: {
+    fontSize: 9.5,
+    fontWeight: '700',
+  },
+  modalLandscapeContainer: {
+    flex: 1,
+  },
+  modalLandscapeHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
+  modalTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  modalSub: {
+    fontSize: 10.5,
+    fontWeight: '500',
+  },
+  modalCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
