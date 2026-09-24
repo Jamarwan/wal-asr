@@ -16,6 +16,8 @@ import * as Location from 'expo-location';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { PrayerHeroCard } from './src/components/PrayerHeroCard';
 import { WeatherCard } from './src/components/WeatherCard';
+import { WeatherSummaryCard } from './src/components/WeatherSummaryCard';
+import { EphemerisSummaryCard } from './src/components/EphemerisSummaryCard';
 import { PrayerTimesList } from './src/components/PrayerTimesList';
 import { EphemerisCard } from './src/components/EphemerisCard';
 import { MoonCard } from './src/components/MoonCard';
@@ -36,7 +38,7 @@ import {
   saveSettings,
 } from './src/lib/settingsService';
 
-type Tab = 'dashboard' | 'prayers' | 'ephemeris' | 'moon' | 'qibla';
+type Tab = 'dashboard' | 'prayers' | 'weather' | 'ephemeris' | 'moon' | 'qibla';
 
 function MainScreen({
   settings,
@@ -373,6 +375,7 @@ function MainScreen({
         {[
           { key: 'dashboard', label: 'Accueil' },
           { key: 'prayers', label: 'Prières' },
+          { key: 'weather', label: 'Météo' },
           { key: 'ephemeris', label: 'Soleil' },
           { key: 'moon', label: 'Lune' },
         ].map((t) => {
@@ -413,15 +416,25 @@ function MainScreen({
       >
         {activeTab === 'dashboard' && (
           <>
+            {/* Résumé 1 : Prières (Prochaine Prière Hero) */}
             <PrayerHeroCard
               prayer={prayer}
               hijriFormatted={hijri.formatted}
               cityName={activeCityName}
             />
-            <WeatherCard weather={weather} />
-            <PrayerTimesList prayers={prayer.prayers} />
-            <EphemerisCard ephem={ephem} />
-            <MoonCard ephem={ephem} prayer={prayer} />
+
+            {/* Résumé 2 : Météo Actuelle */}
+            <WeatherSummaryCard
+              weather={weather}
+              onPressDetails={() => setActiveTab('weather')}
+            />
+
+            {/* Résumé 3 : Éphémérides Célestes (Soleil & Lune) */}
+            <EphemerisSummaryCard
+              ephem={ephem}
+              onPressSun={() => setActiveTab('ephemeris')}
+              onPressMoon={() => setActiveTab('moon')}
+            />
           </>
         )}
 
@@ -434,6 +447,10 @@ function MainScreen({
             />
             <PrayerTimesList prayers={prayer.prayers} />
           </>
+        )}
+
+        {activeTab === 'weather' && (
+          <WeatherCard weather={weather} />
         )}
 
         {activeTab === 'ephemeris' && (
@@ -561,20 +578,22 @@ const styles = StyleSheet.create({
   },
   tabRow: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingVertical: 8,
-    gap: 8,
+    gap: 6,
   },
   tabButton: {
     flex: 1,
     paddingVertical: 8,
+    paddingHorizontal: 2,
     borderRadius: 12,
     alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
   },
   tabText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 11.5,
+    fontWeight: '700',
   },
   scrollContent: {
     paddingBottom: 32,
