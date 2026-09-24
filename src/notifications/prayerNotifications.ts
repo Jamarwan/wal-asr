@@ -74,6 +74,39 @@ export function getChannelIdForSound(soundKey: string): string {
  * Initializes and registers high-priority Android notification channels with audio
  */
 export async function ensurePrayerNotificationChannels(): Promise<void> {
+  if (Platform.OS === 'ios') {
+    try {
+      await notifee.setNotificationCategories([
+        {
+          id: 'prayer_category',
+          actions: [
+            {
+              id: 'stop_adhan',
+              title: 'Arrêter l’Adhan',
+            },
+            {
+              id: 'default',
+              title: 'Ouvrir',
+              foreground: true,
+            },
+          ],
+        },
+        {
+          id: 'reminder_category',
+          actions: [
+            {
+              id: 'default',
+              title: 'Ouvrir',
+              foreground: true,
+            },
+          ],
+        },
+      ]);
+    } catch (e) {
+      console.warn('[notif] Error setting iOS notification categories:', e);
+    }
+    return;
+  }
   if (Platform.OS !== 'android') return;
 
   // 1. Default standard channel
@@ -285,6 +318,10 @@ export async function schedulePrayerNotifications(params: {
               },
             ],
           },
+          ios: {
+            sound: isSunrise ? undefined : 'default',
+            categoryId: 'prayer_category',
+          },
         },
         trigger
       );
@@ -338,6 +375,10 @@ export async function schedulePrayerNotifications(params: {
                 color: '#F59E0B',
                 smallIcon: 'notification_icon',
                 pressAction: { id: 'default' },
+              },
+              ios: {
+                sound: 'default',
+                categoryId: 'reminder_category',
               },
             },
             reminderTrigger
@@ -397,6 +438,10 @@ export async function triggerTestAdhanNotification(
           pressAction: { id: 'stop_adhan' },
         },
       ],
+    },
+    ios: {
+      sound: 'default',
+      categoryId: 'prayer_category',
     },
   });
 }

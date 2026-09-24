@@ -11,7 +11,15 @@
       "backgroundColor": "#0F4D44"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.walasr.app",
+      "icon": "./assets/01_mihrab.png",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Wal-Asr utilise votre position pour calculer avec précision les horaires de prière et la direction de la Qibla.",
+        "UIBackgroundModes": [
+          "audio"
+        ]
+      }
     },
     "android": {
       "package": "com.walasr.app",

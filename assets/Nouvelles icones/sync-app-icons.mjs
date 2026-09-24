@@ -321,7 +321,59 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvg)};
     console.log(`✓ Généré ${notifPath} (${density.size}x${density.size})`);
   }
 
-  console.log('\n=== Synchronisation des icônes et SVG terminée avec succès à 100% ! ===\n');
+  // 7. Génération du jeu complet d'icônes iOS (AppIcon.appiconset + Contents.json)
+  console.log('\n--- 6. Génération des icônes iOS (assets/ios/AppIcon.appiconset) ---');
+  const iosAppIconDir = path.join(assetsDir, 'ios/AppIcon.appiconset');
+  fs.mkdirSync(iosAppIconDir, { recursive: true });
+
+  const IOS_ICON_SPECS = [
+    { name: 'AppIcon-20@2x.png', size: 40, idiom: 'iphone', scale: '2x', ptSize: '20x20' },
+    { name: 'AppIcon-20@3x.png', size: 60, idiom: 'iphone', scale: '3x', ptSize: '20x20' },
+    { name: 'AppIcon-29@2x.png', size: 58, idiom: 'iphone', scale: '2x', ptSize: '29x29' },
+    { name: 'AppIcon-29@3x.png', size: 87, idiom: 'iphone', scale: '3x', ptSize: '29x29' },
+    { name: 'AppIcon-40@2x.png', size: 80, idiom: 'iphone', scale: '2x', ptSize: '40x40' },
+    { name: 'AppIcon-40@3x.png', size: 120, idiom: 'iphone', scale: '3x', ptSize: '40x40' },
+    { name: 'AppIcon-60@2x.png', size: 120, idiom: 'iphone', scale: '2x', ptSize: '60x60' },
+    { name: 'AppIcon-60@3x.png', size: 180, idiom: 'iphone', scale: '3x', ptSize: '60x60' },
+    { name: 'AppIcon-1024.png', size: 1024, idiom: 'ios-marketing', scale: '1x', ptSize: '1024x1024' },
+    // iPad
+    { name: 'AppIcon-iPad-20.png', size: 20, idiom: 'ipad', scale: '1x', ptSize: '20x20' },
+    { name: 'AppIcon-iPad-20@2x.png', size: 40, idiom: 'ipad', scale: '2x', ptSize: '20x20' },
+    { name: 'AppIcon-iPad-29.png', size: 29, idiom: 'ipad', scale: '1x', ptSize: '29x29' },
+    { name: 'AppIcon-iPad-29@2x.png', size: 58, idiom: 'ipad', scale: '2x', ptSize: '29x29' },
+    { name: 'AppIcon-iPad-40.png', size: 40, idiom: 'ipad', scale: '1x', ptSize: '40x40' },
+    { name: 'AppIcon-iPad-40@2x.png', size: 80, idiom: 'ipad', scale: '2x', ptSize: '40x40' },
+    { name: 'AppIcon-iPad-76.png', size: 76, idiom: 'ipad', scale: '1x', ptSize: '76x76' },
+    { name: 'AppIcon-iPad-76@2x.png', size: 152, idiom: 'ipad', scale: '2x', ptSize: '76x76' },
+    { name: 'AppIcon-iPad-83.5@2x.png', size: 167, idiom: 'ipad', scale: '2x', ptSize: '83.5x83.5' },
+  ];
+
+  for (const item of IOS_ICON_SPECS) {
+    const outPath = path.join(iosAppIconDir, item.name);
+    await sharp(SOURCE_ICON_PNG)
+      .resize(item.size, item.size, { fit: 'contain' })
+      .png()
+      .toFile(outPath);
+  }
+  console.log(`✓ Généré ${IOS_ICON_SPECS.length} icônes iOS dans ${iosAppIconDir}`);
+
+  // Générer le Contents.json Xcode
+  const contentsJson = {
+    images: IOS_ICON_SPECS.map(item => ({
+      filename: item.name,
+      idiom: item.idiom,
+      scale: item.scale,
+      size: item.ptSize,
+    })),
+    info: {
+      author: 'xcode',
+      version: 1,
+    },
+  };
+  fs.writeFileSync(path.join(iosAppIconDir, 'Contents.json'), JSON.stringify(contentsJson, null, 2), 'utf8');
+  console.log(`✓ Généré ${path.join(iosAppIconDir, 'Contents.json')}`);
+
+  console.log('\n=== Synchronisation des icônes et SVG terminée avec succès à 100% (Android + iOS) ! ===\n');
 }
 
 syncIcons().catch((err) => {
