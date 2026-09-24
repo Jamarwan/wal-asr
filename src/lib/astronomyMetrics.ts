@@ -26,6 +26,7 @@ export interface MoonMetrics {
   ageStr: string;
   fractionPct: string;
   phaseName: string;
+  phaseAngle: number;
   isUp: boolean;
   altitudeDeg: number;
   azimuthDeg: number;
@@ -196,6 +197,7 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
     ageStr: `${ageDays}j ${ageHours}h ${ageMins}m ${ageSecs}s`,
     fractionPct: (illum.phase_fraction * 100).toFixed(1).replace('.', ',') + '%',
     phaseName,
+    phaseAngle: illum.phase_angle,
     isUp: moonHorizon.altitude > 0,
     altitudeDeg: moonHorizon.altitude,
     azimuthDeg: moonHorizon.azimuth,

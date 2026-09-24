@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import LottieView from 'lottie-react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { getSunAstronomicalData, formatCoordinates } from '../lib/astronomyMetrics';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
+import { AstroLottie } from './AstroLottie';
 import { EphemerisData } from '../lib/ephemeris';
 
 interface Props {
@@ -32,7 +32,6 @@ export const SunDetailView: React.FC<Props> = ({
   const sun = getSunAstronomicalData(lat, lon, now);
   const coordStr = formatCoordinates(lat, lon);
 
-  // Formatted date string (e.g., 23 sept. 2026, mer. 23:48:33)
   const dateStr = now.toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'short',
@@ -65,12 +64,7 @@ export const SunDetailView: React.FC<Props> = ({
       <View style={[styles.mainCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         {/* Dynamic Lottie Sun Animation */}
         <View style={styles.lottieWrap}>
-          <LottieView
-            source={require('../../assets/weather-lottie/clear-day.json')}
-            autoPlay
-            loop
-            style={styles.lottie}
-          />
+          <AstroLottie name="clear-day" size={136} isDark={isDark} />
         </View>
 
         {/* State Badge */}
@@ -88,16 +82,42 @@ export const SunDetailView: React.FC<Props> = ({
           </View>
         </View>
 
-        {/* Dynamic Trajectory Arc */}
+        {/* Dynamic Trajectory Arc with Animated Lottie Endpoints */}
         <CelestialTrajectoryArc
           type="sun"
-          leftLabel={`Couch ${sun.setStr}`}
-          leftSub="aujourd'hui"
-          rightLabel={`Lev ${sun.riseStr}`}
-          rightSub="demain"
+          leftLabel={sun.isDay ? `Lev ${sun.riseStr}` : `Couch ${sun.setStr}`}
+          leftSub={sun.isDay ? "aujourd'hui" : "aujourd'hui"}
+          leftIcon={<AstroLottie name={sun.isDay ? "sunrise" : "sunset"} size={24} isDark={isDark} />}
+          rightLabel={sun.isDay ? `Couch ${sun.setStr}` : `Lev ${sun.riseStr}`}
+          rightSub={sun.isDay ? "aujourd'hui" : "demain"}
+          rightIcon={<AstroLottie name={sun.isDay ? "sunset" : "sunrise"} size={24} isDark={isDark} />}
           progressRatio={sun.progressRatio}
           accentColor={theme.gold}
         />
+
+        {/* 3 Quick Ephemeris Metrics Row with Animated Lotties (Lever, Zénith, Coucher) */}
+        <View style={styles.quickEphemerisRow}>
+          {/* Lever */}
+          <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+            <AstroLottie name="sunrise" size={28} isDark={isDark} />
+            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>Lever</Text>
+            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{sun.riseStr}</Text>
+          </View>
+
+          {/* Zénith (Midi Solaire) */}
+          <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+            <AstroLottie name="clear-day" size={26} isDark={isDark} />
+            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>Zénith</Text>
+            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{sun.transitStr}</Text>
+          </View>
+
+          {/* Coucher */}
+          <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+            <AstroLottie name="sunset" size={28} isDark={isDark} />
+            <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>Coucher</Text>
+            <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{sun.setStr}</Text>
+          </View>
+        </View>
 
         {/* 2-Column Astronomical Metrics Grid */}
         <View style={styles.metricsGrid}>
@@ -185,15 +205,11 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   lottieWrap: {
-    width: 150,
-    height: 150,
+    width: 140,
+    height: 140,
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: 4,
-  },
-  lottie: {
-    width: 140,
-    height: 140,
   },
   stateBadge: {
     flexDirection: 'row',
@@ -219,15 +235,41 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
+  quickEphemerisRow: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: 10,
+    marginTop: 10,
+    marginBottom: 12,
+  },
+  quickMetricCard: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 4,
+  },
+  quickMetricLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  quickMetricValue: {
+    fontSize: 13,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
   metricsGrid: {
     width: '100%',
-    marginTop: 16,
-    gap: 12,
+    marginTop: 6,
+    gap: 10,
   },
   metricRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 10,
   },
   metricCell: {
     flex: 1,

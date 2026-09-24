@@ -12,10 +12,13 @@ const ASTRO_LOTTIE = {
   moonset: require('../../assets/weather-lottie/moonset.json'),
   'moonset-dark': require('../../assets/weather-lottie/moonset-dark.json'),
   'clear-day': require('../../assets/weather-lottie/clear-day.json'),
+  'clear-night': require('../../assets/weather-lottie/clear-night.json'),
 } as const;
 
+export type AstroLottieName = keyof typeof ASTRO_LOTTIE | 'clear-night';
+
 export interface AstroLottieProps {
-  name: 'sunrise' | 'sunset' | 'moonrise' | 'moonset' | 'clear-day';
+  name: 'sunrise' | 'sunset' | 'moonrise' | 'moonset' | 'clear-day' | 'clear-night';
   size?: number;
   isDark?: boolean;
 }
@@ -23,15 +26,16 @@ export interface AstroLottieProps {
 export function AstroLottie({ name, size = 24, isDark = false }: AstroLottieProps) {
   const darkKey = `${name}-dark` as keyof typeof ASTRO_LOTTIE;
   const assetKey = isDark && darkKey in ASTRO_LOTTIE ? darkKey : name;
+  const source = ASTRO_LOTTIE[assetKey] || ASTRO_LOTTIE[name] || ASTRO_LOTTIE['clear-day'];
 
   return (
-    <View style={{ width: size, height: size }}>
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <LottieView
-        source={ASTRO_LOTTIE[assetKey]}
+        source={source}
         style={{ width: size, height: size }}
         autoPlay
         loop
-        resizeMode="cover"
+        resizeMode="contain"
         renderMode={Platform.OS === 'android' ? 'HARDWARE' : 'AUTOMATIC'}
       />
     </View>

@@ -8,8 +8,10 @@ interface Props {
   type: 'sun' | 'moon';
   leftLabel: string;
   leftSub?: string;
+  leftIcon?: React.ReactNode;
   rightLabel: string;
   rightSub?: string;
+  rightIcon?: React.ReactNode;
   progressRatio: number; // 0 to 1
   accentColor?: string;
 }
@@ -22,8 +24,10 @@ export const CelestialTrajectoryArc: React.FC<Props> = ({
   type,
   leftLabel,
   leftSub,
+  leftIcon,
   rightLabel,
   rightSub,
+  rightIcon,
   progressRatio,
   accentColor,
 }) => {
@@ -46,16 +50,22 @@ export const CelestialTrajectoryArc: React.FC<Props> = ({
 
   return (
     <View style={styles.container}>
-      {/* End Labels */}
+      {/* End Labels with Animated Icons */}
       <View style={styles.labelsRow}>
-        <View style={styles.labelColLeft}>
-          <Text style={[styles.timeLabel, { color: theme.emerald }]}>{leftLabel}</Text>
-          {leftSub ? <Text style={[styles.subLabel, { color: theme.textMuted }]}>{leftSub}</Text> : null}
+        <View style={styles.endpointWrapLeft}>
+          {leftIcon ? <View style={styles.endpointIconWrap}>{leftIcon}</View> : null}
+          <View style={styles.labelColLeft}>
+            <Text style={[styles.timeLabel, { color: theme.emerald }]}>{leftLabel}</Text>
+            {leftSub ? <Text style={[styles.subLabel, { color: theme.textMuted }]}>{leftSub}</Text> : null}
+          </View>
         </View>
 
-        <View style={styles.labelColRight}>
-          <Text style={[styles.timeLabel, { color: theme.emerald }]}>{rightLabel}</Text>
-          {rightSub ? <Text style={[styles.subLabel, { color: theme.textMuted }]}>{rightSub}</Text> : null}
+        <View style={styles.endpointWrapRight}>
+          <View style={styles.labelColRight}>
+            <Text style={[styles.timeLabel, { color: theme.emerald }]}>{rightLabel}</Text>
+            {rightSub ? <Text style={[styles.subLabel, { color: theme.textMuted }]}>{rightSub}</Text> : null}
+          </View>
+          {rightIcon ? <View style={styles.endpointIconWrap}>{rightIcon}</View> : null}
         </View>
       </View>
 
@@ -132,9 +142,24 @@ const styles = StyleSheet.create({
   labelsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     width: '100%',
     paddingHorizontal: 8,
-    marginBottom: 4,
+    marginBottom: 6,
+  },
+  endpointWrapLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  endpointWrapRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  endpointIconWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   labelColLeft: {
     alignItems: 'flex-start',
