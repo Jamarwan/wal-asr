@@ -146,9 +146,9 @@ export const MoonDetailView: React.FC<Props> = ({
         {/* Dynamic Vector Terminator Moon Phase Icon (Large Observatory View) */}
         <View style={styles.moonIconWrap}>
           <MoonPhaseIcon
-            code={ephem?.moonPhaseCode}
-            phaseAngle={ephem?.phaseAngle ?? moon.phaseAngle}
-            moonFraction={ephem?.moonFraction}
+            code={moon.phaseCode}
+            phaseAngle={moon.phaseAngle}
+            moonFraction={moon.illumFraction}
             size={136}
             isDark={isDark}
           />

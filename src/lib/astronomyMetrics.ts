@@ -38,7 +38,9 @@ export interface MoonMetrics {
   ageStr: string;
   fractionPct: string;
   phaseName: string;
+  phaseCode: string;
   phaseAngle: number;
+  illumFraction: number;
   isUp: boolean;
   altitudeDeg: number;
   azimuthDeg: number;
@@ -218,21 +220,36 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
   const ageMins = Math.floor((ageMs % 3600000) / 60000);
   const ageSecs = Math.floor((ageMs % 60000) / 1000);
 
-  const angle = illum.phase_angle;
-  let phaseName = 'Nouvelle lune';
-  if (angle < 45) phaseName = 'Pleine lune';
-  else if (angle < 90) phaseName = 'Gibbeuse';
-  else if (angle < 135) phaseName = 'Premier quartier';
-  else if (angle < 175) phaseName = 'Premier croissant';
-  else phaseName = 'Nouvelle lune';
+  // Ecliptic elongation: 0° = Nouvelle lune, 90° = 1er quartier, 180° = Pleine lune, 270° = Dernier quartier
+  const eclipticAngle = Astronomy.MoonPhase(date);
+  const normAngle = ((eclipticAngle % 360) + 360) % 360;
 
-  const isWaxing = (ageDays < 15);
-  if (phaseName === 'Gibbeuse') {
-    phaseName = isWaxing ? 'Gibbeuse croissante' : 'Gibbeuse décroissante';
-  } else if (phaseName === 'Premier croissant' && !isWaxing) {
-    phaseName = 'Dernier croissant';
-  } else if (phaseName === 'Premier quartier' && !isWaxing) {
+  let phaseName = 'Gibbeuse croissante';
+  let phaseCode = 'WAXING_GIBBOUS';
+  if (normAngle >= 357 || normAngle < 3) {
+    phaseName = 'Nouvelle lune';
+    phaseCode = 'NEW_MOON';
+  } else if (normAngle < 87) {
+    phaseName = 'Premier croissant';
+    phaseCode = 'WAXING_CRESCENT';
+  } else if (normAngle <= 93) {
+    phaseName = 'Premier quartier';
+    phaseCode = 'FIRST_QUARTER';
+  } else if (normAngle < 177) {
+    phaseName = 'Gibbeuse croissante';
+    phaseCode = 'WAXING_GIBBOUS';
+  } else if (normAngle <= 183) {
+    phaseName = 'Pleine lune';
+    phaseCode = 'FULL_MOON';
+  } else if (normAngle < 267) {
+    phaseName = 'Gibbeuse décroissante';
+    phaseCode = 'WANING_GIBBOUS';
+  } else if (normAngle <= 273) {
     phaseName = 'Dernier quartier';
+    phaseCode = 'LAST_QUARTER';
+  } else {
+    phaseName = 'Dernier croissant';
+    phaseCode = 'WANING_CRESCENT';
   }
 
   // Exact Lever-Coucher Arc Logic for Moon:
@@ -292,7 +309,9 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
     ageStr: `${ageDays}j ${ageHours}h ${ageMins}m ${ageSecs}s`,
     fractionPct: (illum.phase_fraction * 100).toFixed(1).replace('.', ',') + '%',
     phaseName,
-    phaseAngle: illum.phase_angle,
+    phaseCode,
+    phaseAngle: eclipticAngle,
+    illumFraction: illum.phase_fraction * 100,
     isUp,
     altitudeDeg: moonHorizon.altitude,
     azimuthDeg: moonHorizon.azimuth,
