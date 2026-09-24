@@ -23,7 +23,7 @@ export type PrayerScheduleMode = 'day' | 'week' | 'month' | 'year';
 
 const getPrayerLottieName = (
   id: string
-): 'sunrise' | 'sunset' | 'moonrise' | 'moonset' | 'clear-day' | 'clear-night' | 'mostly-clear-day' => {
+): 'sunrise' | 'sunset' | 'moonrise' | 'moonset' | 'clear-day' | 'clear-night' => {
   switch (id) {
     case 'fajr':
       return 'sunrise';
@@ -32,13 +32,58 @@ const getPrayerLottieName = (
     case 'dhuhr':
       return 'clear-day';
     case 'asr':
-      return 'mostly-clear-day';
+      return 'clear-day'; // Same icon as Dhuhr as requested
     case 'maghrib':
       return 'sunset';
     case 'isha':
       return 'clear-night';
     default:
       return 'clear-day';
+  }
+};
+
+const getPrayerBubbleStyle = (id: string, isNext: boolean, isDark: boolean, theme: any) => {
+  if (isNext) {
+    return {
+      backgroundColor: theme.emerald,
+      borderColor: isDark ? theme.emeraldLight : theme.emerald,
+      borderWidth: 1.5,
+    };
+  }
+
+  switch (id) {
+    case 'fajr':
+      return {
+        backgroundColor: isDark ? 'rgba(99, 102, 241, 0.16)' : 'rgba(99, 102, 241, 0.09)',
+        borderColor: isDark ? 'rgba(99, 102, 241, 0.32)' : 'rgba(99, 102, 241, 0.22)',
+        borderWidth: 1,
+      };
+    case 'sunrise':
+    case 'dhuhr':
+    case 'asr':
+      return {
+        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.11)',
+        borderColor: isDark ? 'rgba(245, 158, 11, 0.32)' : 'rgba(245, 158, 11, 0.24)',
+        borderWidth: 1,
+      };
+    case 'maghrib':
+      return {
+        backgroundColor: isDark ? 'rgba(249, 115, 22, 0.16)' : 'rgba(249, 115, 22, 0.11)',
+        borderColor: isDark ? 'rgba(249, 115, 22, 0.32)' : 'rgba(249, 115, 22, 0.24)',
+        borderWidth: 1,
+      };
+    case 'isha':
+      return {
+        backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.10)',
+        borderColor: isDark ? 'rgba(56, 189, 248, 0.32)' : 'rgba(2, 132, 199, 0.22)',
+        borderWidth: 1,
+      };
+    default:
+      return {
+        backgroundColor: theme.card,
+        borderColor: theme.cardBorder,
+        borderWidth: 1,
+      };
   }
 };
 
@@ -470,21 +515,13 @@ export function PrayerTimesList({ prayers, lat = 14.739, lon = -17.440, settings
                   <View
                     style={[
                       styles.iconBubble,
-                      {
-                        backgroundColor: theme.card,
-                        borderColor: theme.cardBorder,
-                        borderWidth: 1,
-                      },
-                      isNext && {
-                        backgroundColor: theme.emerald,
-                        borderColor: isDark ? theme.emeraldLight : theme.emerald,
-                      },
+                      getPrayerBubbleStyle(p.id, isNext, isDark, theme),
                       isPassed && !isNext && { opacity: 0.65 },
                     ]}
                   >
                     <AstroLottie
                       name={getPrayerLottieName(p.id)}
-                      size={24}
+                      size={32}
                       isDark={isNext || isDark}
                     />
                   </View>
