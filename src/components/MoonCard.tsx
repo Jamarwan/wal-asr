@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { EphemerisData, getPhaseTargetFraction } from '../lib/ephemeris';
 import { PrayerSummary } from '../lib/prayerService';
@@ -91,7 +91,41 @@ export function MoonCard({
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-      <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>LUNE & SUNNAH</Text>
+      {/* Header identique à la modale : Bulle émeraude + Titre Lune + Badge illumination */}
+      <View style={styles.cardHeader}>
+        <View style={styles.headerLeft}>
+          <View
+            style={[
+              styles.iconBubble,
+              {
+                backgroundColor: isDark ? 'rgba(70, 160, 129, 0.18)' : '#E6F4EA',
+              },
+            ]}
+          >
+            <Ionicons name="moon" size={14} color={theme.emerald} />
+          </View>
+          <Text style={[styles.cardTitle, { color: isDark ? '#FFFFFF' : theme.textPrimary }]}>
+            Lune
+          </Text>
+        </View>
+
+        {ephem.moonFraction != null && (
+          <View
+            style={[
+              styles.fractionBadge,
+              {
+                backgroundColor: theme.emeraldMuted,
+                borderColor: theme.emerald,
+              },
+            ]}
+          >
+            <Ionicons name="eye-outline" size={11} color={theme.emerald} />
+            <Text style={[styles.fractionBadgeText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+              {Math.round(ephem.moonFraction)}%
+            </Text>
+          </View>
+        )}
+      </View>
 
       {/* Row 1: Current Moon & Sunnah Times */}
       <View style={styles.contentRow}>
@@ -238,6 +272,41 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.8,
     marginBottom: 12,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  iconBubble: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  fractionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  fractionBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   contentRow: {
     flexDirection: 'row',

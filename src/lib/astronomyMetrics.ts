@@ -116,9 +116,25 @@ export function formatCoordinates(lat: number, lon: number): string {
   const lonAbs = Math.abs(lon);
   const latD = Math.floor(latAbs);
   const latM = Math.floor((latAbs - latD) * 60);
+  const latS = Math.round(((latAbs - latD) * 60 - latM) * 60);
   const lonD = Math.floor(lonAbs);
   const lonM = Math.floor((lonAbs - lonD) * 60);
-  return `${latD}°${String(latM).padStart(2, '0')}'${latDir} / ${lonD}°${String(lonM).padStart(2, '0')}'${lonDir}`;
+  const lonS = Math.round(((lonAbs - lonD) * 60 - lonM) * 60);
+  return `${latD}°${String(latM).padStart(2, '0')}'${String(latS).padStart(2, '0')}"${latDir} / ${lonD}°${String(lonM).padStart(2, '0')}'${String(lonS).padStart(2, '0')}"${lonDir}`;
+}
+
+export function formatHighPrecisionCoordinates(lat: number, lon: number): string {
+  const latDir = lat >= 0 ? 'N' : 'S';
+  const lonDir = lon >= 0 ? 'E' : 'O';
+  const latAbs = Math.abs(lat);
+  const lonAbs = Math.abs(lon);
+  const latD = Math.floor(latAbs);
+  const latM = Math.floor((latAbs - latD) * 60);
+  const latS = Math.round(((latAbs - latD) * 60 - latM) * 60);
+  const lonD = Math.floor(lonAbs);
+  const lonM = Math.floor((lonAbs - lonD) * 60);
+  const lonS = Math.round(((lonAbs - lonD) * 60 - lonM) * 60);
+  return `${latD}°${String(latM).padStart(2, '0')}'${String(latS).padStart(2, '0')}"${latDir} · ${lonD}°${String(lonM).padStart(2, '0')}'${String(lonS).padStart(2, '0')}"${lonDir}`;
 }
 
 

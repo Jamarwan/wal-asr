@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
 import {
   AppSettings,
   CityConfig,
@@ -25,12 +26,30 @@ import {
   PolarCircleResolutionKey,
 } from '../lib/settingsService';
 
+export interface GpsDetails {
+  latitude: number;
+  longitude: number;
+  altitude: number | null;
+  accuracy: number | null;
+  heading: number | null;
+  speed: number | null;
+  cityName: string;
+  district?: string;
+  region?: string;
+  country?: string;
+  formattedAddress?: string;
+  timestamp: number;
+}
+
 interface SettingsModalProps {
   visible: boolean;
   onClose: () => void;
   settings: AppSettings;
   onSaveSettings: (newSettings: Partial<AppSettings>) => void;
-  onRequestGpsLocation: () => void;
+  onRequestGpsLocation: () => Promise<void> | void;
+  gpsDetails?: GpsDetails | null;
+  isLocating?: boolean;
+  gpsError?: string | null;
 }
 
 type TabType = 'location' | 'prayer' | 'audio' | 'theme';
@@ -41,6 +60,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   onSaveSettings,
   onRequestGpsLocation,
+  gpsDetails,
+  isLocating = false,
+  gpsError = null,
 }) => {
   const { theme: colors, isDark } = useTheme();
   const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
@@ -268,29 +290,133 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* TAB 1: LOCATION */}
             {activeTab === 'location' && (
               <View style={styles.tabContent}>
-                {/* GPS Auto Button */}
-                <TouchableOpacity
+                {/* GPS Auto & High-Precision Telemetry Card */}
+                <View
                   style={[
                     styles.gpsCard,
                     localSettings.locationMode === 'gps' && styles.gpsCardActive,
                   ]}
-                  onPress={handleToggleGps}
                 >
-                  <View style={styles.gpsLeft}>
-                    <View style={styles.gpsIconCircle}>
-                      <Ionicons name="navigate" size={20} color={colors.emerald} />
+                  <TouchableOpacity
+                    style={styles.gpsCardHeader}
+                    onPress={handleToggleGps}
+                    activeOpacity={0.8}
+                  >
+                    <View style={styles.gpsLeft}>
+                      <View style={styles.gpsIconCircle}>
+                        <Ionicons name="navigate" size={20} color={colors.emerald} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.gpsTitle}>Localisation GPS ultra-précise</Text>
+                        <Text style={styles.gpsSubtitle}>Capteurs GNSS & satellites actifs</Text>
+                      </View>
                     </View>
-                    <View>
-                      <Text style={styles.gpsTitle}>Localisation GPS automatique</Text>
-                      <Text style={styles.gpsSubtitle}>Position actuelle par satellite</Text>
-                    </View>
-                  </View>
+                    {localSettings.locationMode === 'gps' && (
+                      <View style={styles.activeBadge}>
+                        <Text style={styles.activeBadgeText}>Actif</Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+
+                  {/* High Precision Telemetry Details when GPS is active */}
                   {localSettings.locationMode === 'gps' && (
-                    <View style={styles.activeBadge}>
-                      <Text style={styles.activeBadgeText}>Actif</Text>
+                    <View style={styles.gpsDetailsContainer}>
+                      <View style={styles.gpsDivider} />
+
+                      {isLocating && !gpsDetails ? (
+                        <View style={styles.gpsLoadingBox}>
+                          <Ionicons name="sync" size={20} color={colors.emerald} />
+                          <Text style={styles.gpsLoadingText}>
+                            Acquisition des signaux satellites GNSS en cours...
+                          </Text>
+                        </View>
+                      ) : gpsError ? (
+                        <View style={styles.gpsErrorBox}>
+                          <Ionicons name="warning-outline" size={18} color="#F87171" />
+                          <Text style={styles.gpsErrorText}>{gpsError}</Text>
+                        </View>
+                      ) : gpsDetails ? (
+                        <>
+                          {/* Resolved City & Neighborhood */}
+                          <View style={styles.gpsLocationRow}>
+                            <Ionicons name="location" size={15} color={colors.emerald} />
+                            <Text style={styles.gpsLocationText} numberOfLines={1}>
+                              {gpsDetails.formattedAddress || gpsDetails.cityName}
+                            </Text>
+                          </View>
+
+                          {/* 2-Column Telemetry Grid with REAL hardware values */}
+                          <View style={styles.gpsTelemetryGrid}>
+                            {/* Latitude */}
+                            <View style={styles.gpsTelemetryCell}>
+                              <Text style={styles.gpsTelemetryLabel}>Latitude</Text>
+                              <Text style={styles.gpsTelemetryValue}>
+                                {gpsDetails.latitude.toFixed(6)}°
+                              </Text>
+                            </View>
+
+                            {/* Longitude */}
+                            <View style={styles.gpsTelemetryCell}>
+                              <Text style={styles.gpsTelemetryLabel}>Longitude</Text>
+                              <Text style={styles.gpsTelemetryValue}>
+                                {gpsDetails.longitude.toFixed(6)}°
+                              </Text>
+                            </View>
+
+                            {/* Précision Satellite */}
+                            <View style={styles.gpsTelemetryCell}>
+                              <Text style={styles.gpsTelemetryLabel}>Précision GNSS</Text>
+                              <View style={styles.gpsAccuracyRow}>
+                                <View style={[styles.gpsAccuracyDot, { backgroundColor: gpsDetails.accuracy && gpsDetails.accuracy <= 10 ? '#34D399' : '#FBBF24' }]} />
+                                <Text style={styles.gpsTelemetryValueEmerald}>
+                                  {gpsDetails.accuracy != null ? `±${gpsDetails.accuracy} m` : 'Satellite actif'}
+                                </Text>
+                              </View>
+                            </View>
+
+                            {/* Altitude */}
+                            <View style={styles.gpsTelemetryCell}>
+                              <Text style={styles.gpsTelemetryLabel}>Altitude</Text>
+                              <Text style={styles.gpsTelemetryValue}>
+                                {gpsDetails.altitude != null ? `${gpsDetails.altitude} m` : 'Calcul en cours'}
+                              </Text>
+                            </View>
+                          </View>
+
+                          {/* DMS Coordinates */}
+                          <View style={styles.gpsDmsRow}>
+                            <Ionicons name="compass-outline" size={13} color={colors.emerald} />
+                            <Text style={styles.gpsDmsText}>
+                              {formatHighPrecisionCoordinates(gpsDetails.latitude, gpsDetails.longitude)}
+                            </Text>
+                          </View>
+                        </>
+                      ) : (
+                        <View style={styles.gpsPendingBox}>
+                          <Text style={styles.gpsPendingText}>
+                            Appuyez ci-dessous pour capturer vos coordonnées satellites précises.
+                          </Text>
+                        </View>
+                      )}
+
+                      {/* Refresh Position Button */}
+                      <TouchableOpacity
+                        style={[styles.gpsRefreshBtn, isLocating && { opacity: 0.7 }]}
+                        onPress={onRequestGpsLocation}
+                        disabled={isLocating}
+                      >
+                        <Ionicons
+                          name="refresh"
+                          size={15}
+                          color="#FFFFFF"
+                        />
+                        <Text style={styles.gpsRefreshText}>
+                          {isLocating ? 'Acquisition satellite...' : 'Actualiser ma position précise'}
+                        </Text>
+                      </TouchableOpacity>
                     </View>
                   )}
-                </TouchableOpacity>
+                </View>
 
                 <Text style={styles.sectionTitle}>Ou choisir une ville dans le monde</Text>
 
@@ -789,14 +915,14 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
     marginTop: -8,
   },
   gpsCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'column',
+    alignItems: 'stretch',
     backgroundColor: colors.bgCard,
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
+    width: '100%',
   },
   gpsCardActive: {
     borderColor: colors.emerald,
@@ -1056,6 +1182,144 @@ const getStyles = (colors: ThemeColors, isDark: boolean) => StyleSheet.create({
   },
   saveBtnText: {
     fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  gpsLoadingBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    justifyContent: 'center',
+  },
+  gpsLoadingText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#34D399',
+  },
+  gpsErrorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    borderRadius: 8,
+  },
+  gpsErrorText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#F87171',
+    flex: 1,
+  },
+  gpsPendingBox: {
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  gpsPendingText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#94A3B8',
+    textAlign: 'center',
+  },
+  gpsCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  gpsDetailsContainer: {
+    width: '100%',
+    marginTop: 10,
+    gap: 8,
+  },
+  gpsDivider: {
+    height: 1,
+    backgroundColor: 'rgba(70, 160, 129, 0.25)',
+    marginVertical: 4,
+  },
+  gpsLocationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 2,
+  },
+  gpsLocationText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    flex: 1,
+  },
+  gpsTelemetryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 2,
+  },
+  gpsTelemetryCell: {
+    width: '48%',
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    gap: 2,
+  },
+  gpsTelemetryLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#94A3B8',
+  },
+  gpsTelemetryValue: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    fontVariant: ['tabular-nums'],
+  },
+  gpsAccuracyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  gpsAccuracyDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#34D399',
+  },
+  gpsTelemetryValueEmerald: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#34D399',
+    fontVariant: ['tabular-nums'],
+  },
+  gpsDmsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(70, 160, 129, 0.12)',
+    paddingVertical: 5,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    marginTop: 2,
+  },
+  gpsDmsText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#E2E8F0',
+    fontVariant: ['tabular-nums'],
+  },
+  gpsRefreshBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#1F5F4A',
+    paddingVertical: 9,
+    borderRadius: 10,
+    marginTop: 4,
+  },
+  gpsRefreshText: {
+    fontSize: 12,
     fontWeight: '700',
     color: '#FFFFFF',
   },

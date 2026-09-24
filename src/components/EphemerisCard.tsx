@@ -10,19 +10,36 @@ export function EphemerisCard({ ephem }: { ephem: EphemerisData }) {
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-      {/* Header : Titre + Badge Durée du Jour */}
+      {/* Header identique à la modale : Bulle ambre + Titre Soleil + Badge durée */}
       <View style={styles.cardHeader}>
         <View style={styles.headerLeft}>
-          <View style={[styles.iconBubble, { backgroundColor: theme.emeraldMuted }]}>
-            <Ionicons name="sunny" size={16} color={theme.emerald} />
+          <View
+            style={[
+              styles.iconBubble,
+              {
+                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.15)' : '#FEF3C7',
+              },
+            ]}
+          >
+            <Ionicons name="sunny" size={15} color="#F59E0B" />
           </View>
-          <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>SOLEIL & ÉPHÉMÉRIDES</Text>
+          <Text style={[styles.cardTitle, { color: isDark ? '#FFFFFF' : theme.textPrimary }]}>
+            Soleil
+          </Text>
         </View>
 
         {ephem.dayLength && (
-          <View style={[styles.dayLengthBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
-            <Feather name="clock" size={11} color={theme.gold} />
-            <Text style={[styles.dayLengthText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+          <View
+            style={[
+              styles.dayLengthBadge,
+              {
+                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB',
+                borderColor: isDark ? 'rgba(245, 158, 11, 0.3)' : '#FDE68A',
+              },
+            ]}
+          >
+            <Feather name="clock" size={11} color="#D97706" />
+            <Text style={[styles.dayLengthText, { color: isDark ? '#FCD34D' : '#B45309' }]}>
               Jour : {ephem.dayLength}
             </Text>
           </View>
@@ -110,6 +127,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  cardTitle: {
+    fontSize: 15,
+    fontWeight: '800',
   },
   sectionTitle: {
     fontSize: 12,

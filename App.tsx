@@ -20,7 +20,7 @@ import { PrayerTimesList } from './src/components/PrayerTimesList';
 import { EphemerisCard } from './src/components/EphemerisCard';
 import { MoonCard } from './src/components/MoonCard';
 import { QiblaCompass } from './src/components/QiblaCompass';
-import { SettingsModal } from './src/components/SettingsModal';
+import { SettingsModal, GpsDetails } from './src/components/SettingsModal';
 import { OnboardingFlow } from './src/components/OnboardingFlow';
 import { MihrabSplashScreen } from './src/components/MihrabSplashScreen';
 import { SunDetailView } from './src/components/SunDetailView';
@@ -61,29 +61,109 @@ function MainScreen({
     lon: number;
     cityName: string;
   } | null>(null);
+  const [gpsDetails, setGpsDetails] = useState<GpsDetails | null>(null);
+  const [isLocating, setIsLocating] = useState<boolean>(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
 
   const requestGpsLocation = useCallback(async () => {
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
+      setIsLocating(true);
+      setGpsError(null);
 
-      const loc = await Location.getCurrentPositionAsync({});
-      let detectedCity = 'Position GPS';
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        setGpsError('Autorisation localisation refusée dans Android');
+        setIsLocating(false);
+        return;
+      }
+
+      // Check if location services are enabled
+      const servicesEnabled = await Location.hasServicesEnabledAsync();
+      if (!servicesEnabled) {
+        setGpsError('Services de localisation désactivés sur le mobile');
+        setIsLocating(false);
+        return;
+      }
+
+      if (Platform.OS === 'android') {
+        try {
+          await Location.enableNetworkProviderAsync();
+        } catch {}
+      }
+
+      // 1. Instant fix from last known hardware position
       try {
-        const [geo] = await Location.reverseGeocodeAsync({
+        const lastKnown = await Location.getLastKnownPositionAsync();
+        if (lastKnown && lastKnown.coords) {
+          setGpsCoords((prev) => prev || {
+            lat: lastKnown.coords.latitude,
+            lon: lastKnown.coords.longitude,
+            cityName: 'Position actuelle',
+          });
+        }
+      } catch {}
+
+      // 2. High precision fresh GPS fix from GNSS / GPS satellites
+      const loc = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Highest,
+      });
+
+      let detectedCity = 'Position GPS';
+      let district = '';
+      let region = '';
+      let country = '';
+      let formattedAddress = '';
+
+      try {
+        const geocoded = await Location.reverseGeocodeAsync({
           latitude: loc.coords.latitude,
           longitude: loc.coords.longitude,
         });
-        if (geo?.city) detectedCity = geo.city;
-      } catch (e) {}
 
+        if (geocoded && geocoded.length > 0) {
+          const geo = geocoded[0];
+          district = geo.district || geo.subregion || geo.street || '';
+          detectedCity = geo.city || geo.subregion || geo.region || '';
+          region = geo.region || '';
+          country = geo.country || '';
+
+          const parts = [district, detectedCity, country].filter(Boolean);
+          formattedAddress = parts.join(', ');
+        }
+      } catch (e) {
+        console.log('Reverse geocoding error:', e);
+      }
+
+      const displayName = district && detectedCity && district !== detectedCity
+        ? `${district}, ${detectedCity}`
+        : (detectedCity || district || 'Position satellite');
+
+      const details: GpsDetails = {
+        latitude: loc.coords.latitude,
+        longitude: loc.coords.longitude,
+        altitude: loc.coords.altitude != null ? Math.round(loc.coords.altitude) : null,
+        accuracy: loc.coords.accuracy != null ? Number(loc.coords.accuracy.toFixed(1)) : null,
+        heading: loc.coords.heading != null ? Math.round(loc.coords.heading) : null,
+        speed: loc.coords.speed != null ? Number(loc.coords.speed.toFixed(1)) : null,
+        cityName: displayName,
+        district,
+        region,
+        country,
+        formattedAddress,
+        timestamp: loc.timestamp,
+      };
+
+      setGpsDetails(details);
       setGpsCoords({
         lat: loc.coords.latitude,
         lon: loc.coords.longitude,
-        cityName: detectedCity,
+        cityName: displayName,
       });
-    } catch (e) {
-      console.log('GPS error:', e);
+    } catch (e: any) {
+      console.log('GPS Error:', e);
+      setGpsError(e?.message || 'Erreur acquisition satellite');
+    } finally {
+      setIsLocating(false);
     }
   }, []);
 
@@ -314,6 +394,9 @@ function MainScreen({
         settings={settings}
         onSaveSettings={onSaveSettings}
         onRequestGpsLocation={requestGpsLocation}
+        gpsDetails={gpsDetails}
+        isLocating={isLocating}
+        gpsError={gpsError}
       />
     </SafeAreaView>
   );
