@@ -1,182 +1,675 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import React, { useState, useMemo } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Pressable } from 'react-native';
+import { Ionicons, Feather } from '@expo/vector-icons';
+import Svg, { Path, Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
-import { CurrentWeather } from '../lib/weatherService';
+import { CurrentWeather, HourlyWeather, DailyWeather } from '../lib/weatherService';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 
-function formatHourlyTime(raw: string, index: number): string {
-  if (index === 0) return 'Maintenant';
-  if (raw && raw.includes('T')) {
-    const parts = raw.split('T')[1].split(':');
-    return parts[0] + ':' + parts[1];
+function buildHumiditySpline(
+  data: { x: number; y: number }[],
+  height: number
+): { lineD: string; areaD: string } {
+  if (!data || data.length === 0) return { lineD: '', areaD: '' };
+  const first = data[0]!;
+  if (data.length === 1) {
+    return {
+      lineD: `M ${first.x.toFixed(1)} ${first.y.toFixed(1)}`,
+      areaD: `M ${first.x.toFixed(1)} ${first.y.toFixed(1)} L ${first.x.toFixed(1)} ${height} Z`,
+    };
   }
-  return raw;
+
+  let d = `M ${first.x.toFixed(1)} ${first.y.toFixed(1)}`;
+  for (let i = 0; i < data.length - 1; i++) {
+    const p0 = i > 0 ? data[i - 1]! : data[i]!;
+    const p1 = data[i]!;
+    const p2 = data[i + 1]!;
+    const p3 = i + 2 < data.length ? data[i + 2]! : p2;
+
+    const cp1x = p1.x + (p2.x - p0.x) / 6.0;
+    const cp1y = p1.y + (p2.y - p0.y) / 6.0;
+    const cp2x = p2.x - (p3.x - p1.x) / 6.0;
+    const cp2y = p2.y - (p3.y - p1.y) / 6.0;
+
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+
+  const last = data[data.length - 1]!;
+  const areaD = `${d} L ${last.x.toFixed(1)} ${height} L ${first.x.toFixed(1)} ${height} Z`;
+  return { lineD: d, areaD };
+}
+
+function getWindDirectionText(
+  deg: number | null | undefined,
+  format: 'short' | 'long' = 'short'
+): string {
+  if (deg == null || isNaN(deg)) return '—';
+  const normalized = ((Math.round(deg) % 360) + 360) % 360;
+
+  const directions = [
+    { short: 'N', long: 'Nord' },
+    { short: 'NNE', long: 'Nord-Nord-Est' },
+    { short: 'NE', long: 'Nord-Est' },
+    { short: 'ENE', long: 'Est-Nord-Est' },
+    { short: 'E', long: 'Est' },
+    { short: 'ESE', long: 'Est-Sud-Est' },
+    { short: 'SE', long: 'Sud-Est' },
+    { short: 'SSE', long: 'Sud-Sud-Est' },
+    { short: 'S', long: 'Sud' },
+    { short: 'SSO', long: 'Sud-Sud-Ouest' },
+    { short: 'SO', long: 'Sud-Ouest' },
+    { short: 'OSO', long: 'Ouest-Sud-Ouest' },
+    { short: 'O', long: 'Ouest' },
+    { short: 'ONO', long: 'Ouest-Nord-Ouest' },
+    { short: 'NO', long: 'Nord-Ouest' },
+    { short: 'NNO', long: 'Nord-Nord-Ouest' },
+  ];
+
+  const index = Math.round(normalized / 22.5) % 16;
+  return format === 'long' ? directions[index].long : directions[index].short;
 }
 
 export function WeatherCard({ weather }: { weather: CurrentWeather }) {
   const { theme, isDark } = useTheme();
 
-  return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-      {/* Top Section : Température & Meteocons Lottie */}
-      <View style={styles.topRow}>
-        <View style={styles.tempLeft}>
-          <Text style={[styles.tempLarge, { color: theme.textPrimary }]}>{weather.tempC}°</Text>
-          <Text style={[styles.descText, { color: theme.cyan }]}>{weather.description}</Text>
-          <Text style={[styles.feelsLikeText, { color: theme.textMuted }]}>
-            Ressenti {weather.feelsLikeC}°
-          </Text>
+  // Accordion toggle states (exact YO behavior)
+  const [precipExpanded, setPrecipExpanded] = useState<boolean>(true);
+  const [windExpanded, setWindExpanded] = useState<boolean>(true);
+  const [humidityExpanded, setHumidityExpanded] = useState<boolean>(true);
 
-          <View style={styles.badgesRow}>
-            <View style={[styles.pillBadge, { backgroundColor: theme.cardAlt }]}>
-              <Feather name="droplet" size={12} color={theme.cyan} />
-              <Text style={[styles.pillText, { color: theme.textSecondary }]}>
-                {weather.humidity}% hum.
-              </Text>
-            </View>
-            <View style={[styles.pillBadge, { backgroundColor: theme.cardAlt }]}>
-              <Feather name="wind" size={12} color={theme.emerald} />
-              <Text style={[styles.pillText, { color: theme.textSecondary }]}>
-                {weather.windKph} km/h
-              </Text>
+  // Prepare humidity spline curve data
+  const { humidityPoints, humLineD, humAreaD } = useMemo(() => {
+    if (!weather.hourly || weather.hourly.length === 0) {
+      return { humidityPoints: [], humLineD: '', humAreaD: '' };
+    }
+    const stepX = 58;
+    const height = 44;
+    const pts = weather.hourly.map((h, i) => {
+      const hum = Math.min(100, Math.max(0, h.humidityPct));
+      // Inverse: 100% at y=4, 0% at y=40
+      const y = height - (hum / 100.0) * (height - 8) - 4;
+      return { x: i * stepX + 29, y };
+    });
+    const { lineD, areaD } = buildHumiditySpline(pts, height);
+    return { humidityPoints: pts, humLineD: lineD, humAreaD: areaD };
+  }, [weather.hourly]);
+
+  return (
+    <View style={styles.container}>
+      {/* ── 1. Current conditions hero block (Modale YO style) ── */}
+      <View style={[styles.heroCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        <View style={styles.heroLeft}>
+          <Text style={[styles.heroMaintLabel, { color: theme.textMuted }]}>Maint.</Text>
+          <View style={styles.tempRow}>
+            <Text style={[styles.heroTemp, { color: theme.textPrimary }]}>{weather.tempC}°</Text>
+            <View style={styles.heroIconContainer}>
+              <WeatherLottieIcon
+                conditionCode={weather.conditionCode}
+                isDay={weather.isDay}
+                size={58}
+                loop={true}
+                autoPlay={true}
+              />
             </View>
           </View>
         </View>
 
-        {/* Dynamic Meteocons Animated Icon (size 88) */}
-        <View style={styles.lottieWrap}>
-          <WeatherLottieIcon
-            conditionCode={weather.conditionCode}
-            isDay={weather.isDay}
-            size={88}
-            loop={true}
-          />
+        <View style={styles.heroRight}>
+          <Text style={[styles.conditionText, { color: theme.textPrimary }]}>
+            {weather.description}
+          </Text>
+          <Text style={[styles.feelsLikeText, { color: theme.textMuted }]}>
+            Température ressentie : {weather.feelsLikeC}°
+          </Text>
         </View>
       </View>
 
-      {/* Hourly forecast horizontal scroll */}
+      {/* ── 2. 24h Hourly Forecast (Modale YO style) ── */}
       {weather.hourly && weather.hourly.length > 0 && (
-        <View style={styles.hourlySection}>
-          <Text style={[styles.hourlyTitle, { color: theme.textMuted }]}>
-            PRÉVISIONS 24 HEURES
-          </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll}>
-            {weather.hourly.map((h, i) => (
-              <View key={i} style={[styles.hourlyItem, { backgroundColor: theme.cardAlt }]}>
-                <Text style={[styles.hourText, { color: i === 0 ? theme.emerald : theme.textSecondary }]}>
-                  {formatHourlyTime(h.time, i)}
+        <View style={styles.sectionWrap}>
+          <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>PRÉVISIONS 24 HEURES</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.hourlyList}
+          >
+            {weather.hourly.map((item: HourlyWeather, idx: number) => (
+              <View
+                key={`${item.time}-${idx}`}
+                style={[styles.hourlyItem, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+              >
+                <Text style={[styles.hourlyTemp, { color: theme.textPrimary }]}>
+                  {item.tempC}°
                 </Text>
-                <WeatherLottieIcon
-                  conditionCode={h.conditionCode}
-                  isDay={h.isDay}
-                  size={36}
-                  loop={true}
-                />
-                <Text style={[styles.hourTemp, { color: theme.textPrimary }]}>{h.tempC}°</Text>
-                {h.pop != null && (
-                  <Text style={[styles.hourPrecip, { color: theme.cyan }]}>{h.pop}%</Text>
+
+                <View style={styles.hourlyRainContainer}>
+                  {item.precipitationProbabilityPct > 0 ? (
+                    <Text style={styles.hourlyRainBadge}>
+                      {item.precipitationProbabilityPct}%
+                    </Text>
+                  ) : null}
+                </View>
+
+                <View style={styles.hourlyIconContainer}>
+                  <WeatherLottieIcon
+                    conditionCode={item.conditionCode}
+                    isDay={item.isDay}
+                    size={36}
+                    loop={true}
+                    autoPlay={true}
+                  />
+                </View>
+
+                <Text style={[styles.hourlyLabel, { color: idx === 0 ? theme.emerald : theme.textSecondary }]}>
+                  {item.label}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* ── 3. 7-Day Forecast Cards (Modale YO style) ── */}
+      {weather.daily && weather.daily.length > 0 && (
+        <View style={styles.sectionWrap}>
+          <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>PRÉVISIONS 7 JOURS</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.dailyList}
+          >
+            {weather.daily.map((item: DailyWeather, idx: number) => (
+              <View
+                key={`${item.date}-${idx}`}
+                style={[
+                  styles.dailyCard,
+                  {
+                    backgroundColor: theme.card,
+                    borderColor: idx === 0 ? theme.emerald : theme.cardBorder,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.dailyDay,
+                    { color: idx === 0 ? theme.emerald : theme.textSecondary },
+                  ]}
+                >
+                  {item.dayLabel}
+                </Text>
+
+                <View style={styles.dailyIconContainer}>
+                  <WeatherLottieIcon
+                    conditionCode={item.conditionCode}
+                    isDay={true}
+                    size={42}
+                    loop={true}
+                    autoPlay={true}
+                  />
+                </View>
+
+                <Text style={[styles.dailyTempRange, { color: theme.textPrimary }]}>
+                  {item.maxTempC}° / {item.minTempC}°
+                </Text>
+
+                {item.precipitationProbabilityPct > 0 && (
+                  <View style={styles.dailyRainRow}>
+                    <Feather name="droplet" size={10} color={theme.cyan} />
+                    <Text style={[styles.dailyRainText, { color: theme.cyan }]}>
+                      {item.precipitationProbabilityPct}%
+                    </Text>
+                  </View>
                 )}
               </View>
             ))}
           </ScrollView>
         </View>
       )}
+
+      {/* ── 4. Accordion 1: Précipitations (Comportement & design exact YO) ── */}
+      <View style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        <Pressable
+          style={styles.accordionHeader}
+          onPress={() => setPrecipExpanded((prev) => !prev)}
+        >
+          <View style={styles.accordionHeaderLeft}>
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
+              <Ionicons name="rainy-outline" size={18} color="#3B82F6" />
+            </View>
+            <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
+              Précipitations
+            </Text>
+            {weather.precipitationProbabilityPct != null && (
+              <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
+                · {weather.precipitationProbabilityPct}%
+              </Text>
+            )}
+          </View>
+          <Ionicons
+            name={precipExpanded ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={theme.textMuted}
+          />
+        </Pressable>
+
+        {precipExpanded && (
+          <View style={styles.accordionBody}>
+            <Text style={[styles.accordionSubtext, { color: theme.textMuted }]}>
+              Niveau prévu : {weather.precipitationMm > 0 ? `${weather.precipitationMm.toFixed(1)} mm` : '0,0 mm'}
+            </Text>
+
+            {weather.hourly && weather.hourly.length > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.timelineList}
+              >
+                {weather.hourly.map((h: HourlyWeather, i: number) => (
+                  <View key={`rain-${h.time}-${i}`} style={styles.timelineItem}>
+                    <Text style={[styles.timelineTopText, { color: theme.textPrimary }]}>
+                      {h.precipitationProbabilityPct}%
+                    </Text>
+
+                    <View style={[styles.progressTrack, { backgroundColor: theme.cardAlt }]}>
+                      <View
+                        style={[
+                          styles.progressFill,
+                          {
+                            height: `${Math.min(100, Math.max(8, h.precipitationProbabilityPct))}%`,
+                            backgroundColor: '#3B82F6',
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    <Text style={[styles.hourlyLabel, { color: theme.textMuted }]}>
+                      {h.label}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+          </View>
+        )}
+      </View>
+
+      {/* ── 5. Accordion 2: Vent (Comportement & orientation compas exacte YO) ── */}
+      <View style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        <Pressable
+          style={styles.accordionHeader}
+          onPress={() => setWindExpanded((prev) => !prev)}
+        >
+          <View style={styles.accordionHeaderLeft}>
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#F0FDF4' }]}>
+              <Ionicons name="navigate-outline" size={18} color="#38BDF8" />
+            </View>
+            <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
+              Vent
+            </Text>
+            <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
+              · {weather.windKph} km/h
+            </Text>
+          </View>
+          <Ionicons
+            name={windExpanded ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={theme.textMuted}
+          />
+        </Pressable>
+
+        {windExpanded && (
+          <View style={styles.accordionBody}>
+            <Text style={[styles.accordionSubtext, { color: theme.textMuted }]}>
+              Vitesse mesurée : {weather.windKph} km/h · {getWindDirectionText(weather.windDirectionDeg, 'long')} ({getWindDirectionText(weather.windDirectionDeg, 'short')})
+            </Text>
+
+            {weather.hourly && weather.hourly.length > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.timelineList}
+              >
+                {weather.hourly.map((h: HourlyWeather, i: number) => (
+                  <View key={`wind-${h.time}-${i}`} style={styles.timelineItem}>
+                    <Text style={[styles.timelineTopText, { color: theme.textPrimary, fontWeight: '700' }]}>
+                      {h.windSpeedKmh}
+                    </Text>
+
+                    <View
+                      style={{
+                        width: 28,
+                        height: 28,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginVertical: 4,
+                        transform: [{ rotate: `${(h.windDirectionDeg + 180) % 360}deg` }],
+                      }}
+                    >
+                      <Ionicons name="navigate" size={18} color="#38BDF8" />
+                    </View>
+
+                    <Text style={[styles.timelineSubUnit, { color: theme.cyan, fontWeight: '700' }]}>
+                      {getWindDirectionText(h.windDirectionDeg, 'short')}
+                    </Text>
+
+                    <Text style={[styles.hourlyLabel, { color: theme.textMuted }]}>
+                      {h.label}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+          </View>
+        )}
+      </View>
+
+      {/* ── 6. Accordion 3: Humidité (Courbe spline SVG & points exacts YO) ── */}
+      <View style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder, marginBottom: 20 }]}>
+        <Pressable
+          style={styles.accordionHeader}
+          onPress={() => setHumidityExpanded((prev) => !prev)}
+        >
+          <View style={styles.accordionHeaderLeft}>
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
+              <Ionicons name="water-outline" size={18} color="#3B82F6" />
+            </View>
+            <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
+              Humidité
+            </Text>
+            <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
+              · {weather.humidity}%
+            </Text>
+          </View>
+          <Ionicons
+            name={humidityExpanded ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={theme.textMuted}
+          />
+        </Pressable>
+
+        {humidityExpanded && (
+          <View style={styles.accordionBody}>
+            <Text style={[styles.accordionSubtext, { color: theme.textMuted }]}>
+              Humidité relative mesurée : {weather.humidity}%
+            </Text>
+
+            {weather.hourly && weather.hourly.length > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 8 }}
+              >
+                <View>
+                  {/* Valeurs en pourcentage au-dessus de la courbe */}
+                  <View style={{ flexDirection: 'row' }}>
+                    {weather.hourly.map((h: HourlyWeather, i: number) => (
+                      <View key={`hum-val-${i}`} style={{ width: 58, alignItems: 'center' }}>
+                        <Text style={[styles.timelineTopText, { color: theme.textPrimary, fontWeight: '700' }]}>
+                          {h.humidityPct}%
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+
+                  {/* Vague SVG Spline de YO avec dégradé et points */}
+                  <Svg
+                    width={weather.hourly.length * 58}
+                    height={44}
+                    style={{ marginVertical: 4 }}
+                  >
+                    <Defs>
+                      <LinearGradient id="humidityGrad" x1="0" y1="0" x2="0" y2="1">
+                        <Stop offset="0%" stopColor="#3B82F6" stopOpacity="0.45" />
+                        <Stop offset="100%" stopColor="#3B82F6" stopOpacity="0.0" />
+                      </LinearGradient>
+                    </Defs>
+                    {humAreaD ? (
+                      <Path d={humAreaD} fill="url(#humidityGrad)" />
+                    ) : null}
+                    {humLineD ? (
+                      <Path
+                        d={humLineD}
+                        stroke="#3B82F6"
+                        strokeWidth={2.5}
+                        fill="none"
+                      />
+                    ) : null}
+                    {humidityPoints.map((pt, i) => (
+                      <Circle
+                        key={`hum-dot-${i}`}
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={3}
+                        fill="#60A5FA"
+                      />
+                    ))}
+                  </Svg>
+
+                  {/* Ligne des heures en dessous */}
+                  <View style={{ flexDirection: 'row' }}>
+                    {weather.hourly.map((h: HourlyWeather, i: number) => (
+                      <View key={`hum-lbl-${i}`} style={{ width: 58, alignItems: 'center' }}>
+                        <Text style={[styles.hourlyLabel, { color: theme.textMuted }]}>
+                          {h.label}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </ScrollView>
+            )}
+          </View>
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 20,
-    padding: 16,
+  container: {
+    paddingBottom: 24,
+  },
+  heroCard: {
+    borderRadius: 24,
+    padding: 20,
     marginHorizontal: 16,
     marginTop: 12,
     borderWidth: 1,
-  },
-  topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  tempLeft: {
+  heroLeft: {
     flex: 1,
   },
-  tempLarge: {
-    fontSize: 48,
+  heroMaintLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  tempRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  heroTemp: {
+    fontSize: 44,
     fontWeight: '900',
     letterSpacing: -1,
   },
-  descText: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: 2,
-    textTransform: 'capitalize',
-  },
-  feelsLikeText: {
-    fontSize: 12,
-    fontWeight: '500',
-    marginTop: 2,
-  },
-  badgesRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 10,
-  },
-  pillBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-  },
-  pillText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  lottieWrap: {
-    width: 96,
-    height: 96,
+  heroIconContainer: {
+    width: 60,
+    height: 60,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  hourlySection: {
-    marginTop: 16,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(150, 150, 150, 0.1)',
+  heroRight: {
+    flex: 1,
+    alignItems: 'flex-end',
+    gap: 4,
   },
-  hourlyTitle: {
-    fontSize: 10,
+  conditionText: {
+    fontSize: 16,
     fontWeight: '800',
-    letterSpacing: 0.8,
-    marginBottom: 10,
+    textAlign: 'right',
   },
-  scroll: {
-    flexDirection: 'row',
+  feelsLikeText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    textAlign: 'right',
+  },
+  sectionWrap: {
+    marginTop: 16,
+  },
+  sectionTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    marginHorizontal: 18,
+    marginBottom: 8,
+  },
+  hourlyList: {
+    paddingHorizontal: 16,
+    gap: 8,
   },
   hourlyItem: {
+    width: 68,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    borderRadius: 18,
+    borderWidth: 1,
     alignItems: 'center',
-    marginRight: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    minWidth: 68,
+    gap: 4,
   },
-  hourText: {
-    fontSize: 11,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  hourTemp: {
-    fontSize: 13,
+  hourlyTemp: {
+    fontSize: 14,
     fontWeight: '800',
-    marginTop: 6,
   },
-  hourPrecip: {
+  hourlyRainContainer: {
+    height: 14,
+    justifyContent: 'center',
+  },
+  hourlyRainBadge: {
     fontSize: 10,
+    fontWeight: '800',
+    color: '#38BDF8',
+  },
+  hourlyIconContainer: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hourlyLabel: {
+    fontSize: 11,
     fontWeight: '600',
     marginTop: 2,
+  },
+  dailyList: {
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  dailyCard: {
+    width: 90,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    gap: 6,
+  },
+  dailyDay: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  dailyIconContainer: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dailyTempRange: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  dailyRainRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  dailyRainText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  accordionCard: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  accordionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  accordionHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  accordionIconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accordionTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  accordionValue: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  accordionBody: {
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    gap: 10,
+  },
+  accordionSubtext: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  timelineList: {
+    paddingVertical: 6,
+    gap: 12,
+  },
+  timelineItem: {
+    width: 52,
+    alignItems: 'center',
+    gap: 4,
+  },
+  timelineTopText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  timelineSubUnit: {
+    fontSize: 10.5,
+  },
+  progressTrack: {
+    width: 6,
+    height: 36,
+    borderRadius: 3,
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
+    marginVertical: 4,
+  },
+  progressFill: {
+    width: '100%',
+    borderRadius: 3,
   },
 });

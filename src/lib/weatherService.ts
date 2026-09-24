@@ -1,25 +1,42 @@
 import { isSunUp } from './ephemeris';
 
-export type HourlyForecast = {
+export interface HourlyWeather {
   time: string;
-  hourLabel: string;
+  label: string;
   tempC: number;
   conditionCode: number;
-  pop: number; // probabilité précipitation 0..100
+  precipitationProbabilityPct: number;
+  precipitationMm: number;
+  humidityPct: number;
+  windSpeedKmh: number;
+  windDirectionDeg: number;
   isDay: boolean;
-};
+}
 
-export type CurrentWeather = {
+export interface DailyWeather {
+  date: string;
+  dayLabel: string;
+  conditionCode: number;
+  maxTempC: number;
+  minTempC: number;
+  precipitationProbabilityPct: number;
+}
+
+export interface CurrentWeather {
   tempC: number;
   feelsLikeC: number;
   description: string;
   conditionCode: number;
   humidity: number;
   windKph: number;
+  windDirectionDeg: number;
+  precipitationProbabilityPct: number;
+  precipitationMm: number;
   isDay: boolean;
-  hourly: HourlyForecast[];
   cityName: string;
-};
+  hourly: HourlyWeather[];
+  daily: DailyWeather[];
+}
 
 function wmoToOwm(wmo: number, isDay: boolean): { code: number; desc: string } {
   if (wmo === 0) return { code: 800, desc: isDay ? 'Ensoleillé' : 'Ciel dégagé' };
@@ -35,72 +52,113 @@ function wmoToOwm(wmo: number, isDay: boolean): { code: number; desc: string } {
   return { code: 800, desc: isDay ? 'Ciel dégagé' : 'Nuit claire' };
 }
 
+const DAY_NAMES = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
+
 export async function fetchCurrentWeather(
   lat: number = 14.6937,
   lon: number = -17.4441,
   cityName: string = 'Dakar',
 ): Promise<CurrentWeather> {
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&timezone=auto&forecast_days=2`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
 
     const now = new Date();
     const isDay = isSunUp(lat, lon, now);
-    const wmo = data.current?.weather_code ?? 0;
-    const { code, desc } = wmoToOwm(wmo, isDay);
+    const curWmo = data.current?.weather_code ?? 0;
+    const { code, desc } = wmoToOwm(curWmo, isDay);
 
-    // Prévisions 24h
-    const hourly: HourlyForecast[] = [];
-    const times = data.hourly?.time || [];
-    const temps = data.hourly?.temperature_2m || [];
-    const codes = data.hourly?.weather_code || [];
-    const pops = data.hourly?.precipitation_probability || [];
+    // 1. Prévisions horaires 24h
+    const hourly: HourlyWeather[] = [];
+    const times: string[] = data.hourly?.time || [];
+    const temps: number[] = data.hourly?.temperature_2m || [];
+    const codes: number[] = data.hourly?.weather_code || [];
+    const pops: number[] = data.hourly?.precipitation_probability || [];
+    const precips: number[] = data.hourly?.precipitation || [];
+    const humidities: number[] = data.hourly?.relative_humidity_2m || [];
+    const windSpeeds: number[] = data.hourly?.wind_speed_10m || [];
+    const windDirs: number[] = data.hourly?.wind_direction_10m || [];
 
     const currentHourIndex = times.findIndex((t: string) => new Date(t).getTime() >= now.getTime() - 1800000);
     const startIdx = currentHourIndex >= 0 ? currentHourIndex : 0;
 
     for (let i = startIdx; i < Math.min(startIdx + 24, times.length); i++) {
-      const d = new Date(times[i]);
-      const hourDay = isSunUp(lat, lon, d);
+      const tIso = times[i];
+      const hDate = new Date(tIso);
+      const hIsDay = isSunUp(lat, lon, hDate);
       const hWmo = codes[i] ?? 0;
-      const hCond = wmoToOwm(hWmo, hourDay);
-      const hh = String(d.getHours()).padStart(2, '0') + ':00';
+      const { code: hCode } = wmoToOwm(hWmo, hIsDay);
+      const hourLabel = i === startIdx ? 'Maint.' : `${String(hDate.getHours()).padStart(2, '0')}:00`;
+
       hourly.push({
-        time: times[i],
-        hourLabel: i === startIdx ? 'Maint.' : hh,
-        tempC: Math.round(temps[i] ?? 26),
-        conditionCode: hCond.code,
-        pop: pops[i] ?? 0,
-        isDay: hourDay,
+        time: tIso,
+        label: hourLabel,
+        tempC: Math.round(temps[i] ?? 25),
+        conditionCode: hCode,
+        precipitationProbabilityPct: Math.round(pops[i] ?? 0),
+        precipitationMm: Number((precips[i] ?? 0).toFixed(1)),
+        humidityPct: Math.round(humidities[i] ?? 70),
+        windSpeedKmh: Math.round(windSpeeds[i] ?? 15),
+        windDirectionDeg: Math.round(windDirs[i] ?? 0),
+        isDay: hIsDay,
+      });
+    }
+
+    // 2. Prévisions quotidiennes 7 jours
+    const daily: DailyWeather[] = [];
+    const dTimes: string[] = data.daily?.time || [];
+    const dCodes: number[] = data.daily?.weather_code || [];
+    const dMaxTemps: number[] = data.daily?.temperature_2m_max || [];
+    const dMinTemps: number[] = data.daily?.temperature_2m_min || [];
+    const dPops: number[] = data.daily?.precipitation_probability_max || [];
+
+    for (let i = 0; i < Math.min(7, dTimes.length); i++) {
+      const dDate = new Date(dTimes[i] + 'T12:00:00Z');
+      const dCode = wmoToOwm(dCodes[i] ?? 0, true).code;
+      const dayLabel = i === 0 ? 'Auj.' : DAY_NAMES[dDate.getUTCDay()] || 'Jour';
+
+      daily.push({
+        date: dTimes[i],
+        dayLabel,
+        conditionCode: dCode,
+        maxTempC: Math.round(dMaxTemps[i] ?? 28),
+        minTempC: Math.round(dMinTemps[i] ?? 22),
+        precipitationProbabilityPct: Math.round(dPops[i] ?? 0),
       });
     }
 
     return {
-      tempC: Math.round(data.current?.temperature_2m ?? 28),
-      feelsLikeC: Math.round(data.current?.apparent_temperature ?? 30),
+      tempC: Math.round(data.current?.temperature_2m ?? 27),
+      feelsLikeC: Math.round(data.current?.apparent_temperature ?? 29),
       description: desc,
       conditionCode: code,
-      humidity: Math.round(data.current?.relative_humidity_2m ?? 70),
-      windKph: Math.round(data.current?.wind_speed_10m ?? 15),
+      humidity: Math.round(data.current?.relative_humidity_2m ?? 75),
+      windKph: Math.round(data.current?.wind_speed_10m ?? 18),
+      windDirectionDeg: Math.round(data.current?.wind_direction_10m ?? 90),
+      precipitationProbabilityPct: Math.round(pops[startIdx] ?? 0),
+      precipitationMm: Number((data.current?.precipitation ?? 0).toFixed(1)),
       isDay,
       hourly,
+      daily,
       cityName,
     };
-  } catch {
-    // Fallback gracieux si hors-ligne
-    const now = new Date();
-    const isDay = isSunUp(lat, lon, now);
+  } catch (e) {
+    console.log('fetchCurrentWeather error:', e);
     return {
-      tempC: 28,
-      feelsLikeC: 30,
-      description: isDay ? 'Ensoleillé' : 'Ciel dégagé',
-      conditionCode: 800,
-      humidity: 72,
-      windKph: 18,
-      isDay,
+      tempC: 27,
+      feelsLikeC: 29,
+      description: 'Couvert',
+      conditionCode: 804,
+      humidity: 80,
+      windKph: 19,
+      windDirectionDeg: 99,
+      precipitationProbabilityPct: 10,
+      precipitationMm: 0,
+      isDay: true,
       hourly: [],
+      daily: [],
       cityName,
     };
   }

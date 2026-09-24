@@ -224,8 +224,12 @@ function MainScreen({
     conditionCode: 800,
     humidity: 72,
     windKph: 16,
+    windDirectionDeg: 90,
+    precipitationProbabilityPct: 10,
+    precipitationMm: 0,
     isDay: true,
     hourly: [],
+    daily: [],
     cityName: activeCityName,
   });
 
