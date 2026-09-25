@@ -585,20 +585,31 @@ export const QuranModal: React.FC<Props> = ({
         scrollFailOffset.current = 0;
 
         const timer = setTimeout(() => {
-          try {
-            flatListRef.current?.scrollToIndex({
-              index: idx,
-              animated: false,
-              viewPosition: 0.1,
-            });
-          } catch {
-            flatListRef.current?.scrollToOffset({
-              offset: idx * 160,
-              animated: false,
-            });
-          }
+          // Use our highly accurate heuristic offset
+          const estimatedOffset = ayahOffsets[idx] || (idx * 200);
+          
+          // Jump immediately to the estimated offset without forcing sequential renders
+          flatListRef.current?.scrollToOffset({
+            offset: estimatedOffset,
+            animated: false,
+          });
+          
+          // Allow the JS thread 150ms to render the few items at this new offset,
+          // then lock it perfectly into position using scrollToIndex.
+          setTimeout(() => {
+            try {
+              flatListRef.current?.scrollToIndex({
+                index: idx,
+                animated: false,
+                viewPosition: 0.1,
+              });
+            } catch {
+              // If it fails, our heuristic offset is already very close.
+            }
+          }, 150);
+          
           setTargetScrollAyah(null);
-        }, 200);
+        }, 50);
         return () => clearTimeout(timer);
       }
     } else if (!targetScrollAyah && !isLoadingSurah && surahDetail?.ayahs?.length) {
@@ -637,6 +648,35 @@ export const QuranModal: React.FC<Props> = ({
     }
   }, [audio.ayahNumber, audio.isPlaying, audio.surahNumber, currentSurahNumber, surahDetail]);
 
+  // Pre-calculate heuristic offsets for all ayahs in the current surah.
+  // This eliminates the 2.2 second "VirtualizedList: slow to update" freeze 
+  // because we never force React Native to sequentially measure hundreds of items.
+  const ayahOffsets = useMemo(() => {
+    if (!surahDetail?.ayahs) return [];
+    let currentOffset = 220; // ListHeaderComponent (Hero card) + padding
+    const offsets: number[] = [];
+    
+    surahDetail.ayahs.forEach((ayah) => {
+      offsets.push(currentOffset);
+      
+      // Base padding/margin/buttons ~ 110px
+      let height = 110;
+      
+      // Arabic text (font ~26, ~35 chars/line, line-height 40)
+      const arLines = Math.max(1, Math.ceil((ayah.arabic?.length || 0) / 35));
+      height += arLines * 40;
+      
+      // Translation text (font ~16, ~45 chars/line, line-height 22)
+      if (translationLang !== 'ar_only') {
+        const trans = translationLang === 'en' ? (ayah.translationEn || '') : (ayah.translationFr || '');
+        const trLines = Math.max(1, Math.ceil(trans.length / 45));
+        height += trLines * 22;
+      }
+      
+      currentOffset += height;
+    });
+    return offsets;
+  }, [surahDetail, translationLang]);
   // Dynamic Search State for each tab
   const [searchQueries, setSearchQueries] = useState<Record<QuranTabKey, string>>({
     surah: '',
@@ -1412,17 +1452,16 @@ export const QuranModal: React.FC<Props> = ({
                   if (scrollFailTarget.current !== info.index) {
                     scrollFailTarget.current = info.index;
                     scrollFailCount.current = 0;
-                    // Base estimate: header ~200px + info.index * ~170px per ayah
-                    scrollFailOffset.current = 200 + info.index * 170;
+                    // Use heuristic if available, otherwise base estimate
+                    scrollFailOffset.current = ayahOffsets[info.index] || (200 + info.index * 170);
                   } else {
                     scrollFailCount.current += 1;
-                    if (scrollFailCount.current > 6) {
-                      // Give up after 6 attempts to avoid infinite UI freeze
+                    if (scrollFailCount.current > 4) {
+                      // Give up after 4 attempts to avoid infinite UI freeze
                       return;
                     }
-                    // If we failed, it means the item is further down.
-                    // Add 2500px to push the render window down iteratively.
-                    scrollFailOffset.current += 2500;
+                    // Adjust by 1000px to probe the render window
+                    scrollFailOffset.current += 1000;
                   }
 
                   flatListRef.current?.scrollToOffset({
@@ -1438,7 +1477,7 @@ export const QuranModal: React.FC<Props> = ({
                         viewPosition: 0.1,
                       });
                     } catch {}
-                  }, 150); // Yield to JS thread for 150ms to render the new window
+                  }, 200); // Yield to JS thread for 200ms
                 }}
                 ListHeaderComponent={
                   currentTabQuery.trim().length === 0 ? (
