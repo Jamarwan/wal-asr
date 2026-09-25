@@ -22,6 +22,20 @@ export interface TranslationStrings {
   skip: string;
   stepLocationTitle: string;
   stepLocationDesc: string;
+  whereAreYouTitle: string;
+  whereAreYouDesc: string;
+  manualLocationTitle: string;
+  manualLocationDesc: string;
+  searchCityLabel: string;
+  searchCityPlaceholder: string;
+  searchCityCaption: string;
+  decimalCoordsLabel: string;
+  latitudePlaceholder: string;
+  longitudePlaceholder: string;
+  coordErrorLat: string;
+  coordErrorLng: string;
+  selectedLocationLabel: string;
+  noResultsFound: string;
   useGpsBtn: string;
   detectingGps: string;
   gpsDetected: string;
@@ -136,8 +150,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
   fr: {
     languageName: 'Français',
     isRTL: false,
-    salam: 'السلام عليكم ورحمة الله تعالى وبركاته',
-    salamTranslation: "Que la paix soit sur vous, ainsi que la miséricorde d'Allah et Ses bénédictions.",
+    salam: 'Que la paix soit sur vous',
+    salamTranslation: "Ainsi que la miséricorde d'Allah et Ses bénédictions.",
     welcomeTitle: 'Bienvenue dans Wal-asr',
     welcomeSubtitle: 'Une harmonie parfaite entre mécanique céleste en temps réel, prières canoniques et prévisions météo.',
     surahAsrBadge: 'Sourate Al-’Asr · Le Temps (103)',
@@ -153,6 +167,20 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     skip: 'Passer',
     stepLocationTitle: 'Votre Localisation',
     stepLocationDesc: 'Nécessaire pour calculer avec exactitude les angles du Soleil et les horaires canoniques.',
+    whereAreYouTitle: 'Où êtes-vous ?',
+    whereAreYouDesc: 'Les heures de prière dépendent de l’endroit où vous êtes. Vos coordonnées sont chiffrées sur cet appareil et ne le quittent jamais.',
+    manualLocationTitle: 'Localisation manuelle',
+    manualLocationDesc: 'Recherchez et appuyez sur un résultat pour terminer – ou saisissez la latitude et la longitude ci-dessous et appuyez sur Continuer.',
+    searchCityLabel: 'Rechercher une ville ou une adresse',
+    searchCityPlaceholder: 'par ex. Le Caire, Londres, code postal...',
+    searchCityCaption: 'Résultats d\'OpenStreetMap (Nominatim). À utiliser avec respect – pas pour le géocodage en masse.',
+    decimalCoordsLabel: 'Coordonnées décimales',
+    latitudePlaceholder: 'Latitude',
+    longitudePlaceholder: 'Longitude',
+    coordErrorLat: 'Latitude invalide (doit être comprise entre -90 et 90)',
+    coordErrorLng: 'Longitude invalide (doit être comprise entre -180 et 180)',
+    selectedLocationLabel: 'Position sélectionnée',
+    noResultsFound: 'Aucun résultat trouvé pour cette recherche',
     useGpsBtn: 'Activer la localisation GPS automatique',
     detectingGps: 'Détection satellite en cours...',
     gpsDetected: 'Position satellite verrouillée',
@@ -257,8 +285,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
   en: {
     languageName: 'English',
     isRTL: false,
-    salam: 'السلام عليكم ورحمة الله تعالى وبركاته',
-    salamTranslation: 'Peace be upon you, and the mercy of Allah and His blessings.',
+    salam: 'Peace be upon you',
+    salamTranslation: 'And the mercy of Allah and His blessings.',
     welcomeTitle: 'Welcome to Wal-asr',
     welcomeSubtitle: 'A seamless blend of real-time celestial mechanics, canonical prayer times, and weather.',
     surahAsrBadge: 'Surah Al-’Asr · The Time (103)',
@@ -274,6 +302,20 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     skip: 'Skip',
     stepLocationTitle: 'Your Location',
     stepLocationDesc: 'Essential for calculating exact solar zenith angles and prayer timings.',
+    whereAreYouTitle: 'Where are you?',
+    whereAreYouDesc: 'Prayer times depend on where you are. Your coordinates are encrypted on this device and never leave it.',
+    manualLocationTitle: 'Manual Location',
+    manualLocationDesc: 'Search and tap a result to finish — or enter latitude and longitude below and tap Continue.',
+    searchCityLabel: 'Search a city or address',
+    searchCityPlaceholder: 'e.g. Cairo, London, zip code...',
+    searchCityCaption: 'OpenStreetMap (Nominatim) results. Use with respect – not for bulk geocoding.',
+    decimalCoordsLabel: 'Decimal coordinates',
+    latitudePlaceholder: 'Latitude',
+    longitudePlaceholder: 'Longitude',
+    coordErrorLat: 'Invalid latitude (must be between -90 and 90)',
+    coordErrorLng: 'Invalid longitude (must be between -180 and 180)',
+    selectedLocationLabel: 'Selected location',
+    noResultsFound: 'No results found for this search',
     useGpsBtn: 'Enable Automatic GPS Location',
     detectingGps: 'Acquiring satellite fix...',
     gpsDetected: 'Satellite location locked',
@@ -395,6 +437,20 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     skip: 'تخطي',
     stepLocationTitle: 'تحديد الموقع الجغرافي',
     stepLocationDesc: 'ضروري لتحديد زوايا الشمس بدقة متناهية وحساب مواقيت الصلاة الشرعية.',
+    whereAreYouTitle: 'أين أنت ؟',
+    whereAreYouDesc: 'تعتمد مواقيت الصلاة على مكان تواجدك. إحداثياتك مشفرة على هذا الجهاز ولا تغادره أبداً.',
+    manualLocationTitle: 'تحديد الموقع يدوياً',
+    manualLocationDesc: 'ابحث واضغط على أي نتيجة للاختيار – أو أدخل خط العرض وخط الطول أدناه ثم اضغط متابعة.',
+    searchCityLabel: 'البحث عن مدينة أو عنوان',
+    searchCityPlaceholder: 'مثلاً: القاهرة، لندن، الرمز البريدي...',
+    searchCityCaption: 'نتائج OpenStreetMap (Nominatim). للاستخدام الشخصي – ليس للترميز الجغرافي المجمع.',
+    decimalCoordsLabel: 'الإحداثيات العشرية',
+    latitudePlaceholder: 'خط العرض',
+    longitudePlaceholder: 'خط الطول',
+    coordErrorLat: 'خط عرض غير صالح (يجب أن يكون بين 90- و 90)',
+    coordErrorLng: 'خط طول غير صالح (يجب أن يكون بين 180- و 180)',
+    selectedLocationLabel: 'الموقع المختار',
+    noResultsFound: 'لم يتم العثور على نتائج لهذا البحث',
     useGpsBtn: 'تفعيل التحديد التلقائي عبر نظام GPS',
     detectingGps: 'جارٍ البحث عن إشارة الأقمار الصناعية...',
     gpsDetected: 'تم تثبيت الموقع عبر الأقمار الصناعية بنجاح',

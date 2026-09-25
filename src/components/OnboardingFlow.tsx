@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   StatusBar,
   ActivityIndicator,
   Modal,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,10 +19,12 @@ import { MIHRAB_FOREGROUND_SVG_INLINED } from '../assets/mihrabSvg';
 import {
   AppSettings,
   PREDEFINED_CITIES,
+  CityConfig,
   CALCULATION_METHODS,
   CalculationMethodKey,
   MadhabKey,
   getCityDisplayName,
+  getCountryFlag,
   getAutomatedPrayerProfile,
   AutomatedPrayerProfile,
 } from '../lib/settingsService';
@@ -37,6 +40,21 @@ const BRAND = {
   gold: '#D4AF37', // Or noble de la Kiswa
   goldMuted: 'rgba(212, 175, 55, 0.18)',
 };
+
+async function safeFetch(url: string, timeoutMs = 5000): Promise<Response> {
+  let timer: any;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Network timeout')), timeoutMs);
+  });
+  try {
+    const res = await Promise.race([fetch(url), timeoutPromise]);
+    clearTimeout(timer);
+    return res;
+  } catch (err) {
+    clearTimeout(timer);
+    throw err;
+  }
+}
 
 interface OnboardingFlowProps {
   initialSettings: AppSettings;
@@ -61,8 +79,179 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
   const [madhab, setMadhab] = useState<MadhabKey>(() => autoProfile.madhab || initialSettings.madhab);
   const [isCustomMethodExpanded, setIsCustomMethodExpanded] = useState<boolean>(false);
 
+  // Dynamic search and manual decimal coordinates state
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchResults, setSearchResults] = useState<CityConfig[]>([]);
+  const [isSearching, setIsSearching] = useState<boolean>(false);
+  const [draftLat, setDraftLat] = useState<string>('');
+  const [draftLng, setDraftLng] = useState<string>('');
+  const [placeLabel, setPlaceLabel] = useState<string | undefined>();
+  const [coordError, setCoordError] = useState<string | null>(null);
+
   const t = TRANSLATIONS[lang];
   const isRTL = lang === 'ar';
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    const q = trimmed.toLowerCase();
+    const localMatches = PREDEFINED_CITIES.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.nameAr && c.nameAr.toLowerCase().includes(q)) ||
+        (c.nameEn && c.nameEn.toLowerCase().includes(q)) ||
+        c.country.toLowerCase().includes(q)
+    );
+    if (localMatches.length > 0) {
+      setSearchResults(localMatches);
+    }
+
+    setIsSearching(true);
+    let isCancelled = false;
+
+    const timer = setTimeout(async () => {
+      const results: CityConfig[] = [];
+      const targetLang = lang || 'fr';
+
+      // 1. Primary: Open-Meteo Worldwide Geocoding API
+      try {
+        const res = await safeFetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=8&language=${targetLang}`,
+          5000
+        );
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.results && Array.isArray(json.results)) {
+            for (const r of json.results) {
+              results.push({
+                id: `om_${r.id}`,
+                name: r.name,
+                nameAr: targetLang === 'ar' ? r.name : undefined,
+                nameEn: targetLang === 'en' ? r.name : undefined,
+                country: r.country || r.admin1 || '',
+                countryAr: targetLang === 'ar' ? (r.country || r.admin1 || '') : undefined,
+                countryEn: targetLang === 'en' ? (r.country || r.admin1 || '') : undefined,
+                flag: getCountryFlag(r.country_code),
+                latitude: r.latitude,
+                longitude: r.longitude,
+                timezone: r.timezone || 'UTC',
+              });
+            }
+          }
+        }
+      } catch (e) {
+        // Fallback to Photon
+      }
+
+      // 2. Secondary fallback: Photon (OpenStreetMap) if Open-Meteo returned 0 results or failed
+      if (results.length === 0) {
+        try {
+          const photonRes = await safeFetch(
+            `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&limit=8`,
+            5000
+          );
+          if (photonRes.ok) {
+            const photonJson = await photonRes.json();
+            if (photonJson?.features && Array.isArray(photonJson.features)) {
+              for (const f of photonJson.features) {
+                const p = f.properties;
+                const coords = f.geometry?.coordinates;
+                if (p && coords && coords.length >= 2) {
+                  const name = p.name || p.city || p.locality || trimmed;
+                  const country = p.country || p.state || '';
+                  results.push({
+                    id: `ph_${p.osm_id || Math.random()}`,
+                    name,
+                    nameAr: targetLang === 'ar' ? name : undefined,
+                    nameEn: targetLang === 'en' ? name : undefined,
+                    country,
+                    countryAr: targetLang === 'ar' ? country : undefined,
+                    countryEn: targetLang === 'en' ? country : undefined,
+                    flag: getCountryFlag(p.countrycode),
+                    latitude: coords[1],
+                    longitude: coords[0],
+                    timezone: 'UTC',
+                  });
+                }
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!isCancelled) {
+        const combined = [...results];
+        for (const loc of localMatches) {
+          if (!combined.some((c) => c.name.toLowerCase() === loc.name.toLowerCase())) {
+            combined.push(loc);
+          }
+        }
+        setSearchResults(combined.length > 0 ? combined : localMatches);
+        setIsSearching(false);
+      }
+    }, 320);
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery, lang]);
+
+  const applyManualCoordinates = (latStr: string, lngStr: string, label?: string) => {
+    const trimmedLat = latStr.trim().replace(',', '.');
+    const trimmedLng = lngStr.trim().replace(',', '.');
+    if (!trimmedLat || !trimmedLng) return;
+
+    const lat = parseFloat(trimmedLat);
+    const lng = parseFloat(trimmedLng);
+
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90) return;
+    if (!Number.isFinite(lng) || lng < -180 || lng > 180) return;
+
+    setCoordError(null);
+    const customCity: CityConfig = {
+      id: `manual_${Date.now()}`,
+      name: label || placeLabel || (lang === 'ar' ? 'إحداثيات مخصصة' : lang === 'en' ? 'Custom Coordinates' : 'Coordonnées manuelles'),
+      nameAr: label || placeLabel || 'إحداثيات مخصصة',
+      nameEn: label || placeLabel || 'Custom Coordinates',
+      country: lang === 'ar' ? 'مخصص' : lang === 'en' ? 'Custom' : 'Manuel',
+      countryAr: 'مخصص',
+      countryEn: 'Custom',
+      flag: '📍',
+      latitude: lat,
+      longitude: lng,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    };
+
+    setSelectedCity(customCity);
+    setLocationMode('city');
+
+    const prof = getAutomatedPrayerProfile(undefined, undefined, lat, lng);
+    setAutoProfile(prof);
+    setMethod(prof.method);
+    setMadhab(prof.madhab);
+  };
+
+  const handleSelectSearchResult = (city: CityConfig) => {
+    setSelectedCity(city);
+    setLocationMode('city');
+    setDraftLat(city.latitude.toString());
+    setDraftLng(city.longitude.toString());
+    setPlaceLabel(getCityDisplayName(city, lang));
+    setCoordError(null);
+    setSearchQuery('');
+    setSearchResults([]);
+
+    const prof = getAutomatedPrayerProfile(city.country, undefined, city.latitude, city.longitude);
+    setAutoProfile(prof);
+    setMethod(prof.method);
+    setMadhab(prof.madhab);
+  };
 
   const handleDetectGps = async () => {
     setDetectingGps(true);
@@ -70,7 +259,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status === 'granted') {
         const loc = await Location.getCurrentPositionAsync({});
-        let name = 'Position Détectée';
+        let name = lang === 'ar' ? 'موقع GPS محدد' : lang === 'en' ? 'Detected Position' : 'Position Détectée';
         let country: string | undefined;
         let countryCode: string | undefined;
         try {
@@ -84,6 +273,9 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
         } catch (_) {}
         setDetectedCityName(name);
         setLocationMode('gps');
+        setCoordError(null);
+        setDraftLat(loc.coords.latitude.toFixed(4));
+        setDraftLng(loc.coords.longitude.toFixed(4));
 
         // Automatisation globale des prières selon le pays / coordonnées GPS
         const prof = getAutomatedPrayerProfile(country, countryCode, loc.coords.latitude, loc.coords.longitude);
@@ -96,17 +288,6 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
     } finally {
       setDetectingGps(false);
     }
-  };
-
-  const handleSelectCity = (city: typeof PREDEFINED_CITIES[0]) => {
-    setSelectedCity(city);
-    setLocationMode('city');
-
-    // Automatisation globale des prières selon la ville choisie
-    const prof = getAutomatedPrayerProfile(city.country, undefined, city.latitude, city.longitude);
-    setAutoProfile(prof);
-    setMethod(prof.method);
-    setMadhab(prof.madhab);
   };
 
   const handleFinish = () => {
@@ -167,9 +348,10 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           styles.scrollContent,
           step === 1 && styles.fullPageContent,
         ]}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* STEP 1 : GREETING & VALUE PROPOSITION (PLEINE PAGE) */}
+        {/* STEP 1 : GREETING & VALUE PROPOSITION (PLEINE PAGE, 100% SANS ARABE EN FR/EN) */}
         {step === 1 && (
           <View style={styles.step1Container}>
             {/* Icône officielle de l'application (Mihrab Vector SVG) */}
@@ -177,9 +359,9 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={105} height={180} />
             </View>
 
-            {/* Arabic Calligraphic Greeting (sur une seule ligne) */}
+            {/* Salutation selon la langue active (100% dans la langue sélectionnée) */}
             <Text
-              style={styles.arabicGreeting}
+              style={styles.greetingHeader}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.75}
@@ -187,7 +369,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               {t.salam}
             </Text>
 
-            {/* Translation in subtle italic */}
+            {/* Bénédiction / Sous-titre dans la langue sélectionnée */}
             <Text style={styles.greetingTranslation}>{t.salamTranslation}</Text>
 
             {/* Welcome Title & Subtitle */}
@@ -196,16 +378,16 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           </View>
         )}
 
-        {/* STEP 2 : LOCATION */}
+        {/* STEP 2 : LOCATION (INSPIRÉ DE MIHRAB & ADAPTÉ WAL-ASR) */}
         {step === 2 && (
           <View style={styles.stepContainer}>
             <View style={styles.stepIconBox}>
               <Ionicons name="location-sharp" size={32} color={BRAND.gold} />
             </View>
-            <Text style={styles.stepTitle}>{t.stepLocationTitle}</Text>
-            <Text style={styles.stepDesc}>{t.stepLocationDesc}</Text>
+            <Text style={styles.stepTitle}>{t.whereAreYouTitle}</Text>
+            <Text style={styles.stepDesc}>{t.whereAreYouDesc}</Text>
 
-            {/* GPS Detection Button */}
+            {/* Option 1 : Détection GPS Automatique */}
             <TouchableOpacity
               style={[
                 styles.gpsActionBtn,
@@ -231,31 +413,181 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     : t.useGpsBtn}
                 </Text>
                 <Text style={styles.gpsBtnSub}>
-                  {locationMode === 'gps' ? '✓ Mode sélectionné' : 'Position haute précision'}
+                  {locationMode === 'gps'
+                    ? (isRTL ? '✓ تم تفعيل التحديد عبر GPS' : '✓ Mode GPS sélectionné')
+                    : (isRTL ? 'تحديد عبر الأقمار الصناعية' : 'Position haute précision')}
                 </Text>
               </View>
+              {locationMode === 'gps' && (
+                <Ionicons name="checkmark-circle" size={22} color={BRAND.gold} />
+              )}
             </TouchableOpacity>
 
-            <Text style={styles.orDividerText}>— {t.orChooseCity} —</Text>
+            {/* Séparateur élégant */}
+            <View style={styles.orDividerContainer}>
+              <View style={styles.orDividerBar} />
+              <Text style={styles.orDividerText}>
+                — {isRTL ? 'أو تحديد يدوي' : 'OU LOCALISATION MANUELLE'} —
+              </Text>
+              <View style={styles.orDividerBar} />
+            </View>
 
-            {/* Quick Cities Grid */}
-            <View style={styles.citiesGrid}>
-              {PREDEFINED_CITIES.slice(0, 10).map((city) => {
-                const isSelected = locationMode === 'city' && selectedCity.id === city.id;
-                return (
-                  <TouchableOpacity
-                    key={city.id}
-                    style={[styles.cityChip, isSelected && styles.cityChipSelected]}
-                    onPress={() => handleSelectCity(city)}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.cityFlag}>{city.flag}</Text>
-                    <Text style={[styles.cityName, isSelected && styles.cityNameSelected]}>
-                      {getCityDisplayName(city, lang)}
-                    </Text>
+            {/* Option 2 : Carte Localisation Manuelle (Exactement comme la référence) */}
+            <View style={styles.manualCard}>
+              <View style={[styles.manualHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons
+                  name="search"
+                  size={20}
+                  color={BRAND.gold}
+                  style={isRTL ? { marginLeft: 8 } : { marginRight: 8 }}
+                />
+                <Text style={styles.manualTitle}>{t.manualLocationTitle}</Text>
+              </View>
+              <Text style={[styles.manualSubtitle, isRTL && { textAlign: 'right' }]}>
+                {t.manualLocationDesc}
+              </Text>
+
+              {/* Champ Recherche Ville / Adresse */}
+              <Text style={[styles.inputLabel, isRTL && { textAlign: 'right' }]}>
+                {t.searchCityLabel}
+              </Text>
+              <View style={[styles.searchInputWrapper, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons
+                  name="search-outline"
+                  size={18}
+                  color={BRAND.creamMuted}
+                  style={isRTL ? { marginLeft: 8 } : { marginRight: 8 }}
+                />
+                <TextInput
+                  value={searchQuery}
+                  onChangeText={(txt) => {
+                    setSearchQuery(txt);
+                    setCoordError(null);
+                  }}
+                  placeholder={t.searchCityPlaceholder}
+                  placeholderTextColor="rgba(242, 231, 210, 0.4)"
+                  style={[styles.searchInput, isRTL && { textAlign: 'right' }]}
+                  autoCorrect={false}
+                  autoCapitalize="words"
+                />
+                {isSearching ? (
+                  <ActivityIndicator size="small" color={BRAND.gold} style={{ marginLeft: 6 }} />
+                ) : searchQuery.length > 0 ? (
+                  <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={10}>
+                    <Ionicons name="close-circle" size={18} color={BRAND.creamMuted} />
                   </TouchableOpacity>
-                );
-              })}
+                ) : null}
+              </View>
+
+              <Text style={[styles.inputCaption, isRTL && { textAlign: 'right' }]}>
+                {t.searchCityCaption}
+              </Text>
+
+              {/* Résultats de recherche dynamiques */}
+              {searchQuery.trim().length >= 2 && (
+                <View style={styles.searchResultsContainer}>
+                  {searchResults.length > 0 ? (
+                    searchResults.slice(0, 6).map((city) => {
+                      const isSelected = locationMode === 'city' && selectedCity.id === city.id;
+                      return (
+                        <TouchableOpacity
+                          key={city.id}
+                          style={[
+                            styles.searchResultItem,
+                            isSelected && styles.searchResultItemSelected,
+                            isRTL && { flexDirection: 'row-reverse' },
+                          ]}
+                          onPress={() => handleSelectSearchResult(city)}
+                          activeOpacity={0.7}
+                        >
+                          <Text style={styles.resultFlag}>{city.flag}</Text>
+                          <View style={{ flex: 1, paddingHorizontal: 10 }}>
+                            <Text
+                              style={[
+                                styles.resultName,
+                                isSelected && { color: BRAND.gold, fontWeight: '800' },
+                                isRTL && { textAlign: 'right' },
+                              ]}
+                            >
+                              {getCityDisplayName(city, lang)}
+                            </Text>
+                            <Text
+                              style={[styles.resultCountry, isRTL && { textAlign: 'right' }]}
+                              numberOfLines={1}
+                            >
+                              {city.country || ''} • {city.latitude.toFixed(2)}°, {city.longitude.toFixed(2)}°
+                            </Text>
+                          </View>
+                          {isSelected ? (
+                            <Ionicons name="checkmark-circle" size={20} color={BRAND.gold} />
+                          ) : (
+                            <Ionicons
+                              name={isRTL ? 'chevron-back' : 'chevron-forward'}
+                              size={16}
+                              color={BRAND.creamMuted}
+                            />
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })
+                  ) : !isSearching ? (
+                    <View style={styles.noResultBox}>
+                      <Text style={styles.noResultText}>{t.noResultsFound}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              )}
+
+              {/* Champ Coordonnées Décimales */}
+              <Text style={[styles.inputLabel, { marginTop: 18 }, isRTL && { textAlign: 'right' }]}>
+                {t.decimalCoordsLabel}
+              </Text>
+
+              <View style={styles.coordInputsContainer}>
+                <TextInput
+                  value={draftLat}
+                  onChangeText={(val) => {
+                    setDraftLat(val);
+                    setCoordError(null);
+                    setPlaceLabel(undefined);
+                    applyManualCoordinates(val, draftLng);
+                  }}
+                  keyboardType="numbers-and-punctuation"
+                  placeholder={t.latitudePlaceholder}
+                  placeholderTextColor="rgba(242, 231, 210, 0.4)"
+                  style={[styles.coordInput, isRTL && { textAlign: 'right' }]}
+                />
+                <TextInput
+                  value={draftLng}
+                  onChangeText={(val) => {
+                    setDraftLng(val);
+                    setCoordError(null);
+                    setPlaceLabel(undefined);
+                    applyManualCoordinates(draftLat, val);
+                  }}
+                  keyboardType="numbers-and-punctuation"
+                  placeholder={t.longitudePlaceholder}
+                  placeholderTextColor="rgba(242, 231, 210, 0.4)"
+                  style={[styles.coordInput, isRTL && { textAlign: 'right' }]}
+                />
+              </View>
+
+              {coordError && (
+                <View style={[styles.errorRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="alert-circle" size={16} color="#FF6B6B" />
+                  <Text style={styles.errorText}>{coordError}</Text>
+                </View>
+              )}
+
+              {/* Badge indicatif si un lieu ou des coordonnées manuelles sont sélectionnées */}
+              {locationMode === 'city' && selectedCity && (
+                <View style={[styles.selectedCityBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="checkmark-circle" size={18} color={BRAND.gold} />
+                  <Text style={styles.selectedCityText} numberOfLines={1}>
+                    {t.selectedLocationLabel} : {selectedCity.flag} {selectedCity.name} ({selectedCity.latitude.toFixed(3)}°, {selectedCity.longitude.toFixed(3)}°)
+                  </Text>
+                </View>
+              )}
             </View>
           </View>
         )}
@@ -465,7 +797,22 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
         <TouchableOpacity
           style={styles.primaryBtn}
           onPress={() => {
-            if (step < 4) {
+            if (step === 2) {
+              if (draftLat.trim() || draftLng.trim()) {
+                const lat = parseFloat(draftLat.trim().replace(',', '.'));
+                const lng = parseFloat(draftLng.trim().replace(',', '.'));
+                if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+                  setCoordError(t.coordErrorLat);
+                  return;
+                }
+                if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+                  setCoordError(t.coordErrorLng);
+                  return;
+                }
+                applyManualCoordinates(draftLat, draftLng);
+              }
+              setStep(3);
+            } else if (step < 4) {
               setStep(step + 1);
             } else {
               handleFinish();
@@ -489,7 +836,9 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       <Modal visible={langModalVisible} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Langue / Language / اللغة</Text>
+            <Text style={styles.modalTitle}>
+              {lang === 'ar' ? 'اختر اللغة' : lang === 'en' ? 'Select Language' : 'Choisir la langue'}
+            </Text>
 
             {(['fr', 'en', 'ar'] as SupportedLanguage[]).map((code) => {
               const active = lang === code;
@@ -515,7 +864,9 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               style={styles.modalCloseBtn}
               onPress={() => setLangModalVisible(false)}
             >
-              <Text style={styles.modalCloseText}>Fermer</Text>
+              <Text style={styles.modalCloseText}>
+                {lang === 'ar' ? 'إغلاق' : lang === 'en' ? 'Close' : 'Fermer'}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -589,44 +940,55 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   heroIconBox: {
-    marginBottom: 24,
+    marginTop: -26,
+    marginBottom: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  arabicGreeting: {
-    fontSize: 22,
-    fontWeight: '700',
+  greetingHeader: {
+    fontSize: 27,
+    fontWeight: '800',
     color: BRAND.cream,
     textAlign: 'center',
-    lineHeight: 34,
-    marginBottom: 10,
+    lineHeight: 38,
+    marginBottom: 8,
+    letterSpacing: 0.3,
+    width: '100%',
+  },
+  arabicGreeting: {
+    fontSize: 25,
+    fontWeight: '800',
+    color: BRAND.cream,
+    textAlign: 'center',
+    lineHeight: 40,
+    marginBottom: 8,
     letterSpacing: 0.2,
     width: '100%',
   },
   greetingTranslation: {
-    fontSize: 16.5,
+    fontSize: 18.5,
     fontStyle: 'italic',
-    color: 'rgba(242, 231, 210, 0.92)',
+    color: 'rgba(242, 231, 210, 0.95)',
     textAlign: 'center',
-    lineHeight: 25,
+    lineHeight: 28,
     marginBottom: 32,
-    paddingHorizontal: 8,
+    paddingHorizontal: 12,
   },
   welcomeTitle: {
-    fontSize: 27,
+    fontSize: 30,
     fontWeight: '800',
     color: '#FFFFFF',
     textAlign: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
     letterSpacing: -0.3,
   },
   welcomeSubtitle: {
-    fontSize: 17,
+    fontSize: 18,
     color: 'rgba(242, 231, 210, 0.92)',
     textAlign: 'center',
-    lineHeight: 26,
-    paddingHorizontal: 8,
-    maxWidth: 360,
+    lineHeight: 28,
+    paddingHorizontal: 10,
+    maxWidth: 380,
   },
   stepIconBox: {
     width: 68,
@@ -680,45 +1042,159 @@ const styles = StyleSheet.create({
     color: BRAND.gold,
     marginTop: 2,
   },
-  orDividerText: {
-    fontSize: 12,
-    color: 'rgba(242, 231, 210, 0.45)',
-    marginVertical: 12,
-    letterSpacing: 1,
-  },
-  citiesGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    width: '100%',
-    justifyContent: 'center',
-  },
-  cityChip: {
+  orDividerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: BRAND.creamSubtle,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 14,
+    width: '100%',
+    marginVertical: 14,
+  },
+  orDividerBar: {
+    flex: 1,
+    height: 1,
+    backgroundColor: 'rgba(242, 231, 210, 0.15)',
+  },
+  orDividerText: {
+    fontSize: 11.5,
+    color: 'rgba(242, 231, 210, 0.5)',
+    marginHorizontal: 12,
+    letterSpacing: 1,
+    fontWeight: '700',
+  },
+  manualCard: {
+    width: '100%',
+    backgroundColor: 'rgba(11, 59, 52, 0.65)',
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: BRAND.border,
+    padding: 16,
+    marginBottom: 16,
   },
-  cityChipSelected: {
-    backgroundColor: BRAND.gold,
-    borderColor: BRAND.gold,
+  manualHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 6,
   },
-  cityFlag: {
-    fontSize: 16,
-    marginRight: 6,
-  },
-  cityName: {
-    fontSize: 13,
-    fontWeight: '600',
+  manualTitle: {
+    fontSize: 19,
+    fontWeight: '800',
     color: BRAND.cream,
   },
-  cityNameSelected: {
-    color: '#0F4D44',
-    fontWeight: '800',
+  manualSubtitle: {
+    fontSize: 13.5,
+    color: BRAND.creamMuted,
+    lineHeight: 19,
+    marginBottom: 16,
+  },
+  inputLabel: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: BRAND.cream,
+    marginBottom: 8,
+  },
+  searchInputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 48,
+  },
+  searchInput: {
+    flex: 1,
+    color: BRAND.cream,
+    fontSize: 14.5,
+    paddingVertical: 8,
+  },
+  inputCaption: {
+    fontSize: 12,
+    color: 'rgba(242, 231, 210, 0.45)',
+    marginTop: 6,
+    lineHeight: 16,
+  },
+  searchResultsContainer: {
+    backgroundColor: '#093630',
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    borderRadius: 14,
+    marginTop: 10,
+    overflow: 'hidden',
+  },
+  searchResultItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(242, 231, 210, 0.08)',
+  },
+  searchResultItemSelected: {
+    backgroundColor: 'rgba(212, 175, 55, 0.15)',
+  },
+  resultFlag: {
+    fontSize: 20,
+  },
+  resultName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: BRAND.cream,
+  },
+  resultCountry: {
+    fontSize: 12,
+    color: BRAND.creamMuted,
+    marginTop: 2,
+  },
+  noResultBox: {
+    padding: 14,
+    alignItems: 'center',
+  },
+  noResultText: {
+    fontSize: 13,
+    color: BRAND.creamMuted,
+  },
+  coordInputsContainer: {
+    flexDirection: 'column',
+    gap: 10,
+  },
+  coordInput: {
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 48,
+    color: BRAND.cream,
+    fontSize: 14.5,
+  },
+  errorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 8,
+  },
+  errorText: {
+    fontSize: 12.5,
+    color: '#FF6B6B',
+    fontWeight: '600',
+  },
+  selectedCityBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(212, 175, 55, 0.15)',
+    borderWidth: 1,
+    borderColor: BRAND.gold,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginTop: 14,
+  },
+  selectedCityText: {
+    fontSize: 13,
+    color: BRAND.cream,
+    fontWeight: '600',
+    flex: 1,
   },
   optionsList: {
     width: '100%',
