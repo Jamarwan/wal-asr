@@ -2,6 +2,8 @@ import { SURAH_LOADERS } from './surahLoaders';
 import { SURAHS_CATALOG, getSurahMeta } from './surahsCatalog';
 import { AyahData, QuranAudioStatus, Reciter, SurahDetail, SurahMeta } from './types';
 import { DEFAULT_RECITER_ID, getAyahAudioUrl, getReciter } from './recitersCatalog';
+import { getJuzForAyah } from './juzCatalog';
+import { isSajdaAyah } from './sajdaCatalog';
 
 // In-memory cache for parsed surahs
 const surahCache = new Map<number, SurahDetail>();
@@ -39,6 +41,8 @@ export async function loadSurah(surahNumber: number): Promise<SurahDetail | null
         arabic,
         translationFr: frVerses[index] || '',
         translationEn: enVerses[index] || '',
+        juzNumber: getJuzForAyah(surahNumber, ayahNum),
+        isSajda: Boolean(isSajdaAyah(surahNumber, ayahNum)),
       };
     });
 

@@ -17,6 +17,8 @@ export interface AyahData {
   arabic: string;
   translationFr: string;
   translationEn: string;
+  juzNumber?: number;
+  isSajda?: boolean;
 }
 
 export interface SurahDetail {
@@ -34,6 +36,8 @@ export interface Reciter {
 }
 
 export type QuranTranslationLang = 'fr' | 'en' | 'ar_only';
+
+export type QuranTabKey = 'surah' | 'juz' | 'hizb' | 'sajda' | 'favorites';
 
 export interface QuranAudioStatus {
   isPlaying: boolean;

@@ -12,6 +12,8 @@ interface Props {
   isPlaying: boolean;
   isLoading: boolean;
   onPlayPress: () => void;
+  isFavorite?: boolean;
+  onToggleFavorite?: () => void;
 }
 
 export const AyahCard: React.FC<Props> = ({
@@ -22,6 +24,8 @@ export const AyahCard: React.FC<Props> = ({
   isPlaying,
   isLoading,
   onPlayPress,
+  isFavorite = false,
+  onToggleFavorite,
 }) => {
   const { theme } = useTheme();
 
@@ -42,47 +46,85 @@ export const AyahCard: React.FC<Props> = ({
         },
       ]}
     >
-      {/* Top action row: Ayah index and audio play button */}
+      {/* Top action row: Ayah index, Sajda badge, Favorite & Audio play button */}
       <View style={styles.topRow}>
-        <View
-          style={[
-            styles.ayahBadge,
-            {
-              backgroundColor: isPlaying ? theme.emerald : theme.badgeBg,
-              borderColor: isPlaying ? theme.emeraldLight : theme.border,
-            },
-          ]}
-        >
-          <Text
+        <View style={styles.leftMeta}>
+          <View
             style={[
-              styles.ayahBadgeText,
-              { color: isPlaying ? '#FFFFFF' : theme.emerald },
+              styles.ayahBadge,
+              {
+                backgroundColor: isPlaying ? theme.emerald : theme.badgeBg,
+                borderColor: isPlaying ? theme.emeraldLight : theme.border,
+              },
             ]}
           >
-            {ayah.ayahNumber}
-          </Text>
+            <Text
+              style={[
+                styles.ayahBadgeText,
+                { color: isPlaying ? '#FFFFFF' : theme.emerald },
+              ]}
+            >
+              {ayah.ayahNumber}
+            </Text>
+          </View>
+
+          {ayah.isSajda && (
+            <View
+              style={[
+                styles.sajdaBadge,
+                { backgroundColor: theme.gold + '20', borderColor: theme.gold },
+              ]}
+            >
+              <Text style={[styles.sajdaText, { color: theme.gold }]}>
+                ۩ سجدة
+              </Text>
+            </View>
+          )}
         </View>
 
-        <TouchableOpacity
-          style={[
-            styles.audioBtn,
-            {
-              backgroundColor: isPlaying ? theme.emerald : theme.badgeBg,
-              borderColor: isPlaying ? theme.emeraldLight : theme.border,
-            },
-          ]}
-          onPress={onPlayPress}
-          activeOpacity={0.7}
-          accessibilityLabel={isPlaying ? 'Pause' : 'Écouter ce verset'}
-        >
-          {isLoading ? (
-            <Ionicons name="reload" size={16} color={isPlaying ? '#FFFFFF' : theme.emerald} />
-          ) : isPlaying ? (
-            <Ionicons name="pause" size={16} color="#FFFFFF" />
-          ) : (
-            <Ionicons name="play" size={16} color={theme.emerald} />
+        <View style={styles.rightActions}>
+          {onToggleFavorite && (
+            <TouchableOpacity
+              style={[
+                styles.actionBtn,
+                {
+                  backgroundColor: isFavorite ? theme.gold + '25' : theme.badgeBg,
+                  borderColor: isFavorite ? theme.gold : theme.border,
+                },
+              ]}
+              onPress={onToggleFavorite}
+              activeOpacity={0.7}
+              accessibilityLabel={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            >
+              <Ionicons
+                name={isFavorite ? 'bookmark' : 'bookmark-outline'}
+                size={16}
+                color={isFavorite ? theme.gold : theme.textSecondary}
+              />
+            </TouchableOpacity>
           )}
-        </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.actionBtn,
+              {
+                backgroundColor: isPlaying ? theme.emerald : theme.badgeBg,
+                borderColor: isPlaying ? theme.emeraldLight : theme.border,
+              },
+            ]}
+            onPress={onPlayPress}
+            activeOpacity={0.7}
+            accessibilityLabel={isPlaying ? 'Pause' : 'Écouter ce verset'}
+          >
+            {isLoading ? (
+              <Ionicons name="reload" size={16} color={isPlaying ? '#FFFFFF' : theme.emerald} />
+            ) : isPlaying ? (
+              <Ionicons name="pause" size={16} color="#FFFFFF" />
+            ) : (
+              <Ionicons name="play" size={16} color={theme.emerald} />
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Arabic text with Uthmani script */}
@@ -118,9 +160,9 @@ export const AyahCard: React.FC<Props> = ({
             style={[
               styles.translationText,
               {
-                color: theme.textPrimary,
+                color: theme.textSecondary,
                 fontSize: translationFontSize,
-                lineHeight: Math.round(translationFontSize * 1.55),
+                lineHeight: Math.round(translationFontSize * 1.6),
               },
             ]}
           >
@@ -136,7 +178,7 @@ function toArabicIndic(num: number): string {
   const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   return String(num)
     .split('')
-    .map((d) => digits[parseInt(d, 10)] || d)
+    .map((d) => digits[parseInt(d, 10)] ?? d)
     .join('');
 }
 
@@ -153,6 +195,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
+  leftMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   ayahBadge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -163,7 +210,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-  audioBtn: {
+  sajdaBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  sajdaText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  rightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  actionBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
