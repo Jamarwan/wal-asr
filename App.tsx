@@ -501,12 +501,6 @@ function MainScreen({
     { key: 'moon', label: t.tabMoon },
   ];
 
-  const brandSubText =
-    settings.language === 'ar'
-      ? 'وَالْعَصْرِ · إِنَّ الْإِنسَانَ لَفِي خُسْرٍ'
-      : settings.language === 'en'
-      ? 'وَالْعَصْرِ · By Time'
-      : 'وَالْعَصْرِ · Par le Temps';
 
   const timeFormatted = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const clockDisplay = isRTL ? toArabicDigits(timeFormatted) : timeFormatted;
@@ -525,7 +519,6 @@ function MainScreen({
           <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>
             {settings.language === 'ar' ? 'العَصْر' : 'Wal-asr'}
           </Text>
-          <Text style={[styles.brandSub, { color: theme.emerald }]}>{brandSubText}</Text>
         </View>
 
         <View style={[styles.headerRight, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -819,9 +812,10 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   brandTitle: {
-    fontSize: 24,
+    fontSize: 36,
     fontWeight: '900',
     letterSpacing: -0.5,
+    lineHeight: 38,
   },
   brandSub: {
     fontSize: 12,
