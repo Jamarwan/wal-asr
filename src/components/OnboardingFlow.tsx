@@ -596,6 +596,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                 <TextInput
                   value={draftLat}
                   onChangeText={(val) => {
+                    if (val === draftLat) return;
                     setDraftLat(val);
                     setCoordError(null);
                     setPlaceLabel(undefined);
@@ -611,6 +612,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                 <TextInput
                   value={draftLng}
                   onChangeText={(val) => {
+                    if (val === draftLng) return;
                     setDraftLng(val);
                     setCoordError(null);
                     setPlaceLabel(undefined);
