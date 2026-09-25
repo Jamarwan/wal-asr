@@ -483,6 +483,7 @@ export const QuranModal: React.FC<Props> = ({
   const [surahDetail, setSurahDetail] = useState<SurahDetail | null>(null);
   const [isLoadingSurah, setIsLoadingSurah] = useState<boolean>(true);
   const [targetScrollAyah, setTargetScrollAyah] = useState<number | null>(null);
+  const [windowStart, setWindowStart] = useState<number>(0);
 
   // Translation display: 'fr' is strictly DEFAULT per user requirement
   const [translationLang, setTranslationLang] = useState<QuranTranslationLang>('fr');
@@ -501,9 +502,6 @@ export const QuranModal: React.FC<Props> = ({
   // Audio hook
   const audio = useQuranAudio();
   const flatListRef = useRef<FlatList<AyahData>>(null);
-  const scrollFailCount = useRef(0);
-  const scrollFailTarget = useRef(-1);
-  const scrollFailOffset = useRef(0);
   
   const quranPagerRef = useRef<ScrollView>(null);
   const topTabsScrollRef = useRef<ScrollView>(null);
@@ -571,7 +569,7 @@ export const QuranModal: React.FC<Props> = ({
     };
   }, [currentSurahNumber]);
 
-  // Scroll to target ayah when jumping from Juz, Hizb, Sajda or Bookmark, or reset to top (offset 0) on surah selection
+  // Scroll to target ayah by windowing the list (slicing the data array), so the target ayah is natively at index 0.
   useEffect(() => {
     if (targetScrollAyah && surahDetail?.ayahs?.length && !isLoadingSurah) {
       // Ensure the loaded surah matches the currently selected one before jumping
@@ -579,51 +577,13 @@ export const QuranModal: React.FC<Props> = ({
 
       const idx = targetScrollAyah - 1;
       if (idx >= 0 && idx < surahDetail.ayahs.length) {
-        // Reset scroll fail counters for a new jump
-        scrollFailCount.current = 0;
-        scrollFailTarget.current = -1;
-        scrollFailOffset.current = 0;
-
-        const timer = setTimeout(() => {
-          // Use our highly accurate heuristic offset
-          const estimatedOffset = ayahOffsets[idx] || (idx * 200);
-          
-          // Jump immediately to the estimated offset without forcing sequential renders
-          flatListRef.current?.scrollToOffset({
-            offset: estimatedOffset,
-            animated: false,
-          });
-          
-          // Allow the JS thread 150ms to render the few items at this new offset,
-          // then lock it perfectly into position using scrollToIndex.
-          setTimeout(() => {
-            try {
-              flatListRef.current?.scrollToIndex({
-                index: idx,
-                animated: false,
-                viewPosition: 0.1,
-              });
-            } catch {
-              // If it fails, our heuristic offset is already very close.
-            }
-          }, 150);
-          
-          setTargetScrollAyah(null);
-        }, 50);
-        return () => clearTimeout(timer);
+        setWindowStart(idx);
+        setTargetScrollAyah(null);
       }
     } else if (!targetScrollAyah && !isLoadingSurah && surahDetail?.ayahs?.length) {
-      // Ensure the loaded surah matches the currently selected one before scrolling to top
       if (surahDetail.meta.number !== currentSurahNumber) return;
-
-      // Whenever a surah is selected or loaded, ALWAYS scroll to the beginning (offset 0)
-      const timer = setTimeout(() => {
-        flatListRef.current?.scrollToOffset({
-          offset: 0,
-          animated: false,
-        });
-      }, 50);
-      return () => clearTimeout(timer);
+      // Reset window to the top if we just changed surah normally
+      setWindowStart(0);
     }
   }, [targetScrollAyah, surahDetail, isLoadingSurah, currentSurahNumber]);
 
@@ -636,47 +596,31 @@ export const QuranModal: React.FC<Props> = ({
       surahDetail?.ayahs?.length
     ) {
       const targetIndex = audio.ayahNumber - 1;
-      if (targetIndex >= 0 && targetIndex < surahDetail.ayahs.length) {
-        try {
-          flatListRef.current?.scrollToIndex({
-            index: targetIndex,
-            animated: true,
-            viewPosition: 0.25,
-          });
-        } catch {}
+      
+      // If the audio target is ABOVE our current rendered window, pull the window up!
+      if (targetIndex < windowStart) {
+        setWindowStart(targetIndex);
+      } else {
+        // Find the index relative to our sliced array
+        const relativeIndex = targetIndex - windowStart;
+        if (relativeIndex >= 0 && relativeIndex < (surahDetail.ayahs.length - windowStart)) {
+          try {
+            flatListRef.current?.scrollToIndex({
+              index: relativeIndex,
+              animated: true,
+              viewPosition: 0.25,
+            });
+          } catch {}
+        }
       }
     }
-  }, [audio.ayahNumber, audio.isPlaying, audio.surahNumber, currentSurahNumber, surahDetail]);
+  }, [audio.ayahNumber, audio.isPlaying, audio.surahNumber, currentSurahNumber, surahDetail, windowStart]);
 
-  // Pre-calculate heuristic offsets for all ayahs in the current surah.
-  // This eliminates the 2.2 second "VirtualizedList: slow to update" freeze 
-  // because we never force React Native to sequentially measure hundreds of items.
-  const ayahOffsets = useMemo(() => {
-    if (!surahDetail?.ayahs) return [];
-    let currentOffset = 220; // ListHeaderComponent (Hero card) + padding
-    const offsets: number[] = [];
-    
-    surahDetail.ayahs.forEach((ayah) => {
-      offsets.push(currentOffset);
-      
-      // Base padding/margin/buttons ~ 110px
-      let height = 110;
-      
-      // Arabic text (font ~26, ~35 chars/line, line-height 40)
-      const arLines = Math.max(1, Math.ceil((ayah.arabic?.length || 0) / 35));
-      height += arLines * 40;
-      
-      // Translation text (font ~16, ~45 chars/line, line-height 22)
-      if (translationLang !== 'ar_only') {
-        const trans = translationLang === 'en' ? (ayah.translationEn || '') : (ayah.translationFr || '');
-        const trLines = Math.max(1, Math.ceil(trans.length / 45));
-        height += trLines * 22;
-      }
-      
-      currentOffset += height;
-    });
-    return offsets;
-  }, [surahDetail, translationLang]);
+  const readEarlier = useCallback(() => {
+    if (windowStart > 0) {
+      setWindowStart((prev) => Math.max(0, prev - 20));
+    }
+  }, [windowStart]);
   // Dynamic Search State for each tab
   const [searchQueries, setSearchQueries] = useState<Record<QuranTabKey, string>>({
     surah: '',
@@ -719,6 +663,15 @@ export const QuranModal: React.FC<Props> = ({
       return false;
     });
   }, [surahDetail?.ayahs, searchQueries.surah]);
+
+  // Slice the filtered ayahs so the target ayah is always natively at index 0.
+  const windowedAyahs = useMemo(() => {
+    // If the user is searching within the surah, we do NOT slice. 
+    // They want to see all search results.
+    if (searchQueries.surah.trim().length > 0) return filteredAyahs;
+    return filteredAyahs.slice(windowStart);
+  }, [filteredAyahs, windowStart, searchQueries.surah]);
+
 
   // Cross-surah suggestion chips when searching by name or number in Surah tab
   const crossSurahMatches = useMemo(() => {
@@ -1410,11 +1363,11 @@ export const QuranModal: React.FC<Props> = ({
             ) : (
               <FlatList
                 ref={flatListRef}
-                data={filteredAyahs}
+                data={windowedAyahs}
                 keyExtractor={keyExtractorAyah}
                 contentContainerStyle={styles.listContent}
                 removeClippedSubviews={Platform.OS === 'android'}
-                initialNumToRender={8}
+                initialNumToRender={10}
                 maxToRenderPerBatch={10}
                 updateCellsBatchingPeriod={50}
                 windowSize={5}
@@ -1448,54 +1401,8 @@ export const QuranModal: React.FC<Props> = ({
                     </View>
                   ) : null
                 }
-                onScrollToIndexFailed={(info) => {
-                  if (scrollFailTarget.current !== info.index) {
-                    scrollFailTarget.current = info.index;
-                    scrollFailCount.current = 0;
-                    // First attempt: use our heuristic offset array
-                    scrollFailOffset.current = ayahOffsets[info.index] || (200 + info.index * 170);
-                  } else {
-                    scrollFailCount.current += 1;
-                    if (scrollFailCount.current > 10) {
-                      // Safety breaker
-                      return;
-                    }
-                    
-                    // Dynamic Gap Closure:
-                    // We missed the target. Let's see how far off we are from the highest measured item.
-                    const highestMeasured = info.highestMeasuredFrameIndex || 0;
-                    const gap = info.index - highestMeasured;
-                    const avgHeight = info.averageItemLength > 0 ? info.averageItemLength : 250;
-                    
-                    if (gap > 0) {
-                      // The target is still below what has been rendered.
-                      // Jump down proportionally to the gap!
-                      scrollFailOffset.current += Math.max(1500, gap * avgHeight);
-                    } else {
-                      // The target is somewhere above. Jump up!
-                      scrollFailOffset.current -= Math.max(1500, Math.abs(gap) * avgHeight);
-                    }
-                    // Prevent negative offsets
-                    if (scrollFailOffset.current < 0) scrollFailOffset.current = 0;
-                  }
-
-                  flatListRef.current?.scrollToOffset({
-                    offset: scrollFailOffset.current,
-                    animated: false,
-                  });
-
-                  setTimeout(() => {
-                    try {
-                      flatListRef.current?.scrollToIndex({
-                        index: info.index,
-                        animated: false,
-                        viewPosition: 0.1,
-                      });
-                    } catch {}
-                  }, 100); // 100ms is enough to render a small window
-                }}
                 ListHeaderComponent={
-                  currentTabQuery.trim().length === 0 ? (
+                  currentTabQuery.trim().length === 0 && windowStart === 0 ? (
                     <View style={styles.surahHeroContainer}>
                       <View
                         style={[
@@ -1651,6 +1558,12 @@ export const QuranModal: React.FC<Props> = ({
                   ) : null
                 }
                 renderItem={renderAyahItem}
+                // When scrolling up, load the previous ayahs and maintain position seamlessly
+                {...({
+                  maintainVisibleContentPosition: { minIndexForVisible: 1 },
+                  onStartReached: readEarlier,
+                  onStartReachedThreshold: 0.5,
+                } as any)}
               />
             )}
           </View>
