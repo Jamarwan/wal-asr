@@ -2076,7 +2076,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       ? 'Celestial Observatory & High-Precision Islamic Prayer Timetable.'
                       : lang === 'ar'
                       ? 'مرصد فلكي ومواقيت صلاة إسلامية فائقة الدقة الفلكية والجغرافية.'
-                      : 'Observatoire céleste & Horaires de prière islamiques de très haute précision géodésique et astronomique.'}
+                      : 'Observatoire céleste & Heures de prière islamiques de très haute précision géodésique et astronomique.'}
                   </Text>
                 </View>
 

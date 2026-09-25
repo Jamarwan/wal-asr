@@ -269,7 +269,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     accuracyLow: 'Perturbée',
 
     settingsTitle: 'Paramètres & Calculs',
-    settingsSubtitle: 'Horaires de prière & Préférences',
+    settingsSubtitle: 'Heures de prière & Préférences',
     applyAndClose: 'Appliquer & Fermer',
     settingsTabLocation: 'Lieu',
     settingsTabPrayers: 'Prières',
