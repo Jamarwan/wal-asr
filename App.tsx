@@ -31,6 +31,8 @@ import { SunDetailView } from './src/components/SunDetailView';
 import { MoonDetailView } from './src/components/MoonDetailView';
 import { AlAdhanPrayerVerificationCard } from './src/components/AlAdhanPrayerVerificationCard';
 import { QuranModal } from './src/components/quran/QuranModal';
+import { QuranMiniPlayer } from './src/components/quran/QuranMiniPlayer';
+import { useQuranAudio } from './src/quran/useQuranAudio';
 import { syncPrayerWidget } from './src/widget/syncPrayerWidget';
 import {
   schedulePrayerNotifications,
@@ -196,6 +198,7 @@ function MainScreen({
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [quranModalVisible, setQuranModalVisible] = useState(false);
+  const quranAudio = useQuranAudio();
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(new Date());
 
@@ -643,6 +646,42 @@ function MainScreen({
         })}
       </View>
 
+      {/* Floating Quran Mini Player when active outside Quran modal */}
+      {!quranModalVisible && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
+        <View style={styles.floatingQuranWrap}>
+          <QuranMiniPlayer
+            surahNumber={quranAudio.surahNumber}
+            ayahNumber={quranAudio.ayahNumber}
+            reciterId={quranAudio.reciterId}
+            isPlaying={quranAudio.isPlaying}
+            isLoading={quranAudio.isLoading}
+            volume={quranAudio.volume}
+            isMuted={quranAudio.isMuted}
+            isRTL={isRTL}
+            language={settings.language}
+            onPlayPause={() => {
+              if (quranAudio.isPlaying) {
+                quranAudio.pauseQuranAudio();
+              } else {
+                quranAudio.resumeQuranAudio();
+              }
+            }}
+            onNext={quranAudio.playNextAyah}
+            onPrevious={quranAudio.playPreviousAyah}
+            onStop={quranAudio.stopQuranAudio}
+            onOpenReciterPicker={() => setQuranModalVisible(true)}
+            onOpenQuran={() => setQuranModalVisible(true)}
+            onVolumeChange={quranAudio.setAudioVolume}
+            onToggleMute={quranAudio.toggleAudioMute}
+            containerStyle={{
+              marginHorizontal: 16,
+              marginBottom: 10,
+              marginTop: 2,
+            }}
+          />
+        </View>
+      )}
+
       {/* Tab content inside main scroll view */}
       <ScrollView
         ref={mainScrollRef}
@@ -913,6 +952,9 @@ const styles = StyleSheet.create({
   tabText: {
     fontSize: 11.5,
     fontWeight: '700',
+  },
+  floatingQuranWrap: {
+    zIndex: 10,
   },
   scrollContent: {
     paddingBottom: 32,

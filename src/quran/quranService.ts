@@ -113,6 +113,27 @@ let currentAyahNumber: number | null = null;
 let isAudioPlaying = false;
 let isAudioLoading = false;
 let continuousPlay = true;
+let currentVolume = 1.0;
+let isAudioMuted = false;
+
+function applyPlayerVolume(player: any, vol: number, muted: boolean) {
+  if (!player) return;
+  const effectiveVol = muted ? 0 : vol;
+  try {
+    if ('volume' in player) {
+      player.volume = effectiveVol;
+    } else if (typeof player.setVolume === 'function') {
+      player.setVolume(effectiveVol);
+    }
+  } catch {}
+  try {
+    if ('muted' in player) {
+      player.muted = muted;
+    } else if (typeof player.setIsMutedAsync === 'function') {
+      player.setIsMutedAsync(muted);
+    }
+  } catch {}
+}
 
 const audioListeners = new Set<(status: QuranAudioStatus) => void>();
 
@@ -123,6 +144,8 @@ function notifyAudioListeners() {
     surahNumber: currentSurahNumber,
     ayahNumber: currentAyahNumber,
     reciterId: currentReciterId,
+    volume: currentVolume,
+    isMuted: isAudioMuted,
   };
   audioListeners.forEach((cb) => {
     try {
@@ -139,6 +162,8 @@ export function subscribeQuranAudio(callback: (status: QuranAudioStatus) => void
     surahNumber: currentSurahNumber,
     ayahNumber: currentAyahNumber,
     reciterId: currentReciterId,
+    volume: currentVolume,
+    isMuted: isAudioMuted,
   });
   return () => {
     audioListeners.delete(callback);
@@ -152,7 +177,30 @@ export function getCurrentAudioStatus(): QuranAudioStatus {
     surahNumber: currentSurahNumber,
     ayahNumber: currentAyahNumber,
     reciterId: currentReciterId,
+    volume: currentVolume,
+    isMuted: isAudioMuted,
   };
+}
+
+export function setAudioVolume(volume: number) {
+  currentVolume = Math.max(0, Math.min(1, volume));
+  if (currentVolume > 0 && isAudioMuted) {
+    isAudioMuted = false;
+  }
+  applyPlayerVolume(activePlayer, currentVolume, isAudioMuted);
+  notifyAudioListeners();
+}
+
+export function toggleAudioMute() {
+  isAudioMuted = !isAudioMuted;
+  applyPlayerVolume(activePlayer, currentVolume, isAudioMuted);
+  notifyAudioListeners();
+}
+
+export function setAudioMuted(muted: boolean) {
+  isAudioMuted = muted;
+  applyPlayerVolume(activePlayer, currentVolume, isAudioMuted);
+  notifyAudioListeners();
 }
 
 export function setReciter(reciterId: string) {
@@ -258,6 +306,7 @@ export async function playAyah(
 
     const player = audioMod.createAudioPlayer({ uri: audioUrl });
     activePlayer = player;
+    applyPlayerVolume(player, currentVolume, isAudioMuted);
 
     player.addListener('playbackStatusUpdate', async (status: any) => {
       if (!status) return;

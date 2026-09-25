@@ -6,9 +6,12 @@ import {
   playNextAyah,
   playPreviousAyah,
   resumeQuranAudio,
+  setAudioMuted,
+  setAudioVolume,
   setReciter,
   stopQuranAudio,
   subscribeQuranAudio,
+  toggleAudioMute,
   togglePlayAyah,
 } from './quranService';
 import { QuranAudioStatus } from './types';
@@ -33,5 +36,8 @@ export function useQuranAudio() {
     playNextAyah,
     playPreviousAyah,
     setReciter,
+    setAudioVolume,
+    toggleAudioMute,
+    setAudioMuted,
   };
 }

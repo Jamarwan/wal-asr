@@ -549,12 +549,12 @@ export const QuranModal: React.FC<Props> = ({
     return unsub;
   }, []);
 
-  // Continuous playback sync: when audio advances to next surah, update currentSurahNumber in UI!
+  // Continuous playback sync: when audio advances or modal opens, update currentSurahNumber in UI!
   useEffect(() => {
-    if (audio.isPlaying && audio.surahNumber && audio.surahNumber !== currentSurahNumber) {
+    if ((audio.isPlaying || visible) && audio.surahNumber && audio.surahNumber !== currentSurahNumber) {
       setCurrentSurahNumber(audio.surahNumber);
     }
-  }, [audio.isPlaying, audio.surahNumber, currentSurahNumber]);
+  }, [audio.isPlaying, audio.surahNumber, currentSurahNumber, visible]);
 
   // Load surah data on mount or when surah number changes
   useEffect(() => {
@@ -1828,6 +1828,10 @@ export const QuranModal: React.FC<Props> = ({
             reciterId={audio.reciterId}
             isPlaying={audio.isPlaying}
             isLoading={audio.isLoading}
+            volume={audio.volume}
+            isMuted={audio.isMuted}
+            language={translationLang === 'ar_only' ? 'ar' : translationLang}
+            isRTL={translationLang === 'ar_only'}
             onPlayPause={() => {
               if (audio.isPlaying) {
                 audio.pauseQuranAudio();
@@ -1839,6 +1843,8 @@ export const QuranModal: React.FC<Props> = ({
             onPrevious={audio.playPreviousAyah}
             onStop={audio.stopQuranAudio}
             onOpenReciterPicker={() => setIsReciterPickerVisible(true)}
+            onVolumeChange={audio.setAudioVolume}
+            onToggleMute={audio.toggleAudioMute}
           />
         )}
 

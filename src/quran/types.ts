@@ -45,4 +45,6 @@ export interface QuranAudioStatus {
   surahNumber: number | null;
   ayahNumber: number | null;
   reciterId: string;
+  volume: number;
+  isMuted: boolean;
 }
