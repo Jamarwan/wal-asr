@@ -983,11 +983,11 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   welcomeSubtitle: {
-    fontSize: 18,
+    fontSize: 17,
     color: 'rgba(242, 231, 210, 0.92)',
     textAlign: 'center',
-    lineHeight: 28,
-    paddingHorizontal: 10,
+    lineHeight: 26,
+    paddingHorizontal: 8,
     maxWidth: 380,
   },
   stepIconBox: {
