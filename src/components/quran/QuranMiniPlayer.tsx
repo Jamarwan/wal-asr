@@ -50,9 +50,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           <Text style={[styles.surahTitle, { color: theme.textPrimary }]} numberOfLines={1}>
             {surahMeta ? `${surahMeta.number}. ${surahMeta.romanized}` : 'Coran'}
           </Text>
-          <View style={[styles.ayahPill, { backgroundColor: theme.emerald + '25' }]}>
+          <View style={[styles.ayahPill, { backgroundColor: theme.emerald + '20' }]}>
             <Text style={[styles.ayahPillText, { color: theme.emerald }]}>
-              Verset {ayahNumber} / {surahMeta?.ayahCount || '-'}
+              v. {ayahNumber}/{surahMeta?.ayahCount || '-'}
             </Text>
           </View>
         </View>
@@ -62,11 +62,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           onPress={onOpenReciterPicker}
           activeOpacity={0.7}
         >
-          <Ionicons name="mic-outline" size={13} color={theme.emerald} />
+          <Ionicons name="mic-outline" size={12} color={theme.emerald} />
           <Text style={[styles.reciterName, { color: theme.textSecondary }]} numberOfLines={1}>
             {reciter.name}
           </Text>
-          <Ionicons name="chevron-down" size={12} color={theme.textSecondary} />
+          <Ionicons name="chevron-down" size={11} color={theme.textSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -78,7 +78,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           activeOpacity={0.7}
           accessibilityLabel="Verset précédent"
         >
-          <Ionicons name="play-skip-back" size={16} color={theme.textPrimary} />
+          <Ionicons name="play-skip-back" size={14} color={theme.textPrimary} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -88,11 +88,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
         >
           {isLoading ? (
-            <Ionicons name="reload" size={20} color="#FFFFFF" />
+            <Ionicons name="reload" size={18} color="#FFFFFF" />
           ) : isPlaying ? (
-            <Ionicons name="pause" size={20} color="#FFFFFF" />
+            <Ionicons name="pause" size={18} color="#FFFFFF" />
           ) : (
-            <Ionicons name="play" size={20} color="#FFFFFF" />
+            <Ionicons name="play" size={18} color="#FFFFFF" />
           )}
         </TouchableOpacity>
 
@@ -102,7 +102,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           activeOpacity={0.7}
           accessibilityLabel="Verset suivant"
         >
-          <Ionicons name="play-skip-forward" size={16} color={theme.textPrimary} />
+          <Ionicons name="play-skip-forward" size={14} color={theme.textPrimary} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -111,7 +111,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           activeOpacity={0.7}
           accessibilityLabel="Arrêter l'audio"
         >
-          <Ionicons name="close" size={16} color={theme.textSecondary} />
+          <Ionicons name="close" size={15} color={theme.textSecondary} />
         </TouchableOpacity>
       </View>
     </View>
@@ -123,75 +123,83 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: 18,
     borderWidth: 1.5,
-    marginHorizontal: 16,
-    marginBottom: 12,
+    marginHorizontal: 12,
+    marginBottom: 10,
+    gap: 8,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
   },
   infoCol: {
     flex: 1,
-    paddingRight: 10,
+    overflow: 'hidden',
+    justifyContent: 'center',
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    flexShrink: 1,
   },
   surahTitle: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '800',
+    flexShrink: 1,
   },
   ayahPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: 5,
+    paddingVertical: 1.5,
     borderRadius: 6,
+    flexShrink: 0,
   },
   ayahPillText: {
-    fontSize: 10.5,
+    fontSize: 10,
     fontWeight: '700',
   },
   reciterBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginTop: 4,
+    marginTop: 2,
+    flexShrink: 1,
   },
   reciterName: {
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: '500',
+    flexShrink: 1,
   },
   controlsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    flexShrink: 0,
   },
   smallBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
   playBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stopBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 4,
+    marginLeft: 2,
   },
 });
