@@ -27,8 +27,11 @@ import {
   getCountryFlag,
   getAutomatedPrayerProfile,
   AutomatedPrayerProfile,
+  getMethodDisplayName,
+  getMethodDescription,
 } from '../lib/settingsService';
 import { TRANSLATIONS, SupportedLanguage } from '../lib/i18n/translations';
+import { requestNotificationPermission } from '../notifications/prayerNotifications';
 
 // Charte Graphique Officielle
 const BRAND = {
@@ -78,6 +81,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
   const [method, setMethod] = useState<CalculationMethodKey>(() => autoProfile.method || initialSettings.calculationMethod);
   const [madhab, setMadhab] = useState<MadhabKey>(() => autoProfile.madhab || initialSettings.madhab);
   const [isCustomMethodExpanded, setIsCustomMethodExpanded] = useState<boolean>(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(true);
 
   // Dynamic search and manual decimal coordinates state
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -87,6 +91,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
   const [draftLng, setDraftLng] = useState<string>('');
   const [placeLabel, setPlaceLabel] = useState<string | undefined>();
   const [coordError, setCoordError] = useState<string | null>(null);
+  const [isManualCoords, setIsManualCoords] = useState<boolean>(false);
 
   const t = TRANSLATIONS[lang];
   const isRTL = lang === 'ar';
@@ -214,11 +219,15 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
     if (!Number.isFinite(lng) || lng < -180 || lng > 180) return;
 
     setCoordError(null);
+    const manualNameFr = label || placeLabel || `Coordonnées manuelles (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`;
+    const manualNameEn = label || placeLabel || `Custom Coordinates (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`;
+    const manualNameAr = label || placeLabel || `إحداثيات مخصصة (${lat.toFixed(2)}°، ${lng.toFixed(2)}°)`;
+
     const customCity: CityConfig = {
       id: `manual_${Date.now()}`,
-      name: label || placeLabel || (lang === 'ar' ? 'إحداثيات مخصصة' : lang === 'en' ? 'Custom Coordinates' : 'Coordonnées manuelles'),
-      nameAr: label || placeLabel || 'إحداثيات مخصصة',
-      nameEn: label || placeLabel || 'Custom Coordinates',
+      name: manualNameFr,
+      nameAr: manualNameAr,
+      nameEn: manualNameEn,
       country: lang === 'ar' ? 'مخصص' : lang === 'en' ? 'Custom' : 'Manuel',
       countryAr: 'مخصص',
       countryEn: 'Custom',
@@ -230,6 +239,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
     setSelectedCity(customCity);
     setLocationMode('city');
+    setIsManualCoords(true);
 
     const prof = getAutomatedPrayerProfile(undefined, undefined, lat, lng);
     setAutoProfile(prof);
@@ -240,6 +250,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
   const handleSelectSearchResult = (city: CityConfig) => {
     setSelectedCity(city);
     setLocationMode('city');
+    setIsManualCoords(false);
     setDraftLat(city.latitude.toString());
     setDraftLng(city.longitude.toString());
     setPlaceLabel(getCityDisplayName(city, lang));
@@ -259,7 +270,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status === 'granted') {
         const loc = await Location.getCurrentPositionAsync({});
-        let name = lang === 'ar' ? 'موقع GPS محدد' : lang === 'en' ? 'Detected Position' : 'Position Détectée';
+        let name = lang === 'ar' ? 'موقع GPS تلقائي' : lang === 'en' ? 'Automatic GPS Position' : 'Position GPS automatique';
         let country: string | undefined;
         let countryCode: string | undefined;
         try {
@@ -273,9 +284,23 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
         } catch (_) {}
         setDetectedCityName(name);
         setLocationMode('gps');
+        setIsManualCoords(false);
         setCoordError(null);
         setDraftLat(loc.coords.latitude.toFixed(4));
         setDraftLng(loc.coords.longitude.toFixed(4));
+
+        const gpsCity: CityConfig = {
+          id: 'gps_detected',
+          name: name,
+          nameAr: name,
+          nameEn: name,
+          country: country || (lang === 'ar' ? 'موقع تلقائي' : lang === 'en' ? 'Auto Position' : 'Position Automatique'),
+          flag: countryCode ? getCountryFlag(countryCode) : '📍',
+          latitude: loc.coords.latitude,
+          longitude: loc.coords.longitude,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+        };
+        setSelectedCity(gpsCity);
 
         // Automatisation globale des prières selon le pays / coordonnées GPS
         const prof = getAutomatedPrayerProfile(country, countryCode, loc.coords.latitude, loc.coords.longitude);
@@ -290,6 +315,21 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
     }
   };
 
+  const handleEnableNotifications = async () => {
+    try {
+      const granted = await requestNotificationPermission();
+      setNotificationsEnabled(granted);
+    } catch {
+      setNotificationsEnabled(true);
+    }
+    setStep(5);
+  };
+
+  const handleSkipNotifications = () => {
+    setNotificationsEnabled(false);
+    setStep(5);
+  };
+
   const handleFinish = () => {
     onComplete({
       locationMode,
@@ -299,6 +339,15 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       highLatitudeRule: autoProfile.highLatitudeRule,
       language: lang,
       hasCompletedOnboarding: true,
+      adhanAudio: {
+        ...initialSettings.adhanAudio,
+        fajr: notificationsEnabled,
+        sunrise: false,
+        dhuhr: notificationsEnabled,
+        asr: notificationsEnabled,
+        maghrib: notificationsEnabled,
+        isha: notificationsEnabled,
+      },
     });
   };
 
@@ -316,9 +365,9 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={styles.navPlaceholder} />
         )}
 
-        {/* Step Indicator Dots */}
+        {/* Step Indicator Dots (5 steps) */}
         <View style={styles.indicatorRow}>
-          {[1, 2, 3, 4].map((i) => (
+          {[1, 2, 3, 4, 5].map((i) => (
             <View
               key={i}
               style={[
@@ -346,7 +395,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          step === 1 && styles.fullPageContent,
+          (step === 1 || step === 4) && styles.fullPageContent,
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -550,6 +599,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     setDraftLat(val);
                     setCoordError(null);
                     setPlaceLabel(undefined);
+                    setIsManualCoords(true);
+                    setLocationMode('city');
                     applyManualCoordinates(val, draftLng);
                   }}
                   keyboardType="numbers-and-punctuation"
@@ -563,6 +614,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     setDraftLng(val);
                     setCoordError(null);
                     setPlaceLabel(undefined);
+                    setIsManualCoords(true);
+                    setLocationMode('city');
                     applyManualCoordinates(draftLat, val);
                   }}
                   keyboardType="numbers-and-punctuation"
@@ -629,15 +682,10 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   onPress={() => setMadhab('shafi')}
                   activeOpacity={0.8}
                 >
-                  <View style={[styles.cardHeaderWithCheck, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <Text style={[styles.madhabName, madhab === 'shafi' && styles.madhabNameSelected]}>
-                      {t.madhabStandard}
-                    </Text>
-                    {madhab === 'shafi' && (
-                      <Ionicons name="checkmark-circle" size={18} color={BRAND.gold} />
-                    )}
-                  </View>
-                  <Text style={styles.madhabDesc}>{t.madhabStandardDesc}</Text>
+                  <Text style={[styles.madhabName, madhab === 'shafi' && styles.madhabNameSelected, isRTL && { textAlign: 'right' }]}>
+                    {t.madhabStandard}
+                  </Text>
+                  <Text style={[styles.madhabDesc, isRTL && { textAlign: 'right' }]}>{t.madhabStandardDesc}</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -645,15 +693,10 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   onPress={() => setMadhab('hanafi')}
                   activeOpacity={0.8}
                 >
-                  <View style={[styles.cardHeaderWithCheck, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <Text style={[styles.madhabName, madhab === 'hanafi' && styles.madhabNameSelected]}>
-                      {t.madhabHanafi}
-                    </Text>
-                    {madhab === 'hanafi' && (
-                      <Ionicons name="checkmark-circle" size={18} color={BRAND.gold} />
-                    )}
-                  </View>
-                  <Text style={styles.madhabDesc}>{t.madhabHanafiDesc}</Text>
+                  <Text style={[styles.madhabName, madhab === 'hanafi' && styles.madhabNameSelected, isRTL && { textAlign: 'right' }]}>
+                    {t.madhabHanafi}
+                  </Text>
+                  <Text style={[styles.madhabDesc, isRTL && { textAlign: 'right' }]}>{t.madhabHanafiDesc}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -679,7 +722,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                 </View>
 
                 <Text style={[styles.autoMethodTitle, isRTL && { textAlign: 'right' }]}>
-                  {CALCULATION_METHODS.find((m) => m.key === method)?.label || method}
+                  {getMethodDisplayName(method, lang)}
                 </Text>
 
                 <Text style={[styles.autoMethodSub, isRTL && { textAlign: 'right' }]}>
@@ -717,18 +760,20 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     return (
                       <TouchableOpacity
                         key={m.key}
-                        style={[styles.optionCard, isSelected && styles.optionCardSelected]}
+                        style={[styles.optionCard, isSelected && styles.optionCardSelected, isRTL && { flexDirection: 'row-reverse' }]}
                         onPress={() => setMethod(m.key)}
                         activeOpacity={0.8}
                       >
-                        <View style={styles.optionRadio}>
+                        <View style={[styles.optionRadio, isRTL ? { marginRight: 0, marginLeft: 12 } : { marginRight: 12 }]}>
                           {isSelected && <View style={styles.optionRadioInner} />}
                         </View>
                         <View style={{ flex: 1 }}>
-                          <Text style={[styles.optionTitle, isSelected && styles.optionTitleSelected]}>
-                            {m.label}
+                          <Text style={[styles.optionTitle, isSelected && styles.optionTitleSelected, isRTL && { textAlign: 'right' }]}>
+                            {getMethodDisplayName(m.key, lang)}
                           </Text>
-                          <Text style={styles.optionDesc}>{m.description}</Text>
+                          <Text style={[styles.optionDesc, isRTL && { textAlign: 'right' }]}>
+                            {getMethodDescription(m, lang)}
+                          </Text>
                         </View>
                       </TouchableOpacity>
                     );
@@ -739,8 +784,16 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           </View>
         )}
 
-        {/* STEP 4 : READY & RECAP COMPLET */}
+        {/* STEP 4 : NOTIFICATIONS PROMPT (FIDÈLE À LA CAPTURE FOURNIE) */}
         {step === 4 && (
+          <View style={styles.notifContentBox}>
+            <Text style={styles.notifTitle}>{t.notifPromptTitle}</Text>
+            <Text style={styles.notifDesc}>{t.notifPromptDesc}</Text>
+          </View>
+        )}
+
+        {/* STEP 5 : READY & RECAP COMPLET */}
+        {step === 5 && (
           <View style={styles.stepContainer}>
             <View style={[styles.stepIconBox, { backgroundColor: BRAND.goldMuted }]}>
               <Ionicons name="checkmark-done-circle" size={44} color={BRAND.gold} />
@@ -748,89 +801,149 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             <Text style={styles.stepTitle}>{t.stepReadyTitle}</Text>
             <Text style={styles.stepDesc}>{t.stepReadyDesc}</Text>
 
-            {/* Recap Box Complet avec Madhab et Calcul */}
+            {/* Recap Box Complet avec Madhab, Calcul et Notifications */}
             <View style={styles.recapCard}>
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="location" size={18} color={BRAND.gold} />
-                <Text style={styles.recapLabel}>{t.stepLocationTitle} :</Text>
-                <Text style={styles.recapValue}>
-                  {locationMode === 'gps'
-                    ? (detectedCityName ? `GPS (${detectedCityName})` : 'Position GPS automatique')
-                    : selectedCity.name}
-                </Text>
+                <View style={styles.recapIconWrap}>
+                  <Ionicons name="location" size={18} color={BRAND.gold} />
+                </View>
+                <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
+                  <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>{t.stepLocationTitle}</Text>
+                  <Text style={[styles.recapValue, isRTL && { textAlign: 'right' }]} numberOfLines={2}>
+                    {locationMode === 'gps'
+                      ? (detectedCityName || t.gpsDetected)
+                      : selectedCity.name}
+                  </Text>
+                </View>
               </View>
 
               <View style={styles.recapDivider} />
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="school" size={18} color={BRAND.gold} />
-                <Text style={styles.recapLabel}>{t.madhabTitle} :</Text>
-                <Text style={styles.recapValue}>
-                  {madhab === 'hanafi' ? t.madhabHanafi : t.madhabStandard}
-                </Text>
+                <View style={styles.recapIconWrap}>
+                  <Ionicons name="school" size={18} color={BRAND.gold} />
+                </View>
+                <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
+                  <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>{t.madhabTitle}</Text>
+                  <Text style={[styles.recapValue, isRTL && { textAlign: 'right' }]} numberOfLines={2}>
+                    {madhab === 'hanafi' ? t.madhabHanafi : t.madhabStandard}
+                  </Text>
+                </View>
               </View>
 
               <View style={styles.recapDivider} />
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="time" size={18} color={BRAND.gold} />
-                <Text style={styles.recapLabel}>{t.stepMethodTitle} :</Text>
-                <Text style={styles.recapValue} numberOfLines={1}>
-                  {CALCULATION_METHODS.find((m) => m.key === method)?.label || method}
-                </Text>
+                <View style={styles.recapIconWrap}>
+                  <Ionicons name="time" size={18} color={BRAND.gold} />
+                </View>
+                <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
+                  <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>{t.stepMethodTitle}</Text>
+                  <Text style={[styles.recapValue, isRTL && { textAlign: 'right' }]} numberOfLines={2}>
+                    {CALCULATION_METHODS.find((m) => m.key === method)?.label || method}
+                  </Text>
+                </View>
               </View>
 
               <View style={styles.recapDivider} />
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="compass" size={18} color={BRAND.gold} />
-                <Text style={styles.recapLabel}>Boussole Qibla :</Text>
-                <Text style={styles.recapValue}>Capteurs GNSS & WGS84 3D</Text>
+                <View style={styles.recapIconWrap}>
+                  <Ionicons name="notifications" size={18} color={BRAND.gold} />
+                </View>
+                <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
+                  <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar' ? 'التنبيهات' : lang === 'en' ? 'Notifications' : 'Notifications'}
+                  </Text>
+                  <Text style={[styles.recapValue, isRTL && { textAlign: 'right' }]} numberOfLines={1}>
+                    {notificationsEnabled
+                      ? (lang === 'ar' ? 'مفعلة (الأذان والتذكير)' : lang === 'en' ? 'Enabled (Adhan & Reminders)' : 'Activées (Adhan & Rappels)')
+                      : (lang === 'ar' ? 'معطلة' : lang === 'en' ? 'Disabled' : 'Désactivées')}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.recapDivider} />
+
+              <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={styles.recapIconWrap}>
+                  <Ionicons name="compass" size={18} color={BRAND.gold} />
+                </View>
+                <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
+                  <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar' ? 'بوصلة القبلة' : lang === 'en' ? 'Qibla Compass' : 'Boussole Qibla'}
+                  </Text>
+                  <Text style={[styles.recapValue, isRTL && { textAlign: 'right' }]} numberOfLines={1}>
+                    {lang === 'ar' ? 'مستشعرات GNSS الفلكية' : lang === 'en' ? 'GNSS Sensors & WGS84 3D' : 'Capteurs GNSS & WGS84 3D'}
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
         )}
       </ScrollView>
 
-      {/* Bottom Sticky Action Button */}
-      <View style={styles.bottomBar}>
-        <TouchableOpacity
-          style={styles.primaryBtn}
-          onPress={() => {
-            if (step === 2) {
-              if (draftLat.trim() || draftLng.trim()) {
-                const lat = parseFloat(draftLat.trim().replace(',', '.'));
-                const lng = parseFloat(draftLng.trim().replace(',', '.'));
-                if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-                  setCoordError(t.coordErrorLat);
-                  return;
+      {/* Bottom Sticky Action Buttons */}
+      {step === 4 ? (
+        <View style={styles.notifBottomBar}>
+          <TouchableOpacity
+            style={styles.notifPrimaryBtn}
+            onPress={handleEnableNotifications}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.notifPrimaryBtnText}>{t.notifYesBtn}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.notifSkipBtn}
+            onPress={handleSkipNotifications}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.notifSkipBtnText}>{t.notifNotNowBtn}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.bottomBar}>
+          <TouchableOpacity
+            style={styles.primaryBtn}
+            onPress={() => {
+              if (step === 2) {
+                if (draftLat.trim() || draftLng.trim()) {
+                  const lat = parseFloat(draftLat.trim().replace(',', '.'));
+                  const lng = parseFloat(draftLng.trim().replace(',', '.'));
+                  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+                    setCoordError(t.coordErrorLat);
+                    return;
+                  }
+                  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+                    setCoordError(t.coordErrorLng);
+                    return;
+                  }
+                  applyManualCoordinates(draftLat, draftLng);
                 }
-                if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
-                  setCoordError(t.coordErrorLng);
-                  return;
-                }
-                applyManualCoordinates(draftLat, draftLng);
+                setStep(3);
+              } else if (step === 3) {
+                setStep(4);
+              } else if (step === 5) {
+                handleFinish();
+              } else {
+                setStep(step + 1);
               }
-              setStep(3);
-            } else if (step < 4) {
-              setStep(step + 1);
-            } else {
-              handleFinish();
-            }
-          }}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.primaryBtnText}>
-            {step === 4 ? t.startBtn : t.continue}
-          </Text>
-          <Ionicons
-            name={isRTL ? 'arrow-back' : 'arrow-forward'}
-            size={18}
-            color={BRAND.bg}
-            style={{ marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 }}
-          />
-        </TouchableOpacity>
-      </View>
+            }}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.primaryBtnText}>
+              {step === 5 ? t.startBtn : t.continue}
+            </Text>
+            <Ionicons
+              name={isRTL ? 'arrow-back' : 'arrow-forward'}
+              size={18}
+              color={BRAND.bg}
+              style={{ marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 }}
+            />
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Language Selection Modal */}
       <Modal visible={langModalVisible} transparent animationType="fade">
@@ -1331,10 +1444,11 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.goldMuted,
   },
   madhabName: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '700',
     color: BRAND.cream,
-    marginBottom: 4,
+    marginBottom: 6,
+    lineHeight: 19,
   },
   madhabNameSelected: {
     color: BRAND.gold,
@@ -1348,29 +1462,44 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: BRAND.creamSubtle,
     borderRadius: 20,
-    padding: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     borderWidth: 1,
     borderColor: BRAND.border,
+    marginTop: 14,
   },
   recapRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 10,
+  },
+  recapIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(212, 175, 55, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  recapTextWrap: {
+    flex: 1,
   },
   recapLabel: {
-    fontSize: 13,
+    fontSize: 12,
+    fontWeight: '600',
     color: BRAND.creamMuted,
-    marginLeft: 8,
-    marginRight: 6,
+    marginBottom: 2,
+    letterSpacing: 0.2,
   },
   recapValue: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '700',
     color: BRAND.cream,
+    lineHeight: 19,
   },
   recapDivider: {
     height: 1,
-    backgroundColor: BRAND.border,
+    backgroundColor: 'rgba(242, 231, 210, 0.1)',
   },
   bottomBar: {
     paddingHorizontal: 24,
@@ -1397,6 +1526,67 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: BRAND.bg,
     letterSpacing: 0.5,
+  },
+  notifContentBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+  },
+  notifTitle: {
+    fontSize: 27,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    marginBottom: 20,
+    lineHeight: 36,
+    letterSpacing: -0.3,
+  },
+  notifDesc: {
+    fontSize: 16,
+    fontWeight: '400',
+    color: 'rgba(242, 231, 210, 0.75)',
+    textAlign: 'center',
+    lineHeight: 25,
+    paddingHorizontal: 10,
+  },
+  notifBottomBar: {
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 26,
+    alignItems: 'center',
+    backgroundColor: BRAND.bg,
+  },
+  notifPrimaryBtn: {
+    width: '100%',
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#3BAA8A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  notifPrimaryBtnText: {
+    fontSize: 16.5,
+    fontWeight: '700',
+    color: '#072E24',
+    letterSpacing: 0.2,
+  },
+  notifSkipBtn: {
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    marginTop: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifSkipBtnText: {
+    fontSize: 15.5,
+    fontWeight: '600',
+    color: 'rgba(242, 231, 210, 0.65)',
   },
   modalOverlay: {
     flex: 1,

@@ -47,6 +47,11 @@ export interface TranslationStrings {
   madhabStandardDesc: string;
   madhabHanafi: string;
   madhabHanafiDesc: string;
+  notifPromptTitle: string;
+  notifPromptDesc: string;
+  notifYesBtn: string;
+  notifNotNowBtn: string;
+  notifGrantedNote: string;
   stepReadyTitle: string;
   stepReadyDesc: string;
   startBtn: string;
@@ -192,6 +197,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     madhabStandardDesc: "Ombre égale à 1x la taille de l'objet (majorité du monde musulman).",
     madhabHanafi: 'Hanafi',
     madhabHanafiDesc: "Ombre égale à 2x la taille de l'objet (Turquie, Asie du Sud).",
+    notifPromptTitle: 'Vous notifier aux heures de prière ?',
+    notifPromptDesc: "Soyez averti à l'entrée de chaque prière par l'Adhan ou un rappel sonore discret.",
+    notifYesBtn: 'Oui, notifiez-moi',
+    notifNotNowBtn: 'Pas maintenant',
+    notifGrantedNote: '✓ Notifications autorisées',
     stepReadyTitle: 'Tout est configuré',
     stepReadyDesc: "Vos horaires, la boussole de la Qibla et les éphémérides célestes sont prêts à l'emploi.",
     startBtn: "Entrer dans l'application",
@@ -327,6 +337,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     madhabStandardDesc: 'Shadow length equals object height (majority of countries).',
     madhabHanafi: 'Hanafi',
     madhabHanafiDesc: 'Shadow length equals twice object height (Turkey, South Asia).',
+    notifPromptTitle: 'Notify you at prayer times?',
+    notifPromptDesc: 'Be notified at each prayer time with the Adhan or a gentle reminder tone.',
+    notifYesBtn: 'Yes, notify me',
+    notifNotNowBtn: 'Not now',
+    notifGrantedNote: '✓ Notifications enabled',
     stepReadyTitle: "You're All Set",
     stepReadyDesc: 'Your prayer times, Qibla compass, and celestial ephemeris are ready.',
     startBtn: 'Start Using Wal-asr',
@@ -462,6 +477,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     madhabStandardDesc: 'ظل الشيء مثله (المعتمد في غالب العالم الإسلامي).',
     madhabHanafi: 'الحنفي',
     madhabHanafiDesc: 'ظل الشيء مثليه (تركيا، شبه القارة الهندية).',
+    notifPromptTitle: 'هل ترغب في تنبيهك عند دخول وقت الصلاة ؟',
+    notifPromptDesc: 'تنبيه عند دخول وقت كل صلاة بالأذان أو بإشعار لطيف، وفق ما يناسبك.',
+    notifYesBtn: 'نعم، قم بتنبيهي',
+    notifNotNowBtn: 'ليس الآن',
+    notifGrantedNote: '✓ تم تفعيل التنبيهات',
     stepReadyTitle: 'تم إعداد كل شيء بنجاح',
     stepReadyDesc: 'مواقيت الصلاة، بوصلة القبلة الحساسة، والبيانات الفلكية جاهزة الآن.',
     startBtn: 'الدخول إلى التطبيق',
