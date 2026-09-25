@@ -501,6 +501,10 @@ export const QuranModal: React.FC<Props> = ({
   // Audio hook
   const audio = useQuranAudio();
   const flatListRef = useRef<FlatList<AyahData>>(null);
+  const scrollFailCount = useRef(0);
+  const scrollFailTarget = useRef(-1);
+  const scrollFailOffset = useRef(0);
+  
   const quranPagerRef = useRef<ScrollView>(null);
   const topTabsScrollRef = useRef<ScrollView>(null);
   const { width: modalWidth } = useWindowDimensions();
@@ -575,6 +579,11 @@ export const QuranModal: React.FC<Props> = ({
 
       const idx = targetScrollAyah - 1;
       if (idx >= 0 && idx < surahDetail.ayahs.length) {
+        // Reset scroll fail counters for a new jump
+        scrollFailCount.current = 0;
+        scrollFailTarget.current = -1;
+        scrollFailOffset.current = 0;
+
         const timer = setTimeout(() => {
           try {
             flatListRef.current?.scrollToIndex({
@@ -1400,11 +1409,27 @@ export const QuranModal: React.FC<Props> = ({
                   ) : null
                 }
                 onScrollToIndexFailed={(info) => {
-                  const offset = info.averageItemLength > 0 ? info.averageItemLength * info.index : info.index * 160;
+                  if (scrollFailTarget.current !== info.index) {
+                    scrollFailTarget.current = info.index;
+                    scrollFailCount.current = 0;
+                    // Base estimate: header ~200px + info.index * ~170px per ayah
+                    scrollFailOffset.current = 200 + info.index * 170;
+                  } else {
+                    scrollFailCount.current += 1;
+                    if (scrollFailCount.current > 6) {
+                      // Give up after 6 attempts to avoid infinite UI freeze
+                      return;
+                    }
+                    // If we failed, it means the item is further down.
+                    // Add 2500px to push the render window down iteratively.
+                    scrollFailOffset.current += 2500;
+                  }
+
                   flatListRef.current?.scrollToOffset({
-                    offset,
+                    offset: scrollFailOffset.current,
                     animated: false,
                   });
+
                   setTimeout(() => {
                     try {
                       flatListRef.current?.scrollToIndex({
@@ -1413,7 +1438,7 @@ export const QuranModal: React.FC<Props> = ({
                         viewPosition: 0.1,
                       });
                     } catch {}
-                  }, 100);
+                  }, 150); // Yield to JS thread for 150ms to render the new window
                 }}
                 ListHeaderComponent={
                   currentTabQuery.trim().length === 0 ? (
