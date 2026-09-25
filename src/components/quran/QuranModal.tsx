@@ -98,6 +98,379 @@ interface Props {
   keepAwakeMode?: KeepAwakeMode;
 }
 
+interface JuzCardRowProps {
+  item: JuzMeta;
+  theme: any;
+  translationLang: QuranTranslationLang;
+  onPress: (surah: number, ayah: number) => void;
+}
+
+const JuzCardRow = React.memo<JuzCardRowProps>(
+  ({ item, theme, translationLang, onPress }) => (
+    <TouchableOpacity
+      style={[
+        styles.structureCard,
+        { backgroundColor: theme.card, borderColor: theme.border },
+      ]}
+      onPress={() => onPress(item.start.surah, item.start.ayah)}
+      activeOpacity={0.75}
+    >
+      <View style={styles.structureCardTop}>
+        <View style={[styles.structureBadge, { backgroundColor: theme.emerald + '15', borderColor: theme.emerald }]}>
+          <Text style={[styles.structureBadgeText, { color: theme.emerald }]}>
+            Juz {item.juzNumber}
+          </Text>
+        </View>
+        <Text style={[styles.structureArabicTitle, { color: theme.textPrimary }]}>
+          {item.nameArabic}
+        </Text>
+      </View>
+
+      <Text style={[styles.structureDesc, { color: theme.textSecondary }]}>
+        {translationLang === 'en' ? item.nameEn : item.nameFr}
+      </Text>
+
+      <View style={styles.structureFooter}>
+        <Text style={[styles.structureMetaText, { color: theme.textSecondary }]}>
+          {item.totalAyahs} {translationLang === 'ar_only' ? 'آية' : translationLang === 'en' ? 'verses' : 'versets'}
+        </Text>
+        <View style={styles.readPill}>
+          <Text style={[styles.readPillText, { color: theme.emerald }]}>
+            {translationLang === 'ar_only' ? 'قراءة الجزء ←' : translationLang === 'en' ? 'Read Juz →' : 'Lire ce Juz →'}
+          </Text>
+        </View>
+      </View>
+    </TouchableOpacity>
+  ),
+  (prev, next) =>
+    prev.item.juzNumber === next.item.juzNumber &&
+    prev.theme.bg === next.theme.bg &&
+    prev.translationLang === next.translationLang
+);
+
+interface HizbCardRowProps {
+  item: HizbMeta;
+  theme: any;
+  translationLang: QuranTranslationLang;
+  onPress: (surah: number, ayah: number) => void;
+}
+
+const HizbCardRow = React.memo<HizbCardRowProps>(
+  ({ item, theme, translationLang, onPress }) => (
+    <TouchableOpacity
+      style={[
+        styles.structureCard,
+        { backgroundColor: theme.card, borderColor: theme.border },
+      ]}
+      onPress={() => onPress(item.start.surah, item.start.ayah)}
+      activeOpacity={0.75}
+    >
+      <View style={styles.structureCardTop}>
+        <View style={[styles.structureBadge, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}>
+          <Text style={[styles.structureBadgeText, { color: theme.textPrimary }]}>
+            Hizb {item.hizbNumber}
+          </Text>
+        </View>
+        <Text style={[styles.structureArabicTitle, { color: theme.textPrimary }]}>
+          {item.surahNameAr}
+        </Text>
+      </View>
+
+      <Text style={[styles.structureDesc, { color: theme.textSecondary }]}>
+        {item.surahName} — {translationLang === 'ar_only' ? `الآية ${item.start.ayah}` : `Verset ${item.start.ayah}`} · Juz {item.juzNumber}
+      </Text>
+
+      <View style={styles.structureFooter}>
+        <View style={styles.readPill}>
+          <Text style={[styles.readPillText, { color: theme.emerald }]}>
+            {translationLang === 'ar_only' ? 'فتح الحزب ←' : translationLang === 'en' ? 'Open Hizb →' : 'Ouvrir ce Hizb →'}
+          </Text>
+        </View>
+      </View>
+    </TouchableOpacity>
+  ),
+  (prev, next) =>
+    prev.item.hizbNumber === next.item.hizbNumber &&
+    prev.theme.bg === next.theme.bg &&
+    prev.translationLang === next.translationLang
+);
+
+interface SajdaCardRowProps {
+  item: SajdaItem;
+  theme: any;
+  translationLang: QuranTranslationLang;
+  arabicFontSize: number;
+  translationFontSize: number;
+  isPlayingThis: boolean;
+  onTogglePlay: (surahNumber: number, ayahNumber: number) => void;
+  onJumpToAyah: (surahNumber: number, ayahNumber: number) => void;
+}
+
+const SajdaCardRow = React.memo<SajdaCardRowProps>(
+  ({
+    item,
+    theme,
+    translationLang,
+    arabicFontSize,
+    translationFontSize,
+    isPlayingThis,
+    onTogglePlay,
+    onJumpToAyah,
+  }) => {
+    return (
+      <View
+        style={[
+          styles.sajdaCard,
+          { backgroundColor: theme.card, borderColor: theme.border },
+        ]}
+      >
+        <View style={styles.structureCardTop}>
+          <View
+            style={[
+              styles.structureBadge,
+              {
+                backgroundColor: theme.gold + '20',
+                borderColor: theme.gold,
+              },
+            ]}
+          >
+            <Text style={[styles.structureBadgeText, { color: theme.gold }]}>
+              ۩ Sajda #{item.id}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.sajdaTypePill,
+              {
+                backgroundColor: item.isObligatory
+                  ? theme.emerald + '20'
+                  : theme.badgeBg,
+                borderColor: item.isObligatory
+                  ? theme.emerald
+                  : theme.border,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.sajdaTypePillText,
+                {
+                  color: item.isObligatory
+                    ? theme.emerald
+                    : theme.textSecondary,
+                },
+              ]}
+            >
+              {item.isObligatory
+                ? translationLang === 'ar_only'
+                  ? 'واجبة'
+                  : translationLang === 'en'
+                  ? 'Obligatory'
+                  : 'Obligatoire'
+                : translationLang === 'ar_only'
+                ? 'مستحبة'
+                : translationLang === 'en'
+                ? 'Recommended'
+                : 'Recommandée'}
+            </Text>
+          </View>
+
+          <Text
+            style={[styles.structureArabicTitle, { color: theme.textPrimary }]}
+          >
+            {item.surahNameAr} ({item.ayahNumber})
+          </Text>
+        </View>
+
+        <Text style={[styles.structureDesc, { color: theme.textSecondary }]}>
+          {item.surahName} ({item.surahNameFr}) —{' '}
+          {translationLang === 'ar_only'
+            ? `الآية ${item.ayahNumber}`
+            : `Verset ${item.ayahNumber}`}{' '}
+          · Juz {item.juzNumber}
+        </Text>
+
+        <Text
+          style={[
+            styles.sajdaArabicText,
+            {
+              color: theme.textPrimary,
+              fontSize: arabicFontSize,
+              lineHeight: arabicFontSize * 1.9,
+            },
+          ]}
+        >
+          {item.arabicText}
+        </Text>
+
+        {translationLang !== 'ar_only' && (
+          <Text
+            style={[
+              styles.sajdaTranslationText,
+              {
+                color: theme.textSecondary,
+                fontSize: translationFontSize,
+                lineHeight: translationFontSize * 1.5,
+              },
+            ]}
+          >
+            {translationLang === 'en'
+              ? item.translationEn
+              : item.translationFr}
+          </Text>
+        )}
+
+        <View style={styles.sajdaFooterRow}>
+          <TouchableOpacity
+            style={[
+              styles.sajdaAudioBtn,
+              {
+                backgroundColor: isPlayingThis
+                  ? theme.emerald
+                  : theme.badgeBg,
+                borderColor: theme.border,
+              },
+            ]}
+            onPress={() => onTogglePlay(item.surahNumber, item.ayahNumber)}
+            activeOpacity={0.75}
+          >
+            <Ionicons
+              name={isPlayingThis ? 'pause' : 'play'}
+              size={15}
+              color={isPlayingThis ? '#FFFFFF' : theme.emerald}
+            />
+            <Text
+              style={[
+                styles.sajdaAudioBtnText,
+                {
+                  color: isPlayingThis
+                    ? '#FFFFFF'
+                    : theme.textPrimary,
+                },
+              ]}
+            >
+              {isPlayingThis
+                ? translationLang === 'ar_only'
+                  ? 'إيقاف'
+                  : 'Pause'
+                : translationLang === 'ar_only'
+                ? 'استماع'
+                : translationLang === 'en'
+                ? 'Listen'
+                : 'Écouter'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.readPill,
+              {
+                backgroundColor: theme.emeraldMuted,
+                borderColor: theme.emerald,
+                borderWidth: 1,
+                borderRadius: 10,
+              },
+            ]}
+            onPress={() => onJumpToAyah(item.surahNumber, item.ayahNumber)}
+            activeOpacity={0.75}
+          >
+            <Text
+              style={[
+                styles.readPillText,
+                { color: theme.emerald },
+              ]}
+            >
+              {translationLang === 'ar_only'
+                ? 'قراءة في السورة ←'
+                : translationLang === 'en'
+                ? 'Read in surah →'
+                : 'Lire dans la sourate →'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  },
+  (prev, next) =>
+    prev.item.id === next.item.id &&
+    prev.isPlayingThis === next.isPlayingThis &&
+    prev.arabicFontSize === next.arabicFontSize &&
+    prev.translationFontSize === next.translationFontSize &&
+    prev.translationLang === next.translationLang &&
+    prev.theme.bg === next.theme.bg
+);
+
+interface FavoriteCardRowProps {
+  item: QuranBookmark;
+  theme: any;
+  translationLang: QuranTranslationLang;
+  onRemove: (surahNumber: number, ayahNumber: number) => void;
+  onPlay: (surahNumber: number, ayahNumber: number) => void;
+  onJumpToAyah: (surahNumber: number, ayahNumber: number) => void;
+}
+
+const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
+  ({ item, theme, translationLang, onRemove, onPlay, onJumpToAyah }) => (
+    <View
+      style={[
+        styles.structureCard,
+        { backgroundColor: theme.card, borderColor: theme.border },
+      ]}
+    >
+      <View style={styles.structureCardTop}>
+        <View style={[styles.structureBadge, { backgroundColor: theme.emerald + '15', borderColor: theme.emerald }]}>
+          <Text style={[styles.structureBadgeText, { color: theme.emerald }]}>
+            {item.surahName} {item.ayahNumber}
+          </Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => onRemove(item.surahNumber, item.ayahNumber)}
+          activeOpacity={0.7}
+          style={[styles.removeFavBtn, { backgroundColor: theme.badgeBg }]}
+        >
+          <Ionicons name="trash-outline" size={16} color={theme.textSecondary} />
+        </TouchableOpacity>
+      </View>
+
+      <Text style={[styles.favArabicText, { color: theme.textPrimary }]}>
+        {item.arabicText}
+      </Text>
+
+      {translationLang !== 'ar_only' && (
+        <Text style={[styles.favTranslationText, { color: theme.textSecondary }]}>
+          {translationLang === 'en' ? item.translationEn : item.translationFr}
+        </Text>
+      )}
+
+      <View style={styles.structureFooter}>
+        <TouchableOpacity
+          style={[styles.favActionBtn, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}
+          onPress={() => onPlay(item.surahNumber, item.ayahNumber)}
+        >
+          <Ionicons name="play" size={14} color={theme.emerald} />
+          <Text style={[styles.favActionBtnText, { color: theme.textPrimary }]}>
+            {translationLang === 'ar_only' ? 'استماع' : translationLang === 'en' ? 'Play' : 'Écouter'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.favActionBtn, { backgroundColor: theme.emerald, borderColor: theme.emerald }]}
+          onPress={() => onJumpToAyah(item.surahNumber, item.ayahNumber)}
+        >
+          <Text style={[styles.favActionBtnText, { color: '#FFFFFF' }]}>
+            {translationLang === 'ar_only' ? 'قراءة في السورة ←' : translationLang === 'en' ? 'Read in Surah →' : 'Lire dans la sourate →'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  ),
+  (prev, next) =>
+    prev.item.id === next.item.id &&
+    prev.theme.bg === next.theme.bg &&
+    prev.translationLang === next.translationLang
+);
+
 export const QuranModal: React.FC<Props> = ({
   visible,
   onClose,
@@ -194,7 +567,7 @@ export const QuranModal: React.FC<Props> = ({
     };
   }, [currentSurahNumber]);
 
-  // Scroll to target ayah when jumping from Juz, Hizb, Sajda or Bookmark
+  // Scroll to target ayah when jumping from Juz, Hizb, Sajda or Bookmark, or reset to top (offset 0) on surah selection
   useEffect(() => {
     if (targetScrollAyah && surahDetail?.ayahs?.length && !isLoadingSurah) {
       const idx = targetScrollAyah - 1;
@@ -216,6 +589,15 @@ export const QuranModal: React.FC<Props> = ({
         }, 350);
         return () => clearTimeout(timer);
       }
+    } else if (!targetScrollAyah && !isLoadingSurah && surahDetail?.ayahs?.length) {
+      // Whenever a surah is selected or loaded, ALWAYS scroll to the beginning (offset 0)
+      const timer = setTimeout(() => {
+        flatListRef.current?.scrollToOffset({
+          offset: 0,
+          animated: false,
+        });
+      }, 50);
+      return () => clearTimeout(timer);
     }
   }, [targetScrollAyah, surahDetail, isLoadingSurah]);
 
@@ -467,33 +849,51 @@ export const QuranModal: React.FC<Props> = ({
     return '';
   };
 
-  const handleSelectSurah = (meta: SurahMeta) => {
+  // Lazy tab mounting to prevent all 5 FlatLists from mounting/rendering simultaneously
+  const [visitedTabs, setVisitedTabs] = useState<Set<QuranTabKey>>(() => new Set(['surah']));
+
+  useEffect(() => {
+    setVisitedTabs((prev) => {
+      if (prev.has(activeTab)) return prev;
+      const next = new Set(prev);
+      next.add(activeTab);
+      return next;
+    });
+  }, [activeTab]);
+
+  const handleSelectSurah = useCallback((meta: SurahMeta) => {
     setSearchQueries((prev) => ({ ...prev, surah: '' }));
+    setTargetScrollAyah(null);
     setCurrentSurahNumber(meta.number);
     setActiveTab('surah');
     quranPagerRef.current?.scrollTo({ x: 0, animated: true });
     topTabsScrollRef.current?.scrollTo({ x: 0, animated: true });
-  };
+    flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, []);
 
-  const handleTabPress = (tabKey: QuranTabKey) => {
+  const handleTabPress = useCallback((tabKey: QuranTabKey) => {
     setActiveTab(tabKey);
+    setVisitedTabs((prev) => {
+      if (prev.has(tabKey)) return prev;
+      const next = new Set(prev);
+      next.add(tabKey);
+      return next;
+    });
     const idx = TABS.findIndex((t) => t.key === tabKey);
     if (idx !== -1) {
       quranPagerRef.current?.scrollTo({ x: idx * modalWidth, animated: true });
       topTabsScrollRef.current?.scrollTo({ x: Math.max(0, idx * 80 - 40), animated: true });
     }
-  };
+  }, [modalWidth]);
 
-  const handleJumpToAyah = (surahNumber: number, ayahNumber: number) => {
+  const handleJumpToAyah = useCallback((surahNumber: number, ayahNumber: number) => {
     setSearchQueries((prev) => ({ ...prev, surah: '' }));
     setActiveTab('surah');
     quranPagerRef.current?.scrollTo({ x: 0, animated: true });
     topTabsScrollRef.current?.scrollTo({ x: 0, animated: true });
     setTargetScrollAyah(ayahNumber);
-    if (surahNumber !== currentSurahNumber) {
-      setCurrentSurahNumber(surahNumber);
-    }
-  };
+    setCurrentSurahNumber((prev) => (prev !== surahNumber ? surahNumber : prev));
+  }, []);
 
   const handlePlayWholeSurah = async () => {
     await audio.playAyah(currentSurahNumber, 1, audio.reciterId);
@@ -527,7 +927,7 @@ export const QuranModal: React.FC<Props> = ({
   }[] = [
     {
       key: 'surah',
-      label: translationLang === 'ar_only' ? 'السور' : translationLang === 'en' ? 'Surahs' : 'Sourates',
+      label: translationLang === 'ar_only' ? 'السور (١١٤)' : translationLang === 'en' ? 'Surahs (114)' : 'Sourates (114)',
     },
     {
       key: 'juz',
@@ -619,6 +1019,119 @@ export const QuranModal: React.FC<Props> = ({
       handlePlayAyah,
     ]
   );
+
+  const keyExtractorAyah = useCallback(
+    (item: AyahData) => `${item.surahNumber}:${item.ayahNumber}`,
+    []
+  );
+
+  // Memoized renderers & layouts for Tab 1 (Juz 30)
+  const renderJuzItem = useCallback(
+    ({ item }: { item: JuzMeta }) => (
+      <JuzCardRow
+        item={item}
+        theme={theme}
+        translationLang={translationLang}
+        onPress={handleJumpToAyah}
+      />
+    ),
+    [theme, translationLang, handleJumpToAyah]
+  );
+
+  const keyExtractorJuz = useCallback((item: JuzMeta) => String(item.juzNumber), []);
+
+  const getJuzItemLayout = useCallback(
+    (_: any, index: number) => ({
+      length: 115,
+      offset: 115 * index,
+      index,
+    }),
+    []
+  );
+
+  // Memoized renderers & layouts for Tab 2 (Hizb 60)
+  const renderHizbItem = useCallback(
+    ({ item }: { item: HizbMeta }) => (
+      <HizbCardRow
+        item={item}
+        theme={theme}
+        translationLang={translationLang}
+        onPress={handleJumpToAyah}
+      />
+    ),
+    [theme, translationLang, handleJumpToAyah]
+  );
+
+  const keyExtractorHizb = useCallback((item: HizbMeta) => String(item.hizbNumber), []);
+
+  const getHizbItemLayout = useCallback(
+    (_: any, index: number) => ({
+      length: 110,
+      offset: 110 * index,
+      index,
+    }),
+    []
+  );
+
+  // Memoized renderers & layouts for Tab 3 (Sajda 15)
+  const renderSajdaItem = useCallback(
+    ({ item }: { item: SajdaItem }) => {
+      const isPlayingThis =
+        audio.isPlaying &&
+        audio.surahNumber === item.surahNumber &&
+        audio.ayahNumber === item.ayahNumber;
+
+      return (
+        <SajdaCardRow
+          item={item}
+          theme={theme}
+          translationLang={translationLang}
+          arabicFontSize={arabicFontSize}
+          translationFontSize={translationFontSize}
+          isPlayingThis={isPlayingThis}
+          onTogglePlay={handlePlayAyah}
+          onJumpToAyah={handleJumpToAyah}
+        />
+      );
+    },
+    [
+      audio.isPlaying,
+      audio.surahNumber,
+      audio.ayahNumber,
+      theme,
+      translationLang,
+      arabicFontSize,
+      translationFontSize,
+      handlePlayAyah,
+      handleJumpToAyah,
+    ]
+  );
+
+  const keyExtractorSajda = useCallback((item: SajdaItem) => String(item.id), []);
+
+  // Memoized renderers & layouts for Tab 4 (Favorites)
+  const handleRemoveFavorite = useCallback(
+    (surahNumber: number, ayahNumber: number) => {
+      removeFavorite(surahNumber, ayahNumber);
+    },
+    []
+  );
+
+  const renderFavoriteItem = useCallback(
+    ({ item }: { item: QuranBookmark }) => (
+      <FavoriteCardRow
+        item={item}
+        theme={theme}
+        translationLang={translationLang}
+        onRemove={handleRemoveFavorite}
+        onPlay={handlePlayAyah}
+        onJumpToAyah={handleJumpToAyah}
+      />
+    ),
+    [theme, translationLang, handleRemoveFavorite, handlePlayAyah, handleJumpToAyah]
+  );
+
+  const keyExtractorFavorite = useCallback((item: QuranBookmark) => item.id, []);
 
   return (
     <Modal
@@ -861,7 +1374,7 @@ export const QuranModal: React.FC<Props> = ({
               <FlatList
                 ref={flatListRef}
                 data={filteredAyahs}
-                keyExtractor={(item) => `${item.surahNumber}:${item.ayahNumber}`}
+                keyExtractor={keyExtractorAyah}
                 contentContainerStyle={styles.listContent}
                 removeClippedSubviews={Platform.OS === 'android'}
                 initialNumToRender={8}
@@ -926,48 +1439,95 @@ export const QuranModal: React.FC<Props> = ({
                           },
                         ]}
                       >
-                        <View style={styles.heroBadgeRow}>
-                          <View
-                            style={[
-                              styles.heroTypeBadge,
-                              {
-                                backgroundColor:
-                                  surahMeta.type === 'meccan'
-                                    ? theme.gold + '20'
-                                    : theme.emerald + '20',
-                                borderColor:
-                                  surahMeta.type === 'meccan'
-                                    ? theme.gold
-                                    : theme.emerald,
-                              },
-                            ]}
-                          >
-                            <Text
+                        {/* Top meta row with symmetrical badges */}
+                        <View style={[styles.heroBadgeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <View style={[styles.heroBadgeGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                            {/* Revelation Type Badge */}
+                            <View
                               style={[
-                                styles.heroTypeBadgeText,
+                                styles.heroTypeBadge,
                                 {
-                                  color:
+                                  backgroundColor:
+                                    surahMeta.type === 'meccan'
+                                      ? theme.gold + '20'
+                                      : theme.emerald + '20',
+                                  borderColor:
                                     surahMeta.type === 'meccan'
                                       ? theme.gold
                                       : theme.emerald,
                                 },
                               ]}
                             >
-                              {translationLang === 'ar_only'
-                                ? surahMeta.type === 'meccan' ? 'مكية' : 'مدنية'
-                                : translationLang === 'en'
-                                ? surahMeta.type === 'meccan' ? 'Meccan' : 'Medinan'
-                                : surahMeta.type === 'meccan' ? 'Mecquoise' : 'Médinoise'}
-                            </Text>
+                              <Text
+                                style={[
+                                  styles.heroTypeBadgeText,
+                                  {
+                                    color:
+                                      surahMeta.type === 'meccan'
+                                        ? theme.gold
+                                        : theme.emerald,
+                                  },
+                                ]}
+                              >
+                                {translationLang === 'ar_only'
+                                  ? surahMeta.type === 'meccan' ? 'مكية' : 'مدنية'
+                                  : translationLang === 'en'
+                                  ? surahMeta.type === 'meccan' ? 'Meccan' : 'Medinan'
+                                  : surahMeta.type === 'meccan' ? 'Mecquoise' : 'Médinoise'}
+                              </Text>
+                            </View>
+
+                            {/* Surah Number Badge */}
+                            <View
+                              style={[
+                                styles.heroTypeBadge,
+                                {
+                                  backgroundColor: theme.badgeBg,
+                                  borderColor: theme.border,
+                                },
+                              ]}
+                            >
+                              <Text style={[styles.heroTypeBadgeText, { color: theme.textSecondary }]}>
+                                {translationLang === 'ar_only'
+                                  ? `سورة ${surahMeta.number}`
+                                  : `Sourate ${surahMeta.number}`}
+                              </Text>
+                            </View>
                           </View>
 
-                          <Text style={[styles.heroJuz, { color: theme.textSecondary }]}>
-                            {translationLang === 'ar_only'
-                              ? `الجزء ${surahDetail?.ayahs[0]?.juzNumber || 1} · ${surahMeta.ayahCount} آيات`
-                              : translationLang === 'en'
-                              ? `Juz ${surahDetail?.ayahs[0]?.juzNumber || 1} · ${surahMeta.ayahCount} verses`
-                              : `Juz ${surahDetail?.ayahs[0]?.juzNumber || 1} · ${surahMeta.ayahCount} versets`}
-                          </Text>
+                          <View style={[styles.heroBadgeGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                            {/* Ayah Count Badge */}
+                            <View
+                              style={[
+                                styles.heroTypeBadge,
+                                {
+                                  backgroundColor: theme.emerald + '15',
+                                  borderColor: theme.emerald,
+                                },
+                              ]}
+                            >
+                              <Text style={[styles.heroTypeBadgeText, { color: theme.emerald }]}>
+                                {surahMeta.ayahCount} {translationLang === 'ar_only' ? 'آيات' : translationLang === 'en' ? 'verses' : 'versets'}
+                              </Text>
+                            </View>
+
+                            {/* Juz Badge */}
+                            <View
+                              style={[
+                                styles.heroTypeBadge,
+                                {
+                                  backgroundColor: theme.badgeBg,
+                                  borderColor: theme.border,
+                                },
+                              ]}
+                            >
+                              <Text style={[styles.heroTypeBadgeText, { color: theme.textSecondary }]}>
+                                {translationLang === 'ar_only'
+                                  ? `الجزء ${surahDetail?.ayahs[0]?.juzNumber || surahMeta.juz || 1}`
+                                  : `Juz ${surahDetail?.ayahs[0]?.juzNumber || surahMeta.juz || 1}`}
+                              </Text>
+                            </View>
+                          </View>
                         </View>
 
                         <Text style={[styles.heroArabicTitle, { color: theme.textPrimary }]}>
@@ -979,7 +1539,7 @@ export const QuranModal: React.FC<Props> = ({
                         </Text>
 
                         <Text style={[styles.heroEnglishSub, { color: theme.textSecondary }]}>
-                          {surahMeta.romanized} — {translationLang === 'en' ? surahMeta.french : surahMeta.english}
+                          {surahMeta.romanized}
                         </Text>
 
                         {/* Button Play Surah */}
@@ -1030,427 +1590,31 @@ export const QuranModal: React.FC<Props> = ({
 
           {/* TAB 1: JUZ LIST (30 JUZ) */}
           <View style={{ width: modalWidth, flex: 1 }}>
-            <FlatList
-              data={filteredJuz}
-              keyExtractor={(item) => String(item.juzNumber)}
-              contentContainerStyle={styles.listContent}
-              removeClippedSubviews={Platform.OS === 'android'}
-              initialNumToRender={10}
-              maxToRenderPerBatch={10}
-              windowSize={5}
-              ListEmptyComponent={
-                currentTabQuery.trim().length > 0 ? (
-                  <View style={styles.emptySearchContainer}>
-                    <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
-                    <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
-                      {translationLang === 'ar_only' ? 'لا توجد أجزاء مطابقة' : translationLang === 'en' ? 'No matching Juz' : 'Aucun Juz correspondant'}
-                    </Text>
-                    <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
-                      {translationLang === 'ar_only'
-                        ? `لا يوجد جزء يطابق "${currentTabQuery}"`
-                        : translationLang === 'en'
-                        ? `No Juz matches "${currentTabQuery}"`
-                        : `Aucun Juz ne correspond à « ${currentTabQuery} »`}
-                    </Text>
-                    <TouchableOpacity
-                      style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
-                      onPress={handleClearSearch}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={styles.clearFilterBtnText}>
-                        {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                ) : null
-              }
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[
-                    styles.structureCard,
-                    { backgroundColor: theme.card, borderColor: theme.border },
-                  ]}
-                  onPress={() => handleJumpToAyah(item.start.surah, item.start.ayah)}
-                  activeOpacity={0.75}
-                >
-                  <View style={styles.structureCardTop}>
-                    <View style={[styles.structureBadge, { backgroundColor: theme.emerald + '15', borderColor: theme.emerald }]}>
-                      <Text style={[styles.structureBadgeText, { color: theme.emerald }]}>
-                        Juz {item.juzNumber}
-                      </Text>
-                    </View>
-                    <Text style={[styles.structureArabicTitle, { color: theme.textPrimary }]}>
-                      {item.nameArabic}
-                    </Text>
-                  </View>
-
-                  <Text style={[styles.structureDesc, { color: theme.textSecondary }]}>
-                    {translationLang === 'en' ? item.nameEn : item.nameFr}
-                  </Text>
-
-                  <View style={styles.structureFooter}>
-                    <Text style={[styles.structureMetaText, { color: theme.textSecondary }]}>
-                      {item.totalAyahs} {translationLang === 'ar_only' ? 'آية' : translationLang === 'en' ? 'verses' : 'versets'}
-                    </Text>
-                    <View style={styles.readPill}>
-                      <Text style={[styles.readPillText, { color: theme.emerald }]}>
-                        {translationLang === 'ar_only' ? 'قراءة الجزء ←' : translationLang === 'en' ? 'Read Juz →' : 'Lire ce Juz →'}
-                      </Text>
-                    </View>
-                  </View>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-
-          {/* TAB 2: HIZB LIST (60 HIZBS) */}
-          <View style={{ width: modalWidth, flex: 1 }}>
-            <FlatList
-              data={filteredHizb}
-              keyExtractor={(item) => String(item.hizbNumber)}
-              contentContainerStyle={styles.listContent}
-              removeClippedSubviews={Platform.OS === 'android'}
-              initialNumToRender={10}
-              maxToRenderPerBatch={10}
-              windowSize={5}
-              ListEmptyComponent={
-                currentTabQuery.trim().length > 0 ? (
-                  <View style={styles.emptySearchContainer}>
-                    <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
-                    <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
-                      {translationLang === 'ar_only' ? 'لا توجد أحزاب مطابقة' : translationLang === 'en' ? 'No matching Hizb' : 'Aucun Hizb correspondant'}
-                    </Text>
-                    <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
-                      {translationLang === 'ar_only'
-                        ? `لا يوجد حزب يطابق "${currentTabQuery}"`
-                        : translationLang === 'en'
-                        ? `No Hizb matches "${currentTabQuery}"`
-                        : `Aucun Hizb ne correspond à « ${currentTabQuery} »`}
-                    </Text>
-                    <TouchableOpacity
-                      style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
-                      onPress={handleClearSearch}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={styles.clearFilterBtnText}>
-                        {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                ) : null
-              }
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[
-                    styles.structureCard,
-                    { backgroundColor: theme.card, borderColor: theme.border },
-                  ]}
-                  onPress={() => handleJumpToAyah(item.start.surah, item.start.ayah)}
-                  activeOpacity={0.75}
-                >
-                  <View style={styles.structureCardTop}>
-                    <View style={[styles.structureBadge, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}>
-                      <Text style={[styles.structureBadgeText, { color: theme.textPrimary }]}>
-                        Hizb {item.hizbNumber}
-                      </Text>
-                    </View>
-                    <Text style={[styles.structureArabicTitle, { color: theme.textPrimary }]}>
-                      {item.surahNameAr}
-                    </Text>
-                  </View>
-
-                  <Text style={[styles.structureDesc, { color: theme.textSecondary }]}>
-                    {item.surahName} — {translationLang === 'ar_only' ? `الآية ${item.start.ayah}` : `Verset ${item.start.ayah}`} · Juz {item.juzNumber}
-                  </Text>
-
-                  <View style={styles.structureFooter}>
-                    <View style={styles.readPill}>
-                      <Text style={[styles.readPillText, { color: theme.emerald }]}>
-                        {translationLang === 'ar_only' ? 'فتح الحزب ←' : translationLang === 'en' ? 'Open Hizb →' : 'Ouvrir ce Hizb →'}
-                      </Text>
-                    </View>
-                  </View>
-                </TouchableOpacity>
-              )}
-            />
-          </View>
-
-          {/* TAB 3: PROSTERNATIONS / SAJDA (15 VERSES) */}
-          <View style={{ width: modalWidth, flex: 1 }}>
-            <FlatList
-              data={filteredSajda}
-              keyExtractor={(item) => String(item.id)}
-              contentContainerStyle={styles.listContent}
-              removeClippedSubviews={Platform.OS === 'android'}
-              initialNumToRender={10}
-              maxToRenderPerBatch={10}
-              windowSize={5}
-              ListEmptyComponent={
-                currentTabQuery.trim().length > 0 ? (
-                  <View style={styles.emptySearchContainer}>
-                    <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
-                    <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
-                      {translationLang === 'ar_only' ? 'لا توجد سجدات مطابقة' : translationLang === 'en' ? 'No matching Sajdah' : 'Aucune prosternation correspondante'}
-                    </Text>
-                    <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
-                      {translationLang === 'ar_only'
-                        ? `لم يتم العثور على سجدة مطابقة لـ "${currentTabQuery}"`
-                        : translationLang === 'en'
-                        ? `No Sajdah found for "${currentTabQuery}"`
-                        : `Aucune prosternation trouvée pour « ${currentTabQuery} »`}
-                    </Text>
-                    <TouchableOpacity
-                      style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
-                      onPress={handleClearSearch}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={styles.clearFilterBtnText}>
-                        {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                ) : null
-              }
-              renderItem={({ item }) => {
-                const isPlayingThis =
-                  audio.isPlaying &&
-                  audio.surahNumber === item.surahNumber &&
-                  audio.ayahNumber === item.ayahNumber;
-
-                return (
-                  <View
-                    key={item.id}
-                    style={[
-                      styles.sajdaCard,
-                      { backgroundColor: theme.card, borderColor: theme.border },
-                    ]}
-                  >
-                    <View style={styles.structureCardTop}>
-                      <View
-                        style={[
-                          styles.structureBadge,
-                          {
-                            backgroundColor: theme.gold + '20',
-                            borderColor: theme.gold,
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.structureBadgeText, { color: theme.gold }]}>
-                          ۩ Sajda #{item.id}
-                        </Text>
-                      </View>
-
-                      <View
-                        style={[
-                          styles.sajdaTypePill,
-                          {
-                            backgroundColor: item.isObligatory
-                              ? theme.emerald + '20'
-                              : theme.badgeBg,
-                            borderColor: item.isObligatory
-                              ? theme.emerald
-                              : theme.border,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.sajdaTypePillText,
-                            {
-                              color: item.isObligatory
-                                ? theme.emerald
-                                : theme.textSecondary,
-                            },
-                          ]}
-                        >
-                          {item.isObligatory
-                            ? translationLang === 'ar_only'
-                              ? 'واجبة'
-                              : translationLang === 'en'
-                              ? 'Obligatory'
-                              : 'Obligatoire'
-                            : translationLang === 'ar_only'
-                            ? 'مستحبة'
-                            : translationLang === 'en'
-                            ? 'Recommended'
-                            : 'Recommandée'}
-                        </Text>
-                      </View>
-
-                      <Text
-                        style={[styles.structureArabicTitle, { color: theme.textPrimary }]}
-                      >
-                        {item.surahNameAr} ({item.ayahNumber})
-                      </Text>
-                    </View>
-
-                    <Text style={[styles.structureDesc, { color: theme.textSecondary }]}>
-                      {item.surahName} ({item.surahNameFr}) —{' '}
-                      {translationLang === 'ar_only'
-                        ? `الآية ${item.ayahNumber}`
-                        : `Verset ${item.ayahNumber}`}{' '}
-                      · Juz {item.juzNumber}
-                    </Text>
-
-                    {/* Sacred Arabic Text */}
-                    <Text
-                      style={[
-                        styles.sajdaArabicText,
-                        {
-                          color: theme.textPrimary,
-                          fontSize: arabicFontSize,
-                          lineHeight: arabicFontSize * 1.9,
-                        },
-                      ]}
-                    >
-                      {item.arabicText}
-                    </Text>
-
-                    {/* Translation (if not ar_only) */}
-                    {translationLang !== 'ar_only' && (
-                      <Text
-                        style={[
-                          styles.sajdaTranslationText,
-                          {
-                            color: theme.textSecondary,
-                            fontSize: translationFontSize,
-                            lineHeight: translationFontSize * 1.5,
-                          },
-                        ]}
-                      >
-                        {translationLang === 'en'
-                          ? item.translationEn
-                          : item.translationFr}
-                      </Text>
-                    )}
-
-                    {/* Footer Row with Audio Listen button and Read in Surah button */}
-                    <View style={styles.sajdaFooterRow}>
-                      <TouchableOpacity
-                        style={[
-                          styles.sajdaAudioBtn,
-                          {
-                            backgroundColor: isPlayingThis
-                              ? theme.emerald
-                              : theme.badgeBg,
-                            borderColor: theme.border,
-                          },
-                        ]}
-                        onPress={() =>
-                          audio.togglePlayAyah(
-                            item.surahNumber,
-                            item.ayahNumber,
-                            audio.reciterId
-                          )
-                        }
-                        activeOpacity={0.75}
-                      >
-                        <Ionicons
-                          name={isPlayingThis ? 'pause' : 'play'}
-                          size={15}
-                          color={isPlayingThis ? '#FFFFFF' : theme.emerald}
-                        />
-                        <Text
-                          style={[
-                            styles.sajdaAudioBtnText,
-                            {
-                              color: isPlayingThis
-                                ? '#FFFFFF'
-                                : theme.textPrimary,
-                            },
-                          ]}
-                        >
-                          {isPlayingThis
-                            ? translationLang === 'ar_only'
-                              ? 'إيقاف'
-                              : 'Pause'
-                            : translationLang === 'ar_only'
-                            ? 'استماع'
-                            : translationLang === 'en'
-                            ? 'Listen'
-                            : 'Écouter'}
-                        </Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[
-                          styles.readPill,
-                          {
-                            backgroundColor: theme.emeraldMuted,
-                            borderColor: theme.emerald,
-                            borderWidth: 1,
-                            borderRadius: 10,
-                          },
-                        ]}
-                        onPress={() =>
-                          handleJumpToAyah(item.surahNumber, item.ayahNumber)
-                        }
-                        activeOpacity={0.75}
-                      >
-                        <Text
-                          style={[
-                            styles.readPillText,
-                            { color: theme.emerald },
-                          ]}
-                        >
-                          {translationLang === 'ar_only'
-                            ? 'قراءة في السورة ←'
-                            : translationLang === 'en'
-                            ? 'Read in surah →'
-                            : 'Lire dans la sourate →'}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                );
-              }}
-            />
-          </View>
-
-          {/* TAB 4: FAVORITES / BOOKMARKS */}
-          <View style={{ width: modalWidth, flex: 1 }}>
-            {favorites.length === 0 ? (
-              <View style={styles.emptyFavoritesContainer}>
-                <View style={[styles.emptyIconCircle, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}>
-                  <Ionicons name="bookmark-outline" size={36} color={theme.emerald} />
-                </View>
-                <Text style={[styles.emptyFavoritesTitle, { color: theme.textPrimary }]}>
-                  {translationLang === 'ar_only'
-                    ? 'لا توجد آيات في المفضلة'
-                    : translationLang === 'en'
-                    ? 'No bookmarked verses'
-                    : 'Aucun verset dans vos favoris'}
-                </Text>
-                <Text style={[styles.emptyFavoritesDesc, { color: theme.textSecondary }]}>
-                  {translationLang === 'ar_only'
-                    ? 'اضغط على أيقونة الإشارة المرجعية بجانب أي آية أثناء القراءة لإضافتها هنا.'
-                    : translationLang === 'en'
-                    ? 'Tap the bookmark icon on any verse during reading to save it here for quick access.'
-                    : "Appuyez sur l'icône de marque-page à côté de n'importe quel verset pour l'ajouter à vos favoris."}
-                </Text>
-              </View>
-            ) : (
+            {visitedTabs.has('juz') ? (
               <FlatList
-                data={filteredFavorites}
-                keyExtractor={(item) => item.id}
+                data={filteredJuz}
+                keyExtractor={keyExtractorJuz}
+                getItemLayout={getJuzItemLayout}
+                renderItem={renderJuzItem}
                 contentContainerStyle={styles.listContent}
                 removeClippedSubviews={Platform.OS === 'android'}
-                initialNumToRender={10}
-                maxToRenderPerBatch={10}
+                initialNumToRender={8}
+                maxToRenderPerBatch={8}
+                updateCellsBatchingPeriod={50}
                 windowSize={5}
                 ListEmptyComponent={
                   currentTabQuery.trim().length > 0 ? (
                     <View style={styles.emptySearchContainer}>
                       <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
                       <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
-                        {translationLang === 'ar_only' ? 'لا توجد نتائج في المفضلة' : translationLang === 'en' ? 'No matching bookmarks' : 'Aucun favori correspondant'}
+                        {translationLang === 'ar_only' ? 'لا توجد أجزاء مطابقة' : translationLang === 'en' ? 'No matching Juz' : 'Aucun Juz correspondant'}
                       </Text>
                       <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
                         {translationLang === 'ar_only'
-                          ? `لا يوجد في المفضلة ما يطابق "${currentTabQuery}"`
+                          ? `لا يوجد جزء يطابق "${currentTabQuery}"`
                           : translationLang === 'en'
-                          ? `No bookmarks match "${currentTabQuery}"`
-                          : `Aucun de vos favoris ne correspond à « ${currentTabQuery} »`}
+                          ? `No Juz matches "${currentTabQuery}"`
+                          : `Aucun Juz ne correspond à « ${currentTabQuery} »`}
                       </Text>
                       <TouchableOpacity
                         style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
@@ -1464,62 +1628,160 @@ export const QuranModal: React.FC<Props> = ({
                     </View>
                   ) : null
                 }
-                renderItem={({ item }) => (
-                  <View
-                    style={[
-                      styles.structureCard,
-                      { backgroundColor: theme.card, borderColor: theme.border },
-                    ]}
-                  >
-                    <View style={styles.structureCardTop}>
-                      <View style={[styles.structureBadge, { backgroundColor: theme.emerald + '15', borderColor: theme.emerald }]}>
-                        <Text style={[styles.structureBadgeText, { color: theme.emerald }]}>
-                          {item.surahName} {item.ayahNumber}
-                        </Text>
-                      </View>
-                      <TouchableOpacity
-                        onPress={() => removeFavorite(item.surahNumber, item.ayahNumber)}
-                        activeOpacity={0.7}
-                        style={[styles.removeFavBtn, { backgroundColor: theme.badgeBg }]}
-                      >
-                        <Ionicons name="trash-outline" size={16} color={theme.textSecondary} />
-                      </TouchableOpacity>
-                    </View>
-
-                    <Text style={[styles.favArabicText, { color: theme.textPrimary }]}>
-                      {item.arabicText}
-                    </Text>
-
-                    {translationLang !== 'ar_only' && (
-                      <Text style={[styles.favTranslationText, { color: theme.textSecondary }]}>
-                        {translationLang === 'en' ? item.translationEn : item.translationFr}
-                      </Text>
-                    )}
-
-                    <View style={styles.structureFooter}>
-                      <TouchableOpacity
-                        style={[styles.favActionBtn, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}
-                        onPress={() => audio.togglePlayAyah(item.surahNumber, item.ayahNumber, audio.reciterId)}
-                      >
-                        <Ionicons name="play" size={14} color={theme.emerald} />
-                        <Text style={[styles.favActionBtnText, { color: theme.textPrimary }]}>
-                          {translationLang === 'ar_only' ? 'استماع' : translationLang === 'en' ? 'Play' : 'Écouter'}
-                        </Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[styles.favActionBtn, { backgroundColor: theme.emerald, borderColor: theme.emerald }]}
-                        onPress={() => handleJumpToAyah(item.surahNumber, item.ayahNumber)}
-                      >
-                        <Text style={[styles.favActionBtnText, { color: '#FFFFFF' }]}>
-                          {translationLang === 'ar_only' ? 'قراءة في السورة ←' : translationLang === 'en' ? 'Read in Surah →' : 'Lire dans la sourate →'}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                )}
               />
-            )}
+            ) : null}
+          </View>
+
+          {/* TAB 2: HIZB LIST (60 HIZBS) */}
+          <View style={{ width: modalWidth, flex: 1 }}>
+            {visitedTabs.has('hizb') ? (
+              <FlatList
+                data={filteredHizb}
+                keyExtractor={keyExtractorHizb}
+                getItemLayout={getHizbItemLayout}
+                renderItem={renderHizbItem}
+                contentContainerStyle={styles.listContent}
+                removeClippedSubviews={Platform.OS === 'android'}
+                initialNumToRender={8}
+                maxToRenderPerBatch={8}
+                updateCellsBatchingPeriod={50}
+                windowSize={5}
+                ListEmptyComponent={
+                  currentTabQuery.trim().length > 0 ? (
+                    <View style={styles.emptySearchContainer}>
+                      <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
+                      <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
+                        {translationLang === 'ar_only' ? 'لا توجد أحزاب مطابقة' : translationLang === 'en' ? 'No matching Hizb' : 'Aucun Hizb correspondant'}
+                      </Text>
+                      <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
+                        {translationLang === 'ar_only'
+                          ? `لا يوجد حزب يطابق "${currentTabQuery}"`
+                          : translationLang === 'en'
+                          ? `No Hizb matches "${currentTabQuery}"`
+                          : `Aucun Hizb ne correspond à « ${currentTabQuery} »`}
+                      </Text>
+                      <TouchableOpacity
+                        style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
+                        onPress={handleClearSearch}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.clearFilterBtnText}>
+                          {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null
+                }
+              />
+            ) : null}
+          </View>
+
+          {/* TAB 3: PROSTERNATIONS / SAJDA (15 VERSES) */}
+          <View style={{ width: modalWidth, flex: 1 }}>
+            {visitedTabs.has('sajda') ? (
+              <FlatList
+                data={filteredSajda}
+                keyExtractor={keyExtractorSajda}
+                renderItem={renderSajdaItem}
+                contentContainerStyle={styles.listContent}
+                removeClippedSubviews={Platform.OS === 'android'}
+                initialNumToRender={8}
+                maxToRenderPerBatch={8}
+                updateCellsBatchingPeriod={50}
+                windowSize={5}
+                ListEmptyComponent={
+                  currentTabQuery.trim().length > 0 ? (
+                    <View style={styles.emptySearchContainer}>
+                      <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
+                      <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
+                        {translationLang === 'ar_only' ? 'لا توجد سجدات مطابقة' : translationLang === 'en' ? 'No matching Sajdah' : 'Aucune prosternation correspondante'}
+                      </Text>
+                      <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
+                        {translationLang === 'ar_only'
+                          ? `لم يتم العثور على سجدة مطابقة لـ "${currentTabQuery}"`
+                          : translationLang === 'en'
+                          ? `No Sajdah found for "${currentTabQuery}"`
+                          : `Aucune prosternation trouvée pour « ${currentTabQuery} »`}
+                      </Text>
+                      <TouchableOpacity
+                        style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
+                        onPress={handleClearSearch}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.clearFilterBtnText}>
+                          {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null
+                }
+              />
+            ) : null}
+          </View>
+
+          {/* TAB 4: FAVORITES / BOOKMARKS */}
+          <View style={{ width: modalWidth, flex: 1 }}>
+            {visitedTabs.has('favorites') ? (
+              favorites.length === 0 ? (
+                <View style={styles.emptyFavoritesContainer}>
+                  <View style={[styles.emptyIconCircle, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}>
+                    <Ionicons name="bookmark-outline" size={36} color={theme.emerald} />
+                  </View>
+                  <Text style={[styles.emptyFavoritesTitle, { color: theme.textPrimary }]}>
+                    {translationLang === 'ar_only'
+                      ? 'لا توجد آيات في المفضلة'
+                      : translationLang === 'en'
+                      ? 'No bookmarked verses'
+                      : 'Aucun verset dans vos favoris'}
+                  </Text>
+                  <Text style={[styles.emptyFavoritesDesc, { color: theme.textSecondary }]}>
+                    {translationLang === 'ar_only'
+                      ? 'اضغط على أيقونة الإشارة المرجعية بجانب أي آية أثناء القراءة لإضافتها هنا.'
+                      : translationLang === 'en'
+                      ? 'Tap the bookmark icon on any verse during reading to save it here for quick access.'
+                      : "Appuyez sur l'icône de marque-page à côté de n'importe quel verset pour l'ajouter à vos favoris."}
+                  </Text>
+                </View>
+              ) : (
+                <FlatList
+                  data={filteredFavorites}
+                  keyExtractor={keyExtractorFavorite}
+                  renderItem={renderFavoriteItem}
+                  contentContainerStyle={styles.listContent}
+                  removeClippedSubviews={Platform.OS === 'android'}
+                  initialNumToRender={8}
+                  maxToRenderPerBatch={8}
+                  updateCellsBatchingPeriod={50}
+                  windowSize={5}
+                  ListEmptyComponent={
+                    currentTabQuery.trim().length > 0 ? (
+                      <View style={styles.emptySearchContainer}>
+                        <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
+                        <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
+                          {translationLang === 'ar_only' ? 'لا توجد نتائج في المفضلة' : translationLang === 'en' ? 'No matching bookmarks' : 'Aucun favori correspondant'}
+                        </Text>
+                        <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
+                          {translationLang === 'ar_only'
+                            ? `لا يوجد في المفضلة ما يطابق "${currentTabQuery}"`
+                            : translationLang === 'en'
+                            ? `No bookmarks match "${currentTabQuery}"`
+                            : `Aucun de vos favoris ne correspond à « ${currentTabQuery} »`}
+                        </Text>
+                        <TouchableOpacity
+                          style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
+                          onPress={handleClearSearch}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={styles.clearFilterBtnText}>
+                            {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    ) : null
+                  }
+                />
+              )
+            ) : null}
           </View>
         </ScrollView>
 
@@ -1696,6 +1958,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     width: '100%',
     marginBottom: 12,
+  },
+  heroBadgeGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   heroTypeBadge: {
     paddingHorizontal: 8,

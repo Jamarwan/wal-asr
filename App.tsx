@@ -202,8 +202,8 @@ function MainScreen({
   const [now, setNow] = useState(new Date());
 
   const androidStatusBarHeight = StatusBar.currentHeight ?? 0;
-  // Reduced top margin slightly per user request
-  const topPadding = Platform.OS === 'android' ? 8 : 4;
+  // Balanced top margin so header breathes comfortably below the notch / status bar
+  const topPadding = Platform.OS === 'android' ? 16 : 10;
 
   const { width: screenWidth } = useWindowDimensions();
   const mainHorizontalPagerRef = useRef<ScrollView>(null);

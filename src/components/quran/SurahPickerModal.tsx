@@ -157,15 +157,6 @@ export const SurahPickerModal: React.FC<Props> = ({
     [selectedSurahNumber, theme, handleSelect]
   );
 
-  const getItemLayout = useCallback(
-    (_: any, index: number) => ({
-      length: 76,
-      offset: 76 * index,
-      index,
-    }),
-    []
-  );
-
   return (
     <Modal
       visible={visible}
@@ -292,11 +283,10 @@ export const SurahPickerModal: React.FC<Props> = ({
             keyExtractor={(item) => String(item.number)}
             contentContainerStyle={styles.listContent}
             removeClippedSubviews={Platform.OS === 'android'}
-            initialNumToRender={10}
-            maxToRenderPerBatch={10}
+            initialNumToRender={12}
+            maxToRenderPerBatch={12}
             updateCellsBatchingPeriod={50}
             windowSize={5}
-            getItemLayout={getItemLayout}
             renderItem={renderSurahItem}
           />
         </View>
