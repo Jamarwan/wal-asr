@@ -16,7 +16,7 @@ interface Props {
   onToggleFavorite?: () => void;
 }
 
-export const AyahCard: React.FC<Props> = ({
+const AyahCardComponent: React.FC<Props> = ({
   ayah,
   translationLang,
   arabicFontSize,
@@ -254,4 +254,20 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     letterSpacing: 0.1,
   },
+});
+
+export const AyahCard = React.memo(AyahCardComponent, (prev, next) => {
+  return (
+    prev.ayah.ayahNumber === next.ayah.ayahNumber &&
+    prev.ayah.surahNumber === next.ayah.surahNumber &&
+    prev.isPlaying === next.isPlaying &&
+    prev.isLoading === next.isLoading &&
+    prev.isFavorite === next.isFavorite &&
+    prev.arabicFontSize === next.arabicFontSize &&
+    prev.translationFontSize === next.translationFontSize &&
+    prev.translationLang === next.translationLang &&
+    prev.ayah.arabic === next.ayah.arabic &&
+    prev.ayah.translationFr === next.ayah.translationFr &&
+    prev.ayah.translationEn === next.ayah.translationEn
+  );
 });

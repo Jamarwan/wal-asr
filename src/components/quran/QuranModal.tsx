@@ -1,14 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   useWindowDimensions,
   View,
@@ -42,6 +44,52 @@ import {
 } from '../../quran/types';
 import { useQuranAudio } from '../../quran/useQuranAudio';
 import { KeepAwakeMode } from '../../lib/settingsService';
+
+// Arabic and Latin search normalizers for dynamic search across tabs
+const normalizeArabic = (text: string): string => {
+  if (!text) return '';
+  return text
+    // Replace dagger alif (\u0670) with standard alif so modern spelling matches Quranic script
+    .replace(/\u0670/g, 'ا')
+    // Remove diacritics / tashkeel / Quranic annotation marks
+    .replace(/[\u064B-\u065F\u06D6-\u06ED]/g, '')
+    // Normalize Alefs (أ, إ, آ, ٱ -> ا)
+    .replace(/[إأآٱ]/g, 'ا')
+    // Normalize Ta Marbuta (ة -> ه)
+    .replace(/ة/g, 'ه')
+    // Normalize Alef Maksura (ى -> ي)
+    .replace(/ى/g, 'ي')
+    .trim();
+};
+
+const normalizeLatin = (text: string): string => {
+  if (!text) return '';
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+};
+
+const matchArabic = (text: string, query: string): boolean => {
+  if (!text || !query) return false;
+  const normText = normalizeArabic(text);
+  const normQuery = normalizeArabic(query);
+  if (!normQuery) return false;
+  if (normText.includes(normQuery)) return true;
+  // Also match ignoring alifs (handles modern vs Uthmani differences like الرحمن vs الرحمان, سماوات vs سموات)
+  const noAlefText = normText.replace(/ا/g, '');
+  const noAlefQuery = normQuery.replace(/ا/g, '');
+  if (noAlefQuery.length >= 2 && noAlefText.includes(noAlefQuery)) return true;
+  return false;
+};
+
+const matchLatin = (text: string, query: string): boolean => {
+  if (!text || !query) return false;
+  const normText = normalizeLatin(text);
+  const normQuery = normalizeLatin(query);
+  return normQuery.length > 0 && normText.includes(normQuery);
+};
 
 interface Props {
   visible: boolean;
@@ -192,9 +240,235 @@ export const QuranModal: React.FC<Props> = ({
     }
   }, [audio.ayahNumber, audio.isPlaying, audio.surahNumber, currentSurahNumber, surahDetail]);
 
+  // Dynamic Search State for each tab
+  const [searchQueries, setSearchQueries] = useState<Record<QuranTabKey, string>>({
+    surah: '',
+    juz: '',
+    hizb: '',
+    sajda: '',
+    favorites: '',
+  });
+
+  const currentTabQuery = searchQueries[activeTab] || '';
+
+  const handleSearchChange = (text: string) => {
+    setSearchQueries((prev) => ({
+      ...prev,
+      [activeTab]: text,
+    }));
+  };
+
+  const handleClearSearch = () => {
+    setSearchQueries((prev) => ({
+      ...prev,
+      [activeTab]: '',
+    }));
+  };
+
   const surahMeta = surahDetail?.meta || getSurahMeta(currentSurahNumber) || SURAHS_CATALOG[0];
 
+  // 1. Filtered Ayahs for active Surah tab
+  const filteredAyahs = useMemo(() => {
+    const ayahs = surahDetail?.ayahs || [];
+    const q = searchQueries.surah.trim();
+    if (!q) return ayahs;
+    const isNum = !isNaN(Number(q));
+    const num = Number(q);
+    return ayahs.filter((ayah) => {
+      if (isNum && ayah.ayahNumber === num) return true;
+      if (matchArabic(ayah.arabic, q)) return true;
+      if (matchLatin(ayah.translationFr, q)) return true;
+      if (matchLatin(ayah.translationEn, q)) return true;
+      return false;
+    });
+  }, [surahDetail?.ayahs, searchQueries.surah]);
+
+  // Cross-surah suggestion chips when searching by name or number in Surah tab
+  const crossSurahMatches = useMemo(() => {
+    const q = searchQueries.surah.trim();
+    if (!q || q.length < 2) return [];
+    const isNum = !isNaN(Number(q));
+    const num = Number(q);
+    return SURAHS_CATALOG.filter((s) => {
+      if (s.number === currentSurahNumber) return false;
+      if (isNum && s.number === num) return true;
+      if (matchLatin(s.romanized, q)) return true;
+      if (matchLatin(s.french, q)) return true;
+      if (matchLatin(s.english, q)) return true;
+      if (matchArabic(s.arabic, q)) return true;
+      return false;
+    }).slice(0, 4);
+  }, [searchQueries.surah, currentSurahNumber]);
+
+  // 2. Filtered Juz (30 items)
+  const filteredJuz = useMemo(() => {
+    const q = searchQueries.juz.trim();
+    if (!q) return JUZ_CATALOG;
+    const isNum = !isNaN(Number(q));
+    const num = Number(q);
+    return JUZ_CATALOG.filter((item) => {
+      if (isNum && (item.juzNumber === num || String(item.juzNumber).includes(q))) return true;
+      if (matchArabic(item.nameArabic, q)) return true;
+      if (matchLatin(item.nameRoman, q)) return true;
+      if (matchLatin(item.nameFr, q)) return true;
+      if (matchLatin(item.nameEn, q)) return true;
+      return false;
+    });
+  }, [searchQueries.juz]);
+
+  // 3. Filtered Hizb (60 items)
+  const filteredHizb = useMemo(() => {
+    const q = searchQueries.hizb.trim();
+    if (!q) return HIZB_CATALOG;
+    const isNum = !isNaN(Number(q));
+    const num = Number(q);
+    return HIZB_CATALOG.filter((item) => {
+      if (isNum && (item.hizbNumber === num || String(item.hizbNumber).includes(q) || item.juzNumber === num)) return true;
+      if (matchArabic(item.surahNameAr, q)) return true;
+      if (matchLatin(item.surahName, q)) return true;
+      if (String(item.start.ayah) === q) return true;
+      return false;
+    });
+  }, [searchQueries.hizb]);
+
+  // 4. Filtered Sajda / Prosternations (15 items)
+  const filteredSajda = useMemo(() => {
+    const q = searchQueries.sajda.trim();
+    if (!q) return SAJDA_CATALOG;
+    const isNum = !isNaN(Number(q));
+    const num = Number(q);
+    return SAJDA_CATALOG.filter((item) => {
+      if (isNum && (item.id === num || item.ayahNumber === num || item.surahNumber === num)) return true;
+      if (matchArabic(item.surahNameAr, q)) return true;
+      if (matchLatin(item.surahName, q)) return true;
+      if (matchLatin(item.surahNameFr, q)) return true;
+      if (matchArabic(item.arabicText, q)) return true;
+      if (matchLatin(item.translationFr, q)) return true;
+      if (matchLatin(item.translationEn, q)) return true;
+      if (matchLatin('obligatoire', q) && item.isObligatory) return true;
+      if (matchLatin('recommandee', q) && !item.isObligatory) return true;
+      return false;
+    });
+  }, [searchQueries.sajda]);
+
+  // 5. Filtered Favorites / Bookmarks
+  const filteredFavorites = useMemo(() => {
+    const q = searchQueries.favorites.trim();
+    if (!q) return favorites;
+    const isNum = !isNaN(Number(q));
+    const num = Number(q);
+    return favorites.filter((item) => {
+      if (isNum && (item.ayahNumber === num || item.surahNumber === num)) return true;
+      if (matchArabic(item.surahNameAr || '', q)) return true;
+      if (matchLatin(item.surahName || '', q)) return true;
+      if (matchArabic(item.arabicText || '', q)) return true;
+      if (matchLatin(item.translationFr || '', q)) return true;
+      if (matchLatin(item.translationEn || '', q)) return true;
+      return false;
+    });
+  }, [searchQueries.favorites, favorites]);
+
+  // Dynamic Placeholder adapted to active tab and language
+  const getSearchPlaceholder = (tab: QuranTabKey): string => {
+    if (translationLang === 'ar_only') {
+      switch (tab) {
+        case 'surah':
+          return 'بحث في هذه السورة (نص، رقم الآية)...';
+        case 'juz':
+          return 'بحث في الأجزاء (٣٠-١، الاسم، السورة)...';
+        case 'hizb':
+          return 'بحث في الأحزاب (٦٠-١، السورة)...';
+        case 'sajda':
+          return 'بحث في السجدات (السورة، رقم الآية)...';
+        case 'favorites':
+          return 'بحث في الآيات المفضلة...';
+      }
+    }
+    if (translationLang === 'en') {
+      switch (tab) {
+        case 'surah':
+          return 'Search in this surah (verse #, text)...';
+        case 'juz':
+          return 'Search Juz (1-30, name, surah)...';
+        case 'hizb':
+          return 'Search Hizb (1-60, surah)...';
+        case 'sajda':
+          return 'Search Sajdah (surah, verse #)...';
+        case 'favorites':
+          return 'Search in bookmarks...';
+      }
+    }
+    switch (tab) {
+      case 'surah':
+        return 'Rechercher dans cette sourate (texte, n°)...';
+      case 'juz':
+        return 'Rechercher un Juz (1-30, nom, sourate)...';
+      case 'hizb':
+        return 'Rechercher un Hizb (1-60, sourate)...';
+      case 'sajda':
+        return 'Rechercher une prosternation (sourate, n°)...';
+      case 'favorites':
+        return 'Rechercher dans vos favoris...';
+    }
+  };
+
+  // Result summary text for active tab query
+  const getActiveTabResultSummary = (): string => {
+    if (activeTab === 'surah') {
+      const count = filteredAyahs.length;
+      if (translationLang === 'ar_only') {
+        return count === 0 ? 'لا توجد نتائج' : `${count} آية مطابقة`;
+      }
+      if (translationLang === 'en') {
+        return count === 0 ? 'No verses found' : `${count} verse${count > 1 ? 's' : ''} found`;
+      }
+      return count === 0 ? 'Aucun verset trouvé' : `${count} verset${count > 1 ? 's' : ''} trouvé${count > 1 ? 's' : ''}`;
+    }
+    if (activeTab === 'juz') {
+      const count = filteredJuz.length;
+      if (translationLang === 'ar_only') {
+        return count === 0 ? 'لا توجد نتائج' : `${count} جزء`;
+      }
+      if (translationLang === 'en') {
+        return count === 0 ? 'No Juz found' : `${count} Juz found`;
+      }
+      return count === 0 ? 'Aucun Juz trouvé' : `${count} Juz trouvé${count > 1 ? 's' : ''}`;
+    }
+    if (activeTab === 'hizb') {
+      const count = filteredHizb.length;
+      if (translationLang === 'ar_only') {
+        return count === 0 ? 'لا توجد نتائج' : `${count} حزب`;
+      }
+      if (translationLang === 'en') {
+        return count === 0 ? 'No Hizb found' : `${count} Hizb found`;
+      }
+      return count === 0 ? 'Aucun Hizb trouvé' : `${count} Hizb trouvé${count > 1 ? 's' : ''}`;
+    }
+    if (activeTab === 'sajda') {
+      const count = filteredSajda.length;
+      if (translationLang === 'ar_only') {
+        return count === 0 ? 'لا توجد نتائج' : `${count} سجدة`;
+      }
+      if (translationLang === 'en') {
+        return count === 0 ? 'No Sajdah found' : `${count} Sajdah found`;
+      }
+      return count === 0 ? 'Aucune prosternation trouvée' : `${count} prosternation${count > 1 ? 's' : ''} trouvée${count > 1 ? 's' : ''}`;
+    }
+    if (activeTab === 'favorites') {
+      const count = filteredFavorites.length;
+      if (translationLang === 'ar_only') {
+        return count === 0 ? 'لا توجد نتائج' : `${count} في المفضلة`;
+      }
+      if (translationLang === 'en') {
+        return count === 0 ? 'No bookmarks found' : `${count} bookmark${count > 1 ? 's' : ''} found`;
+      }
+      return count === 0 ? 'Aucun favori trouvé' : `${count} favori${count > 1 ? 's' : ''} trouvé${count > 1 ? 's' : ''}`;
+    }
+    return '';
+  };
+
   const handleSelectSurah = (meta: SurahMeta) => {
+    setSearchQueries((prev) => ({ ...prev, surah: '' }));
     setCurrentSurahNumber(meta.number);
     setActiveTab('surah');
     quranPagerRef.current?.scrollTo({ x: 0, animated: true });
@@ -211,6 +485,7 @@ export const QuranModal: React.FC<Props> = ({
   };
 
   const handleJumpToAyah = (surahNumber: number, ayahNumber: number) => {
+    setSearchQueries((prev) => ({ ...prev, surah: '' }));
     setActiveTab('surah');
     quranPagerRef.current?.scrollTo({ x: 0, animated: true });
     topTabsScrollRef.current?.scrollTo({ x: 0, animated: true });
@@ -275,6 +550,75 @@ export const QuranModal: React.FC<Props> = ({
         : `Favoris (${favorites.length})`,
     },
   ];
+
+  const favoriteKeys = useMemo(
+    () => new Set(favorites.map((f) => `${f.surahNumber}:${f.ayahNumber}`)),
+    [favorites]
+  );
+
+  const handleToggleFavoriteAyah = useCallback(
+    (ayah: AyahData) => {
+      toggleFavorite({
+        surahNumber: ayah.surahNumber,
+        ayahNumber: ayah.ayahNumber,
+        surahName: surahMeta.romanized,
+        surahNameAr: surahMeta.arabic,
+        arabicText: ayah.arabic,
+        translationFr: ayah.translationFr,
+        translationEn: ayah.translationEn,
+      });
+    },
+    [surahMeta.romanized, surahMeta.arabic]
+  );
+
+  const handlePlayAyah = useCallback(
+    (surahNum: number, ayahNum: number) => {
+      audio.togglePlayAyah(surahNum, ayahNum, audio.reciterId);
+    },
+    [audio.togglePlayAyah, audio.reciterId]
+  );
+
+  const renderAyahItem = useCallback(
+    ({ item }: { item: AyahData }) => {
+      const isPlayingThisAyah =
+        audio.isPlaying &&
+        audio.surahNumber === item.surahNumber &&
+        audio.ayahNumber === item.ayahNumber;
+
+      const isLoadingThisAyah =
+        audio.isLoading &&
+        audio.surahNumber === item.surahNumber &&
+        audio.ayahNumber === item.ayahNumber;
+
+      const isFav = favoriteKeys.has(`${item.surahNumber}:${item.ayahNumber}`);
+
+      return (
+        <AyahCard
+          ayah={item}
+          translationLang={translationLang}
+          arabicFontSize={arabicFontSize}
+          translationFontSize={translationFontSize}
+          isPlaying={isPlayingThisAyah}
+          isLoading={isLoadingThisAyah}
+          isFavorite={isFav}
+          onToggleFavorite={() => handleToggleFavoriteAyah(item)}
+          onPlayPress={() => handlePlayAyah(item.surahNumber, item.ayahNumber)}
+        />
+      );
+    },
+    [
+      audio.isPlaying,
+      audio.isLoading,
+      audio.surahNumber,
+      audio.ayahNumber,
+      favoriteKeys,
+      translationLang,
+      arabicFontSize,
+      translationFontSize,
+      handleToggleFavoriteAyah,
+      handlePlayAyah,
+    ]
+  );
 
   return (
     <Modal
@@ -393,6 +737,91 @@ export const QuranModal: React.FC<Props> = ({
           </ScrollView>
         </View>
 
+        {/* Dynamic Search Bar (adapts dynamically for each tab) */}
+        <View style={[styles.searchBarWrapper, { backgroundColor: theme.bg }]}>
+          <View
+            style={[
+              styles.searchInner,
+              {
+                backgroundColor: theme.card,
+                borderColor: currentTabQuery.length > 0 ? theme.emerald : theme.cardBorder,
+              },
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+          >
+            <Ionicons
+              name="search"
+              size={18}
+              color={currentTabQuery.length > 0 ? theme.emerald : theme.textSecondary}
+              style={styles.searchIcon}
+            />
+            <TextInput
+              style={[
+                styles.searchInput,
+                { color: theme.textPrimary },
+                isRTL && { textAlign: 'right' },
+              ]}
+              value={currentTabQuery}
+              onChangeText={handleSearchChange}
+              placeholder={getSearchPlaceholder(activeTab)}
+              placeholderTextColor={theme.textSecondary}
+              returnKeyType="search"
+              autoCorrect={false}
+              autoCapitalize="none"
+              clearButtonMode="never"
+            />
+            {currentTabQuery.length > 0 && (
+              <TouchableOpacity
+                onPress={handleClearSearch}
+                style={styles.clearSearchBtn}
+                activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityLabel="Effacer la recherche"
+              >
+                <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Active Search Result Summary & Cross-Surah Suggestion Chips */}
+          {currentTabQuery.trim().length > 0 && (
+            <View style={styles.searchFeedbackContainer}>
+              <View style={[styles.searchCountBadge, { backgroundColor: theme.emerald + '15' }]}>
+                <Text style={[styles.searchCountText, { color: theme.emerald }]}>
+                  {getActiveTabResultSummary()}
+                </Text>
+              </View>
+
+              {activeTab === 'surah' && crossSurahMatches.length > 0 && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.crossSurahRow}
+                >
+                  <Text style={[styles.crossSurahLabel, { color: theme.textSecondary }]}>
+                    {translationLang === 'ar_only' ? 'الانتقال إلى:' : translationLang === 'en' ? 'Go to:' : 'Aller à :'}
+                  </Text>
+                  {crossSurahMatches.map((s) => (
+                    <TouchableOpacity
+                      key={s.number}
+                      style={[
+                        styles.crossSurahChip,
+                        { backgroundColor: theme.card, borderColor: theme.border },
+                      ]}
+                      onPress={() => handleSelectSurah(s)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={[styles.crossSurahChipText, { color: theme.textPrimary }]}>
+                        {s.number}. {s.romanized} ({s.arabic})
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
+            </View>
+          )}
+        </View>
+
         {/* 3. Horizontal Paging Container for all 5 Tabs */}
         <ScrollView
           ref={quranPagerRef}
@@ -431,12 +860,44 @@ export const QuranModal: React.FC<Props> = ({
             ) : (
               <FlatList
                 ref={flatListRef}
-                data={surahDetail?.ayahs || []}
+                data={filteredAyahs}
                 keyExtractor={(item) => `${item.surahNumber}:${item.ayahNumber}`}
                 contentContainerStyle={styles.listContent}
-                initialNumToRender={12}
-                maxToRenderPerBatch={15}
-                windowSize={8}
+                removeClippedSubviews={Platform.OS === 'android'}
+                initialNumToRender={8}
+                maxToRenderPerBatch={10}
+                updateCellsBatchingPeriod={50}
+                windowSize={5}
+                ListEmptyComponent={
+                  currentTabQuery.trim().length > 0 ? (
+                    <View style={styles.emptySearchContainer}>
+                      <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
+                      <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
+                        {translationLang === 'ar_only'
+                          ? 'لا توجد آيات مطابقة'
+                          : translationLang === 'en'
+                          ? 'No matching verses'
+                          : 'Aucun verset correspondant'}
+                      </Text>
+                      <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
+                        {translationLang === 'ar_only'
+                          ? `لم يتم العثور على نتائج لـ "${currentTabQuery}" في ${surahMeta.arabic}.`
+                          : translationLang === 'en'
+                          ? `No verses match "${currentTabQuery}" in ${surahMeta.romanized}.`
+                          : `Aucun verset ne correspond à « ${currentTabQuery} » dans ${surahMeta.french || surahMeta.romanized}.`}
+                      </Text>
+                      <TouchableOpacity
+                        style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
+                        onPress={handleClearSearch}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.clearFilterBtnText}>
+                          {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null
+                }
                 onScrollToIndexFailed={(info) => {
                   const offset = info.averageItemLength > 0 ? info.averageItemLength * info.index : info.index * 160;
                   flatListRef.current?.scrollToOffset({
@@ -454,157 +915,115 @@ export const QuranModal: React.FC<Props> = ({
                   }, 150);
                 }}
                 ListHeaderComponent={
-                  <View style={styles.surahHeroContainer}>
-                    <View
-                      style={[
-                        styles.heroCard,
-                        {
-                          backgroundColor: theme.card,
-                          borderColor: theme.border,
-                        },
-                      ]}
-                    >
-                      <View style={styles.heroBadgeRow}>
-                        <View
-                          style={[
-                            styles.heroTypeBadge,
-                            {
-                              backgroundColor:
-                                surahMeta.type === 'meccan'
-                                  ? theme.gold + '20'
-                                  : theme.emerald + '20',
-                              borderColor:
-                                surahMeta.type === 'meccan'
-                                  ? theme.gold
-                                  : theme.emerald,
-                            },
-                          ]}
-                        >
-                          <Text
+                  currentTabQuery.trim().length === 0 ? (
+                    <View style={styles.surahHeroContainer}>
+                      <View
+                        style={[
+                          styles.heroCard,
+                          {
+                            backgroundColor: theme.card,
+                            borderColor: theme.border,
+                          },
+                        ]}
+                      >
+                        <View style={styles.heroBadgeRow}>
+                          <View
                             style={[
-                              styles.heroTypeBadgeText,
+                              styles.heroTypeBadge,
                               {
-                                color:
+                                backgroundColor:
+                                  surahMeta.type === 'meccan'
+                                    ? theme.gold + '20'
+                                    : theme.emerald + '20',
+                                borderColor:
                                   surahMeta.type === 'meccan'
                                     ? theme.gold
                                     : theme.emerald,
                               },
                             ]}
                           >
+                            <Text
+                              style={[
+                                styles.heroTypeBadgeText,
+                                {
+                                  color:
+                                    surahMeta.type === 'meccan'
+                                      ? theme.gold
+                                      : theme.emerald,
+                                },
+                              ]}
+                            >
+                              {translationLang === 'ar_only'
+                                ? surahMeta.type === 'meccan' ? 'مكية' : 'مدنية'
+                                : translationLang === 'en'
+                                ? surahMeta.type === 'meccan' ? 'Meccan' : 'Medinan'
+                                : surahMeta.type === 'meccan' ? 'Mecquoise' : 'Médinoise'}
+                            </Text>
+                          </View>
+
+                          <Text style={[styles.heroJuz, { color: theme.textSecondary }]}>
                             {translationLang === 'ar_only'
-                              ? surahMeta.type === 'meccan' ? 'مكية' : 'مدنية'
+                              ? `الجزء ${surahDetail?.ayahs[0]?.juzNumber || 1} · ${surahMeta.ayahCount} آيات`
                               : translationLang === 'en'
-                              ? surahMeta.type === 'meccan' ? 'Meccan' : 'Medinan'
-                              : surahMeta.type === 'meccan' ? 'Mecquoise' : 'Médinoise'}
+                              ? `Juz ${surahDetail?.ayahs[0]?.juzNumber || 1} · ${surahMeta.ayahCount} verses`
+                              : `Juz ${surahDetail?.ayahs[0]?.juzNumber || 1} · ${surahMeta.ayahCount} versets`}
                           </Text>
                         </View>
 
-                        <Text style={[styles.heroJuz, { color: theme.textSecondary }]}>
-                          {translationLang === 'ar_only'
-                            ? `الجزء ${surahDetail?.ayahs[0]?.juzNumber || 1} · ${surahMeta.ayahCount} آيات`
-                            : translationLang === 'en'
-                            ? `Juz ${surahDetail?.ayahs[0]?.juzNumber || 1} · ${surahMeta.ayahCount} verses`
-                            : `Juz ${surahDetail?.ayahs[0]?.juzNumber || 1} · ${surahMeta.ayahCount} versets`}
+                        <Text style={[styles.heroArabicTitle, { color: theme.textPrimary }]}>
+                          {surahMeta.arabic}
                         </Text>
-                      </View>
 
-                      <Text style={[styles.heroArabicTitle, { color: theme.textPrimary }]}>
-                        {surahMeta.arabic}
-                      </Text>
-
-                      <Text style={[styles.heroFrenchTitle, { color: theme.emerald }]}>
-                        {translationLang === 'en' ? surahMeta.english : surahMeta.french}
-                      </Text>
-
-                      <Text style={[styles.heroEnglishSub, { color: theme.textSecondary }]}>
-                        {surahMeta.romanized} — {translationLang === 'en' ? surahMeta.french : surahMeta.english}
-                      </Text>
-
-                      {/* Button Play Surah */}
-                      <TouchableOpacity
-                        style={[styles.playSurahBtn, { backgroundColor: theme.emerald }]}
-                        onPress={handlePlayWholeSurah}
-                        activeOpacity={0.8}
-                      >
-                        <Ionicons
-                          name={
-                            audio.isPlaying && audio.surahNumber === currentSurahNumber
-                              ? 'pause'
-                              : 'play'
-                          }
-                          size={18}
-                          color="#FFFFFF"
-                        />
-                        <Text style={styles.playSurahBtnText}>
-                          {audio.isPlaying && audio.surahNumber === currentSurahNumber
-                            ? translationLang === 'ar_only' ? 'إيقاف التلاوة' : translationLang === 'en' ? 'Pause recitation' : 'Pause récitation'
-                            : translationLang === 'ar_only' ? 'استماع للسورة' : translationLang === 'en' ? 'Listen to surah' : 'Écouter la sourate'}
+                        <Text style={[styles.heroFrenchTitle, { color: theme.emerald }]}>
+                          {translationLang === 'en' ? surahMeta.english : surahMeta.french}
                         </Text>
-                      </TouchableOpacity>
-                    </View>
 
-                    {/* Basmalah for all surahs except At-Tawbah (9) and Al-Fatihah (1 has it as verse 1) */}
-                    {currentSurahNumber !== 9 && currentSurahNumber !== 1 && (
-                      <View style={styles.basmalahContainer}>
-                        <Text style={[styles.basmalahText, { color: theme.textPrimary }]}>
-                          بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                        <Text style={[styles.heroEnglishSub, { color: theme.textSecondary }]}>
+                          {surahMeta.romanized} — {translationLang === 'en' ? surahMeta.french : surahMeta.english}
                         </Text>
-                        {translationLang !== 'ar_only' && (
-                          <Text style={[styles.basmalahTranslation, { color: theme.textSecondary }]}>
-                            {translationLang === 'en'
-                              ? 'In the name of Allah, the Entirely Merciful, the Especially Merciful'
-                              : "Au nom d'Allah, le Tout Miséricordieux, le Très Miséricordieux"}
+
+                        {/* Button Play Surah */}
+                        <TouchableOpacity
+                          style={[styles.playSurahBtn, { backgroundColor: theme.emerald }]}
+                          onPress={handlePlayWholeSurah}
+                          activeOpacity={0.8}
+                        >
+                          <Ionicons
+                            name={
+                              audio.isPlaying && audio.surahNumber === currentSurahNumber
+                                ? 'pause'
+                                : 'play'
+                            }
+                            size={18}
+                            color="#FFFFFF"
+                          />
+                          <Text style={styles.playSurahBtnText}>
+                            {audio.isPlaying && audio.surahNumber === currentSurahNumber
+                              ? translationLang === 'ar_only' ? 'إيقاف التلاوة' : translationLang === 'en' ? 'Pause recitation' : 'Pause récitation'
+                              : translationLang === 'ar_only' ? 'استماع للسورة' : translationLang === 'en' ? 'Listen to surah' : 'Écouter la sourate'}
                           </Text>
-                        )}
+                        </TouchableOpacity>
                       </View>
-                    )}
-                  </View>
+
+                      {/* Basmalah for all surahs except At-Tawbah (9) and Al-Fatihah (1 has it as verse 1) */}
+                      {currentSurahNumber !== 9 && currentSurahNumber !== 1 && (
+                        <View style={styles.basmalahContainer}>
+                          <Text style={[styles.basmalahText, { color: theme.textPrimary }]}>
+                            بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                          </Text>
+                          {translationLang !== 'ar_only' && (
+                            <Text style={[styles.basmalahTranslation, { color: theme.textSecondary }]}>
+                              {translationLang === 'en'
+                                ? 'In the name of Allah, the Entirely Merciful, the Especially Merciful'
+                                : "Au nom d'Allah, le Tout Miséricordieux, le Très Miséricordieux"}
+                            </Text>
+                          )}
+                        </View>
+                      )}
+                    </View>
+                  ) : null
                 }
-                renderItem={({ item }) => {
-                  const isPlayingThisAyah =
-                    audio.isPlaying &&
-                    audio.surahNumber === item.surahNumber &&
-                    audio.ayahNumber === item.ayahNumber;
-
-                  const isLoadingThisAyah =
-                    audio.isLoading &&
-                    audio.surahNumber === item.surahNumber &&
-                    audio.ayahNumber === item.ayahNumber;
-
-                  const isFav = favorites.some(
-                    (f) => f.surahNumber === item.surahNumber && f.ayahNumber === item.ayahNumber
-                  );
-
-                  return (
-                    <AyahCard
-                      ayah={item}
-                      translationLang={translationLang}
-                      arabicFontSize={arabicFontSize}
-                      translationFontSize={translationFontSize}
-                      isPlaying={isPlayingThisAyah}
-                      isLoading={isLoadingThisAyah}
-                      isFavorite={isFav}
-                      onToggleFavorite={() =>
-                        toggleFavorite({
-                          surahNumber: item.surahNumber,
-                          ayahNumber: item.ayahNumber,
-                          surahName: surahMeta.romanized,
-                          surahNameAr: surahMeta.arabic,
-                          arabicText: item.arabic,
-                          translationFr: item.translationFr,
-                          translationEn: item.translationEn,
-                        })
-                      }
-                      onPlayPress={() =>
-                        audio.togglePlayAyah(
-                          item.surahNumber,
-                          item.ayahNumber,
-                          audio.reciterId
-                        )
-                      }
-                    />
-                  );
-                }}
+                renderItem={renderAyahItem}
               />
             )}
           </View>
@@ -612,9 +1031,39 @@ export const QuranModal: React.FC<Props> = ({
           {/* TAB 1: JUZ LIST (30 JUZ) */}
           <View style={{ width: modalWidth, flex: 1 }}>
             <FlatList
-              data={JUZ_CATALOG}
+              data={filteredJuz}
               keyExtractor={(item) => String(item.juzNumber)}
               contentContainerStyle={styles.listContent}
+              removeClippedSubviews={Platform.OS === 'android'}
+              initialNumToRender={10}
+              maxToRenderPerBatch={10}
+              windowSize={5}
+              ListEmptyComponent={
+                currentTabQuery.trim().length > 0 ? (
+                  <View style={styles.emptySearchContainer}>
+                    <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
+                    <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
+                      {translationLang === 'ar_only' ? 'لا توجد أجزاء مطابقة' : translationLang === 'en' ? 'No matching Juz' : 'Aucun Juz correspondant'}
+                    </Text>
+                    <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
+                      {translationLang === 'ar_only'
+                        ? `لا يوجد جزء يطابق "${currentTabQuery}"`
+                        : translationLang === 'en'
+                        ? `No Juz matches "${currentTabQuery}"`
+                        : `Aucun Juz ne correspond à « ${currentTabQuery} »`}
+                    </Text>
+                    <TouchableOpacity
+                      style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
+                      onPress={handleClearSearch}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.clearFilterBtnText}>
+                        {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null
+              }
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={[
@@ -657,9 +1106,39 @@ export const QuranModal: React.FC<Props> = ({
           {/* TAB 2: HIZB LIST (60 HIZBS) */}
           <View style={{ width: modalWidth, flex: 1 }}>
             <FlatList
-              data={HIZB_CATALOG}
+              data={filteredHizb}
               keyExtractor={(item) => String(item.hizbNumber)}
               contentContainerStyle={styles.listContent}
+              removeClippedSubviews={Platform.OS === 'android'}
+              initialNumToRender={10}
+              maxToRenderPerBatch={10}
+              windowSize={5}
+              ListEmptyComponent={
+                currentTabQuery.trim().length > 0 ? (
+                  <View style={styles.emptySearchContainer}>
+                    <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
+                    <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
+                      {translationLang === 'ar_only' ? 'لا توجد أحزاب مطابقة' : translationLang === 'en' ? 'No matching Hizb' : 'Aucun Hizb correspondant'}
+                    </Text>
+                    <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
+                      {translationLang === 'ar_only'
+                        ? `لا يوجد حزب يطابق "${currentTabQuery}"`
+                        : translationLang === 'en'
+                        ? `No Hizb matches "${currentTabQuery}"`
+                        : `Aucun Hizb ne correspond à « ${currentTabQuery} »`}
+                    </Text>
+                    <TouchableOpacity
+                      style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
+                      onPress={handleClearSearch}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.clearFilterBtnText}>
+                        {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null
+              }
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={[
@@ -699,9 +1178,39 @@ export const QuranModal: React.FC<Props> = ({
           {/* TAB 3: PROSTERNATIONS / SAJDA (15 VERSES) */}
           <View style={{ width: modalWidth, flex: 1 }}>
             <FlatList
-              data={SAJDA_CATALOG}
+              data={filteredSajda}
               keyExtractor={(item) => String(item.id)}
               contentContainerStyle={styles.listContent}
+              removeClippedSubviews={Platform.OS === 'android'}
+              initialNumToRender={10}
+              maxToRenderPerBatch={10}
+              windowSize={5}
+              ListEmptyComponent={
+                currentTabQuery.trim().length > 0 ? (
+                  <View style={styles.emptySearchContainer}>
+                    <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
+                    <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
+                      {translationLang === 'ar_only' ? 'لا توجد سجدات مطابقة' : translationLang === 'en' ? 'No matching Sajdah' : 'Aucune prosternation correspondante'}
+                    </Text>
+                    <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
+                      {translationLang === 'ar_only'
+                        ? `لم يتم العثور على سجدة مطابقة لـ "${currentTabQuery}"`
+                        : translationLang === 'en'
+                        ? `No Sajdah found for "${currentTabQuery}"`
+                        : `Aucune prosternation trouvée pour « ${currentTabQuery} »`}
+                    </Text>
+                    <TouchableOpacity
+                      style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
+                      onPress={handleClearSearch}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.clearFilterBtnText}>
+                        {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null
+              }
               renderItem={({ item }) => {
                 const isPlayingThis =
                   audio.isPlaying &&
@@ -922,9 +1431,39 @@ export const QuranModal: React.FC<Props> = ({
               </View>
             ) : (
               <FlatList
-                data={favorites}
+                data={filteredFavorites}
                 keyExtractor={(item) => item.id}
                 contentContainerStyle={styles.listContent}
+                removeClippedSubviews={Platform.OS === 'android'}
+                initialNumToRender={10}
+                maxToRenderPerBatch={10}
+                windowSize={5}
+                ListEmptyComponent={
+                  currentTabQuery.trim().length > 0 ? (
+                    <View style={styles.emptySearchContainer}>
+                      <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
+                      <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
+                        {translationLang === 'ar_only' ? 'لا توجد نتائج في المفضلة' : translationLang === 'en' ? 'No matching bookmarks' : 'Aucun favori correspondant'}
+                      </Text>
+                      <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
+                        {translationLang === 'ar_only'
+                          ? `لا يوجد في المفضلة ما يطابق "${currentTabQuery}"`
+                          : translationLang === 'en'
+                          ? `No bookmarks match "${currentTabQuery}"`
+                          : `Aucun de vos favoris ne correspond à « ${currentTabQuery} »`}
+                      </Text>
+                      <TouchableOpacity
+                        style={[styles.clearFilterBtn, { backgroundColor: theme.emerald }]}
+                        onPress={handleClearSearch}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.clearFilterBtnText}>
+                          {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null
+                }
                 renderItem={({ item }) => (
                   <View
                     style={[
@@ -1376,6 +1915,96 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   favActionBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  // Dynamic Search Bar Styles
+  searchBarWrapper: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 6,
+  },
+  searchInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 42,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    gap: 8,
+  },
+  searchIcon: {
+    marginRight: 2,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    paddingVertical: 0,
+    includeFontPadding: false,
+  },
+  clearSearchBtn: {
+    padding: 2,
+  },
+  searchFeedbackContainer: {
+    marginTop: 6,
+    gap: 6,
+  },
+  searchCountBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  searchCountText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  crossSurahRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 2,
+  },
+  crossSurahLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  crossSurahChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  crossSurahChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  // Empty Search Results State
+  emptySearchContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+    paddingHorizontal: 24,
+    gap: 8,
+  },
+  emptySearchTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  emptySearchSubtitle: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  clearFilterBtn: {
+    marginTop: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  clearFilterBtnText: {
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
   },

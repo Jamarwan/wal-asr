@@ -62,6 +62,8 @@ export interface TranslationStrings {
   tabWeather: string;
   tabQibla: string;
   tabQuran: string;
+  tabSun: string;
+  tabMoon: string;
 
   // Keep Awake Settings
   keepAwakeTitle: string;

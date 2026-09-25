@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   Modal,
+  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -164,9 +165,11 @@ export const SurahPickerModal: React.FC<Props> = ({
             data={filteredSurahs}
             keyExtractor={(item) => String(item.number)}
             contentContainerStyle={styles.listContent}
-            initialNumToRender={20}
-            maxToRenderPerBatch={25}
-            windowSize={10}
+            removeClippedSubviews={Platform.OS === 'android'}
+            initialNumToRender={12}
+            maxToRenderPerBatch={10}
+            updateCellsBatchingPeriod={50}
+            windowSize={5}
             renderItem={({ item }) => {
               const isSelected = item.number === selectedSurahNumber;
               return (
