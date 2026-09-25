@@ -268,7 +268,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     accuracyMedium: 'Moyenne',
     accuracyLow: 'Perturbée',
 
-    settingsTitle: 'Paramètres & Calculs',
+    settingsTitle: 'Paramètres',
     settingsSubtitle: 'Heures de prière & Préférences',
     applyAndClose: 'Appliquer & Fermer',
     settingsTabLocation: 'Lieu',
@@ -408,7 +408,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     accuracyMedium: 'Medium',
     accuracyLow: 'Disturbed',
 
-    settingsTitle: 'Settings & Calculations',
+    settingsTitle: 'Settings',
     settingsSubtitle: 'Prayer Times & Preferences',
     applyAndClose: 'Apply & Close',
     settingsTabLocation: 'Location',
@@ -548,7 +548,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     accuracyMedium: 'متوسطة',
     accuracyLow: 'مشوشة',
 
-    settingsTitle: 'الإعدادات والحسابات',
+    settingsTitle: 'الإعدادات',
     settingsSubtitle: 'مواقيت الصلاة والتفضيلات الشخصية',
     applyAndClose: 'حفظ وإغلاق',
     settingsTabLocation: 'الموقع',
