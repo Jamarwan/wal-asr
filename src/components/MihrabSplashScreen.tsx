@@ -79,7 +79,7 @@ export const MihrabSplashScreen: React.FC<Props> = ({
           <Text style={styles.appName}>Wal-asr</Text>
           <Text style={styles.arabicName}>وَالْعَصْرِ</Text>
           <View style={styles.taglineBadge}>
-            <Text style={styles.taglineText}>MÉTÉO &amp; HORAIRES DE PRIÈRE</Text>
+            <Text style={styles.taglineText}>MÉTÉO &amp; HEURES DE PRIÈRE</Text>
           </View>
         </Animated.View>
       </View>
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
   appName: {
-    fontSize: 42,
+    fontSize: 48,
     fontWeight: '900',
     color: '#F2E7D2',
     letterSpacing: 2.5,
