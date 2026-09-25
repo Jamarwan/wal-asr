@@ -40,8 +40,8 @@ const BRAND = {
   creamMuted: 'rgba(242, 231, 210, 0.72)',
   creamSubtle: 'rgba(242, 231, 210, 0.1)',
   border: 'rgba(242, 231, 210, 0.22)',
-  gold: '#D4AF37', // Or noble de la Kiswa
-  goldMuted: 'rgba(212, 175, 55, 0.18)',
+  gold: '#F2E7D2',       // Crème Mihrab (charte officielle)
+  goldMuted: 'rgba(242, 231, 210, 0.18)',
 };
 
 async function safeFetch(url: string, timeoutMs = 5000): Promise<Response> {
