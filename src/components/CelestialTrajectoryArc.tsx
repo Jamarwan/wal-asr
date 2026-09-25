@@ -165,7 +165,7 @@ export const CelestialTrajectoryArc: React.FC<CelestialTrajectoryArcProps> = ({
           <Path
             d={traversedD}
             fill="none"
-            stroke="#FFFFFF"
+            stroke={isDark ? '#FFFFFF' : 'rgba(0, 0, 0, 0.5)'}
             strokeWidth={3.8}
             strokeLinecap="round"
           />

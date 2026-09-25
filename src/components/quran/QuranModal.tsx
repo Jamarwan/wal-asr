@@ -43,7 +43,7 @@ import {
   SurahMeta,
 } from '../../quran/types';
 import { useQuranAudio } from '../../quran/useQuranAudio';
-import { KeepAwakeMode } from '../../lib/settingsService';
+import { KeepAwakeMode, QuranSettings, AppSettings } from '../../lib/settingsService';
 
 // Arabic and Latin search normalizers for dynamic search across tabs
 const normalizeArabic = (text: string): string => {
@@ -96,6 +96,8 @@ interface Props {
   onClose: () => void;
   initialSurahNumber?: number;
   keepAwakeMode?: KeepAwakeMode;
+  quranSettings?: QuranSettings;
+  onSaveSettings?: (newPartial: Partial<AppSettings>) => void;
 }
 
 interface JuzCardRowProps {
@@ -476,6 +478,8 @@ export const QuranModal: React.FC<Props> = ({
   onClose,
   initialSurahNumber = 1,
   keepAwakeMode = 'reading_and_listening',
+  quranSettings,
+  onSaveSettings,
 }) => {
   const { theme, isDark } = useTheme();
   const [activeTab, setActiveTab] = useState<QuranTabKey>('surah');
@@ -486,11 +490,11 @@ export const QuranModal: React.FC<Props> = ({
   const [windowStart, setWindowStart] = useState<number>(0);
 
   // Translation display: 'fr' is strictly DEFAULT per user requirement
-  const [translationLang, setTranslationLang] = useState<QuranTranslationLang>('fr');
+  const translationLang = quranSettings?.translationLang || 'fr';
 
   // Font sizing
-  const [arabicFontSize, setArabicFontSize] = useState<number>(24);
-  const [translationFontSize, setTranslationFontSize] = useState<number>(14);
+  const arabicFontSize = quranSettings?.arabicFontSize || 24;
+  const translationFontSize = quranSettings?.translationFontSize || 14;
 
   // Sub-modals
   const [isSurahPickerVisible, setIsSurahPickerVisible] = useState(false);
@@ -925,26 +929,47 @@ export const QuranModal: React.FC<Props> = ({
   }, []);
 
   const handlePlayWholeSurah = async () => {
-    await audio.playAyah(currentSurahNumber, 1, audio.reciterId);
+    await audio.playAyah(currentSurahNumber, 1, quranSettings?.reciterId || '7');
   };
 
   const increaseFontSize = () => {
-    setArabicFontSize((prev) => Math.min(prev + 2, 36));
-    setTranslationFontSize((prev) => Math.min(prev + 1, 20));
+    if (onSaveSettings) {
+      onSaveSettings({
+        quranSettings: {
+          ...(quranSettings as any),
+          arabicFontSize: Math.min(arabicFontSize + 2, 36),
+          translationFontSize: Math.min(translationFontSize + 1, 20),
+        }
+      });
+    }
   };
 
   const decreaseFontSize = () => {
-    setArabicFontSize((prev) => Math.max(prev - 2, 18));
-    setTranslationFontSize((prev) => Math.max(prev - 1, 12));
+    if (onSaveSettings) {
+      onSaveSettings({
+        quranSettings: {
+          ...(quranSettings as any),
+          arabicFontSize: Math.max(arabicFontSize - 2, 18),
+          translationFontSize: Math.max(translationFontSize - 1, 12),
+        }
+      });
+    }
   };
 
   const toggleTranslationLang = () => {
-    if (translationLang === 'fr') {
-      setTranslationLang('en');
-    } else if (translationLang === 'en') {
-      setTranslationLang('ar_only');
-    } else {
-      setTranslationLang('fr');
+    if (onSaveSettings) {
+      let nextLang: QuranTranslationLang = 'fr';
+      if (translationLang === 'fr') {
+        nextLang = 'en';
+      } else if (translationLang === 'en') {
+        nextLang = 'ar_only';
+      }
+      onSaveSettings({
+        quranSettings: {
+          ...(quranSettings as any),
+          translationLang: nextLang,
+        }
+      });
     }
   };
 
@@ -1021,6 +1046,14 @@ export const QuranModal: React.FC<Props> = ({
 
       const isFav = favoriteKeys.has(`${item.surahNumber}:${item.ayahNumber}`);
 
+      const juzStart = JUZ_CATALOG.find(
+        (j) => j.start.surah === item.surahNumber && j.start.ayah === item.ayahNumber
+      );
+
+      const hizbStart = HIZB_CATALOG.find(
+        (h) => h.start.surah === item.surahNumber && h.start.ayah === item.ayahNumber
+      );
+
       return (
         <AyahCard
           ayah={item}
@@ -1032,6 +1065,8 @@ export const QuranModal: React.FC<Props> = ({
           isFavorite={isFav}
           onToggleFavorite={() => handleToggleFavoriteAyah(item)}
           onPlayPress={() => handlePlayAyah(item.surahNumber, item.ayahNumber)}
+          juzNumberStart={juzStart?.juzNumber}
+          hizbNumberStart={hizbStart?.hizbNumber}
         />
       );
     },

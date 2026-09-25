@@ -14,6 +14,8 @@ interface Props {
   onPlayPress: () => void;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
+  juzNumberStart?: number;
+  hizbNumberStart?: number;
 }
 
 const AyahCardComponent: React.FC<Props> = ({
@@ -26,6 +28,8 @@ const AyahCardComponent: React.FC<Props> = ({
   onPlayPress,
   isFavorite = false,
   onToggleFavorite,
+  juzNumberStart,
+  hizbNumberStart,
 }) => {
   const { theme } = useTheme();
 
@@ -46,7 +50,7 @@ const AyahCardComponent: React.FC<Props> = ({
         },
       ]}
     >
-      {/* Top action row: Ayah index, Sajda badge, Favorite & Audio play button */}
+      {/* Top action row: Ayah index, Juz badge, Sajda badge, Favorite & Audio play button */}
       <View style={styles.topRow}>
         <View style={styles.leftMeta}>
           <View
@@ -67,6 +71,32 @@ const AyahCardComponent: React.FC<Props> = ({
               {ayah.ayahNumber}
             </Text>
           </View>
+
+          {juzNumberStart && (
+            <View
+              style={[
+                styles.juzBadge,
+                { backgroundColor: theme.emerald + '15', borderColor: theme.emerald },
+              ]}
+            >
+              <Text style={[styles.juzText, { color: theme.emerald }]}>
+                Juz {juzNumberStart}
+              </Text>
+            </View>
+          )}
+
+          {hizbNumberStart && (
+            <View
+              style={[
+                styles.juzBadge, // Using the same style as Juz badge for consistency
+                { backgroundColor: theme.emerald + '15', borderColor: theme.emerald },
+              ]}
+            >
+              <Text style={[styles.juzText, { color: theme.emerald }]}>
+                Hizb {hizbNumberStart}
+              </Text>
+            </View>
+          )}
 
           {ayah.isSajda && (
             <View
@@ -209,6 +239,16 @@ const styles = StyleSheet.create({
   ayahBadgeText: {
     fontSize: 12,
     fontWeight: '800',
+  },
+  juzBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  juzText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   sajdaBadge: {
     paddingHorizontal: 8,

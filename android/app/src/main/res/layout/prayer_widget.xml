@@ -36,7 +36,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Wal-Asr"
-                android:textColor="#A1A7B4"
+                android:textColor="@color/widget_text_secondary"
                 android:textSize="11sp"
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
@@ -57,7 +57,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="↻"
-                android:textColor="#A1A7B4"
+                android:textColor="@color/widget_text_secondary"
                 android:textSize="13sp"
                 android:paddingStart="4dp"
                 android:paddingEnd="2dp" />
@@ -98,7 +98,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Dhouhr"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/widget_text_primary"
                 android:textSize="12sp"
                 android:fontFamily="sans-serif-bold" />
 
@@ -107,7 +107,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="dans 01:24"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/widget_text_primary"
                 android:textSize="12sp"
                 android:fontFamily="sans-serif-medium" />
         </LinearLayout>
@@ -136,7 +136,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Fajr"
-                    android:textColor="#A1A7B4"
+                    android:textColor="@color/widget_text_secondary"
                     android:textSize="9.5sp"
                     android:fontFamily="sans-serif-medium" />
                 <TextView
@@ -144,7 +144,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="05:53"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
                     android:fontFamily="sans-serif-bold"
                     android:layout_marginTop="2dp" />
@@ -166,7 +166,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Chourouq"
-                    android:textColor="#A1A7B4"
+                    android:textColor="@color/widget_text_secondary"
                     android:textSize="9.5sp"
                     android:fontFamily="sans-serif-medium" />
                 <TextView
@@ -174,7 +174,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="07:40"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
                     android:fontFamily="sans-serif-bold"
                     android:layout_marginTop="2dp" />
@@ -196,7 +196,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Dhouhr"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/widget_text_primary"
                     android:textSize="9.5sp"
                     android:fontFamily="sans-serif-bold" />
                 <TextView
@@ -204,7 +204,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="13:43"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
                     android:fontFamily="sans-serif-bold"
                     android:layout_marginTop="2dp" />
@@ -226,7 +226,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Asr"
-                    android:textColor="#A1A7B4"
+                    android:textColor="@color/widget_text_secondary"
                     android:textSize="9.5sp"
                     android:fontFamily="sans-serif-medium" />
                 <TextView
@@ -234,7 +234,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="17:02"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
                     android:fontFamily="sans-serif-bold"
                     android:layout_marginTop="2dp" />
@@ -256,7 +256,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Maghrib"
-                    android:textColor="#A1A7B4"
+                    android:textColor="@color/widget_text_secondary"
                     android:textSize="9.5sp"
                     android:fontFamily="sans-serif-medium" />
                 <TextView
@@ -264,7 +264,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="19:44"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
                     android:fontFamily="sans-serif-bold"
                     android:layout_marginTop="2dp" />
@@ -285,7 +285,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Icha"
-                    android:textColor="#A1A7B4"
+                    android:textColor="@color/widget_text_secondary"
                     android:textSize="9.5sp"
                     android:fontFamily="sans-serif-medium" />
                 <TextView
@@ -293,7 +293,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="21:25"
-                    android:textColor="#F8FAFC"
+                    android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
                     android:fontFamily="sans-serif-bold"
                     android:layout_marginTop="2dp" />

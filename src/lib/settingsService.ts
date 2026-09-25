@@ -45,7 +45,18 @@ export type CalculationMethodKey =
   | 'Singapore'
   | 'MoonsightingCommittee'
   | 'Turkey'
-  | 'Tehran';
+  | 'Tehran'
+  | 'Jafari'
+  | 'GulfRegion'
+  | 'UOIF'
+  | 'Russia'
+  | 'JAKIM'
+  | 'Tunisia'
+  | 'Algeria'
+  | 'KEMENAG'
+  | 'Morocco'
+  | 'Lisbon'
+  | 'Jordan';
 
 export type MadhabKey = 'shafi' | 'hanafi';
 
@@ -84,6 +95,24 @@ export interface AdhanSoundConfig {
   preReminderMinutes: number; // 0 = off, 10, 15
 }
 
+export interface QuranSettings {
+  translationLang: 'fr' | 'en' | 'ar_only';
+  arabicFontSize: number;
+  translationFontSize: number;
+  reciterId: string;
+}
+
+export interface WidgetConfig {
+  theme: 'auto' | 'dark' | 'light';
+  opacity: number; // 0 to 100
+}
+
+export interface WidgetSettings {
+  prayerWidget: WidgetConfig;
+  prayerWidgetSmall: WidgetConfig;
+  prayerWidgetHijri: WidgetConfig;
+}
+
 export interface AppSettings {
   locationMode: 'gps' | 'city';
   selectedCity: CityConfig;
@@ -100,6 +129,8 @@ export interface AppSettings {
   language: 'fr' | 'en' | 'ar';
   hijriAdjustment: number; // -2, -1, 0 (Auto), +1, +2
   keepAwakeMode: KeepAwakeMode;
+  quranSettings: QuranSettings;
+  widgetSettings: WidgetSettings;
 }
 
 export type KeepAwakeMode = 'reading_and_listening' | 'always' | 'never';
@@ -273,6 +304,105 @@ export const CALCULATION_METHODS: CalculationMethodItem[] = [
     description: 'Fajr 17.7°, Isha 14°.',
     descriptionEn: 'Fajr 17.7°, Isha 14°.',
     descriptionAr: 'الفجر ١٧.٧°، العشاء ١٤°.',
+  },
+  {
+    key: 'Jafari',
+    label: 'Jafari (Shia Ithna-Ashari)',
+    nameEn: 'Jafari (Shia Ithna-Ashari)',
+    nameAr: 'الجعفري (الشيعة الإثنا عشرية)',
+    description: 'Fajr 16°, Isha 14°.',
+    descriptionEn: 'Fajr 16°, Isha 14°.',
+    descriptionAr: 'الفجر ١٦°، العشاء ١٤°.',
+  },
+  {
+    key: 'GulfRegion',
+    label: 'Région du Golfe',
+    nameEn: 'Gulf Region',
+    nameAr: 'منطقة الخليج',
+    description: 'Fajr 19.5°, Isha 90 min après Maghrib.',
+    descriptionEn: 'Fajr 19.5°, Isha 90 min after Maghrib.',
+    descriptionAr: 'الفجر ١٩.٥°، العشاء ٩٠ دقيقة بعد المغرب.',
+  },
+  {
+    key: 'UOIF',
+    label: 'UOIF (France)',
+    nameEn: 'UOIF (France)',
+    nameAr: 'اتحاد المنظمات الإسلامية في فرنسا',
+    description: 'Fajr 12°, Isha 12°.',
+    descriptionEn: 'Fajr 12°, Isha 12°.',
+    descriptionAr: 'الفجر ١٢°، العشاء ١٢°.',
+  },
+  {
+    key: 'Russia',
+    label: 'Russie',
+    nameEn: 'Spiritual Administration (Russia)',
+    nameAr: 'الإدارة الدينية لمسلمي روسيا',
+    description: 'Fajr 16°, Isha 15°.',
+    descriptionEn: 'Fajr 16°, Isha 15°.',
+    descriptionAr: 'الفجر ١٦°، العشاء ١٥°.',
+  },
+  {
+    key: 'JAKIM',
+    label: 'JAKIM (Malaisie)',
+    nameEn: 'JAKIM (Malaysia)',
+    nameAr: 'جاكيم (ماليزيا)',
+    description: 'Fajr 20°, Isha 18°.',
+    descriptionEn: 'Fajr 20°, Isha 18°.',
+    descriptionAr: 'الفجر ٢٠°، العشاء ١٨°.',
+  },
+  {
+    key: 'Tunisia',
+    label: 'Tunisie',
+    nameEn: 'Tunisia',
+    nameAr: 'تونس',
+    description: 'Fajr 18°, Isha 18°.',
+    descriptionEn: 'Fajr 18°, Isha 18°.',
+    descriptionAr: 'الفجر ١٨°، العشاء ١٨°.',
+  },
+  {
+    key: 'Algeria',
+    label: 'Algérie',
+    nameEn: 'Algeria',
+    nameAr: 'الجزائر',
+    description: 'Fajr 18°, Isha 17°.',
+    descriptionEn: 'Fajr 18°, Isha 17°.',
+    descriptionAr: 'الفجر ١٨°، العشاء ١٧°.',
+  },
+  {
+    key: 'KEMENAG',
+    label: 'KEMENAG (Indonésie)',
+    nameEn: 'KEMENAG (Indonesia)',
+    nameAr: 'وزارة الشؤون الدينية (إندونيسيا)',
+    description: 'Fajr 20°, Isha 18°.',
+    descriptionEn: 'Fajr 20°, Isha 18°.',
+    descriptionAr: 'الفجر ٢٠°، العشاء ١٨°.',
+  },
+  {
+    key: 'Morocco',
+    label: 'Maroc',
+    nameEn: 'Morocco',
+    nameAr: 'المغرب',
+    description: 'Fajr 19°, Isha 17°.',
+    descriptionEn: 'Fajr 19°, Isha 17°.',
+    descriptionAr: 'الفجر ١٩°، العشاء ١٧°.',
+  },
+  {
+    key: 'Lisbon',
+    label: 'Lisbonne (Portugal)',
+    nameEn: 'Comunidade Islamica de Lisboa',
+    nameAr: 'المجتمع الإسلامي بلشبونة',
+    description: 'Fajr 18°, Isha 18°.',
+    descriptionEn: 'Fajr 18°, Isha 18°.',
+    descriptionAr: 'الفجر ١٨°، العشاء ١٨°.',
+  },
+  {
+    key: 'Jordan',
+    label: 'Jordanie',
+    nameEn: 'Awqaf (Jordan)',
+    nameAr: 'الأوقاف الأردنية',
+    description: 'Fajr 18°, Isha 18°.',
+    descriptionEn: 'Fajr 18°, Isha 18°.',
+    descriptionAr: 'الفجر ١٨°، العشاء ١٨°.',
   },
 ];
 
@@ -563,6 +693,17 @@ export const DEFAULT_SETTINGS: AppSettings = {
   language: 'fr',
   hijriAdjustment: 0,
   keepAwakeMode: 'reading_and_listening',
+  quranSettings: {
+    translationLang: 'fr',
+    arabicFontSize: 24,
+    translationFontSize: 14,
+    reciterId: '7', // Mishary Rashid Alafasy default
+  },
+  widgetSettings: {
+    prayerWidget: { theme: 'auto', opacity: 100 },
+    prayerWidgetSmall: { theme: 'auto', opacity: 100 },
+    prayerWidgetHijri: { theme: 'auto', opacity: 100 },
+  },
 };
 
 const SETTINGS_KEY = 'wal_asr_settings_v1';
@@ -590,6 +731,14 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
           ...DEFAULT_SETTINGS.adhanAudio,
           ...(parsed.adhanAudio || {}),
         },
+        quranSettings: {
+          ...DEFAULT_SETTINGS.quranSettings,
+          ...(parsed.quranSettings || {}),
+        },
+        widgetSettings: {
+          ...DEFAULT_SETTINGS.widgetSettings,
+          ...(parsed.widgetSettings || {}),
+        },
         keepAwakeMode: parsed.keepAwakeMode || 'reading_and_listening',
       };
     }
@@ -608,9 +757,16 @@ export function saveSettings(newSettings: Partial<AppSettings>): AppSettings {
       ...(newSettings.offsets || {}),
     },
     adhanAudio: {
-      ...DEFAULT_SETTINGS.adhanAudio,
       ...currentSettings.adhanAudio,
       ...(newSettings.adhanAudio || {}),
+    },
+    quranSettings: {
+      ...currentSettings.quranSettings,
+      ...(newSettings.quranSettings || {}),
+    },
+    widgetSettings: {
+      ...currentSettings.widgetSettings,
+      ...(newSettings.widgetSettings || {}),
     },
   };
 

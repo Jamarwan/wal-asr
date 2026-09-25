@@ -28,7 +28,7 @@ const getPrayerLottieName = (
     case 'fajr':
       return 'sunrise';
     case 'sunrise':
-      return 'sunrise';
+      return 'clear-day'; // Changed as requested to match Dhouhr
     case 'dhuhr':
       return 'clear-day';
     case 'asr':

@@ -2,7 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_desc_medium"
     android:initialLayout="@layout/prayer_widget"
-    android:minWidth="250dp"
+    android:minWidth="320dp"
     android:minHeight="110dp"
     android:previewImage="@mipmap/ic_launcher"
     android:resizeMode="horizontal|vertical"

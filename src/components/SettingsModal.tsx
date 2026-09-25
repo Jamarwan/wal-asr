@@ -72,7 +72,7 @@ interface SettingsModalProps {
   gpsError?: string | null;
 }
 
-type TabType = 'location' | 'prayer' | 'audio' | 'theme' | 'about';
+type TabType = 'location' | 'prayer' | 'audio' | 'theme' | 'quran' | 'widgets' | 'about';
 
 const SETTINGS_I18N = {
   fr: {
@@ -979,6 +979,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </TouchableOpacity>
 
             <TouchableOpacity
+              style={[styles.tabItem, activeTab === 'quran' && styles.tabItemActive]}
+              onPress={() => setActiveTab('quran')}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="book-outline"
+                size={16}
+                color={activeTab === 'quran' ? colors.emerald : colors.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  activeTab === 'quran' && styles.tabLabelActive,
+                ]}
+                numberOfLines={1}
+              >
+                {t.settingsTabQuran}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
               style={[styles.tabItem, activeTab === 'about' && styles.tabItemActive]}
               onPress={() => setActiveTab('about')}
               activeOpacity={0.8}
@@ -1238,7 +1259,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {CALCULATION_METHODS.map((m) => {
                     const isSelected = localSettings.calculationMethod === m.key;
                     const isRecommended = autoProfile.method === m.key;
-                    const methodInfo = CALC_METHODS_I18N[lang]?.[m.key] || { label: m.label, desc: m.description };
+                    const methodInfo = CALC_METHODS_I18N[lang]?.[m.key] || { 
+                      label: lang === 'ar' && m.nameAr ? m.nameAr : (lang === 'en' && m.nameEn ? m.nameEn : m.label), 
+                      desc: lang === 'ar' && m.descriptionAr ? m.descriptionAr : (lang === 'en' && m.descriptionEn ? m.descriptionEn : m.description) 
+                    };
                     return (
                       <TouchableOpacity
                         key={m.key}
@@ -2133,7 +2157,127 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </View>
             )}
 
-            {/* TAB 5: ABOUT / À PROPOS */}
+            {/* TAB 5: QURAN */}
+            {activeTab === 'quran' && (
+              <View style={styles.tabContent}>
+                <Text style={styles.sectionTitle}>{lang === 'ar' ? 'إعدادات القرآن الكريم' : lang === 'en' ? 'Quran Settings' : 'Paramètres du St Coran'}</Text>
+                
+                {/* Traduction */}
+                <Text style={[styles.sectionTitle, { marginTop: 24, fontSize: 14 }]}>{lang === 'ar' ? 'لغة الترجمة' : lang === 'en' ? 'Translation Language' : 'Langue de traduction'}</Text>
+                <View style={styles.methodsContainer}>
+                  {[
+                    { key: 'fr', label: 'Français (Hamidullah)' },
+                    { key: 'en', label: 'English (Saheeh Intl)' },
+                    { key: 'ar_only', label: lang === 'ar' ? 'بدون ترجمة' : lang === 'en' ? 'Arabic Only' : 'Sans traduction (Arabe uniquement)' }
+                  ].map((opt) => {
+                    const isSelected = (localSettings.quranSettings?.translationLang || 'fr') === opt.key;
+                    return (
+                      <TouchableOpacity
+                        key={opt.key}
+                        style={[
+                          styles.methodCard,
+                          {
+                            backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
+                            borderColor: isSelected ? colors.emerald : colors.border,
+                          }
+                        ]}
+                        onPress={() => {
+                          const updated = {
+                            ...localSettings,
+                            quranSettings: { ...localSettings.quranSettings, translationLang: opt.key as any }
+                          };
+                          setLocalSettings(updated);
+                          onSaveSettings(updated);
+                        }}
+                      >
+                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>{opt.label}</Text>
+                          {isSelected && <Ionicons name="radio-button-on" size={18} color={colors.emerald} />}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {/* Taille du texte arabe */}
+                <Text style={[styles.sectionTitle, { marginTop: 24, fontSize: 14 }]}>{lang === 'ar' ? 'حجم الخط العربي' : lang === 'en' ? 'Arabic Font Size' : 'Taille de la police arabe'}</Text>
+                <View style={styles.methodsContainer}>
+                  {[
+                    { key: 20, label: lang === 'ar' ? 'صغير' : lang === 'en' ? 'Small' : 'Petit' },
+                    { key: 24, label: lang === 'ar' ? 'متوسط' : lang === 'en' ? 'Medium' : 'Moyen' },
+                    { key: 28, label: lang === 'ar' ? 'كبير' : lang === 'en' ? 'Large' : 'Grand' },
+                    { key: 34, label: lang === 'ar' ? 'كبير جداً' : lang === 'en' ? 'Very Large' : 'Très Grand' }
+                  ].map((opt) => {
+                    const isSelected = (localSettings.quranSettings?.arabicFontSize || 24) === opt.key;
+                    return (
+                      <TouchableOpacity
+                        key={opt.key}
+                        style={[
+                          styles.methodCard,
+                          {
+                            backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
+                            borderColor: isSelected ? colors.emerald : colors.border,
+                          }
+                        ]}
+                        onPress={() => {
+                          const updated = {
+                            ...localSettings,
+                            quranSettings: { ...localSettings.quranSettings, arabicFontSize: opt.key as any }
+                          };
+                          setLocalSettings(updated);
+                          onSaveSettings(updated);
+                        }}
+                      >
+                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>{opt.label} ({opt.key}px)</Text>
+                          {isSelected && <Ionicons name="radio-button-on" size={18} color={colors.emerald} />}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {/* Reciter */}
+                <Text style={[styles.sectionTitle, { marginTop: 24, fontSize: 14 }]}>{lang === 'ar' ? 'القارئ' : lang === 'en' ? 'Reciter' : 'Récitateur (Audio)'}</Text>
+                <View style={styles.methodsContainer}>
+                  {[
+                    { key: '7', label: 'Mishary Rashid Alafasy' },
+                    { key: '2', label: 'AbdulBaset AbdulSamad' },
+                    { key: '9', label: 'Mahmoud Khalil Al-Husary' },
+                    { key: '3', label: 'Abdur-Rahman as-Sudais' }
+                  ].map((opt) => {
+                    const isSelected = (localSettings.quranSettings?.reciterId || '7') === opt.key;
+                    return (
+                      <TouchableOpacity
+                        key={opt.key}
+                        style={[
+                          styles.methodCard,
+                          {
+                            backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
+                            borderColor: isSelected ? colors.emerald : colors.border,
+                          }
+                        ]}
+                        onPress={() => {
+                          const updated = {
+                            ...localSettings,
+                            quranSettings: { ...localSettings.quranSettings, reciterId: opt.key as any }
+                          };
+                          setLocalSettings(updated);
+                          onSaveSettings(updated);
+                        }}
+                      >
+                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>{opt.label}</Text>
+                          {isSelected && <Ionicons name="radio-button-on" size={18} color={colors.emerald} />}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            {/* TAB 6: ABOUT / À PROPOS */}
             {activeTab === 'about' && (
               <View style={styles.tabContent}>
                 {/* Hero Card */}
@@ -2210,7 +2354,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       fontStyle: 'italic',
                     }}>
                       {lang === 'en'
-                        ? "« By Time! Indeed, mankind is in loss — except those who believe, do righteous deeds, and counsel each other toward truth and patience. »" : "« Par le Temps\u00a0! L\u2019homme est certes en perdition — sauf ceux qui croient, accomplissent les bonnes œuvres, s\u2019enjoignent mutuellement la vérité et la patience. »"}
+                        ? "« By Time! Indeed, mankind is in loss — except those who believe, do righteous deeds, and counsel each other toward truth and patience. »" : "« Par le Temps ! L'homme est certes, en perdition, sauf ceux qui croient et accomplissent les bonnes œuvres, s'enjoignent mutuellement la vérité et s'enjoignent mutuellement l'endurance. »"}
                     </Text>
                   )}
                 </View>

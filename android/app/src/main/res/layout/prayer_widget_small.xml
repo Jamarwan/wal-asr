@@ -27,7 +27,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Wal-Asr"
-            android:textColor="#A1A7B4"
+            android:textColor="@color/widget_text_secondary"
             android:textSize="10.5sp"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
@@ -50,7 +50,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="13:43"
-            android:textColor="#F8FAFC"
+            android:textColor="@color/widget_text_primary"
             android:textSize="22sp"
             android:fontFamily="sans-serif-black" />
 
@@ -67,7 +67,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="dans 01:24"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/widget_text_primary"
                 android:textSize="10sp"
                 android:fontFamily="sans-serif-medium" />
         </LinearLayout>

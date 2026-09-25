@@ -8,17 +8,16 @@ const __dirname = path.dirname(__filename);
 
 // Root of wal-asr project
 const rootDir = path.resolve(__dirname, '..');
-const brandingDir = path.join(rootDir, 'branding');
 const assetsDir = path.join(rootDir, 'assets');
 const resDir = path.join(rootDir, 'android/app/src/main/res');
 const srcAssetsDir = path.join(rootDir, 'src/assets');
 
-const SOURCE_ICON_PNG = path.join(brandingDir, '01_mihrab.png');
-const SOURCE_ICON_SVG = path.join(brandingDir, '01_mihrab.svg');
-const SOURCE_FOREGROUND_PNG = path.join(brandingDir, '01_mihrab_foreground.png');
-const SOURCE_FOREGROUND_SVG = path.join(brandingDir, '01_mihrab_foreground.svg');
-const SOURCE_NOTIFICATION_PNG = path.join(brandingDir, '01_mihrab-notification-icon.png');
-const SOURCE_FAVICON_SVG = path.join(brandingDir, 'favicon.svg');
+const SOURCE_ICON_PNG = path.join(assetsDir, '01_mihrab.png');
+const SOURCE_ICON_SVG = path.join(assetsDir, '01_mihrab.svg');
+const SOURCE_FOREGROUND_PNG = path.join(assetsDir, '01_mihrab_foreground.png');
+const SOURCE_FOREGROUND_SVG = path.join(assetsDir, '01_mihrab_foreground.svg');
+const SOURCE_NOTIFICATION_PNG = path.join(assetsDir, '01_mihrab-notification-icon.png');
+const SOURCE_FAVICON_SVG = path.join(assetsDir, 'favicon.svg');
 
 const DENSITIES = [
   { folder: 'mipmap-mdpi', iconSize: 48, foregroundSize: 108 },
@@ -113,13 +112,8 @@ async function syncIcons() {
   // 1. Synchronisation et inlining des SVG dans assets/ et src/assets/mihrabSvg.ts
   console.log('--- 1. Synchronisation vectorielle SVG (Privilège SVG pour Splash Screen) ---');
   
-  // A. Copie des SVG sources vers assets/
-  const destIconSvg = path.join(assetsDir, '01_mihrab.svg');
-  const destForegroundSvg = path.join(assetsDir, '01_mihrab_foreground.svg');
-  fs.copyFileSync(SOURCE_ICON_SVG, destIconSvg);
-  fs.copyFileSync(SOURCE_FOREGROUND_SVG, destForegroundSvg);
-  console.log(`✓ Copié ${destIconSvg}`);
-  console.log(`✓ Copié ${destForegroundSvg}`);
+  // A. Fichiers SVG sources déjà dans assets/
+  console.log(`✓ Fichiers SVG sources trouvés`);
 
   // B. Génération des versions inlinées pour react-native-svg
   const rawIconSvg = fs.readFileSync(SOURCE_ICON_SVG, 'utf8');
@@ -148,8 +142,9 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvg)};
 
   // 2. Génération des assets racine Expo (assets/)
   console.log('\n--- 2. Génération des assets racine Expo (assets/) ---');
+  const sourceIconBuf = fs.readFileSync(SOURCE_ICON_PNG);
   const expoIconPath = path.join(assetsDir, '01_mihrab.png');
-  await sharp(SOURCE_ICON_PNG)
+  await sharp(sourceIconBuf)
     .resize(1024, 1024, { fit: 'contain' })
     .png()
     .toFile(expoIconPath);
@@ -211,7 +206,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvg)};
 
     // A. ic_launcher.webp (standard icon)
     const launcherWebp = path.join(targetDir, 'ic_launcher.webp');
-    await sharp(SOURCE_ICON_PNG)
+    await sharp(sourceIconBuf)
       .resize(density.iconSize, density.iconSize, { fit: 'contain' })
       .webp({ quality: 100, lossless: true })
       .toFile(launcherWebp);
@@ -228,7 +223,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvg)};
     const circleSvg = Buffer.from(
       `<svg width="${density.iconSize}" height="${density.iconSize}"><circle cx="${radius}" cy="${radius}" r="${radius}" fill="#ffffff"/></svg>`
     );
-    await sharp(SOURCE_ICON_PNG)
+    await sharp(sourceIconBuf)
       .resize(density.iconSize, density.iconSize, { fit: 'cover' })
       .composite([{ input: circleSvg, blend: 'dest-in' }])
       .webp({ quality: 100, lossless: true })
@@ -350,7 +345,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvg)};
 
   for (const item of IOS_ICON_SPECS) {
     const outPath = path.join(iosAppIconDir, item.name);
-    await sharp(SOURCE_ICON_PNG)
+    await sharp(sourceIconBuf)
       .resize(item.size, item.size, { fit: 'contain' })
       .png()
       .toFile(outPath);

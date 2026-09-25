@@ -2,4 +2,11 @@
   <color name="splashscreen_background">#0F4D44</color>
   <color name="colorPrimary">#023c69</color>
   <color name="iconBackground">#0F4D44</color>
+  
+  <!-- Widget Colors (Light Theme) -->
+  <color name="widget_bg">#FFFFFF</color>
+  <color name="widget_text_primary">#1E293B</color>
+  <color name="widget_text_secondary">#64748B</color>
+  <color name="widget_badge_bg">#F1F5F9</color>
+  <color name="widget_border">#E2E8F0</color>
 </resources>

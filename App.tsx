@@ -22,6 +22,7 @@ import { PrayerHeroCard } from './src/components/PrayerHeroCard';
 import { WeatherCard } from './src/components/WeatherCard';
 import { WeatherSummaryCard } from './src/components/WeatherSummaryCard';
 import { EphemerisSummaryCard } from './src/components/EphemerisSummaryCard';
+import { CalendarCard } from './src/components/CalendarCard';
 import { PrayerTimesList } from './src/components/PrayerTimesList';
 import { EphemerisCard } from './src/components/EphemerisCard';
 import { MoonCard } from './src/components/MoonCard';
@@ -278,9 +279,14 @@ function MainScreen({
       } catch {}
 
       // 2. High precision fresh GPS fix directly from hardware GNSS satellites
-      const loc = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Highest,
-      });
+      const loc = await Promise.race([
+        Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Highest,
+        }),
+        new Promise<never>((_, reject) => 
+          setTimeout(() => reject(new Error('Délai expiré pour la localisation GPS')), 10000)
+        )
+      ]);
 
       lastLocRef.current = loc;
       lastGeocodedCoordsRef.current = { lat: loc.coords.latitude, lon: loc.coords.longitude };
@@ -344,6 +350,10 @@ function MainScreen({
   useEffect(() => {
     let subscription: Location.LocationSubscription | null = null;
     let isMounted = true;
+
+    if (settings.locationMode !== 'gps') {
+      return;
+    }
 
     requestGpsLocation();
 
@@ -416,7 +426,7 @@ function MainScreen({
       isMounted = false;
       if (subscription) subscription.remove();
     };
-  }, [requestGpsLocation]);
+  }, [requestGpsLocation, settings.locationMode]);
 
   // Sync localized address and city when user changes language
   useEffect(() => {
@@ -706,6 +716,13 @@ function MainScreen({
                 onPressMoon={() => handleSelectTab('moon')}
                 language={settings.language}
               />
+              <View style={{ marginTop: 12 }}>
+                <CalendarCard 
+                  initialDate={now} 
+                  language={settings.language} 
+                  onSelectDate={() => {}} 
+                />
+              </View>
             </ScrollView>
           </View>
 
@@ -843,6 +860,8 @@ function MainScreen({
         visible={quranModalVisible}
         onClose={() => setQuranModalVisible(false)}
         keepAwakeMode={settings.keepAwakeMode}
+        quranSettings={settings.quranSettings}
+        onSaveSettings={onSaveSettings}
       />
     </SafeAreaView>
   );

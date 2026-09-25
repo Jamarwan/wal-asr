@@ -101,6 +101,61 @@ const CalculationMethod = {
   Other() {
     return new CalculationParameters('Other', 0, 0);
   },
+
+  // Jafari
+  Jafari() {
+    return new CalculationParameters('Jafari', 16, 14);
+  },
+  
+  // Gulf Region
+  GulfRegion() {
+    return new CalculationParameters('GulfRegion', 19.5, 0, 90);
+  },
+
+  // UOIF
+  UOIF() {
+    return new CalculationParameters('UOIF', 12, 12);
+  },
+
+  // Russia
+  Russia() {
+    return new CalculationParameters('Russia', 16, 15);
+  },
+
+  // JAKIM
+  JAKIM() {
+    return new CalculationParameters('JAKIM', 20, 18);
+  },
+
+  // Tunisia
+  Tunisia() {
+    return new CalculationParameters('Tunisia', 18, 18);
+  },
+
+  // Algeria
+  Algeria() {
+    return new CalculationParameters('Algeria', 18, 17);
+  },
+
+  // KEMENAG
+  KEMENAG() {
+    return new CalculationParameters('KEMENAG', 20, 18);
+  },
+
+  // Morocco
+  Morocco() {
+    return new CalculationParameters('Morocco', 19, 17);
+  },
+
+  // Lisbon
+  Lisbon() {
+    return new CalculationParameters('Lisbon', 18, 18);
+  },
+
+  // Jordan
+  Jordan() {
+    return new CalculationParameters('Jordan', 18, 18);
+  },
 } as const;
 
 export default CalculationMethod;

@@ -54,28 +54,28 @@ const STORAGE_KEY = 'wal_asr_aladhan_prayer_verification_v1';
 
 export function mapMethodKeyToAlAdhanId(methodKey: CalculationMethodKey): number {
   switch (methodKey) {
-    case 'NorthAmerica':
-      return 2;
-    case 'MuslimWorldLeague':
-      return 3;
-    case 'UmmAlQura':
-      return 4;
-    case 'Egyptian':
-      return 5;
-    case 'Tehran':
-      return 7;
-    case 'Kuwait':
-      return 9;
-    case 'Qatar':
-      return 10;
-    case 'Singapore':
-      return 11;
-    case 'Turkey':
-      return 13;
-    case 'MoonsightingCommittee':
-      return 15;
-    case 'Dubai':
-      return 16;
+    case 'NorthAmerica': return 2;
+    case 'MuslimWorldLeague': return 3;
+    case 'UmmAlQura': return 4;
+    case 'Egyptian': return 5;
+    case 'Tehran': return 7;
+    case 'Kuwait': return 9;
+    case 'Qatar': return 10;
+    case 'Singapore': return 11;
+    case 'Turkey': return 13;
+    case 'MoonsightingCommittee': return 15;
+    case 'Dubai': return 16;
+    case 'Jafari': return 0;
+    case 'GulfRegion': return 8;
+    case 'UOIF': return 12;
+    case 'Russia': return 14;
+    case 'JAKIM': return 17;
+    case 'Tunisia': return 18;
+    case 'Algeria': return 19;
+    case 'KEMENAG': return 20;
+    case 'Morocco': return 21;
+    case 'Lisbon': return 22;
+    case 'Jordan': return 23;
     default:
       return 3; // Default MWL
   }
