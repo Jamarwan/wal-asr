@@ -16,7 +16,7 @@ const SOURCE_ICON_PNG = path.join(assetsDir, '01_mihrab.png');
 const SOURCE_ICON_SVG = path.join(assetsDir, '01_mihrab.svg');
 const SOURCE_FOREGROUND_PNG = path.join(assetsDir, '01_mihrab_foreground.png');
 const SOURCE_FOREGROUND_SVG = path.join(assetsDir, '01_mihrab_foreground.svg');
-const SOURCE_NOTIFICATION_PNG = path.join(assetsDir, '01_mihrab-notification-icon.png');
+const SOURCE_NOTIFICATION_SVG = path.join(assetsDir, '01_mihrab-notification.svg');
 const SOURCE_FAVICON_SVG = path.join(assetsDir, 'favicon.svg');
 
 const DENSITIES = [
@@ -115,8 +115,8 @@ async function syncIcons() {
   if (!fs.existsSync(SOURCE_FOREGROUND_SVG)) {
     throw new Error(`Fichier foreground SVG source introuvable: ${SOURCE_FOREGROUND_SVG}`);
   }
-  if (!fs.existsSync(SOURCE_NOTIFICATION_PNG)) {
-    throw new Error(`Fichier notification source introuvable: ${SOURCE_NOTIFICATION_PNG}`);
+  if (!fs.existsSync(SOURCE_NOTIFICATION_SVG)) {
+    throw new Error(`Fichier notification SVG source introuvable: ${SOURCE_NOTIFICATION_SVG}`);
   }
 
   // 1. Synchronisation et inlining des SVG dans assets/ et src/assets/mihrabSvg.ts
@@ -200,11 +200,11 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvg)};
   console.log(`✓ Généré ${splashPath} (1024x1024 fond #0F4D44)`);
 
   const expoNotifPath = path.join(assetsDir, 'notification-icon.png');
-  await sharp(SOURCE_NOTIFICATION_PNG)
+  await sharp(Buffer.from(fs.readFileSync(SOURCE_NOTIFICATION_SVG, 'utf8')))
     .resize(192, 192, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toFile(expoNotifPath);
-  console.log(`✓ Généré ${expoNotifPath} (192x192)`);
+  console.log(`✓ Généré ${expoNotifPath} (192x192 depuis SVG)`);
 
   // 3. Génération des icônes Android mipmap (standard, ronde, adaptative)
   console.log('\n--- 3. Génération des icônes Android mipmap (res/mipmap-*) ---');
@@ -319,11 +319,11 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvg)};
     }
 
     const notifPath = path.join(targetDir, 'notification_icon.png');
-    await sharp(SOURCE_NOTIFICATION_PNG)
+    await sharp(Buffer.from(fs.readFileSync(SOURCE_NOTIFICATION_SVG, 'utf8')))
       .resize(density.size, density.size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png()
       .toFile(notifPath);
-    console.log(`✓ Généré ${notifPath} (${density.size}x${density.size})`);
+    console.log(`✓ Généré ${notifPath} (${density.size}x${density.size} depuis SVG)`);
   }
 
   // 7. Génération du jeu complet d'icônes iOS (assets/ios/AppIcon.appiconset + Contents.json)
