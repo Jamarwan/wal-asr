@@ -163,19 +163,29 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          step === 1 && styles.fullPageContent,
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* STEP 1 : GREETING & VALUE PROPOSITION */}
+        {/* STEP 1 : GREETING & VALUE PROPOSITION (PLEINE PAGE) */}
         {step === 1 && (
-          <View style={styles.stepContainer}>
+          <View style={styles.step1Container}>
             {/* Icône officielle de l'application (Mihrab Vector SVG) */}
             <View style={styles.heroIconBox}>
-              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={60} height={103} />
+              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={105} height={180} />
             </View>
 
-            {/* Arabic Calligraphic Greeting */}
-            <Text style={styles.arabicGreeting}>{t.salam}</Text>
+            {/* Arabic Calligraphic Greeting (sur une seule ligne) */}
+            <Text
+              style={styles.arabicGreeting}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {t.salam}
+            </Text>
 
             {/* Translation in subtle italic */}
             <Text style={styles.greetingTranslation}>{t.salamTranslation}</Text>
@@ -183,55 +193,6 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             {/* Welcome Title & Subtitle */}
             <Text style={styles.welcomeTitle}>{t.welcomeTitle}</Text>
             <Text style={styles.welcomeSubtitle}>{t.welcomeSubtitle}</Text>
-
-            {/* ── Bloc Sourate Al-'Asr ── */}
-            <View style={styles.surahCard}>
-              {/* Badge titre */}
-              <View style={styles.surahBadgeRow}>
-                <View style={styles.surahBadgePill}>
-                  <Text style={styles.surahBadgeText}>{t.surahAsrBadge}</Text>
-                </View>
-              </View>
-
-              {/* Texte arabe de la sourate */}
-              <Text style={styles.surahArabic}>{t.surahAsrArabic}</Text>
-
-              {/* Séparateur décoratif */}
-              <View style={styles.surahDivider}>
-                <View style={styles.surahDividerLine} />
-                <Text style={styles.surahDividerDot}>✦</Text>
-                <View style={styles.surahDividerLine} />
-              </View>
-
-              {/* Traduction */}
-              <Text style={styles.surahTranslation}>{t.surahAsrTranslation}</Text>
-
-              {/* Réflexion */}
-              <Text style={styles.surahReflection}>{t.surahAsrReflection}</Text>
-            </View>
-
-            {/* Feature Cards */}
-            <View style={styles.featuresList}>
-              <View style={styles.featureCard}>
-                <View style={[styles.featureIconWrap, { backgroundColor: BRAND.goldMuted }]}>
-                  <Ionicons name="compass" size={20} color={BRAND.gold} />
-                </View>
-                <View style={styles.featureTextWrap}>
-                  <Text style={styles.featureTitle}>{t.featureOfflineTitle}</Text>
-                  <Text style={styles.featureDesc}>{t.featureOfflineDesc}</Text>
-                </View>
-              </View>
-
-              <View style={styles.featureCard}>
-                <View style={[styles.featureIconWrap, { backgroundColor: BRAND.goldMuted }]}>
-                  <Ionicons name="shield-checkmark" size={20} color={BRAND.gold} />
-                </View>
-                <View style={styles.featureTextWrap}>
-                  <Text style={styles.featureTitle}>{t.featurePrivacyTitle}</Text>
-                  <Text style={styles.featureDesc}>{t.featurePrivacyDesc}</Text>
-                </View>
-              </View>
-            </View>
           </View>
         )}
 
@@ -613,35 +574,46 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 24,
   },
+  fullPageContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingBottom: 20,
+  },
   stepContainer: {
     alignItems: 'center',
     paddingTop: 16,
   },
+  step1Container: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+  },
   heroIconBox: {
-    marginBottom: 20,
+    marginBottom: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   arabicGreeting: {
-    fontSize: 27,
+    fontSize: 22,
     fontWeight: '700',
     color: BRAND.cream,
     textAlign: 'center',
-    lineHeight: 40,
+    lineHeight: 34,
     marginBottom: 10,
-    letterSpacing: 0.5,
+    letterSpacing: 0.2,
+    width: '100%',
   },
   greetingTranslation: {
-    fontSize: 13.5,
+    fontSize: 16.5,
     fontStyle: 'italic',
-    color: BRAND.creamMuted,
+    color: 'rgba(242, 231, 210, 0.92)',
     textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 26,
-    paddingHorizontal: 12,
+    lineHeight: 25,
+    marginBottom: 32,
+    paddingHorizontal: 8,
   },
   welcomeTitle: {
-    fontSize: 23,
+    fontSize: 27,
     fontWeight: '800',
     color: '#FFFFFF',
     textAlign: 'center',
@@ -649,113 +621,12 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   welcomeSubtitle: {
-    fontSize: 14,
-    color: BRAND.creamMuted,
+    fontSize: 17,
+    color: 'rgba(242, 231, 210, 0.92)',
     textAlign: 'center',
-    lineHeight: 21,
-    marginBottom: 22,
+    lineHeight: 26,
     paddingHorizontal: 8,
-  },
-  // ── Sourate Al-'Asr card ──────────────────────────────────────────────
-  surahCard: {
-    width: '100%',
-    backgroundColor: 'rgba(15, 77, 68, 0.6)',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(212, 175, 55, 0.35)',
-    padding: 18,
-    marginBottom: 20,
-    gap: 10,
-  },
-  surahBadgeRow: {
-    alignItems: 'center',
-  },
-  surahBadgePill: {
-    backgroundColor: BRAND.goldMuted,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(212, 175, 55, 0.5)',
-  },
-  surahBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: BRAND.gold,
-    letterSpacing: 0.5,
-  },
-  surahArabic: {
-    fontSize: 18,
-    color: BRAND.cream,
-    textAlign: 'center',
-    lineHeight: 34,
-    fontWeight: '600',
-    writingDirection: 'rtl',
-  },
-  surahDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginVertical: 2,
-  },
-  surahDividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: 'rgba(242, 231, 210, 0.18)',
-  },
-  surahDividerDot: {
-    fontSize: 10,
-    color: BRAND.gold,
-  },
-  surahTranslation: {
-    fontSize: 13,
-    fontStyle: 'italic',
-    color: BRAND.creamMuted,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  surahReflection: {
-    fontSize: 11.5,
-    color: 'rgba(212, 175, 55, 0.75)',
-    textAlign: 'center',
-    lineHeight: 18,
-    paddingHorizontal: 4,
-  },
-  // ─────────────────────────────────────────────────────────────────────
-  featuresList: {
-    width: '100%',
-    gap: 12,
-  },
-  featureCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: BRAND.creamSubtle,
-    padding: 16,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: BRAND.border,
-  },
-  featureIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
-  },
-  featureTextWrap: {
-    flex: 1,
-  },
-  featureTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: BRAND.cream,
-    marginBottom: 3,
-  },
-  featureDesc: {
-    fontSize: 12.5,
-    color: BRAND.creamMuted,
-    lineHeight: 18,
+    maxWidth: 360,
   },
   stepIconBox: {
     width: 68,
