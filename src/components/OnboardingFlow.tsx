@@ -186,7 +186,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               }
             }
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       if (!isCancelled) {
@@ -264,7 +264,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           }));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   };
 
   const handleSelectSearchResult = (city: CityConfig) => {
@@ -301,7 +301,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           if (geo?.city) name = geo.city;
           if (geo?.country) country = geo.country;
           if (geo?.isoCountryCode) countryCode = geo.isoCountryCode;
-        } catch (_) {}
+        } catch (_) { }
         setDetectedCityName(name);
         setLocationMode('gps');
         setIsManualCoords(false);
@@ -425,7 +425,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={styles.step1Container}>
             {/* Icône officielle de l'application (Mihrab Vector SVG) */}
             <View style={styles.heroIconBox}>
-              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={240} height={240} />
+              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={120} height={160} />
             </View>
 
             {/* Salutation selon la langue active (100% dans la langue sélectionnée) */}
@@ -478,8 +478,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   {detectingGps
                     ? t.detectingGps
                     : detectedCityName
-                    ? `${t.gpsDetected} (${detectedCityName})`
-                    : t.useGpsBtn}
+                      ? `${t.gpsDetected} (${detectedCityName})`
+                      : t.useGpsBtn}
                 </Text>
                 <Text style={styles.gpsBtnSub}>
                   {locationMode === 'gps'
@@ -680,8 +680,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               {lang === 'ar'
                 ? 'تم ضبط طريقة الحساب تلقائياً لتناسب منطقتك، مع اختيار مذهبك لصلاة العصر.'
                 : lang === 'en'
-                ? 'The calculation method is automatically tailored to your location. Select your Asr Madhab.'
-                : 'La méthode est automatiquement adaptée à votre région. Choisissez votre école pour la prière du Asr.'}
+                  ? 'The calculation method is automatically tailored to your location. Select your Asr Madhab.'
+                  : 'La méthode est automatiquement adaptée à votre région. Choisissez votre école pour la prière du Asr.'}
             </Text>
 
             {/* 1. SECTION MADHAB AU PREMIER PLAN */}
@@ -694,8 +694,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                 {lang === 'ar'
                   ? 'يحدد وقت دخول صلاة العصر بناءً على طول ظل الشيء'
                   : lang === 'en'
-                  ? 'Sets Asr entry time based on the shadow length rule'
-                  : "Détermine l'heure d'entrée du Asr selon la règle de l'ombre"}
+                    ? 'Sets Asr entry time based on the shadow length rule'
+                    : "Détermine l'heure d'entrée du Asr selon la règle de l'ombre"}
               </Text>
 
               <View style={styles.madhabRow}>
@@ -738,8 +738,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     {lang === 'ar'
                       ? `موصى به تلقائياً : ${autoProfile.regionNameAr}`
                       : lang === 'en'
-                      ? `Auto-recommended for ${autoProfile.regionNameEn}`
-                      : `Recommandé automatiquement : ${autoProfile.regionNameFr}`}
+                        ? `Auto-recommended for ${autoProfile.regionNameEn}`
+                        : `Recommandé automatiquement : ${autoProfile.regionNameFr}`}
                   </Text>
                 </View>
 
@@ -751,8 +751,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   {lang === 'ar'
                     ? autoProfile.reasonAr
                     : lang === 'en'
-                    ? autoProfile.reasonEn
-                    : autoProfile.reasonFr}
+                      ? autoProfile.reasonEn
+                      : autoProfile.reasonFr}
                 </Text>
 
                 {/* Bouton pour personnaliser si besoin */}
@@ -1075,8 +1075,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   heroIconBox: {
-    marginTop: -32,
-    marginBottom: 12,
+    marginBottom: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
