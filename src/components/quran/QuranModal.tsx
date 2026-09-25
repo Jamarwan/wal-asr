@@ -1452,16 +1452,31 @@ export const QuranModal: React.FC<Props> = ({
                   if (scrollFailTarget.current !== info.index) {
                     scrollFailTarget.current = info.index;
                     scrollFailCount.current = 0;
-                    // Use heuristic if available, otherwise base estimate
+                    // First attempt: use our heuristic offset array
                     scrollFailOffset.current = ayahOffsets[info.index] || (200 + info.index * 170);
                   } else {
                     scrollFailCount.current += 1;
-                    if (scrollFailCount.current > 4) {
-                      // Give up after 4 attempts to avoid infinite UI freeze
+                    if (scrollFailCount.current > 10) {
+                      // Safety breaker
                       return;
                     }
-                    // Adjust by 1000px to probe the render window
-                    scrollFailOffset.current += 1000;
+                    
+                    // Dynamic Gap Closure:
+                    // We missed the target. Let's see how far off we are from the highest measured item.
+                    const highestMeasured = info.highestMeasuredFrameIndex || 0;
+                    const gap = info.index - highestMeasured;
+                    const avgHeight = info.averageItemLength > 0 ? info.averageItemLength : 250;
+                    
+                    if (gap > 0) {
+                      // The target is still below what has been rendered.
+                      // Jump down proportionally to the gap!
+                      scrollFailOffset.current += Math.max(1500, gap * avgHeight);
+                    } else {
+                      // The target is somewhere above. Jump up!
+                      scrollFailOffset.current -= Math.max(1500, Math.abs(gap) * avgHeight);
+                    }
+                    // Prevent negative offsets
+                    if (scrollFailOffset.current < 0) scrollFailOffset.current = 0;
                   }
 
                   flatListRef.current?.scrollToOffset({
@@ -1477,7 +1492,7 @@ export const QuranModal: React.FC<Props> = ({
                         viewPosition: 0.1,
                       });
                     } catch {}
-                  }, 200); // Yield to JS thread for 200ms
+                  }, 100); // 100ms is enough to render a small window
                 }}
                 ListHeaderComponent={
                   currentTabQuery.trim().length === 0 ? (
