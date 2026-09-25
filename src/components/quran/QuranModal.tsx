@@ -580,6 +580,7 @@ export const QuranModal: React.FC<Props> = ({
       // It's a jump request!
       const idx = targetScrollAyah - 1;
       if (idx >= 0 && idx < surahDetail.ayahs.length) {
+        console.log(`[JUMP] Setting window start to ${idx}`);
         setWindowStart(idx);
       }
       setTargetScrollAyah(null); // This triggers a re-render
@@ -590,6 +591,7 @@ export const QuranModal: React.FC<Props> = ({
         // If we haven't initialized this surah yet, reset window to top.
         // We track this using a ref so that when targetScrollAyah becomes null after a jump, 
         // we don't accidentally reset the windowStart to 0!
+        console.log(`[NORMAL] Setting window start to 0`);
         setWindowStart(0);
         lastInitializedSurah.current = currentSurahNumber;
       }
@@ -608,6 +610,7 @@ export const QuranModal: React.FC<Props> = ({
       
       // If the audio target is ABOVE our current rendered window, pull the window up!
       if (targetIndex < windowStart) {
+        console.log(`[AUDIO] Setting window start to ${targetIndex}`);
         setWindowStart(targetIndex);
       } else {
         // Find the index relative to our sliced array
@@ -625,9 +628,16 @@ export const QuranModal: React.FC<Props> = ({
     }
   }, [audio.ayahNumber, audio.isPlaying, audio.surahNumber, currentSurahNumber, surahDetail, windowStart]);
 
+  const isPrepending = useRef(false);
+
   const readEarlier = useCallback(() => {
-    if (windowStart > 0) {
+    if (windowStart > 0 && !isPrepending.current) {
+      console.log(`[READ EARLIER] Triggered! windowStart: ${windowStart}`);
+      isPrepending.current = true;
       setWindowStart((prev) => Math.max(0, prev - 20));
+      setTimeout(() => {
+        isPrepending.current = false;
+      }, 500);
     }
   }, [windowStart]);
   // Dynamic Search State for each tab
@@ -1571,7 +1581,7 @@ export const QuranModal: React.FC<Props> = ({
                 {...({
                   maintainVisibleContentPosition: { minIndexForVisible: 1 },
                   onStartReached: readEarlier,
-                  onStartReachedThreshold: 0.5,
+                  onStartReachedThreshold: 0.1,
                 } as any)}
               />
             )}
