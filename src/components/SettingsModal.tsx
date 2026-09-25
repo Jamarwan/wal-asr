@@ -2131,8 +2131,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       fontStyle: 'italic',
                     }}>
                       {lang === 'en'
-                        ? '« By Time! Indeed, mankind is in loss — except those who believe, do righteous deeds, and counsel each other toward truth and patience. »'
-                        : '« Par le Temps ! L'homme est certes en perdition — sauf ceux qui croient, accomplissent les bonnes œuvres, s'enjoignent mutuellement la vérité et la patience. »'}
+                        ? "« By Time! Indeed, mankind is in loss — except those who believe, do righteous deeds, and counsel each other toward truth and patience. »" : "« Par le Temps\u00a0! L\u2019homme est certes en perdition — sauf ceux qui croient, accomplissent les bonnes œuvres, s\u2019enjoignent mutuellement la vérité et la patience. »"}
                     </Text>
                   )}
                 </View>
