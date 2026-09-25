@@ -79,9 +79,19 @@ function inlineSvgStyles(svgContent) {
         Object.assign(mergedProps, classStyles[cls]);
       }
     }
-    const attrString = Object.entries(mergedProps)
-      .map(([k, v]) => `${k}="${v}"`)
-      .join(' ');
+    const xmlAttrs = [];
+    const styleAttrs = [];
+    for (const [k, v] of Object.entries(mergedProps)) {
+      if (k === 'mix-blend-mode' || k === 'isolation') {
+        styleAttrs.push(`${k}: ${v}`);
+      } else {
+        xmlAttrs.push(`${k}="${v}"`);
+      }
+    }
+    if (styleAttrs.length > 0) {
+      xmlAttrs.push(`style="${styleAttrs.join('; ')};"`);
+    }
+    const attrString = xmlAttrs.join(' ');
     
     const combined = [before.trim(), attrString, after.trim()].filter(Boolean).join(' ');
     return `<${tag} ${combined}>`.replace(/\s+/g, ' ');
@@ -151,7 +161,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvg)};
   console.log(`✓ Généré ${expoIconPath} (1024x1024)`);
 
   const expoAdaptivePath = path.join(assetsDir, 'adaptive-icon.png');
-  const innerSize = Math.round(1024 * 0.70);
+  const innerSize = Math.round(1024 * 0.66);
   const innerBuf = await sharp(SOURCE_FOREGROUND_PNG)
     .resize(innerSize, innerSize, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .toBuffer();
@@ -167,7 +177,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvg)};
     .composite([{ input: innerBuf, gravity: 'center' }])
     .png()
     .toFile(expoAdaptivePath);
-  console.log(`✓ Généré ${expoAdaptivePath} (1024x1024 avec zone de sécurité 70%)`);
+  console.log(`✓ Généré ${expoAdaptivePath} (1024x1024 avec zone de sécurité 66%)`);
 
   // Génération de mihrab_splash.png (1024x1024 avec fond #0F4D44 et foreground centré)
   const splashPath = path.join(assetsDir, 'mihrab_splash.png');
@@ -237,7 +247,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvg)};
 
     // C. ic_launcher_foreground.webp (adaptive icon foreground centré dans la zone de sécurité)
     const foregroundWebp = path.join(targetDir, 'ic_launcher_foreground.webp');
-    const fgInnerSize = Math.round(density.foregroundSize * 0.70);
+    const fgInnerSize = Math.round(density.foregroundSize * 0.66);
     const fgInnerBuf = await sharp(SOURCE_FOREGROUND_PNG)
       .resize(fgInnerSize, fgInnerSize, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .toBuffer();
