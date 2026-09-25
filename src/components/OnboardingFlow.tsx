@@ -219,15 +219,15 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
     if (!Number.isFinite(lng) || lng < -180 || lng > 180) return;
 
     setCoordError(null);
-    const manualNameFr = label || placeLabel || `Coordonnées manuelles (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`;
-    const manualNameEn = label || placeLabel || `Custom Coordinates (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`;
-    const manualNameAr = label || placeLabel || `إحداثيات مخصصة (${lat.toFixed(2)}°، ${lng.toFixed(2)}°)`;
+    const fallbackFr = label || placeLabel || 'Emplacement personnalisé';
+    const fallbackEn = label || placeLabel || 'Custom Location';
+    const fallbackAr = label || placeLabel || 'موقع مخصص';
 
     const customCity: CityConfig = {
       id: `manual_${Date.now()}`,
-      name: manualNameFr,
-      nameAr: manualNameAr,
-      nameEn: manualNameEn,
+      name: fallbackFr,
+      nameAr: fallbackAr,
+      nameEn: fallbackEn,
       country: lang === 'ar' ? 'مخصص' : lang === 'en' ? 'Custom' : 'Manuel',
       countryAr: 'مخصص',
       countryEn: 'Custom',
@@ -245,6 +245,26 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
     setAutoProfile(prof);
     setMethod(prof.method);
     setMadhab(prof.madhab);
+
+    // Asynchronously reverse geocode to get the actual location/city name
+    safeFetch(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=${lang}`,
+      3500
+    )
+      .then((res) => res.json())
+      .then((data) => {
+        const detected = data.locality || data.city || data.principalSubdivision;
+        if (detected) {
+          setPlaceLabel(detected);
+          setSelectedCity((prev) => ({
+            ...prev,
+            name: detected,
+            nameAr: lang === 'ar' ? detected : prev.nameAr,
+            nameEn: lang === 'en' ? detected : prev.nameEn,
+          }));
+        }
+      })
+      .catch(() => {});
   };
 
   const handleSelectSearchResult = (city: CityConfig) => {

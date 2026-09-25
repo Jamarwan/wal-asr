@@ -23,9 +23,15 @@ export function getCountryFlag(countryCode?: string): string {
 }
 
 export function getCityDisplayName(city: CityConfig, lang: 'fr' | 'en' | 'ar' = 'fr'): string {
-  if (lang === 'ar' && city.nameAr) return city.nameAr;
-  if (lang === 'en' && city.nameEn) return city.nameEn;
-  return city.name;
+  let name = city.name;
+  if (lang === 'ar' && city.nameAr) name = city.nameAr;
+  else if (lang === 'en' && city.nameEn) name = city.nameEn;
+  else name = city.name;
+
+  if (name && /^(Coordonnées manuelles|Custom Coordinates|إحداثيات مخصصة)\s*\(.*\)$/i.test(name.trim())) {
+    return lang === 'ar' ? 'موقع مخصص' : lang === 'en' ? 'Custom Location' : 'Emplacement personnalisé';
+  }
+  return name;
 }
 
 export function getCityDisplayCountry(city: CityConfig, lang: 'fr' | 'en' | 'ar' = 'fr'): string {

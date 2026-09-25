@@ -273,6 +273,7 @@ export function WeatherCard({
           <ScrollView
             ref={hourlyScrollRef}
             horizontal
+            nestedScrollEnabled={true}
             showsHorizontalScrollIndicator={false}
             style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
             contentContainerStyle={styles.hourlyList}
@@ -326,6 +327,7 @@ export function WeatherCard({
           <ScrollView
             ref={dailyScrollRef}
             horizontal
+            nestedScrollEnabled={true}
             showsHorizontalScrollIndicator={false}
             style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
             contentContainerStyle={styles.dailyList}
@@ -426,6 +428,7 @@ export function WeatherCard({
               <ScrollView
                 ref={precipScrollRef}
                 horizontal
+                nestedScrollEnabled={true}
                 showsHorizontalScrollIndicator={false}
                 style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
                 contentContainerStyle={styles.timelineList}
@@ -507,6 +510,7 @@ export function WeatherCard({
               <ScrollView
                 ref={windScrollRef}
                 horizontal
+                nestedScrollEnabled={true}
                 showsHorizontalScrollIndicator={false}
                 style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
                 contentContainerStyle={styles.timelineList}
@@ -596,6 +600,7 @@ export function WeatherCard({
               <ScrollView
                 ref={humScrollRef}
                 horizontal
+                nestedScrollEnabled={true}
                 showsHorizontalScrollIndicator={false}
                 style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
                 contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 8 }}

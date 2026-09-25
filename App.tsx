@@ -8,9 +8,6 @@ import {
   TouchableOpacity,
   RefreshControl,
   Platform,
-  useWindowDimensions,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -205,9 +202,6 @@ function MainScreen({
   const androidStatusBarHeight = StatusBar.currentHeight ?? 0;
   // Balanced top margin so header breathes comfortably below the notch / status bar
   const topPadding = Platform.OS === 'android' ? 16 : 10;
-
-  const { width: screenWidth } = useWindowDimensions();
-  const mainHorizontalPagerRef = useRef<ScrollView>(null);
 
   // Global Keep Awake if set to 'always'
   useEffect(() => {
@@ -533,22 +527,7 @@ function MainScreen({
 
   const handleSelectTab = (tabKey: Tab) => {
     setActiveTab(tabKey);
-    if (tabKey !== 'qibla') {
-      const idx = tabs.findIndex((item) => item.key === tabKey);
-      if (idx !== -1) {
-        mainHorizontalPagerRef.current?.scrollTo({ x: idx * screenWidth, animated: true });
-      }
-    }
-  };
-
-  const handleMainPagerScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const pageIdx = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
-    if (pageIdx >= 0 && pageIdx < tabs.length) {
-      const target = tabs[pageIdx].key;
-      if (target !== activeTab) {
-        setActiveTab(target);
-      }
-    }
+    mainScrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
   return (
@@ -562,7 +541,7 @@ function MainScreen({
       {/* App Header with safe notch padding */}
       <View style={[styles.appHeader, { paddingTop: topPadding }, isRTL && { flexDirection: 'row-reverse' }]}>
         <View>
-          <Text style={[styles.brandTitle, { color: '#0F4D44' }]}>
+          <Text style={[styles.brandTitle, { color: isDark ? '#F2E7D2' : '#0F4D44' }]}>
             {settings.language === 'ar' ? 'العَصْر' : 'Wal-asr'}
           </Text>
         </View>
@@ -664,184 +643,123 @@ function MainScreen({
         })}
       </View>
 
-      {/* Pages with horizontal swipe scrolling */}
-      {activeTab === 'qibla' ? (
-        <ScrollView
-          ref={mainScrollRef}
-          contentContainerStyle={styles.scrollContent}
-        >
+      {/* Tab content inside main scroll view */}
+      <ScrollView
+        ref={mainScrollRef}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.emerald}
+          />
+        }
+      >
+        {activeTab === 'dashboard' && (
+          <>
+            <PrayerHeroCard
+              prayer={prayer}
+              hijriFormatted={hijri.formatted}
+              cityName={activeCityName}
+              language={settings.language}
+            />
+            <WeatherSummaryCard
+              weather={weather}
+              onPressDetails={() => handleSelectTab('weather')}
+              language={settings.language}
+            />
+            <EphemerisSummaryCard
+              ephem={ephem}
+              onPressSun={() => handleSelectTab('ephemeris')}
+              onPressMoon={() => handleSelectTab('moon')}
+              language={settings.language}
+            />
+            <CalendarCard 
+              initialDate={now} 
+              language={settings.language} 
+              onSelectDate={() => {}} 
+            />
+          </>
+        )}
+
+        {activeTab === 'prayers' && (
+          <>
+            <PrayerHeroCard
+              prayer={prayer}
+              hijriFormatted={hijri.formatted}
+              cityName={activeCityName}
+              language={settings.language}
+            />
+            <PrayerTimesList
+              prayers={prayer.prayers}
+              lat={activeLat}
+              lon={activeLon}
+              settings={settings}
+            />
+            <AlAdhanPrayerVerificationCard
+              lat={activeLat}
+              lon={activeLon}
+              date={now}
+              cityName={activeCityName}
+              methodKey={settings.calculationMethod}
+              madhabKey={settings.madhab}
+              highLatKey={settings.highLatitudeRule}
+              offsets={settings.offsets}
+              localTimings={{
+                fajr: prayer.fajr,
+                sunrise: prayer.sunrise,
+                dhuhr: prayer.dhuhr,
+                asr: prayer.asr,
+                maghrib: prayer.maghrib,
+                isha: prayer.isha,
+              }}
+              language={settings.language}
+            />
+          </>
+        )}
+
+        {activeTab === 'weather' && (
+          <WeatherCard
+            weather={weather}
+            scrollRef={mainScrollRef}
+            language={settings.language}
+            lat={activeLat}
+            lon={activeLon}
+            cityName={activeCityName}
+          />
+        )}
+
+        {activeTab === 'ephemeris' && (
+          <SunDetailView
+            lat={activeLat}
+            lon={activeLon}
+            cityName={activeCityName}
+            ephem={ephem}
+            language={settings.language}
+          />
+        )}
+
+        {activeTab === 'moon' && (
+          <MoonDetailView
+            lat={activeLat}
+            lon={activeLon}
+            cityName={activeCityName}
+            ephem={ephem}
+            prayer={prayer}
+            language={settings.language}
+            hijriAdjustment={settings.hijriAdjustment}
+          />
+        )}
+
+        {activeTab === 'qibla' && (
           <QiblaCompass
             targetAngleDeg={prayer.qiblaAngleDeg}
             latitude={activeLat}
             longitude={activeLon}
             language={settings.language}
           />
-        </ScrollView>
-      ) : (
-        <ScrollView
-          ref={mainHorizontalPagerRef}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={handleMainPagerScrollEnd}
-          style={{ flex: 1 }}
-          contentContainerStyle={{ width: screenWidth * tabs.length }}
-        >
-          {/* Page 0: Dashboard */}
-          <View style={{ width: screenWidth, flex: 1 }}>
-            <ScrollView
-              contentContainerStyle={styles.scrollContent}
-              refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  tintColor={theme.emerald}
-                />
-              }
-            >
-              <PrayerHeroCard
-                prayer={prayer}
-                hijriFormatted={hijri.formatted}
-                cityName={activeCityName}
-                language={settings.language}
-              />
-              <WeatherSummaryCard
-                weather={weather}
-                onPressDetails={() => handleSelectTab('weather')}
-                language={settings.language}
-              />
-              <EphemerisSummaryCard
-                ephem={ephem}
-                onPressSun={() => handleSelectTab('ephemeris')}
-                onPressMoon={() => handleSelectTab('moon')}
-                language={settings.language}
-              />
-              <View style={{ marginTop: 12 }}>
-                <CalendarCard 
-                  initialDate={now} 
-                  language={settings.language} 
-                  onSelectDate={() => {}} 
-                />
-              </View>
-            </ScrollView>
-          </View>
-
-          {/* Page 1: Prayers */}
-          <View style={{ width: screenWidth, flex: 1 }}>
-            <ScrollView
-              contentContainerStyle={styles.scrollContent}
-              refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  tintColor={theme.emerald}
-                />
-              }
-            >
-              <PrayerHeroCard
-                prayer={prayer}
-                hijriFormatted={hijri.formatted}
-                cityName={activeCityName}
-                language={settings.language}
-              />
-              <PrayerTimesList
-                prayers={prayer.prayers}
-                lat={activeLat}
-                lon={activeLon}
-                settings={settings}
-              />
-              <AlAdhanPrayerVerificationCard
-                lat={activeLat}
-                lon={activeLon}
-                date={now}
-                cityName={activeCityName}
-                methodKey={settings.calculationMethod}
-                madhabKey={settings.madhab}
-                highLatKey={settings.highLatitudeRule}
-                offsets={settings.offsets}
-                localTimings={{
-                  fajr: prayer.fajr,
-                  sunrise: prayer.sunrise,
-                  dhuhr: prayer.dhuhr,
-                  asr: prayer.asr,
-                  maghrib: prayer.maghrib,
-                  isha: prayer.isha,
-                }}
-                language={settings.language}
-              />
-            </ScrollView>
-          </View>
-
-          {/* Page 2: Weather */}
-          <View style={{ width: screenWidth, flex: 1 }}>
-            <ScrollView
-              contentContainerStyle={styles.scrollContent}
-              refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  tintColor={theme.emerald}
-                />
-              }
-            >
-              <WeatherCard
-                weather={weather}
-                scrollRef={mainScrollRef}
-                language={settings.language}
-                lat={activeLat}
-                lon={activeLon}
-                cityName={activeCityName}
-              />
-            </ScrollView>
-          </View>
-
-          {/* Page 3: Sun / Ephemeris */}
-          <View style={{ width: screenWidth, flex: 1 }}>
-            <ScrollView
-              contentContainerStyle={styles.scrollContent}
-              refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  tintColor={theme.emerald}
-                />
-              }
-            >
-              <SunDetailView
-                lat={activeLat}
-                lon={activeLon}
-                cityName={activeCityName}
-                ephem={ephem}
-                language={settings.language}
-              />
-            </ScrollView>
-          </View>
-
-          {/* Page 4: Moon */}
-          <View style={{ width: screenWidth, flex: 1 }}>
-            <ScrollView
-              contentContainerStyle={styles.scrollContent}
-              refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  tintColor={theme.emerald}
-                />
-              }
-            >
-              <MoonDetailView
-                lat={activeLat}
-                lon={activeLon}
-                cityName={activeCityName}
-                ephem={ephem}
-                prayer={prayer}
-                language={settings.language}
-                hijriAdjustment={settings.hijriAdjustment}
-              />
-            </ScrollView>
-          </View>
-        </ScrollView>
-      )}
+        )}
+      </ScrollView>
 
       {/* Settings Modal */}
       <SettingsModal

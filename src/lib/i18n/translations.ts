@@ -587,6 +587,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     settingsTabPrayers: 'الصلوات',
     settingsTabTheme: 'المظهر',
     settingsTabAudio: 'الأذان',
+    settingsTabQuran: 'القرآن الكريم',
     settingsTabAbout: 'حول',
 
     aladhanVerificationTitle: 'التحقق الرسمي عبر منصة الأذان',

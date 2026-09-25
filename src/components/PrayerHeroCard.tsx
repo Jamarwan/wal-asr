@@ -136,10 +136,12 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 14,
     borderWidth: 1,
+    maxWidth: '52%',
   },
   cityText: {
     fontSize: 12,
     fontWeight: '700',
+    flexShrink: 1,
   },
   hijriPill: {
     flexDirection: 'row',

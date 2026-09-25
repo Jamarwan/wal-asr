@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 16,
     marginHorizontal: 16,
-    marginTop: 12,
+    marginTop: 0,
     borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },

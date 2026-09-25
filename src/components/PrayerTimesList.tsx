@@ -42,50 +42,10 @@ const getPrayerLottieName = (
   }
 };
 
-const getPrayerBubbleStyle = (id: string, isNext: boolean, isDark: boolean, theme: any) => {
-  if (isNext) {
-    return {
-      backgroundColor: theme.emerald,
-      borderColor: isDark ? theme.emeraldLight : theme.emerald,
-      borderWidth: 1.5,
-    };
-  }
+const getPrayerBubbleStyle = (
+  _id: string, _isNext: boolean, _isDark: boolean, _theme: any
+) => ({});
 
-  switch (id) {
-    case 'fajr':
-      return {
-        backgroundColor: isDark ? 'rgba(99, 102, 241, 0.16)' : 'rgba(99, 102, 241, 0.09)',
-        borderColor: isDark ? 'rgba(99, 102, 241, 0.32)' : 'rgba(99, 102, 241, 0.22)',
-        borderWidth: 1,
-      };
-    case 'sunrise':
-    case 'dhuhr':
-    case 'asr':
-      return {
-        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.11)',
-        borderColor: isDark ? 'rgba(245, 158, 11, 0.32)' : 'rgba(245, 158, 11, 0.24)',
-        borderWidth: 1,
-      };
-    case 'maghrib':
-      return {
-        backgroundColor: isDark ? 'rgba(249, 115, 22, 0.16)' : 'rgba(249, 115, 22, 0.11)',
-        borderColor: isDark ? 'rgba(249, 115, 22, 0.32)' : 'rgba(249, 115, 22, 0.24)',
-        borderWidth: 1,
-      };
-    case 'isha':
-      return {
-        backgroundColor: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.10)',
-        borderColor: isDark ? 'rgba(56, 189, 248, 0.32)' : 'rgba(2, 132, 199, 0.22)',
-        borderWidth: 1,
-      };
-    default:
-      return {
-        backgroundColor: theme.card,
-        borderColor: theme.cardBorder,
-        borderWidth: 1,
-      };
-  }
-};
 
 interface Props {
   prayers: PrayerItem[];
@@ -876,10 +836,8 @@ const styles = StyleSheet.create({
   iconBubble: {
     width: 34,
     height: 34,
-    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
   nameEn: {
     fontSize: 14,
