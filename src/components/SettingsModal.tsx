@@ -2065,10 +2065,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <SvgXml xml={MIHRAB_SVG_INLINED} width={64} height={64} />
                   </View>
                   <Text style={styles.aboutAppTitle}>Wal-asr</Text>
-                  <Text style={styles.aboutAppArabic}>وَالْعَصْرِ · {lang === 'en' ? 'By Time' : lang === 'ar' ? 'وَالْعَصْرِ' : 'Par le Temps'}</Text>
+
                   <View style={styles.aboutVersionBadge}>
                     <Text style={styles.aboutVersionText}>
-                      {lang === 'en' ? 'Version 1.0.0 (Final Edition)' : lang === 'ar' ? 'الإصدار ١.٠.٠ (النهائي)' : 'Version 1.0.0 (Édition Finale)'}
+                      {lang === 'en' ? 'Version 1.0.0' : lang === 'ar' ? 'الإصدار ١.٠.٠' : 'Version 1.0.0'}
                     </Text>
                   </View>
                   <Text style={styles.aboutAppTagline}>
@@ -2141,30 +2141,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </View>
                 </View>
 
-                {/* Section 2: Confidentialité & Hors-ligne */}
-                <View style={styles.aboutSectionCard}>
-                  <Text style={styles.aboutSectionHeader}>
-                    {lang === 'en' ? 'PRIVACY & SOVEREIGNTY' : lang === 'ar' ? 'الخصوصية والأمان' : 'CONFIDENTIALITÉ & SOUVERAINETÉ'}
-                  </Text>
 
-                  <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <View style={styles.aboutFeatureIcon}>
-                      <Ionicons name="shield-checkmark-outline" size={18} color={colors.emerald} />
-                    </View>
-                    <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
-                      <Text style={styles.aboutFeatureTitle}>
-                        {lang === 'en' ? '100% Offline & Zero Trackers' : lang === 'ar' ? '١٠٠٪ بدون إنترنت ودون تعقب' : '100% Hors-Ligne & Zéro Traqueur'}
-                      </Text>
-                      <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
-                        {lang === 'en'
-                          ? 'No advertising tracking, no data collection. Your high-precision GPS coordinates remain strictly on your device.'
-                          : lang === 'ar'
-                          ? 'لا توجد إعلانات أو جمع للبيانات. تبقى بيانات موقعك وإحداثياتك مخزنة فقط على جهازك.'
-                          : 'Aucun traçage publicitaire, aucune collecte de données. Vos coordonnées GPS de haute précision restent exclusivement stockées sur votre appareil.'}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
 
                 {/* Section 3: Copyright */}
                 <View style={styles.aboutFooter}>
