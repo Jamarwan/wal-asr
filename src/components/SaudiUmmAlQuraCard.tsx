@@ -27,7 +27,12 @@ import {
   HijriOnlineVerification,
 } from '../lib/hijriSyncService';
 
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+// En Nouvelle Architecture (Fabric), les animations de layout sont actives par défaut.
+if (
+  Platform.OS === 'android' &&
+  !(global as any).nativeFabricUIManager &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
