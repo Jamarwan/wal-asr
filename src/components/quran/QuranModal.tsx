@@ -570,26 +570,32 @@ export const QuranModal: React.FC<Props> = ({
   // Scroll to target ayah when jumping from Juz, Hizb, Sajda or Bookmark, or reset to top (offset 0) on surah selection
   useEffect(() => {
     if (targetScrollAyah && surahDetail?.ayahs?.length && !isLoadingSurah) {
+      // Ensure the loaded surah matches the currently selected one before jumping
+      if (surahDetail.meta.number !== currentSurahNumber) return;
+
       const idx = targetScrollAyah - 1;
       if (idx >= 0 && idx < surahDetail.ayahs.length) {
         const timer = setTimeout(() => {
           try {
             flatListRef.current?.scrollToIndex({
               index: idx,
-              animated: true,
-              viewPosition: 0.2,
+              animated: false,
+              viewPosition: 0.1,
             });
           } catch {
             flatListRef.current?.scrollToOffset({
               offset: idx * 160,
-              animated: true,
+              animated: false,
             });
           }
           setTargetScrollAyah(null);
-        }, 350);
+        }, 200);
         return () => clearTimeout(timer);
       }
     } else if (!targetScrollAyah && !isLoadingSurah && surahDetail?.ayahs?.length) {
+      // Ensure the loaded surah matches the currently selected one before scrolling to top
+      if (surahDetail.meta.number !== currentSurahNumber) return;
+
       // Whenever a surah is selected or loaded, ALWAYS scroll to the beginning (offset 0)
       const timer = setTimeout(() => {
         flatListRef.current?.scrollToOffset({
@@ -599,7 +605,7 @@ export const QuranModal: React.FC<Props> = ({
       }, 50);
       return () => clearTimeout(timer);
     }
-  }, [targetScrollAyah, surahDetail, isLoadingSurah]);
+  }, [targetScrollAyah, surahDetail, isLoadingSurah, currentSurahNumber]);
 
   // Auto-scroll to currently playing ayah when reciting
   useEffect(() => {
@@ -1040,15 +1046,6 @@ export const QuranModal: React.FC<Props> = ({
 
   const keyExtractorJuz = useCallback((item: JuzMeta) => String(item.juzNumber), []);
 
-  const getJuzItemLayout = useCallback(
-    (_: any, index: number) => ({
-      length: 115,
-      offset: 115 * index,
-      index,
-    }),
-    []
-  );
-
   // Memoized renderers & layouts for Tab 2 (Hizb 60)
   const renderHizbItem = useCallback(
     ({ item }: { item: HizbMeta }) => (
@@ -1063,15 +1060,6 @@ export const QuranModal: React.FC<Props> = ({
   );
 
   const keyExtractorHizb = useCallback((item: HizbMeta) => String(item.hizbNumber), []);
-
-  const getHizbItemLayout = useCallback(
-    (_: any, index: number) => ({
-      length: 110,
-      offset: 110 * index,
-      index,
-    }),
-    []
-  );
 
   // Memoized renderers & layouts for Tab 3 (Sajda 15)
   const renderSajdaItem = useCallback(
@@ -1421,11 +1409,11 @@ export const QuranModal: React.FC<Props> = ({
                     try {
                       flatListRef.current?.scrollToIndex({
                         index: info.index,
-                        animated: true,
-                        viewPosition: 0.2,
+                        animated: false,
+                        viewPosition: 0.1,
                       });
                     } catch {}
-                  }, 150);
+                  }, 100);
                 }}
                 ListHeaderComponent={
                   currentTabQuery.trim().length === 0 ? (
@@ -1594,7 +1582,6 @@ export const QuranModal: React.FC<Props> = ({
               <FlatList
                 data={filteredJuz}
                 keyExtractor={keyExtractorJuz}
-                getItemLayout={getJuzItemLayout}
                 renderItem={renderJuzItem}
                 contentContainerStyle={styles.listContent}
                 removeClippedSubviews={Platform.OS === 'android'}
@@ -1638,7 +1625,6 @@ export const QuranModal: React.FC<Props> = ({
               <FlatList
                 data={filteredHizb}
                 keyExtractor={keyExtractorHizb}
-                getItemLayout={getHizbItemLayout}
                 renderItem={renderHizbItem}
                 contentContainerStyle={styles.listContent}
                 removeClippedSubviews={Platform.OS === 'android'}
