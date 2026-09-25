@@ -58,7 +58,12 @@ import {
   toArabicDigits,
 } from './src/lib/i18n/translations';
 
-if (Platform.OS === 'android' && (UIManager as any).setLayoutAnimationEnabledExperimental) {
+// En Nouvelle Architecture (Fabric), les animations de layout sont actives par défaut.
+if (
+  Platform.OS === 'android' &&
+  !(global as any).nativeFabricUIManager &&
+  (UIManager as any).setLayoutAnimationEnabledExperimental
+) {
   (UIManager as any).setLayoutAnimationEnabledExperimental(true);
 }
 
