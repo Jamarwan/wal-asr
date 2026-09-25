@@ -1589,6 +1589,85 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     );
                   })}
                 </View>
+
+                {/* 3. MAINTIEN DE L'ÉCRAN ALLUMÉ */}
+                <Text style={[styles.sectionTitle, { marginTop: 24 }]}>{t.keepAwakeTitle}</Text>
+                <Text style={styles.sectionHelp}>{t.keepAwakeDesc}</Text>
+
+                <View style={styles.methodsContainer}>
+                  {[
+                    {
+                      key: 'reading_and_listening',
+                      icon: 'book-outline',
+                      label: t.keepAwakeReadingListening,
+                      sub: isRTL
+                        ? 'إبقاء الشاشة نشطة أثناء تصفح السور أو الاستماع للتلاوة'
+                        : lang === 'en'
+                        ? 'Keep screen active while reading surahs or listening to recitation'
+                        : "Garde l'écran allumé pendant la lecture des sourates ou l'écoute audio",
+                    },
+                    {
+                      key: 'always',
+                      icon: 'sunny-outline',
+                      label: t.keepAwakeAlways,
+                      sub: isRTL
+                        ? 'الشاشة تظل مضاءة دائماً طالما التطبيق مفتوح'
+                        : lang === 'en'
+                        ? 'Screen never turns off while Wal-asr is open'
+                        : "L'écran ne s'éteint jamais tant que Wal-asr est ouvert",
+                    },
+                    {
+                      key: 'never',
+                      icon: 'moon-outline',
+                      label: t.keepAwakeNever,
+                      sub: isRTL
+                        ? 'اتباع إعدادات قفل الشاشة القياسية للنظام'
+                        : lang === 'en'
+                        ? 'Follows normal device screen timeout'
+                        : 'Respecte le délai de mise en veille standard du téléphone',
+                    },
+                  ].map((item) => {
+                    const isSelected = (localSettings.keepAwakeMode || 'reading_and_listening') === item.key;
+                    return (
+                      <TouchableOpacity
+                        key={item.key}
+                        style={[
+                          styles.methodCard,
+                          {
+                            backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
+                            borderColor: isSelected ? colors.emerald : colors.border,
+                          },
+                        ]}
+                        onPress={() =>
+                          setLocalSettings((prev) => ({
+                            ...prev,
+                            keepAwakeMode: item.key as any,
+                          }))
+                        }
+                        activeOpacity={0.8}
+                      >
+                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Ionicons
+                              name={item.icon as any}
+                              size={20}
+                              color={isSelected ? colors.emerald : colors.textSecondary}
+                            />
+                            <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>
+                              {item.label}
+                            </Text>
+                          </View>
+                          {isSelected && (
+                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
+                          )}
+                        </View>
+                        <Text style={[styles.methodDesc, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textSecondary }]}>
+                          {item.sub}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
               </View>
             )}
 

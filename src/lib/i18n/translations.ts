@@ -60,9 +60,15 @@ export interface TranslationStrings {
   tabDashboard: string;
   tabPrayers: string;
   tabWeather: string;
-  tabSun: string;
-  tabMoon: string;
   tabQibla: string;
+  tabQuran: string;
+
+  // Keep Awake Settings
+  keepAwakeTitle: string;
+  keepAwakeDesc: string;
+  keepAwakeReadingListening: string;
+  keepAwakeAlways: string;
+  keepAwakeNever: string;
 
   // Hero Card
   nextPrayerLabel: string;
@@ -212,6 +218,13 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tabSun: 'Soleil',
     tabMoon: 'Lune',
     tabQibla: 'Qibla',
+    tabQuran: 'St Coran',
+
+    keepAwakeTitle: "Maintien de l'écran allumé",
+    keepAwakeDesc: "Empêche l'écran de se mettre en veille pendant l'utilisation du Coran.",
+    keepAwakeReadingListening: "Pendant l'écoute et la lecture",
+    keepAwakeAlways: 'Toujours allumé',
+    keepAwakeNever: 'Désactivé (veille normale)',
 
     nextPrayerLabel: 'PROCHAINE PRIÈRE',
     previousPrayerLabel: 'Prière précédente',
@@ -352,6 +365,13 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tabSun: 'Sun',
     tabMoon: 'Moon',
     tabQibla: 'Qibla',
+    tabQuran: 'Holy Quran',
+
+    keepAwakeTitle: 'Keep Screen Awake',
+    keepAwakeDesc: 'Prevents the screen from sleeping during Quran usage.',
+    keepAwakeReadingListening: 'During reading & listening',
+    keepAwakeAlways: 'Always awake',
+    keepAwakeNever: 'Disabled (standard sleep)',
 
     nextPrayerLabel: 'NEXT PRAYER',
     previousPrayerLabel: 'Previous prayer',
@@ -492,6 +512,13 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tabSun: 'الشمس',
     tabMoon: 'القمر',
     tabQibla: 'القبلة',
+    tabQuran: 'القرآن الكريم',
+
+    keepAwakeTitle: 'إبقاء الشاشة مضاءة',
+    keepAwakeDesc: 'منع قفل الشاشة أثناء تصفح أو الاستماع للقرآن الكريم.',
+    keepAwakeReadingListening: 'أثناء القراءة والاستماع',
+    keepAwakeAlways: 'دائماً مضاءة',
+    keepAwakeNever: 'معطل (إغلاق قياسي)',
 
     nextPrayerLabel: 'الصلاة القادمة',
     previousPrayerLabel: 'الصلاة السابقة',

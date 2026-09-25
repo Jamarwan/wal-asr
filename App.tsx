@@ -8,10 +8,14 @@ import {
   TouchableOpacity,
   RefreshControl,
   Platform,
+  useWindowDimensions,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { PrayerHeroCard } from './src/components/PrayerHeroCard';
@@ -198,7 +202,23 @@ function MainScreen({
   const [now, setNow] = useState(new Date());
 
   const androidStatusBarHeight = StatusBar.currentHeight ?? 0;
-  const topPadding = Math.max(insets.top, androidStatusBarHeight) + 8;
+  // Reduced top margin slightly per user request
+  const topPadding = Platform.OS === 'android' ? 8 : 4;
+
+  const { width: screenWidth } = useWindowDimensions();
+  const mainHorizontalPagerRef = useRef<ScrollView>(null);
+
+  // Global Keep Awake if set to 'always'
+  useEffect(() => {
+    if (settings.keepAwakeMode === 'always') {
+      activateKeepAwakeAsync('wal_asr_global').catch(() => {});
+    } else {
+      deactivateKeepAwake('wal_asr_global').catch(() => {});
+    }
+    return () => {
+      deactivateKeepAwake('wal_asr_global').catch(() => {});
+    };
+  }, [settings.keepAwakeMode]);
 
   const [gpsCoords, setGpsCoords] = useState<{
     lat: number;
@@ -501,9 +521,25 @@ function MainScreen({
     { key: 'moon', label: t.tabMoon },
   ];
 
+  const handleSelectTab = (tabKey: Tab) => {
+    setActiveTab(tabKey);
+    if (tabKey !== 'qibla') {
+      const idx = tabs.findIndex((item) => item.key === tabKey);
+      if (idx !== -1) {
+        mainHorizontalPagerRef.current?.scrollTo({ x: idx * screenWidth, animated: true });
+      }
+    }
+  };
 
-  const timeFormatted = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const clockDisplay = isRTL ? toArabicDigits(timeFormatted) : timeFormatted;
+  const handleMainPagerScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const pageIdx = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
+    if (pageIdx >= 0 && pageIdx < tabs.length) {
+      const target = tabs[pageIdx].key;
+      if (target !== activeTab) {
+        setActiveTab(target);
+      }
+    }
+  };
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
@@ -516,7 +552,7 @@ function MainScreen({
       {/* App Header with safe notch padding */}
       <View style={[styles.appHeader, { paddingTop: topPadding }, isRTL && { flexDirection: 'row-reverse' }]}>
         <View>
-          <Text style={[styles.brandTitle, { color: theme.textPrimary }]}>
+          <Text style={[styles.brandTitle, { color: '#0F4D44' }]}>
             {settings.language === 'ar' ? 'العَصْر' : 'Wal-asr'}
           </Text>
         </View>
@@ -532,7 +568,7 @@ function MainScreen({
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
-            onPress={() => setActiveTab(activeTab === 'qibla' ? 'dashboard' : 'qibla')}
+            onPress={() => handleSelectTab(activeTab === 'qibla' ? 'dashboard' : 'qibla')}
             activeOpacity={0.8}
           >
             <Ionicons
@@ -550,15 +586,15 @@ function MainScreen({
             </Text>
           </TouchableOpacity>
 
-          {/* Pastille Horloge -> Point d'entrée Lecture & Écoute du Saint Coran */}
+          {/* Pastille Coran -> Point d'entrée Lecture & Écoute du Saint Coran */}
           <TouchableOpacity
             style={[
-              styles.liveClock,
+              styles.quranBadge,
               {
-                backgroundColor: theme.badgeBg,
-                borderColor: theme.border,
-                borderWidth: 1,
+                backgroundColor: quranModalVisible ? theme.emerald : theme.badgeBg,
+                borderColor: quranModalVisible ? theme.emeraldLight : theme.border,
               },
+              isRTL && { flexDirection: 'row-reverse' },
             ]}
             onPress={() => setQuranModalVisible(true)}
             activeOpacity={0.75}
@@ -566,12 +602,17 @@ function MainScreen({
           >
             <Ionicons
               name="book-outline"
-              size={13}
-              color={theme.emerald}
-              style={{ marginRight: 4 }}
+              size={15}
+              color={quranModalVisible ? '#FFFFFF' : theme.emerald}
+              style={isRTL ? { marginLeft: 5 } : { marginRight: 5 }}
             />
-            <Text style={[styles.liveClockText, { color: theme.textPrimary }]}>
-              {clockDisplay}
+            <Text
+              style={[
+                styles.quranBadgeText,
+                { color: quranModalVisible ? '#FFFFFF' : theme.textPrimary },
+              ]}
+            >
+              {t.tabQuran}
             </Text>
           </TouchableOpacity>
 
@@ -597,7 +638,7 @@ function MainScreen({
                 { backgroundColor: theme.card, borderColor: theme.cardBorder },
                 isActive && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
               ]}
-              onPress={() => setActiveTab(tabItem.key)}
+              onPress={() => handleSelectTab(tabItem.key)}
             >
               <Text
                 style={[
@@ -613,122 +654,177 @@ function MainScreen({
         })}
       </View>
 
-      <ScrollView
-        ref={mainScrollRef}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={theme.emerald}
-          />
-        }
-      >
-        {activeTab === 'dashboard' && (
-          <>
-            {/* Résumé 1 : Prières (Prochaine Prière Hero) */}
-            <PrayerHeroCard
-              prayer={prayer}
-              hijriFormatted={hijri.formatted}
-              cityName={activeCityName}
-              language={settings.language}
-            />
-
-            {/* Résumé 2 : Météo Actuelle */}
-            <WeatherSummaryCard
-              weather={weather}
-              onPressDetails={() => setActiveTab('weather')}
-              language={settings.language}
-            />
-
-            {/* Résumé 3 : Éphémérides Célestes (Soleil & Lune) */}
-            <EphemerisSummaryCard
-              ephem={ephem}
-              onPressSun={() => setActiveTab('ephemeris')}
-              onPressMoon={() => setActiveTab('moon')}
-              language={settings.language}
-            />
-          </>
-        )}
-
-        {activeTab === 'prayers' && (
-          <>
-            <PrayerHeroCard
-              prayer={prayer}
-              hijriFormatted={hijri.formatted}
-              cityName={activeCityName}
-              language={settings.language}
-            />
-            <PrayerTimesList
-              prayers={prayer.prayers}
-              lat={activeLat}
-              lon={activeLon}
-              settings={settings}
-            />
-            <AlAdhanPrayerVerificationCard
-              lat={activeLat}
-              lon={activeLon}
-              date={now}
-              cityName={activeCityName}
-              methodKey={settings.calculationMethod}
-              madhabKey={settings.madhab}
-              highLatKey={settings.highLatitudeRule}
-              offsets={settings.offsets}
-              localTimings={{
-                fajr: prayer.fajr,
-                sunrise: prayer.sunrise,
-                dhuhr: prayer.dhuhr,
-                asr: prayer.asr,
-                maghrib: prayer.maghrib,
-                isha: prayer.isha,
-              }}
-              language={settings.language}
-            />
-          </>
-        )}
-
-        {activeTab === 'weather' && (
-          <WeatherCard
-            weather={weather}
-            scrollRef={mainScrollRef}
-            language={settings.language}
-            lat={activeLat}
-            lon={activeLon}
-            cityName={activeCityName}
-          />
-        )}
-
-        {activeTab === 'ephemeris' && (
-          <SunDetailView
-            lat={activeLat}
-            lon={activeLon}
-            cityName={activeCityName}
-            ephem={ephem}
-            language={settings.language}
-          />
-        )}
-
-        {activeTab === 'moon' && (
-          <MoonDetailView
-            lat={activeLat}
-            lon={activeLon}
-            cityName={activeCityName}
-            ephem={ephem}
-            prayer={prayer}
-            language={settings.language}
-            hijriAdjustment={settings.hijriAdjustment}
-          />
-        )}
-
-        {activeTab === 'qibla' && (
+      {/* Pages with horizontal swipe scrolling */}
+      {activeTab === 'qibla' ? (
+        <ScrollView
+          ref={mainScrollRef}
+          contentContainerStyle={styles.scrollContent}
+        >
           <QiblaCompass
             targetAngleDeg={prayer.qiblaAngleDeg}
             latitude={activeLat}
             longitude={activeLon}
             language={settings.language}
           />
-        )}
-      </ScrollView>
+        </ScrollView>
+      ) : (
+        <ScrollView
+          ref={mainHorizontalPagerRef}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={handleMainPagerScrollEnd}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ width: screenWidth * tabs.length }}
+        >
+          {/* Page 0: Dashboard */}
+          <View style={{ width: screenWidth, flex: 1 }}>
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor={theme.emerald}
+                />
+              }
+            >
+              <PrayerHeroCard
+                prayer={prayer}
+                hijriFormatted={hijri.formatted}
+                cityName={activeCityName}
+                language={settings.language}
+              />
+              <WeatherSummaryCard
+                weather={weather}
+                onPressDetails={() => handleSelectTab('weather')}
+                language={settings.language}
+              />
+              <EphemerisSummaryCard
+                ephem={ephem}
+                onPressSun={() => handleSelectTab('ephemeris')}
+                onPressMoon={() => handleSelectTab('moon')}
+                language={settings.language}
+              />
+            </ScrollView>
+          </View>
+
+          {/* Page 1: Prayers */}
+          <View style={{ width: screenWidth, flex: 1 }}>
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor={theme.emerald}
+                />
+              }
+            >
+              <PrayerHeroCard
+                prayer={prayer}
+                hijriFormatted={hijri.formatted}
+                cityName={activeCityName}
+                language={settings.language}
+              />
+              <PrayerTimesList
+                prayers={prayer.prayers}
+                lat={activeLat}
+                lon={activeLon}
+                settings={settings}
+              />
+              <AlAdhanPrayerVerificationCard
+                lat={activeLat}
+                lon={activeLon}
+                date={now}
+                cityName={activeCityName}
+                methodKey={settings.calculationMethod}
+                madhabKey={settings.madhab}
+                highLatKey={settings.highLatitudeRule}
+                offsets={settings.offsets}
+                localTimings={{
+                  fajr: prayer.fajr,
+                  sunrise: prayer.sunrise,
+                  dhuhr: prayer.dhuhr,
+                  asr: prayer.asr,
+                  maghrib: prayer.maghrib,
+                  isha: prayer.isha,
+                }}
+                language={settings.language}
+              />
+            </ScrollView>
+          </View>
+
+          {/* Page 2: Weather */}
+          <View style={{ width: screenWidth, flex: 1 }}>
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor={theme.emerald}
+                />
+              }
+            >
+              <WeatherCard
+                weather={weather}
+                scrollRef={mainScrollRef}
+                language={settings.language}
+                lat={activeLat}
+                lon={activeLon}
+                cityName={activeCityName}
+              />
+            </ScrollView>
+          </View>
+
+          {/* Page 3: Sun / Ephemeris */}
+          <View style={{ width: screenWidth, flex: 1 }}>
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor={theme.emerald}
+                />
+              }
+            >
+              <SunDetailView
+                lat={activeLat}
+                lon={activeLon}
+                cityName={activeCityName}
+                ephem={ephem}
+                language={settings.language}
+              />
+            </ScrollView>
+          </View>
+
+          {/* Page 4: Moon */}
+          <View style={{ width: screenWidth, flex: 1 }}>
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor={theme.emerald}
+                />
+              }
+            >
+              <MoonDetailView
+                lat={activeLat}
+                lon={activeLon}
+                cityName={activeCityName}
+                ephem={ephem}
+                prayer={prayer}
+                language={settings.language}
+                hijriAdjustment={settings.hijriAdjustment}
+              />
+            </ScrollView>
+          </View>
+        </ScrollView>
+      )}
 
       {/* Settings Modal */}
       <SettingsModal
@@ -746,6 +842,7 @@ function MainScreen({
       <QuranModal
         visible={quranModalVisible}
         onClose={() => setQuranModalVisible(false)}
+        keepAwakeMode={settings.keepAwakeMode}
       />
     </SafeAreaView>
   );
@@ -840,17 +937,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  liveClock: {
+  quranBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 11,
+    gap: 5,
+    paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 14,
+    borderWidth: 1,
   },
-  liveClockText: {
-    fontSize: 16,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+  quranBadgeText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   settingsBtn: {
     width: 36,

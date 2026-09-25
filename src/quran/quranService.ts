@@ -174,6 +174,8 @@ export async function stopQuranAudio() {
   }
   isAudioPlaying = false;
   isAudioLoading = false;
+  currentSurahNumber = null;
+  currentAyahNumber = null;
   notifyAudioListeners();
 }
 

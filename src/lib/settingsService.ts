@@ -99,7 +99,10 @@ export interface AppSettings {
   hasCompletedOnboarding: boolean;
   language: 'fr' | 'en' | 'ar';
   hijriAdjustment: number; // -2, -1, 0 (Auto), +1, +2
+  keepAwakeMode: KeepAwakeMode;
 }
+
+export type KeepAwakeMode = 'reading_and_listening' | 'always' | 'never';
 
 // 40+ Major worldwide cities with multilingual names
 export const PREDEFINED_CITIES: CityConfig[] = [
@@ -559,6 +562,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hasCompletedOnboarding: false,
   language: 'fr',
   hijriAdjustment: 0,
+  keepAwakeMode: 'reading_and_listening',
 };
 
 const SETTINGS_KEY = 'wal_asr_settings_v1';
@@ -586,6 +590,7 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
           ...DEFAULT_SETTINGS.adhanAudio,
           ...(parsed.adhanAudio || {}),
         },
+        keepAwakeMode: parsed.keepAwakeMode || 'reading_and_listening',
       };
     }
   } catch (e) {

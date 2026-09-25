@@ -108,10 +108,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         <TouchableOpacity
           style={[styles.stopBtn, { backgroundColor: theme.badgeBg }]}
           onPress={onStop}
-          activeOpacity={0.7}
-          accessibilityLabel="Arrêter l'audio"
+          activeOpacity={0.65}
+          hitSlop={{ top: 12, bottom: 12, left: 10, right: 12 }}
+          accessibilityLabel="Arrêter et fermer le lecteur audio"
         >
-          <Ionicons name="close" size={15} color={theme.textSecondary} />
+          <Ionicons name="close" size={16} color={theme.textSecondary} />
         </TouchableOpacity>
       </View>
     </View>
@@ -195,9 +196,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stopBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 2,
