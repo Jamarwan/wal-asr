@@ -812,7 +812,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   <Text style={[styles.recapValue, isRTL && { textAlign: 'right' }]} numberOfLines={2}>
                     {locationMode === 'gps'
                       ? (detectedCityName || t.gpsDetected)
-                      : selectedCity.name}
+                      : getCityDisplayName(selectedCity, lang)}
                   </Text>
                 </View>
               </View>
