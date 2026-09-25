@@ -1563,10 +1563,10 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#3BAA8A',
+    backgroundColor: BRAND.cream,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
+    shadowColor: BRAND.cream,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -1575,7 +1575,7 @@ const styles = StyleSheet.create({
   notifPrimaryBtnText: {
     fontSize: 16.5,
     fontWeight: '700',
-    color: '#072E24',
+    color: BRAND.bg,
     letterSpacing: 0.2,
   },
   notifSkipBtn: {
