@@ -8,6 +8,8 @@ import {
   TouchableOpacity,
   RefreshControl,
   Platform,
+  LayoutAnimation,
+  UIManager,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -55,6 +57,10 @@ import {
   getTranslation,
   toArabicDigits,
 } from './src/lib/i18n/translations';
+
+if (Platform.OS === 'android' && (UIManager as any).setLayoutAnimationEnabledExperimental) {
+  (UIManager as any).setLayoutAnimationEnabledExperimental(true);
+}
 
 type Tab = 'dashboard' | 'prayers' | 'weather' | 'ephemeris' | 'moon' | 'qibla';
 
@@ -199,6 +205,19 @@ function MainScreen({
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [quranModalVisible, setQuranModalVisible] = useState(false);
   const quranAudio = useQuranAudio();
+  const [floatingDismissed, setFloatingDismissed] = useState(false);
+  const lastActiveSurahAyah = useRef<string | null>(null);
+
+  // Re-enable floating player whenever a new recitation starts
+  useEffect(() => {
+    if (quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null) {
+      const key = `${quranAudio.surahNumber}:${quranAudio.ayahNumber}`;
+      if (lastActiveSurahAyah.current !== key) {
+        lastActiveSurahAyah.current = key;
+        setFloatingDismissed(false);
+      }
+    }
+  }, [quranAudio.surahNumber, quranAudio.ayahNumber]);
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(new Date());
 
@@ -647,7 +666,7 @@ function MainScreen({
       </View>
 
       {/* Floating Quran Mini Player when active outside Quran modal */}
-      {!quranModalVisible && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
+      {!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
         <View style={styles.floatingQuranWrap}>
           <QuranMiniPlayer
             surahNumber={quranAudio.surahNumber}
@@ -668,7 +687,13 @@ function MainScreen({
             }}
             onNext={quranAudio.playNextAyah}
             onPrevious={quranAudio.playPreviousAyah}
-            onStop={quranAudio.stopQuranAudio}
+            onStop={() => {
+              try {
+                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+              } catch {}
+              setFloatingDismissed(true);
+              quranAudio.stopQuranAudio();
+            }}
             onOpenReciterPicker={() => setQuranModalVisible(true)}
             onOpenQuran={() => setQuranModalVisible(true)}
             onVolumeChange={quranAudio.setAudioVolume}
