@@ -22,12 +22,109 @@ interface Props {
   onClose: () => void;
 }
 
+interface SurahItemRowProps {
+  item: SurahMeta;
+  isSelected: boolean;
+  theme: any;
+  onSelect: (surah: SurahMeta) => void;
+}
+
+const SurahItemRow = React.memo<SurahItemRowProps>(
+  ({ item, isSelected, theme, onSelect }) => {
+    return (
+      <TouchableOpacity
+        style={[
+          styles.surahItem,
+          {
+            backgroundColor: isSelected ? theme.emerald + '15' : theme.badgeBg,
+            borderColor: isSelected ? theme.emerald : theme.border,
+          },
+        ]}
+        onPress={() => onSelect(item)}
+        activeOpacity={0.7}
+      >
+        {/* Surah Number Badge */}
+        <View
+          style={[
+            styles.numberBadge,
+            {
+              backgroundColor: isSelected ? theme.emerald : theme.cardBorder,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.numberText,
+              { color: isSelected ? '#FFFFFF' : theme.emerald },
+            ]}
+          >
+            {item.number}
+          </Text>
+        </View>
+
+        {/* Name & Translation */}
+        <View style={styles.surahInfo}>
+          <View style={styles.titleRow}>
+            <Text style={[styles.surahRomanized, { color: theme.textPrimary }]}>
+              {item.romanized}
+            </Text>
+            <View
+              style={[
+                styles.typeBadge,
+                {
+                  backgroundColor:
+                    item.type === 'meccan'
+                      ? theme.gold + '20'
+                      : theme.emerald + '20',
+                  borderColor:
+                    item.type === 'meccan' ? theme.gold : theme.emerald,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.typeBadgeText,
+                  {
+                    color:
+                      item.type === 'meccan' ? theme.gold : theme.emerald,
+                  },
+                ]}
+              >
+                {item.type === 'meccan' ? 'Mecquoise' : 'Médinoise'}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={[styles.frenchName, { color: theme.textSecondary }]}>
+            {item.french}
+          </Text>
+
+          <Text style={[styles.metaRow, { color: theme.textSecondary }]}>
+            {item.ayahCount} versets · Juz {item.juz}
+          </Text>
+        </View>
+
+        {/* Arabic Calligraphy Name */}
+        <Text style={[styles.arabicTitle, { color: theme.textPrimary }]}>
+          {item.arabic}
+        </Text>
+      </TouchableOpacity>
+    );
+  },
+  (prev, next) =>
+    prev.item.number === next.item.number &&
+    prev.isSelected === next.isSelected &&
+    prev.theme.bg === next.theme.bg
+);
+
 export const SurahPickerModal: React.FC<Props> = ({
   visible,
   selectedSurahNumber,
   onSelectSurah,
   onClose,
 }) => {
+  if (!visible) return null;
+
   const { theme } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'meccan' | 'medinan'>('all');
@@ -39,6 +136,35 @@ export const SurahPickerModal: React.FC<Props> = ({
     }
     return list;
   }, [searchQuery, filterType]);
+
+  const handleSelect = useCallback(
+    (surah: SurahMeta) => {
+      onSelectSurah(surah);
+      onClose();
+    },
+    [onSelectSurah, onClose]
+  );
+
+  const renderSurahItem = useCallback(
+    ({ item }: { item: SurahMeta }) => (
+      <SurahItemRow
+        item={item}
+        isSelected={item.number === selectedSurahNumber}
+        theme={theme}
+        onSelect={handleSelect}
+      />
+    ),
+    [selectedSurahNumber, theme, handleSelect]
+  );
+
+  const getItemLayout = useCallback(
+    (_: any, index: number) => ({
+      length: 76,
+      offset: 76 * index,
+      index,
+    }),
+    []
+  );
 
   return (
     <Modal
@@ -166,95 +292,12 @@ export const SurahPickerModal: React.FC<Props> = ({
             keyExtractor={(item) => String(item.number)}
             contentContainerStyle={styles.listContent}
             removeClippedSubviews={Platform.OS === 'android'}
-            initialNumToRender={12}
+            initialNumToRender={10}
             maxToRenderPerBatch={10}
             updateCellsBatchingPeriod={50}
             windowSize={5}
-            renderItem={({ item }) => {
-              const isSelected = item.number === selectedSurahNumber;
-              return (
-                <TouchableOpacity
-                  style={[
-                    styles.surahItem,
-                    {
-                      backgroundColor: isSelected ? theme.emerald + '15' : theme.badgeBg,
-                      borderColor: isSelected ? theme.emerald : theme.border,
-                    },
-                  ]}
-                  onPress={() => {
-                    onSelectSurah(item);
-                    onClose();
-                  }}
-                  activeOpacity={0.7}
-                >
-                  {/* Surah Number Badge */}
-                  <View
-                    style={[
-                      styles.numberBadge,
-                      {
-                        backgroundColor: isSelected ? theme.emerald : theme.cardBorder,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.numberText,
-                        { color: isSelected ? '#FFFFFF' : theme.emerald },
-                      ]}
-                    >
-                      {item.number}
-                    </Text>
-                  </View>
-
-                  {/* Name & Translation */}
-                  <View style={styles.surahInfo}>
-                    <View style={styles.titleRow}>
-                      <Text style={[styles.surahRomanized, { color: theme.textPrimary }]}>
-                        {item.romanized}
-                      </Text>
-                      <View
-                        style={[
-                          styles.typeBadge,
-                          {
-                            backgroundColor:
-                              item.type === 'meccan'
-                                ? theme.gold + '20'
-                                : theme.emerald + '20',
-                            borderColor:
-                              item.type === 'meccan' ? theme.gold : theme.emerald,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.typeBadgeText,
-                            {
-                              color:
-                                item.type === 'meccan' ? theme.gold : theme.emerald,
-                            },
-                          ]}
-                        >
-                          {item.type === 'meccan' ? 'Mecquoise' : 'Médinoise'}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <Text style={[styles.frenchName, { color: theme.textSecondary }]}>
-                      {item.french}
-                    </Text>
-
-                    <Text style={[styles.metaRow, { color: theme.textSecondary }]}>
-                      {item.ayahCount} versets · Juz {item.juz}
-                    </Text>
-                  </View>
-
-                  {/* Arabic Calligraphy Name */}
-                  <Text style={[styles.arabicTitle, { color: theme.textPrimary }]}>
-                    {item.arabic}
-                  </Text>
-                </TouchableOpacity>
-              );
-            }}
+            getItemLayout={getItemLayout}
+            renderItem={renderSurahItem}
           />
         </View>
       </View>

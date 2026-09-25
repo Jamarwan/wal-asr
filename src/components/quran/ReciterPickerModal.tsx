@@ -25,6 +25,7 @@ export const ReciterPickerModal: React.FC<Props> = ({
   onSelect,
   onClose,
 }) => {
+  if (!visible) return null;
   const { theme } = useTheme();
 
   return (
