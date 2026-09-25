@@ -582,6 +582,7 @@ export const QuranModal: React.FC<Props> = ({
       if (idx >= 0 && idx < surahDetail.ayahs.length) {
         console.log(`[JUMP] Setting window start to ${idx}`);
         setWindowStart(idx);
+        hasScrolled.current = false; // Reset scroll lock
       }
       setTargetScrollAyah(null); // This triggers a re-render
       lastInitializedSurah.current = currentSurahNumber;
@@ -629,9 +630,10 @@ export const QuranModal: React.FC<Props> = ({
   }, [audio.ayahNumber, audio.isPlaying, audio.surahNumber, currentSurahNumber, surahDetail, windowStart]);
 
   const isPrepending = useRef(false);
+  const hasScrolled = useRef(false); // Only allow loading previous ayahs if user actually scrolled
 
   const readEarlier = useCallback(() => {
-    if (windowStart > 0 && !isPrepending.current) {
+    if (windowStart > 0 && !isPrepending.current && hasScrolled.current) {
       console.log(`[READ EARLIER] Triggered! windowStart: ${windowStart}`);
       isPrepending.current = true;
       setWindowStart((prev) => Math.max(0, prev - 20));
@@ -1578,6 +1580,7 @@ export const QuranModal: React.FC<Props> = ({
                 }
                 renderItem={renderAyahItem}
                 // When scrolling up, load the previous ayahs and maintain position seamlessly
+                onScrollBeginDrag={() => { hasScrolled.current = true; }}
                 {...({
                   maintainVisibleContentPosition: { minIndexForVisible: 1 },
                   onStartReached: readEarlier,
