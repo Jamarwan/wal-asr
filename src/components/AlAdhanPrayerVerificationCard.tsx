@@ -354,6 +354,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     padding: 14,
+    marginTop: 12,
     marginHorizontal: 16,
     marginBottom: 16,
   },

@@ -169,24 +169,46 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
         {/* STEP 1 : GREETING & VALUE PROPOSITION */}
         {step === 1 && (
           <View style={styles.stepContainer}>
-            {/* Icône officielle de l'application (Mihrab Vector) */}
+            {/* Icône officielle de l'application (Mihrab Vector SVG) */}
             <View style={styles.heroIconBox}>
-              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={56} height={96} />
+              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={60} height={103} />
             </View>
 
             {/* Arabic Calligraphic Greeting */}
-            <Text style={styles.arabicGreeting}>
-              {t.salam}
-            </Text>
+            <Text style={styles.arabicGreeting}>{t.salam}</Text>
 
             {/* Translation in subtle italic */}
-            <Text style={styles.greetingTranslation}>
-              {t.salamTranslation}
-            </Text>
+            <Text style={styles.greetingTranslation}>{t.salamTranslation}</Text>
 
             {/* Welcome Title & Subtitle */}
             <Text style={styles.welcomeTitle}>{t.welcomeTitle}</Text>
             <Text style={styles.welcomeSubtitle}>{t.welcomeSubtitle}</Text>
+
+            {/* ── Bloc Sourate Al-'Asr ── */}
+            <View style={styles.surahCard}>
+              {/* Badge titre */}
+              <View style={styles.surahBadgeRow}>
+                <View style={styles.surahBadgePill}>
+                  <Text style={styles.surahBadgeText}>{t.surahAsrBadge}</Text>
+                </View>
+              </View>
+
+              {/* Texte arabe de la sourate */}
+              <Text style={styles.surahArabic}>{t.surahAsrArabic}</Text>
+
+              {/* Séparateur décoratif */}
+              <View style={styles.surahDivider}>
+                <View style={styles.surahDividerLine} />
+                <Text style={styles.surahDividerDot}>✦</Text>
+                <View style={styles.surahDividerLine} />
+              </View>
+
+              {/* Traduction */}
+              <Text style={styles.surahTranslation}>{t.surahAsrTranslation}</Text>
+
+              {/* Réflexion */}
+              <Text style={styles.surahReflection}>{t.surahAsrReflection}</Text>
+            </View>
 
             {/* Feature Cards */}
             <View style={styles.featuresList}>
@@ -631,9 +653,75 @@ const styles = StyleSheet.create({
     color: BRAND.creamMuted,
     textAlign: 'center',
     lineHeight: 21,
-    marginBottom: 28,
+    marginBottom: 22,
     paddingHorizontal: 8,
   },
+  // ── Sourate Al-'Asr card ──────────────────────────────────────────────
+  surahCard: {
+    width: '100%',
+    backgroundColor: 'rgba(15, 77, 68, 0.6)',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(212, 175, 55, 0.35)',
+    padding: 18,
+    marginBottom: 20,
+    gap: 10,
+  },
+  surahBadgeRow: {
+    alignItems: 'center',
+  },
+  surahBadgePill: {
+    backgroundColor: BRAND.goldMuted,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(212, 175, 55, 0.5)',
+  },
+  surahBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: BRAND.gold,
+    letterSpacing: 0.5,
+  },
+  surahArabic: {
+    fontSize: 18,
+    color: BRAND.cream,
+    textAlign: 'center',
+    lineHeight: 34,
+    fontWeight: '600',
+    writingDirection: 'rtl',
+  },
+  surahDivider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginVertical: 2,
+  },
+  surahDividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: 'rgba(242, 231, 210, 0.18)',
+  },
+  surahDividerDot: {
+    fontSize: 10,
+    color: BRAND.gold,
+  },
+  surahTranslation: {
+    fontSize: 13,
+    fontStyle: 'italic',
+    color: BRAND.creamMuted,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  surahReflection: {
+    fontSize: 11.5,
+    color: 'rgba(212, 175, 55, 0.75)',
+    textAlign: 'center',
+    lineHeight: 18,
+    paddingHorizontal: 4,
+  },
+  // ─────────────────────────────────────────────────────────────────────
   featuresList: {
     width: '100%',
     gap: 12,

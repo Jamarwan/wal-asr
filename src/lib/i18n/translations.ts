@@ -9,6 +9,10 @@ export interface TranslationStrings {
   salamTranslation: string;
   welcomeTitle: string;
   welcomeSubtitle: string;
+  surahAsrBadge: string;
+  surahAsrArabic: string;
+  surahAsrTranslation: string;
+  surahAsrReflection: string;
   featureOfflineTitle: string;
   featureOfflineDesc: string;
   featurePrivacyTitle: string;
@@ -136,6 +140,10 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     salamTranslation: "Que la paix soit sur vous, ainsi que la miséricorde d'Allah et Ses bénédictions.",
     welcomeTitle: 'Bienvenue dans Wal-asr',
     welcomeSubtitle: 'Une harmonie parfaite entre mécanique céleste en temps réel, prières canoniques et prévisions météo.',
+    surahAsrBadge: 'Sourate Al-’Asr · Le Temps (103)',
+    surahAsrArabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nوَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾',
+    surahAsrTranslation: '« Par le Temps ! L’homme est certes en perdition, sauf ceux qui croient et accomplissent les bonnes œuvres, s\'enjoignent mutuellement la vérité et s\'enjoignent mutuellement l\'endurance. »',
+    surahAsrReflection: 'L\'inspiration de Wal-asr : sacraliser chaque instant, veiller sur la prière et harmoniser notre vie au rythme du ciel.',
     featureOfflineTitle: '100% Hors-Ligne & Précis',
     featureOfflineDesc: "Calculs mathématiques purs sans dépendre d'un serveur tiers.",
     featurePrivacyTitle: 'Privé & Sans Publicité',
@@ -253,6 +261,10 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     salamTranslation: 'Peace be upon you, and the mercy of Allah and His blessings.',
     welcomeTitle: 'Welcome to Wal-asr',
     welcomeSubtitle: 'A seamless blend of real-time celestial mechanics, canonical prayer times, and weather.',
+    surahAsrBadge: 'Surah Al-’Asr · The Time (103)',
+    surahAsrArabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nوَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾',
+    surahAsrTranslation: '"By Time, indeed mankind is in loss, except for those who have believed and done righteous deeds and advised each other to truth and advised each other to patience."',
+    surahAsrReflection: 'The inspiration of Wal-asr: honoring every fleeting moment, guarding our prayers, and aligning our lives with celestial time.',
     featureOfflineTitle: '100% Offline & Accurate',
     featureOfflineDesc: 'Pure mathematical algorithms running locally without third-party servers.',
     featurePrivacyTitle: 'Private & Ad-Free',
@@ -370,6 +382,10 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     salamTranslation: 'تحية الإسلام المباركة الطيبة، نسأل الله لكم القبول والتوفيق.',
     welcomeTitle: 'مرحباً بك في وَالْعَصْرِ',
     welcomeSubtitle: 'تناغم دقيق بين الميكانيكا الفلكية اللحظية، مواقيت الصلاة الشرعية، والطقس الحي.',
+    surahAsrBadge: 'سُورَةُ الْعَصْرِ · مَكِّيَّة (١٠٣)',
+    surahAsrArabic: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\nوَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾',
+    surahAsrTranslation: '« قسمٌ جليل بالزمن تبياناً لقيمته، وتذكيراً بفلاح الإيمان والعمل الصالح والتواصي بالحق والصبر. »',
+    surahAsrReflection: 'جوهر وَالْعَصْرِ : عمارة الوقت بطاعة الله، والمحافظة على الصلوات في أوقاتها المحددة.',
     featureOfflineTitle: '١٠٠٪ دون اتصال وفائق الدقة',
     featureOfflineDesc: 'حسابات فلكية ورياضية محلية ومستقلة تماماً دون الحاجة لخوادم.',
     featurePrivacyTitle: 'خصوصية تامة وبلا إعلانات',

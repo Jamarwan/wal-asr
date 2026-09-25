@@ -301,7 +301,7 @@ export async function schedulePrayerNotifications(params: {
           body,
           android: {
             channelId,
-            sound: isSunrise ? undefined : rawSound,
+            ...(isSunrise || !rawSound ? {} : { sound: rawSound }),
             category: AndroidCategory.ALARM,
             importance: AndroidImportance.HIGH,
             color: '#46A081',
@@ -319,7 +319,7 @@ export async function schedulePrayerNotifications(params: {
             ],
           },
           ios: {
-            sound: isSunrise ? undefined : 'default',
+            ...(isSunrise ? {} : { sound: 'default' }),
             categoryId: 'prayer_category',
           },
         },

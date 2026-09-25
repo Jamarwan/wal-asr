@@ -56,8 +56,7 @@ export const MihrabSplashScreen: React.FC<Props> = ({
     return () => clearTimeout(timer);
   }, [duration, onFinish]);
 
-  const svgWidth = Math.min(width * 0.56, 220);
-  const svgHeight = Math.round(svgWidth * (453.09 / 264));
+  const svgSize = Math.min(width * 0.70, 260);
 
   return (
     <Animated.View style={[styles.container, { opacity: screenFadeAnim }]}>
@@ -72,7 +71,7 @@ export const MihrabSplashScreen: React.FC<Props> = ({
             },
           ]}
         >
-          <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={svgWidth} height={svgHeight} />
+          <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={svgSize} height={svgSize} />
         </Animated.View>
 
         <Animated.View style={[styles.textWrapper, { opacity: contentFadeAnim }]}>
@@ -105,7 +104,7 @@ const styles = StyleSheet.create({
   },
   textWrapper: {
     alignItems: 'center',
-    marginTop: 28,
+    marginTop: -30,
   },
   appName: {
     fontSize: 32,
