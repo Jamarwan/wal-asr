@@ -56,7 +56,7 @@ export const MihrabSplashScreen: React.FC<Props> = ({
     return () => clearTimeout(timer);
   }, [duration, onFinish]);
 
-  const iconWidth = Math.min(Math.round(width * 0.40), 160);
+  const iconWidth = Math.min(Math.round(width * 0.42), 170);
   const iconHeight = Math.round(iconWidth * (4 / 3));
 
   return (

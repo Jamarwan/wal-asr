@@ -135,7 +135,11 @@ async function syncIcons() {
 
   // B. Génération des versions inlinées pour react-native-svg
   const rawIconSvg = fs.readFileSync(SOURCE_ICON_SVG, 'utf8');
-  const rawFgSvg = fs.readFileSync(SOURCE_FOREGROUND_SVG, 'utf8');
+  // Dériver le foreground SVG directement de 01_mihrab.svg (sans rect de fond, avec viewBox 3:4 centré et marge de respiration)
+  const rawFgSvg = rawIconSvg
+    .replace(/<rect[^>]+>/, '')
+    .replace(/viewBox="0 0 1024 1024"/, 'viewBox="197 92 630 840"');
+  fs.writeFileSync(SOURCE_FOREGROUND_SVG, rawFgSvg, 'utf8');
 
   // Pour les fichiers .svg inlinés (utilisés par Sharp/librsvg pour génération PNG)
   const inlinedIconSvgForSharp = inlineSvgStyles(rawIconSvg);
@@ -172,11 +176,21 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     .toFile(expoIconPath);
   console.log(`✓ Généré ${expoIconPath} (1024x1024)`);
 
-  const expoAdaptivePath = path.join(assetsDir, 'adaptive-icon.png');
-  const innerSize = Math.round(1024 * 0.66);
-  const innerBuf = await sharp(SOURCE_FOREGROUND_PNG)
-    .resize(innerSize, innerSize, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+  // Découpe précise de l'arche du foreground (340x453 px)
+  const trimmedFgArchBuf = await sharp(SOURCE_FOREGROUND_PNG)
+    .extract({ left: 342, top: 285, width: 340, height: 453 })
+    .png()
     .toBuffer();
+
+  const expoAdaptivePath = path.join(assetsDir, 'adaptive-icon.png');
+  const adaptiveTargetH = Math.round(1024 * 0.54); // 553px
+  const adaptiveTargetW = Math.round(adaptiveTargetH * (340 / 453)); // 415px
+  const innerBuf = await sharp(trimmedFgArchBuf)
+    .resize(adaptiveTargetW, adaptiveTargetH, { fit: 'contain' })
+    .toBuffer();
+
+  const adaptiveX = Math.round((1024 - adaptiveTargetW) / 2);
+  const adaptiveY = Math.round((1024 - adaptiveTargetH) / 2);
 
   await sharp({
     create: {
@@ -186,17 +200,21 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
       background: { r: 0, g: 0, b: 0, alpha: 0 },
     },
   })
-    .composite([{ input: innerBuf, gravity: 'center' }])
+    .composite([{ input: innerBuf, left: adaptiveX, top: adaptiveY }])
     .png()
     .toFile(expoAdaptivePath);
-  console.log(`✓ Généré ${expoAdaptivePath} (1024x1024 avec zone de sécurité 66%)`);
+  console.log(`✓ Généré ${expoAdaptivePath} (1024x1024 avec arche pleine 54%)`);
 
   // Génération de mihrab_splash.png (1024x1024 avec fond #0F4D44 et foreground centré)
   const splashPath = path.join(assetsDir, 'mihrab_splash.png');
-  const splashFgHeight = 680;
-  const splashFgBuf = await sharp(SOURCE_FOREGROUND_PNG)
-    .resize(null, splashFgHeight, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+  const splashH = Math.round(1024 * 0.52);
+  const splashW = Math.round(splashH * (340 / 453));
+  const splashFgBuf = await sharp(trimmedFgArchBuf)
+    .resize(splashW, splashH, { fit: 'contain' })
     .toBuffer();
+
+  const splashX = Math.round((1024 - splashW) / 2);
+  const splashY = Math.round((1024 - splashH) / 2);
 
   await sharp({
     create: {
@@ -206,7 +224,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
       background: '#0F4D44',
     },
   })
-    .composite([{ input: splashFgBuf, gravity: 'center' }])
+    .composite([{ input: splashFgBuf, left: splashX, top: splashY }])
     .png()
     .toFile(splashPath);
   console.log(`✓ Généré ${splashPath} (1024x1024 fond #0F4D44)`);
@@ -257,12 +275,16 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     }
     console.log(`✓ Généré ${roundWebp} (${density.iconSize}x${density.iconSize})`);
 
-    // C. ic_launcher_foreground.webp (adaptive icon foreground centré dans la zone de sécurité)
+    // C. ic_launcher_foreground.webp (adaptive icon foreground centré à 54% de la zone utile)
     const foregroundWebp = path.join(targetDir, 'ic_launcher_foreground.webp');
-    const fgInnerSize = Math.round(density.foregroundSize * 0.66);
-    const fgInnerBuf = await sharp(SOURCE_FOREGROUND_PNG)
-      .resize(fgInnerSize, fgInnerSize, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    const fgTargetH = Math.round(density.foregroundSize * 0.54);
+    const fgTargetW = Math.round(fgTargetH * (340 / 453));
+    const fgInnerBuf = await sharp(trimmedFgArchBuf)
+      .resize(fgTargetW, fgTargetH, { fit: 'contain' })
       .toBuffer();
+
+    const fgX = Math.round((density.foregroundSize - fgTargetW) / 2);
+    const fgY = Math.round((density.foregroundSize - fgTargetH) / 2);
 
     await sharp({
       create: {
@@ -272,7 +294,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
         background: { r: 0, g: 0, b: 0, alpha: 0 },
       },
     })
-      .composite([{ input: fgInnerBuf, gravity: 'center' }])
+      .composite([{ input: fgInnerBuf, left: fgX, top: fgY }])
       .webp({ quality: 100, lossless: true })
       .toFile(foregroundWebp);
 
@@ -281,6 +303,42 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
       fs.unlinkSync(oldFgPng);
     }
     console.log(`✓ Généré ${foregroundWebp} (${density.foregroundSize}x${density.foregroundSize})`);
+  }
+
+  // 3b. Génération des splashscreen_logo.png (res/drawable-*)
+  console.log('\n--- 3b. Génération des splashscreen_logo Android (res/drawable-*) ---');
+  const SPLASH_DENSITIES = [
+    { folder: 'drawable-mdpi', size: 160 },
+    { folder: 'drawable-hdpi', size: 240 },
+    { folder: 'drawable-xhdpi', size: 320 },
+    { folder: 'drawable-xxhdpi', size: 480 },
+    { folder: 'drawable-xxxhdpi', size: 640 },
+  ];
+  for (const density of SPLASH_DENSITIES) {
+    const targetDir = path.join(resDir, density.folder);
+    if (!fs.existsSync(targetDir)) {
+      fs.mkdirSync(targetDir, { recursive: true });
+    }
+    const splashLogoPath = path.join(targetDir, 'splashscreen_logo.png');
+    const targetH = Math.round(density.size * 0.78);
+    const targetW = Math.round(targetH * (340 / 453));
+    const resized = await sharp(trimmedFgArchBuf)
+      .resize(targetW, targetH, { fit: 'contain' })
+      .toBuffer();
+    const posX = Math.round((density.size - targetW) / 2);
+    const posY = Math.round((density.size - targetH) / 2);
+    await sharp({
+      create: {
+        width: density.size,
+        height: density.size,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      },
+    })
+      .composite([{ input: resized, left: posX, top: posY }])
+      .png()
+      .toFile(splashLogoPath);
+    console.log(`✓ Généré ${splashLogoPath} (${density.size}x${density.size})`);
   }
 
   // 4. Configuration des icônes adaptatives XML Android 8.0+ (mipmap-anydpi-v26)
