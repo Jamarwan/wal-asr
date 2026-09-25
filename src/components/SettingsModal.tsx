@@ -2078,7 +2078,67 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </Text>
                 </View>
 
+                {/* Carte Sourate Al-Asr */}
+                <View style={{
+                  backgroundColor: isDark ? colors.bgCard : '#0F4D44',
+                  borderRadius: 18,
+                  paddingHorizontal: 20,
+                  paddingTop: 20,
+                  paddingBottom: 18,
+                  marginBottom: 14,
+                  borderWidth: 1,
+                  borderColor: 'rgba(242, 231, 210, 0.15)',
+                  borderTopWidth: 3,
+                  borderTopColor: 'rgba(242, 231, 210, 0.35)',
+                }}>
+                  {/* Badge sourate */}
+                  <View style={{
+                    alignSelf: isRTL ? 'flex-start' : 'flex-end',
+                    backgroundColor: 'rgba(242, 231, 210, 0.1)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(242, 231, 210, 0.2)',
+                    borderRadius: 10,
+                    paddingHorizontal: 10,
+                    paddingVertical: 3,
+                    marginBottom: 14,
+                  }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: 'rgba(242, 231, 210, 0.65)', letterSpacing: 0.5 }}>
+                      {lang === 'ar' ? 'سورة العصر · ١٠٣' : lang === 'en' ? 'Surah Al-ʿAsr · 103' : 'Sourate Al-ʿAsr · 103'}
+                    </Text>
+                  </View>
+
+                  {/* Texte arabe */}
+                  <Text style={{
+                    fontSize: 20,
+                    fontWeight: '600',
+                    color: '#F2E7D2',
+                    textAlign: 'right',
+                    lineHeight: 36,
+                    writingDirection: 'rtl',
+                  }}>
+                    {'وَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾'}
+                  </Text>
+
+                  {/* Traduction (FR et EN uniquement) */}
+                  {lang !== 'ar' && (
+                    <Text style={{
+                      fontSize: 12.5,
+                      fontWeight: '400',
+                      color: 'rgba(242, 231, 210, 0.62)',
+                      textAlign: 'left',
+                      lineHeight: 19,
+                      marginTop: 14,
+                      fontStyle: 'italic',
+                    }}>
+                      {lang === 'en'
+                        ? '« By Time! Indeed, mankind is in loss — except those who believe, do righteous deeds, and counsel each other toward truth and patience. »'
+                        : '« Par le Temps ! L'homme est certes en perdition — sauf ceux qui croient, accomplissent les bonnes œuvres, s'enjoignent mutuellement la vérité et la patience. »'}
+                    </Text>
+                  )}
+                </View>
+
                 {/* Section 1: Moteurs de calcul scientifiques */}
+
                 <View style={styles.aboutSectionCard}>
                   <Text style={styles.aboutSectionHeader}>
                     {lang === 'en' ? 'SCIENTIFIC ENGINES & GEODESY' : lang === 'ar' ? 'المحركات العلمية والفلكية' : 'MOTEURS SCIENTIFIQUES & GÉODÉSIE'}
