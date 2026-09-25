@@ -161,58 +161,131 @@ export const PREDEFINED_CITIES: CityConfig[] = [
   { id: 'kualalumpur', name: 'Kuala Lumpur', nameAr: 'كوالالمبور', nameEn: 'Kuala Lumpur', country: 'Malaisie', countryAr: 'ماليزيا', countryEn: 'Malaysia', flag: '🇲🇾', latitude: 3.139, longitude: 101.6869, timezone: 'Asia/Kuala_Lumpur' },
 ];
 
-export const CALCULATION_METHODS: { key: CalculationMethodKey; label: string; description: string }[] = [
+export interface CalculationMethodItem {
+  key: CalculationMethodKey;
+  label: string;
+  nameEn?: string;
+  nameAr?: string;
+  description: string;
+  descriptionEn?: string;
+  descriptionAr?: string;
+}
+
+export const CALCULATION_METHODS: CalculationMethodItem[] = [
   {
     key: 'MuslimWorldLeague',
     label: 'Ligue Islamique Mondiale (MWL)',
+    nameEn: 'Muslim World League (MWL)',
+    nameAr: 'رابطة العالم الإسلامي (MWL)',
     description: 'Fajr 18°, Isha 17°. Recommandé en Europe et en France.',
+    descriptionEn: 'Fajr 18°, Isha 17°. Recommended in Europe and France.',
+    descriptionAr: 'الفجر ١٨°، العشاء ١٧°. معتمد في أوروبا ومعظم الدول.',
   },
   {
     key: 'UmmAlQura',
     label: 'Oumm al-Qura (La Mecque)',
+    nameEn: 'Umm Al-Qura (Makkah)',
+    nameAr: 'أم القرى (مكة المكرمة)',
     description: 'Fajr 18.5°, Isha 90 min après Maghrib (120 min pendant Ramadan).',
+    descriptionEn: 'Fajr 18.5°, Isha 90 min after Maghrib (120 min during Ramadan).',
+    descriptionAr: 'الفجر ١٨.٥°، العشاء ٩٠ دقيقة بعد المغرب (١٢٠ في رمضان).',
   },
   {
     key: 'Egyptian',
     label: 'Autorité Générale Égyptienne',
+    nameEn: 'Egyptian General Authority',
+    nameAr: 'الهيئة المصرية العامة للمساحة',
     description: 'Fajr 19.5°, Isha 17.5°. Afrique du Nord, Moyen-Orient.',
+    descriptionEn: 'Fajr 19.5°, Isha 17.5°. North Africa, Middle East.',
+    descriptionAr: 'الفجر ١٩.٥°، العشاء ١٧.٥°. معتمد في مصر وشمال إفريقيا.',
   },
   {
     key: 'NorthAmerica',
     label: 'ISNA (Amérique du Nord)',
+    nameEn: 'ISNA (North America)',
+    nameAr: 'الجمعية الإسلامية لأمريكا الشمالية (ISNA)',
     description: 'Fajr 15°, Isha 15°. États-Unis et Canada.',
+    descriptionEn: 'Fajr 15°, Isha 15°. United States and Canada.',
+    descriptionAr: 'الفجر ١٥°، العشاء ١٥°. معتمد في أمريكا وكندا.',
   },
   {
     key: 'Turkey',
     label: 'Diyanet (Turquie)',
+    nameEn: 'Diyanet (Turkey)',
+    nameAr: 'رئاسة الشؤون الدينية (تركيا)',
     description: 'Fajr 18°, Isha 17°. Turquie et communauté turque européenne.',
+    descriptionEn: 'Fajr 18°, Isha 17°. Turkey and European Turkish community.',
+    descriptionAr: 'الفجر ١٨°، العشاء ١٧°. معتمد في تركيا والبلقان.',
   },
   {
     key: 'MoonsightingCommittee',
     label: 'Comité d\'Observation Lunaire',
+    nameEn: 'Moonsighting Committee Worldwide',
+    nameAr: 'لجنة رؤية الهلال العالمية',
     description: 'Fajr 18°, Isha 18°. Méthode astronomique rigoureuse.',
+    descriptionEn: 'Fajr 18°, Isha 18°. Rigorous astronomical criteria.',
+    descriptionAr: 'الفجر ١٨°، العشاء ١٨°. حساب فلكي دقيق وفق الرؤية.',
   },
   {
     key: 'Dubai',
     label: 'Dubaï (E.A.U)',
+    nameEn: 'Dubai (UAE)',
+    nameAr: 'دائرة الشؤون الإسلامية بدبي',
     description: 'Fajr 18.2°, Isha 18.2°. Recommandé aux Émirats.',
+    descriptionEn: 'Fajr 18.2°, Isha 18.2°. Official method in UAE.',
+    descriptionAr: 'الفجر ١٨.٢°، العشاء ١٨.٢°. معتمد في الإمارات العربية المتحدة.',
   },
   {
     key: 'Qatar',
     label: 'Qatar',
+    nameEn: 'Qatar',
+    nameAr: 'وزارة الأوقاف القطرية',
     description: 'Fajr 18°, Isha 90 min après Maghrib.',
+    descriptionEn: 'Fajr 18°, Isha 90 min after Maghrib.',
+    descriptionAr: 'الفجر ١٨°، العشاء ٩٠ دقيقة بعد المغرب.',
   },
   {
     key: 'Kuwait',
     label: 'Koweït',
+    nameEn: 'Kuwait',
+    nameAr: 'وزارة الأوقاف الكويتية',
     description: 'Fajr 18°, Isha 17.5°.',
+    descriptionEn: 'Fajr 18°, Isha 17.5°.',
+    descriptionAr: 'الفجر ١٨°، العشاء ١٧.٥°. معتمد في دولة الكويت.',
   },
   {
     key: 'Singapore',
     label: 'Singapour (MUIS)',
+    nameEn: 'Singapore (MUIS)',
+    nameAr: 'المجلس الإسلامي لسنغافورة (MUIS)',
     description: 'Fajr 20°, Isha 18°.',
+    descriptionEn: 'Fajr 20°, Isha 18°. Official MUIS method.',
+    descriptionAr: 'الفجر ٢٠°، العشاء ١٨°. معتمد في سنغافورة وماليزيا.',
+  },
+  {
+    key: 'Tehran',
+    label: 'Téhéran (Institut Géophysique)',
+    nameEn: 'Tehran (Geophysics Institute)',
+    nameAr: 'معهد الجيوفيزياء بجامعة طهران',
+    description: 'Fajr 17.7°, Isha 14°.',
+    descriptionEn: 'Fajr 17.7°, Isha 14°.',
+    descriptionAr: 'الفجر ١٧.٧°، العشاء ١٤°.',
   },
 ];
+
+export function getMethodDisplayName(key: CalculationMethodKey, lang: 'fr' | 'en' | 'ar' = 'fr'): string {
+  const m = CALCULATION_METHODS.find((item) => item.key === key);
+  if (!m) return key;
+  if (lang === 'ar' && m.nameAr) return m.nameAr;
+  if (lang === 'en' && m.nameEn) return m.nameEn;
+  return m.label;
+}
+
+export function getMethodDescription(m: CalculationMethodItem, lang: 'fr' | 'en' | 'ar' = 'fr'): string {
+  if (lang === 'ar' && m.descriptionAr) return m.descriptionAr;
+  if (lang === 'en' && m.descriptionEn) return m.descriptionEn;
+  return m.description;
+}
 
 export const HIGH_LATITUDE_RULES: { key: HighLatitudeRuleKey; label: string; description: string }[] = [
   {
