@@ -570,20 +570,29 @@ export const QuranModal: React.FC<Props> = ({
   }, [currentSurahNumber]);
 
   // Scroll to target ayah by windowing the list (slicing the data array), so the target ayah is natively at index 0.
-  useEffect(() => {
-    if (targetScrollAyah && surahDetail?.ayahs?.length && !isLoadingSurah) {
-      // Ensure the loaded surah matches the currently selected one before jumping
-      if (surahDetail.meta.number !== currentSurahNumber) return;
+  const lastInitializedSurah = useRef<number | null>(null);
 
+  useEffect(() => {
+    if (isLoadingSurah || !surahDetail?.ayahs?.length) return;
+    if (surahDetail.meta.number !== currentSurahNumber) return;
+
+    if (targetScrollAyah) {
+      // It's a jump request!
       const idx = targetScrollAyah - 1;
       if (idx >= 0 && idx < surahDetail.ayahs.length) {
         setWindowStart(idx);
-        setTargetScrollAyah(null);
       }
-    } else if (!targetScrollAyah && !isLoadingSurah && surahDetail?.ayahs?.length) {
-      if (surahDetail.meta.number !== currentSurahNumber) return;
-      // Reset window to the top if we just changed surah normally
-      setWindowStart(0);
+      setTargetScrollAyah(null); // This triggers a re-render
+      lastInitializedSurah.current = currentSurahNumber;
+    } else {
+      // No jump pending. Did we just load this surah normally?
+      if (lastInitializedSurah.current !== currentSurahNumber) {
+        // If we haven't initialized this surah yet, reset window to top.
+        // We track this using a ref so that when targetScrollAyah becomes null after a jump, 
+        // we don't accidentally reset the windowStart to 0!
+        setWindowStart(0);
+        lastInitializedSurah.current = currentSurahNumber;
+      }
     }
   }, [targetScrollAyah, surahDetail, isLoadingSurah, currentSurahNumber]);
 
