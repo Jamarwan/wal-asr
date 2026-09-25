@@ -425,7 +425,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={styles.step1Container}>
             {/* Icône officielle de l'application (Mihrab Vector SVG) */}
             <View style={styles.heroIconBox}>
-              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={105} height={180} />
+              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={240} height={240} />
             </View>
 
             {/* Salutation selon la langue active (100% dans la langue sélectionnée) */}
@@ -1075,8 +1075,8 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   heroIconBox: {
-    marginTop: -26,
-    marginBottom: 26,
+    marginTop: -32,
+    marginBottom: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1526,8 +1526,7 @@ const styles = StyleSheet.create({
   bottomBar: {
     paddingHorizontal: 24,
     paddingVertical: 16,
-    borderTopWidth: 1,
-    borderTopColor: BRAND.border,
+    borderTopWidth: 0,
     backgroundColor: BRAND.bg,
   },
   primaryBtn: {
