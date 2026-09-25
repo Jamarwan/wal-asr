@@ -853,9 +853,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#0F172A', textAlign: isRTL ? 'right' : 'left' }]}>
                 {t.settingsTitle}
               </Text>
-              <Text style={[styles.headerSubtitle, { color: isDark ? '#94A3B8' : '#64748B', textAlign: isRTL ? 'right' : 'left' }]}>
-                {t.settingsSubtitle}
-              </Text>
+
             </View>
 
             {/* Quick Language Selector Pill + Close Button */}
