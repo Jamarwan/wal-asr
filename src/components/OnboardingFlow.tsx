@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -29,9 +29,11 @@ import {
   AutomatedPrayerProfile,
   getMethodDisplayName,
   getMethodDescription,
+  KeepAwakeMode,
 } from '../lib/settingsService';
-import { TRANSLATIONS, SupportedLanguage } from '../lib/i18n/translations';
+import { TRANSLATIONS, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { requestNotificationPermission } from '../notifications/prayerNotifications';
+import { getPrayerTimesForLocation } from '../lib/prayerService';
 
 // Charte Graphique Officielle
 const BRAND = {
@@ -82,6 +84,22 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
   const [madhab, setMadhab] = useState<MadhabKey>(() => autoProfile.madhab || initialSettings.madhab);
   const [isCustomMethodExpanded, setIsCustomMethodExpanded] = useState<boolean>(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(true);
+  const [themeMode, setThemeMode] = useState<'auto' | 'dark' | 'light'>(initialSettings.themeMode || 'auto');
+  const [keepAwakeMode, setKeepAwakeMode] = useState<KeepAwakeMode>(initialSettings.keepAwakeMode || 'reading_and_listening');
+
+  const previewPrayerTimes = useMemo(() => {
+    const lat = selectedCity?.latitude || 48.8566;
+    const lng = selectedCity?.longitude || 2.3522;
+    return getPrayerTimesForLocation(
+      lat,
+      lng,
+      new Date(),
+      method,
+      madhab,
+      undefined,
+      autoProfile.highLatitudeRule
+    );
+  }, [selectedCity?.latitude, selectedCity?.longitude, method, madhab, autoProfile.highLatitudeRule]);
 
   // Dynamic search and manual decimal coordinates state
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -358,6 +376,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       madhab,
       highLatitudeRule: autoProfile.highLatitudeRule,
       language: lang,
+      themeMode,
+      keepAwakeMode,
       hasCompletedOnboarding: true,
       adhanAudio: {
         ...initialSettings.adhanAudio,
@@ -385,9 +405,9 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={styles.navPlaceholder} />
         )}
 
-        {/* Step Indicator Dots (5 steps) */}
+        {/* Step Indicator Dots (6 steps) */}
         <View style={styles.indicatorRow}>
-          {[1, 2, 3, 4, 5].map((i) => (
+          {[1, 2, 3, 4, 5, 6].map((i) => (
             <View
               key={i}
               style={[
@@ -415,7 +435,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          (step === 1 || step === 4) && styles.fullPageContent,
+          step === 1 && styles.fullPageContent,
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -803,16 +823,219 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           </View>
         )}
 
-        {/* STEP 4 : NOTIFICATIONS PROMPT (FIDÈLE À LA CAPTURE FOURNIE) */}
+        {/* STEP 4 : RÉSUMÉ DES HORAIRES & NOTIFICATIONS */}
         {step === 4 && (
-          <View style={styles.notifContentBox}>
-            <Text style={styles.notifTitle}>{t.notifPromptTitle}</Text>
-            <Text style={styles.notifDesc}>{t.notifPromptDesc}</Text>
+          <View style={styles.stepContainer}>
+            {/* Prayer Times Summary Card */}
+            <View style={styles.prayerPreviewCard}>
+              <View style={[styles.prayerPreviewHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={[styles.prayerPreviewHeaderLeft, isRTL && { alignItems: 'flex-end' }]}>
+                  <Text style={styles.prayerPreviewCity}>
+                    {selectedCity.flag} {getCityDisplayName(selectedCity, lang)}
+                  </Text>
+                  <Text style={styles.prayerPreviewSub}>
+                    {getMethodDisplayName(method, lang)} · {madhab === 'hanafi' ? t.madhabHanafi : t.madhabStandard}
+                  </Text>
+                </View>
+                <View style={[styles.prayerPreviewBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="time-outline" size={13} color={BRAND.gold} />
+                  <Text style={styles.prayerPreviewBadgeText}>
+                    {lang === 'ar' ? 'مواقيت اليوم' : lang === 'en' ? "Today's Times" : "Horaires du jour"}
+                  </Text>
+                </View>
+              </View>
+
+              {/* 6 Times Grid */}
+              <View style={[styles.prayerGrid, isRTL && { flexDirection: 'row-reverse' }]}>
+                {[
+                  { key: 'fajr', name: lang === 'ar' ? 'الفجر' : 'Fajr', time: previewPrayerTimes.fajr, icon: 'cloudy-night-outline' },
+                  { key: 'sunrise', name: lang === 'ar' ? 'الشروق' : (lang === 'en' ? 'Sunrise' : 'Chourouq'), time: previewPrayerTimes.sunrise, icon: 'partly-sunny-outline' },
+                  { key: 'dhuhr', name: lang === 'ar' ? 'الظهر' : 'Dhouhr', time: previewPrayerTimes.dhuhr, icon: 'sunny-outline' },
+                  { key: 'asr', name: lang === 'ar' ? 'العصر' : 'Asr', time: previewPrayerTimes.asr, icon: 'sunny' },
+                  { key: 'maghrib', name: lang === 'ar' ? 'المغرب' : 'Maghrib', time: previewPrayerTimes.maghrib, icon: 'sunset-outline' },
+                  { key: 'isha', name: lang === 'ar' ? 'العشاء' : 'Icha', time: previewPrayerTimes.isha, icon: 'moon-outline' },
+                ].map((item) => {
+                  const isNext = previewPrayerTimes.nextPrayer === item.key;
+                  const displayTime = isRTL ? toArabicDigits(item.time) : item.time;
+                  return (
+                    <View
+                      key={item.key}
+                      style={[
+                        styles.prayerGridItem,
+                        isNext && styles.prayerGridItemNext,
+                      ]}
+                    >
+                      <Ionicons
+                        name={item.icon as any}
+                        size={17}
+                        color={isNext ? BRAND.gold : BRAND.creamMuted}
+                      />
+                      <Text style={[styles.prayerGridName, isNext && styles.prayerGridNameNext]}>
+                        {item.name}
+                      </Text>
+                      <Text style={[styles.prayerGridTime, isNext && styles.prayerGridTimeNext]}>
+                        {displayTime}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Notification Prompt Underneath */}
+            <View style={[styles.notifContentBox, { marginTop: 10, paddingVertical: 14 }]}>
+              <View style={[styles.stepIconBox, { width: 52, height: 52, borderRadius: 26, marginBottom: 12 }]}>
+                <Ionicons name="notifications-outline" size={26} color={BRAND.gold} />
+              </View>
+              <Text style={[styles.notifTitle, { fontSize: 23, lineHeight: 30, marginBottom: 10 }]}>{t.notifPromptTitle}</Text>
+              <Text style={[styles.notifDesc, { fontSize: 14.5, lineHeight: 22 }]}>{t.notifPromptDesc}</Text>
+            </View>
           </View>
         )}
 
-        {/* STEP 5 : READY & RECAP COMPLET */}
+        {/* STEP 5 : APPARENCE & MAINTIEN DE L'ÉCRAN ALLUMÉ */}
         {step === 5 && (
+          <View style={styles.stepContainer}>
+            <View style={styles.stepIconBox}>
+              <Ionicons name="color-palette-outline" size={32} color={BRAND.gold} />
+            </View>
+            <Text style={styles.stepTitle}>
+              {lang === 'ar' ? 'المظهر وسكون الشاشة' : lang === 'en' ? 'Appearance & Screen' : 'Apparence & Veille'}
+            </Text>
+            <Text style={styles.stepDesc}>
+              {lang === 'ar'
+                ? 'اختر مظهر التطبيق وسلوك إبقاء الشاشة مضاءة أثناء التلاوة والاستماع.'
+                : lang === 'en'
+                ? 'Customize visual theme and screen keep-awake settings for prayer and recitation.'
+                : "Personnalisez le thème visuel et le comportement de l'écran pendant la lecture et l'écoute."}
+            </Text>
+
+            {/* Section 1: Thème Visuel */}
+            <View style={{ width: '100%', marginBottom: 20 }}>
+              <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="contrast-outline" size={16} color={BRAND.gold} />
+                <Text style={styles.sectionHeaderTitle}>
+                  {lang === 'ar' ? 'المظهر والثيم البصري' : lang === 'en' ? 'Visual Theme' : 'Apparence & Thème Visuel'}
+                </Text>
+              </View>
+              <Text style={[styles.sectionHeaderSub, isRTL && { textAlign: 'right' }]}>
+                {lang === 'ar'
+                  ? 'اختر المظهر المفضل للتطبيق وفق إضاءة محيطك'
+                  : lang === 'en'
+                  ? 'Choose your preferred visual style'
+                  : "Sélectionnez le style d'affichage de l'application"}
+              </Text>
+
+              <View style={styles.optionsList}>
+                {[
+                  {
+                    key: 'auto',
+                    title: lang === 'ar' ? 'تلقائي (حسب النظام)' : lang === 'en' ? 'System Default (Auto)' : 'Automatique (Système)',
+                    desc: lang === 'ar' ? 'يتبع وضع النظام الداكن أو الفاتح تلقائياً' : lang === 'en' ? 'Follows device system dark/light mode' : "S'adapte au mode sombre/clair de votre téléphone",
+                    icon: 'phone-portrait-outline',
+                  },
+                  {
+                    key: 'dark',
+                    title: lang === 'ar' ? 'الوضع الداكن (موصى به)' : lang === 'en' ? 'Dark Mode (Recommended)' : 'Mode Sombre (Recommandé)',
+                    desc: lang === 'ar' ? 'مريح للعين وموفر للطاقة في الليل' : lang === 'en' ? 'Deep emerald & night friendly aesthetic' : 'Émeraude profond reposant pour les yeux et économe',
+                    icon: 'moon-outline',
+                  },
+                  {
+                    key: 'light',
+                    title: lang === 'ar' ? 'الوضع الفاتح' : lang === 'en' ? 'Light Mode' : 'Mode Clair',
+                    desc: lang === 'ar' ? 'مظهر ناصع ومشرق لبيئات العمل المضيئة' : lang === 'en' ? 'Crisp light background' : 'Affichage lumineux et contrasté',
+                    icon: 'sunny-outline',
+                  },
+                ].map((opt) => {
+                  const isSel = themeMode === opt.key;
+                  return (
+                    <TouchableOpacity
+                      key={opt.key}
+                      style={[styles.optionCard, isSel && styles.optionCardSelected, isRTL && { flexDirection: 'row-reverse' }]}
+                      onPress={() => setThemeMode(opt.key as any)}
+                      activeOpacity={0.8}
+                    >
+                      <View style={[styles.optionRadio, isRTL ? { marginRight: 0, marginLeft: 12 } : { marginRight: 12 }]}>
+                        {isSel && <View style={styles.optionRadioInner} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.optionTitle, isSel && styles.optionTitleSelected, isRTL && { textAlign: 'right' }]}>
+                          {opt.title}
+                        </Text>
+                        <Text style={[styles.optionDesc, isRTL && { textAlign: 'right' }]}>
+                          {opt.desc}
+                        </Text>
+                      </View>
+                      <Ionicons name={opt.icon as any} size={20} color={isSel ? BRAND.gold : BRAND.creamMuted} />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Section 2: Maintien de l'écran allumé */}
+            <View style={{ width: '100%', marginBottom: 10 }}>
+              <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="eye-outline" size={16} color={BRAND.gold} />
+                <Text style={styles.sectionHeaderTitle}>
+                  {lang === 'ar' ? 'إبقاء الشاشة مضاءة' : lang === 'en' ? 'Screen Keep-Awake' : "Maintien de l'écran allumé"}
+                </Text>
+              </View>
+              <Text style={[styles.sectionHeaderSub, isRTL && { textAlign: 'right' }]}>
+                {lang === 'ar'
+                  ? 'منع إطفاء الشاشة تلقائياً أثناء قراءة القرآن أو التلاوة'
+                  : lang === 'en'
+                  ? 'Prevent screen from sleeping during Quran reading & listening'
+                  : "Empêche l'extinction de l'écran pendant vos sessions"}
+              </Text>
+
+              <View style={styles.optionsList}>
+                {[
+                  {
+                    key: 'reading_and_listening',
+                    title: lang === 'ar' ? 'أثناء القراءة والاستماع (موصى به)' : lang === 'en' ? 'During Reading & Listening (Recommended)' : 'Pendant lecture et audio (Recommandé)',
+                    desc: lang === 'ar' ? 'تبقى الشاشة مضاءة فقط في مصحف القرآن ومشغل التلاوة' : lang === 'en' ? 'Active only inside Quran reader and audio player' : "L'écran reste allumé uniquement lors de la lecture du Coran",
+                  },
+                  {
+                    key: 'always',
+                    title: lang === 'ar' ? 'دائماً أثناء استخدام التطبيق' : lang === 'en' ? 'Always (when app is open)' : "Toujours (quand l'app est ouverte)",
+                    desc: lang === 'ar' ? 'لا تنطفئ الشاشة طالما التطبيق معروض أمامك' : lang === 'en' ? 'Keeps screen awake on all screens' : "Garde l'écran actif sur tous les onglets",
+                  },
+                  {
+                    key: 'never',
+                    title: lang === 'ar' ? 'عادي (حسب إعدادات الهاتف)' : lang === 'en' ? 'Normal (system timeout)' : 'Normal (délai standard)',
+                    desc: lang === 'ar' ? 'تخضع الشاشة لمهلة القفل التلقائي لهاتفك' : lang === 'en' ? 'Screen turns off according to Android lock timer' : "L'écran s'éteint selon le réglage habituel d'Android",
+                  },
+                ].map((opt) => {
+                  const isSel = keepAwakeMode === opt.key;
+                  return (
+                    <TouchableOpacity
+                      key={opt.key}
+                      style={[styles.optionCard, isSel && styles.optionCardSelected, isRTL && { flexDirection: 'row-reverse' }]}
+                      onPress={() => setKeepAwakeMode(opt.key as any)}
+                      activeOpacity={0.8}
+                    >
+                      <View style={[styles.optionRadio, isRTL ? { marginRight: 0, marginLeft: 12 } : { marginRight: 12 }]}>
+                        {isSel && <View style={styles.optionRadioInner} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.optionTitle, isSel && styles.optionTitleSelected, isRTL && { textAlign: 'right' }]}>
+                          {opt.title}
+                        </Text>
+                        <Text style={[styles.optionDesc, isRTL && { textAlign: 'right' }]}>
+                          {opt.desc}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* STEP 6 : READY & RECAP COMPLET */}
+        {step === 6 && (
           <View style={styles.stepContainer}>
             <View style={[styles.stepIconBox, { backgroundColor: BRAND.goldMuted }]}>
               <Ionicons name="checkmark-done-circle" size={44} color={BRAND.gold} />
@@ -820,7 +1043,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             <Text style={styles.stepTitle}>{t.stepReadyTitle}</Text>
             <Text style={styles.stepDesc}>{t.stepReadyDesc}</Text>
 
-            {/* Recap Box Complet avec Madhab, Calcul et Notifications */}
+            {/* Recap Box Complet avec Madhab, Calcul, Notifications, Thème et Veille */}
             <View style={styles.recapCard}>
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.recapIconWrap}>
@@ -878,6 +1101,46 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     {notificationsEnabled
                       ? (lang === 'ar' ? 'مفعلة (الأذان والتذكير)' : lang === 'en' ? 'Enabled (Adhan & Reminders)' : 'Activées (Adhan & Rappels)')
                       : (lang === 'ar' ? 'معطلة' : lang === 'en' ? 'Disabled' : 'Désactivées')}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.recapDivider} />
+
+              <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={styles.recapIconWrap}>
+                  <Ionicons name="color-palette" size={18} color={BRAND.gold} />
+                </View>
+                <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
+                  <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar' ? 'المظهر' : lang === 'en' ? 'Theme' : 'Thème'}
+                  </Text>
+                  <Text style={[styles.recapValue, isRTL && { textAlign: 'right' }]} numberOfLines={1}>
+                    {themeMode === 'auto'
+                      ? (lang === 'ar' ? 'تلقائي (حسب النظام)' : lang === 'en' ? 'System Default' : 'Automatique (Système)')
+                      : themeMode === 'dark'
+                      ? (lang === 'ar' ? 'الوضع الداكن' : lang === 'en' ? 'Dark Mode' : 'Mode Sombre')
+                      : (lang === 'ar' ? 'الوضع الفاتح' : lang === 'en' ? 'Light Mode' : 'Mode Clair')}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.recapDivider} />
+
+              <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={styles.recapIconWrap}>
+                  <Ionicons name="eye" size={18} color={BRAND.gold} />
+                </View>
+                <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
+                  <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar' ? 'سكون الشاشة' : lang === 'en' ? 'Keep Awake' : "Maintien de l'écran"}
+                  </Text>
+                  <Text style={[styles.recapValue, isRTL && { textAlign: 'right' }]} numberOfLines={1}>
+                    {keepAwakeMode === 'reading_and_listening'
+                      ? (lang === 'ar' ? 'أثناء القراءة والاستماع' : lang === 'en' ? 'During Reading & Listening' : 'Pendant lecture & écoute')
+                      : keepAwakeMode === 'always'
+                      ? (lang === 'ar' ? 'دائماً' : lang === 'en' ? 'Always' : 'Toujours')
+                      : (lang === 'ar' ? 'حسب النظام' : lang === 'en' ? 'System timeout' : 'Délai standard')}
                   </Text>
                 </View>
               </View>
@@ -944,6 +1207,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               } else if (step === 3) {
                 setStep(4);
               } else if (step === 5) {
+                setStep(6);
+              } else if (step === 6) {
                 handleFinish();
               } else {
                 setStep(step + 1);
@@ -952,7 +1217,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             activeOpacity={0.85}
           >
             <Text style={styles.primaryBtnText}>
-              {step === 5 ? t.startBtn : t.continue}
+              {step === 6 ? t.startBtn : (lang === 'ar' ? 'متابعة' : lang === 'en' ? 'Continue' : 'Continuer')}
             </Text>
             <Ionicons
               name={isRTL ? 'arrow-back' : 'arrow-forward'}
@@ -1658,5 +1923,88 @@ const styles = StyleSheet.create({
   modalCloseText: {
     fontSize: 14,
     color: BRAND.creamMuted,
+  },
+  prayerPreviewCard: {
+    width: '100%',
+    backgroundColor: 'rgba(242, 231, 210, 0.08)',
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: BRAND.border,
+    padding: 16,
+    marginBottom: 8,
+  },
+  prayerPreviewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  prayerPreviewHeaderLeft: {
+    flex: 1,
+  },
+  prayerPreviewCity: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: BRAND.cream,
+    marginBottom: 2,
+  },
+  prayerPreviewSub: {
+    fontSize: 11.5,
+    color: BRAND.creamMuted,
+  },
+  prayerPreviewBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: BRAND.goldMuted,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: BRAND.gold,
+  },
+  prayerPreviewBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: BRAND.gold,
+  },
+  prayerGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    justifyContent: 'space-between',
+  },
+  prayerGridItem: {
+    width: '31%',
+    backgroundColor: 'rgba(242, 231, 210, 0.06)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(242, 231, 210, 0.15)',
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 4,
+  },
+  prayerGridItemNext: {
+    backgroundColor: BRAND.goldMuted,
+    borderColor: BRAND.gold,
+  },
+  prayerGridName: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: BRAND.creamMuted,
+  },
+  prayerGridNameNext: {
+    color: BRAND.gold,
+    fontWeight: '700',
+  },
+  prayerGridTime: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: BRAND.cream,
+    fontVariant: ['tabular-nums'],
+  },
+  prayerGridTimeNext: {
+    color: '#FFFFFF',
   },
 });

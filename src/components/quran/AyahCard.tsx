@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { AyahData, QuranTranslationLang } from '../../quran/types';
+import { toArabicDigits } from '../../lib/i18n/translations';
 
 interface Props {
   ayah: AyahData;
@@ -68,7 +69,7 @@ const AyahCardComponent: React.FC<Props> = ({
                 { color: isPlaying ? '#FFFFFF' : theme.emerald },
               ]}
             >
-              {ayah.ayahNumber}
+              {translationLang === 'ar_only' ? toArabicDigits(ayah.ayahNumber) : ayah.ayahNumber}
             </Text>
           </View>
 
@@ -80,7 +81,7 @@ const AyahCardComponent: React.FC<Props> = ({
               ]}
             >
               <Text style={[styles.juzText, { color: theme.emerald }]}>
-                Juz {juzNumberStart}
+                {translationLang === 'ar_only' ? `الجزء ${toArabicDigits(juzNumberStart)}` : `Juz ${juzNumberStart}`}
               </Text>
             </View>
           )}
@@ -93,7 +94,7 @@ const AyahCardComponent: React.FC<Props> = ({
               ]}
             >
               <Text style={[styles.juzText, { color: theme.emerald }]}>
-                Hizb {hizbNumberStart}
+                {translationLang === 'ar_only' ? `الحزب ${toArabicDigits(hizbNumberStart)}` : `Hizb ${hizbNumberStart}`}
               </Text>
             </View>
           )}

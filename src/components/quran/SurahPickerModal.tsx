@@ -14,12 +14,14 @@ import { useTheme } from '../../theme/ThemeContext';
 import { SURAHS_CATALOG } from '../../quran/surahsCatalog';
 import { SurahMeta } from '../../quran/types';
 import { searchSurahs } from '../../quran/quranService';
+import { toArabicDigits, SupportedLanguage } from '../../lib/i18n/translations';
 
 interface Props {
   visible: boolean;
   selectedSurahNumber: number;
   onSelectSurah: (surah: SurahMeta) => void;
   onClose: () => void;
+  language?: SupportedLanguage;
 }
 
 interface SurahItemRowProps {
@@ -27,10 +29,12 @@ interface SurahItemRowProps {
   isSelected: boolean;
   theme: any;
   onSelect: (surah: SurahMeta) => void;
+  language?: SupportedLanguage;
 }
 
 const SurahItemRow = React.memo<SurahItemRowProps>(
-  ({ item, isSelected, theme, onSelect }) => {
+  ({ item, isSelected, theme, onSelect, language = 'fr' }) => {
+    const isRTL = language === 'ar';
     return (
       <TouchableOpacity
         style={[
@@ -39,6 +43,7 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
             backgroundColor: isSelected ? theme.emerald + '15' : theme.badgeBg,
             borderColor: isSelected ? theme.emerald : theme.border,
           },
+          isRTL && { flexDirection: 'row-reverse' },
         ]}
         onPress={() => onSelect(item)}
         activeOpacity={0.7}
@@ -58,15 +63,15 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
               { color: isSelected ? '#FFFFFF' : theme.emerald },
             ]}
           >
-            {item.number}
+            {isRTL ? toArabicDigits(item.number) : item.number}
           </Text>
         </View>
 
         {/* Name & Translation */}
-        <View style={styles.surahInfo}>
-          <View style={styles.titleRow}>
+        <View style={[styles.surahInfo, isRTL && { alignItems: 'flex-end', marginHorizontal: 8 }]}>
+          <View style={[styles.titleRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <Text style={[styles.surahRomanized, { color: theme.textPrimary }]}>
-              {item.romanized}
+              {isRTL ? item.arabic : item.romanized}
             </Text>
             <View
               style={[
@@ -90,24 +95,36 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
                   },
                 ]}
               >
-                {item.type === 'meccan' ? 'Mecquoise' : 'Médinoise'}
+                {isRTL
+                  ? item.type === 'meccan' ? 'مكية' : 'مدنية'
+                  : language === 'en'
+                  ? item.type === 'meccan' ? 'Meccan' : 'Medinan'
+                  : item.type === 'meccan' ? 'Mecquoise' : 'Médinoise'}
               </Text>
             </View>
           </View>
 
-          <Text style={[styles.frenchName, { color: theme.textSecondary }]}>
-            {item.french}
-          </Text>
+          {!isRTL && (
+            <Text style={[styles.frenchName, { color: theme.textSecondary }]}>
+              {language === 'en' ? item.english : item.french}
+            </Text>
+          )}
 
           <Text style={[styles.metaRow, { color: theme.textSecondary }]}>
-            {item.ayahCount} versets · Juz {item.juz}
+            {isRTL
+              ? `${toArabicDigits(item.ayahCount)} آيات · الجزء ${toArabicDigits(item.juz)}`
+              : language === 'en'
+              ? `${item.ayahCount} verses · Juz ${item.juz}`
+              : `${item.ayahCount} versets · Juz ${item.juz}`}
           </Text>
         </View>
 
         {/* Arabic Calligraphy Name */}
-        <Text style={[styles.arabicTitle, { color: theme.textPrimary }]}>
-          {item.arabic}
-        </Text>
+        {!isRTL && (
+          <Text style={[styles.arabicTitle, { color: theme.textPrimary }]}>
+            {item.arabic}
+          </Text>
+        )}
       </TouchableOpacity>
     );
   },
@@ -122,10 +139,12 @@ export const SurahPickerModal: React.FC<Props> = ({
   selectedSurahNumber,
   onSelectSurah,
   onClose,
+  language = 'fr',
 }) => {
   if (!visible) return null;
 
   const { theme } = useTheme();
+  const isRTL = language === 'ar';
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'meccan' | 'medinan'>('all');
 
@@ -152,9 +171,10 @@ export const SurahPickerModal: React.FC<Props> = ({
         isSelected={item.number === selectedSurahNumber}
         theme={theme}
         onSelect={handleSelect}
+        language={language}
       />
     ),
-    [selectedSurahNumber, theme, handleSelect]
+    [selectedSurahNumber, theme, handleSelect, language]
   );
 
   return (
@@ -167,13 +187,13 @@ export const SurahPickerModal: React.FC<Props> = ({
       <View style={styles.overlay}>
         <View style={[styles.modalContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
           {/* Header */}
-          <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <View>
+          <View style={[styles.header, { borderBottomColor: theme.border }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={isRTL ? { alignItems: 'flex-end' } : undefined}>
               <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
-                Sourates du Saint Coran
+                {isRTL ? 'سور القرآن الكريم' : language === 'en' ? 'Surahs of the Holy Quran' : 'Sourates du Saint Coran'}
               </Text>
               <Text style={[styles.headerSub, { color: theme.emerald }]}>
-                114 Sourates · Tanzil Uthmani
+                {isRTL ? '١١٤ سورة · الرسم العثماني' : language === 'en' ? '114 Surahs · Tanzil Uthmani' : '114 Sourates · Tanzil Uthmani'}
               </Text>
             </View>
             <TouchableOpacity
@@ -194,12 +214,13 @@ export const SurahPickerModal: React.FC<Props> = ({
                   backgroundColor: theme.badgeBg,
                   borderColor: theme.border,
                 },
+                isRTL && { flexDirection: 'row-reverse' },
               ]}
             >
               <Ionicons name="search" size={18} color={theme.emerald} />
               <TextInput
-                style={[styles.searchInput, { color: theme.textPrimary }]}
-                placeholder="Rechercher par nom, numéro (ex: 1, Fatiha, Vache)..."
+                style={[styles.searchInput, { color: theme.textPrimary }, isRTL && { textAlign: 'right' }]}
+                placeholder={isRTL ? 'ابحث عن سورة بالاسم أو الرقم...' : language === 'en' ? 'Search by name, number...' : 'Rechercher par nom, numéro (ex: 1, Fatiha)...'}
                 placeholderTextColor={theme.textSecondary}
                 value={searchQuery}
                 onChangeText={setSearchQuery}
@@ -215,7 +236,7 @@ export const SurahPickerModal: React.FC<Props> = ({
           </View>
 
           {/* Filter Pills */}
-          <View style={styles.filterRow}>
+          <View style={[styles.filterRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <TouchableOpacity
               style={[
                 styles.filterChip,
@@ -232,7 +253,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                   { color: filterType === 'all' ? '#FFFFFF' : theme.textPrimary },
                 ]}
               >
-                Toutes (114)
+                {isRTL ? 'الكل (١١٤)' : language === 'en' ? 'All (114)' : 'Toutes (114)'}
               </Text>
             </TouchableOpacity>
 
@@ -252,7 +273,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                   { color: filterType === 'meccan' ? '#FFFFFF' : theme.textPrimary },
                 ]}
               >
-                Mecquoises (86)
+                {isRTL ? 'مكية (٨٦)' : language === 'en' ? 'Meccan (86)' : 'Mecquoises (86)'}
               </Text>
             </TouchableOpacity>
 
@@ -272,7 +293,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                   { color: filterType === 'medinan' ? '#FFFFFF' : theme.textPrimary },
                 ]}
               >
-                Médinoises (28)
+                {isRTL ? 'مدنية (٢٨)' : language === 'en' ? 'Medinan (28)' : 'Médinoises (28)'}
               </Text>
             </TouchableOpacity>
           </View>

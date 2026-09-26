@@ -44,6 +44,7 @@ import {
 } from '../../quran/types';
 import { useQuranAudio } from '../../quran/useQuranAudio';
 import { KeepAwakeMode, QuranSettings, AppSettings } from '../../lib/settingsService';
+import { toArabicDigits, SupportedLanguage } from '../../lib/i18n/translations';
 
 // Arabic and Latin search normalizers for dynamic search across tabs
 const normalizeArabic = (text: string): string => {
@@ -98,6 +99,7 @@ interface Props {
   keepAwakeMode?: KeepAwakeMode;
   quranSettings?: QuranSettings;
   onSaveSettings?: (newPartial: Partial<AppSettings>) => void;
+  language?: SupportedLanguage;
 }
 
 interface JuzCardRowProps {
@@ -480,6 +482,7 @@ export const QuranModal: React.FC<Props> = ({
   keepAwakeMode = 'reading_and_listening',
   quranSettings,
   onSaveSettings,
+  language = 'fr',
 }) => {
   const { theme, isDark } = useTheme();
   const [activeTab, setActiveTab] = useState<QuranTabKey>('surah');
@@ -489,8 +492,12 @@ export const QuranModal: React.FC<Props> = ({
   const [targetScrollAyah, setTargetScrollAyah] = useState<number | null>(null);
   const [windowStart, setWindowStart] = useState<number>(0);
 
-  // Translation display: 'fr' is strictly DEFAULT per user requirement
-  const translationLang = quranSettings?.translationLang || 'fr';
+  const appLang = language || 'fr';
+  // When app is configured in Arabic, translation defaults to 'ar_only' (Pure Arabic Quran without foreign subtitles)
+  const translationLang: QuranTranslationLang =
+    appLang === 'ar'
+      ? (quranSettings?.translationLang === 'en' ? 'en' : 'ar_only')
+      : (quranSettings?.translationLang || 'fr');
 
   // Font sizing
   const arabicFontSize = quranSettings?.arabicFontSize || 24;
@@ -785,21 +792,21 @@ export const QuranModal: React.FC<Props> = ({
 
   // Dynamic Placeholder adapted to active tab and language
   const getSearchPlaceholder = (tab: QuranTabKey): string => {
-    if (translationLang === 'ar_only') {
+    if (isRTL) {
       switch (tab) {
         case 'surah':
           return 'بحث في هذه السورة (نص، رقم الآية)...';
         case 'juz':
-          return 'بحث في الأجزاء (٣٠-١، الاسم، السورة)...';
+          return 'بحث في الأجزاء (٣٠-١، السورة)...';
         case 'hizb':
           return 'بحث في الأحزاب (٦٠-١، السورة)...';
         case 'sajda':
-          return 'بحث في السجدات (السورة، رقم الآية)...';
+          return 'بحث في مواضع السجود...';
         case 'favorites':
           return 'بحث في الآيات المفضلة...';
       }
     }
-    if (translationLang === 'en') {
+    if (appLang === 'en' || translationLang === 'en') {
       switch (tab) {
         case 'surah':
           return 'Search in this surah (verse #, text)...';
@@ -831,50 +838,50 @@ export const QuranModal: React.FC<Props> = ({
   const getActiveTabResultSummary = (): string => {
     if (activeTab === 'surah') {
       const count = filteredAyahs.length;
-      if (translationLang === 'ar_only') {
-        return count === 0 ? 'لا توجد نتائج' : `${count} آية مطابقة`;
+      if (isRTL) {
+        return count === 0 ? 'لا توجد نتائج' : `${toArabicDigits(count)} آية مطابقة`;
       }
-      if (translationLang === 'en') {
+      if (appLang === 'en' || translationLang === 'en') {
         return count === 0 ? 'No verses found' : `${count} verse${count > 1 ? 's' : ''} found`;
       }
       return count === 0 ? 'Aucun verset trouvé' : `${count} verset${count > 1 ? 's' : ''} trouvé${count > 1 ? 's' : ''}`;
     }
     if (activeTab === 'juz') {
       const count = filteredJuz.length;
-      if (translationLang === 'ar_only') {
-        return count === 0 ? 'لا توجد نتائج' : `${count} جزء`;
+      if (isRTL) {
+        return count === 0 ? 'لا توجد نتائج' : `${toArabicDigits(count)} جزء`;
       }
-      if (translationLang === 'en') {
+      if (appLang === 'en' || translationLang === 'en') {
         return count === 0 ? 'No Juz found' : `${count} Juz found`;
       }
       return count === 0 ? 'Aucun Juz trouvé' : `${count} Juz trouvé${count > 1 ? 's' : ''}`;
     }
     if (activeTab === 'hizb') {
       const count = filteredHizb.length;
-      if (translationLang === 'ar_only') {
-        return count === 0 ? 'لا توجد نتائج' : `${count} حزب`;
+      if (isRTL) {
+        return count === 0 ? 'لا توجد نتائج' : `${toArabicDigits(count)} حزب`;
       }
-      if (translationLang === 'en') {
+      if (appLang === 'en' || translationLang === 'en') {
         return count === 0 ? 'No Hizb found' : `${count} Hizb found`;
       }
       return count === 0 ? 'Aucun Hizb trouvé' : `${count} Hizb trouvé${count > 1 ? 's' : ''}`;
     }
     if (activeTab === 'sajda') {
       const count = filteredSajda.length;
-      if (translationLang === 'ar_only') {
-        return count === 0 ? 'لا توجد نتائج' : `${count} سجدة`;
+      if (isRTL) {
+        return count === 0 ? 'لا توجد نتائج' : `${toArabicDigits(count)} سجدة`;
       }
-      if (translationLang === 'en') {
+      if (appLang === 'en' || translationLang === 'en') {
         return count === 0 ? 'No Sajdah found' : `${count} Sajdah found`;
       }
       return count === 0 ? 'Aucune prosternation trouvée' : `${count} prosternation${count > 1 ? 's' : ''} trouvée${count > 1 ? 's' : ''}`;
     }
     if (activeTab === 'favorites') {
       const count = filteredFavorites.length;
-      if (translationLang === 'ar_only') {
-        return count === 0 ? 'لا توجد نتائج' : `${count} في المفضلة`;
+      if (isRTL) {
+        return count === 0 ? 'لا توجد نتائج' : `${toArabicDigits(count)} في المفضلة`;
       }
-      if (translationLang === 'en') {
+      if (appLang === 'en' || translationLang === 'en') {
         return count === 0 ? 'No bookmarks found' : `${count} bookmark${count > 1 ? 's' : ''} found`;
       }
       return count === 0 ? 'Aucun favori trouvé' : `${count} favori${count > 1 ? 's' : ''} trouvé${count > 1 ? 's' : ''}`;
@@ -973,7 +980,7 @@ export const QuranModal: React.FC<Props> = ({
     }
   };
 
-  const isRTL = translationLang === 'ar_only';
+  const isRTL = appLang === 'ar' || translationLang === 'ar_only';
 
   const TABS: {
     key: QuranTabKey;
@@ -981,25 +988,25 @@ export const QuranModal: React.FC<Props> = ({
   }[] = [
     {
       key: 'surah',
-      label: translationLang === 'ar_only' ? 'السور (١١٤)' : translationLang === 'en' ? 'Surahs (114)' : 'Sourates (114)',
+      label: isRTL ? 'السور (١١٤)' : appLang === 'en' ? 'Surahs (114)' : 'Sourates (114)',
     },
     {
       key: 'juz',
-      label: translationLang === 'ar_only' ? 'الأجزاء (٣٠)' : translationLang === 'en' ? 'Juz (30)' : 'Juz (30)',
+      label: isRTL ? 'الأجزاء (٣٠)' : 'Juz (30)',
     },
     {
       key: 'hizb',
-      label: translationLang === 'ar_only' ? 'الأحزاب (٦٠)' : translationLang === 'en' ? 'Hizb (60)' : 'Hizb (60)',
+      label: isRTL ? 'الأحزاب (٦٠)' : 'Hizb (60)',
     },
     {
       key: 'sajda',
-      label: translationLang === 'ar_only' ? 'السجدات (١٥)' : translationLang === 'en' ? 'Sajdah (15)' : 'Prosternations (15)',
+      label: isRTL ? 'السجدات (١٥)' : appLang === 'en' ? 'Sajdah (15)' : 'Prosternations (15)',
     },
     {
       key: 'favorites',
-      label: translationLang === 'ar_only'
-        ? `المفضلة (${favorites.length})`
-        : translationLang === 'en'
+      label: isRTL
+        ? `المفضلة (${toArabicDigits(favorites.length)})`
+        : appLang === 'en'
         ? `Bookmarks (${favorites.length})`
         : `Favoris (${favorites.length})`,
     },
@@ -1193,14 +1200,14 @@ export const QuranModal: React.FC<Props> = ({
         />
 
         {/* 1. Header navigation bar */}
-        <View style={[styles.navBar, { borderBottomColor: theme.border }]}>
+        <View style={[styles.navBar, { borderBottomColor: theme.border }, isRTL && { flexDirection: 'row-reverse' }]}>
           <TouchableOpacity
             style={[styles.navBtn, { backgroundColor: theme.badgeBg }]}
             onPress={onClose}
             activeOpacity={0.7}
             accessibilityLabel="Fermer le Coran"
           >
-            <Ionicons name="arrow-back" size={20} color={theme.textPrimary} />
+            <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={20} color={theme.textPrimary} />
           </TouchableOpacity>
 
           {/* Surah Picker Trigger Pill */}
@@ -1208,19 +1215,28 @@ export const QuranModal: React.FC<Props> = ({
             style={[
               styles.surahSelectorPill,
               { backgroundColor: theme.badgeBg, borderColor: theme.border },
+              isRTL && { flexDirection: 'row-reverse' },
             ]}
             onPress={() => setIsSurahPickerVisible(true)}
             activeOpacity={0.7}
           >
             <Text style={[styles.surahSelectorNum, { color: theme.emerald }]}>
-              {surahMeta.number}.
+              {isRTL ? `${toArabicDigits(surahMeta.number)}.` : `${surahMeta.number}.`}
             </Text>
-            <Text style={[styles.surahSelectorTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-              {surahMeta.romanized}
-            </Text>
-            <Text style={[styles.surahSelectorArabic, { color: theme.textSecondary }]}>
-              {surahMeta.arabic}
-            </Text>
+            {isRTL ? (
+              <Text style={[styles.surahSelectorTitle, { color: theme.textPrimary, fontWeight: '800' }]} numberOfLines={1}>
+                {surahMeta.arabic}
+              </Text>
+            ) : (
+              <>
+                <Text style={[styles.surahSelectorTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                  {surahMeta.romanized}
+                </Text>
+                <Text style={[styles.surahSelectorArabic, { color: theme.textSecondary }]}>
+                  {surahMeta.arabic}
+                </Text>
+              </>
+            )}
             <Ionicons name="chevron-down" size={14} color={theme.textSecondary} />
           </TouchableOpacity>
 
@@ -1248,13 +1264,13 @@ export const QuranModal: React.FC<Props> = ({
             </TouchableOpacity>
 
             {/* Font size stepper */}
-            <View style={[styles.fontStepper, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}>
+            <View style={[styles.fontStepper, { backgroundColor: theme.badgeBg, borderColor: theme.border }, isRTL && { flexDirection: 'row-reverse' }]}>
               <TouchableOpacity onPress={decreaseFontSize} style={styles.stepperSubBtn}>
-                <Text style={[styles.stepperText, { color: theme.textPrimary }]}>A-</Text>
+                <Text style={[styles.stepperText, { color: theme.textPrimary }]}>{isRTL ? 'أ-' : 'A-'}</Text>
               </TouchableOpacity>
               <View style={[styles.stepperDivider, { backgroundColor: theme.border }]} />
               <TouchableOpacity onPress={increaseFontSize} style={styles.stepperSubBtn}>
-                <Text style={[styles.stepperText, { color: theme.textPrimary }]}>A+</Text>
+                <Text style={[styles.stepperText, { color: theme.textPrimary }]}>{isRTL ? 'أ+' : 'A+'}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1499,7 +1515,7 @@ export const QuranModal: React.FC<Props> = ({
                                   },
                                 ]}
                               >
-                                {translationLang === 'ar_only'
+                                {isRTL
                                   ? surahMeta.type === 'meccan' ? 'مكية' : 'مدنية'
                                   : translationLang === 'en'
                                   ? surahMeta.type === 'meccan' ? 'Meccan' : 'Medinan'
@@ -1518,8 +1534,8 @@ export const QuranModal: React.FC<Props> = ({
                               ]}
                             >
                               <Text style={[styles.heroTypeBadgeText, { color: theme.textSecondary }]}>
-                                {translationLang === 'ar_only'
-                                  ? `سورة ${surahMeta.number}`
+                                {isRTL
+                                  ? `سورة ${toArabicDigits(surahMeta.number)}`
                                   : `Sourate ${surahMeta.number}`}
                               </Text>
                             </View>
@@ -1537,7 +1553,11 @@ export const QuranModal: React.FC<Props> = ({
                               ]}
                             >
                               <Text style={[styles.heroTypeBadgeText, { color: theme.emerald }]}>
-                                {surahMeta.ayahCount} {translationLang === 'ar_only' ? 'آيات' : translationLang === 'en' ? 'verses' : 'versets'}
+                                {isRTL
+                                  ? `${toArabicDigits(surahMeta.ayahCount)} آيات`
+                                  : translationLang === 'en'
+                                  ? `${surahMeta.ayahCount} verses`
+                                  : `${surahMeta.ayahCount} versets`}
                               </Text>
                             </View>
 
@@ -1552,8 +1572,8 @@ export const QuranModal: React.FC<Props> = ({
                               ]}
                             >
                               <Text style={[styles.heroTypeBadgeText, { color: theme.textSecondary }]}>
-                                {translationLang === 'ar_only'
-                                  ? `الجزء ${surahDetail?.ayahs[0]?.juzNumber || surahMeta.juz || 1}`
+                                {isRTL
+                                  ? `الجزء ${toArabicDigits(surahDetail?.ayahs[0]?.juzNumber || surahMeta.juz || 1)}`
                                   : `Juz ${surahDetail?.ayahs[0]?.juzNumber || surahMeta.juz || 1}`}
                               </Text>
                             </View>
@@ -1564,17 +1584,21 @@ export const QuranModal: React.FC<Props> = ({
                           {surahMeta.arabic}
                         </Text>
 
-                        <Text style={[styles.heroFrenchTitle, { color: theme.emerald }]}>
-                          {translationLang === 'en' ? surahMeta.english : surahMeta.french}
-                        </Text>
+                        {!isRTL && (
+                          <>
+                            <Text style={[styles.heroFrenchTitle, { color: theme.emerald }]}>
+                              {translationLang === 'en' ? surahMeta.english : surahMeta.french}
+                            </Text>
 
-                        <Text style={[styles.heroEnglishSub, { color: theme.textSecondary }]}>
-                          {surahMeta.romanized}
-                        </Text>
+                            <Text style={[styles.heroEnglishSub, { color: theme.textSecondary }]}>
+                              {surahMeta.romanized}
+                            </Text>
+                          </>
+                        )}
 
                         {/* Button Play Surah */}
                         <TouchableOpacity
-                          style={[styles.playSurahBtn, { backgroundColor: theme.emerald }]}
+                          style={[styles.playSurahBtn, { backgroundColor: theme.emerald }, isRTL && { flexDirection: 'row-reverse' }]}
                           onPress={handlePlayWholeSurah}
                           activeOpacity={0.8}
                         >
@@ -1586,11 +1610,12 @@ export const QuranModal: React.FC<Props> = ({
                             }
                             size={18}
                             color="#FFFFFF"
+                            style={isRTL ? { marginLeft: 6 } : { marginRight: 6 }}
                           />
                           <Text style={styles.playSurahBtnText}>
                             {audio.isPlaying && audio.surahNumber === currentSurahNumber
-                              ? translationLang === 'ar_only' ? 'إيقاف التلاوة' : translationLang === 'en' ? 'Pause recitation' : 'Pause récitation'
-                              : translationLang === 'ar_only' ? 'استماع للسورة' : translationLang === 'en' ? 'Listen to surah' : 'Écouter la sourate'}
+                              ? isRTL ? 'إيقاف التلاوة' : translationLang === 'en' ? 'Pause recitation' : 'Pause récitation'
+                              : isRTL ? 'استمع إلى السورة' : translationLang === 'en' ? 'Listen to surah' : 'Écouter la sourate'}
                           </Text>
                         </TouchableOpacity>
                       </View>
@@ -1854,6 +1879,7 @@ export const QuranModal: React.FC<Props> = ({
           selectedSurahNumber={currentSurahNumber}
           onSelectSurah={handleSelectSurah}
           onClose={() => setIsSurahPickerVisible(false)}
+          language={appLang}
         />
 
         <ReciterPickerModal
@@ -1861,6 +1887,7 @@ export const QuranModal: React.FC<Props> = ({
           selectedReciterId={audio.reciterId}
           onSelect={(reciter) => audio.setReciter(reciter.id)}
           onClose={() => setIsReciterPickerVisible(false)}
+          language={appLang}
         />
       </SafeAreaView>
     </Modal>

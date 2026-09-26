@@ -45,6 +45,9 @@ import {
   AutomatedPrayerProfile,
 } from '../lib/settingsService';
 import { getTranslation, formatDigits, toArabicDigits } from '../lib/i18n/translations';
+import { syncPrayerWidget } from '../widget/syncPrayerWidget';
+import { getPrayerTimesForLocation } from '../lib/prayerService';
+import { formatHijriUmmAlQura } from '../lib/hijri';
 
 export interface GpsDetails {
   latitude: number;
@@ -464,6 +467,35 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [currentlyPlayingKey, setCurrentlyPlayingKey] = useState<string | null>(null);
   const [isUploadingAudio, setIsUploadingAudio] = useState(false);
+  const [isSyncingWidget, setIsSyncingWidget] = useState(false);
+  const [widgetSyncSuccess, setWidgetSyncSuccess] = useState(false);
+
+  const handleManualWidgetSync = async () => {
+    setIsSyncingWidget(true);
+    setWidgetSyncSuccess(false);
+    try {
+      const now = new Date();
+      const prayer = getPrayerTimesForLocation(
+        localSettings.selectedCity.latitude,
+        localSettings.selectedCity.longitude,
+        now,
+        localSettings.calculationMethod,
+        localSettings.madhab,
+        localSettings.offsets,
+        localSettings.highLatitudeRule,
+        localSettings.polarCircleResolution
+      );
+      const hijri = formatHijriUmmAlQura(now, lang, localSettings.hijriAdjustment);
+      const cityName = getCityDisplayName(localSettings.selectedCity, lang);
+      await syncPrayerWidget({ prayer, cityName, hijri, language: lang });
+      setWidgetSyncSuccess(true);
+      setTimeout(() => setWidgetSyncSuccess(false), 4000);
+    } catch (e) {
+      console.warn('Widget sync error:', e);
+    } finally {
+      setIsSyncingWidget(false);
+    }
+  };
 
   // Profil automatique des prières basé sur le lieu actuel
   const autoProfile = useMemo(() => {
@@ -996,6 +1028,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 numberOfLines={1}
               >
                 {t.settingsTabQuran}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabItem, activeTab === 'widgets' && styles.tabItemActive]}
+              onPress={() => setActiveTab('widgets')}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="grid-outline"
+                size={16}
+                color={activeTab === 'widgets' ? colors.emerald : colors.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  activeTab === 'widgets' && styles.tabLabelActive,
+                ]}
+                numberOfLines={1}
+              >
+                {t.settingsTabWidgets}
               </Text>
             </TouchableOpacity>
 
@@ -2166,11 +2219,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Text style={[styles.sectionTitle, { marginTop: 24, fontSize: 14 }]}>{lang === 'ar' ? 'لغة الترجمة' : lang === 'en' ? 'Translation Language' : 'Langue de traduction'}</Text>
                 <View style={styles.methodsContainer}>
                   {[
-                    { key: 'fr', label: 'Français (Hamidullah)' },
-                    { key: 'en', label: 'English (Saheeh Intl)' },
-                    { key: 'ar_only', label: lang === 'ar' ? 'بدون ترجمة' : lang === 'en' ? 'Arabic Only' : 'Sans traduction (Arabe uniquement)' }
+                    { key: 'ar_only', label: lang === 'ar' ? 'بدون ترجمة (العربية فقط)' : lang === 'en' ? 'Arabic Only' : 'Sans traduction (Arabe uniquement)' },
+                    { key: 'fr', label: lang === 'ar' ? 'الفرنسية (حميد الله)' : lang === 'en' ? 'French (Hamidullah)' : 'Français (Hamidullah)' },
+                    { key: 'en', label: lang === 'ar' ? 'الإنجليزية (صحيح إنترناشونال)' : lang === 'en' ? 'English (Saheeh Intl)' : 'Anglais (Saheeh Intl)' }
                   ].map((opt) => {
-                    const isSelected = (localSettings.quranSettings?.translationLang || 'fr') === opt.key;
+                    const isSelected = (localSettings.quranSettings?.translationLang || (localSettings.language === 'ar' ? 'ar_only' : 'fr')) === opt.key;
                     return (
                       <TouchableOpacity
                         key={opt.key}
@@ -2209,6 +2262,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     { key: 34, label: lang === 'ar' ? 'كبير جداً' : lang === 'en' ? 'Very Large' : 'Très Grand' }
                   ].map((opt) => {
                     const isSelected = (localSettings.quranSettings?.arabicFontSize || 24) === opt.key;
+                    const sizeLabel = lang === 'ar' ? `(${toArabicDigits(opt.key)} بكسل)` : `(${opt.key}px)`;
                     return (
                       <TouchableOpacity
                         key={opt.key}
@@ -2229,7 +2283,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                       >
                         <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>{opt.label} ({opt.key}px)</Text>
+                          <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>{opt.label} {sizeLabel}</Text>
                           {isSelected && <Ionicons name="radio-button-on" size={18} color={colors.emerald} />}
                         </View>
                       </TouchableOpacity>
@@ -2238,13 +2292,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </View>
 
                 {/* Reciter */}
-                <Text style={[styles.sectionTitle, { marginTop: 24, fontSize: 14 }]}>{lang === 'ar' ? 'القارئ' : lang === 'en' ? 'Reciter' : 'Récitateur (Audio)'}</Text>
+                <Text style={[styles.sectionTitle, { marginTop: 24, fontSize: 14 }]}>{lang === 'ar' ? 'القارئ الصوتي' : lang === 'en' ? 'Reciter' : 'Récitateur (Audio)'}</Text>
                 <View style={styles.methodsContainer}>
                   {[
-                    { key: '7', label: 'Mishary Rashid Alafasy' },
-                    { key: '2', label: 'AbdulBaset AbdulSamad' },
-                    { key: '9', label: 'Mahmoud Khalil Al-Husary' },
-                    { key: '3', label: 'Abdur-Rahman as-Sudais' }
+                    { key: '7', label: lang === 'ar' ? 'مشاري بن راشد العفاسي' : 'Mishary Rashid Alafasy' },
+                    { key: '2', label: lang === 'ar' ? 'عبد الباسط عبد الصمد' : 'AbdulBaset AbdulSamad' },
+                    { key: '9', label: lang === 'ar' ? 'محمود خليل الحصري' : 'Mahmoud Khalil Al-Husary' },
+                    { key: '3', label: lang === 'ar' ? 'عبد الرحمن السديس' : 'Abdur-Rahman as-Sudais' }
                   ].map((opt) => {
                     const isSelected = (localSettings.quranSettings?.reciterId || '7') === opt.key;
                     return (
@@ -2273,6 +2327,318 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </TouchableOpacity>
                     );
                   })}
+                </View>
+              </View>
+            )}
+
+            {/* TAB 6: WIDGETS */}
+            {activeTab === 'widgets' && (
+              <View style={styles.tabContent}>
+                <Text style={styles.sectionTitle}>
+                  {lang === 'ar' ? 'ويدجت الشاشة الرئيسية' : lang === 'en' ? 'Home Screen Widgets' : "Widgets d'écran d'accueil"}
+                </Text>
+                <Text style={styles.widgetSub}>
+                  {lang === 'ar'
+                    ? 'تخصيص مظهر الويدجت ومزامنة مواقيت الصلاة فورياً مع شاشة الهاتف'
+                    : lang === 'en'
+                    ? 'Configure Android widget appearance and synchronize prayer times'
+                    : "Configurez l'apparence des widgets Android et synchronisez les horaires"}
+                </Text>
+
+                {/* Synchronisation Manuelle Rapide */}
+                <View style={styles.widgetCard}>
+                  <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetTitle}>
+                      {lang === 'ar' ? 'تحديث الويدجت فورياً' : lang === 'en' ? 'Sync Widgets Now' : 'Synchroniser maintenant'}
+                    </Text>
+                    <Ionicons name="refresh-circle-outline" size={22} color={colors.emerald} />
+                  </View>
+                  <Text style={[styles.widgetSub, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar'
+                      ? 'إرسال أحدث مواقيت الصلاة والتاريخ الهجري مباشرة إلى تطبيقات الويدجت النشطة.'
+                      : lang === 'en'
+                      ? 'Push latest prayer times and Hijri date directly to active home screen widgets.'
+                      : "Transmet immédiatement les horaires calculés et la date hégirienne aux widgets de votre écran d'accueil."}
+                  </Text>
+
+                  <TouchableOpacity
+                    style={[styles.widgetSyncBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                    onPress={handleManualWidgetSync}
+                    disabled={isSyncingWidget}
+                    activeOpacity={0.8}
+                  >
+                    {isSyncingWidget ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <Ionicons name="sync-outline" size={18} color="#FFFFFF" />
+                    )}
+                    <Text style={styles.widgetSyncBtnText}>
+                      {isSyncingWidget
+                        ? (lang === 'ar' ? 'جارٍ التحديث...' : lang === 'en' ? 'Syncing...' : 'Synchronisation...')
+                        : (lang === 'ar' ? 'مزامنة الويدجت الآن' : lang === 'en' ? 'Sync Widgets' : 'Synchroniser les widgets')}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {widgetSyncSuccess && (
+                    <View style={[styles.widgetSuccessBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <Ionicons name="checkmark-circle" size={16} color={colors.emerald} />
+                      <Text style={styles.widgetSuccessText}>
+                        {lang === 'ar'
+                          ? 'تم تحديث الويدجت على شاشة هاتفك بنجاح!'
+                          : lang === 'en'
+                          ? 'Widgets successfully updated on your home screen!'
+                          : "Widgets synchronisés avec succès sur l'écran d'accueil !"}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Grand Widget (4x2) */}
+                <View style={styles.widgetCard}>
+                  <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetTitle}>
+                      {lang === 'ar' ? 'الويدجت الكامل (٤×٢)' : lang === 'en' ? 'Full Schedule Widget (4x2)' : 'Widget Horaires Complets (4x2)'}
+                    </Text>
+                    <Ionicons name="calendar-outline" size={20} color={colors.emerald} />
+                  </View>
+                  <Text style={[styles.widgetSub, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar'
+                      ? 'يعرض جميع الصلوات الخمس مع الشروق والعد التنازلي والتاريخ الهجري والمدينة.'
+                      : lang === 'en'
+                      ? 'Displays all 5 prayers, sunrise, countdown, Hijri date, and city.'
+                      : 'Affiche toutes les prières, le lever du soleil, le compte à rebours et la date hégirienne.'}
+                  </Text>
+
+                  {/* Theme option */}
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'المظهر' : lang === 'en' ? 'Theme' : 'Thème'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[
+                        { key: 'auto', label: lang === 'ar' ? 'تلقائي' : lang === 'en' ? 'Auto' : 'Auto' },
+                        { key: 'dark', label: lang === 'ar' ? 'داكن' : lang === 'en' ? 'Dark' : 'Sombre' },
+                        { key: 'light', label: lang === 'ar' ? 'فاتح' : lang === 'en' ? 'Light' : 'Clair' },
+                      ].map((tOpt) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidget?.theme || 'auto') === tOpt.key;
+                        return (
+                          <TouchableOpacity
+                            key={tOpt.key}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidget: {
+                                    ...(localSettings.widgetSettings?.prayerWidget || { opacity: 100 }),
+                                    theme: tOpt.key as any,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>{tOpt.label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Opacity option */}
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'الشفافية' : lang === 'en' ? 'Opacity' : 'Opacité'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[100, 80, 60].map((opVal) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidget?.opacity ?? 100) === opVal;
+                        return (
+                          <TouchableOpacity
+                            key={opVal}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidget: {
+                                    ...(localSettings.widgetSettings?.prayerWidget || { theme: 'auto' }),
+                                    opacity: opVal,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>
+                              {lang === 'ar' ? `${toArabicDigits(opVal)}٪` : `${opVal}%`}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </View>
+
+                {/* Petit Widget (2x2) */}
+                <View style={styles.widgetCard}>
+                  <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetTitle}>
+                      {lang === 'ar' ? 'الويدجت المصغر (٢×٢)' : lang === 'en' ? 'Next Prayer Widget (2x2)' : 'Widget Prochaine Prière (2x2)'}
+                    </Text>
+                    <Ionicons name="time-outline" size={20} color={colors.emerald} />
+                  </View>
+                  <Text style={[styles.widgetSub, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar'
+                      ? 'ويدجت مدمج يعرض اسم الصلاة القادمة ووقتها مع العد التنازلي.'
+                      : lang === 'en'
+                      ? 'Compact widget highlighting the upcoming prayer, time, and live countdown.'
+                      : 'Widget compact mettant en valeur la prochaine prière et le compte à rebours.'}
+                  </Text>
+
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'المظهر' : lang === 'en' ? 'Theme' : 'Thème'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[
+                        { key: 'auto', label: lang === 'ar' ? 'تلقائي' : lang === 'en' ? 'Auto' : 'Auto' },
+                        { key: 'dark', label: lang === 'ar' ? 'داكن' : lang === 'en' ? 'Dark' : 'Sombre' },
+                        { key: 'light', label: lang === 'ar' ? 'فاتح' : lang === 'en' ? 'Light' : 'Clair' },
+                      ].map((tOpt) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetSmall?.theme || 'auto') === tOpt.key;
+                        return (
+                          <TouchableOpacity
+                            key={tOpt.key}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetSmall: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetSmall || { opacity: 100 }),
+                                    theme: tOpt.key as any,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>{tOpt.label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </View>
+
+                {/* Widget Hijri (4x1) */}
+                <View style={styles.widgetCard}>
+                  <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetTitle}>
+                      {lang === 'ar' ? 'ويدجت التقويم الهجري (٤×١)' : lang === 'en' ? 'Hijri Date Widget (4x1)' : 'Widget Date Hégirienne (4x1)'}
+                    </Text>
+                    <Ionicons name="moon-outline" size={20} color={colors.emerald} />
+                  </View>
+                  <Text style={[styles.widgetSub, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar'
+                      ? 'شريط أفقي أنيق يعرض التاريخ الهجري والميلادي والمدينة.'
+                      : lang === 'en'
+                      ? 'Elegant horizontal bar displaying Hijri and Gregorian dates with location.'
+                      : 'Bandeau élégant affichant la date hégirienne, grégorienne et la localisation.'}
+                  </Text>
+
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'المظهر' : lang === 'en' ? 'Theme' : 'Thème'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[
+                        { key: 'auto', label: lang === 'ar' ? 'تلقائي' : lang === 'en' ? 'Auto' : 'Auto' },
+                        { key: 'dark', label: lang === 'ar' ? 'داكن' : lang === 'en' ? 'Dark' : 'Sombre' },
+                        { key: 'light', label: lang === 'ar' ? 'فاتح' : lang === 'en' ? 'Light' : 'Clair' },
+                      ].map((tOpt) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetHijri?.theme || 'auto') === tOpt.key;
+                        return (
+                          <TouchableOpacity
+                            key={tOpt.key}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetHijri: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetHijri || { opacity: 100 }),
+                                    theme: tOpt.key as any,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>{tOpt.label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </View>
+
+                {/* Guide d'installation sur Android */}
+                <View style={styles.widgetGuideCard}>
+                  <Text style={[styles.widgetTitle, { marginBottom: 12 }, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar' ? 'كيفية إضافة الويدجت لشاشة هاتفك' : lang === 'en' ? 'How to Add Widgets to Android' : "Comment ajouter un widget sur Android"}
+                  </Text>
+
+                  {[
+                    {
+                      num: '1',
+                      text: lang === 'ar'
+                        ? 'المس مع الاستمرار أي مساحة فارغة على شاشة هاتفك الرئيسية.'
+                        : lang === 'en'
+                        ? 'Touch and hold an empty space on your Android home screen.'
+                        : "Appuyez longuement sur un espace vide de l'écran d'accueil."
+                    },
+                    {
+                      num: '2',
+                      text: lang === 'ar'
+                        ? 'اضغط على خيار « التطبيقات المصغرة » أو « Widgets ».'
+                        : lang === 'en'
+                        ? 'Tap "Widgets" in the menu that appears.'
+                        : 'Appuyez sur « Widgets » dans le menu qui apparaît.'
+                    },
+                    {
+                      num: '3',
+                      text: lang === 'ar'
+                        ? 'ابحث عن تطبيق « Wal-asr » أو « العَصْر » في القائمة.'
+                        : lang === 'en'
+                        ? 'Scroll to find "Wal-asr" in the list.'
+                        : 'Faites défiler jusqu’à l’application « Wal-asr ».'
+                    },
+                    {
+                      num: '4',
+                      text: lang === 'ar'
+                        ? 'اختر حجم الويدجت المطلوب واسحبه إلى المكان المفضل على شاشتك.'
+                        : lang === 'en'
+                        ? 'Select your preferred widget and drag it to your screen.'
+                        : "Choisissez votre widget préféré et déposez-le sur l'écran."
+                    }
+                  ].map((st) => (
+                    <View key={st.num} style={[styles.widgetGuideStep, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={styles.widgetStepNum}>
+                        <Text style={styles.widgetStepNumText}>{lang === 'ar' ? toArabicDigits(Number(st.num)) : st.num}</Text>
+                      </View>
+                      <Text style={[styles.widgetStepText, isRTL && { textAlign: 'right' }]}>{st.text}</Text>
+                    </View>
+                  ))}
                 </View>
               </View>
             )}
@@ -3362,5 +3728,132 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   hijriAdjustChipText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  widgetCard: {
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bgCard,
+    marginBottom: 14,
+  },
+  widgetHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  widgetTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  widgetSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginBottom: 12,
+    lineHeight: 18,
+  },
+  widgetControlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  widgetControlLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  widgetPillGroup: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  widgetPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bgCard,
+  },
+  widgetPillActive: {
+    borderColor: colors.emerald,
+    backgroundColor: colors.emeraldMuted,
+  },
+  widgetPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  widgetPillTextActive: {
+    color: isDark ? colors.emeraldLight : colors.emerald,
+    fontWeight: '700',
+  },
+  widgetSyncBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.emerald,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 4,
+  },
+  widgetSyncBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  widgetSuccessBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.emeraldMuted,
+    borderWidth: 1,
+    borderColor: colors.emerald,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginTop: 10,
+  },
+  widgetSuccessText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: isDark ? colors.emeraldLight : colors.emerald,
+  },
+  widgetGuideCard: {
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bgCard,
+    marginTop: 8,
+    marginBottom: 20,
+  },
+  widgetGuideStep: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 10,
+  },
+  widgetStepNum: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.emeraldMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  widgetStepNumText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.emerald,
+  },
+  widgetStepText: {
+    fontSize: 13,
+    color: colors.textPrimary,
+    flex: 1,
   },
 });

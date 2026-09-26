@@ -849,6 +849,7 @@ function MainScreen({
         keepAwakeMode={settings.keepAwakeMode}
         quranSettings={settings.quranSettings}
         onSaveSettings={onSaveSettings}
+        language={settings.language}
       />
     </SafeAreaView>
   );

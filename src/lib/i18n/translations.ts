@@ -143,6 +143,7 @@ export interface TranslationStrings {
   settingsTabAudio: string;
   settingsTabAbout: string;
   settingsTabQuran: string;
+  settingsTabWidgets: string;
 
   // AlAdhan Verification
   aladhanVerificationTitle: string;
@@ -293,6 +294,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     settingsTabAudio: 'Sons',
     settingsTabAbout: 'À propos',
     settingsTabQuran: 'St Coran',
+    settingsTabWidgets: 'Widgets',
 
     aladhanVerificationTitle: 'Vérification Officielle AlAdhan',
     aladhanVerificationSub: 'Contrôle de concordance avec l’API AlAdhan v1',
@@ -441,6 +443,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     settingsTabAudio: 'Audio',
     settingsTabAbout: 'About',
     settingsTabQuran: 'Quran',
+    settingsTabWidgets: 'Widgets',
 
     aladhanVerificationTitle: 'Official AlAdhan Verification',
     aladhanVerificationSub: 'Compliance check against AlAdhan API v1',
@@ -588,6 +591,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     settingsTabTheme: 'المظهر',
     settingsTabAudio: 'الأذان',
     settingsTabQuran: 'القرآن الكريم',
+    settingsTabWidgets: 'الويدجت',
     settingsTabAbout: 'حول',
 
     aladhanVerificationTitle: 'التحقق الرسمي عبر منصة الأذان',

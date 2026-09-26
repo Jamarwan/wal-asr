@@ -12,11 +12,14 @@ import { useTheme } from '../../theme/ThemeContext';
 import { RECITERS_CATALOG } from '../../quran/recitersCatalog';
 import { Reciter } from '../../quran/types';
 
+import { SupportedLanguage } from '../../lib/i18n/translations';
+
 interface Props {
   visible: boolean;
   selectedReciterId: string;
   onSelect: (reciter: Reciter) => void;
   onClose: () => void;
+  language?: SupportedLanguage;
 }
 
 export const ReciterPickerModal: React.FC<Props> = ({
@@ -24,9 +27,11 @@ export const ReciterPickerModal: React.FC<Props> = ({
   selectedReciterId,
   onSelect,
   onClose,
+  language = 'fr',
 }) => {
   if (!visible) return null;
   const { theme } = useTheme();
+  const isRTL = language === 'ar';
 
   return (
     <Modal
@@ -38,19 +43,19 @@ export const ReciterPickerModal: React.FC<Props> = ({
       <View style={styles.overlay}>
         <View style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.border }]}>
           {/* Header */}
-          <View style={[styles.header, { borderBottomColor: theme.border }]}>
-            <View>
+          <View style={[styles.header, { borderBottomColor: theme.border }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={isRTL ? { alignItems: 'flex-end' } : undefined}>
               <Text style={[styles.title, { color: theme.textPrimary }]}>
-                Récitateurs du Coran
+                {isRTL ? 'قراء القرآن الكريم' : language === 'en' ? 'Quran Reciters' : 'Récitateurs du Coran'}
               </Text>
               <Text style={[styles.subTitle, { color: theme.textSecondary }]}>
-                Choisissez la voix pour l'écoute
+                {isRTL ? 'اختر القارئ للاستماع' : language === 'en' ? 'Choose a reciter for audio playback' : "Choisissez la voix pour l'écoute"}
               </Text>
             </View>
             <TouchableOpacity
               onPress={onClose}
               style={[styles.closeBtn, { backgroundColor: theme.badgeBg }]}
-              accessibilityLabel="Fermer"
+              accessibilityLabel={isRTL ? 'إغلاق' : 'Fermer'}
             >
               <Ionicons name="close" size={20} color={theme.textPrimary} />
             </TouchableOpacity>
@@ -71,6 +76,7 @@ export const ReciterPickerModal: React.FC<Props> = ({
                       backgroundColor: isSelected ? theme.emerald + '18' : theme.badgeBg,
                       borderColor: isSelected ? theme.emerald : theme.border,
                     },
+                    isRTL && { flexDirection: 'row-reverse' },
                   ]}
                   onPress={() => {
                     onSelect(item);
@@ -78,23 +84,27 @@ export const ReciterPickerModal: React.FC<Props> = ({
                   }}
                   activeOpacity={0.7}
                 >
-                  <View style={styles.reciterInfo}>
-                    <View style={styles.nameRow}>
+                  <View style={[styles.reciterInfo, isRTL ? { paddingRight: 0, paddingLeft: 10, alignItems: 'flex-end' } : undefined]}>
+                    <View style={[styles.nameRow, isRTL && { flexDirection: 'row-reverse' }]}>
                       <Text style={[styles.reciterName, { color: isSelected ? theme.emerald : theme.textPrimary }]}>
-                        {item.name}
+                        {isRTL ? item.arabicName : item.name}
                       </Text>
                       {item.riwayah === 'warsh' && (
                         <View style={[styles.warshBadge, { backgroundColor: theme.gold + '25', borderColor: theme.gold }]}>
-                          <Text style={[styles.warshText, { color: theme.gold }]}>Warsh</Text>
+                          <Text style={[styles.warshText, { color: theme.gold }]}>
+                            {isRTL ? 'ورش عن نافع' : 'Warsh'}
+                          </Text>
                         </View>
                       )}
                     </View>
-                    <Text style={[styles.reciterSub, { color: theme.textSecondary }]}>
-                      {item.sub}
+                    <Text style={[styles.reciterSub, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                      {isRTL ? (item.riwayah === 'warsh' ? 'برواية ورش عن نافع' : 'برواية حفص عن عاصم') : item.sub}
                     </Text>
-                    <Text style={[styles.arabicName, { color: theme.textSecondary }]}>
-                      {item.arabicName}
-                    </Text>
+                    {!isRTL && (
+                      <Text style={[styles.arabicName, { color: theme.textSecondary }]}>
+                        {item.arabicName}
+                      </Text>
+                    )}
                   </View>
 
                   {isSelected ? (
