@@ -205,9 +205,9 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     .toFile(expoAdaptivePath);
   console.log(`✓ Généré ${expoAdaptivePath} (1024x1024 avec arche pleine 54%)`);
 
-  // Génération de mihrab_splash.png (1024x1024 avec fond #0F4D44 et foreground centré)
+  // Génération de mihrab_splash.png (1024x1024 avec fond #0F4D44 et foreground centré à 48% pour masque circulaire Android 12)
   const splashPath = path.join(assetsDir, 'mihrab_splash.png');
-  const splashH = Math.round(1024 * 0.52);
+  const splashH = Math.round(1024 * 0.48);
   const splashW = Math.round(splashH * (340 / 453));
   const splashFgBuf = await sharp(trimmedFgArchBuf)
     .resize(splashW, splashH, { fit: 'contain' })
@@ -320,7 +320,8 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
       fs.mkdirSync(targetDir, { recursive: true });
     }
     const splashLogoPath = path.join(targetDir, 'splashscreen_logo.png');
-    const targetH = Math.round(density.size * 0.78);
+    // Taille à 48% pour s'inscrire à 100% dans le masque circulaire Android 12+ (diamètre 66%) sans rognage
+    const targetH = Math.round(density.size * 0.48);
     const targetW = Math.round(targetH * (340 / 453));
     const resized = await sharp(trimmedFgArchBuf)
       .resize(targetW, targetH, { fit: 'contain' })
