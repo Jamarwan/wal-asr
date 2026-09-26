@@ -34,6 +34,7 @@ import { MoonDetailView } from './src/components/MoonDetailView';
 import { AlAdhanPrayerVerificationCard } from './src/components/AlAdhanPrayerVerificationCard';
 import { QuranModal } from './src/components/quran/QuranModal';
 import { QuranMiniPlayer } from './src/components/quran/QuranMiniPlayer';
+import { SurahPickerModal } from './src/components/quran/SurahPickerModal';
 import { useQuranAudio } from './src/quran/useQuranAudio';
 import { syncPrayerWidget } from './src/widget/syncPrayerWidget';
 import {
@@ -209,6 +210,7 @@ function MainScreen({
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [quranModalVisible, setQuranModalVisible] = useState(false);
+  const [surahPickerVisible, setSurahPickerVisible] = useState(false);
   const quranAudio = useQuranAudio();
   const [floatingDismissed, setFloatingDismissed] = useState(false);
   const lastActiveSurahAyah = useRef<string | null>(null);
@@ -699,6 +701,7 @@ function MainScreen({
               setFloatingDismissed(true);
               quranAudio.stopQuranAudio();
             }}
+            onOpenSurahPicker={() => setSurahPickerVisible(true)}
             onOpenReciterPicker={() => setQuranModalVisible(true)}
             onOpenQuran={() => setQuranModalVisible(true)}
             onVolumeChange={quranAudio.setAudioVolume}
@@ -849,6 +852,18 @@ function MainScreen({
         keepAwakeMode={settings.keepAwakeMode}
         quranSettings={settings.quranSettings}
         onSaveSettings={onSaveSettings}
+        language={settings.language}
+      />
+
+      {/* Surah Picker Modal for Home Mini Player */}
+      <SurahPickerModal
+        visible={surahPickerVisible}
+        selectedSurahNumber={quranAudio.surahNumber || 1}
+        onSelectSurah={(surah) => {
+          setSurahPickerVisible(false);
+          quranAudio.playAyah(surah.number, 1);
+        }}
+        onClose={() => setSurahPickerVisible(false)}
         language={settings.language}
       />
     </SafeAreaView>

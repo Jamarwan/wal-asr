@@ -1867,6 +1867,7 @@ export const QuranModal: React.FC<Props> = ({
             onNext={audio.playNextAyah}
             onPrevious={audio.playPreviousAyah}
             onStop={audio.stopQuranAudio}
+            onOpenSurahPicker={() => setIsSurahPickerVisible(true)}
             onOpenReciterPicker={() => setIsReciterPickerVisible(true)}
             onVolumeChange={audio.setAudioVolume}
             onToggleMute={audio.toggleAudioMute}

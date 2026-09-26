@@ -17,7 +17,8 @@ interface Props {
   onNext: () => void;
   onPrevious: () => void;
   onStop: () => void;
-  onOpenReciterPicker: () => void;
+  onOpenReciterPicker?: () => void;
+  onOpenSurahPicker?: () => void;
   onOpenQuran?: () => void;
   onPress?: () => void;
   onVolumeChange?: (vol: number) => void;
@@ -40,6 +41,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
   onPrevious,
   onStop,
   onOpenReciterPicker,
+  onOpenSurahPicker,
   onOpenQuran,
   onPress,
   onVolumeChange,
@@ -54,12 +56,12 @@ export const QuranMiniPlayer: React.FC<Props> = ({
 
   const effectiveVol = isMuted ? 0 : volume;
   const trackWidthRef = useRef(140);
-  const trackStartXRef = useRef(0);
+  const grantXRef = useRef(0);
   const trackRef = useRef<View>(null);
 
-  const updateVolumeFromTouch = (pageX: number) => {
+  const updateVolumeFromLocal = (localX: number) => {
     if (!onVolumeChange || trackWidthRef.current <= 0) return;
-    let ratio = (pageX - trackStartXRef.current) / trackWidthRef.current;
+    let ratio = localX / trackWidthRef.current;
     if (isRTL) ratio = 1 - ratio;
     const clamped = Math.max(0, Math.min(1, ratio));
     onVolumeChange(clamped);
@@ -71,10 +73,13 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderGrant: (evt) => {
-          updateVolumeFromTouch(evt.nativeEvent.pageX);
+          const localX = evt.nativeEvent.locationX;
+          grantXRef.current = localX;
+          updateVolumeFromLocal(localX);
         },
-        onPanResponderMove: (evt) => {
-          updateVolumeFromTouch(evt.nativeEvent.pageX);
+        onPanResponderMove: (_evt, gestureState) => {
+          const currentX = grantXRef.current + gestureState.dx;
+          updateVolumeFromLocal(currentX);
         },
       }),
     [isRTL, onVolumeChange]
@@ -115,38 +120,21 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                 v. {ayahNumber}/{surahMeta?.ayahCount || '-'}
               </Text>
             </View>
-
-            {onOpenQuran && (
-              <TouchableOpacity
-                style={[
-                  styles.ctaBadge,
-                  { backgroundColor: theme.emerald + '22', borderColor: theme.emerald },
-                  isRTL && { flexDirection: 'row-reverse' },
-                ]}
-                onPress={onOpenQuran}
-                activeOpacity={0.75}
-              >
-                <Ionicons name="book-outline" size={11} color={theme.emerald} />
-                <Text style={[styles.ctaBadgeText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                  {language === 'ar' ? 'المصحف' : language === 'en' ? 'Quran' : 'St Coran'}
-                </Text>
-                <Ionicons
-                  name={isRTL ? 'arrow-back' : 'arrow-forward'}
-                  size={10}
-                  color={isDark ? theme.emeraldLight : theme.emerald}
-                />
-              </TouchableOpacity>
-            )}
           </View>
 
           <TouchableOpacity
             style={[styles.reciterBtn, isRTL && { flexDirection: 'row-reverse' }]}
-            onPress={onOpenReciterPicker}
+            onPress={onOpenSurahPicker || onOpenReciterPicker || onOpenQuran}
             activeOpacity={0.7}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
-            <Ionicons name="mic-outline" size={12} color={theme.emerald} />
+            <Ionicons name="list-outline" size={12} color={theme.emerald} />
             <Text style={[styles.reciterName, { color: theme.textSecondary }]} numberOfLines={1}>
-              {reciter.name}
+              {language === 'ar'
+                ? 'اختيار السورة'
+                : language === 'en'
+                ? 'Select Surah'
+                : 'Choisir la sourate'}
             </Text>
             <Ionicons name="chevron-down" size={11} color={theme.textSecondary} />
           </TouchableOpacity>
@@ -225,16 +213,17 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           <View
             ref={trackRef}
             style={styles.sliderTrackWrapper}
+            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
             onLayout={(e) => {
-              trackWidthRef.current = e.nativeEvent.layout.width;
-              trackRef.current?.measure((_x, _y, width, _height, pageX) => {
-                if (pageX) trackStartXRef.current = pageX;
-                if (width > 0) trackWidthRef.current = width;
-              });
+              const w = e.nativeEvent.layout.width;
+              if (w > 0) trackWidthRef.current = w;
             }}
             {...panResponder.panHandlers}
           >
-            <View style={[styles.sliderTrackBg, { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }]}>
+            <View
+              pointerEvents="none"
+              style={[styles.sliderTrackBg, { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }]}
+            >
               <View
                 style={[
                   styles.sliderTrackFill,
@@ -246,6 +235,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               />
             </View>
             <View
+              pointerEvents="none"
               style={[
                 styles.sliderThumb,
                 {
@@ -352,22 +342,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginLeft: 2,
   },
-  ctaBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginLeft: 4,
-    flexShrink: 0,
-  },
-  ctaBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.2,
-  },
+
   volumeRow: {
     flexDirection: 'row',
     alignItems: 'center',

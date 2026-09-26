@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Rect, G, SvgXml } from 'react-native-svg';
 import * as Location from 'expo-location';
 import { MIHRAB_FOREGROUND_SVG_INLINED } from '../assets/mihrabSvg';
+import { AstroLottie } from './AstroLottie';
 
 import {
   AppSettings,
@@ -60,6 +61,27 @@ async function safeFetch(url: string, timeoutMs = 5000): Promise<Response> {
     throw err;
   }
 }
+
+const getPrayerLottieName = (
+  id: string
+): 'sunrise' | 'sunset' | 'moonrise' | 'moonset' | 'clear-day' | 'clear-night' => {
+  switch (id) {
+    case 'fajr':
+      return 'sunrise';
+    case 'sunrise':
+      return 'clear-day';
+    case 'dhuhr':
+      return 'clear-day';
+    case 'asr':
+      return 'clear-day';
+    case 'maghrib':
+      return 'sunset';
+    case 'isha':
+      return 'clear-night';
+    default:
+      return 'clear-day';
+  }
+};
 
 interface OnboardingFlowProps {
   initialSettings: AppSettings;
@@ -848,12 +870,12 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               {/* 6 Times Grid */}
               <View style={[styles.prayerGrid, isRTL && { flexDirection: 'row-reverse' }]}>
                 {[
-                  { key: 'fajr', name: lang === 'ar' ? 'الفجر' : 'Fajr', time: previewPrayerTimes.fajr, icon: 'cloudy-night-outline' },
-                  { key: 'sunrise', name: lang === 'ar' ? 'الشروق' : (lang === 'en' ? 'Sunrise' : 'Chourouq'), time: previewPrayerTimes.sunrise, icon: 'partly-sunny-outline' },
-                  { key: 'dhuhr', name: lang === 'ar' ? 'الظهر' : 'Dhouhr', time: previewPrayerTimes.dhuhr, icon: 'sunny-outline' },
-                  { key: 'asr', name: lang === 'ar' ? 'العصر' : 'Asr', time: previewPrayerTimes.asr, icon: 'sunny' },
-                  { key: 'maghrib', name: lang === 'ar' ? 'المغرب' : 'Maghrib', time: previewPrayerTimes.maghrib, icon: 'sunset-outline' },
-                  { key: 'isha', name: lang === 'ar' ? 'العشاء' : 'Icha', time: previewPrayerTimes.isha, icon: 'moon-outline' },
+                  { key: 'fajr', name: lang === 'ar' ? 'الفجر' : 'Fajr', time: previewPrayerTimes.fajr },
+                  { key: 'sunrise', name: lang === 'ar' ? 'الشروق' : (lang === 'en' ? 'Sunrise' : 'Chourouq'), time: previewPrayerTimes.sunrise },
+                  { key: 'dhuhr', name: lang === 'ar' ? 'الظهر' : 'Dhouhr', time: previewPrayerTimes.dhuhr },
+                  { key: 'asr', name: lang === 'ar' ? 'العصر' : 'Asr', time: previewPrayerTimes.asr },
+                  { key: 'maghrib', name: lang === 'ar' ? 'المغرب' : 'Maghrib', time: previewPrayerTimes.maghrib },
+                  { key: 'isha', name: lang === 'ar' ? 'العشاء' : 'Icha', time: previewPrayerTimes.isha },
                 ].map((item) => {
                   const isNext = previewPrayerTimes.nextPrayer === item.key;
                   const displayTime = isRTL ? toArabicDigits(item.time) : item.time;
@@ -865,10 +887,10 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                         isNext && styles.prayerGridItemNext,
                       ]}
                     >
-                      <Ionicons
-                        name={item.icon as any}
-                        size={17}
-                        color={isNext ? BRAND.gold : BRAND.creamMuted}
+                      <AstroLottie
+                        name={getPrayerLottieName(item.key)}
+                        size={28}
+                        isDark={true}
                       />
                       <Text style={[styles.prayerGridName, isNext && styles.prayerGridNameNext]}>
                         {item.name}

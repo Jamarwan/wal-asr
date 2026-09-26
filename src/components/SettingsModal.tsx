@@ -16,6 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
 import { MIHRAB_SVG_INLINED } from '../assets/mihrabSvg';
+import { BANNER_BG2_SVG_INLINED } from '../assets/bannerSvg';
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
 import {
@@ -464,6 +465,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const i18n = SETTINGS_I18N[lang] || SETTINGS_I18N.fr;
   const styles = useMemo(() => getStyles(colors, isDark, isRTL), [colors, isDark, isRTL]);
   const [activeTab, setActiveTab] = useState<TabType>('location');
+  const tabsScrollRef = React.useRef<ScrollView>(null);
+
+  const SETTINGS_TABS = useMemo<Array<{ key: TabType; icon: keyof typeof Ionicons.glyphMap; label: string }>>(() => [
+    { key: 'location', icon: 'location-outline', label: t.settingsTabLocation },
+    { key: 'prayer', icon: 'time-outline', label: t.settingsTabPrayers },
+    { key: 'theme', icon: 'color-palette-outline', label: t.settingsTabTheme },
+    { key: 'audio', icon: 'volume-high-outline', label: t.settingsTabAudio },
+    { key: 'quran', icon: 'book-outline', label: t.settingsTabQuran },
+    { key: 'widgets', icon: 'grid-outline', label: t.settingsTabWidgets },
+    { key: 'about', icon: 'information-circle-outline', label: t.settingsTabAbout },
+  ], [t]);
+
+  const handleTabPress = (tabKey: TabType, index: number) => {
+    setActiveTab(tabKey);
+    tabsScrollRef.current?.scrollTo({
+      x: Math.max(0, index * 85 - 40),
+      animated: true,
+    });
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [currentlyPlayingKey, setCurrentlyPlayingKey] = useState<string | null>(null);
   const [isUploadingAudio, setIsUploadingAudio] = useState(false);
@@ -924,154 +944,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </View>
           </View>
 
-          {/* Navigation Tabs - 5 Simultaneous Visible Tabs */}
-          <View style={[styles.tabBar, isRTL && { flexDirection: 'row-reverse' }, { borderBottomColor: isDark ? '#1F293D' : '#E2E8F0' }]}>
-            <TouchableOpacity
-              style={[styles.tabItem, activeTab === 'location' && styles.tabItemActive]}
-              onPress={() => setActiveTab('location')}
-              activeOpacity={0.8}
+          {/* Navigation Tabs - Horizontal Scrollable Pastilles */}
+          <View style={[styles.tabBarWrapper, { borderBottomColor: isDark ? '#1F293D' : '#E2E8F0' }]}>
+            <ScrollView
+              ref={tabsScrollRef}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={[styles.tabBarScrollContent, isRTL && { flexDirection: 'row-reverse' }]}
             >
-              <Ionicons
-                name="location-outline"
-                size={16}
-                color={activeTab === 'location' ? colors.emerald : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  activeTab === 'location' && styles.tabLabelActive,
-                ]}
-                numberOfLines={1}
-              >
-                {t.settingsTabLocation}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabItem, activeTab === 'prayer' && styles.tabItemActive]}
-              onPress={() => setActiveTab('prayer')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="time-outline"
-                size={16}
-                color={activeTab === 'prayer' ? colors.emerald : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  activeTab === 'prayer' && styles.tabLabelActive,
-                ]}
-                numberOfLines={1}
-              >
-                {t.settingsTabPrayers}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabItem, activeTab === 'theme' && styles.tabItemActive]}
-              onPress={() => setActiveTab('theme')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="color-palette-outline"
-                size={16}
-                color={activeTab === 'theme' ? colors.emerald : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  activeTab === 'theme' && styles.tabLabelActive,
-                ]}
-                numberOfLines={1}
-              >
-                {t.settingsTabTheme}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabItem, activeTab === 'audio' && styles.tabItemActive]}
-              onPress={() => setActiveTab('audio')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="volume-high-outline"
-                size={16}
-                color={activeTab === 'audio' ? colors.emerald : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  activeTab === 'audio' && styles.tabLabelActive,
-                ]}
-                numberOfLines={1}
-              >
-                {t.settingsTabAudio}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabItem, activeTab === 'quran' && styles.tabItemActive]}
-              onPress={() => setActiveTab('quran')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="book-outline"
-                size={16}
-                color={activeTab === 'quran' ? colors.emerald : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  activeTab === 'quran' && styles.tabLabelActive,
-                ]}
-                numberOfLines={1}
-              >
-                {t.settingsTabQuran}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabItem, activeTab === 'widgets' && styles.tabItemActive]}
-              onPress={() => setActiveTab('widgets')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="grid-outline"
-                size={16}
-                color={activeTab === 'widgets' ? colors.emerald : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  activeTab === 'widgets' && styles.tabLabelActive,
-                ]}
-                numberOfLines={1}
-              >
-                {t.settingsTabWidgets}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tabItem, activeTab === 'about' && styles.tabItemActive]}
-              onPress={() => setActiveTab('about')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="information-circle-outline"
-                size={16}
-                color={activeTab === 'about' ? colors.emerald : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  activeTab === 'about' && styles.tabLabelActive,
-                ]}
-                numberOfLines={1}
-              >
-                {t.settingsTabAbout}
-              </Text>
-            </TouchableOpacity>
+              {SETTINGS_TABS.map((tab, idx) => {
+                const isActive = activeTab === tab.key;
+                return (
+                  <TouchableOpacity
+                    key={tab.key}
+                    style={[
+                      styles.tabItem,
+                      isActive ? styles.tabItemActive : styles.tabItemInactive,
+                    ]}
+                    onPress={() => handleTabPress(tab.key, idx)}
+                    activeOpacity={0.75}
+                  >
+                    <Ionicons
+                      name={tab.icon}
+                      size={15}
+                      color={isActive ? colors.emerald : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.tabLabel,
+                        isActive && styles.tabLabelActive,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {tab.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
           </View>
 
           {/* Content Body */}
@@ -2789,18 +2699,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
 
 
-                {/* Section 3: Copyright */}
-                <View style={styles.aboutFooter}>
-                  <Text style={styles.aboutFooterText}>
-                    {lang === 'en'
-                      ? 'Engineered with rigor and devotion for the Ummah.'
-                      : lang === 'ar'
-                      ? 'صُمم بإتقان وعناية للأمة الإسلامية.'
-                      : 'Conçu avec rigueur et dévotion pour la Ummah.'}
-                  </Text>
-                  <Text style={styles.aboutCopyrightText}>
-                    © {isRTL ? '٢٠٢٦' : '2026'} Wal-asr. {lang === 'en' ? 'All rights reserved.' : lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}
-                  </Text>
+                {/* Section 3: Copyright Banner Card */}
+                <View style={styles.aboutFooterBanner}>
+                  <SvgXml
+                    xml={BANNER_BG2_SVG_INLINED}
+                    width="100%"
+                    height="100%"
+                    preserveAspectRatio="xMidYMid slice"
+                    style={StyleSheet.absoluteFillObject}
+                  />
+                  <View style={styles.aboutBannerTextContainer}>
+                    <Text style={styles.aboutBannerDevotionText}>
+                      {lang === 'en'
+                        ? 'Engineered with rigor and devotion for the Ummah.'
+                        : lang === 'ar'
+                        ? 'صُمم بإتقان وعناية للأمة الإسلامية.'
+                        : 'Conçu avec rigueur et dévotion pour la Ummah.'}
+                    </Text>
+                    <Text style={styles.aboutBannerCopyrightText}>
+                      © {isRTL ? '٢٠٢٦' : '2026'} Wal-asr. {lang === 'en' ? 'All rights reserved.' : lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}
+                    </Text>
+                  </View>
                 </View>
               </View>
             )}
@@ -2884,13 +2803,15 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   tabBarWrapper: {
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: isDark ? '#1F293D' : '#E2E8F0',
+    paddingVertical: 2,
   },
   tabBarScrollContent: {
     flexDirection: 'row',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
     gap: 8,
+    alignItems: 'center',
   },
   aboutHeroCard: {
     alignItems: 'center',
@@ -3005,6 +2926,50 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: isDark ? '#64748B' : '#6B6660',
     textAlign: 'center',
   },
+  aboutFooterBanner: {
+    width: '100%',
+    height: 120,
+    borderRadius: 18,
+    overflow: 'hidden',
+    position: 'relative',
+    marginTop: 20,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
+    backgroundColor: '#fbd7b2',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+  },
+  aboutBannerTextContainer: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: '56%',
+    justifyContent: 'center',
+    alignItems: 'flex-end',
+    paddingRight: 16,
+    paddingLeft: 6,
+    paddingVertical: 12,
+  },
+  aboutBannerDevotionText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#064E3B',
+    textAlign: 'right',
+    lineHeight: 16,
+  },
+  aboutBannerCopyrightText: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    color: '#78350F',
+    textAlign: 'right',
+    marginTop: 6,
+    lineHeight: 14,
+  },
   tabBar: {
     flexDirection: 'row',
     borderBottomWidth: 1,
@@ -3013,25 +2978,31 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 4,
   },
   tabItem: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 7,
-    paddingHorizontal: 3,
-    borderRadius: 10,
-    gap: 3,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    gap: 6,
+  },
+  tabItemInactive: {
+    backgroundColor: isDark ? '#161F30' : '#F8FAFC',
+    borderColor: isDark ? '#23324A' : '#E2E8F0',
   },
   tabItemActive: {
     backgroundColor: colors.emeraldMuted,
+    borderColor: colors.emerald,
   },
   tabLabel: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: colors.textSecondary,
   },
   tabLabelActive: {
-    color: colors.emerald,
+    fontWeight: '800',
+    color: isDark ? colors.emeraldLight : colors.emerald,
   },
   body: {
     flex: 1,
