@@ -487,9 +487,6 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     : (isRTL ? 'تحديد عبر الأقمار الصناعية' : 'Position haute précision')}
                 </Text>
               </View>
-              {locationMode === 'gps' && (
-                <Ionicons name="checkmark-circle" size={22} color={BRAND.gold} />
-              )}
             </TouchableOpacity>
 
             {/* Séparateur élégant */}

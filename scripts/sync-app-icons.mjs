@@ -183,8 +183,8 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     .toBuffer();
 
   const expoAdaptivePath = path.join(assetsDir, 'adaptive-icon.png');
-  const adaptiveTargetH = Math.round(1024 * 0.54); // 553px
-  const adaptiveTargetW = Math.round(adaptiveTargetH * (340 / 453)); // 415px
+  const adaptiveTargetH = Math.round(1024 * 0.45); // 461px (équilibré à 45% de la zone utile)
+  const adaptiveTargetW = Math.round(adaptiveTargetH * (340 / 453));
   const innerBuf = await sharp(trimmedFgArchBuf)
     .resize(adaptiveTargetW, adaptiveTargetH, { fit: 'contain' })
     .toBuffer();
@@ -203,7 +203,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     .composite([{ input: innerBuf, left: adaptiveX, top: adaptiveY }])
     .png()
     .toFile(expoAdaptivePath);
-  console.log(`✓ Généré ${expoAdaptivePath} (1024x1024 avec arche pleine 54%)`);
+  console.log(`✓ Généré ${expoAdaptivePath} (1024x1024 avec arche équilibrée 45%)`);
 
   // Génération de mihrab_splash.png (1024x1024 avec fond #0F4D44 et foreground centré à 48% pour masque circulaire Android 12)
   const splashPath = path.join(assetsDir, 'mihrab_splash.png');
@@ -275,9 +275,9 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     }
     console.log(`✓ Généré ${roundWebp} (${density.iconSize}x${density.iconSize})`);
 
-    // C. ic_launcher_foreground.webp (adaptive icon foreground centré à 54% de la zone utile)
+    // C. ic_launcher_foreground.webp (adaptive icon foreground centré à 45% de la zone utile pour un équilibre parfait)
     const foregroundWebp = path.join(targetDir, 'ic_launcher_foreground.webp');
-    const fgTargetH = Math.round(density.foregroundSize * 0.54);
+    const fgTargetH = Math.round(density.foregroundSize * 0.45);
     const fgTargetW = Math.round(fgTargetH * (340 / 453));
     const fgInnerBuf = await sharp(trimmedFgArchBuf)
       .resize(fgTargetW, fgTargetH, { fit: 'contain' })
