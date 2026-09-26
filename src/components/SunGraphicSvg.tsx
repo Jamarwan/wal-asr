@@ -13,8 +13,12 @@ import * as Astronomy from "astronomy-engine";
 import { SupportedLanguage } from "../lib/i18n/translations";
 
 export interface SunGraphicSvgProps {
-  /** Taille en pixels (défaut: 280) */
+  /** Taille en pixels (défaut: 340) */
   size?: number;
+  /** Largeur responsive optionnelle */
+  width?: number | string;
+  /** Hauteur responsive optionnelle */
+  height?: number | string;
   /** Thème sombre ou clair */
   isDark?: boolean;
   /** Date d'observation pour le calcul astronomique réel */
@@ -23,7 +27,7 @@ export interface SunGraphicSvgProps {
   language?: SupportedLanguage;
   /** Afficher les étiquettes de texte des planètes (défaut: true) */
   showLabels?: boolean;
-  /** Facteur d'échelle pour agrandir les planètes (défaut: 1.25) */
+  /** Facteur d'échelle pour agrandir les planètes (défaut: 1.15) */
   planetScale?: number;
 }
 
@@ -33,12 +37,12 @@ interface PlanetDefinition {
   body: Astronomy.Body;
   color: string;
   baseRadius: number;
-  orbitRadius: number; // Rayon sur le canevas normalisé 340x340
+  orbitRadius: number; // Rayon sur le canevas normalisé 540x540
 }
 
-// Grille normalisée sur 340 x 340 (centre 170, 170)
-// Laisse une marge de sécurité de 35px sur les bords pour que les anneaux de Saturne ne soient jamais coupés
-const VB = 340;
+// Grille normalisée étendue sur 540 x 540 (centre 270, 270)
+// Espacement uniforme et généreux de 38px entre chaque orbite pour un rendu aéré et majestueux
+const VB = 540;
 const CX = VB / 2;
 const CY = VB / 2;
 
@@ -49,65 +53,67 @@ const PLANET_DEFS: PlanetDefinition[] = [
     body: Astronomy.Body.Mercury,
     color: "#c7bba7",
     baseRadius: 5.6,
-    orbitRadius: 36,
+    orbitRadius: 50,
   },
   {
     key: "venus",
     name: { fr: "Vénus", ar: "الزهرة", en: "Venus" },
     body: Astronomy.Body.Venus,
-    color: "#f7e39e",
-    baseRadius: 7.6,
-    orbitRadius: 54,
+    color: "#fef08a",
+    baseRadius: 7.8,
+    orbitRadius: 88,
   },
   {
     key: "earth",
     name: { fr: "Terre", ar: "الأرض", en: "Earth" },
     body: Astronomy.Body.Earth,
     color: "#38bdf8",
-    baseRadius: 8.6,
-    orbitRadius: 73,
+    baseRadius: 8.8,
+    orbitRadius: 126,
   },
   {
     key: "mars",
     name: { fr: "Mars", ar: "المريخ", en: "Mars" },
     body: Astronomy.Body.Mars,
     color: "#f87171",
-    baseRadius: 6.6,
-    orbitRadius: 92,
+    baseRadius: 6.8,
+    orbitRadius: 164,
   },
   {
     key: "jupiter",
     name: { fr: "Jupiter", ar: "المشتري", en: "Jupiter" },
     body: Astronomy.Body.Jupiter,
-    color: "#d99b62",
-    baseRadius: 13.2,
-    orbitRadius: 112,
+    color: "#f59e0b",
+    baseRadius: 14.2,
+    orbitRadius: 202,
   },
   {
     key: "saturn",
     name: { fr: "Saturne", ar: "زحل", en: "Saturn" },
     body: Astronomy.Body.Saturn,
     color: "#fde68a",
-    baseRadius: 10.6,
-    orbitRadius: 133, // 170 + 133 = 303. Avec anneaux rx=19: 322 < 340 (marge garantie)
+    baseRadius: 11.2,
+    orbitRadius: 240, // 270 + 240 = 510. Avec anneaux rx=21: 531 < 540 (marge garantie sans rognage)
   },
 ];
 
 /**
  * Planétarium / Orrery vectoriel SVG complet inspiré de Falak (#card-solar) :
  * - Le Soleil flamboyant au centre (cœur d'or incandescent + couronne diffuse)
- * - Les 6 orbites concentriques
+ * - Les 6 orbites concentriques largement espacées (38px de gap régulier)
  * - Les 6 planètes réelles agrandies, colorées et identifiables (Terre avec lune, Jupiter géante, Saturne avec anneaux)
  * - Positions héliocentriques réelles calculées via Astronomy Engine
- * - Marges généreuses pour qu'aucune planète ni anneau ne soit coupé sur les bords
+ * - Marges généreuses pour un affichage étendu et parfaitement aéré
  */
 export function SunGraphicSvg({
-  size = 280,
+  size = 340,
+  width,
+  height,
   isDark = true,
   date = new Date(),
   language = "fr",
   showLabels = true,
-  planetScale = 1.2,
+  planetScale = 1.15,
 }: SunGraphicSvgProps) {
   const gradIdRef = useRef<string>(
     `falak_sun_${Math.random().toString(36).substring(2, 8)}`
@@ -115,14 +121,14 @@ export function SunGraphicSvg({
   const gradId = gradIdRef.current;
 
   // Soleil central
-  const rSunGlow = 26;
-  const rSunCore = 13;
-  const rSunCenter = 6.5;
+  const rSunGlow = 32;
+  const rSunCore = 15;
+  const rSunCenter = 7;
   const gold = isDark ? "#e3b34c" : "#d99726";
 
   const orbitColor = isDark
-    ? "rgba(227, 179, 76, 0.20)"
-    : "rgba(180, 130, 30, 0.22)";
+    ? "rgba(227, 179, 76, 0.22)"
+    : "rgba(180, 130, 30, 0.24)";
 
   // Calcul des coordonnées héliocentriques réelles pour chaque planète
   const planets = useMemo(() => {
@@ -142,14 +148,21 @@ export function SunGraphicSvg({
 
       // Position du texte adaptée pour éviter de chevaucher le bord ou l'orbite voisine
       const isTop = py < CY;
-      let labelY = isTop ? py - r - 4 : py + r + 11;
+      let labelY = isTop ? py - r - 6 : py + r + 14;
       let labelX = px;
 
-      // Si la planète est très proche du bord droit, décaler légèrement le texte vers l'intérieur
-      if (px > VB - 45) {
-        labelX = px - 6;
-      } else if (px < 45) {
-        labelX = px + 6;
+      // Si la planète est trop près du bord supérieur ou inférieur
+      if (labelY < 18) {
+        labelY = py + r + 14;
+      } else if (labelY > VB - 10) {
+        labelY = py - r - 6;
+      }
+
+      // Si la planète est très proche des bords latéraux, décaler légèrement
+      if (labelX > VB - 48) {
+        labelX = VB - 48;
+      } else if (labelX < 48) {
+        labelX = 48;
       }
 
       return {
@@ -165,8 +178,16 @@ export function SunGraphicSvg({
     });
   }, [date, language, planetScale]);
 
+  const svgW = width ?? size;
+  const svgH = height ?? size;
+
   return (
-    <Svg width={size} height={size} viewBox={`0 0 ${VB} ${VB}`}>
+    <Svg
+      width={svgW}
+      height={svgH}
+      viewBox={`0 0 ${VB} ${VB}`}
+      preserveAspectRatio="xMidYMid meet"
+    >
       <Defs>
         <RadialGradient id={gradId} cx="50%" cy="50%" rx="50%" ry="50%">
           <Stop offset="0%" stopColor="#fffde6" stopOpacity="1" />
@@ -289,8 +310,8 @@ export function SunGraphicSvg({
               <SvgText
                 x={p.labelX}
                 y={p.labelY}
-                fill={isDark ? "rgba(255, 255, 255, 0.90)" : "rgba(0, 0, 0, 0.85)"}
-                fontSize={9.5}
+                fill={isDark ? "rgba(255, 255, 255, 0.92)" : "rgba(0, 0, 0, 0.88)"}
+                fontSize={13.5}
                 fontWeight="700"
                 textAnchor="middle"
               >

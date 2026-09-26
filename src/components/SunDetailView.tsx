@@ -6,6 +6,7 @@ import { getSunAstronomicalData, formatCoordinates } from '../lib/astronomyMetri
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { AstroLottie } from './AstroLottie';
 import { SunGraphicSvg } from './SunGraphicSvg';
+import { SkyMapView } from './SkyMapView';
 import { EphemerisData } from '../lib/ephemeris';
 import {
   SupportedLanguage,
@@ -82,11 +83,11 @@ export const SunDetailView: React.FC<Props> = ({
         {/* Falak Orrery Astronomical Sun Graphic */}
         <View style={styles.sunIconWrap}>
           <SunGraphicSvg
-            size={260}
+            size={345}
             isDark={isDark}
             date={now}
             language={language}
-            planetScale={1.25}
+            planetScale={1.15}
           />
         </View>
 
@@ -319,6 +320,9 @@ export const SunDetailView: React.FC<Props> = ({
           </View>
         </View>
       </View>
+
+      {/* Falak 360° Live Celestial Sky Map (Carte du Ciel en direct) */}
+      <SkyMapView lat={lat} lon={lon} date={now} language={language} size={320} />
     </ScrollView>
   );
 };
@@ -363,14 +367,15 @@ const styles = StyleSheet.create({
   },
   mainCard: {
     borderRadius: 24,
-    padding: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 18,
     borderWidth: 1,
     alignItems: 'center',
     marginBottom: 24,
   },
   sunIconWrap: {
-    width: 264,
-    height: 264,
+    width: '100%',
+    height: 350,
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: 4,
