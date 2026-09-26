@@ -138,9 +138,15 @@ export function MoonCard({
             isDark={isDark}
           />
           <Text style={[styles.moonPhaseName, { color: theme.textPrimary }]}>{ephem.moonPhase}</Text>
-          <Text style={[styles.moonIllum, { color: theme.emerald }]}>
-            {Math.round(ephem.moonFraction || 0)}% illuminée
-          </Text>
+          {(() => {
+            const rawPct = (ephem.moonFraction || 0) > 1 ? (ephem.moonFraction || 0) : (ephem.moonFraction || 0) * 100;
+            const formattedPct = rawPct >= 99.95 ? '100' : rawPct >= 99.0 || (rawPct > 0 && rawPct < 1.0) ? rawPct.toFixed(1) : Math.round(rawPct).toString();
+            return (
+              <Text style={[styles.moonIllum, { color: theme.emerald }]}>
+                {formattedPct}% illuminée
+              </Text>
+            );
+          })()}
         </View>
 
         {/* Ephemeris & Sunnah Night Times */}

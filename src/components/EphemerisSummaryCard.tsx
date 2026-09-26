@@ -123,11 +123,17 @@ export function EphemerisSummaryCard({
             <Text style={[styles.moonPhaseName, { color: theme.emeraldLight }]} numberOfLines={1}>
               {getMoonPhaseName(ephem.moonPhaseCode, language)}
             </Text>
-            <Text style={[styles.moonFractionText, { color: theme.textSecondary }]}>
-              {isRTL
-                ? `${toArabicDigits(Math.round(ephem.moonFraction > 1 ? ephem.moonFraction : ephem.moonFraction * 100))}٪ مضاءة`
-                : `${Math.round(ephem.moonFraction > 1 ? ephem.moonFraction : ephem.moonFraction * 100)}% illuminée`}
-            </Text>
+            {(() => {
+              const rawPct = ephem.moonFraction > 1 ? ephem.moonFraction : ephem.moonFraction * 100;
+              const formattedPct = rawPct >= 99.95 ? '100' : rawPct >= 99.0 || (rawPct > 0 && rawPct < 1.0) ? rawPct.toFixed(1) : Math.round(rawPct).toString();
+              return (
+                <Text style={[styles.moonFractionText, { color: theme.textSecondary }]}>
+                  {isRTL
+                    ? `${toArabicDigits(formattedPct)}٪ مضاءة`
+                    : `${formattedPct}% illuminée`}
+                </Text>
+              );
+            })()}
           </View>
 
           <View style={[styles.tileFooter, isRTL && { alignItems: 'flex-start' }]}>

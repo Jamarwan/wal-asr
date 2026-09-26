@@ -115,7 +115,16 @@ export function SkyMapView({
     }).filter((p): p is NonNullable<typeof p> => p !== null);
 
     // 3. Lune
-    let moon: { x: number; y: number; alt: number; az: number; illum: number; isUp: boolean } | null = null;
+    let moon: {
+      x: number;
+      y: number;
+      alt: number;
+      az: number;
+      illum: number;
+      illumStr: string;
+      isUp: boolean;
+      labelAbove: boolean;
+    } | null = null;
     try {
       const eqM = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
       const hM = Astronomy.Horizon(date, obs, eqM.ra, eqM.dec, 'normal');
@@ -123,13 +132,28 @@ export function SkyMapView({
       if (hM.altitude > 0) {
         const r = ((90 - hM.altitude) / 90) * R_HORIZON;
         const theta = (hM.azimuth * Math.PI) / 180;
+        const mx = CX + r * Math.sin(theta);
+        const my = CY - r * Math.cos(theta);
+        const pct = illumM.phase_fraction * 100;
+        let illumStr = Math.round(pct).toString();
+        if (pct >= 99.95) illumStr = '100';
+        else if (pct >= 99.0) illumStr = pct.toFixed(1);
+        else if (pct > 0 && pct < 1.0) illumStr = pct.toFixed(1);
+
+        // Anti-collision : si un astre (planète comme Saturne) est proche de la Lune (< 28px)
+        const isNearOther =
+          planets.some((p) => Math.hypot(p.x - mx, p.y - my) < 28) ||
+          stars.some((s) => s !== null && Math.hypot(s.x - mx, s.y - my) < 22);
+
         moon = {
-          x: CX + r * Math.sin(theta),
-          y: CY - r * Math.cos(theta),
+          x: mx,
+          y: my,
           alt: hM.altitude,
           az: hM.azimuth,
-          illum: Math.round(illumM.phase_fraction * 100),
+          illum: pct,
+          illumStr,
           isUp: true,
+          labelAbove: isNearOther,
         };
       }
     } catch {}
@@ -399,13 +423,13 @@ export function SkyMapView({
               />
               <SvgText
                 x={moonItem.x}
-                y={moonItem.y + 16}
+                y={moonItem.labelAbove ? moonItem.y - 12 : moonItem.y + 16}
                 fill="#f2e6c1"
                 fontSize={9}
                 fontWeight="800"
                 textAnchor="middle"
               >
-                {language === 'ar' ? `القمر (${toArabicDigits(moonItem.illum)}٪)` : `Lune (${moonItem.illum}%)`}
+                {language === 'ar' ? `القمر (${toArabicDigits(moonItem.illumStr)}٪)` : `Lune (${moonItem.illumStr}%)`}
               </SvgText>
             </G>
           )}
@@ -460,10 +484,11 @@ export function SkyMapView({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 22,
+    borderRadius: 24,
     borderWidth: 1,
     padding: 16,
-    marginVertical: 14,
+    marginTop: 0,
+    marginBottom: 24,
     alignItems: 'center',
   },
   headerRow: {
