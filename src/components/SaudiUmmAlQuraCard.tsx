@@ -474,17 +474,17 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
       : audit.sessionInfoFr;
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-      {/* ── 1. En-tête : Badge KACST & Titre Principal ── */}
-      <View style={[styles.topRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.badge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
-          <MaterialCommunityIcons name="star-crescent" size={13} color={theme.emerald} />
-          <Text style={[styles.badgeText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-            {t.cardBadge}
+    <View style={[styles.container, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      {/* ── 1. En-tête : Titre + Icône standardisé comme les autres cartes ── */}
+      <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+          <MaterialCommunityIcons name="star-crescent" size={15} color={theme.emerald} />
+          <Text style={[styles.headerTitle, { color: theme.textSecondary }]}>
+            {t.cardTitle}
           </Text>
         </View>
 
-        <View style={[styles.datumPill, { backgroundColor: theme.card, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[styles.datumPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
           <Feather name="clock" size={11} color={theme.gold} />
           <Text style={[styles.datumText, { color: theme.textSecondary }]}>
             UTC+3
@@ -492,10 +492,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
         </View>
       </View>
 
-      <Text style={[styles.title, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-        {t.cardTitle}
-      </Text>
-      <Text style={[styles.subtitle, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+      <Text style={[styles.subtitle, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
         {t.cardSub}
       </Text>
 
@@ -1211,25 +1208,16 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 24,
   },
-  topRow: {
+  headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 4,
   },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  badgeText: {
+  headerTitle: {
     fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 0.3,
+    letterSpacing: 0.5,
   },
   datumPill: {
     flexDirection: 'row',
@@ -1241,18 +1229,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   datumText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '700',
   },
-  title: {
-    fontSize: 14,
-    fontWeight: '900',
-    letterSpacing: 0.2,
-  },
   subtitle: {
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: '500',
-    marginTop: -4,
+    marginBottom: 4,
   },
   meccaBanner: {
     flexDirection: 'row',
