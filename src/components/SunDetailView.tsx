@@ -5,6 +5,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { getSunAstronomicalData, formatCoordinates } from '../lib/astronomyMetrics';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { AstroLottie } from './AstroLottie';
+import { SunGraphicSvg } from './SunGraphicSvg';
 import { EphemerisData } from '../lib/ephemeris';
 import {
   SupportedLanguage,
@@ -78,9 +79,15 @@ export const SunDetailView: React.FC<Props> = ({
 
       {/* Main Celestial Card */}
       <View style={[styles.mainCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        {/* Dynamic Lottie Sun Animation - Sized to match the Moon's visual footprint */}
-        <View style={styles.lottieWrap}>
-          <AstroLottie name="clear-day" size={168} isDark={isDark} />
+        {/* Falak Orrery Astronomical Sun Graphic */}
+        <View style={styles.sunIconWrap}>
+          <SunGraphicSvg
+            size={260}
+            isDark={isDark}
+            date={now}
+            language={language}
+            planetScale={1.25}
+          />
         </View>
 
         {/* State Badge with Exact Twilight & Solar Phase */}
@@ -361,9 +368,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 24,
   },
-  lottieWrap: {
-    width: 168,
-    height: 168,
+  sunIconWrap: {
+    width: 264,
+    height: 264,
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: 4,

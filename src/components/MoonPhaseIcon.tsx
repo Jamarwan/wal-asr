@@ -1,11 +1,5 @@
-import React, { useRef } from "react";
-import Svg, {
-  Circle,
-  Path,
-  Defs,
-  RadialGradient,
-  Stop,
-} from "react-native-svg";
+import React from "react";
+import Svg, { Circle, Path } from "react-native-svg";
 
 export interface MoonPhaseIconProps {
   /**
@@ -25,11 +19,6 @@ export interface MoonPhaseIconProps {
   size?: number;
   /** Thème sombre ou clair */
   isDark?: boolean;
-  /**
-   * Activer le halo cosmique diffus (Falak).
-   * Par défaut: activé si size >= 36, désactivé pour les très petites icônes.
-   */
-  glow?: boolean;
 }
 
 /**
@@ -172,7 +161,8 @@ export function getFalakMoonPath(
 } {
   const f = Math.max(0, Math.min(1, fraction));
   const c = size / 2;
-  const r = size * 0.42;
+  // Rayon optimisé pour occuper harmonieusement le disque sans marge inutile de halo
+  const r = size * 0.46;
   const top = { x: c, y: c - r };
   const bot = { x: c, y: c + r };
   const rx = r * Math.abs(2.0 * f - 1.0);
@@ -205,7 +195,7 @@ export function getFalakMoonPath(
   const botY = bot.y.toFixed(2);
   const cStr = c.toFixed(2);
 
-  // Pour les quartiers exacts (rx ~ 0), une ligne droite évite les artefacts
+  // Pour les quartiers exacts (rx ~ 0), une ligne droite évite tout artefact SVG
   const returnLeg =
     rx < 0.06
       ? `L ${cStr} ${topY}`
@@ -227,7 +217,7 @@ export function getMoonTerminatorPath(angle: number, R = 9.5): string | null {
   const isWaxing = norm < 180;
   const rad = (norm * Math.PI) / 180;
   const f = (1 - Math.cos(rad)) / 2;
-  const size = (R / 0.42);
+  const size = R / 0.46;
   const res = getFalakMoonPath(f, isWaxing, size);
   if (res.litPath === "FULL") return "FULL";
   return res.litPath;
@@ -235,7 +225,7 @@ export function getMoonTerminatorPath(angle: number, R = 9.5): string | null {
 
 /**
  * Composant de Lune vectorielle astronomique en temps réel (Falak accurate Moon SVG).
- * Calcule avec exactitude géométrique la fraction éclairée et la courbure du terminateur.
+ * Rendu épuré, net et précis du terminateur lunaire (sans halo superflu).
  */
 export function MoonPhaseIcon({
   code,
@@ -243,64 +233,39 @@ export function MoonPhaseIcon({
   moonFraction,
   size = 18,
   isDark = false,
-  glow,
 }: MoonPhaseIconProps) {
-  // ID unique pour le dégradé de halo
-  const glowIdRef = useRef<string>(
-    `moon_glow_${Math.random().toString(36).substring(2, 8)}`
-  );
-  const glowId = glowIdRef.current;
-
   // Calculs astronomiques temps réel
   const isWaxing = determineWaxing(phaseAngle, code);
   const f = determineFraction(moonFraction, phaseAngle, code);
   const { c, r, litPath } = getFalakMoonPath(f, isWaxing, size);
 
-  // Palette de couleurs astronomiques (Falak)
-  // Côté nuit céleste profond, surface dorée/ivoire chaude, contour visible
-  const dark = isDark ? "#141a33" : "#1a233d";
-  const lit = "#f2e6c1";
-  const edge = isDark ? "#3a4468" : "#4a577d";
-  const strokeWidth = Math.max(0.65, size * 0.012);
-
-  // Activation du halo (par défaut activé dès que la taille est visible >= 36)
-  const shouldGlow = glow ?? size >= 36;
-  const haloColorInner = isDark
-    ? "rgba(227, 179, 76, 0.24)"
-    : "rgba(212, 160, 48, 0.18)";
+  // Palette astronomique épurée et authentique
+  const dark = isDark ? "#121828" : "#1a2238";
+  const lit = "#f3ebd3";
+  const edge = isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(0, 0, 0, 0.18)";
+  const strokeWidth = Math.max(0.75, size * 0.012);
 
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {shouldGlow && (
-        <Defs>
-          <RadialGradient id={glowId} cx="50%" cy="50%" rx="50%" ry="50%">
-            <Stop offset="70%" stopColor={haloColorInner} />
-            <Stop offset="100%" stopColor="rgba(227, 179, 76, 0)" />
-          </RadialGradient>
-        </Defs>
-      )}
+      {/* 1. Disque côté nuit (base sombre) */}
+      <Circle cx={c} cy={c} r={r} fill={dark} />
 
-      {/* Halo lumineux diffus cosmique */}
-      {shouldGlow && (
-        <Circle cx={c} cy={c} r={size * 0.49} fill={`url(#${glowId})`} />
-      )}
-
-      {/* Disque côté nuit (toujours présent) avec contour de limbe */}
-      <Circle
-        cx={c}
-        cy={c}
-        r={r}
-        fill={dark}
-        stroke={edge}
-        strokeWidth={strokeWidth}
-      />
-
-      {/* Surface éclairée avec terminateur en demi-ellipse exacte */}
+      {/* 2. Surface éclairée avec terminateur en demi-ellipse exacte */}
       {litPath === "FULL" ? (
         <Circle cx={c} cy={c} r={r} fill={lit} />
       ) : litPath ? (
         <Path d={litPath} fill={lit} />
       ) : null}
+
+      {/* 3. Contour du limbe circulaire (toujours net et visible) */}
+      <Circle
+        cx={c}
+        cy={c}
+        r={r}
+        fill="none"
+        stroke={edge}
+        strokeWidth={strokeWidth}
+      />
     </Svg>
   );
 }
