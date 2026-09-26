@@ -182,7 +182,7 @@ export const MoonDetailView: React.FC<Props> = ({
             code={moon.phaseCode}
             phaseAngle={moon.phaseAngle}
             moonFraction={moon.illumFraction}
-            size={136}
+            size={200}
             isDark={isDark}
           />
         </View>
@@ -466,11 +466,11 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   moonIconWrap: {
-    width: 150,
-    height: 150,
+    width: 210,
+    height: 210,
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 8,
+    marginVertical: 6,
   },
   stateBadge: {
     flexDirection: 'row',

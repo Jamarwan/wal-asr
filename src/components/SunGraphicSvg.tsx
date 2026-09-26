@@ -33,8 +33,14 @@ interface PlanetDefinition {
   body: Astronomy.Body;
   color: string;
   baseRadius: number;
-  orbitRadiusRatio: number;
+  orbitRadius: number; // Rayon sur le canevas normalisé 340x340
 }
+
+// Grille normalisée sur 340 x 340 (centre 170, 170)
+// Laisse une marge de sécurité de 35px sur les bords pour que les anneaux de Saturne ne soient jamais coupés
+const VB = 340;
+const CX = VB / 2;
+const CY = VB / 2;
 
 const PLANET_DEFS: PlanetDefinition[] = [
   {
@@ -42,48 +48,48 @@ const PLANET_DEFS: PlanetDefinition[] = [
     name: { fr: "Mercure", ar: "عطارد", en: "Mercury" },
     body: Astronomy.Body.Mercury,
     color: "#c7bba7",
-    baseRadius: 5.5,
-    orbitRadiusRatio: 0.14,
+    baseRadius: 5.6,
+    orbitRadius: 36,
   },
   {
     key: "venus",
     name: { fr: "Vénus", ar: "الزهرة", en: "Venus" },
     body: Astronomy.Body.Venus,
-    color: "#f6e29f",
-    baseRadius: 7.5,
-    orbitRadiusRatio: 0.20,
+    color: "#f7e39e",
+    baseRadius: 7.6,
+    orbitRadius: 54,
   },
   {
     key: "earth",
     name: { fr: "Terre", ar: "الأرض", en: "Earth" },
     body: Astronomy.Body.Earth,
     color: "#38bdf8",
-    baseRadius: 8.5,
-    orbitRadiusRatio: 0.265,
+    baseRadius: 8.6,
+    orbitRadius: 73,
   },
   {
     key: "mars",
     name: { fr: "Mars", ar: "المريخ", en: "Mars" },
     body: Astronomy.Body.Mars,
     color: "#f87171",
-    baseRadius: 6.5,
-    orbitRadiusRatio: 0.33,
+    baseRadius: 6.6,
+    orbitRadius: 92,
   },
   {
     key: "jupiter",
     name: { fr: "Jupiter", ar: "المشتري", en: "Jupiter" },
     body: Astronomy.Body.Jupiter,
     color: "#d99b62",
-    baseRadius: 13.0,
-    orbitRadiusRatio: 0.40,
+    baseRadius: 13.2,
+    orbitRadius: 112,
   },
   {
     key: "saturn",
     name: { fr: "Saturne", ar: "زحل", en: "Saturn" },
     body: Astronomy.Body.Saturn,
     color: "#fde68a",
-    baseRadius: 10.5,
-    orbitRadiusRatio: 0.465,
+    baseRadius: 10.6,
+    orbitRadius: 133, // 170 + 133 = 303. Avec anneaux rx=19: 322 < 340 (marge garantie)
   },
 ];
 
@@ -93,6 +99,7 @@ const PLANET_DEFS: PlanetDefinition[] = [
  * - Les 6 orbites concentriques
  * - Les 6 planètes réelles agrandies, colorées et identifiables (Terre avec lune, Jupiter géante, Saturne avec anneaux)
  * - Positions héliocentriques réelles calculées via Astronomy Engine
+ * - Marges généreuses pour qu'aucune planète ni anneau ne soit coupé sur les bords
  */
 export function SunGraphicSvg({
   size = 280,
@@ -107,12 +114,10 @@ export function SunGraphicSvg({
   );
   const gradId = gradIdRef.current;
 
-  const c = size / 2;
-
   // Soleil central
-  const rSunGlow = Math.max(22, size * 0.095);
-  const rSunCore = Math.max(11, size * 0.046);
-  const rSunCenter = Math.max(5.5, size * 0.024);
+  const rSunGlow = 26;
+  const rSunCore = 13;
+  const rSunCenter = 6.5;
   const gold = isDark ? "#e3b34c" : "#d99726";
 
   const orbitColor = isDark
@@ -127,35 +132,41 @@ export function SunGraphicSvg({
         const vec = Astronomy.HelioVector(p.body, date);
         angleRad = Math.atan2(vec.y, vec.x);
       } catch {
-        // Fallback harmonique
-        angleRad = (p.orbitRadiusRatio * 15) % (2 * Math.PI);
+        angleRad = (p.orbitRadius * 0.12) % (2 * Math.PI);
       }
 
-      const rOrbit = size * p.orbitRadiusRatio;
-      const px = c + rOrbit * Math.cos(angleRad);
-      const py = c + rOrbit * Math.sin(angleRad);
+      const px = CX + p.orbitRadius * Math.cos(angleRad);
+      const py = CY + p.orbitRadius * Math.sin(angleRad);
       const r = p.baseRadius * planetScale;
       const label = p.name[language] || p.name.fr;
 
-      // Position du texte au-dessus ou en-dessous pour éviter le chevauchement
-      const isTop = py < c;
-      const labelY = isTop ? py - r - 4 : py + r + 10;
+      // Position du texte adaptée pour éviter de chevaucher le bord ou l'orbite voisine
+      const isTop = py < CY;
+      let labelY = isTop ? py - r - 4 : py + r + 11;
+      let labelX = px;
+
+      // Si la planète est très proche du bord droit, décaler légèrement le texte vers l'intérieur
+      if (px > VB - 45) {
+        labelX = px - 6;
+      } else if (px < 45) {
+        labelX = px + 6;
+      }
 
       return {
         ...p,
-        rOrbit,
         px,
         py,
         r,
         label,
+        labelX,
         labelY,
         angleRad,
       };
     });
-  }, [date, size, c, language, planetScale]);
+  }, [date, language, planetScale]);
 
   return (
-    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <Svg width={size} height={size} viewBox={`0 0 ${VB} ${VB}`}>
       <Defs>
         <RadialGradient id={gradId} cx="50%" cy="50%" rx="50%" ry="50%">
           <Stop offset="0%" stopColor="#fffde6" stopOpacity="1" />
@@ -169,30 +180,30 @@ export function SunGraphicSvg({
       {planets.map((p) => (
         <Circle
           key={`orbit_${p.key}`}
-          cx={c}
-          cy={c}
-          r={p.rOrbit}
+          cx={CX}
+          cy={CY}
+          r={p.orbitRadius}
           fill="none"
           stroke={orbitColor}
-          strokeWidth={0.9}
+          strokeWidth={1}
           strokeDasharray="3 4"
         />
       ))}
 
       {/* 2. Le Soleil central flamboyant (Falak Orrery Core) */}
       {/* Couronne et halo diffus */}
-      <Circle cx={c} cy={c} r={rSunGlow} fill={`url(#${gradId})`} />
+      <Circle cx={CX} cy={CY} r={rSunGlow} fill={`url(#${gradId})`} />
       {/* Cœur d'or massif */}
       <Circle
-        cx={c}
-        cy={c}
+        cx={CX}
+        cy={CY}
         r={rSunCore}
         fill={gold}
         stroke="#fff4cc"
-        strokeWidth={0.8}
+        strokeWidth={1}
       />
       {/* Centre d'incandescence blanche */}
-      <Circle cx={c} cy={c} r={rSunCenter} fill="#fffde6" />
+      <Circle cx={CX} cy={CY} r={rSunCenter} fill="#fffde6" />
 
       {/* 3. Les 6 Planètes réelles agrandies */}
       {planets.map((p) => {
@@ -202,13 +213,13 @@ export function SunGraphicSvg({
 
         return (
           <G key={p.key}>
-            {/* Anneaux de Saturne (tracés avant ou avec pour un effet 3D) */}
+            {/* Anneaux de Saturne complets (non rognés) */}
             {isSaturn && (
               <Ellipse
                 cx={p.px}
                 cy={p.py}
-                rx={p.r * 1.95}
-                ry={p.r * 0.65}
+                rx={p.r * 1.85}
+                ry={p.r * 0.62}
                 fill="none"
                 stroke="#dfce9f"
                 strokeWidth={2.4}
@@ -223,7 +234,7 @@ export function SunGraphicSvg({
               r={p.r}
               fill={p.color}
               stroke={isDark ? "#0d1424" : "#ffffff"}
-              strokeWidth={1.2}
+              strokeWidth={1.4}
             />
 
             {/* Détails réalistes selon la planète */}
@@ -273,13 +284,13 @@ export function SunGraphicSvg({
               </>
             )}
 
-            {/* Libellé de la planète avec ombre de lisibilité */}
+            {/* Libellé de la planète avec lisibilité renforcée */}
             {showLabels && (
               <SvgText
-                x={p.px}
+                x={p.labelX}
                 y={p.labelY}
                 fill={isDark ? "rgba(255, 255, 255, 0.90)" : "rgba(0, 0, 0, 0.85)"}
-                fontSize={9}
+                fontSize={9.5}
                 fontWeight="700"
                 textAnchor="middle"
               >

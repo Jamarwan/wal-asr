@@ -161,8 +161,8 @@ export function getFalakMoonPath(
 } {
   const f = Math.max(0, Math.min(1, fraction));
   const c = size / 2;
-  // Rayon optimisé pour occuper harmonieusement le disque sans marge inutile de halo
-  const r = size * 0.46;
+  // Rayon maximisé pour occuper majestueusement la zone d'affichage
+  const r = size * 0.48;
   const top = { x: c, y: c - r };
   const bot = { x: c, y: c + r };
   const rx = r * Math.abs(2.0 * f - 1.0);
