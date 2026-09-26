@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { getSunAstronomicalData, formatCoordinates } from '../lib/astronomyMetrics';
@@ -47,6 +47,9 @@ export const SunDetailView: React.FC<Props> = ({
     return () => clearInterval(timer);
   }, []);
 
+  const { width: screenWidth } = useWindowDimensions();
+  const orrerySize = Math.min(screenWidth - 56, 310);
+
   const sun = getSunAstronomicalData(lat, lon, now);
   const coordStr = formatCoordinates(lat, lon);
 
@@ -81,13 +84,13 @@ export const SunDetailView: React.FC<Props> = ({
       {/* Main Celestial Card */}
       <View style={[styles.mainCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
         {/* Falak Orrery Astronomical Sun Graphic */}
-        <View style={styles.sunIconWrap}>
+        <View style={[styles.sunIconWrap, { height: orrerySize + 8 }]}>
           <SunGraphicSvg
-            size={345}
+            size={orrerySize}
             isDark={isDark}
             date={now}
             language={language}
-            planetScale={1.15}
+            planetScale={1.0}
           />
         </View>
 
@@ -375,7 +378,6 @@ const styles = StyleSheet.create({
   },
   sunIconWrap: {
     width: '100%',
-    height: 350,
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: 4,

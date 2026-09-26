@@ -9,7 +9,6 @@ import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { MoonPhaseIcon } from './MoonPhaseIcon';
 import { AstroLottie } from './AstroLottie';
 import { SaudiUmmAlQuraCard } from './SaudiUmmAlQuraCard';
-import { SkyMapView } from './SkyMapView';
 import {
   SupportedLanguage,
   toArabicDigits,
@@ -413,9 +412,6 @@ export const MoonDetailView: React.FC<Props> = ({
             </View>
           </View>
         )}
-
-        {/* Carte du Ciel en direct (Falak 360° Live Sky Map) */}
-        <SkyMapView lat={lat} lon={lon} date={now} language={language} size={320} />
 
         {/* Algorithme officiel d'Arabie Saoudite (Oumm al-Qura) : Calcul astronomique et explications */}
         <SaudiUmmAlQuraCard language={language} currentDate={now} hijriAdjustment={hijriAdjustment} />
