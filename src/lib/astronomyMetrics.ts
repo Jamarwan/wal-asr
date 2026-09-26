@@ -64,6 +64,15 @@ export interface MoonMetrics {
   azimuthDeg: number;
   progressRatio: number;
   arc: ArcData;
+  librationLonDeg: number;
+  librationLatDeg: number;
+  librationLonStr: string;
+  librationLatStr: string;
+  librationLonDir: 'E' | 'W';
+  librationLatDir: 'N' | 'S';
+  angularDiameterStr: string;
+  brightLimbAngleDeg: number;
+  zenithLimbAngleDeg: number;
 }
 
 const ZODIAC_SIGNS = [
@@ -408,6 +417,40 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
     progressRatio,
   };
 
+  // Librations sélénographiques réelles (calculées via Astronomy.Libration)
+  const lib = Astronomy.Libration(date);
+  const librationLonDeg = lib.elon;
+  const librationLatDeg = lib.elat;
+  const librationLonStr = `${librationLonDeg >= 0 ? '+' : ''}${librationLonDeg.toFixed(2).replace('.', ',')}°`;
+  const librationLatStr = `${librationLatDeg >= 0 ? '+' : ''}${librationLatDeg.toFixed(2).replace('.', ',')}°`;
+  const librationLonDir: 'E' | 'W' = librationLonDeg >= 0 ? 'E' : 'W';
+  const librationLatDir: 'N' | 'S' = librationLatDeg >= 0 ? 'N' : 'S';
+
+  const diamArcMin = lib.diam_deg * 60;
+  const diamMins = Math.floor(diamArcMin);
+  const diamSecs = Math.round((diamArcMin - diamMins) * 60);
+  const angularDiameterStr = `${diamMins}'${String(diamSecs).padStart(2, '0')}"`;
+
+  // Angle de position du limbe éclairé (Position angle of bright limb)
+  const sunEquator = Astronomy.Equator(Astronomy.Body.Sun, date, observer, true, true);
+  const sunHorizon = Astronomy.Horizon(date, observer, sunEquator.ra, sunEquator.dec, 'normal');
+  const raM = (moonEquator.ra * 15 * Math.PI) / 180;
+  const decM = (moonEquator.dec * Math.PI) / 180;
+  const raS = (sunEquator.ra * 15 * Math.PI) / 180;
+  const decS = (sunEquator.dec * Math.PI) / 180;
+
+  const yChi = Math.cos(decS) * Math.sin(raS - raM);
+  const xChi = Math.sin(decS) * Math.cos(decM) - Math.cos(decS) * Math.sin(decM) * Math.cos(raS - raM);
+  const brightLimbAngleDeg = ((Math.atan2(yChi, xChi) * 180) / Math.PI + 360) % 360;
+
+  const azM = (moonHorizon.azimuth * Math.PI) / 180;
+  const altM = (moonHorizon.altitude * Math.PI) / 180;
+  const azS = (sunHorizon.azimuth * Math.PI) / 180;
+  const altS = (sunHorizon.altitude * Math.PI) / 180;
+  const yZen = Math.cos(altS) * Math.sin(azS - azM);
+  const xZen = Math.sin(altS) * Math.cos(altM) - Math.cos(altS) * Math.sin(altM) * Math.cos(azS - azM);
+  const zenithLimbAngleDeg = ((Math.atan2(yZen, xZen) * 180) / Math.PI + 360) % 360;
+
   return {
     altitudeDms: formatDMS(moonHorizon.altitude),
     azimuthDms: formatAzimuthDMS(moonHorizon.azimuth),
@@ -427,5 +470,14 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
     azimuthDeg: moonHorizon.azimuth,
     progressRatio,
     arc,
+    librationLonDeg,
+    librationLatDeg,
+    librationLonStr,
+    librationLatStr,
+    librationLonDir,
+    librationLatDir,
+    angularDiameterStr,
+    brightLimbAngleDeg,
+    zenithLimbAngleDeg,
   };
 }

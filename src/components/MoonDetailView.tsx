@@ -295,6 +295,69 @@ export const MoonDetailView: React.FC<Props> = ({
           </View>
         </View>
 
+        {/* Librations Sélénographiques Réelles & Géométrie Apparente */}
+        <View style={[styles.librationCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <View style={[styles.librationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="telescope-outline" size={15} color={theme.emerald} />
+              <Text style={[styles.librationTitle, { color: theme.textSecondary }]}>
+                {isRTL ? 'الميسان السيلينوغرافي (ترنح القمر)' : language === 'en' ? 'SELENOGRAPHIC LIBRATIONS' : 'LIBRATIONS SÉLÉNOGRAPHIQUES'}
+              </Text>
+            </View>
+            <View style={[styles.librationBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
+              <Text style={[styles.librationBadgeText, { color: theme.emerald }]}>
+                {isRTL ? '٥٩٪ مساحة مرئية' : language === 'en' ? '59% observable' : '59% observable'}
+              </Text>
+            </View>
+          </View>
+
+          {/* 3 Metric Cells: Longitude, Latitude, Diamètre */}
+          <View style={[styles.librationMetricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            {/* Longitude l */}
+            <View style={[styles.librationCell, { backgroundColor: 'rgba(0,0,0,0.16)' }]}>
+              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]}>
+                {isRTL ? 'طول (l)' : 'Long. (l)'}
+              </Text>
+              <Text style={[styles.librationCellVal, { color: theme.emerald }]}>
+                {isRTL ? toArabicDigits(moon.librationLonStr) : moon.librationLonStr}
+              </Text>
+              <Text style={[styles.librationCellDir, { color: theme.textMuted }]}>
+                {moon.librationLonDir === 'W'
+                  ? (isRTL ? 'غرباً' : language === 'en' ? 'West' : 'Ouest')
+                  : (isRTL ? 'شرقاً' : language === 'en' ? 'East' : 'Est')}
+              </Text>
+            </View>
+
+            {/* Latitude b */}
+            <View style={[styles.librationCell, { backgroundColor: 'rgba(0,0,0,0.16)' }]}>
+              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]}>
+                {isRTL ? 'عرض (b)' : 'Lat. (b)'}
+              </Text>
+              <Text style={[styles.librationCellVal, { color: theme.emerald }]}>
+                {isRTL ? toArabicDigits(moon.librationLatStr) : moon.librationLatStr}
+              </Text>
+              <Text style={[styles.librationCellDir, { color: theme.textMuted }]}>
+                {moon.librationLatDir === 'S'
+                  ? (isRTL ? 'جنوباً' : language === 'en' ? 'South' : 'Sud')
+                  : (isRTL ? 'شمالاً' : language === 'en' ? 'North' : 'Nord')}
+              </Text>
+            </View>
+
+            {/* Diamètre Apparent */}
+            <View style={[styles.librationCell, { backgroundColor: 'rgba(0,0,0,0.16)' }]}>
+              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]}>
+                {isRTL ? 'القطر الظاهري' : language === 'en' ? 'Ang. Diam.' : 'Diamètre'}
+              </Text>
+              <Text style={[styles.librationCellVal, { color: theme.textPrimary }]}>
+                {isRTL ? toArabicDigits(moon.angularDiameterStr) : moon.angularDiameterStr}
+              </Text>
+              <Text style={[styles.librationCellDir, { color: theme.textMuted }]}>
+                {isRTL ? 'دقيقة قوسية' : 'arcmin'}
+              </Text>
+            </View>
+          </View>
+        </View>
+
         {/* Prochaine Phase Majeure — Rich Interactive & Animated Progression Card */}
         {next && (
           <View
@@ -382,40 +445,40 @@ export const MoonDetailView: React.FC<Props> = ({
             </View>
           </View>
         )}
+      </View>
 
-        {/* Islamic Night Sunnah Timings (Tahajjud & Mid-night) */}
-        {prayer && (
-          <View style={[styles.sunnahCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-            <View style={[styles.sunnahHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Ionicons name="moon" size={14} color={theme.emerald} />
-              <Text style={[styles.sunnahTitle, { color: theme.textSecondary }]}>
-                {isRTL ? 'المعالم الليلية الشرعية' : language === 'en' ? 'ISLAMIC NIGHT TIMINGS' : 'REPÈRES NOCTURNES ISLAMIQUES'}
+      {/* Carte 2 : Repères Nocturnes Islamiques (Tahajjud & Milieu de la nuit) */}
+      {prayer && (
+        <View style={[styles.sunnahCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <View style={[styles.sunnahHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="moon" size={15} color={theme.emerald} />
+            <Text style={[styles.sunnahTitle, { color: theme.textSecondary }]}>
+              {isRTL ? 'المعالم الليلية الشرعية' : language === 'en' ? 'ISLAMIC NIGHT TIMINGS' : 'REPÈRES NOCTURNES ISLAMIQUES'}
+            </Text>
+          </View>
+          <View style={[styles.sunnahRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.sunnahCell, { backgroundColor: theme.cardAlt }]}>
+              <Text style={[styles.sunnahLabel, { color: theme.textMuted }]}>
+                {isRTL ? 'منتصف الليل الشرعي' : language === 'en' ? 'Midnight' : 'Milieu de la nuit'}
+              </Text>
+              <Text style={[styles.sunnahVal, { color: theme.textPrimary }]}>
+                {isRTL ? toArabicDigits(prayer.middleOfTheNight) : prayer.middleOfTheNight}
               </Text>
             </View>
-            <View style={[styles.sunnahRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.sunnahCell, { backgroundColor: 'rgba(0,0,0,0.15)' }]}>
-                <Text style={[styles.sunnahLabel, { color: theme.textMuted }]}>
-                  {isRTL ? 'منتصف الليل الشرعي' : language === 'en' ? 'Midnight' : 'Milieu de la nuit'}
-                </Text>
-                <Text style={[styles.sunnahVal, { color: theme.textPrimary }]}>
-                  {isRTL ? toArabicDigits(prayer.middleOfTheNight) : prayer.middleOfTheNight}
-                </Text>
-              </View>
-              <View style={[styles.sunnahCell, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald, borderWidth: 1 }]}>
-                <Text style={[styles.sunnahLabel, { color: theme.emerald }]}>
-                  {isRTL ? 'الثلث الأخير (التهجد)' : language === 'en' ? 'Last 1/3 (Tahajjud)' : 'Dernier 1/3 (Tahajjud)'}
-                </Text>
-                <Text style={[styles.sunnahVal, { color: theme.emerald }]}>
-                  {isRTL ? toArabicDigits(prayer.lastThirdOfTheNight) : prayer.lastThirdOfTheNight}
-                </Text>
-              </View>
+            <View style={[styles.sunnahCell, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald, borderWidth: 1 }]}>
+              <Text style={[styles.sunnahLabel, { color: theme.emerald }]}>
+                {isRTL ? 'الثلث الأخير (التهجد)' : language === 'en' ? 'Last 1/3 (Tahajjud)' : 'Dernier 1/3 (Tahajjud)'}
+              </Text>
+              <Text style={[styles.sunnahVal, { color: theme.emerald }]}>
+                {isRTL ? toArabicDigits(prayer.lastThirdOfTheNight) : prayer.lastThirdOfTheNight}
+              </Text>
             </View>
           </View>
-        )}
+        </View>
+      )}
 
-        {/* Algorithme officiel d'Arabie Saoudite (Oumm al-Qura) : Calcul astronomique et explications */}
-        <SaudiUmmAlQuraCard language={language} currentDate={now} hijriAdjustment={hijriAdjustment} />
-      </View>
+      {/* Carte 3 : Algorithme officiel d'Arabie Saoudite (Oumm al-Qura) */}
+      <SaudiUmmAlQuraCard language={language} currentDate={now} hijriAdjustment={hijriAdjustment} />
     </ScrollView>
   );
 };
@@ -463,7 +526,7 @@ const styles = StyleSheet.create({
     padding: 20,
     borderWidth: 1,
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 12,
   },
   moonIconWrap: {
     width: 210,
@@ -659,11 +722,11 @@ const styles = StyleSheet.create({
   },
   sunnahCard: {
     width: '100%',
-    marginTop: 14,
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 24,
+    padding: 16,
     borderWidth: 1,
-    gap: 10,
+    gap: 12,
+    marginBottom: 12,
   },
   sunnahHeader: {
     flexDirection: 'row',
@@ -696,5 +759,59 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
+  },
+  librationCard: {
+    width: '100%',
+    marginTop: 14,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    gap: 10,
+  },
+  librationHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  librationTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  librationBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  librationBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  librationMetricsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  librationCell: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 12,
+    gap: 2,
+  },
+  librationCellLabel: {
+    fontSize: 10.5,
+    fontWeight: '600',
+  },
+  librationCellVal: {
+    fontSize: 13,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  librationCellDir: {
+    fontSize: 10,
+    fontWeight: '600',
   },
 });

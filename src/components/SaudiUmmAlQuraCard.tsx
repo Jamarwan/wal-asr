@@ -1205,8 +1205,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    marginTop: 14,
-    borderRadius: 18,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
     gap: 10,

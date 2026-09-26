@@ -123,7 +123,8 @@ export function SkyMapView({
       illum: number;
       illumStr: string;
       isUp: boolean;
-      labelAbove: boolean;
+      labelX: number;
+      labelY: number;
     } | null = null;
     try {
       const eqM = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
@@ -140,10 +141,16 @@ export function SkyMapView({
         else if (pct >= 99.0) illumStr = pct.toFixed(1);
         else if (pct > 0 && pct < 1.0) illumStr = pct.toFixed(1);
 
-        // Anti-collision : si un astre (planète comme Saturne) est proche de la Lune (< 28px)
-        const isNearOther =
-          planets.some((p) => Math.hypot(p.x - mx, p.y - my) < 28) ||
-          stars.some((s) => s !== null && Math.hypot(s.x - mx, s.y - my) < 22);
+        // Anti-collision : si un astre (planète comme Saturne) est proche sous la Lune (< 32px)
+        const hasNeighborBelow =
+          planets.some((p) => p.y >= my - 6 && Math.hypot(p.x - mx, p.y - my) < 32) ||
+          stars.some((s) => s !== null && s.y >= my - 6 && Math.hypot(s.x - mx, s.y - my) < 26);
+
+        const labelAbove = hasNeighborBelow && my > 45;
+        // Dégager nettement le libellé du disque (r=6.5) et de la lueur (r=14)
+        const labelY = labelAbove ? my - 17 : my + 19;
+        // Clamp horizontal pour éviter que le texte ne chevauche l'horizon ou 'O'/'E'
+        const labelX = Math.max(CX - R_HORIZON + 30, Math.min(CX + R_HORIZON - 30, mx));
 
         moon = {
           x: mx,
@@ -153,7 +160,8 @@ export function SkyMapView({
           illum: pct,
           illumStr,
           isUp: true,
-          labelAbove: isNearOther,
+          labelX,
+          labelY,
         };
       }
     } catch {}
@@ -422,10 +430,10 @@ export function SkyMapView({
                 fill="#f2e6c1"
               />
               <SvgText
-                x={moonItem.x}
-                y={moonItem.labelAbove ? moonItem.y - 12 : moonItem.y + 16}
+                x={moonItem.labelX}
+                y={moonItem.labelY}
                 fill="#f2e6c1"
-                fontSize={9}
+                fontSize={8.5}
                 fontWeight="800"
                 textAnchor="middle"
               >

@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderWidth: 1,
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   sunIconWrap: {
     width: '100%',
