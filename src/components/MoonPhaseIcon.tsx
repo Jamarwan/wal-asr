@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useRef } from "react";
 import Svg, {
   Circle,
   Path,
   Defs,
-  LinearGradient,
+  RadialGradient,
   Stop,
 } from "react-native-svg";
 
@@ -25,13 +25,18 @@ export interface MoonPhaseIconProps {
   size?: number;
   /** Thème sombre ou clair */
   isDark?: boolean;
+  /**
+   * Activer le halo cosmique diffus (Falak).
+   * Par défaut: activé si size >= 36, désactivé pour les très petites icônes.
+   */
+  glow?: boolean;
 }
 
 /**
  * Retourne l'angle canonique (0..360) pour les codes de phase usuels.
  */
 export function getCanonicalPhaseAngle(code?: string | null): number {
-  switch (code) {
+  switch (code?.toUpperCase()) {
     case "NEW_MOON":
       return 0;
     case "WAXING_CRESCENT":
@@ -55,11 +60,12 @@ export function getCanonicalPhaseAngle(code?: string | null): number {
 }
 
 function isWaningCode(code?: string | null): boolean {
+  if (!code) return false;
+  const c = code.toUpperCase();
   return (
-    code === "WANING_GIBBOUS" ||
-    code === "LAST_QUARTER" ||
-    code === "THIRD_QUARTER" ||
-    code === "WANING_CRESCENT"
+    c.includes("WANING") ||
+    c === "LAST_QUARTER" ||
+    c === "THIRD_QUARTER"
   );
 }
 
@@ -77,7 +83,6 @@ export function resolvePhaseAngle(
 
   if (moonFraction != null && Number.isFinite(moonFraction)) {
     const f = Math.max(0, Math.min(100, moonFraction)) / 100;
-    // fraction = (1 - cos(elongation)) / 2 => elongation = acos(1 - 2f)
     const elongationDeg =
       Math.acos(Math.max(-1, Math.min(1, 1 - 2 * f))) * (180 / Math.PI);
     const waning = isWaningCode(code);
@@ -88,67 +93,149 @@ export function resolvePhaseAngle(
 }
 
 /**
- * Génère le tracé SVG (chemin `d`) de la partie éclairée de la lune
- * selon l'angle de phase et le terminateur géométrique.
- *
- * Repère : viewBox 0 0 24 24, centre (12, 12), rayon R = 9.5.
+ * Détermine si la lune est croissante (waxing = éclairée à droite)
+ * ou décroissante (waning = éclairée à gauche).
  */
-export function getMoonTerminatorPath(angle: number, R = 9.5): string | null {
-  const normAngle = ((angle % 360) + 360) % 360;
-
-  // Nouvelle lune quasi-totale (< 2.5° ou > 357.5°) : aucun tracé éclairé
-  if (normAngle <= 2.5 || normAngle >= 357.5) {
-    return null;
+function determineWaxing(
+  phaseAngle?: number | null,
+  code?: string | null,
+): boolean {
+  if (phaseAngle != null && Number.isFinite(phaseAngle)) {
+    const norm = ((phaseAngle % 360) + 360) % 360;
+    return norm < 180;
   }
-
-  // Pleine lune quasi-totale (177.5°..182.5°) : disque plein
-  if (normAngle >= 177.5 && normAngle <= 182.5) {
-    return "FULL";
+  if (code) {
+    return !isWaningCode(code);
   }
-
-  const rad = (normAngle * Math.PI) / 180;
-  const rx = Math.abs(Math.cos(rad)) * R;
-  const isWaxing = normAngle < 180;
-  const isCrescent = normAngle < 90 || normAngle > 270;
-
-  const topY = (12 - R).toFixed(2);
-  const botY = (12 + R).toFixed(2);
-  const rStr = R.toFixed(2);
-
-  // Pour les quartiers exacts (rx ~ 0), une ligne droite évite les artefacts d'arc
-  const returnArc =
-    rx < 0.08
-      ? `L 12 ${topY}`
-      : `A ${rx.toFixed(2)} ${rStr} 0 0 ${
-          isWaxing ? (isCrescent ? 0 : 1) : isCrescent ? 1 : 0
-        } 12 ${topY}`;
-
-  if (isWaxing) {
-    // Croissante : partie éclairée à droite
-    // Arc circulaire de haut en bas le long du bord droit (sweep 1) puis terminateur
-    return `M 12 ${topY} A ${rStr} ${rStr} 0 0 1 12 ${botY} ${returnArc} Z`;
-  } else {
-    // Décroissante : partie éclairée à gauche
-    // Arc circulaire de haut en bas le long du bord gauche (sweep 0) puis terminateur
-    return `M 12 ${topY} A ${rStr} ${rStr} 0 0 0 12 ${botY} ${returnArc} Z`;
-  }
+  return true;
 }
 
-// ── Palette Meteocons fill ────────────────────────────────────────────────────
-// Lit part  : gradient #86c3db → #72b9d5 + stroke #72b9d5  (bleu-gris Meteocons)
-// Dark disk : #e2e8f0 (light) / #3a4a5c (dark)
-// ─────────────────────────────────────────────────────────────────────────────
-
-const GRAD_ID = "mcMoonGrad";
-const GRAD_TOP = "#86c3db";
-const GRAD_BOT = "#72b9d5";
-const STROKE   = "#72b9d5";
+/**
+ * Détermine la fraction éclairée f exacte (0.0 .. 1.0)
+ */
+function determineFraction(
+  moonFraction?: number | null,
+  phaseAngle?: number | null,
+  code?: string | null,
+): number {
+  if (moonFraction != null && Number.isFinite(moonFraction)) {
+    const raw = moonFraction > 1 ? moonFraction / 100 : moonFraction;
+    return Math.max(0, Math.min(1, raw));
+  }
+  if (phaseAngle != null && Number.isFinite(phaseAngle)) {
+    const norm = ((phaseAngle % 360) + 360) % 360;
+    const rad = (norm * Math.PI) / 180;
+    return (1 - Math.cos(rad)) / 2;
+  }
+  if (code) {
+    switch (code.toUpperCase()) {
+      case "NEW_MOON":
+        return 0;
+      case "WAXING_CRESCENT":
+        return 0.25;
+      case "FIRST_QUARTER":
+        return 0.5;
+      case "WAXING_GIBBOUS":
+        return 0.75;
+      case "FULL_MOON":
+        return 1.0;
+      case "WANING_GIBBOUS":
+        return 0.75;
+      case "LAST_QUARTER":
+      case "THIRD_QUARTER":
+        return 0.5;
+      case "WANING_CRESCENT":
+        return 0.25;
+    }
+  }
+  return 0.5;
+}
 
 /**
- * Icône vectorielle dynamique pour les phases de la lune.
- * Style visuel Meteocons fill — gradient bleu-gris sur la partie éclairée,
- * fond gris-bleu pour la partie sombre.
- * Toute la logique de terminateur astronomique est conservée.
+ * Génère le tracé SVG de la partie éclairée selon la solution géométrique exacte de Falak :
+ * - Vu de la Terre, le terminateur est un grand cercle projeté en demi-ellipse de demi-petit axe rx = r * |2f - 1|.
+ * - f = 0.0  -> nouvelle lune
+ * - f = 0.5  -> premier ou dernier quartier (ellipse dégénérée en segment vertical droit)
+ * - f = 1.0  -> pleine lune
+ */
+export function getFalakMoonPath(
+  fraction: number,
+  isWaxing: boolean,
+  size: number,
+): {
+  top: { x: number; y: number };
+  bot: { x: number; y: number };
+  c: number;
+  r: number;
+  rx: number;
+  litPath: string | null | "FULL";
+} {
+  const f = Math.max(0, Math.min(1, fraction));
+  const c = size / 2;
+  const r = size * 0.42;
+  const top = { x: c, y: c - r };
+  const bot = { x: c, y: c + r };
+  const rx = r * Math.abs(2.0 * f - 1.0);
+
+  if (f <= 0.004) {
+    return { top, bot, c, r, rx, litPath: null };
+  }
+  if (f >= 0.996) {
+    return { top, bot, c, r, rx, litPath: "FULL" };
+  }
+
+  // Semicercle extérieur : de haut en bas le long du bord éclairé
+  // Croissante (waxing) : bord droit (sens horaire, sweep=1)
+  // Décroissante (waning) : bord gauche (sens anti-horaire, sweep=0)
+  const limbSweep = isWaxing ? 1 : 0;
+
+  // Demi-ellipse du terminateur : du bas vers le haut
+  // Croissant (f < 0.5) : bombe vers le bord éclairé
+  // Gibbeuse (f > 0.5) : bombe dans la zone obscure
+  let termSweep: number;
+  if (isWaxing) {
+    termSweep = f < 0.5 ? 0 : 1;
+  } else {
+    termSweep = f < 0.5 ? 1 : 0;
+  }
+
+  const rStr = r.toFixed(2);
+  const rxStr = rx.toFixed(2);
+  const topY = top.y.toFixed(2);
+  const botY = bot.y.toFixed(2);
+  const cStr = c.toFixed(2);
+
+  // Pour les quartiers exacts (rx ~ 0), une ligne droite évite les artefacts
+  const returnLeg =
+    rx < 0.06
+      ? `L ${cStr} ${topY}`
+      : `A ${rxStr} ${rStr} 0 0 ${termSweep} ${cStr} ${topY}`;
+
+  const litPath =
+    `M ${cStr} ${topY} ` +
+    `A ${rStr} ${rStr} 0 0 ${limbSweep} ${cStr} ${botY} ` +
+    `${returnLeg} Z`;
+
+  return { top, bot, c, r, rx, litPath };
+}
+
+/**
+ * Ancien helper maintenu pour compatibilité
+ */
+export function getMoonTerminatorPath(angle: number, R = 9.5): string | null {
+  const norm = ((angle % 360) + 360) % 360;
+  const isWaxing = norm < 180;
+  const rad = (norm * Math.PI) / 180;
+  const f = (1 - Math.cos(rad)) / 2;
+  const size = (R / 0.42);
+  const res = getFalakMoonPath(f, isWaxing, size);
+  if (res.litPath === "FULL") return "FULL";
+  return res.litPath;
+}
+
+/**
+ * Composant de Lune vectorielle astronomique en temps réel (Falak accurate Moon SVG).
+ * Calcule avec exactitude géométrique la fraction éclairée et la courbure du terminateur.
  */
 export function MoonPhaseIcon({
   code,
@@ -156,67 +243,64 @@ export function MoonPhaseIcon({
   moonFraction,
   size = 18,
   isDark = false,
+  glow,
 }: MoonPhaseIconProps) {
-  const darkDisk = isDark ? "#3a4a5c" : "#e2e8f0";
-
-  const resolvedAngle = resolvePhaseAngle(phaseAngle, moonFraction, code);
-  const path = getMoonTerminatorPath(resolvedAngle);
-
-  const gradDef = (
-    <Defs>
-      <LinearGradient
-        id={GRAD_ID}
-        x1="12" y1="2.5" x2="12" y2="21.5"
-        gradientUnits="userSpaceOnUse"
-      >
-        <Stop offset="0" stopColor={GRAD_TOP} />
-        <Stop offset="1" stopColor={GRAD_BOT} />
-      </LinearGradient>
-    </Defs>
+  // ID unique pour le dégradé de halo
+  const glowIdRef = useRef<string>(
+    `moon_glow_${Math.random().toString(36).substring(2, 8)}`
   );
+  const glowId = glowIdRef.current;
 
-  // Cas 1 : Pleine lune — disque complet avec gradient Meteocons
-  if (path === "FULL") {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-        {gradDef}
-        <Circle
-          cx="12" cy="12" r="9.5"
-          fill={`url(#${GRAD_ID})`}
-          stroke={STROKE}
-          strokeWidth="0.8"
-        />
-      </Svg>
-    );
-  }
+  // Calculs astronomiques temps réel
+  const isWaxing = determineWaxing(phaseAngle, code);
+  const f = determineFraction(moonFraction, phaseAngle, code);
+  const { c, r, litPath } = getFalakMoonPath(f, isWaxing, size);
 
-  // Cas 2 : Nouvelle lune — disque sombre
-  if (path === null) {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-        <Circle
-          cx="12" cy="12" r="9.5"
-          fill={darkDisk}
-          stroke={STROKE}
-          strokeWidth="0.8"
-        />
-      </Svg>
-    );
-  }
+  // Palette de couleurs astronomiques (Falak)
+  // Côté nuit céleste profond, surface dorée/ivoire chaude, contour visible
+  const dark = isDark ? "#141a33" : "#1a233d";
+  const lit = "#f2e6c1";
+  const edge = isDark ? "#3a4468" : "#4a577d";
+  const strokeWidth = Math.max(0.65, size * 0.012);
 
-  // Cas 3 : Phase intermédiaire (croissant, quartier, gibbeuse)
+  // Activation du halo (par défaut activé dès que la taille est visible >= 36)
+  const shouldGlow = glow ?? size >= 36;
+  const haloColorInner = isDark
+    ? "rgba(227, 179, 76, 0.24)"
+    : "rgba(212, 160, 48, 0.18)";
+
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      {gradDef}
-      {/* Fond sombre */}
+    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      {shouldGlow && (
+        <Defs>
+          <RadialGradient id={glowId} cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="70%" stopColor={haloColorInner} />
+            <Stop offset="100%" stopColor="rgba(227, 179, 76, 0)" />
+          </RadialGradient>
+        </Defs>
+      )}
+
+      {/* Halo lumineux diffus cosmique */}
+      {shouldGlow && (
+        <Circle cx={c} cy={c} r={size * 0.49} fill={`url(#${glowId})`} />
+      )}
+
+      {/* Disque côté nuit (toujours présent) avec contour de limbe */}
       <Circle
-        cx="12" cy="12" r="9.5"
-        fill={darkDisk}
-        stroke={STROKE}
-        strokeWidth="0.8"
+        cx={c}
+        cy={c}
+        r={r}
+        fill={dark}
+        stroke={edge}
+        strokeWidth={strokeWidth}
       />
-      {/* Partie éclairée — gradient bleu-gris Meteocons */}
-      <Path d={path} fill={`url(#${GRAD_ID})`} />
+
+      {/* Surface éclairée avec terminateur en demi-ellipse exacte */}
+      {litPath === "FULL" ? (
+        <Circle cx={c} cy={c} r={r} fill={lit} />
+      ) : litPath ? (
+        <Path d={litPath} fill={lit} />
+      ) : null}
     </Svg>
   );
 }
