@@ -41,10 +41,9 @@ interface PlanetDefinition {
   orbitRadius: number; // Rayon sur le canevas normalisé 500x500
 }
 
-// Grille normalisée étendue sur 500 x 500 (centre 250, 250)
-// Espacement uniforme et généreux de ~31px entre chaque orbite
-// Laisse 54px de marge extérieure pour que Saturne et ses anneaux respirent sans jamais toucher les bords
-const VB = 500;
+// Grille normalisée étendue sur 480 x 480 (centre 240, 240)
+// Envergure maximisée : 89% du rayon exploité pour remplir majestueusement la carte sans déborder
+const VB = 480;
 const CX = VB / 2;
 const CY = VB / 2;
 
@@ -55,7 +54,7 @@ const PLANET_DEFS: PlanetDefinition[] = [
     body: Astronomy.Body.Mercury,
     color: "#c7bba7",
     baseRadius: 3.8, // Plus petite planète rocheuse (~0.38 Terre)
-    orbitRadius: 42,
+    orbitRadius: 44,
   },
   {
     key: "venus",
@@ -63,7 +62,7 @@ const PLANET_DEFS: PlanetDefinition[] = [
     body: Astronomy.Body.Venus,
     color: "#fef08a",
     baseRadius: 7.2, // Quasi-jumelle de la Terre (~0.95 Terre)
-    orbitRadius: 73,
+    orbitRadius: 78,
   },
   {
     key: "earth",
@@ -71,15 +70,15 @@ const PLANET_DEFS: PlanetDefinition[] = [
     body: Astronomy.Body.Earth,
     color: "#38bdf8",
     baseRadius: 7.6, // Planète de référence (1.0 Terre)
-    orbitRadius: 104,
+    orbitRadius: 112,
   },
   {
     key: "mars",
     name: { fr: "Mars", ar: "المريخ", en: "Mars" },
     body: Astronomy.Body.Mars,
     color: "#f87171",
-    baseRadius: 4.8, // Petite planète rouge (~0.53 Terre, bien plus petite que Vénus/Terre)
-    orbitRadius: 135,
+    baseRadius: 4.8, // Petite planète rouge (~0.53 Terre)
+    orbitRadius: 146,
   },
   {
     key: "jupiter",
@@ -87,15 +86,15 @@ const PLANET_DEFS: PlanetDefinition[] = [
     body: Astronomy.Body.Jupiter,
     color: "#f59e0b",
     baseRadius: 14.5, // La reine géante du système solaire (~1.9x Terre)
-    orbitRadius: 166,
+    orbitRadius: 180,
   },
   {
     key: "saturn",
     name: { fr: "Saturne", ar: "زحل", en: "Saturn" },
     body: Astronomy.Body.Saturn,
     color: "#fde68a",
-    baseRadius: 10.8, // Géante aux anneaux majestueux (~85% de la sphère jovienne)
-    orbitRadius: 196, // 250 + 196 = 446. Marge de 54px assurant zéro rognage des anneaux et de l'orbite
+    baseRadius: 10.8, // Géante aux anneaux 3D réalistes
+    orbitRadius: 214, // Envergure maximale garantie sans aucun rognage
   },
 ];
 

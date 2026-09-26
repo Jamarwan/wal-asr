@@ -48,7 +48,7 @@ export const SunDetailView: React.FC<Props> = ({
   }, []);
 
   const { width: screenWidth } = useWindowDimensions();
-  const orrerySize = Math.min(screenWidth - 56, 310);
+  const orrerySize = Math.min(screenWidth - 32, 345);
 
   const sun = getSunAstronomicalData(lat, lon, now);
   const coordStr = formatCoordinates(lat, lon);
@@ -370,8 +370,8 @@ const styles = StyleSheet.create({
   },
   mainCard: {
     borderRadius: 24,
-    paddingHorizontal: 12,
-    paddingVertical: 18,
+    paddingHorizontal: 6,
+    paddingVertical: 14,
     borderWidth: 1,
     alignItems: 'center',
     marginBottom: 24,
