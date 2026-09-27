@@ -9,8 +9,9 @@ import {
   UIManager,
   ScrollView,
   LayoutChangeEvent,
+  Image,
 } from 'react-native';
-import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons, Feather, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import {
   getAstronomicalHijriDate,
@@ -452,7 +453,11 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
       {/* ── 1. En-tête : Titre + Icône standardisé comme les autres cartes ── */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <MaterialCommunityIcons name="star-crescent" size={15} color={theme.emerald} />
+          <Image
+            source={require('../assets/flag_saudi.png')}
+            style={styles.flagIcon}
+            resizeMode="cover"
+          />
           <Text style={[styles.headerTitle, { color: theme.textSecondary }]}>
             {t.cardTitle}
           </Text>
@@ -472,8 +477,8 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
 
       {/* ── 2. Référence géodésique de La Mecque ── */}
       <View style={[styles.meccaBanner, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.08)', borderColor: theme.emeraldLight }, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={styles.meccaIconWrap}>
-          <Ionicons name="navigate-circle" size={24} color={theme.emerald} />
+        <View style={[styles.meccaIconWrap, { backgroundColor: theme.emeraldMuted }]}>
+          <FontAwesome5 name="kaaba" size={18} color={theme.emerald} />
         </View>
         <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
           <Text style={[styles.meccaDatumTitle, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
@@ -1105,6 +1110,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
   },
+  flagIcon: {
+    width: 28,
+    height: 19,
+    borderRadius: 3.5,
+  },
   headerTitle: {
     fontSize: 11,
     fontWeight: '800',
@@ -1138,6 +1148,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   meccaIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },

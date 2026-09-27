@@ -1,9 +1,20 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Pressable, Image } from 'react-native';
 import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits, getTranslation } from '../lib/i18n/translations';
 import { computeCelestialSky, VisibleBodyItem } from '../lib/celestialService';
+
+const CELESTIAL_PHOTOS: Record<string, any> = {
+  sun: require('../assets/celestial/sun.png'),
+  moon: require('../assets/celestial/moon.png'),
+  mercury: require('../assets/celestial/mercury.png'),
+  venus: require('../assets/celestial/venus.png'),
+  earth: require('../assets/celestial/earth.png'),
+  mars: require('../assets/celestial/mars.png'),
+  jupiter: require('../assets/celestial/jupiter.png'),
+  saturn: require('../assets/celestial/saturn.png'),
+};
 
 export interface VisibleCelestialBodiesCardProps {
   lat: number;
@@ -55,26 +66,20 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
     : filteredItems.slice(0, INITIAL_COUNT);
   const hasMore = filteredItems.length > INITIAL_COUNT;
 
-  // Helper pour l'icône de chaque astre
+  // Helper pour l'icône de chaque astre (vrais clichés photographiques spatiaux)
   const renderBodyIcon = (item: VisibleBodyItem) => {
-    if (item.type === 'moon') {
+    const photo =
+      CELESTIAL_PHOTOS[item.key] ||
+      (item.type === 'sun' ? CELESTIAL_PHOTOS.sun : item.type === 'moon' ? CELESTIAL_PHOTOS.moon : null);
+
+    if (photo) {
       return (
-        <View style={[styles.iconBox, { backgroundColor: 'rgba(242, 230, 193, 0.16)' }]}>
-          <Feather name="moon" size={16} color="#F2E6C1" />
-        </View>
-      );
-    }
-    if (item.type === 'sun') {
-      return (
-        <View style={[styles.iconBox, { backgroundColor: 'rgba(251, 191, 36, 0.16)' }]}>
-          <Ionicons name="sunny" size={17} color="#FBBF24" />
-        </View>
-      );
-    }
-    if (item.type === 'planet') {
-      return (
-        <View style={[styles.iconBox, { backgroundColor: `${item.color}26` }]}>
-          <Ionicons name="planet" size={16} color={item.color} />
+        <View style={[styles.iconBox, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)' }]}>
+          <Image
+            source={photo}
+            style={styles.photoIcon}
+            resizeMode="contain"
+          />
         </View>
       );
     }
@@ -404,6 +409,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  photoIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
   },
   itemCenter: {
     flex: 1,

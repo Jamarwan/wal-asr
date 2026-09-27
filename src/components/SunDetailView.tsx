@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { getSunAstronomicalData, formatCoordinates } from '../lib/astronomyMetrics';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
@@ -77,11 +76,6 @@ export const SunDetailView: React.FC<Props> = ({
 
         {/* State Badge with Exact Twilight & Solar Phase */}
         <View style={[styles.stateBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons
-            name={sun.isDay ? 'sunny' : 'moon-outline'}
-            size={16}
-            color={sun.isDay ? theme.gold : theme.textSecondary}
-          />
           <Text style={[styles.stateText, { color: theme.textPrimary }]}>
             {getSolarPhaseName(sun.currentPhaseName, language)}
           </Text>

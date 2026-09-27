@@ -330,7 +330,6 @@ export const MoonDetailView: React.FC<Props> = ({
 
         {/* State & Phase Badge */}
         <View style={[styles.stateBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="eye-outline" size={16} color={theme.emerald} />
           <Text style={[styles.stateText, { color: theme.textPrimary }]}>
             {getMoonPhaseName(moon.phaseCode, language)}
           </Text>
