@@ -628,14 +628,17 @@ function MainScreen({
         </View>
       </View>
 
-      {/* Floating Capsule Menu: Tabs + Cyclic Language Selector */}
+      {/* Floating Capsule Menu: Tabs + Cyclic Language Selector (exact HeaderShortcutPill style) */}
       <View
         style={[
           styles.floatingNavCapsule,
           {
-            backgroundColor: theme.card,
-            borderColor: theme.cardBorder,
-            shadowColor: isDark ? '#000000' : '#0F4D44',
+            backgroundColor: isDark ? '#f2e7d2' : '#0f4d44',
+            borderColor: isDark ? 'rgba(15, 77, 68, 0.20)' : 'rgba(242, 231, 210, 0.25)',
+            borderTopColor: isDark ? 'rgba(255, 255, 255, 0.60)' : 'rgba(242, 231, 210, 0.40)',
+            borderBottomColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 0, 0, 0.30)',
+            shadowColor: isDark ? '#000000' : '#0f4d44',
+            shadowOpacity: isDark ? 0.35 : 0.30,
           },
           isRTL && { flexDirection: 'row-reverse' },
         ]}
@@ -650,22 +653,23 @@ function MainScreen({
                 style={[
                   styles.floatingTabItem,
                   isActive && {
-                    backgroundColor: theme.emeraldMuted,
-                    borderColor: isDark ? 'rgba(74, 222, 128, 0.35)' : 'rgba(15, 77, 68, 0.25)',
+                    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.12)' : 'rgba(242, 231, 210, 0.18)',
+                    borderColor: isDark ? 'rgba(15, 77, 68, 0.30)' : 'rgba(242, 231, 210, 0.40)',
                     borderWidth: 1,
                   },
                 ]}
                 onPress={() => handleSelectTab(tabItem.key)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: isActive }}
+                activeOpacity={0.72}
               >
                 <Text
                   style={[
                     styles.floatingTabText,
-                    { color: theme.textSecondary },
-                    isActive && {
-                      color: isDark ? theme.emeraldLight : theme.emerald,
-                      fontWeight: '800',
+                    {
+                      color: isDark ? '#0f4d44' : '#f2e7d2',
+                      fontWeight: isActive ? '800' : '600',
+                      opacity: isActive ? 1 : 0.75,
                     },
                   ]}
                   numberOfLines={1}
@@ -677,29 +681,23 @@ function MainScreen({
           })}
         </View>
 
-        {/* Separator between tabs and language button */}
+        {/* Séparateur vertical fin identique à HeaderShortcutPill */}
         <View
           style={[
             styles.floatingNavDivider,
             {
               backgroundColor: isDark
-                ? 'rgba(255, 255, 255, 0.14)'
-                : 'rgba(0, 0, 0, 0.10)',
+                ? 'rgba(15, 77, 68, 0.18)'
+                : 'rgba(242, 231, 210, 0.25)',
             },
           ]}
         />
 
         {/* Language Selector: 1-click cycle (FR -> AR -> EN -> FR), same behavior as dark/light/auto mode */}
         <TouchableOpacity
-          style={[
-            styles.floatingLangBtn,
-            {
-              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-            },
-            isRTL && { flexDirection: 'row-reverse' },
-          ]}
+          style={styles.floatingLangBtn}
           onPress={cycleLanguage}
+          activeOpacity={0.72}
           accessibilityRole="button"
           accessibilityLabel={
             settings.language === 'fr'
@@ -711,13 +709,13 @@ function MainScreen({
         >
           <Ionicons
             name="globe-outline"
-            size={13}
-            color={isDark ? theme.emeraldLight : theme.emerald}
+            size={16}
+            color={isDark ? '#0f4d44' : '#f2e7d2'}
           />
           <Text
             style={[
               styles.floatingLangText,
-              { color: theme.textPrimary },
+              { color: isDark ? '#0f4d44' : '#f2e7d2' },
               isRTL ? { marginRight: 3 } : { marginLeft: 3 },
             ]}
           >
@@ -1108,19 +1106,18 @@ const styles = StyleSheet.create({
   },
   // headerRight, qiblaBadge, quranBadge, settingsBtn → remplacés par <HeaderShortcutPill>
   floatingNavCapsule: {
+    height: 46,
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 10,
     marginBottom: 10,
     marginHorizontal: 16,
-    paddingHorizontal: 6,
-    paddingVertical: 5,
-    borderRadius: 24,
-    borderWidth: 1,
+    paddingHorizontal: 8,
+    borderRadius: 23,
+    borderWidth: 1.5,
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.22,
     shadowRadius: 8,
-    elevation: 4,
+    elevation: 5,
   },
   tabsInnerGroup: {
     flex: 1,
@@ -1130,32 +1127,30 @@ const styles = StyleSheet.create({
   },
   floatingTabItem: {
     flex: 1,
-    paddingVertical: 7,
+    height: 38,
     paddingHorizontal: 2,
-    borderRadius: 18,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },
   floatingTabText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
   },
   floatingNavDivider: {
     width: 1,
-    height: 18,
-    marginHorizontal: 4,
+    height: 22,
+    marginHorizontal: 5,
   },
   floatingLangBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    height: 38,
     paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 19,
   },
   floatingLangText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '800',
   },
   floatingQuranWrap: {
