@@ -45,7 +45,30 @@ function ageToFrame(moonAgeDays: number): number {
   return 1 + Math.min(TOTAL_FRAMES - 1, Math.max(0, idx));
 }
 
+const PHASE_CODE_TO_ANGLE: Record<string, number> = {
+  NEW_MOON: 0,
+  WAXING_CRESCENT: 45,
+  FIRST_QUARTER: 90,
+  WAXING_GIBBOUS: 135,
+  FULL_MOON: 180,
+  WANING_GIBBOUS: 225,
+  LAST_QUARTER: 270,
+  WANING_CRESCENT: 315,
+};
+
+function angleToFrame(angleDeg: number): number {
+  const norm = ((angleDeg % 360) + 360) % 360;
+  const idx = Math.round((norm / 360) * TOTAL_FRAMES);
+  const frame = (idx % TOTAL_FRAMES) + 1;
+  return Math.min(TOTAL_FRAMES, Math.max(1, frame));
+}
+
 export interface MoonNasaImageProps {
+  /**
+   * Code symbolique de phase (ex: 'NEW_MOON', 'FIRST_QUARTER', 'FULL_MOON', 'LAST_QUARTER').
+   * Utilisé pour afficher l'image NASA d'une phase majeure future.
+   */
+  code?: string | null;
   /**
    * Âge lunaire en jours depuis la dernière Nouvelle Lune (0..29.53).
    * Fourni par EphemerisData.moonAgeDays.
@@ -59,7 +82,7 @@ export interface MoonNasaImageProps {
    */
   parallacticAngle?: number | null;
   /**
-   * Angle de phase astronomique (0..360°) — utilisé uniquement pour le fallback SVG.
+   * Angle de phase astronomique (0..360°) — synchronisation directe temps réel NASA.
    */
   phaseAngle?: number | null;
   /**
@@ -73,6 +96,7 @@ export interface MoonNasaImageProps {
 }
 
 export function MoonNasaImage({
+  code,
   moonAgeDays,
   parallacticAngle,
   phaseAngle,
@@ -82,17 +106,28 @@ export function MoonNasaImage({
 }: MoonNasaImageProps) {
   const [hasError, setHasError] = useState(false);
 
-  // ── Sélection du frame ──────────────────────────────────────────────────
-  const frameNumber = ageToFrame(moonAgeDays ?? 0);
+  // ── Sélection du frame NASA avec synchronisation astronomique exacte ───
+  let targetAngle = 0;
+  if (phaseAngle !== undefined && phaseAngle !== null) {
+    targetAngle = phaseAngle;
+  } else if (moonAgeDays !== undefined && moonAgeDays !== null) {
+    targetAngle = (moonAgeDays / SYNODIC_MONTH) * 360;
+  } else if (code && code in PHASE_CODE_TO_ANGLE) {
+    targetAngle = PHASE_CODE_TO_ANGLE[code];
+  }
+
+  const frameNumber = angleToFrame(targetAngle);
   const imageSource = MOON_FRAMES[frameNumber];
 
-  // ── Rotation = angle parallactique ─────────────────────────────────────
-  const rotation = `${(parallacticAngle ?? 0).toFixed(1)}deg`;
+  // ── Rotation = angle parallactique (0° pour les phases futures par code) ──
+  const effectiveRotation = code && parallacticAngle === undefined ? 0 : (parallacticAngle ?? 0);
+  const rotation = `${effectiveRotation.toFixed(1)}deg`;
 
   // ── Fallback SVG si erreur de chargement ────────────────────────────────
   if (hasError || !imageSource) {
     return (
       <MoonPhaseIcon
+        code={code}
         phaseAngle={phaseAngle}
         moonFraction={moonFraction}
         size={size}

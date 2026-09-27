@@ -396,6 +396,7 @@ export async function schedulePrayerNotifications(params: {
             visibility: AndroidVisibility.PUBLIC,
             color: '#46A081',
             smallIcon: 'notification_icon',
+            largeIcon: 'ic_launcher',
             showTimestamp: true,
             timestamp: prayerMs,
             timeoutAfter: timeoutAfterMs,
@@ -471,6 +472,7 @@ export async function schedulePrayerNotifications(params: {
                 importance: AndroidImportance.HIGH,
                 color: '#F59E0B',
                 smallIcon: 'notification_icon',
+                largeIcon: 'ic_launcher',
                 pressAction: { id: 'default' },
               },
               ios: {
@@ -531,6 +533,7 @@ export async function triggerTestAdhanNotification(
       importance: AndroidImportance.HIGH,
       color: '#46A081',
       smallIcon: 'notification_icon',
+      largeIcon: 'ic_launcher',
       pressAction: { id: 'default' },
       actions: [
         {

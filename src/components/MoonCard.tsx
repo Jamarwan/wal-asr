@@ -5,6 +5,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { EphemerisData, getPhaseTargetFraction } from '../lib/ephemeris';
 import { PrayerSummary } from '../lib/prayerService';
 import { MoonNasaImage } from './MoonNasaImage';
+import { MoonPhaseIcon } from './MoonPhaseIconLegacy';
 import { AstroLottie } from './AstroLottie';
 
 function MoonProgressBar({
@@ -206,11 +207,12 @@ export function MoonCard({
                 style={[
                   styles.nextPhaseIconBubble,
                   {
-                    backgroundColor: theme.emeraldMuted,
+                    backgroundColor: '#050D0A',
+                    overflow: 'hidden',
                   },
                 ]}
               >
-                <MoonPhaseIcon code={next.code} size={24} isDark={isDark} />
+                <MoonNasaImage code={next.code} size={36} isDark={isDark} />
               </View>
               <View style={styles.nextPhaseTitleGroup}>
                 <Text style={[styles.nextPhaseSubtitle, { color: theme.textMuted }]}>

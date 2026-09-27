@@ -12,6 +12,8 @@ import {
   Image,
 } from 'react-native';
 import { Ionicons, Feather, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import { SvgXml } from 'react-native-svg';
+import { MASDJID_SVG } from '../assets/masdjidSvg';
 import { useTheme } from '../theme/ThemeContext';
 import {
   getAstronomicalHijriDate,
@@ -477,8 +479,8 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
 
       {/* ── 2. Référence géodésique de La Mecque ── */}
       <View style={[styles.meccaBanner, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.08)', borderColor: theme.emeraldLight }, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.meccaIconWrap, { backgroundColor: theme.emeraldMuted }]}>
-          <FontAwesome5 name="kaaba" size={18} color={theme.emerald} />
+        <View style={styles.meccaIconWrap}>
+          <SvgXml xml={MASDJID_SVG} width={40} height={40} />
         </View>
         <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
           <Text style={[styles.meccaDatumTitle, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
@@ -1148,9 +1150,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   meccaIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 42,
+    height: 42,
     alignItems: 'center',
     justifyContent: 'center',
   },

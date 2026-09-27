@@ -4,6 +4,7 @@ import { AyahData, QuranAudioStatus, Reciter, SurahDetail, SurahMeta } from './t
 import { DEFAULT_RECITER_ID, getAyahAudioUrl, getReciter } from './recitersCatalog';
 import { getJuzForAyah } from './juzCatalog';
 import { isSajdaAyah } from './sajdaCatalog';
+import { VolumeService } from '../native/VolumeModule';
 
 // In-memory cache for parsed surahs
 const surahCache = new Map<number, SurahDetail>();
@@ -113,8 +114,22 @@ let currentAyahNumber: number | null = null;
 let isAudioPlaying = false;
 let isAudioLoading = false;
 let continuousPlay = true;
-let currentVolume = 1.0;
-let isAudioMuted = false;
+let currentVolume = VolumeService.getCurrentStatus().volume;
+let isAudioMuted = VolumeService.getCurrentStatus().isMuted;
+
+// Synchronize automatically with phone hardware buttons & external volume changes
+VolumeService.addListener((status) => {
+  currentVolume = status.volume;
+  isAudioMuted = status.isMuted;
+  if (activePlayer) {
+    if (VolumeService.isAvailable()) {
+      applyPlayerVolume(activePlayer, 1.0, isAudioMuted);
+    } else {
+      applyPlayerVolume(activePlayer, currentVolume, isAudioMuted);
+    }
+  }
+  notifyAudioListeners();
+});
 
 function applyPlayerVolume(player: any, vol: number, muted: boolean) {
   if (!player) return;
@@ -187,19 +202,40 @@ export function setAudioVolume(volume: number) {
   if (currentVolume > 0 && isAudioMuted) {
     isAudioMuted = false;
   }
-  applyPlayerVolume(activePlayer, currentVolume, isAudioMuted);
+  if (VolumeService.isAvailable()) {
+    VolumeService.setVolume(currentVolume, false);
+    if (activePlayer) {
+      applyPlayerVolume(activePlayer, 1.0, isAudioMuted);
+    }
+  } else {
+    applyPlayerVolume(activePlayer, currentVolume, isAudioMuted);
+  }
   notifyAudioListeners();
 }
 
 export function toggleAudioMute() {
   isAudioMuted = !isAudioMuted;
-  applyPlayerVolume(activePlayer, currentVolume, isAudioMuted);
+  if (VolumeService.isAvailable()) {
+    VolumeService.setMuted(isAudioMuted);
+    if (activePlayer) {
+      applyPlayerVolume(activePlayer, 1.0, isAudioMuted);
+    }
+  } else {
+    applyPlayerVolume(activePlayer, currentVolume, isAudioMuted);
+  }
   notifyAudioListeners();
 }
 
 export function setAudioMuted(muted: boolean) {
   isAudioMuted = muted;
-  applyPlayerVolume(activePlayer, currentVolume, isAudioMuted);
+  if (VolumeService.isAvailable()) {
+    VolumeService.setMuted(isAudioMuted);
+    if (activePlayer) {
+      applyPlayerVolume(activePlayer, 1.0, isAudioMuted);
+    }
+  } else {
+    applyPlayerVolume(activePlayer, currentVolume, isAudioMuted);
+  }
   notifyAudioListeners();
 }
 
@@ -306,7 +342,11 @@ export async function playAyah(
 
     const player = audioMod.createAudioPlayer({ uri: audioUrl });
     activePlayer = player;
-    applyPlayerVolume(player, currentVolume, isAudioMuted);
+    if (VolumeService.isAvailable()) {
+      applyPlayerVolume(player, 1.0, isAudioMuted);
+    } else {
+      applyPlayerVolume(player, currentVolume, isAudioMuted);
+    }
 
     player.addListener('playbackStatusUpdate', async (status: any) => {
       if (!status) return;

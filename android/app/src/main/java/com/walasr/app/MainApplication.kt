@@ -23,6 +23,7 @@ class MainApplication : Application(), ReactApplication {
         PackageList(this).packages.apply {
           add(com.walasr.app.compass.CompassPackage())
           add(com.walasr.app.widget.PrayerWidgetPackage())
+          add(com.walasr.app.volume.VolumePackage())
         }
     )
   }

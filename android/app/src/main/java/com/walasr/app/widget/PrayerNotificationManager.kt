@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
@@ -185,9 +186,19 @@ object PrayerNotificationManager {
             hijriDate
         }
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val largeIcon = try {
+            BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher)
+        } catch (_: Exception) {
+            null
+        }
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.notification_icon)
             .setColor(Color.parseColor("#1F5F4A"))
+        if (largeIcon != null) {
+            builder.setLargeIcon(largeIcon)
+        }
+        val notification = builder
             .setContentTitle("$nextName · $nextTime")
             .setContentText("${nextCountdown.ifEmpty { "À l'heure" }} · $cityName")
             .setSubText(formattedGregorian)

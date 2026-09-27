@@ -1644,12 +1644,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             borderColor: isSelected ? colors.emerald : colors.border,
                           },
                         ]}
-                        onPress={() =>
-                          setLocalSettings((prev) => ({
-                            ...prev,
+                        onPress={() => {
+                          const updated: AppSettings = {
+                            ...localSettings,
                             keepAwakeMode: item.key as any,
-                          }))
-                        }
+                          };
+                          setLocalSettings(updated);
+                          onSaveSettings(updated);
+                        }}
                         activeOpacity={0.8}
                       >
                         <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>

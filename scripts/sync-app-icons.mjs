@@ -245,20 +245,21 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     }
 
     // A. ic_launcher.webp (standard icon)
-    const launcherWebp = path.join(targetDir, 'ic_launcher.webp');
+    // A. ic_launcher.png (standard icon)
+    const launcherPng = path.join(targetDir, 'ic_launcher.png');
     await sharp(sourceIconBuf)
       .resize(density.iconSize, density.iconSize, { fit: 'contain' })
-      .webp({ quality: 100, lossless: true })
-      .toFile(launcherWebp);
+      .png()
+      .toFile(launcherPng);
 
-    const oldLauncherPng = path.join(targetDir, 'ic_launcher.png');
-    if (fs.existsSync(oldLauncherPng)) {
-      fs.unlinkSync(oldLauncherPng);
+    const oldLauncherWebp = path.join(targetDir, 'ic_launcher.webp');
+    if (fs.existsSync(oldLauncherWebp)) {
+      fs.unlinkSync(oldLauncherWebp);
     }
-    console.log(`✓ Généré ${launcherWebp} (${density.iconSize}x${density.iconSize})`);
+    console.log(`✓ Généré ${launcherPng} (${density.iconSize}x${density.iconSize})`);
 
-    // B. ic_launcher_round.webp (circular icon)
-    const roundWebp = path.join(targetDir, 'ic_launcher_round.webp');
+    // B. ic_launcher_round.png (circular icon)
+    const roundPng = path.join(targetDir, 'ic_launcher_round.png');
     const radius = density.iconSize / 2;
     const circleSvg = Buffer.from(
       `<svg width="${density.iconSize}" height="${density.iconSize}"><circle cx="${radius}" cy="${radius}" r="${radius}" fill="#ffffff"/></svg>`
@@ -266,14 +267,14 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     await sharp(sourceIconBuf)
       .resize(density.iconSize, density.iconSize, { fit: 'cover' })
       .composite([{ input: circleSvg, blend: 'dest-in' }])
-      .webp({ quality: 100, lossless: true })
-      .toFile(roundWebp);
+      .png()
+      .toFile(roundPng);
 
-    const oldRoundPng = path.join(targetDir, 'ic_launcher_round.png');
-    if (fs.existsSync(oldRoundPng)) {
-      fs.unlinkSync(oldRoundPng);
+    const oldRoundWebp = path.join(targetDir, 'ic_launcher_round.webp');
+    if (fs.existsSync(oldRoundWebp)) {
+      fs.unlinkSync(oldRoundWebp);
     }
-    console.log(`✓ Généré ${roundWebp} (${density.iconSize}x${density.iconSize})`);
+    console.log(`✓ Généré ${roundPng} (${density.iconSize}x${density.iconSize})`);
 
     // C. ic_launcher_foreground.webp (adaptive icon foreground centré à 45% de la zone utile pour un équilibre parfait)
     const foregroundWebp = path.join(targetDir, 'ic_launcher_foreground.webp');

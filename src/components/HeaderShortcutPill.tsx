@@ -62,30 +62,34 @@ export function HeaderShortcutPill({
           borderRadius: PILL_HEIGHT / 2,
           // ── Glassmorphism ──────────────────────────────────────────────────
           backgroundColor: isDark
-            ? 'rgba(15, 35, 28, 0.92)'
-            : 'rgba(255, 255, 255, 0.88)',
-          // Bordures multi-tons façon YO
+            ? '#f2e7d2'
+            : '#0f4d44',
+          borderColor: isDark
+            ? 'rgba(15, 77, 68, 0.20)'
+            : 'rgba(242, 231, 210, 0.25)',
           borderTopColor: isDark
-            ? 'rgba(255, 255, 255, 0.09)'
-            : 'rgba(255, 255, 255, 1.0)',
-          borderLeftColor: isDark
-            ? 'rgba(255, 255, 255, 0.06)'
-            : 'rgba(255, 255, 255, 0.85)',
-          borderRightColor: isDark
-            ? 'rgba(255, 255, 255, 0.06)'
-            : 'rgba(255, 255, 255, 0.65)',
+            ? 'rgba(255, 255, 255, 0.60)'
+            : 'rgba(242, 231, 210, 0.40)',
           borderBottomColor: isDark
-            ? 'rgba(0, 0, 0, 0.55)'
-            : 'rgba(0, 0, 0, 0.07)',
+            ? 'rgba(15, 77, 68, 0.25)'
+            : 'rgba(0, 0, 0, 0.30)',
           // Ombre colorée signature
-          shadowColor: accentColor,
-          shadowOpacity: isDark ? 0.40 : 0.22,
+          shadowColor: isDark ? '#000000' : '#0f4d44',
+          shadowOpacity: isDark ? 0.35 : 0.30,
         },
       ]}
     >
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
         const isIconOnly = item.label === '';
+
+        const iconColor = isDark
+          ? '#0f4d44'
+          : '#f2e7d2';
+
+        const labelColor = isDark
+          ? '#0f4d44'
+          : '#f2e7d2';
 
         return (
           <React.Fragment key={item.id}>
@@ -99,11 +103,11 @@ export function HeaderShortcutPill({
                 isIconOnly && styles.btnIconOnly,
                 item.active && {
                   backgroundColor: isDark
-                    ? `${accentColor}33`
-                    : `${accentColor}18`,
+                    ? 'rgba(15, 77, 68, 0.12)'
+                    : 'rgba(242, 231, 210, 0.18)',
                   borderColor: isDark
-                    ? `${accentLight}44`
-                    : `${accentColor}30`,
+                    ? 'rgba(15, 77, 68, 0.30)'
+                    : 'rgba(242, 231, 210, 0.40)',
                   borderWidth: 1,
                   borderRadius: PILL_HEIGHT / 2 - 4,
                 },
@@ -113,28 +117,14 @@ export function HeaderShortcutPill({
               <Ionicons
                 name={item.icon}
                 size={19}
-                color={
-                  item.active
-                    ? isDark
-                      ? accentLight
-                      : accentColor
-                    : isDark
-                      ? 'rgba(255,255,255,0.60)'
-                      : accentColor
-                }
+                color={iconColor}
               />
               {!isIconOnly && (
                 <Text
                   style={[
                     styles.label,
                     {
-                      color: item.active
-                        ? isDark
-                          ? accentLight
-                          : accentColor
-                        : isDark
-                          ? 'rgba(255,255,255,0.82)'
-                          : '#1a1a1a',
+                      color: labelColor,
                       fontWeight: item.active ? '800' : '700',
                     },
                   ]}
@@ -152,8 +142,8 @@ export function HeaderShortcutPill({
                   styles.separator,
                   {
                     backgroundColor: isDark
-                      ? 'rgba(255,255,255,0.10)'
-                      : 'rgba(0,0,0,0.10)',
+                      ? 'rgba(15, 77, 68, 0.18)'
+                      : 'rgba(242, 231, 210, 0.25)',
                   },
                 ]}
               />

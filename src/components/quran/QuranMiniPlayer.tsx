@@ -1,4 +1,4 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View, PanResponder } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
@@ -55,16 +55,51 @@ export const QuranMiniPlayer: React.FC<Props> = ({
   const reciter = getReciter(reciterId);
 
   const effectiveVol = isMuted ? 0 : volume;
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragVol, setDragVol] = useState<number>(effectiveVol);
+
+  const displayVol = isDragging ? dragVol : effectiveVol;
+  const displayMuted = isDragging ? dragVol === 0 : isMuted;
+
   const trackWidthRef = useRef(140);
   const grantXRef = useRef(0);
   const trackRef = useRef<View>(null);
 
-  const updateVolumeFromLocal = (localX: number) => {
-    if (!onVolumeChange || trackWidthRef.current <= 0) return;
-    let ratio = localX / trackWidthRef.current;
+  const lastVolumeCallRef = useRef<number>(0);
+  const pendingVolumeRef = useRef<number | null>(null);
+  const volumeTimeoutRef = useRef<any>(null);
+
+  const emitVolume = (vol: number, force: boolean = false) => {
+    if (!onVolumeChange) return;
+    const now = Date.now();
+    if (force || now - lastVolumeCallRef.current >= 35) {
+      lastVolumeCallRef.current = now;
+      if (volumeTimeoutRef.current) {
+        clearTimeout(volumeTimeoutRef.current);
+        volumeTimeoutRef.current = null;
+      }
+      pendingVolumeRef.current = null;
+      onVolumeChange(vol);
+    } else {
+      pendingVolumeRef.current = vol;
+      if (!volumeTimeoutRef.current) {
+        volumeTimeoutRef.current = setTimeout(() => {
+          volumeTimeoutRef.current = null;
+          if (pendingVolumeRef.current !== null && onVolumeChange) {
+            lastVolumeCallRef.current = Date.now();
+            onVolumeChange(pendingVolumeRef.current);
+            pendingVolumeRef.current = null;
+          }
+        }, 35);
+      }
+    }
+  };
+
+  const getRatioFromLocalX = (x: number) => {
+    if (trackWidthRef.current <= 0) return 0.5;
+    let ratio = x / trackWidthRef.current;
     if (isRTL) ratio = 1 - ratio;
-    const clamped = Math.max(0, Math.min(1, ratio));
-    onVolumeChange(clamped);
+    return Math.max(0, Math.min(1, ratio));
   };
 
   const panResponder = useMemo(
@@ -73,13 +108,27 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderGrant: (evt) => {
+          setIsDragging(true);
           const localX = evt.nativeEvent.locationX;
           grantXRef.current = localX;
-          updateVolumeFromLocal(localX);
+          const clamped = getRatioFromLocalX(localX);
+          setDragVol(clamped);
+          emitVolume(clamped, false);
         },
         onPanResponderMove: (_evt, gestureState) => {
           const currentX = grantXRef.current + gestureState.dx;
-          updateVolumeFromLocal(currentX);
+          const clamped = getRatioFromLocalX(currentX);
+          setDragVol(clamped);
+          emitVolume(clamped, false);
+        },
+        onPanResponderRelease: (_evt, gestureState) => {
+          const currentX = grantXRef.current + gestureState.dx;
+          const clamped = getRatioFromLocalX(currentX);
+          emitVolume(clamped, true);
+          setIsDragging(false);
+        },
+        onPanResponderTerminate: () => {
+          setIsDragging(false);
         },
       }),
     [isRTL, onVolumeChange]
@@ -100,12 +149,19 @@ export const QuranMiniPlayer: React.FC<Props> = ({
     >
       {/* Top Section: Info + Playback controls */}
       <View style={[styles.mainRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        {/* Left: Recitation details */}
+        {/* Left: Recitation details — touching opens the Holy Quran on the reciting ayah */}
         <TouchableOpacity
           style={styles.infoCol}
           onPress={handleOpenTarget}
           disabled={!handleOpenTarget}
-          activeOpacity={0.7}
+          activeOpacity={0.65}
+          accessibilityLabel={
+            language === 'ar'
+              ? 'فتح المصحف الشريف عند الآية الحالية'
+              : language === 'en'
+              ? 'Open Holy Quran at current verse'
+              : 'Ouvrir le Saint Coran au verset en cours'
+          }
         >
           <View style={[styles.titleRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <Text style={[styles.surahTitle, { color: theme.textPrimary }]} numberOfLines={1}>
@@ -120,6 +176,27 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                 v. {ayahNumber}/{surahMeta?.ayahCount || '-'}
               </Text>
             </View>
+
+            {/* Puce interactive Solution 2 : [ 📖 Lire le verset ↗ ] — uniquement si on est hors de la modale de lecture */}
+            {Boolean(handleOpenTarget) && (
+              <TouchableOpacity
+                style={[
+                  styles.readPill,
+                  {
+                    backgroundColor: isDark ? 'rgba(70, 160, 129, 0.22)' : 'rgba(31, 95, 74, 0.12)',
+                    borderColor: isDark ? theme.emeraldLight : theme.emerald,
+                  },
+                ]}
+                onPress={handleOpenTarget}
+                activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+              >
+                <Ionicons name="book-outline" size={11} color={isDark ? theme.emeraldLight : theme.emerald} />
+                <Text style={[styles.readPillText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                  {language === 'ar' ? 'قراءة ↗' : language === 'en' ? 'Read ↗' : 'Lire le verset ↗'}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <TouchableOpacity
@@ -148,7 +225,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             activeOpacity={0.7}
             accessibilityLabel="Verset précédent"
           >
-            <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={14} color={theme.textPrimary} />
+            <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={13} color={theme.textPrimary} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -158,11 +235,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
           >
             {isLoading ? (
-              <Ionicons name="reload" size={18} color="#FFFFFF" />
+              <Ionicons name="reload" size={16} color="#FFFFFF" />
             ) : isPlaying ? (
-              <Ionicons name="pause" size={18} color="#FFFFFF" />
+              <Ionicons name="pause" size={16} color="#FFFFFF" />
             ) : (
-              <Ionicons name="play" size={18} color="#FFFFFF" />
+              <Ionicons name="play" size={16} color="#FFFFFF" />
             )}
           </TouchableOpacity>
 
@@ -172,7 +249,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             activeOpacity={0.7}
             accessibilityLabel="Verset suivant"
           >
-            <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={14} color={theme.textPrimary} />
+            <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={13} color={theme.textPrimary} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -182,7 +259,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             hitSlop={{ top: 12, bottom: 12, left: 10, right: 12 }}
             accessibilityLabel="Arrêter et fermer le lecteur audio"
           >
-            <Ionicons name="close" size={16} color={theme.textSecondary} />
+            <Ionicons name="close" size={15} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
       </View>
@@ -195,18 +272,18 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             onPress={onToggleMute}
             activeOpacity={0.7}
             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            accessibilityLabel={isMuted ? 'Rétablir le son' : 'Couper le son'}
+            accessibilityLabel={displayMuted ? 'Rétablir le son' : 'Couper le son'}
           >
             <Ionicons
               name={
-                isMuted || effectiveVol === 0
+                displayMuted || displayVol === 0
                   ? 'volume-mute'
-                  : effectiveVol < 0.5
+                  : displayVol < 0.5
                   ? 'volume-low'
                   : 'volume-high'
               }
               size={15}
-              color={isMuted ? '#EF4444' : isDark ? theme.emeraldLight : theme.emerald}
+              color={displayMuted ? '#EF4444' : isDark ? theme.emeraldLight : theme.emerald}
             />
           </TouchableOpacity>
 
@@ -228,8 +305,8 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                 style={[
                   styles.sliderTrackFill,
                   {
-                    width: `${effectiveVol * 100}%`,
-                    backgroundColor: isMuted ? theme.textMuted : theme.emerald,
+                    width: `${displayVol * 100}%`,
+                    backgroundColor: displayMuted ? theme.textMuted : theme.emerald,
                   },
                 ]}
               />
@@ -239,16 +316,17 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               style={[
                 styles.sliderThumb,
                 {
-                  left: `${effectiveVol * 100}%`,
-                  backgroundColor: isMuted ? theme.textMuted : isDark ? theme.emeraldLight : theme.emerald,
+                  left: `${displayVol * 100}%`,
+                  backgroundColor: displayMuted ? theme.textMuted : isDark ? theme.emeraldLight : theme.emerald,
                   borderColor: theme.card,
+                  transform: [{ scale: isDragging ? 1.25 : 1.0 }],
                 },
               ]}
             />
           </View>
 
           <Text style={[styles.volumeText, { color: theme.textSecondary }]}>
-            {isMuted ? (isRTL ? 'كتم' : 'Muet') : `${Math.round(effectiveVol * 100)}%`}
+            {displayMuted ? (isRTL ? 'كتم' : 'Muet') : `${Math.round(displayVol * 100)}%`}
           </Text>
         </View>
       )}
@@ -302,6 +380,20 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
+  readPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3.5,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 8,
+    borderWidth: 1,
+    flexShrink: 0,
+  },
+  readPillText: {
+    fontSize: 9.5,
+    fontWeight: '700',
+  },
   reciterBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -317,30 +409,30 @@ const styles = StyleSheet.create({
   controlsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
     flexShrink: 0,
   },
   smallBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  playBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stopBtn: {
     width: 28,
     height: 28,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 2,
+  },
+  playBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stopBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 1,
   },
 
   volumeRow: {
@@ -360,6 +452,7 @@ const styles = StyleSheet.create({
   },
   sliderTrackWrapper: {
     flex: 1,
+    maxWidth: 240,
     height: 22,
     justifyContent: 'center',
     position: 'relative',
