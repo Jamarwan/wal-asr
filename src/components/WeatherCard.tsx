@@ -7,6 +7,7 @@ import { CurrentWeather, HourlyWeather, DailyWeather } from '../lib/weatherServi
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import { formatCoordinates } from '../lib/astronomyMetrics';
 import { calculateTides } from '../lib/tidesService';
+import { HeaderDatePill } from './HeaderDatePill';
 
 function buildHumiditySpline(
   data: { x: number; y: number }[],
@@ -66,6 +67,7 @@ export interface WeatherCardProps {
   lat?: number;
   lon?: number;
   cityName?: string;
+  hijriFormatted?: string;
 }
 
 export function WeatherCard({
@@ -75,6 +77,7 @@ export function WeatherCard({
   lat,
   lon,
   cityName = 'Position actuelle',
+  hijriFormatted,
 }: WeatherCardProps) {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
@@ -271,12 +274,13 @@ export function WeatherCard({
             </Text>
           </View>
 
-          <View style={[styles.heroPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="calendar-outline" size={11} color={theme.emerald} />
-            <Text style={[styles.heroPillText, { color: theme.textSecondary }]} numberOfLines={1}>
-              {isRTL ? toArabicDigits(dateStr) : dateStr}
-            </Text>
-          </View>
+          <HeaderDatePill
+            currentDate={now}
+            hijriFormatted={hijriFormatted}
+            language={language}
+            pillStyle={styles.heroPill}
+            textStyle={[styles.heroPillText, { color: theme.textSecondary }]}
+          />
 
           <View style={[styles.heroPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
             <Ionicons name="time-outline" size={11} color={theme.emerald} />
@@ -292,26 +296,32 @@ export function WeatherCard({
         <View style={[styles.heroMainRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <View style={[styles.heroLeft, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.tempRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Text style={[styles.heroTemp, { color: theme.textPrimary }]}>{'\u200E'}{isRTL ? toArabicDigits(weather.tempC) : weather.tempC}°</Text>
-              <View style={styles.heroIconContainer}>
-                <WeatherLottieIcon
-                  conditionCode={weather.conditionCode}
-                  isDay={weather.isDay}
-                  size={58}
-                  loop={true}
-                  autoPlay={true}
-                />
+              <Text style={[styles.heroTemp, { color: theme.textPrimary }]}>
+                {'\u200E'}{isRTL ? toArabicDigits(weather.tempC) : weather.tempC}°
+              </Text>
+              <View style={[styles.descWrap, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.conditionText, { color: theme.cyan }]} numberOfLines={1}>
+                  {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
+                </Text>
+                <Text style={[styles.feelsLikeText, { color: theme.textMuted }]}>
+                  {isRTL
+                    ? `المحسوسة ${toArabicDigits(weather.feelsLikeC)}°\u200E`
+                    : language === 'en'
+                    ? `Feels like ${weather.feelsLikeC}°`
+                    : `Température ressentie : ${weather.feelsLikeC}°`}
+                </Text>
               </View>
             </View>
           </View>
 
-          <View style={[styles.heroRight, isRTL && { alignItems: 'flex-end' }]}>
-            <Text style={[styles.conditionText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-              {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
-            </Text>
-            <Text style={[styles.feelsLikeText, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'الحرارة المحسوسة :' : language === 'en' ? 'Feels like :' : 'Température ressentie :'} {'\u200E'}{isRTL ? toArabicDigits(weather.feelsLikeC) : weather.feelsLikeC}°
-            </Text>
+          <View style={styles.heroIconContainer}>
+            <WeatherLottieIcon
+              conditionCode={weather.conditionCode}
+              isDay={weather.isDay}
+              size={84}
+              loop={true}
+              autoPlay={true}
+            />
           </View>
         </View>
       </View>
@@ -535,8 +545,8 @@ export function WeatherCard({
           onPress={handleToggleWind}
         >
           <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#F0FDF4' }]}>
-              <Ionicons name="navigate-outline" size={18} color="#38BDF8" />
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
+              <Ionicons name="navigate-outline" size={18} color="#3B82F6" />
             </View>
             <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
               {isRTL ? 'الرياح' : language === 'en' ? 'Wind' : 'Vent'}
@@ -725,7 +735,7 @@ export function WeatherCard({
 
       {/* ── 7. Accordion 4: Marées (Inspiré de Falak) ── */}
       <View
-        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder, marginBottom: 20 }]}
+        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
         onLayout={(e) => {
           tidesYRef.current = e.nativeEvent.layout.y;
           if (shouldScrollToTidesRef.current) {
@@ -741,8 +751,8 @@ export function WeatherCard({
           onPress={handleToggleTides}
         >
           <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#0C2D48' : '#E0F2FE' }]}>
-              <MaterialCommunityIcons name="waves" size={18} color="#0284C7" />
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
+              <MaterialCommunityIcons name="waves" size={18} color="#3B82F6" />
             </View>
             <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
               {t.tidesTitle}
@@ -1087,7 +1097,7 @@ export function WeatherCard({
 
 const styles = StyleSheet.create({
   container: {
-    paddingBottom: 24,
+    paddingBottom: 0,
   },
   heroPillsRow: {
     flexDirection: 'row',
@@ -1143,30 +1153,28 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   heroTemp: {
-    fontSize: 44,
+    fontSize: 42,
     fontWeight: '900',
     letterSpacing: -1,
   },
-  heroIconContainer: {
-    width: 60,
-    height: 60,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroRight: {
+  descWrap: {
     flex: 1,
-    alignItems: 'flex-end',
-    gap: 4,
+    gap: 3,
+    justifyContent: 'center',
   },
   conditionText: {
     fontSize: 16,
     fontWeight: '800',
-    textAlign: 'right',
   },
   feelsLikeText: {
     fontSize: 11.5,
     fontWeight: '600',
-    textAlign: 'right',
+  },
+  heroIconContainer: {
+    width: 86,
+    height: 86,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sectionWrap: {
     marginTop: 16,

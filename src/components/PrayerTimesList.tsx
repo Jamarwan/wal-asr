@@ -18,6 +18,7 @@ import { formatHijriUmmAlQura } from '../lib/hijri';
 import { AppSettings } from '../lib/settingsService';
 import { getTranslation, toArabicDigits } from '../lib/i18n/translations';
 import { AstroLottie } from './AstroLottie';
+import { HeaderDatePill } from './HeaderDatePill';
 
 export type PrayerScheduleMode = 'day' | 'week' | 'month' | 'year';
 
@@ -420,14 +421,10 @@ export function PrayerTimesList({
               </Text>
             </View>
           ) : null}
-          {hijriFormatted ? (
-            <View style={[styles.hijriPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Feather name="moon" size={12} color={theme.emerald} />
-              <Text style={[styles.hijriText, { color: theme.textPrimary }]}>
-                {isRTL ? toArabicDigits(hijriFormatted) : hijriFormatted}
-              </Text>
-            </View>
-          ) : null}
+          <HeaderDatePill
+            hijriFormatted={hijriFormatted}
+            language={lang}
+          />
         </View>
       )}
 

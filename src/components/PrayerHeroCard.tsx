@@ -4,6 +4,7 @@ import { Ionicons, Feather } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { PrayerSummary } from '../lib/prayerService';
 import { getTranslation, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { HeaderDatePill } from './HeaderDatePill';
 
 export function PrayerHeroCard({
   prayer,
@@ -41,6 +42,8 @@ export function PrayerHeroCard({
     return prayer.timeRemainingStr;
   }, [prayer.timeRemainingMs, prayer.timeRemainingStr, language]);
 
+  const nextTime = prayer.nextPrayerTime || prayer.prayers?.find((p) => p.isNext)?.time || '';
+
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       {/* Top Header: Ville & Date Hégirienne */}
@@ -51,12 +54,10 @@ export function PrayerHeroCard({
             {cityName}
           </Text>
         </View>
-        <View style={[styles.hijriPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Feather name="moon" size={12} color={theme.emerald} />
-          <Text style={[styles.hijriText, { color: theme.textPrimary }]}>
-            {isRTL ? toArabicDigits(hijriFormatted) : hijriFormatted}
-          </Text>
-        </View>
+        <HeaderDatePill
+          hijriFormatted={hijriFormatted}
+          language={language}
+        />
       </View>
 
       {/* Main Focus: Prochaine Prière & Compte à rebours */}
@@ -102,11 +103,19 @@ export function PrayerHeroCard({
         </View>
         <View style={[styles.progressLabels, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.progressSub, { color: theme.textMuted }]}>{t.previousPrayerLabel}</Text>
-          <Text style={[styles.progressPercent, { color: theme.textMuted }]}>
-            {isRTL
-              ? `${toArabicDigits(Math.round(prayer.progressPercent))}٪ ${t.elapsedLabel}`
-              : `${Math.round(prayer.progressPercent)}% ${t.elapsedLabel}`}
-          </Text>
+          <View style={[styles.progressEndRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            {nextTime ? (
+              <Text style={[styles.nextPrayerTimeText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                {isRTL ? toArabicDigits(nextTime) : nextTime}
+              </Text>
+            ) : null}
+            <Text style={[styles.progressPercent, { color: theme.textMuted }]}>
+              {nextTime ? ' · ' : ''}
+              {isRTL
+                ? `${toArabicDigits(Math.round(prayer.progressPercent))}٪ ${t.elapsedLabel}`
+                : `${Math.round(prayer.progressPercent)}% ${t.elapsedLabel}`}
+            </Text>
+          </View>
         </View>
       </View>
     </View>
@@ -232,5 +241,14 @@ const styles = StyleSheet.create({
   progressPercent: {
     fontSize: 10.5,
     fontWeight: '600',
+  },
+  progressEndRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  nextPrayerTimeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
 });

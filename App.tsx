@@ -765,17 +765,18 @@ function MainScreen({
               onPressDetails={() => handleSelectTab('weather')}
               language={settings.language}
             />
-            <EphemerisSummaryCard
-              ephem={ephem}
-              onPressSun={() => handleSelectTab('prayers')}
-              onPressMoon={() => handleSelectTab('moon')}
-              language={settings.language}
-            />
             <CalendarCard
               initialDate={now}
               language={settings.language}
               onSelectDate={() => { }}
               showWeekStrip={false}
+              style={{ marginTop: 10 }}
+            />
+            <EphemerisSummaryCard
+              ephem={ephem}
+              onPressSun={() => handleSelectTab('prayers')}
+              onPressMoon={() => handleSelectTab('moon')}
+              language={settings.language}
             />
           </>
         )}
@@ -809,6 +810,7 @@ function MainScreen({
             lat={activeLat}
             lon={activeLon}
             cityName={activeCityName}
+            hijriFormatted={hijri.formatted}
           />
         )}
 

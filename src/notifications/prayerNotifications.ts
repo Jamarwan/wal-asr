@@ -14,12 +14,43 @@ import { Platform } from 'react-native';
 import { getPrayerTimesForLocation, PrayerItem, PrayerSummary } from '../lib/prayerService';
 import { AppSettings } from '../lib/settingsService';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
-import { HijriDateInfo } from '../lib/hijri';
+import { HijriDateInfo, formatHijriUmmAlQura } from '../lib/hijri';
 
 const CHANNEL_DEFAULT = 'wal_asr_prayer_default';
 const CHANNEL_REMINDER = 'wal_asr_prayer_reminder';
 export const CHANNEL_ONGOING = 'wal_asr_ongoing_prayer';
 export const ONGOING_NOTIFICATION_ID = 'wal_asr_ongoing_prayer';
+
+/**
+ * Formate la date d'en-tête (subText) des notifications non permanentes selon la configuration langue :
+ * - Arabe ('ar') => Date Hégirienne officielle (ex: ١٦ ربيع الآخر ١٤٤٨ هـ)
+ * - Français ('fr') => Date Grégorienne (ex: Dim. 27 sept.)
+ * - Anglais ('en') => Date Grégorienne (ex: Sun, Sep 27)
+ */
+export function formatNotificationDate(
+  date: Date,
+  language: SupportedLanguage = 'fr',
+  hijriAdjustment: number = 0
+): string {
+  if (language === 'ar') {
+    const hijri = formatHijriUmmAlQura(date, 'ar', hijriAdjustment);
+    return toArabicDigits(hijri.formatted);
+  }
+  if (language === 'en') {
+    return date.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+  // Français (défaut)
+  const str = date.toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
 
 export function getRawSoundNameForConfig(soundKey: string): string {
   switch (soundKey) {
@@ -77,7 +108,7 @@ export function getChannelIdForSound(soundKey: string): string {
 /**
  * Initializes and registers high-priority Android notification channels with audio
  */
-export async function ensurePrayerNotificationChannels(): Promise<void> {
+export async function ensurePrayerNotificationChannels(language: SupportedLanguage = 'fr'): Promise<void> {
   if (Platform.OS === 'ios') {
     try {
       await notifee.setNotificationCategories([
@@ -86,11 +117,11 @@ export async function ensurePrayerNotificationChannels(): Promise<void> {
           actions: [
             {
               id: 'stop_adhan',
-              title: 'Arrêter l’Adhan',
+              title: language === 'ar' ? 'إيقاف' : language === 'en' ? 'Stop' : 'Arrêter',
             },
             {
               id: 'default',
-              title: 'Ouvrir',
+              title: language === 'ar' ? 'فتح' : language === 'en' ? 'Open' : 'Ouvrir',
               foreground: true,
             },
           ],
@@ -100,7 +131,7 @@ export async function ensurePrayerNotificationChannels(): Promise<void> {
           actions: [
             {
               id: 'default',
-              title: 'Ouvrir',
+              title: language === 'ar' ? 'فتح' : language === 'en' ? 'Open' : 'Ouvrir',
               foreground: true,
             },
           ],
@@ -116,7 +147,12 @@ export async function ensurePrayerNotificationChannels(): Promise<void> {
   // 1. Default standard channel (used for Sunrise and system tone notifications)
   await notifee.createChannel({
     id: CHANNEL_DEFAULT,
-    name: 'Wal-Asr · Horaires de prière & Lever du soleil',
+    name:
+      language === 'ar'
+        ? 'وَالْعَصْرِ · مواقيت الصلاة والشروق'
+        : language === 'en'
+        ? 'Wal-Asr · Prayer Times & Sunrise'
+        : 'Wal-Asr · Horaires de prière & Lever du soleil',
     importance: AndroidImportance.HIGH,
     visibility: AndroidVisibility.PUBLIC,
     vibration: true,
@@ -126,7 +162,12 @@ export async function ensurePrayerNotificationChannels(): Promise<void> {
   // 2. Pre-prayer reminder channel
   await notifee.createChannel({
     id: CHANNEL_REMINDER,
-    name: 'Wal-Asr · Rappel avant l’heure (10-15 min)',
+    name:
+      language === 'ar'
+        ? 'وَالْعَصْرِ · التذكير قبل الصلاة (١٠-١٥ دقيقة)'
+        : language === 'en'
+        ? 'Wal-Asr · Pre-prayer Reminder (10-15 min)'
+        : 'Wal-Asr · Rappel avant l’heure (10-15 min)',
     importance: AndroidImportance.HIGH,
     visibility: AndroidVisibility.PUBLIC,
     vibration: true,
@@ -278,6 +319,9 @@ export async function schedulePrayerNotifications(params: {
     const rawSound = getRawSoundNameForConfig(chosenSound);
     const channelId = isSunrise ? CHANNEL_DEFAULT : getChannelIdForSound(chosenSound);
 
+    // Date d'en-tête (subText) conditionnée à la configuration langue de l'application
+    const notifDate = formatNotificationDate(p.date, language, settings.hijriAdjustment);
+
     // Find next prayer event for "Ensuite : [Prière] à [Heure]"
     const nextP = allTargetPrayers.find((item) => item.date.getTime() > prayerMs);
     const nextAt = nextP?.date.getTime();
@@ -289,13 +333,13 @@ export async function schedulePrayerNotifications(params: {
     const title = isSunrise
       ? (language === 'ar' ? 'شروق الشمس' : language === 'en' ? 'Sunrise' : 'Lever du soleil')
       : (language === 'ar' ? p.nameAr : p.name);
-    const subtitle = p.time;
+    const subtitle = language === 'ar' ? toArabicDigits(p.time) : p.time;
 
     // Body: "C'est l'heure de Fajr" or "Ensuite : Dhuhr à 13:02" for Sunrise
     const body = isSunrise
       ? (nextP
           ? (language === 'ar'
-              ? `التالي: ${nextP.nameAr} الساعة ${nextP.time}`
+              ? `التالي: ${nextP.nameAr} الساعة ${toArabicDigits(nextP.time)}`
               : language === 'en'
               ? `Next: ${nextP.name} at ${nextP.time}`
               : `Ensuite : ${nextP.name} à ${nextP.time}`)
@@ -310,7 +354,7 @@ export async function schedulePrayerNotifications(params: {
     let nextLine = '';
     if (nextP && !isSunrise) {
       if (language === 'ar') {
-        nextLine = `التالي: ${nextP.nameAr} الساعة ${nextP.time}`;
+        nextLine = `التالي: ${nextP.nameAr} الساعة ${toArabicDigits(nextP.time)}`;
       } else if (language === 'en') {
         nextLine = `Next: ${nextP.name} at ${nextP.time}`;
       } else {
@@ -395,7 +439,7 @@ export async function schedulePrayerNotifications(params: {
 
         const reminderBody =
           language === 'ar'
-            ? `تبدأ صلاة ${p.nameAr} خلال ${reminderMins} دقيقة (${p.time})`
+            ? `تبدأ صلاة ${p.nameAr} خلال ${toArabicDigits(reminderMins)} دقيقة (${toArabicDigits(p.time)})`
             : language === 'en'
             ? `${p.name} begins in ${reminderMins} minutes (${p.time})`
             : `La prière du ${p.name} commence dans ${reminderMins} minutes (${p.time})`;
@@ -419,6 +463,7 @@ export async function schedulePrayerNotifications(params: {
             {
               id: `wal_asr_remind_${p.id}_${reminderMs}`,
               title: reminderTitle,
+              subtitle: notifDate,
               body: reminderBody,
               android: {
                 channelId: CHANNEL_REMINDER,
@@ -450,11 +495,13 @@ export async function triggerTestAdhanNotification(
   settings: AppSettings,
   language: SupportedLanguage = 'fr'
 ): Promise<void> {
-  await ensurePrayerNotificationChannels();
+  await ensurePrayerNotificationChannels(language);
   const audioCfg = settings.adhanAudio;
   const chosenSound = audioCfg.soundType || 'makkah';
   const channelId = getChannelIdForSound(chosenSound);
   const rawSound = getRawSoundNameForConfig(chosenSound);
+
+  const notifDate = formatNotificationDate(new Date(), language, settings.hijriAdjustment);
 
   const title =
     language === 'ar'
@@ -475,6 +522,7 @@ export async function triggerTestAdhanNotification(
   await notifee.displayNotification({
     id: `wal_asr_test_adhan_${Date.now()}`,
     title,
+    subtitle: notifDate,
     body,
     android: {
       channelId,

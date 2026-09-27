@@ -37,6 +37,7 @@ export type PrayerSummary = {
   nextPrayer: string | null;
   nextPrayerName: string;
   nextPrayerNameAr: string;
+  nextPrayerTime: string;
   timeRemainingMs: number;
   timeRemainingStr: string;
   progressPercent: number; // 0..100
@@ -210,6 +211,7 @@ export function getPrayerTimesForLocation(
     nextPrayer: nextKey,
     nextPrayerName,
     nextPrayerNameAr,
+    nextPrayerTime: formatHhMm(nextDate),
     timeRemainingMs,
     timeRemainingStr,
     progressPercent,

@@ -1102,7 +1102,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     gap: 10,
-    marginBottom: 24,
+    marginBottom: 0,
   },
   headerRow: {
     flexDirection: 'row',

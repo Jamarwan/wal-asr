@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 24,
+    paddingBottom: 0,
   },
   cardHeader: {
     width: '100%',

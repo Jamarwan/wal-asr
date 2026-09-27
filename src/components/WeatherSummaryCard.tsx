@@ -87,7 +87,7 @@ export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }:
           <WeatherLottieIcon
             conditionCode={weather.conditionCode}
             isDay={weather.isDay}
-            size={76}
+            size={94}
             loop={true}
           />
         </View>
@@ -183,8 +183,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   iconWrap: {
-    width: 80,
-    height: 80,
+    width: 96,
+    height: 96,
     alignItems: 'center',
     justifyContent: 'center',
   },

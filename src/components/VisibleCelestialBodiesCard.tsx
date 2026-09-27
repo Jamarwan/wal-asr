@@ -4,6 +4,7 @@ import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits, getTranslation } from '../lib/i18n/translations';
 import { computeCelestialSky, VisibleBodyItem } from '../lib/celestialService';
+import { StarAstroIcon } from './StarAstroIcon';
 
 const CELESTIAL_PHOTOS: Record<string, any> = {
   sun: require('../assets/celestial/sun.png'),
@@ -74,7 +75,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
 
     if (photo) {
       return (
-        <View style={[styles.iconBox, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)' }]}>
+        <View style={styles.iconBox}>
           <Image
             source={photo}
             style={styles.photoIcon}
@@ -83,10 +84,10 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
         </View>
       );
     }
-    // Étoile
+    // Étoile avec diffraction astronomique et couleur spectrale réelle
     return (
-      <View style={[styles.iconBox, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)' }]}>
-        <Ionicons name="star" size={14} color={item.magnitude <= 0.5 ? '#FBBF24' : '#E2E8F0'} />
+      <View style={styles.iconBox}>
+        <StarAstroIcon starKey={item.key} magnitude={item.magnitude} size={28} />
       </View>
     );
   };
@@ -406,14 +407,13 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 32,
     height: 32,
-    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   photoIcon: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
   },
   itemCenter: {
     flex: 1,

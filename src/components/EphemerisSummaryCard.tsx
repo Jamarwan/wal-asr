@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     padding: 18,
     marginHorizontal: 16,
     marginTop: 10,
-    marginBottom: 16,
+    marginBottom: 0,
     borderWidth: 1,
   },
   headerRow: {
