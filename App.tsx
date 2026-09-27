@@ -628,70 +628,62 @@ function MainScreen({
         </View>
       </View>
 
-      {/* Floating Capsule Menu: Tabs + Cyclic Language Selector (exact HeaderShortcutPill style) */}
+      {/* Floating Capsule Menu: Tabs + Cyclic Language Selector with fine separators (App theme palette preserved) */}
       <View
         style={[
           styles.floatingNavCapsule,
           {
-            backgroundColor: isDark ? '#f2e7d2' : '#0f4d44',
-            borderColor: isDark ? 'rgba(15, 77, 68, 0.20)' : 'rgba(242, 231, 210, 0.25)',
-            borderTopColor: isDark ? 'rgba(255, 255, 255, 0.60)' : 'rgba(242, 231, 210, 0.40)',
-            borderBottomColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 0, 0, 0.30)',
-            shadowColor: isDark ? '#000000' : '#0f4d44',
-            shadowOpacity: isDark ? 0.35 : 0.30,
+            backgroundColor: theme.card,
+            borderColor: theme.cardBorder,
+            shadowColor: isDark ? '#000000' : '#0F4D44',
           },
           isRTL && { flexDirection: 'row-reverse' },
         ]}
       >
-        {/* Navigation Tabs */}
+        {/* Navigation Tabs with fine vertical separators between them */}
         <View style={[styles.tabsInnerGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-          {tabs.map((tabItem) => {
+          {tabs.map((tabItem, index) => {
             const isActive = activeTab === tabItem.key;
             return (
-              <TouchableOpacity
-                key={tabItem.key}
-                style={[
-                  styles.floatingTabItem,
-                  isActive && {
-                    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.12)' : 'rgba(242, 231, 210, 0.18)',
-                    borderColor: isDark ? 'rgba(15, 77, 68, 0.30)' : 'rgba(242, 231, 210, 0.40)',
-                    borderWidth: 1,
-                  },
-                ]}
-                onPress={() => handleSelectTab(tabItem.key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isActive }}
-                activeOpacity={0.72}
-              >
-                <Text
+              <React.Fragment key={tabItem.key}>
+                <TouchableOpacity
+                  style={styles.floatingTabItem}
+                  onPress={() => handleSelectTab(tabItem.key)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: isActive }}
+                  activeOpacity={0.72}
+                >
+                  <Text
+                    style={[
+                      styles.floatingTabText,
+                      {
+                        color: isActive
+                          ? (isDark ? theme.emeraldLight : theme.emerald)
+                          : theme.textSecondary,
+                        fontWeight: isActive ? '800' : '600',
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {tabItem.label}
+                  </Text>
+                </TouchableOpacity>
+
+                {/* Séparateur vertical fin après chaque onglet */}
+                <View
                   style={[
-                    styles.floatingTabText,
+                    styles.floatingNavDivider,
                     {
-                      color: isDark ? '#0f4d44' : '#f2e7d2',
-                      fontWeight: isActive ? '800' : '600',
-                      opacity: isActive ? 1 : 0.75,
+                      backgroundColor: isDark
+                        ? 'rgba(255, 255, 255, 0.12)'
+                        : 'rgba(0, 0, 0, 0.08)',
                     },
                   ]}
-                  numberOfLines={1}
-                >
-                  {tabItem.label}
-                </Text>
-              </TouchableOpacity>
+                />
+              </React.Fragment>
             );
           })}
         </View>
-
-        {/* Séparateur vertical fin identique à HeaderShortcutPill */}
-        <View
-          style={[
-            styles.floatingNavDivider,
-            {
-              backgroundColor: isDark
-                ? 'rgba(15, 77, 68, 0.18)'
-                : 'rgba(242, 231, 210, 0.25)',
-            },
-          ]}
-        />
 
         {/* Language Selector: 1-click cycle (FR -> AR -> EN -> FR), same behavior as dark/light/auto mode */}
         <TouchableOpacity
@@ -709,14 +701,14 @@ function MainScreen({
         >
           <Ionicons
             name="globe-outline"
-            size={16}
-            color={isDark ? '#0f4d44' : '#f2e7d2'}
+            size={14}
+            color={isDark ? theme.emeraldLight : theme.emerald}
           />
           <Text
             style={[
               styles.floatingLangText,
-              { color: isDark ? '#0f4d44' : '#f2e7d2' },
-              isRTL ? { marginRight: 3 } : { marginLeft: 3 },
+              { color: theme.textPrimary },
+              isRTL ? { marginRight: 2 } : { marginLeft: 2 },
             ]}
           >
             {settings.language === 'ar' ? 'ع' : settings.language.toUpperCase()}
@@ -1106,40 +1098,38 @@ const styles = StyleSheet.create({
   },
   // headerRight, qiblaBadge, quranBadge, settingsBtn → remplacés par <HeaderShortcutPill>
   floatingNavCapsule: {
-    height: 46,
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 10,
     marginBottom: 10,
     marginHorizontal: 16,
-    paddingHorizontal: 8,
-    borderRadius: 23,
-    borderWidth: 1.5,
+    paddingHorizontal: 5,
+    borderRadius: 22,
+    borderWidth: 1,
     shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 8,
-    elevation: 5,
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    elevation: 3,
   },
   tabsInnerGroup: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
   },
   floatingTabItem: {
     flex: 1,
     height: 38,
-    paddingHorizontal: 2,
-    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },
   floatingTabText: {
-    fontSize: 12,
+    fontSize: 13.5,
   },
   floatingNavDivider: {
     width: 1,
-    height: 22,
-    marginHorizontal: 5,
+    height: 20,
+    marginHorizontal: 3,
   },
   floatingLangBtn: {
     flexDirection: 'row',
@@ -1147,10 +1137,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     height: 38,
     paddingHorizontal: 8,
-    borderRadius: 19,
   },
   floatingLangText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
   },
   floatingQuranWrap: {
