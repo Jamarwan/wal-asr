@@ -840,6 +840,7 @@ function MainScreen({
         {activeTab === 'weather' && (
           <WeatherCard
             weather={weather}
+            ephem={ephem}
             scrollRef={mainScrollRef}
             language={settings.language}
             lat={activeLat}

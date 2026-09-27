@@ -9,6 +9,7 @@ import { formatCoordinates } from '../lib/astronomyMetrics';
 import { calculateTides } from '../lib/tidesService';
 import { HeaderDatePill } from './HeaderDatePill';
 import { WeatherRadarMap } from './WeatherRadarMap';
+import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
 
 function buildHumiditySpline(
   data: { x: number; y: number }[],
@@ -63,6 +64,7 @@ function getWindDirectionText(
 
 export interface WeatherCardProps {
   weather: CurrentWeather;
+  ephem?: EphemerisData;
   scrollRef?: React.RefObject<ScrollView | null>;
   language?: SupportedLanguage;
   lat?: number;
@@ -73,6 +75,7 @@ export interface WeatherCardProps {
 
 export function WeatherCard({
   weather,
+  ephem,
   scrollRef,
   language = 'fr',
   lat,
@@ -313,18 +316,83 @@ export function WeatherCard({
                 </Text>
               </View>
             </View>
+
+            {/* Badges sur une seule ligne: Humidité, Vent & Pression Barométrique */}
+            <View style={[styles.metricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Feather name="droplet" size={11} color={theme.cyan} />
+                <Text style={[styles.metricText, { color: theme.textSecondary }]}>
+                  {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}% hum.`}
+                </Text>
+              </View>
+
+              <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Feather name="wind" size={11} color={theme.emerald} />
+                <Text style={[styles.metricText, { color: theme.textSecondary }]}>
+                  {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
+                </Text>
+              </View>
+
+              {weather.surfacePressureHpa != null && (
+                <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="speedometer-outline" size={11} color={theme.gold} />
+                  <Text style={[styles.metricText, { color: theme.textSecondary }]}>
+                    {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
 
           <View style={styles.heroIconContainer}>
             <WeatherLottieIcon
               conditionCode={weather.conditionCode}
               isDay={weather.isDay}
-              size={84}
+              size={76}
               loop={true}
               autoPlay={true}
             />
           </View>
         </View>
+
+        {/* Conditions Atmosphériques & Observation Astronomique XEphem */}
+        {ephem && ephem.skyConditions && (
+          <View style={[styles.skyConditionSubRow, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+            <View style={[styles.skySubLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View
+                style={[
+                  styles.ratingDot,
+                  {
+                    backgroundColor:
+                      ephem.skyConditions.rating === 'excellent'
+                        ? '#10B981'
+                        : ephem.skyConditions.rating === 'good'
+                        ? '#06B6D4'
+                        : ephem.skyConditions.rating === 'fair'
+                        ? '#F59E0B'
+                        : '#EF4444',
+                  },
+                ]}
+              />
+              <Text style={[styles.skySubTitle, { color: theme.textPrimary }]}>
+                {isRTL
+                  ? `الرصد الفلكي: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
+                  : language === 'en'
+                  ? `Observation: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
+                  : `Observation du ciel : ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`}
+              </Text>
+            </View>
+
+            <View style={[styles.skySubMetrics, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.skySubMetricText, { color: theme.textMuted }]}>
+                {isRTL ? 'الانكسار:' : 'Réfraction :'} <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>{ephem.horizonRefractionArcmin.toFixed(1)}'</Text>
+              </Text>
+              <Text style={[styles.skySubMetricText, { color: theme.textMuted }]}>
+                Seeing: <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>~{ephem.skyConditions.seeingArcsec.toFixed(1)}"</Text>
+              </Text>
+            </View>
+          </View>
+        )}
       </View>
 
       {/* ── 2. 24h Hourly Forecast (Modale YO style) ── */}
@@ -1181,10 +1249,63 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   heroIconContainer: {
-    width: 86,
-    height: 86,
+    width: 76,
+    height: 76,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'nowrap',
+    gap: 5,
+    marginTop: 6,
+  },
+  metricPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3.5,
+    paddingHorizontal: 6.5,
+    paddingVertical: 3.5,
+    borderRadius: 8,
+  },
+  metricText: {
+    fontSize: 9.5,
+    fontWeight: '700',
+  },
+  skyConditionSubRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 4,
+    gap: 8,
+  },
+  skySubLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  ratingDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  skySubTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  skySubMetrics: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  skySubMetricText: {
+    fontSize: 10,
+    fontWeight: '600',
   },
   sectionWrap: {
     marginTop: 16,
