@@ -5,10 +5,14 @@ import { useTheme } from '../theme/ThemeContext';
 import { EphemerisData } from '../lib/ephemeris';
 import { MoonNasaImage } from './MoonNasaImage';
 import { SunSkyIcon } from './SunSkyIcon';
+import { CelestialMeridianSkyChart } from './CelestialMeridianSkyChart';
 import { SupportedLanguage, toArabicDigits, getTranslation, getMoonPhaseName, formatDayLength } from '../lib/i18n/translations';
 
 export interface EphemerisSummaryCardProps {
   ephem: EphemerisData;
+  lat?: number;
+  lon?: number;
+  cityName?: string;
   onPressSun?: () => void;
   onPressMoon?: () => void;
   language?: SupportedLanguage;
@@ -16,6 +20,9 @@ export interface EphemerisSummaryCardProps {
 
 export function EphemerisSummaryCard({
   ephem,
+  lat = 14.7,
+  lon = -17.4,
+  cityName,
   onPressSun,
   onPressMoon,
   language = 'fr',
@@ -146,6 +153,14 @@ export function EphemerisSummaryCard({
           </View>
         </TouchableOpacity>
       </View>
+
+      {/* Carte du Ciel Méridienne en Temps Réel avec Graduations et Données d'Observation */}
+      <CelestialMeridianSkyChart
+        lat={lat}
+        lon={lon}
+        cityName={cityName}
+        language={language}
+      />
     </View>
   );
 }

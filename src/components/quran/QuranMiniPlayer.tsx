@@ -176,27 +176,6 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                 v. {ayahNumber}/{surahMeta?.ayahCount || '-'}
               </Text>
             </View>
-
-            {/* Puce interactive Solution 2 : [ 📖 Lire le verset ↗ ] — uniquement si on est hors de la modale de lecture */}
-            {Boolean(handleOpenTarget) && (
-              <TouchableOpacity
-                style={[
-                  styles.readPill,
-                  {
-                    backgroundColor: isDark ? 'rgba(70, 160, 129, 0.22)' : 'rgba(31, 95, 74, 0.12)',
-                    borderColor: isDark ? theme.emeraldLight : theme.emerald,
-                  },
-                ]}
-                onPress={handleOpenTarget}
-                activeOpacity={0.7}
-                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              >
-                <Ionicons name="book-outline" size={11} color={isDark ? theme.emeraldLight : theme.emerald} />
-                <Text style={[styles.readPillText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                  {language === 'ar' ? 'قراءة ↗' : language === 'en' ? 'Read ↗' : 'Lire le verset ↗'}
-                </Text>
-              </TouchableOpacity>
-            )}
           </View>
 
           <TouchableOpacity
@@ -217,8 +196,38 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           </TouchableOpacity>
         </TouchableOpacity>
 
-        {/* Right: Audio playback controls */}
+        {/* Right: Audio playback controls + View Verse Eye Icon */}
         <View style={[styles.controlsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          {Boolean(handleOpenTarget) && (
+            <TouchableOpacity
+              style={[
+                styles.smallBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(70, 160, 129, 0.20)' : 'rgba(31, 95, 74, 0.12)',
+                  borderColor: isDark ? 'rgba(74, 222, 128, 0.35)' : 'rgba(15, 77, 68, 0.25)',
+                  borderWidth: 1,
+                },
+              ]}
+              onPress={handleOpenTarget}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+              accessibilityRole="button"
+              accessibilityLabel={
+                language === 'ar'
+                  ? 'عرض المصحف عند الآية الحالية'
+                  : language === 'en'
+                  ? 'View verse in Quran'
+                  : 'Voir le verset dans le Coran'
+              }
+            >
+              <Ionicons
+                name="eye-outline"
+                size={16}
+                color={isDark ? theme.emeraldLight : theme.emerald}
+              />
+            </TouchableOpacity>
+          )}
+
           <TouchableOpacity
             style={[styles.smallBtn, { backgroundColor: theme.badgeBg }]}
             onPress={isRTL ? onNext : onPrevious}
@@ -380,20 +389,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
-  readPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3.5,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 8,
-    borderWidth: 1,
-    flexShrink: 0,
-  },
-  readPillText: {
-    fontSize: 9.5,
-    fontWeight: '700',
-  },
+
   reciterBtn: {
     flexDirection: 'row',
     alignItems: 'center',

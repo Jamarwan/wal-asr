@@ -211,6 +211,14 @@ function MainScreen({
   const isRTL = t.isRTL;
 
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  const previousTabRef = useRef<Tab>('dashboard');
+
+  const dismissQibla = useCallback(() => {
+    if (activeTab === 'qibla') {
+      setActiveTab(previousTabRef.current && previousTabRef.current !== 'qibla' ? previousTabRef.current : 'dashboard');
+    }
+  }, [activeTab]);
+
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [quranModalVisible, setQuranModalVisible] = useState(false);
   const [surahPickerVisible, setSurahPickerVisible] = useState(false);
@@ -568,9 +576,27 @@ function MainScreen({
   ];
 
   const handleSelectTab = (tabKey: Tab) => {
+    if (tabKey === 'qibla') {
+      if (activeTab !== 'qibla') {
+        previousTabRef.current = activeTab;
+      }
+    }
     setActiveTab(tabKey);
     mainScrollRef.current?.scrollTo({ y: 0, animated: false });
   };
+
+  const cycleLanguage = useCallback(() => {
+    try {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    } catch { }
+    const nextLang: SupportedLanguage =
+      settings.language === 'fr'
+        ? 'ar'
+        : settings.language === 'ar'
+          ? 'en'
+          : 'fr';
+    onSaveSettings({ language: nextLang });
+  }, [settings.language, onSaveSettings]);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
@@ -602,32 +628,102 @@ function MainScreen({
         </View>
       </View>
 
-      {/* Tabs — en dehors de la bannière, bloc séparé */}
-      <View style={[styles.tabRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        {tabs.map((tabItem) => {
-          const isActive = activeTab === tabItem.key;
-          return (
-            <TouchableOpacity
-              key={tabItem.key}
-              style={[
-                styles.tabButton,
-                { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                isActive && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
-              ]}
-              onPress={() => handleSelectTab(tabItem.key)}
-            >
-              <Text
+      {/* Floating Capsule Menu: Tabs + Cyclic Language Selector */}
+      <View
+        style={[
+          styles.floatingNavCapsule,
+          {
+            backgroundColor: theme.card,
+            borderColor: theme.cardBorder,
+            shadowColor: isDark ? '#000000' : '#0F4D44',
+          },
+          isRTL && { flexDirection: 'row-reverse' },
+        ]}
+      >
+        {/* Navigation Tabs */}
+        <View style={[styles.tabsInnerGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+          {tabs.map((tabItem) => {
+            const isActive = activeTab === tabItem.key;
+            return (
+              <TouchableOpacity
+                key={tabItem.key}
                 style={[
-                  styles.tabText,
-                  { color: theme.textSecondary },
-                  isActive && { color: isDark ? theme.emeraldLight : theme.emerald, fontWeight: '800' },
+                  styles.floatingTabItem,
+                  isActive && {
+                    backgroundColor: theme.emeraldMuted,
+                    borderColor: isDark ? 'rgba(74, 222, 128, 0.35)' : 'rgba(15, 77, 68, 0.25)',
+                    borderWidth: 1,
+                  },
                 ]}
+                onPress={() => handleSelectTab(tabItem.key)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
               >
-                {tabItem.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+                <Text
+                  style={[
+                    styles.floatingTabText,
+                    { color: theme.textSecondary },
+                    isActive && {
+                      color: isDark ? theme.emeraldLight : theme.emerald,
+                      fontWeight: '800',
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {tabItem.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* Separator between tabs and language button */}
+        <View
+          style={[
+            styles.floatingNavDivider,
+            {
+              backgroundColor: isDark
+                ? 'rgba(255, 255, 255, 0.14)'
+                : 'rgba(0, 0, 0, 0.10)',
+            },
+          ]}
+        />
+
+        {/* Language Selector: 1-click cycle (FR -> AR -> EN -> FR), same behavior as dark/light/auto mode */}
+        <TouchableOpacity
+          style={[
+            styles.floatingLangBtn,
+            {
+              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
+            },
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}
+          onPress={cycleLanguage}
+          accessibilityRole="button"
+          accessibilityLabel={
+            settings.language === 'fr'
+              ? 'Langue : Français (toucher pour changer)'
+              : settings.language === 'ar'
+                ? 'اللغة: العربية (المس للتغيير)'
+                : 'Language: English (tap to change)'
+          }
+        >
+          <Ionicons
+            name="globe-outline"
+            size={13}
+            color={isDark ? theme.emeraldLight : theme.emerald}
+          />
+          <Text
+            style={[
+              styles.floatingLangText,
+              { color: theme.textPrimary },
+              isRTL ? { marginRight: 3 } : { marginLeft: 3 },
+            ]}
+          >
+            {settings.language === 'ar' ? 'ع' : settings.language.toUpperCase()}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Floating Quran Mini Player when active outside Quran modal */}
@@ -660,8 +756,14 @@ function MainScreen({
               quranAudio.stopQuranAudio();
             }}
             onOpenSurahPicker={() => setSurahPickerVisible(true)}
-            onOpenReciterPicker={() => setQuranModalVisible(true)}
-            onOpenQuran={() => setQuranModalVisible(true)}
+            onOpenReciterPicker={() => {
+              dismissQibla();
+              setQuranModalVisible(true);
+            }}
+            onOpenQuran={() => {
+              dismissQibla();
+              setQuranModalVisible(true);
+            }}
             onVolumeChange={quranAudio.setAudioVolume}
             onToggleMute={quranAudio.toggleAudioMute}
             containerStyle={{
@@ -707,6 +809,9 @@ function MainScreen({
             />
             <EphemerisSummaryCard
               ephem={ephem}
+              lat={activeLat}
+              lon={activeLon}
+              cityName={activeCityName}
               onPressSun={() => handleSelectTab('prayers')}
               onPressMoon={() => handleSelectTab('moon')}
               language={settings.language}
@@ -773,6 +878,7 @@ function MainScreen({
             latitude={activeLat}
             longitude={activeLon}
             language={settings.language}
+            onClose={dismissQibla}
           />
         )}
       </ScrollView>
@@ -792,7 +898,10 @@ function MainScreen({
       {/* Saint Coran - Module de Lecture et d'Écoute */}
       <QuranModal
         visible={quranModalVisible}
-        onClose={() => setQuranModalVisible(false)}
+        onClose={() => {
+          setQuranModalVisible(false);
+          dismissQibla();
+        }}
         keepAwakeMode={settings.keepAwakeMode}
         quranSettings={settings.quranSettings}
         onSaveSettings={onSaveSettings}
@@ -833,8 +942,8 @@ function MainScreen({
               id: 'qibla',
               icon: 'compass-outline',
               label: t.tabQibla,
-              active: activeTab === 'qibla',
-              onPress: () => handleSelectTab(activeTab === 'qibla' ? 'dashboard' : 'qibla'),
+              active: activeTab === 'qibla' && !quranModalVisible,
+              onPress: () => handleSelectTab(activeTab === 'qibla' ? (previousTabRef.current || 'dashboard') : 'qibla'),
             },
             {
               id: 'quran',
@@ -842,14 +951,45 @@ function MainScreen({
               label: t.tabQuran,
               active: quranModalVisible,
               accessibilityLabel: 'Saint Coran - Lecture et Écoute',
-              onPress: () => setQuranModalVisible(true),
+              onPress: () => {
+                dismissQibla();
+                setQuranModalVisible(true);
+              },
+            },
+            {
+              id: 'theme',
+              icon:
+                settings.themeMode === 'auto'
+                  ? 'phone-portrait-outline'
+                  : settings.themeMode === 'light'
+                    ? 'sunny-outline'
+                    : 'moon-outline',
+              label: '',
+              accessibilityLabel:
+                settings.themeMode === 'auto'
+                  ? (settings.language === 'ar' ? 'الوضع التلقائي (حسب الهاتف)' : settings.language === 'en' ? 'Auto mode (system)' : 'Mode automatique (système)')
+                  : settings.themeMode === 'light'
+                    ? (settings.language === 'ar' ? 'الوضع النهاري' : settings.language === 'en' ? 'Light mode' : 'Mode clair')
+                    : (settings.language === 'ar' ? 'الوضع الليلي' : settings.language === 'en' ? 'Dark mode' : 'Mode sombre'),
+              onPress: () => {
+                const nextMode =
+                  settings.themeMode === 'auto'
+                    ? 'light'
+                    : settings.themeMode === 'light'
+                      ? 'dark'
+                      : 'auto';
+                onSaveSettings({ themeMode: nextMode });
+              },
             },
             {
               id: 'settings',
               icon: 'options-outline',
               label: '',
               accessibilityLabel: 'Réglages',
-              onPress: () => setSettingsModalVisible(true),
+              onPress: () => {
+                dismissQibla();
+                setSettingsModalVisible(true);
+              },
             },
           ]}
         />
@@ -967,25 +1107,56 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   // headerRight, qiblaBadge, quranBadge, settingsBtn → remplacés par <HeaderShortcutPill>
-  tabRow: {
+  floatingNavCapsule: {
     flexDirection: 'row',
+    alignItems: 'center',
     marginTop: 10,
     marginBottom: 10,
     marginHorizontal: 16,
-    gap: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 5,
+    borderRadius: 24,
+    borderWidth: 1,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  tabButton: {
+  tabsInnerGroup: {
     flex: 1,
-    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  floatingTabItem: {
+    flex: 1,
+    paddingVertical: 7,
     paddingHorizontal: 2,
-    borderRadius: 12,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  floatingTabText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  floatingNavDivider: {
+    width: 1,
+    height: 18,
+    marginHorizontal: 4,
+  },
+  floatingLangBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 16,
     borderWidth: 1,
   },
-  tabText: {
+  floatingLangText: {
     fontSize: 11.5,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   floatingQuranWrap: {
     zIndex: 10,

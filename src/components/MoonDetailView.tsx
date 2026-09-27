@@ -9,8 +9,8 @@ import { calculateCrescentVisibility } from '../lib/crescentVisibility';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 import { PrayerSummary } from '../lib/prayerService';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
-import { MoonPhaseIcon } from './MoonPhaseIconLegacy'; // icônes phases futures (par code symbolique)
-import { MoonNasaImage } from './MoonNasaImage';        // photo NASA temps réel (lune actuelle)
+import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
+import { MoonNasaImage } from './MoonNasaImage';        // photo NASA temps réel (lune actuelle et phases majeures)
 import { AstroLottie } from './AstroLottie';
 import { SaudiUmmAlQuraCard } from './SaudiUmmAlQuraCard';
 import {
@@ -318,16 +318,68 @@ export const MoonDetailView: React.FC<Props> = ({
           </View>
         )}
 
-        {/* Photo NASA temps réel de la Lune (size=200, orientée selon l'angle parallactique) */}
+        {/* Photo NASA temps réel de la Lune avec halo spatial à large envergure (fondu pur sans arête) */}
         <View style={styles.moonIconWrap}>
-          <MoonNasaImage
-            moonAgeDays={ephem?.moonAgeDays ?? moon.phaseAngle / 360 * 29.53}
-            parallacticAngle={ephem?.parallacticAngle ?? 0}
-            phaseAngle={moon.phaseAngle}
-            moonFraction={moon.illumFraction * 100}
-            size={200}
-            isDark={isDark}
-          />
+          <View style={styles.moonHaloContainer}>
+            <MoonNasaImage
+              moonAgeDays={ephem?.moonAgeDays ?? moon.phaseAngle / 360 * 29.53}
+              parallacticAngle={ephem?.parallacticAngle ?? 0}
+              phaseAngle={moon.phaseAngle}
+              moonFraction={moon.illumFraction * 100}
+              size={190}
+              isDark={isDark}
+            />
+            {/* Halo spatial dégradé : dégradé fin noir -> gris -> gris light en mode clair, et fondu fluide vers la carte en sombre */}
+            <Svg
+              width={270}
+              height={270}
+              viewBox="0 0 270 270"
+              style={StyleSheet.absoluteFillObject}
+              pointerEvents="none"
+            >
+              <Defs>
+                {/* Dégradé Mode Clair : Noir -> Anthracite -> Gris -> Gris light s'estompant dans le blanc */}
+                <RadialGradient
+                  id="moonRadialHaloLight"
+                  cx="50%"
+                  cy="50%"
+                  r="50%"
+                >
+                  <Stop offset="0%" stopColor="#000000" stopOpacity="0" />
+                  <Stop offset="59%" stopColor="#000000" stopOpacity="0" />
+                  <Stop offset="63%" stopColor="#000000" stopOpacity="0.8" />
+                  <Stop offset="66%" stopColor="#000000" stopOpacity="1" />
+                  <Stop offset="71%" stopColor="#000000" stopOpacity="1" />
+                  <Stop offset="77%" stopColor="#2C2C2E" stopOpacity="1" />
+                  <Stop offset="83%" stopColor="#636366" stopOpacity="1" />
+                  <Stop offset="89%" stopColor="#AEAEB2" stopOpacity="1" />
+                  <Stop offset="94%" stopColor="#E5E5EA" stopOpacity="1" />
+                  <Stop offset="98%" stopColor="#F8F8FA" stopOpacity="1" />
+                  <Stop offset="100%" stopColor={theme.card} stopOpacity="1" />
+                </RadialGradient>
+
+                {/* Dégradé Mode Sombre : Noir spatial pur -> Fondu naturel vers le fond ardoise */}
+                <RadialGradient
+                  id="moonRadialHaloDark"
+                  cx="50%"
+                  cy="50%"
+                  r="50%"
+                >
+                  <Stop offset="0%" stopColor="#000000" stopOpacity="0" />
+                  <Stop offset="59%" stopColor="#000000" stopOpacity="0" />
+                  <Stop offset="63%" stopColor="#000000" stopOpacity="0.8" />
+                  <Stop offset="66%" stopColor="#000000" stopOpacity="1" />
+                  <Stop offset="74%" stopColor="#000000" stopOpacity="1" />
+                  <Stop offset="81%" stopColor="#08090A" stopOpacity="1" />
+                  <Stop offset="88%" stopColor="#0F1012" stopOpacity="1" />
+                  <Stop offset="94%" stopColor="#16181B" stopOpacity="1" />
+                  <Stop offset="98%" stopColor="#1A1C20" stopOpacity="1" />
+                  <Stop offset="100%" stopColor={theme.card} stopOpacity="1" />
+                </RadialGradient>
+              </Defs>
+              <Rect width={270} height={270} fill={isDark ? "url(#moonRadialHaloDark)" : "url(#moonRadialHaloLight)"} />
+            </Svg>
+          </View>
         </View>
 
         {/* State & Phase Badge */}
@@ -515,11 +567,12 @@ export const MoonDetailView: React.FC<Props> = ({
                   style={[
                     styles.nextPhaseIconBubble,
                     {
-                      backgroundColor: theme.emeraldMuted,
+                      backgroundColor: '#050D0A',
+                      overflow: 'hidden',
                     },
                   ]}
                 >
-                  <MoonPhaseIcon code={next.code} size={28} isDark={isDark} />
+                  <MoonNasaImage code={next.code} size={36} isDark={isDark} />
                 </View>
                 <View style={[styles.nextPhaseTitleGroup, isRTL && { alignItems: 'flex-end' }]}>
                   <Text style={[styles.nextPhaseSubtitle, { color: theme.textMuted }]}>
@@ -725,11 +778,19 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   moonIconWrap: {
-    width: 210,
-    height: 210,
+    width: 270,
+    height: 270,
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 6,
+    marginVertical: 4,
+  },
+  moonHaloContainer: {
+    width: 270,
+    height: 270,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    backgroundColor: 'transparent',
   },
   stateBadge: {
     flexDirection: 'row',

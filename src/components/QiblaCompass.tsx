@@ -16,6 +16,7 @@ interface Props {
   latitude?: number;
   longitude?: number;
   language?: SupportedLanguage;
+  onClose?: () => void;
 }
 
 export function QiblaCompass({
@@ -23,6 +24,7 @@ export function QiblaCompass({
   latitude = 14.739, // Default to user coordinates or fallback
   longitude = -17.440,
   language = 'fr',
+  onClose,
 }: Props) {
   const { theme } = useTheme();
   const t = getTranslation(language);
@@ -94,10 +96,23 @@ export function QiblaCompass({
       {/* Header with Title and Bearing */}
       <View style={styles.headerBox}>
         <View style={[styles.titleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="compass-outline" size={18} color={theme.emerald} style={{ marginHorizontal: 6 }} />
-          <Text style={[styles.title, { color: theme.textSecondary }]}>
-            {t.qiblaCompassTitle}
-          </Text>
+          <View style={[styles.titleLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="compass-outline" size={18} color={theme.emerald} style={{ marginHorizontal: 6 }} />
+            <Text style={[styles.title, { color: theme.textSecondary }]}>
+              {t.qiblaCompassTitle}
+            </Text>
+          </View>
+          {onClose && (
+            <TouchableOpacity
+              onPress={onClose}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Fermer la boussole"
+              style={[styles.closeBtn, { backgroundColor: theme.cardAlt }]}
+            >
+              <Ionicons name="close" size={16} color={theme.textSecondary} />
+            </TouchableOpacity>
+          )}
         </View>
 
         <View style={styles.bearingHero}>
@@ -228,7 +243,21 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
     marginBottom: 6,
+    paddingHorizontal: 4,
+  },
+  titleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  closeBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     fontSize: 12,

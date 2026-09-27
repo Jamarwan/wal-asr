@@ -169,12 +169,6 @@ export function MoonNasaImage({
 const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
-    // Ombre douce pour donner du relief à la sphère
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 4,
   },
   image: {
     // Le fond noir de l'image NASA correspond naturellement à la nuit

@@ -1,0 +1,734 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import Svg, {
+  Path,
+  Line,
+  Rect,
+  Circle,
+  G,
+  Text as SvgText,
+  Image as SvgImage,
+  Defs,
+  LinearGradient as SvgLinearGradient,
+  Stop as SvgStop,
+} from 'react-native-svg';
+import * as Astronomy from 'astronomy-engine';
+import { Feather, Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme/ThemeContext';
+import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+
+const CELESTIAL_PHOTOS: Record<string, any> = {
+  sun: require('../assets/celestial/sun.png'),
+  moon: require('../assets/celestial/moon.png'),
+  mercury: require('../assets/celestial/mercury.png'),
+  venus: require('../assets/celestial/venus.png'),
+  mars: require('../assets/celestial/mars.png'),
+  jupiter: require('../assets/celestial/jupiter.png'),
+  saturn: require('../assets/celestial/saturn.png'),
+  uranus: require('../assets/celestial/uranus.png'),
+  neptune: require('../assets/celestial/neptune.png'),
+  pluto: require('../assets/celestial/pluto.png'),
+};
+
+interface BodyConfig {
+  key: string;
+  body: Astronomy.Body;
+  name: { fr: string; ar: string; en: string };
+  size: { w: number; h: number };
+  color: string;
+}
+
+const BODIES: BodyConfig[] = [
+  { key: 'moon', body: Astronomy.Body.Moon, name: { fr: 'Lune', ar: 'القمر', en: 'Moon' }, size: { w: 26, h: 26 }, color: '#E2E8F0' },
+  { key: 'sun', body: Astronomy.Body.Sun, name: { fr: 'Soleil', ar: 'الشمس', en: 'Sun' }, size: { w: 28, h: 28 }, color: '#FBBF24' },
+  { key: 'saturn', body: Astronomy.Body.Saturn, name: { fr: 'Saturne', ar: 'زحل', en: 'Saturn' }, size: { w: 34, h: 18 }, color: '#FDE047' },
+  { key: 'jupiter', body: Astronomy.Body.Jupiter, name: { fr: 'Jupiter', ar: 'المشتري', en: 'Jupiter' }, size: { w: 26, h: 26 }, color: '#FB923C' },
+  { key: 'mars', body: Astronomy.Body.Mars, name: { fr: 'Mars', ar: 'المريخ', en: 'Mars' }, size: { w: 20, h: 20 }, color: '#EF4444' },
+  { key: 'venus', body: Astronomy.Body.Venus, name: { fr: 'Vénus', ar: 'الزهرة', en: 'Venus' }, size: { w: 22, h: 22 }, color: '#FCD34D' },
+  { key: 'mercury', body: Astronomy.Body.Mercury, name: { fr: 'Mercure', ar: 'عطارد', en: 'Mercury' }, size: { w: 18, h: 18 }, color: '#94A3B8' },
+  { key: 'neptune', body: Astronomy.Body.Neptune, name: { fr: 'Neptune', ar: 'نبتون', en: 'Neptune' }, size: { w: 22, h: 22 }, color: '#38BDF8' },
+  { key: 'uranus', body: Astronomy.Body.Uranus, name: { fr: 'Uranus', ar: 'أورانوس', en: 'Uranus' }, size: { w: 22, h: 22 }, color: '#67E8F9' },
+  { key: 'pluto', body: Astronomy.Body.Pluto, name: { fr: 'Pluton', ar: 'بلوتو', en: 'Pluto' }, size: { w: 18, h: 18 }, color: '#C084FC' },
+];
+
+function toDms(deg: number, isAlt: boolean = false): string {
+  const sign = deg >= 0 ? (isAlt ? '+' : '') : '-';
+  const abs = Math.abs(deg);
+  let d = Math.floor(abs);
+  let remMin = (abs - d) * 60;
+  let m = Math.floor(remMin);
+  let s = Math.round((remMin - m) * 60);
+  if (s >= 60) {
+    s = 0;
+    m += 1;
+    if (m >= 60) {
+      m = 0;
+      d += 1;
+    }
+  }
+  return `${sign}${d}\u00B0${m.toString().padStart(2, '0')}'${s.toString().padStart(2, '0')}"`;
+}
+
+function formatCountdown(totalSec: number, language: string = 'fr'): string {
+  if (totalSec <= 0) return language === 'ar' ? 'الآن' : 'Maintenant';
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) {
+    return `${h}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
+  }
+  return `${m}m ${s.toString().padStart(2, '0')}s`;
+}
+
+export interface CelestialMeridianSkyChartProps {
+  lat: number;
+  lon: number;
+  cityName?: string;
+  language?: SupportedLanguage;
+}
+
+export function CelestialMeridianSkyChart({
+  lat,
+  lon,
+  cityName,
+  language = 'fr',
+}: CelestialMeridianSkyChartProps) {
+  const { theme, isDark } = useTheme();
+  const isRTL = language === 'ar';
+
+  // Horloge 100% temps réel à la seconde
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [showNames, setShowNames] = useState(true);
+  const [showPath, setShowPath] = useState(true);
+  const [selectedKey, setSelectedKey] = useState<string>('moon');
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Calcul astronomique en direct pour chaque astre
+  const { visibleBodies, allBodiesList, nextTransit, trajectoryPathD } = useMemo(() => {
+    const obs = new Astronomy.Observer(lat, lon, 0);
+    const next1s = new Date(now.getTime() + 1000);
+
+    const list: Array<{
+      key: string;
+      body: Astronomy.Body;
+      name: string;
+      color: string;
+      alt: number;
+      az: number;
+      altDms: string;
+      azDms: string;
+      rateAltStr: string;
+      isRising: boolean;
+      distStr: string;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      labelPlacement: 'top' | 'bottom';
+    }> = [];
+
+    // Paramètres géométriques SVG (Largeur 340, Hauteur 540 - étendu pour un dôme fluide sans cassure)
+    // X : 170 = Sud (180°), 92 = Est (90°), 248 = Ouest (270°)
+    // Facteur d'échelle Azimut : 78 px pour 90° = 0.866 px/degré
+    const X_CENTER = 170;
+    const PX_PER_AZ_DEG = 78 / 90;
+    const Y_HORIZON = 510;
+    const PX_PER_ALT_DEG = 475 / 90;
+
+    let nearestTransit: { name: string; seconds: number } | null = null;
+
+    for (const b of BODIES) {
+      try {
+        const eq0 = Astronomy.Equator(b.body, now, obs, true, true);
+        const h0 = Astronomy.Horizon(now, obs, eq0.ra, eq0.dec, 'normal');
+
+        const eq1 = Astronomy.Equator(b.body, next1s, obs, true, true);
+        const h1 = Astronomy.Horizon(next1s, obs, eq1.ra, eq1.dec, 'normal');
+
+        const rateAltArcsec = (h1.altitude - h0.altitude) * 3600;
+        const isRising = rateAltArcsec >= 0;
+        const rateAltStr = `${isRising ? '↗ +' : '↘ '}${rateAltArcsec.toFixed(1)}"/s`;
+
+        const altDms = toDms(h0.altitude, true);
+        const azDms = toDms(h0.azimuth, false);
+
+        let distStr = '';
+        if (b.key === 'moon') {
+          const km = Math.round(eq0.dist * 149597870.7);
+          distStr = isRTL
+            ? `${toArabicDigits(km.toLocaleString('fr-FR'))} كم`
+            : `${km.toLocaleString('fr-FR')} km`;
+        } else {
+          distStr = isRTL
+            ? `${toArabicDigits(eq0.dist.toFixed(2))} و.ف`
+            : `${eq0.dist.toFixed(2)} UA`;
+        }
+
+        try {
+          const t = Astronomy.SearchHourAngle(b.body, obs, 0, now);
+          const transitSeconds = Math.round((t.time.date.getTime() - now.getTime()) / 1000);
+
+          if (b.key !== 'sun' && transitSeconds >= 0 && transitSeconds <= 86400) {
+            if (!nearestTransit || transitSeconds < nearestTransit.seconds) {
+              nearestTransit = {
+                name: b.name[language] || b.name.fr,
+                seconds: transitSeconds,
+              };
+            }
+          }
+        } catch (e) {}
+
+        let deltaAz = ((h0.azimuth - 180 + 540) % 360) - 180;
+        const x = X_CENTER + deltaAz * PX_PER_AZ_DEG;
+        const y = Y_HORIZON - h0.altitude * PX_PER_ALT_DEG;
+
+        list.push({
+          key: b.key,
+          body: b.body,
+          name: b.name[language] || b.name.fr,
+          color: b.color,
+          alt: h0.altitude,
+          az: h0.azimuth,
+          altDms,
+          azDms,
+          rateAltStr,
+          isRising,
+          distStr,
+          x,
+          y,
+          w: b.size.w,
+          h: b.size.h,
+          labelPlacement: 'top',
+        });
+      } catch (e) {}
+    }
+
+    const visible = list.filter((item) => item.alt > 0 && item.x >= 35 && item.x <= 305 && item.y >= 20 && item.y <= 515);
+
+    // Ajustement anti-collision des labels verticaux pour Lune et Saturne
+    for (let i = 0; i < visible.length; i++) {
+      for (let j = i + 1; j < visible.length; j++) {
+        const a = visible[i];
+        const b = visible[j];
+        if (Math.abs(a.x - b.x) < 32 && Math.abs(a.y - b.y) < 28) {
+          if (a.y > b.y) {
+            a.labelPlacement = 'bottom';
+            b.labelPlacement = 'top';
+          } else {
+            b.labelPlacement = 'bottom';
+            a.labelPlacement = 'top';
+          }
+        }
+      }
+    }
+
+    // ── Calcul rigoureux de la Trajectoire Réelle de la Lune (Diurnal Path) ──
+    // Ce tracé passe mathématiquement par la position exacte de la Lune et montre son orbite journalière
+    const pathDPoints: string[] = [];
+    try {
+      const searchStart = new Date(now.getTime() - 12 * 3600000);
+      const t1 = Astronomy.SearchHourAngle(Astronomy.Body.Moon, obs, 0, searchStart);
+      let transitTime = t1.time.date;
+      if (now.getTime() - transitTime.getTime() > 12 * 3600000) {
+        const t2 = Astronomy.SearchHourAngle(Astronomy.Body.Moon, obs, 0, new Date(transitTime.getTime() + 3600000));
+        transitTime = t2.time.date;
+      }
+
+      // Échantillonnage ultra-fin continu pour un dôme fluide et parfaitement arrondi au sommet
+      const timeOffsets: number[] = [];
+      for (let t = -7.5; t < -1.5; t += 0.1) timeOffsets.push(t);
+      for (let t = -1.5; t <= 1.5; t += 0.02) timeOffsets.push(t);
+      for (let t = 1.52; t <= 7.5; t += 0.1) timeOffsets.push(t);
+
+      for (const tOffset of timeOffsets) {
+        const sampleTime = new Date(transitTime.getTime() + tOffset * 3600000);
+        const eq = Astronomy.Equator(Astronomy.Body.Moon, sampleTime, obs, true, true);
+        const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
+
+        if (h.altitude >= -0.5) {
+          const alt = Math.max(0, h.altitude);
+          const dAz = ((h.azimuth - 180 + 540) % 360) - 180;
+          const x = X_CENTER + dAz * PX_PER_AZ_DEG;
+          const y = Y_HORIZON - alt * PX_PER_ALT_DEG;
+          pathDPoints.push(`${pathDPoints.length === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+        }
+      }
+    } catch (e) {}
+
+    return {
+      visibleBodies: visible,
+      allBodiesList: list,
+      nextTransit: nearestTransit,
+      trajectoryPathD: pathDPoints.join(' '),
+    };
+  }, [lat, lon, now, language]);
+
+  // Seules les métriques du Soleil et de la Lune sont affichées (exactement comme l'application de référence)
+  const telemetryBodies = useMemo(() => {
+    const moon = allBodiesList.find((b) => b.key === 'moon');
+    const sun = allBodiesList.find((b) => b.key === 'sun');
+    return [moon, sun].filter(Boolean) as typeof allBodiesList;
+  }, [allBodiesList]);
+
+  // Formatage de la date, heure et localisation sur UNE SEULE LIGNE
+  const timeString = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  const dateString = now.toLocaleDateString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    weekday: 'short',
+  });
+
+  const locationString = cityName
+    ? cityName
+    : `${lat.toFixed(1)}\u00B0${lat >= 0 ? (isRTL ? 'ش' : 'N') : (isRTL ? 'ج' : 'S')}, ${Math.abs(lon).toFixed(1)}\u00B0${lon >= 0 ? (isRTL ? 'ق' : 'E') : (isRTL ? 'غ' : 'O')}`;
+
+  return (
+    <View style={[styles.container, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+      {/* ── 1. En-tête : Date, Heure et Localisation sur UNE SEULE LIGNE (Respect de la charte) ── */}
+      <View style={[styles.singleLineHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+        <Text style={[styles.headerDate, { color: theme.textSecondary }]} numberOfLines={1}>
+          {isRTL ? toArabicDigits(dateString) : dateString}
+        </Text>
+        <Text style={[styles.headerSeparator, { color: theme.textMuted }]}>•</Text>
+        <Text style={[styles.headerTime, { color: isDark ? theme.goldText : theme.gold }]} numberOfLines={1}>
+          {isRTL ? toArabicDigits(timeString) : timeString}
+        </Text>
+        <Text style={[styles.headerSeparator, { color: theme.textMuted }]}>•</Text>
+        <View style={[styles.locInlineRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Feather name="map-pin" size={10} color={theme.emerald} />
+          <Text style={[styles.headerLocation, { color: theme.textSecondary }]} numberOfLines={1}>
+            {isRTL ? toArabicDigits(locationString) : locationString}
+          </Text>
+        </View>
+      </View>
+
+      {/* ── 2. Conteneur de l'élément Ciel : Seul le ciel garde son rendu spatial dynamique ── */}
+      <View style={styles.chartWrapper}>
+        <Svg width="100%" height="100%" viewBox="0 0 340 540">
+          <Defs>
+            <SvgLinearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <SvgStop offset="0%" stopColor="#030712" stopOpacity="1" />
+              <SvgStop offset="65%" stopColor="#081026" stopOpacity="1" />
+              <SvgStop offset="100%" stopColor="#0C1736" stopOpacity="1" />
+            </SvgLinearGradient>
+          </Defs>
+
+          {/* Ciel profond dynamique */}
+          <Rect x="0" y="0" width="340" height="540" fill="url(#skyGrad)" rx="8" />
+
+          {/* Étoiles scintillantes réparties sur la hauteur étendue */}
+          <G opacity="0.4">
+            <Circle cx="50" cy="85" r="0.8" fill="#FFFFFF" />
+            <Circle cx="120" cy="140" r="1.1" fill="#FFFFFF" />
+            <Circle cx="280" cy="95" r="0.9" fill="#FFFFFF" />
+            <Circle cx="160" cy="220" r="0.7" fill="#FFFFFF" />
+            <Circle cx="230" cy="270" r="1.0" fill="#FFFFFF" />
+            <Circle cx="70" cy="300" r="0.8" fill="#FFFFFF" />
+            <Circle cx="295" cy="210" r="0.8" fill="#FFFFFF" />
+            <Circle cx="205" cy="110" r="1.2" fill="#FFFFFF" />
+            <Circle cx="135" cy="65" r="0.9" fill="#FFFFFF" />
+            <Circle cx="285" cy="380" r="0.7" fill="#FFFFFF" />
+            <Circle cx="95" cy="400" r="0.9" fill="#FFFFFF" />
+            <Circle cx="60" cy="470" r="0.8" fill="#FFFFFF" />
+            <Circle cx="270" cy="490" r="0.9" fill="#FFFFFF" />
+            <Circle cx="180" cy="450" r="0.7" fill="#FFFFFF" />
+          </G>
+
+          {/* ── Graduations Y Altitude (10° à 90°) sur la gauche ── */}
+          {[90, 80, 70, 60, 50, 40, 30, 20, 10].map((deg) => {
+            const y = 510 - deg * (475 / 90);
+            return (
+              <G key={`alt-${deg}`}>
+                {/* Libellé d'altitude doré */}
+                <SvgText
+                  x="24"
+                  y={y + 3.5}
+                  fontSize="10"
+                  fontWeight="700"
+                  fill="#FACC15"
+                  textAnchor="end"
+                >
+                  {isRTL ? `${toArabicDigits(deg)}\u00B0` : `${deg}\u00B0`}
+                </SvgText>
+                {/* Encoche gauche */}
+                <Line x1="28" y1={y} x2="34" y2={y} stroke="#64748B" strokeWidth="1" opacity="0.8" />
+                {/* Encoche droite */}
+                <Line x1="306" y1={y} x2="312" y2={y} stroke="#64748B" strokeWidth="1" opacity="0.8" />
+                {/* Ligne pointillée horizontale */}
+                <Line
+                  x1="34"
+                  y1={y}
+                  x2="306"
+                  y2={y}
+                  stroke="#334155"
+                  strokeDasharray="2,4"
+                  strokeWidth="0.6"
+                  opacity="0.35"
+                />
+              </G>
+            );
+          })}
+
+          {/* ── Points Cardinaux X : E (90°), S (180°), O (270°) avec traductions ── */}
+          <G fontSize="9" fontWeight="700" fill="#E2E8F0" textAnchor="middle">
+            <SvgText x="92" y="18">
+              {isRTL ? `ش (${toArabicDigits(90)}\u00B0)` : 'E (90\u00B0)'}
+            </SvgText>
+            <SvgText x="170" y="18" fill="#FDE047">
+              {isRTL ? `ج (${toArabicDigits(180)}\u00B0)` : 'S (180\u00B0)'}
+            </SvgText>
+            <SvgText x="248" y="18">
+              {isRTL ? `غ (${toArabicDigits(270)}\u00B0)` : language === 'en' ? 'W (270\u00B0)' : 'O (270\u00B0)'}
+            </SvgText>
+          </G>
+
+          {/* Ligne Méridienne centrale verticale pointillée (S 180°) */}
+          <Line
+            x1="170"
+            y1="22"
+            x2="170"
+            y2="510"
+            stroke="#FDE047"
+            strokeDasharray="3,3"
+            strokeWidth="0.9"
+            opacity="0.55"
+          />
+
+          {/* Cadre de référence en pointillés (10° à 80°, entre E 90° et O 270°) */}
+          <Rect
+            x="92"
+            y="87.8"
+            width="156"
+            height="369.4"
+            fill="none"
+            stroke="#475569"
+            strokeDasharray="3,3"
+            strokeWidth="0.75"
+            opacity="0.55"
+          />
+
+          {/* ── Trajectoire Réelle de la Lune (La Lune la suit fidèlement au millimètre) ── */}
+          {showPath && trajectoryPathD ? (
+            <Path
+              d={trajectoryPathD}
+              stroke="#FFFFFF"
+              strokeWidth="1.6"
+              fill="none"
+            />
+          ) : null}
+
+          {/* Ligne d'horizon inférieure (Alt = 0°) */}
+          <Line x1="28" y1="510" x2="312" y2="510" stroke="#64748B" strokeWidth="1.2" />
+
+          {/* ── 3. Planètes & Corps célestes avec Libellés Lisibles dans le SVG (Alignement mathématique parfait) ── */}
+          {visibleBodies.map((item) => {
+            const photo = CELESTIAL_PHOTOS[item.key];
+            const textY =
+              item.labelPlacement === 'bottom'
+                ? item.y + item.h / 2 + 10
+                : item.y - item.h / 2 - 4;
+            return (
+              <G
+                key={item.key}
+                onPress={() => setSelectedKey(item.key)}
+              >
+                {photo ? (
+                  <SvgImage
+                    href={photo}
+                    x={item.x - item.w / 2}
+                    y={item.y - item.h / 2}
+                    width={item.w}
+                    height={item.h}
+                    preserveAspectRatio="xMidYMid meet"
+                  />
+                ) : (
+                  <Circle
+                    cx={item.x}
+                    cy={item.y}
+                    r={item.w / 2}
+                    fill={item.color}
+                  />
+                )}
+                {showNames && (
+                  <SvgText
+                    x={item.x}
+                    y={textY}
+                    fontSize="10"
+                    fontWeight="700"
+                    fill="#FFFFFF"
+                    stroke="#000000"
+                    strokeWidth="2"
+                    textAnchor="middle"
+                  >
+                    {item.name}
+                  </SvgText>
+                )}
+                {showNames && (
+                  <SvgText
+                    x={item.x}
+                    y={textY}
+                    fontSize="10"
+                    fontWeight="700"
+                    fill="#FFFFFF"
+                    textAnchor="middle"
+                  >
+                    {item.name}
+                  </SvgText>
+                )}
+              </G>
+            );
+          })}
+        </Svg>
+      </View>
+
+      {/* ── 4. Barre d'outils : Noms & Afficher chemin avec cases à cocher fonctionnelles ── */}
+      <View style={[styles.controlsBar, { backgroundColor: theme.card, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
+        <TouchableOpacity
+          style={[styles.checkboxRow, isRTL && { flexDirection: 'row-reverse' }]}
+          onPress={() => setShowNames(!showNames)}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.checkboxBox, { borderColor: theme.emerald }, showNames && { backgroundColor: theme.emerald }]}>
+            {showNames && <Feather name="check" size={13} color="#FFFFFF" />}
+          </View>
+          <Text style={[styles.checkboxLabel, { color: theme.textPrimary }]}>
+            {isRTL ? 'الأسماء' : language === 'en' ? 'Names' : 'Noms'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.checkboxRow, isRTL && { flexDirection: 'row-reverse' }]}
+          onPress={() => setShowPath(!showPath)}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.checkboxBox, { borderColor: theme.emerald }, showPath && { backgroundColor: theme.emerald }]}>
+            {showPath && <Feather name="check" size={13} color="#FFFFFF" />}
+          </View>
+          <Text style={[styles.checkboxLabel, { color: theme.textPrimary }]}>
+            {isRTL ? 'إظهار المسار' : language === 'en' ? 'Show path' : 'Afficher chemin'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* ── 5. Métriques Dynamiques Temps Réel : Strictement Lune et Soleil ── */}
+      <View style={[styles.telemetryCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        {telemetryBodies.map((b, idx) => {
+            const isLast = idx === telemetryBodies.length - 1;
+            return (
+              <View
+                key={b.key}
+                style={[
+                  styles.telemetryRow,
+                  { borderBottomColor: theme.line },
+                  isLast && { borderBottomWidth: 0 },
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                {/* Colonne Nom */}
+                <View style={[styles.telemetryLabelCol, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <View style={[styles.dotMarker, { backgroundColor: b.color }]} />
+                  <Text style={[styles.telemetryName, { color: theme.textPrimary }]}>
+                    {b.name}
+                  </Text>
+                </View>
+
+                {/* Altitude dynamique */}
+                <View style={styles.metricValCol}>
+                  <Text style={[styles.telemetryVal, { color: isDark ? '#4ADE80' : '#15803D' }]}>
+                    Alt: {isRTL ? toArabicDigits(b.altDms) : b.altDms}
+                  </Text>
+                  <Text style={[styles.rateSubtext, { color: b.isRising ? (isDark ? '#86EFAC' : '#16A34A') : (isDark ? '#FCA5A5' : '#DC2626') }]}>
+                    {isRTL ? toArabicDigits(b.rateAltStr) : b.rateAltStr}
+                  </Text>
+                </View>
+
+                {/* Azimut dynamique */}
+                <View style={styles.metricValCol}>
+                  <Text style={[styles.telemetryVal, { color: isDark ? '#38BDF8' : '#0284C7' }]}>
+                    Az: {isRTL ? toArabicDigits(b.azDms) : b.azDms}
+                  </Text>
+                  <Text style={[styles.distSubtext, { color: theme.textMuted }]}>
+                    {b.distStr}
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
+      </View>
+
+      {/* ── 6. Bannière d'alerte transit avec décompte live à la seconde ── */}
+      {nextTransit && (
+        <View
+          style={[
+            styles.transitBanner,
+            {
+              backgroundColor: theme.goldMuted,
+              borderColor: isDark ? 'rgba(245, 158, 11, 0.3)' : 'rgba(217, 119, 6, 0.25)',
+            },
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}
+        >
+          <Ionicons name="notifications" size={14} color={theme.gold} />
+          <Text style={[styles.transitText, { color: isDark ? theme.goldText : theme.gold }]}>
+            {isRTL
+              ? `${nextTransit.name}: العبور العلوي خلال ${toArabicDigits(formatCountdown(nextTransit.seconds, language))}`
+              : language === 'en'
+              ? `${nextTransit.name}: Upper transit in ${formatCountdown(nextTransit.seconds, language)}`
+              : `${nextTransit.name}: Transit supérieur dans ${formatCountdown(nextTransit.seconds, language)}`}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    borderRadius: 18,
+    borderWidth: 1,
+    overflow: 'hidden',
+    marginTop: 12,
+    padding: 10,
+  },
+  singleLineHeader: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+    marginBottom: 8,
+    gap: 6,
+  },
+  headerDate: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  headerSeparator: {
+    fontSize: 10,
+    opacity: 0.6,
+  },
+  headerTime: {
+    fontSize: 13,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 0.3,
+  },
+  locInlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  headerLocation: {
+    fontSize: 11.5,
+    fontWeight: '500',
+  },
+  chartWrapper: {
+    position: 'relative',
+    width: '100%',
+    aspectRatio: 340 / 540,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  controlsBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  checkboxBox: {
+    width: 15,
+    height: 15,
+    borderRadius: 3.5,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
+  },
+  checkboxLabel: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  telemetryCard: {
+    marginTop: 6,
+    borderRadius: 8,
+    overflow: 'hidden',
+    borderWidth: 1,
+  },
+  telemetryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderBottomWidth: 1,
+  },
+  telemetryLabelCol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    width: 75,
+  },
+  dotMarker: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  telemetryName: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  metricValCol: {
+    alignItems: 'flex-start',
+  },
+  telemetryVal: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 0.2,
+  },
+  rateSubtext: {
+    fontSize: 9,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  distSubtext: {
+    fontSize: 9,
+    fontWeight: '500',
+  },
+  transitBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    marginTop: 8,
+  },
+  transitText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    marginHorizontal: 8,
+  },
+});
