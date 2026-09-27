@@ -4,6 +4,7 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { EphemerisData } from '../lib/ephemeris';
 import { MoonPhaseIcon } from './MoonPhaseIcon';
+import { SunSkyIcon } from './SunSkyIcon';
 import { SupportedLanguage, toArabicDigits, getTranslation, getMoonPhaseName, formatDayLength } from '../lib/i18n/translations';
 
 export interface EphemerisSummaryCardProps {
@@ -54,8 +55,8 @@ export function EphemerisSummaryCard({
         >
           <View style={[styles.tileHeader, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.tileTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.iconCircle, { backgroundColor: theme.goldMuted }]}>
-                <Feather name="sun" size={14} color={theme.gold} />
+              <View style={styles.iconCircle}>
+                <SunSkyIcon size={24} />
               </View>
               <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
                 {isRTL ? 'الشمس' : language === 'en' ? 'Sun' : 'Soleil'}

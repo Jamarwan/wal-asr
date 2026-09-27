@@ -149,7 +149,8 @@ export function calculateEphemeris(
   const moonriseEvent = Astronomy.SearchRiseSet(Astronomy.Body.Moon, obs, +1, startOfDay, 1.2);
   const moonsetEvent = Astronomy.SearchRiseSet(Astronomy.Body.Moon, obs, -1, startOfDay, 1.2);
   const illum = Astronomy.Illumination(Astronomy.Body.Moon, date);
-  const moonFraction = Math.round(Math.max(0, Math.min(1, illum.phase_fraction)) * 100);
+  const rawPct = Math.max(0, Math.min(1, illum.phase_fraction)) * 100;
+  const moonFraction = rawPct >= 99.95 ? 100 : rawPct > 0 && rawPct < 0.05 ? 0 : Number(rawPct.toFixed(1));
   const phaseAngle = Astronomy.MoonPhase(date);
   const phaseCode = getMoonPhaseCode(phaseAngle);
 

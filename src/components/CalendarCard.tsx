@@ -9,6 +9,8 @@ interface Props {
   initialDate?: Date;
   onSelectDate?: (date: Date) => void;
   language?: SupportedLanguage;
+  style?: any;
+  showWeekStrip?: boolean;
 }
 
 const DAYS_SHORT_FR = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
@@ -38,7 +40,7 @@ const MONTHS_FULL_AR = [
   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
 ];
 
-export function CalendarCard({ initialDate = new Date(), onSelectDate, language = 'fr' }: Props) {
+export function CalendarCard({ initialDate = new Date(), onSelectDate, language = 'fr', style, showWeekStrip = true }: Props) {
   const { theme, isDark } = useTheme();
   const [selectedDate, setSelectedDate] = useState<Date>(initialDate);
 
@@ -115,21 +117,14 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
   const gregDay = selectedDate.getDate();
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }, style]}>
       {/* Header with Title & Quick Day Navigator */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.titleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-          <View style={[styles.iconWrap, { backgroundColor: theme.emeraldMuted }]}>
-            <Ionicons name="calendar-outline" size={16} color={isDark ? theme.emeraldLight : theme.emerald} />
-          </View>
-          <View style={isRTL && { alignItems: 'flex-end' }}>
-            <Text style={[styles.cardTitle, { color: theme.textSecondary }]}>
-              {t.calendarCardTitle}
-            </Text>
-            <Text style={[styles.cardSubtitle, { color: theme.textMuted }]}>
-              {t.calendarCardSubtitle}
-            </Text>
-          </View>
+        <View style={[styles.badge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Ionicons name="calendar-outline" size={13} color={theme.emerald} />
+          <Text style={[styles.badgeText, { color: theme.textSecondary }]}>
+            {t.calendarCardTitle}
+          </Text>
         </View>
 
         {/* Navigator Buttons */}
@@ -223,76 +218,78 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
       )}
 
       {/* 7-Day Interactive Concordance Strip */}
-      <View style={styles.stripSection}>
-        <Text style={[styles.stripTitle, { color: theme.textMuted }, isRTL && { textAlign: 'right' }]}>
-          {t.weekSchedule}
-        </Text>
-        <View style={[styles.stripRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          {weekDays.map((item, idx) => {
-            return (
-              <TouchableOpacity
-                key={idx}
-                style={[
-                  styles.stripPill,
-                  { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-                  item.isSelected && {
-                    backgroundColor: theme.emeraldMuted,
-                    borderColor: theme.emerald,
-                  },
-                  item.isToday && !item.isSelected && {
-                    borderColor: '#D4AF37',
-                  },
-                ]}
-                onPress={() => {
-                  setSelectedDate(item.date);
-                  onSelectDate?.(item.date);
-                }}
-                activeOpacity={0.7}
-              >
-                <Text
+      {showWeekStrip && (
+        <View style={styles.stripSection}>
+          <Text style={[styles.stripTitle, { color: theme.textMuted }, isRTL && { textAlign: 'right' }]}>
+            {t.weekSchedule}
+          </Text>
+          <View style={[styles.stripRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            {weekDays.map((item, idx) => {
+              return (
+                <TouchableOpacity
+                  key={idx}
                   style={[
-                    styles.stripDayName,
-                    { color: item.isSelected ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textMuted },
-                    item.isFriday && { color: theme.emerald, fontWeight: '800' },
+                    styles.stripPill,
+                    { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                    item.isSelected && {
+                      backgroundColor: theme.emeraldMuted,
+                      borderColor: theme.emerald,
+                    },
+                    item.isToday && !item.isSelected && {
+                      borderColor: '#D4AF37',
+                    },
                   ]}
-                >
-                  {item.gregorianDayName}
-                </Text>
-
-                <Text
-                  style={[
-                    styles.stripGregNum,
-                    { color: item.isSelected ? theme.textPrimary : theme.textSecondary },
-                    item.isSelected && { fontWeight: '800' },
-                  ]}
-                >
-                  {isRTL ? toArabicDigits(item.gregorianDay) : item.gregorianDay}
-                </Text>
-
-                <View
-                  style={[
-                    styles.stripHijriBadge,
-                    item.isWhiteDay && { backgroundColor: 'rgba(212, 175, 55, 0.2)' },
-                  ]}
+                  onPress={() => {
+                    setSelectedDate(item.date);
+                    onSelectDate?.(item.date);
+                  }}
+                  activeOpacity={0.7}
                 >
                   <Text
                     style={[
-                      styles.stripHijriNum,
-                      { color: item.isWhiteDay ? '#D4AF37' : theme.textMuted },
+                      styles.stripDayName,
+                      { color: item.isSelected ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textMuted },
+                      item.isFriday && { color: theme.emerald, fontWeight: '800' },
                     ]}
                   >
-                    {isRTL ? toArabicDigits(item.hijriDay) : item.hijriDay}
+                    {item.gregorianDayName}
                   </Text>
-                </View>
 
-                {item.isToday && (
-                  <View style={styles.todayDot} />
-                )}
-              </TouchableOpacity>
-            );
-          })}
+                  <Text
+                    style={[
+                      styles.stripGregNum,
+                      { color: item.isSelected ? theme.textPrimary : theme.textSecondary },
+                      item.isSelected && { fontWeight: '800' },
+                    ]}
+                  >
+                    {isRTL ? toArabicDigits(item.gregorianDay) : item.gregorianDay}
+                  </Text>
+
+                  <View
+                    style={[
+                      styles.stripHijriBadge,
+                      item.isWhiteDay && { backgroundColor: 'rgba(212, 175, 55, 0.2)' },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.stripHijriNum,
+                        { color: item.isWhiteDay ? '#D4AF37' : theme.textMuted },
+                      ]}
+                    >
+                      {isRTL ? toArabicDigits(item.hijriDay) : item.hijriDay}
+                    </Text>
+                  </View>
+
+                  {item.isToday && (
+                    <View style={styles.todayDot} />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
-      </View>
+      )}
     </View>
   );
 }
@@ -317,28 +314,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 14,
   },
-  titleGroup: {
+  badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    flex: 1,
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: 1,
   },
-  iconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardTitle: {
-    fontSize: 11,
+  badgeText: {
+    fontSize: 10.5,
     fontWeight: '800',
     letterSpacing: 0.5,
-  },
-  cardSubtitle: {
-    fontSize: 11,
-    fontWeight: '500',
-    marginTop: 1,
   },
   navControls: {
     flexDirection: 'row',

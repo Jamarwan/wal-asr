@@ -39,7 +39,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Dhouhr"
-            android:textColor="#46A081"
+            android:textColor="@color/widget_hero_label"
             android:textSize="18sp"
             android:fontFamily="sans-serif-bold"
             android:layout_marginTop="2dp" />
@@ -56,6 +56,7 @@
 
         <!-- Countdown badge -->
         <LinearLayout
+            android:id="@+id/small_widget_countdown_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/widget_badge_emerald"
@@ -67,7 +68,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="dans 01:24"
-                android:textColor="@color/widget_text_primary"
+                android:textColor="@color/widget_hero_text"
                 android:textSize="10sp"
                 android:fontFamily="sans-serif-medium" />
         </LinearLayout>

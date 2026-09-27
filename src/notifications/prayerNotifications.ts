@@ -2,6 +2,7 @@ import notifee, {
   AndroidCategory,
   AndroidImportance,
   AndroidVisibility,
+  AndroidStyle,
   AlarmType,
   AndroidNotificationSetting,
   AuthorizationStatus,
@@ -10,12 +11,15 @@ import notifee, {
   EventType,
 } from '@notifee/react-native';
 import { Platform } from 'react-native';
-import { getPrayerTimesForLocation, PrayerItem } from '../lib/prayerService';
+import { getPrayerTimesForLocation, PrayerItem, PrayerSummary } from '../lib/prayerService';
 import { AppSettings } from '../lib/settingsService';
-import { SupportedLanguage } from '../lib/i18n/translations';
+import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { HijriDateInfo } from '../lib/hijri';
 
 const CHANNEL_DEFAULT = 'wal_asr_prayer_default';
 const CHANNEL_REMINDER = 'wal_asr_prayer_reminder';
+export const CHANNEL_ONGOING = 'wal_asr_ongoing_prayer';
+export const ONGOING_NOTIFICATION_ID = 'wal_asr_ongoing_prayer';
 
 export function getRawSoundNameForConfig(soundKey: string): string {
   switch (soundKey) {
@@ -109,13 +113,14 @@ export async function ensurePrayerNotificationChannels(): Promise<void> {
   }
   if (Platform.OS !== 'android') return;
 
-  // 1. Default standard channel
+  // 1. Default standard channel (used for Sunrise and system tone notifications)
   await notifee.createChannel({
     id: CHANNEL_DEFAULT,
-    name: 'Wal-Asr · Horaires de prière',
+    name: 'Wal-Asr · Horaires de prière & Lever du soleil',
     importance: AndroidImportance.HIGH,
     visibility: AndroidVisibility.PUBLIC,
     vibration: true,
+    sound: 'default',
   });
 
   // 2. Pre-prayer reminder channel
@@ -158,6 +163,15 @@ export async function ensurePrayerNotificationChannels(): Promise<void> {
       sound: ch.sound,
     });
   }
+
+  // 4. Ongoing permanent notification channel (Low importance: silent, no heads-up pop)
+  await notifee.createChannel({
+    id: CHANNEL_ONGOING,
+    name: 'Wal-Asr · Notification permanente',
+    importance: AndroidImportance.LOW,
+    visibility: AndroidVisibility.PUBLIC,
+    vibration: false,
+  });
 }
 
 /**
@@ -207,8 +221,12 @@ export async function schedulePrayerNotifications(params: {
   try {
     const triggerIds = await notifee.getTriggerNotificationIds();
     for (const id of triggerIds) {
-      if (id.startsWith('wal_asr_prayer_') || id.startsWith('wal_asr_remind_')) {
-        await notifee.cancelNotification(id);
+      if (
+        id.startsWith('wal_asr_prayer_') ||
+        id.startsWith('wal_asr_remind_') ||
+        id.startsWith('wal_asr_snooze_')
+      ) {
+        await notifee.cancelTriggerNotification(id).catch(() => {});
       }
     }
   } catch (e) {
@@ -260,25 +278,51 @@ export async function schedulePrayerNotifications(params: {
     const rawSound = getRawSoundNameForConfig(chosenSound);
     const channelId = isSunrise ? CHANNEL_DEFAULT : getChannelIdForSound(chosenSound);
 
-    // Localized strings
-    const title =
-      language === 'ar'
-        ? `حان وقت صلاة ${p.nameAr}`
-        : language === 'en'
-        ? `Call to Prayer · ${p.name}`
-        : `Appel à la prière · ${p.name}`;
+    // Find next prayer event for "Ensuite : [Prière] à [Heure]"
+    const nextP = allTargetPrayers.find((item) => item.date.getTime() > prayerMs);
+    const nextAt = nextP?.date.getTime();
+    const timeoutAfterMs = nextAt
+      ? Math.max(60_000, Math.min(nextAt - prayerMs, 12 * 3600 * 1000))
+      : 12 * 3600 * 1000;
 
-    const body =
-      language === 'ar'
-        ? `وَالْعَصْرِ · الساعة ${p.time} في ${cityName}`
-        : language === 'en'
-        ? `Wal-Asr · ${p.time} in ${cityName}`
-        : `Wal-Asr · ${p.time} à ${cityName}`;
+    // Direct prayer name as title (Mihrab pattern: Lever du soleil for Sunrise)
+    const title = isSunrise
+      ? (language === 'ar' ? 'شروق الشمس' : language === 'en' ? 'Sunrise' : 'Lever du soleil')
+      : (language === 'ar' ? p.nameAr : p.name);
+    const subtitle = p.time;
 
-    const stopLabel = language === 'ar' ? 'إيقاف' : language === 'en' ? 'Dismiss' : 'Arrêter';
-    const openLabel = language === 'ar' ? 'فتح' : language === 'en' ? 'Open' : 'Ouvrir';
+    // Body: "C'est l'heure de Fajr" or "Ensuite : Dhuhr à 13:02" for Sunrise
+    const body = isSunrise
+      ? (nextP
+          ? (language === 'ar'
+              ? `التالي: ${nextP.nameAr} الساعة ${nextP.time}`
+              : language === 'en'
+              ? `Next: ${nextP.name} at ${nextP.time}`
+              : `Ensuite : ${nextP.name} à ${nextP.time}`)
+          : (language === 'ar' ? 'شروق الشمس' : language === 'en' ? 'Sunrise' : 'Lever du soleil'))
+      : (language === 'ar'
+          ? `حان وقت صلاة ${p.nameAr}`
+          : language === 'en'
+          ? `It is time for ${p.name}`
+          : `C'est l'heure de ${p.name}`);
 
-    // 1. Schedule Canonical Adhan Notification
+    // Expanded BigText: body + "Ensuite : Dhuhr à 12:45"
+    let nextLine = '';
+    if (nextP && !isSunrise) {
+      if (language === 'ar') {
+        nextLine = `التالي: ${nextP.nameAr} الساعة ${nextP.time}`;
+      } else if (language === 'en') {
+        nextLine = `Next: ${nextP.name} at ${nextP.time}`;
+      } else {
+        nextLine = `Ensuite : ${nextP.name} à ${nextP.time}`;
+      }
+    }
+    const expandedText = nextLine ? `${body}\n${nextLine}` : body;
+
+    const stopLabel = language === 'ar' ? 'إيقاف' : language === 'en' ? 'Stop' : 'Arrêter';
+    const snoozeLabel = language === 'ar' ? 'إعادة التنبيه' : language === 'en' ? 'Snooze' : 'Rappeler';
+
+    // 1. Schedule Canonical Adhan / Sunrise Notification
     const trigger = {
       type: TriggerType.TIMESTAMP as const,
       timestamp: prayerMs,
@@ -298,29 +342,37 @@ export async function schedulePrayerNotifications(params: {
         {
           id: `wal_asr_prayer_${p.id}_${prayerMs}`,
           title,
+          subtitle,
           body,
           android: {
             channelId,
-            ...(isSunrise || !rawSound ? {} : { sound: rawSound }),
+            sound: isSunrise ? 'default' : (rawSound || 'default'),
             category: AndroidCategory.ALARM,
             importance: AndroidImportance.HIGH,
+            visibility: AndroidVisibility.PUBLIC,
             color: '#46A081',
             smallIcon: 'notification_icon',
+            showTimestamp: true,
+            timestamp: prayerMs,
+            timeoutAfter: timeoutAfterMs,
+            style: { type: AndroidStyle.BIGTEXT, text: expandedText },
             pressAction: { id: 'default' },
-            actions: [
-              {
-                title: stopLabel,
-                pressAction: { id: 'stop_adhan' },
-              },
-              {
-                title: openLabel,
-                pressAction: { id: 'default' },
-              },
-            ],
+            actions: isSunrise
+              ? []
+              : [
+                  {
+                    title: snoozeLabel,
+                    pressAction: { id: 'snooze_adhan' },
+                  },
+                  {
+                    title: stopLabel,
+                    pressAction: { id: 'stop_adhan' },
+                  },
+                ],
           },
           ios: {
-            ...(isSunrise ? {} : { sound: 'default' }),
-            categoryId: 'prayer_category',
+            sound: 'default',
+            categoryId: isSunrise ? 'reminder_category' : 'prayer_category',
           },
         },
         trigger
@@ -450,9 +502,63 @@ export async function triggerTestAdhanNotification(
  * Global background event handler (dismiss / stop action)
  */
 export async function handleNotifeeBackgroundEvent({ type, detail }: Event): Promise<void> {
-  if (type === EventType.ACTION_PRESS && detail.pressAction?.id === 'stop_adhan') {
-    if (detail.notification?.id) {
-      await notifee.cancelNotification(detail.notification.id);
+  if (type === EventType.ACTION_PRESS) {
+    if (detail.pressAction?.id === 'stop_adhan') {
+      if (detail.notification?.id) {
+        await notifee.cancelNotification(detail.notification.id).catch(() => {});
+      }
+    } else if (detail.pressAction?.id === 'snooze_adhan') {
+      if (detail.notification?.id) {
+        await notifee.cancelNotification(detail.notification.id).catch(() => {});
+        // Snooze for 10 minutes
+        const snoozeMs = Date.now() + 10 * 60 * 1000;
+        const exactAlarms = await canUseExactAlarms();
+        await notifee
+          .createTriggerNotification(
+            {
+              ...detail.notification,
+              id: `wal_asr_snooze_${snoozeMs}`,
+              title: detail.notification.title,
+              subtitle: detail.notification.subtitle,
+              body: detail.notification.body,
+            },
+            {
+              type: TriggerType.TIMESTAMP,
+              timestamp: snoozeMs,
+              ...(Platform.OS === 'android'
+                ? {
+                    alarmManager: {
+                      type: exactAlarms
+                        ? AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE
+                        : AlarmType.SET_AND_ALLOW_WHILE_IDLE,
+                    },
+                  }
+                : {}),
+            }
+          )
+          .catch(() => {});
+      }
     }
   }
+}
+
+export async function cancelOngoingPrayerNotification(): Promise<void> {
+  try {
+    await notifee.cancelNotification(ONGOING_NOTIFICATION_ID);
+  } catch (e) {
+    console.warn('[notif] Error canceling ongoing notification:', e);
+  }
+}
+
+/**
+ * Ensures Notifee text-based ongoing notification is cleared in favor of native RemoteViews layout.
+ */
+export async function syncOngoingPrayerNotification(params: {
+  prayer: PrayerSummary;
+  cityName: string;
+  hijri: HijriDateInfo;
+  settings: AppSettings;
+  language?: SupportedLanguage;
+}): Promise<void> {
+  await cancelOngoingPrayerNotification();
 }

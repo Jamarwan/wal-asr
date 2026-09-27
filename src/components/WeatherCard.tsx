@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
-import { Ionicons, Feather } from '@expo/vector-icons';
+import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Path, Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
 import { CurrentWeather, HourlyWeather, DailyWeather } from '../lib/weatherService';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import { formatCoordinates } from '../lib/astronomyMetrics';
+import { calculateTides } from '../lib/tidesService';
 
 function buildHumiditySpline(
   data: { x: number; y: number }[],
@@ -111,14 +112,17 @@ export function WeatherCard({
   const [precipExpanded, setPrecipExpanded] = useState<boolean>(false);
   const [windExpanded, setWindExpanded] = useState<boolean>(false);
   const [humidityExpanded, setHumidityExpanded] = useState<boolean>(false);
+  const [tidesExpanded, setTidesExpanded] = useState<boolean>(false);
 
   // Auto-scroll layout refs (exact YO implementation)
   const shouldScrollToHumidityRef = useRef(false);
   const shouldScrollToWindRef = useRef(false);
   const shouldScrollToPrecipRef = useRef(false);
+  const shouldScrollToTidesRef = useRef(false);
   const humidityYRef = useRef<number>(0);
   const windYRef = useRef<number>(0);
   const precipYRef = useRef<number>(0);
+  const tidesYRef = useRef<number>(0);
 
   const handleTogglePrecip = useCallback(() => {
     setPrecipExpanded((prev) => {
@@ -204,6 +208,40 @@ export function WeatherCard({
     });
   }, [scrollRef]);
 
+  const handleToggleTides = useCallback(() => {
+    setTidesExpanded((prev) => {
+      const willExpand = !prev;
+      if (willExpand) {
+        shouldScrollToTidesRef.current = true;
+        const doScroll = () => {
+          if (!shouldScrollToTidesRef.current) return;
+          const y = tidesYRef.current;
+          if (y > 0) {
+            scrollRef?.current?.scrollTo({
+              y: Math.max(0, y - 16),
+              animated: true,
+            });
+          }
+        };
+        setTimeout(doScroll, 80);
+        setTimeout(doScroll, 220);
+        setTimeout(() => {
+          doScroll();
+          shouldScrollToTidesRef.current = false;
+        }, 450);
+      } else {
+        shouldScrollToTidesRef.current = false;
+      }
+      return willExpand;
+    });
+  }, [scrollRef]);
+
+  const tides = useMemo(() => {
+    const effectiveLat = lat ?? 14.6937;
+    const effectiveLon = lon ?? -17.4441;
+    return calculateTides(effectiveLat, effectiveLon, now, language);
+  }, [lat, lon, now, language]);
+
   // Prepare humidity spline curve data
   const { humidityPoints, humLineD, humAreaD } = useMemo(() => {
     if (!weather.hourly || weather.hourly.length === 0) {
@@ -222,45 +260,59 @@ export function WeatherCard({
 
   return (
     <View style={styles.container}>
-      {/* Top Observatory Time & Coordinates Bar */}
-      <View style={[styles.observatoryBar, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.obsDate, { color: theme.emerald }]}>{isRTL ? toArabicDigits(dateStr) : dateStr}</Text>
-          <Text style={[styles.obsTime, { color: theme.emerald }]}>{isRTL ? toArabicDigits(timeStr) : timeStr}</Text>
-        </View>
-        <View style={[styles.coordRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="location-outline" size={13} color={theme.emerald} />
-          <Text style={[styles.obsCoord, { color: theme.emeraldLight }]}>
-            {displayCity} {coordStr ? `· ${isRTL ? formatDmsString(coordStr, true) : coordStr}` : ''}
-          </Text>
-        </View>
-      </View>
+      {/* ── 1. Current conditions hero block (avec date, heure et localisation intégrées) ── */}
+      <View style={[styles.heroCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        {/* Top 3 Aligned Pills: Localisation, Date, Heure (sans coordonnées) */}
+        <View style={[styles.heroPillsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.heroPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="location-sharp" size={12} color={theme.emerald} />
+            <Text style={[styles.heroPillText, { color: theme.textPrimary }]} numberOfLines={1} ellipsizeMode="tail">
+              {displayCity}
+            </Text>
+          </View>
 
-      {/* ── 1. Current conditions hero block (Modale YO style) ── */}
-      <View style={[styles.heroCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.heroLeft, isRTL && { alignItems: 'flex-end' }]}>
-          <Text style={[styles.heroMaintLabel, { color: theme.textMuted }]}>{isRTL ? 'الآن' : language === 'en' ? 'Now' : 'Maint.'}</Text>
-          <View style={[styles.tempRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.heroTemp, { color: theme.textPrimary }]}>{'\u200E'}{isRTL ? toArabicDigits(weather.tempC) : weather.tempC}°</Text>
-            <View style={styles.heroIconContainer}>
-              <WeatherLottieIcon
-                conditionCode={weather.conditionCode}
-                isDay={weather.isDay}
-                size={58}
-                loop={true}
-                autoPlay={true}
-              />
-            </View>
+          <View style={[styles.heroPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="calendar-outline" size={11} color={theme.emerald} />
+            <Text style={[styles.heroPillText, { color: theme.textSecondary }]} numberOfLines={1}>
+              {isRTL ? toArabicDigits(dateStr) : dateStr}
+            </Text>
+          </View>
+
+          <View style={[styles.heroPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="time-outline" size={11} color={theme.emerald} />
+            <Text style={[styles.heroPillText, styles.heroPillTime, { color: theme.emerald }]} numberOfLines={1}>
+              {isRTL ? toArabicDigits(timeStr) : timeStr}
+            </Text>
           </View>
         </View>
 
-        <View style={[styles.heroRight, isRTL && { alignItems: 'flex-end' }]}>
-          <Text style={[styles.conditionText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-            {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
-          </Text>
-          <Text style={[styles.feelsLikeText, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-            {isRTL ? 'الحرارة المحسوسة :' : language === 'en' ? 'Feels like :' : 'Température ressentie :'} {'\u200E'}{isRTL ? toArabicDigits(weather.feelsLikeC) : weather.feelsLikeC}°
-          </Text>
+        <View style={[styles.heroDivider, { backgroundColor: theme.cardBorder }]} />
+
+        {/* Main Weather Details */}
+        <View style={[styles.heroMainRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.heroLeft, isRTL && { alignItems: 'flex-end' }]}>
+            <View style={[styles.tempRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.heroTemp, { color: theme.textPrimary }]}>{'\u200E'}{isRTL ? toArabicDigits(weather.tempC) : weather.tempC}°</Text>
+              <View style={styles.heroIconContainer}>
+                <WeatherLottieIcon
+                  conditionCode={weather.conditionCode}
+                  isDay={weather.isDay}
+                  size={58}
+                  loop={true}
+                  autoPlay={true}
+                />
+              </View>
+            </View>
+          </View>
+
+          <View style={[styles.heroRight, isRTL && { alignItems: 'flex-end' }]}>
+            <Text style={[styles.conditionText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+              {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
+            </Text>
+            <Text style={[styles.feelsLikeText, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+              {isRTL ? 'الحرارة المحسوسة :' : language === 'en' ? 'Feels like :' : 'Température ressentie :'} {'\u200E'}{isRTL ? toArabicDigits(weather.feelsLikeC) : weather.feelsLikeC}°
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -557,7 +609,7 @@ export function WeatherCard({
 
       {/* ── 6. Accordion 3: Humidité (Auto-scroll & Spline YO) ── */}
       <View
-        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder, marginBottom: 20 }]}
+        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
         onLayout={(e) => {
           humidityYRef.current = e.nativeEvent.layout.y;
           if (shouldScrollToHumidityRef.current) {
@@ -670,6 +722,365 @@ export function WeatherCard({
           </View>
         )}
       </View>
+
+      {/* ── 7. Accordion 4: Marées (Inspiré de Falak) ── */}
+      <View
+        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder, marginBottom: 20 }]}
+        onLayout={(e) => {
+          tidesYRef.current = e.nativeEvent.layout.y;
+          if (shouldScrollToTidesRef.current) {
+            scrollRef?.current?.scrollTo({
+              y: Math.max(0, e.nativeEvent.layout.y - 16),
+              animated: true,
+            });
+          }
+        }}
+      >
+        <Pressable
+          style={[styles.accordionHeader, isRTL && { flexDirection: 'row-reverse' }]}
+          onPress={handleToggleTides}
+        >
+          <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#0C2D48' : '#E0F2FE' }]}>
+              <MaterialCommunityIcons name="waves" size={18} color="#0284C7" />
+            </View>
+            <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
+              {t.tidesTitle}
+            </Text>
+            <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
+              · {tides.stateLabel} · {t.tidalCoefficient} {isRTL ? toArabicDigits(tides.coefficient) : tides.coefficient}
+            </Text>
+          </View>
+          <Ionicons
+            name={tidesExpanded ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={theme.textMuted}
+          />
+        </Pressable>
+
+        {tidesExpanded && (
+          <View style={styles.accordionBody}>
+            {/* Falak-inspired tide header: Type badge + State + Coeff */}
+            <View style={[styles.tideHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View
+                style={[
+                  styles.tideBadge,
+                  {
+                    backgroundColor: isDark ? 'rgba(245,158,11,0.15)' : 'rgba(245,158,11,0.12)',
+                    borderColor: 'rgba(245,158,11,0.3)',
+                  },
+                ]}
+              >
+                <View style={[styles.tideDot, { backgroundColor: '#F59E0B' }]} />
+                <Text style={[styles.tideBadgeText, { color: isDark ? '#FBBF24' : '#D97706' }]}>
+                  {tides.typeLabel}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.tideStateBadge,
+                  {
+                    backgroundColor:
+                      tides.state === 'rising'
+                        ? isDark
+                          ? 'rgba(16,185,129,0.15)'
+                          : 'rgba(16,185,129,0.12)'
+                        : isDark
+                        ? 'rgba(56,189,248,0.15)'
+                        : 'rgba(56,189,248,0.12)',
+                    borderColor:
+                      tides.state === 'rising'
+                        ? 'rgba(16,185,129,0.3)'
+                        : 'rgba(56,189,248,0.3)',
+                  },
+                ]}
+              >
+                <Feather
+                  name={tides.state === 'rising' ? 'trending-up' : 'trending-down'}
+                  size={12}
+                  color={
+                    tides.state === 'rising'
+                      ? isDark
+                        ? '#34D399'
+                        : '#059669'
+                      : isDark
+                      ? '#38BDF8'
+                      : '#0284C7'
+                  }
+                />
+                <Text
+                  style={[
+                    styles.tideStateText,
+                    {
+                      color:
+                        tides.state === 'rising'
+                          ? isDark
+                            ? '#34D399'
+                            : '#059669'
+                          : isDark
+                          ? '#38BDF8'
+                          : '#0284C7',
+                    },
+                  ]}
+                >
+                  {tides.stateLabel}
+                </Text>
+              </View>
+
+              <View style={[styles.tideCoefWrap, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.tideCoefLabel, { color: theme.textMuted }]}>{t.tidalCoefficient}</Text>
+                <Text style={[styles.tideCoefValue, { color: isDark ? '#FBBF24' : '#D97706' }]}>
+                  {isRTL ? toArabicDigits(tides.coefficient) : tides.coefficient}
+                </Text>
+                <Text style={[styles.tideCoefScale, { color: theme.textMuted }]}>/120</Text>
+              </View>
+            </View>
+
+            {/* Horizontal progress bar (Falak tidebar) */}
+            <View
+              style={[
+                styles.tideBarTrack,
+                { backgroundColor: isDark ? '#1E293B' : '#F1F5F9', borderColor: theme.cardBorder },
+              ]}
+            >
+              <View
+                style={[
+                  styles.tideBarFill,
+                  {
+                    width: `${tides.fillPct}%`,
+                    backgroundColor:
+                      tides.coefficient >= 80
+                        ? '#F59E0B'
+                        : tides.coefficient >= 50
+                        ? '#10B981'
+                        : '#38BDF8',
+                  },
+                ]}
+              />
+            </View>
+
+            {/* Next upcoming tide banner */}
+            {tides.nextEvent && (
+              <View
+                style={[
+                  styles.nextTideBanner,
+                  {
+                    backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : '#F8FAFC',
+                    borderColor: theme.cardBorder,
+                  },
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.nextTideIconWrap,
+                    {
+                      backgroundColor:
+                        tides.nextEvent.type === 'high'
+                          ? isDark
+                            ? 'rgba(16,185,129,0.2)'
+                            : '#ECFDF5'
+                          : isDark
+                          ? 'rgba(56,189,248,0.2)'
+                          : '#F0F9FF',
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={tides.nextEvent.type === 'high' ? 'arrow-up' : 'arrow-down'}
+                    size={15}
+                    color={tides.nextEvent.type === 'high' ? '#10B981' : '#0284C7'}
+                  />
+                </View>
+                <View style={[styles.nextTideInfo, isRTL && { alignItems: 'flex-end' }]}>
+                  <Text style={[styles.nextTideTitle, { color: theme.textPrimary }]}>
+                    {tides.nextEvent.typeLabel} ({tides.nextEvent.dayLabel}) ·{' '}
+                    <Text style={{ fontWeight: '800' }}>{tides.nextEvent.timeFormatted}</Text>
+                  </Text>
+                  <Text style={[styles.nextTideCountdown, { color: theme.emerald }]}>
+                    {tides.nextEvent.countdownText}
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {/* Two-column table: High Tides vs Low Tides */}
+            <View style={[styles.tideColsGrid, isRTL && { flexDirection: 'row-reverse' }]}>
+              {/* Column 1: Marées hautes */}
+              <View
+                style={[
+                  styles.tideColCard,
+                  {
+                    backgroundColor: isDark ? 'rgba(255,255,255,0.02)' : '#F8FAFC',
+                    borderColor: theme.cardBorder,
+                  },
+                ]}
+              >
+                <View style={[styles.tideColHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="arrow-up" size={13} color="#10B981" />
+                  <Text style={[styles.tideColTitle, { color: theme.textPrimary }]}>
+                    {t.highTidesLabel}
+                  </Text>
+                </View>
+                <View style={styles.tideList}>
+                  {tides.highTides.length > 0 ? (
+                    tides.highTides.map((ev, idx) => (
+                      <View
+                        key={`high-${idx}-${ev.time.getTime()}`}
+                        style={[
+                          styles.tideTimeRow,
+                          idx > 0 && {
+                            borderTopWidth: 1,
+                            borderTopColor: isDark
+                              ? 'rgba(255,255,255,0.06)'
+                              : 'rgba(0,0,0,0.05)',
+                          },
+                          isRTL && { flexDirection: 'row-reverse' },
+                        ]}
+                      >
+                        <Text style={[styles.tideDayTag, { color: theme.textMuted }]}>
+                          {ev.dayLabel}
+                        </Text>
+                        <View
+                          style={[
+                            styles.tideTimePill,
+                            ev.isNext && {
+                              backgroundColor: isDark ? 'rgba(16,185,129,0.2)' : '#ECFDF5',
+                              borderColor: '#10B981',
+                              borderWidth: 1,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.tideTimeText,
+                              { color: ev.isNext ? '#10B981' : theme.textPrimary },
+                            ]}
+                          >
+                            {ev.timeFormatted}
+                          </Text>
+                        </View>
+                      </View>
+                    ))
+                  ) : (
+                    <Text style={[styles.tideEmptyText, { color: theme.textMuted }]}>-</Text>
+                  )}
+                </View>
+              </View>
+
+              {/* Column 2: Marées basses */}
+              <View
+                style={[
+                  styles.tideColCard,
+                  {
+                    backgroundColor: isDark ? 'rgba(255,255,255,0.02)' : '#F8FAFC',
+                    borderColor: theme.cardBorder,
+                  },
+                ]}
+              >
+                <View style={[styles.tideColHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="arrow-down" size={13} color="#0284C7" />
+                  <Text style={[styles.tideColTitle, { color: theme.textPrimary }]}>
+                    {t.lowTidesLabel}
+                  </Text>
+                </View>
+                <View style={styles.tideList}>
+                  {tides.lowTides.length > 0 ? (
+                    tides.lowTides.map((ev, idx) => (
+                      <View
+                        key={`low-${idx}-${ev.time.getTime()}`}
+                        style={[
+                          styles.tideTimeRow,
+                          idx > 0 && {
+                            borderTopWidth: 1,
+                            borderTopColor: isDark
+                              ? 'rgba(255,255,255,0.06)'
+                              : 'rgba(0,0,0,0.05)',
+                          },
+                          isRTL && { flexDirection: 'row-reverse' },
+                        ]}
+                      >
+                        <Text style={[styles.tideDayTag, { color: theme.textMuted }]}>
+                          {ev.dayLabel}
+                        </Text>
+                        <View
+                          style={[
+                            styles.tideTimePill,
+                            ev.isNext && {
+                              backgroundColor: isDark ? 'rgba(2,132,199,0.2)' : '#F0F9FF',
+                              borderColor: '#0284C7',
+                              borderWidth: 1,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.tideTimeText,
+                              { color: ev.isNext ? '#0284C7' : theme.textPrimary },
+                            ]}
+                          >
+                            {ev.timeFormatted}
+                          </Text>
+                        </View>
+                      </View>
+                    ))
+                  ) : (
+                    <Text style={[styles.tideEmptyText, { color: theme.textMuted }]}>-</Text>
+                  )}
+                </View>
+              </View>
+            </View>
+
+            {/* Next spring tide date (Falak inspired) */}
+            {tides.nextSpringFormatted && (
+              <View
+                style={[
+                  styles.nextSpringRow,
+                  { borderColor: theme.cardBorder },
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                <Ionicons name="sparkles-outline" size={14} color="#F59E0B" />
+                <Text style={[styles.nextSpringLabel, { color: theme.textMuted }]}>
+                  {t.nextSpringTide} :
+                </Text>
+                <Text style={[styles.nextSpringValue, { color: isDark ? '#FBBF24' : '#D97706' }]}>
+                  {tides.nextSpringFormatted}{' '}
+                  {tides.nextSpringTypeLabel ? `(${tides.nextSpringTypeLabel})` : ''}
+                </Text>
+              </View>
+            )}
+
+            {/* Honesty / Astronomical disclaimer note (Falak inspired) */}
+            <View
+              style={[
+                styles.tideNoteRow,
+                {
+                  backgroundColor: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)',
+                  borderColor: theme.cardBorder,
+                },
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+            >
+              <Ionicons
+                name="information-circle-outline"
+                size={15}
+                color={theme.textMuted}
+                style={{ marginTop: 1 }}
+              />
+              <Text
+                style={[
+                  styles.tideNoteText,
+                  { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' },
+                ]}
+              >
+                {t.tidesHonestyNote}
+              </Text>
+            </View>
+          </View>
+        )}
+      </View>
     </View>
   );
 }
@@ -678,57 +1089,53 @@ const styles = StyleSheet.create({
   container: {
     paddingBottom: 24,
   },
-  observatoryBar: {
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 4,
-    marginHorizontal: 16,
-    borderWidth: 1,
-    alignItems: 'center',
-    gap: 4,
-  },
-  timeRow: {
+  heroPillsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
+    gap: 6,
+    width: '100%',
   },
-  obsDate: {
-    fontSize: 14,
+  heroPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexShrink: 1,
+  },
+  heroPillText: {
+    fontSize: 11,
     fontWeight: '700',
   },
-  obsTime: {
-    fontSize: 15,
-    fontWeight: '800',
+  heroPillTime: {
     fontVariant: ['tabular-nums'],
-  },
-  coordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  obsCoord: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '800',
   },
   heroCard: {
     borderRadius: 24,
-    padding: 20,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 18,
     marginHorizontal: 16,
-    marginTop: 12,
+    marginTop: 0,
     borderWidth: 1,
+    gap: 12,
+  },
+  heroDivider: {
+    height: 1,
+    width: '100%',
+    opacity: 0.6,
+  },
+  heroMainRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   heroLeft: {
     flex: 1,
-  },
-  heroMaintLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 2,
   },
   tempRow: {
     flexDirection: 'row',
@@ -914,5 +1321,184 @@ const styles = StyleSheet.create({
   progressFill: {
     width: '100%',
     borderRadius: 3,
+  },
+  tideHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+    marginBottom: 4,
+  },
+  tideBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  tideDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  tideBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  tideStateBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  tideStateText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  tideCoefWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginLeft: 'auto',
+  },
+  tideCoefLabel: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  tideCoefValue: {
+    fontSize: 14,
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
+  },
+  tideCoefScale: {
+    fontSize: 10,
+    fontWeight: '500',
+  },
+  tideBarTrack: {
+    height: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    overflow: 'hidden',
+    marginTop: 2,
+    marginBottom: 8,
+  },
+  tideBarFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  nextTideBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginTop: 2,
+    marginBottom: 4,
+  },
+  nextTideIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nextTideInfo: {
+    flex: 1,
+  },
+  nextTideTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  nextTideCountdown: {
+    fontSize: 11,
+    fontWeight: '800',
+    marginTop: 1,
+  },
+  tideColsGrid: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 6,
+  },
+  tideColCard: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 10,
+  },
+  tideColHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
+  tideColTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  tideList: {
+    gap: 2,
+  },
+  tideTimeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 5,
+  },
+  tideDayTag: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  tideTimePill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  tideTimeText: {
+    fontSize: 12,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  tideEmptyText: {
+    fontSize: 12,
+    textAlign: 'center',
+    paddingVertical: 8,
+  },
+  nextSpringRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: 8,
+    marginTop: 4,
+    borderTopWidth: 1,
+    flexWrap: 'wrap',
+  },
+  nextSpringLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  nextSpringValue: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  tideNoteRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    padding: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginTop: 4,
+  },
+  tideNoteText: {
+    flex: 1,
+    fontSize: 10.5,
+    lineHeight: 14,
+    fontStyle: 'italic',
   },
 });

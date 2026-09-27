@@ -116,6 +116,7 @@ export interface WidgetConfig {
 export interface WidgetSettings {
   prayerWidget: WidgetConfig;
   prayerWidgetSmall: WidgetConfig;
+  prayerWidgetHijriSquare: WidgetConfig;
   prayerWidgetHijri: WidgetConfig;
 }
 
@@ -137,6 +138,7 @@ export interface AppSettings {
   keepAwakeMode: KeepAwakeMode;
   quranSettings: QuranSettings;
   widgetSettings: WidgetSettings;
+  ongoingNotification: boolean;
 }
 
 export type KeepAwakeMode = 'reading_and_listening' | 'always' | 'never';
@@ -705,9 +707,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
     translationFontSize: 14,
     reciterId: '7', // Mishary Rashid Alafasy default
   },
+  ongoingNotification: true,
   widgetSettings: {
     prayerWidget: { theme: 'auto', opacity: 100 },
     prayerWidgetSmall: { theme: 'auto', opacity: 100 },
+    prayerWidgetHijriSquare: { theme: 'auto', opacity: 100 },
     prayerWidgetHijri: { theme: 'auto', opacity: 100 },
   },
 };
@@ -729,6 +733,7 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
       currentSettings = {
         ...DEFAULT_SETTINGS,
         ...parsed,
+        ongoingNotification: parsed.ongoingNotification !== undefined ? parsed.ongoingNotification : true,
         offsets: {
           ...DEFAULT_SETTINGS.offsets,
           ...(parsed.offsets || {}),

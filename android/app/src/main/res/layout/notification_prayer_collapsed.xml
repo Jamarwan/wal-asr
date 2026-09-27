@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="8dp">
+
+    <!-- Top Header: City & Hijri Date -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingBottom="5dp">
+
+        <TextView
+            android:id="@+id/notif_collapsed_location"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Grand Yoff"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/notif_collapsed_hijri"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="16 Rabia ath-Thani 1448 AH"
+            android:textColor="#F59E0B"
+            android:textSize="10.5sp"
+            android:fontFamily="sans-serif-medium" />
+    </LinearLayout>
+
+    <!-- Next Prayer Hero Strip (Identical to 4x2 Widget) -->
+    <LinearLayout
+        android:id="@+id/notif_collapsed_next_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/widget_badge_emerald"
+        android:paddingVertical="5dp"
+        android:paddingHorizontal="10dp">
+
+        <TextView
+            android:id="@+id/notif_collapsed_next_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="PROCHAINE PRIÈRE"
+            android:textColor="@color/widget_hero_label"
+            android:textSize="9.5sp"
+            android:fontFamily="sans-serif-bold"
+            android:letterSpacing="0.05" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=" · "
+            android:textColor="@color/widget_hero_label"
+            android:textSize="9.5sp" />
+
+        <TextView
+            android:id="@+id/notif_collapsed_next_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Fajr"
+            android:textColor="@color/widget_hero_text"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-bold" />
+
+        <TextView
+            android:id="@+id/notif_collapsed_next_countdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="dans 2h 52m"
+            android:textColor="@color/widget_hero_text"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium" />
+    </LinearLayout>
+
+</LinearLayout>

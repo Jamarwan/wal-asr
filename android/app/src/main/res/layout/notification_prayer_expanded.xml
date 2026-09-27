@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="8dp">
+
+    <!-- Top Header: City & Hijri Date (Identical to 4x2 Widget) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingBottom="5dp">
+
+        <TextView
+            android:id="@+id/notif_exp_location"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Grand Yoff"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/notif_exp_hijri"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="16 Rabia ath-Thani 1448 AH"
+            android:textColor="#F59E0B"
+            android:textSize="10.5sp"
+            android:fontFamily="sans-serif-medium" />
+    </LinearLayout>
+
+    <!-- Next Prayer Hero Strip (Identical to 4x2 Widget) -->
+    <LinearLayout
+        android:id="@+id/notif_exp_next_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/widget_badge_emerald"
+        android:paddingVertical="5dp"
+        android:paddingHorizontal="10dp"
+        android:layout_marginBottom="8dp">
+
+        <TextView
+            android:id="@+id/notif_exp_next_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="PROCHAINE PRIÈRE"
+            android:textColor="@color/widget_hero_label"
+            android:textSize="9.5sp"
+            android:fontFamily="sans-serif-bold"
+            android:letterSpacing="0.05" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=" · "
+            android:textColor="@color/widget_hero_label"
+            android:textSize="9.5sp" />
+
+        <TextView
+            android:id="@+id/notif_exp_next_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Fajr"
+            android:textColor="@color/widget_hero_text"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-bold" />
+
+        <TextView
+            android:id="@+id/notif_exp_next_countdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="dans 2h 52m"
+            android:textColor="@color/widget_hero_text"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium" />
+    </LinearLayout>
+
+    <!-- 6 Prayers Horizontal Grid (Identical to 4x2 Widget) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <!-- 1. FAJR -->
+        <LinearLayout
+            android:id="@+id/notif_cell_fajr"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="2dp"
+            android:layout_marginEnd="2dp"
+            android:background="@drawable/widget_badge_anthracite">
+            <TextView
+                android:id="@+id/notif_name_fajr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Fajr"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="9.5sp"
+                android:fontFamily="sans-serif-medium" />
+            <TextView
+                android:id="@+id/notif_time_fajr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="05:48"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif-bold"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+        <!-- 2. SUNRISE / CHOUROUQ -->
+        <LinearLayout
+            android:id="@+id/notif_cell_sunrise"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="2dp"
+            android:layout_marginEnd="2dp"
+            android:background="@drawable/widget_badge_anthracite">
+            <TextView
+                android:id="@+id/notif_name_sunrise"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Chourouq"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="9.5sp"
+                android:fontFamily="sans-serif-medium" />
+            <TextView
+                android:id="@+id/notif_time_sunrise"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="06:59"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif-bold"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+        <!-- 3. DHUHR -->
+        <LinearLayout
+            android:id="@+id/notif_cell_dhuhr"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="2dp"
+            android:layout_marginEnd="2dp"
+            android:background="@drawable/widget_badge_anthracite">
+            <TextView
+                android:id="@+id/notif_name_dhuhr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Dhouhr"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="9.5sp"
+                android:fontFamily="sans-serif-medium" />
+            <TextView
+                android:id="@+id/notif_time_dhuhr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="13:02"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif-bold"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+        <!-- 4. ASR -->
+        <LinearLayout
+            android:id="@+id/notif_cell_asr"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="2dp"
+            android:layout_marginEnd="2dp"
+            android:background="@drawable/widget_badge_anthracite">
+            <TextView
+                android:id="@+id/notif_name_asr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Asr"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="9.5sp"
+                android:fontFamily="sans-serif-medium" />
+            <TextView
+                android:id="@+id/notif_time_asr"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="16:21"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif-bold"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+        <!-- 5. MAGHRIB -->
+        <LinearLayout
+            android:id="@+id/notif_cell_maghrib"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="2dp"
+            android:layout_marginEnd="2dp"
+            android:background="@drawable/widget_badge_anthracite">
+            <TextView
+                android:id="@+id/notif_name_maghrib"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Maghrib"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="9.5sp"
+                android:fontFamily="sans-serif-medium" />
+            <TextView
+                android:id="@+id/notif_time_maghrib"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="19:02"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif-bold"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+        <!-- 6. ISHA -->
+        <LinearLayout
+            android:id="@+id/notif_cell_isha"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="2dp"
+            android:background="@drawable/widget_badge_anthracite">
+            <TextView
+                android:id="@+id/notif_name_isha"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Icha"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="9.5sp"
+                android:fontFamily="sans-serif-medium" />
+            <TextView
+                android:id="@+id/notif_time_isha"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="20:09"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif-bold"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

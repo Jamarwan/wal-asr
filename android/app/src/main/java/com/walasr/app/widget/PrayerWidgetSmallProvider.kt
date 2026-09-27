@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.widget.RemoteViews
 import com.walasr.app.MainActivity
 import com.walasr.app.R
@@ -67,9 +68,23 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_small_shell, pendingLaunch)
 
+            var themePref = "auto"
+            var opacityVal = 100
+
             if (!rawJson.isNullOrEmpty()) {
                 try {
                     val json = JSONObject(rawJson)
+
+                    val widgetSettings = json.optJSONObject("widgetSettings")
+                    val config = widgetSettings?.optJSONObject("prayerWidgetSmall")
+                    if (config != null) {
+                        themePref = config.optString("theme", "auto")
+                        opacityVal = config.optInt("opacity", 100)
+                    }
+
+                    val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
+                    applyTheme(views, isDark, opacityVal)
+
                     val cityName = json.optString("cityName", "Wal-Asr")
                     val hijriDate = json.optString("hijriDate", "")
                     val nextName = json.optString("nextPrayerName", "Dhouhr")
@@ -87,8 +102,32 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
+            } else {
+                val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
+                applyTheme(views, isDark, opacityVal)
             }
             return views
+        }
+
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int) {
+            val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+            views.setImageViewResource(R.id.widget_small_card, cardRes)
+            val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
+            views.setInt(R.id.widget_small_card, "setImageAlpha", alpha255)
+
+            val locationColor = if (isDark) Color.parseColor("#A1A7B4") else Color.parseColor("#475569")
+            val nameColor = if (isDark) Color.parseColor("#46A081") else Color.parseColor("#1F5F4A")
+            val timeColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#1A1814")
+            val countdownBgRes = if (isDark) R.drawable.widget_badge_emerald_dark else R.drawable.widget_badge_emerald_light
+            val countdownTextColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#1A1814")
+            val hijriColor = if (isDark) Color.parseColor("#F59E0B") else Color.parseColor("#D97706")
+
+            views.setTextColor(R.id.small_widget_location, locationColor)
+            views.setTextColor(R.id.small_widget_name, nameColor)
+            views.setTextColor(R.id.small_widget_time, timeColor)
+            views.setInt(R.id.small_widget_countdown_badge, "setBackgroundResource", countdownBgRes)
+            views.setTextColor(R.id.small_widget_countdown, countdownTextColor)
+            views.setTextColor(R.id.small_widget_hijri, hijriColor)
         }
     }
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
@@ -81,6 +81,13 @@ export function MoonCard({
   const next = ephem.nextMajorPhase;
 
   const targetFraction = next ? getPhaseTargetFraction(next.code) : 100;
+  const quarterProgress = useMemo(() => {
+    const angle = (((ephem.phaseAngle || 0) % 360) + 360) % 360;
+    const startAngle = Math.floor(angle / 90) * 90;
+    const prog = ((angle - startAngle) / 90) * 100;
+    return Math.min(100, Math.max(0, prog));
+  }, [ephem.phaseAngle]);
+
   const countdownLabel = next
     ? next.daysRemaining === 0
       ? "Aujourd'hui"
@@ -236,7 +243,9 @@ export function MoonCard({
           <View style={styles.nextPhaseProgressSection}>
             <View style={styles.nextPhaseProgressLabels}>
               <Text style={[styles.nextPhaseProgressCurrent, { color: theme.textPrimary }]}>
-                {ephem.moonFraction}%
+                {typeof ephem.moonFraction === 'number'
+                  ? (ephem.moonFraction % 1 === 0 ? ephem.moonFraction : ephem.moonFraction.toFixed(1).replace('.', ','))
+                  : ephem.moonFraction}%
                 <Text style={[styles.nextPhaseProgressSubLabel, { color: theme.textMuted }]}>
                   {' '}actuel
                 </Text>
@@ -249,7 +258,7 @@ export function MoonCard({
               </Text>
             </View>
 
-            <MoonProgressBar fraction={ephem.moonFraction} isDark={isDark} />
+            <MoonProgressBar fraction={quarterProgress} isDark={isDark} />
           </View>
 
           {/* Ligne 3 : Date & Heure du pic céleste */}

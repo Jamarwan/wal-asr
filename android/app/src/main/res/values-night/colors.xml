@@ -1,10 +1,22 @@
 <resources>
   <color name="splashscreen_background">#0F4D44</color>
   
-  <!-- Widget Colors (Dark Theme) -->
-  <color name="widget_bg">#182032</color>
+  <!-- Widget Colors (Dark Theme - matching DarkColors from colors.ts) -->
+  <color name="widget_bg">#1C1E22</color>
+  <color name="widget_card_bg">#1C1E22</color>
+  <color name="widget_card_border">#2E323B</color>
   <color name="widget_text_primary">#F8FAFC</color>
-  <color name="widget_text_secondary">#94A3B8</color>
-  <color name="widget_badge_bg">#1F293D</color>
-  <color name="widget_border">#1F293D</color>
+  <color name="widget_text_secondary">#A1A7B4</color>
+  <color name="widget_text_muted">#666C77</color>
+  <color name="widget_badge_bg">#25282F</color>
+  <color name="widget_border">#2E323B</color>
+  <color name="widget_emerald">#46A081</color>
+  <color name="widget_emerald_light">#62B89A</color>
+  <color name="widget_gold">#F59E0B</color>
+
+  <!-- Hero Strip (Dark Mode - emeraldTint #13382C & emerald #46A081) -->
+  <color name="widget_hero_bg">#13382C</color>
+  <color name="widget_hero_border">#46A081</color>
+  <color name="widget_hero_label">#62B89A</color>
+  <color name="widget_hero_text">#F8FAFC</color>
 </resources>

@@ -4,7 +4,9 @@
     android:initialLayout="@layout/prayer_widget_small"
     android:minWidth="110dp"
     android:minHeight="110dp"
-    android:previewImage="@mipmap/ic_launcher"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:previewLayout="@layout/prayer_widget_small"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen" />

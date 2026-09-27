@@ -1,23 +1,32 @@
 import { getPrayerWidgetModule } from '../native/PrayerWidget';
 import { PrayerSummary } from '../lib/prayerService';
 import { HijriDateInfo } from '../lib/hijri';
-import { SupportedLanguage } from '../lib/i18n/translations';
+import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { AppSettings } from '../lib/settingsService';
 
 export async function syncPrayerWidget(params: {
   prayer: PrayerSummary;
   cityName: string;
   hijri: HijriDateInfo;
   language?: SupportedLanguage;
+  widgetSettings?: AppSettings['widgetSettings'];
+  ongoingNotification?: boolean;
 }): Promise<void> {
   const mod = getPrayerWidgetModule();
   if (!mod) return;
 
-  const { prayer, cityName, hijri, language = 'fr' } = params;
+  const { prayer, cityName, hijri, language = 'fr', widgetSettings, ongoingNotification = true } = params;
 
   const nextPrayerKey = prayer.nextPrayer || 'dhuhr';
-  const nextPrayerName = prayer.nextPrayerName;
-  const countdown = prayer.timeRemainingStr;
+  const nextPrayerName = language === 'ar' ? prayer.nextPrayerNameAr : prayer.nextPrayerName;
+  const rawCountdown = prayer.timeRemainingStr || '';
   const prefix = language === 'ar' ? 'خلال' : language === 'en' ? 'in' : 'dans';
+  const cleanCountdown = rawCountdown.replace(/^(dans|in|خلال)\s+/i, '').trim();
+  const nextPrayerCountdown = cleanCountdown
+    ? language === 'ar'
+      ? `خلال ${toArabicDigits(cleanCountdown)}`
+      : `${prefix} ${cleanCountdown}`
+    : '';
 
   const now = new Date();
   const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
@@ -28,15 +37,41 @@ export async function syncPrayerWidget(params: {
     year: 'numeric',
   });
 
+  const hijriBadge =
+    language === 'ar'
+      ? 'تقويم أم القرى · KACST'
+      : language === 'en'
+      ? 'Umm Al-Qura · KACST'
+      : 'Oumm al-Qura · KACST';
+
+  const nextPrayerHeader =
+    language === 'ar' ? 'الصلاة القادمة' : language === 'en' ? 'NEXT PRAYER' : 'PROCHAINE PRIÈRE';
+
+  const prayerLabels = {
+    fajr: language === 'ar' ? 'الفجر' : language === 'en' ? 'Fajr' : 'Fajr',
+    sunrise: language === 'ar' ? 'الشروق' : language === 'en' ? 'Sunrise' : 'Chourouq',
+    dhuhr: language === 'ar' ? 'الظهر' : language === 'en' ? 'Dhuhr' : 'Dhouhr',
+    asr: language === 'ar' ? 'العصر' : language === 'en' ? 'Asr' : 'Asr',
+    maghrib: language === 'ar' ? 'المغرب' : language === 'en' ? 'Maghrib' : 'Maghrib',
+    isha: language === 'ar' ? 'العشاء' : language === 'en' ? 'Isha' : 'Icha',
+  };
+
   const payload = {
     cityName,
+    hijriBadge,
+    nextPrayerHeader,
+    prayerLabels,
     hijriDate: hijri.formatted,
-    hijriDay: String(hijri.day),
-    hijriMonthYear: `${hijri.monthName} ${hijri.year}`,
+    hijriDay: language === 'ar' ? toArabicDigits(hijri.day) : String(hijri.day),
+    hijriMonthYear:
+      language === 'ar'
+        ? `${hijri.monthNameAr} ${toArabicDigits(hijri.year)}`
+        : `${hijri.monthName} ${hijri.year}`,
     gregorianDate: gregorianStr,
     nextPrayerKey,
     nextPrayerName,
-    nextPrayerCountdown: countdown ? `${prefix} ${countdown}` : '',
+    nextPrayerCountdown,
+    ongoingNotification,
     times: {
       fajr: prayer.fajr,
       sunrise: prayer.sunrise,
@@ -44,6 +79,12 @@ export async function syncPrayerWidget(params: {
       asr: prayer.asr,
       maghrib: prayer.maghrib,
       isha: prayer.isha,
+    },
+    widgetSettings: widgetSettings || {
+      prayerWidget: { theme: 'auto', opacity: 100 },
+      prayerWidgetSmall: { theme: 'auto', opacity: 100 },
+      prayerWidgetHijriSquare: { theme: 'auto', opacity: 100 },
+      prayerWidgetHijri: { theme: 'auto', opacity: 100 },
     },
   };
 

@@ -111,6 +111,38 @@ export interface TranslationStrings {
   feelsLike: string;
   humidity: string;
 
+  // Tides Card (Marées)
+  tidesTitle: string;
+  highTide: string;
+  lowTide: string;
+  springTide: string;
+  neapTide: string;
+  intermediateTide: string;
+  tidalCoefficient: string;
+  tideRising: string;
+  tideFalling: string;
+  nextSpringTide: string;
+  tidesHonestyNote: string;
+  highTidesLabel: string;
+  lowTidesLabel: string;
+
+  // Visible Celestial Bodies Card (Astres visibles)
+  visibleBodiesTitle: string;
+  visibleBodiesSub: string;
+  filterAll: string;
+  filterPlanetsMoon: string;
+  filterStars: string;
+  altitudeLabel: string;
+  azimuthLabel: string;
+  magnitudeLabel: string;
+  categoryPlanet: string;
+  categoryStar: string;
+  categoryMoon: string;
+  categorySun: string;
+  noBodiesVisible: string;
+  bodyAboveHorizon: string;
+  bodiesAboveHorizon: string;
+
   // Ephemeris Card
   ephemerisCardTitle: string;
   sunLabel: string;
@@ -220,7 +252,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tabPrayers: 'Prières',
     tabWeather: 'Météo',
     tabSun: 'Soleil',
-    tabMoon: 'Lune',
+    tabMoon: 'Calendriers',
     tabQibla: 'Qibla',
     tabQuran: 'St Coran',
 
@@ -237,14 +269,14 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     hoursShort: 'h',
     minutesShort: 'min',
 
-    calendarCardTitle: 'CALENDRIER & CONCORDANCE',
+    calendarCardTitle: 'CALENDRIERS',
     calendarCardSubtitle: 'Grégorien · Oumm al-Qura (KACST)',
     todayLabel: "Aujourd'hui",
     solarGregorian: 'SOLAIRE / GRÉGORIEN',
     lunarHijri: 'LUNAIRE / HÉGIRIEN',
     weekSchedule: 'SEMAINE EN COURS · CONCORDANCE JOUR PAR JOUR',
 
-    prayerListTitle: 'HORAIRES DE PRIÈRE',
+    prayerListTitle: 'HEURES DE PRIÈRE',
     dailyViewSub: 'Temps réel canonique',
     weeklyViewSub: 'Tableau hebdomadaire (7 jours)',
     monthlyViewSub: 'Tableau mensuel complet',
@@ -264,6 +296,37 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     details24h: 'Détails 24h',
     feelsLike: 'Ressenti',
     humidity: 'hum.',
+
+    // Marées
+    tidesTitle: 'Marées',
+    highTide: 'Marée haute',
+    lowTide: 'Marée basse',
+    springTide: 'Vive-eau',
+    neapTide: 'Morte-eau',
+    intermediateTide: 'Intermédiaire',
+    tidalCoefficient: 'Coefficient',
+    tideRising: 'Montante',
+    tideFalling: 'Descendante',
+    nextSpringTide: 'Prochaine vive-eau',
+    tidesHonestyNote: 'Estimation astronomique d’après la Lune et le Soleil — horaires et amplitude relative seulement, pas de hauteurs locales mesurées.',
+    highTidesLabel: 'Marées hautes',
+    lowTidesLabel: 'Marées basses',
+
+    visibleBodiesTitle: 'Astres visibles en direct',
+    visibleBodiesSub: 'Au-dessus de l’horizon local · En temps réel',
+    filterAll: 'Tous',
+    filterPlanetsMoon: 'Planètes & Lune',
+    filterStars: 'Étoiles',
+    altitudeLabel: 'Alt.',
+    azimuthLabel: 'Az.',
+    magnitudeLabel: 'Mag.',
+    categoryPlanet: 'Planète',
+    categoryStar: 'Étoile',
+    categoryMoon: 'Lune',
+    categorySun: 'Soleil',
+    noBodiesVisible: 'Aucun astre majeur au-dessus de l’horizon actuellement',
+    bodyAboveHorizon: 'astre au-dessus',
+    bodiesAboveHorizon: 'astres au-dessus',
 
     ephemerisCardTitle: 'ÉPHÉMÉRIDES CÉLESTES',
     sunLabel: 'Soleil',
@@ -369,7 +432,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tabPrayers: 'Prayers',
     tabWeather: 'Weather',
     tabSun: 'Sun',
-    tabMoon: 'Moon',
+    tabMoon: 'Calendars',
     tabQibla: 'Qibla',
     tabQuran: 'Holy Quran',
 
@@ -386,7 +449,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     hoursShort: 'h',
     minutesShort: 'min',
 
-    calendarCardTitle: 'CALENDAR & CONCORDANCE',
+    calendarCardTitle: 'CALENDARS',
     calendarCardSubtitle: 'Gregorian · Umm al-Qura (KACST)',
     todayLabel: 'Today',
     solarGregorian: 'SOLAR / GREGORIAN',
@@ -413,6 +476,37 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     details24h: '24h Details',
     feelsLike: 'Feels like',
     humidity: 'hum.',
+
+    // Tides
+    tidesTitle: 'Tides',
+    highTide: 'High tide',
+    lowTide: 'Low tide',
+    springTide: 'Spring tide',
+    neapTide: 'Neap tide',
+    intermediateTide: 'Intermediate',
+    tidalCoefficient: 'Coefficient',
+    tideRising: 'Rising',
+    tideFalling: 'Falling',
+    nextSpringTide: 'Next spring tide',
+    tidesHonestyNote: 'Astronomical estimate from the Moon & Sun — timing and relative range only, not surveyed local heights.',
+    highTidesLabel: 'High tides',
+    lowTidesLabel: 'Low tides',
+
+    visibleBodiesTitle: 'Live Visible Celestial Bodies',
+    visibleBodiesSub: 'Above local horizon · Real-time',
+    filterAll: 'All',
+    filterPlanetsMoon: 'Planets & Moon',
+    filterStars: 'Stars',
+    altitudeLabel: 'Alt.',
+    azimuthLabel: 'Az.',
+    magnitudeLabel: 'Mag.',
+    categoryPlanet: 'Planet',
+    categoryStar: 'Star',
+    categoryMoon: 'Moon',
+    categorySun: 'Sun',
+    noBodiesVisible: 'No major celestial bodies above horizon currently',
+    bodyAboveHorizon: 'body above',
+    bodiesAboveHorizon: 'bodies above',
 
     ephemerisCardTitle: 'CELESTIAL EPHEMERIS',
     sunLabel: 'Sun',
@@ -518,7 +612,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tabPrayers: 'الصلوات',
     tabWeather: 'الطقس',
     tabSun: 'الشمس',
-    tabMoon: 'القمر',
+    tabMoon: 'التقاويم',
     tabQibla: 'القبلة',
     tabQuran: 'القرآن الكريم',
 
@@ -535,7 +629,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     hoursShort: 'س',
     minutesShort: 'د',
 
-    calendarCardTitle: 'التقويم والتوافق الهجري',
+    calendarCardTitle: 'التقاويم',
     calendarCardSubtitle: 'الميلادي والقمري · تقويم أم القرى الرسمي',
     todayLabel: 'اليوم',
     solarGregorian: 'شمسي / ميلادي',
@@ -562,6 +656,37 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     details24h: 'تفاصيل ٢٤ ساعة',
     feelsLike: 'الحرارة المحسوسة',
     humidity: 'رطوبة',
+
+    // المد والجزر
+    tidesTitle: 'المدّ والجزر',
+    highTide: 'المدّ',
+    lowTide: 'الجزر',
+    springTide: 'مدّ كبير (عالي)',
+    neapTide: 'مدّ صغير (محاقي)',
+    intermediateTide: 'متوسّط',
+    tidalCoefficient: 'معامل المدّ',
+    tideRising: 'مدّ صاعد',
+    tideFalling: 'جزر هابط',
+    nextSpringTide: 'المدّ الكبير القادم',
+    tidesHonestyNote: 'تقدير فلكي من القمر والشمس — يبيّن التوقيت والمدى النسبي فقط، لا الارتفاعات المحلية المرصودة.',
+    highTidesLabel: 'أوقات المدّ',
+    lowTidesLabel: 'أوقات الجزر',
+
+    visibleBodiesTitle: 'الأجرام السماوية الظاهرة مباشرة',
+    visibleBodiesSub: 'فوق الأفق المحلي · في الوقت الحقيقي',
+    filterAll: 'الكل',
+    filterPlanetsMoon: 'الكواكب والقمر',
+    filterStars: 'النجوم',
+    altitudeLabel: 'الارتفاع',
+    azimuthLabel: 'السمت',
+    magnitudeLabel: 'القدر',
+    categoryPlanet: 'كوكب',
+    categoryStar: 'نجم',
+    categoryMoon: 'قمر',
+    categorySun: 'شمس',
+    noBodiesVisible: 'لا توجد أجرام سماوية رئيسية فوق الأفق حالياً',
+    bodyAboveHorizon: 'جرم سماوي ظاهر',
+    bodiesAboveHorizon: 'أجرام فوق الأفق',
 
     ephemerisCardTitle: 'الأجرام والظواهر السماوية',
     sunLabel: 'الشمس',

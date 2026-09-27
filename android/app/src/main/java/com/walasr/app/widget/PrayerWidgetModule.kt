@@ -22,7 +22,20 @@ class PrayerWidgetModule(private val reactContext: ReactApplicationContext) :
 
             PrayerWidgetProvider.requestUpdate(reactContext)
             PrayerWidgetSmallProvider.requestUpdate(reactContext)
+            PrayerWidgetHijriSquareProvider.requestUpdate(reactContext)
             PrayerWidgetHijriProvider.requestUpdate(reactContext)
+
+            try {
+                val jsonObj = org.json.JSONObject(json)
+                val ongoingEnabled = jsonObj.optBoolean("ongoingNotification", true)
+                if (ongoingEnabled) {
+                    PrayerNotificationManager.updateOngoingNotification(reactContext, jsonObj)
+                } else {
+                    PrayerNotificationManager.cancelOngoingNotification(reactContext)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
 
             promise.resolve(true)
         } catch (e: Exception) {

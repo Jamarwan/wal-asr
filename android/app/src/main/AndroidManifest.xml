@@ -85,6 +85,23 @@
     </receiver>
 
     <receiver
+      android:name=".widget.PrayerWidgetHijriSquareProvider"
+      android:exported="true"
+      android:label="@string/widget_name_hijri_square">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="android.intent.action.USER_PRESENT"/>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.DATE_CHANGED"/>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+        <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/prayer_widget_hijri_square_info"/>
+    </receiver>
+
+    <receiver
       android:name=".widget.PrayerWidgetHijriProvider"
       android:exported="true"
       android:label="@string/widget_name_hijri">

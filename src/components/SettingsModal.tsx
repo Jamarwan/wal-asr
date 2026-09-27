@@ -1,5 +1,5 @@
 import { ThemeColors } from '../theme/colors';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -16,7 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
 import { MIHRAB_SVG_INLINED } from '../assets/mihrabSvg';
-import { BANNER_BG2_SVG_INLINED } from '../assets/bannerSvg';
+import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
 import {
@@ -490,24 +490,43 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [isSyncingWidget, setIsSyncingWidget] = useState(false);
   const [widgetSyncSuccess, setWidgetSyncSuccess] = useState(false);
 
+  const syncWidgetsWithSettings = React.useCallback(async (newSettings: AppSettings) => {
+    try {
+      const now = new Date();
+      const lat = localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.latitude : localSettings.selectedCity.latitude;
+      const lon = localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.longitude : localSettings.selectedCity.longitude;
+      const prayer = getPrayerTimesForLocation(
+        lat,
+        lon,
+        now,
+        newSettings.calculationMethod,
+        newSettings.madhab,
+        newSettings.offsets,
+        newSettings.highLatitudeRule,
+        newSettings.polarCircleResolution
+      );
+      const hijri = formatHijriUmmAlQura(now, lang, newSettings.hijriAdjustment);
+      const cityName = localSettings.locationMode === 'gps' && gpsDetails
+        ? (gpsDetails.cityName || gpsDetails.formattedAddress || 'Position actuelle')
+        : getCityDisplayName(newSettings.selectedCity, lang);
+
+      await syncPrayerWidget({
+        prayer,
+        cityName,
+        hijri,
+        language: lang,
+        widgetSettings: newSettings.widgetSettings,
+      });
+    } catch (e) {
+      console.warn('Auto widget sync error:', e);
+    }
+  }, [localSettings, gpsDetails, lang]);
+
   const handleManualWidgetSync = async () => {
     setIsSyncingWidget(true);
     setWidgetSyncSuccess(false);
     try {
-      const now = new Date();
-      const prayer = getPrayerTimesForLocation(
-        localSettings.selectedCity.latitude,
-        localSettings.selectedCity.longitude,
-        now,
-        localSettings.calculationMethod,
-        localSettings.madhab,
-        localSettings.offsets,
-        localSettings.highLatitudeRule,
-        localSettings.polarCircleResolution
-      );
-      const hijri = formatHijriUmmAlQura(now, lang, localSettings.hijriAdjustment);
-      const cityName = getCityDisplayName(localSettings.selectedCity, lang);
-      await syncPrayerWidget({ prayer, cityName, hijri, language: lang });
+      await syncWidgetsWithSettings(localSettings);
       setWidgetSyncSuccess(true);
       setTimeout(() => setWidgetSyncSuccess(false), 4000);
     } catch (e) {
@@ -2348,6 +2367,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               };
                               setLocalSettings(updated);
                               onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
                             }}
                           >
                             <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>{tOpt.label}</Text>
@@ -2382,6 +2402,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               };
                               setLocalSettings(updated);
                               onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
                             }}
                           >
                             <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>
@@ -2438,6 +2459,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               };
                               setLocalSettings(updated);
                               onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
                             }}
                           >
                             <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>{tOpt.label}</Text>
@@ -2446,9 +2468,138 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       })}
                     </View>
                   </View>
+
+                  {/* Opacity option for Small Widget (2x2) */}
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'الشفافية' : lang === 'en' ? 'Opacity' : 'Opacité'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[100, 80, 60].map((opVal) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetSmall?.opacity ?? 100) === opVal;
+                        return (
+                          <TouchableOpacity
+                            key={opVal}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetSmall: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetSmall || { theme: 'auto' }),
+                                    opacity: opVal,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>
+                              {lang === 'ar' ? `${toArabicDigits(opVal)}٪` : `${opVal}%`}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
                 </View>
 
-                {/* Widget Hijri (4x1) */}
+                {/* Widget Hijri Square (2x2) */}
+                <View style={styles.widgetCard}>
+                  <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetTitle}>
+                      {lang === 'ar' ? 'ويدجت التقويم الهجري المربع (٢×٢)' : lang === 'en' ? 'Hijri Date Square Widget (2x2)' : 'Widget Date Hégirienne (2x2)'}
+                    </Text>
+                    <Ionicons name="moon-outline" size={20} color={colors.emerald} />
+                  </View>
+                  <Text style={[styles.widgetSub, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar'
+                      ? 'بطاقة مربعة تعرض التاريخ الهجري بدقة مع التاريخ الميلادي وتقويم أم القرى.'
+                      : lang === 'en'
+                      ? 'Square card displaying the Hijri date, Gregorian date, and Umm Al-Qura calendar.'
+                      : 'Carte carrée affichant le jour hégirien, le mois et la date grégorienne.'}
+                  </Text>
+
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'المظهر' : lang === 'en' ? 'Theme' : 'Thème'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[
+                        { key: 'auto', label: lang === 'ar' ? 'تلقائي' : lang === 'en' ? 'Auto' : 'Auto' },
+                        { key: 'dark', label: lang === 'ar' ? 'داكن' : lang === 'en' ? 'Dark' : 'Sombre' },
+                        { key: 'light', label: lang === 'ar' ? 'فاتح' : lang === 'en' ? 'Light' : 'Clair' },
+                      ].map((tOpt) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetHijriSquare?.theme || 'auto') === tOpt.key;
+                        return (
+                          <TouchableOpacity
+                            key={tOpt.key}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetHijriSquare: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetHijriSquare || { opacity: 100 }),
+                                    theme: tOpt.key as any,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>{tOpt.label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Opacity option for Hijri Square Widget (2x2) */}
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'الشفافية' : lang === 'en' ? 'Opacity' : 'Opacité'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[100, 80, 60].map((opVal) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetHijriSquare?.opacity ?? 100) === opVal;
+                        return (
+                          <TouchableOpacity
+                            key={opVal}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetHijriSquare: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetHijriSquare || { theme: 'auto' }),
+                                    opacity: opVal,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>
+                              {lang === 'ar' ? `${toArabicDigits(opVal)}٪` : `${opVal}%`}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </View>
+
+                {/* Widget Hijri Banner (4x1) */}
                 <View style={styles.widgetCard}>
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Text style={styles.widgetTitle}>
@@ -2492,9 +2643,47 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               };
                               setLocalSettings(updated);
                               onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
                             }}
                           >
                             <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>{tOpt.label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Opacity option for Hijri Widget (4x1) */}
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'الشفافية' : lang === 'en' ? 'Opacity' : 'Opacité'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[100, 80, 60].map((opVal) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetHijri?.opacity ?? 100) === opVal;
+                        return (
+                          <TouchableOpacity
+                            key={opVal}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetHijri: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetHijri || { theme: 'auto' }),
+                                    opacity: opVal,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>
+                              {lang === 'ar' ? `${toArabicDigits(opVal)}٪` : `${opVal}%`}
+                            </Text>
                           </TouchableOpacity>
                         );
                       })}
@@ -2702,7 +2891,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Section 3: Copyright Banner Card */}
                 <View style={styles.aboutFooterBanner}>
                   <SvgXml
-                    xml={BANNER_BG2_SVG_INLINED}
+                    xml={isDark ? BANNER_BG2_SVG_DARK : BANNER_BG2_SVG_LIGHT}
                     width="100%"
                     height="100%"
                     preserveAspectRatio="xMidYMid slice"
@@ -2935,8 +3124,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     marginTop: 20,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
-    backgroundColor: '#fbd7b2',
+    borderColor: isDark ? 'rgba(70, 160, 129, 0.3)' : '#E2E8F0',
+    backgroundColor: isDark ? '#0B131E' : '#fbd7b2',
     elevation: 3,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -2958,14 +3147,14 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   aboutBannerDevotionText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#064E3B',
+    color: isDark ? '#A7F3D0' : '#064E3B',
     textAlign: 'right',
     lineHeight: 16,
   },
   aboutBannerCopyrightText: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: '#78350F',
+    color: isDark ? '#FBBF24' : '#78350F',
     textAlign: 'right',
     marginTop: 6,
     lineHeight: 14,

@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { PrayerItem, getPrayerTimesForLocation } from '../lib/prayerService';
+import { PrayerItem, PrayerSummary, getPrayerTimesForLocation } from '../lib/prayerService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 import { AppSettings } from '../lib/settingsService';
 import { getTranslation, toArabicDigits } from '../lib/i18n/translations';
@@ -52,6 +52,9 @@ interface Props {
   lat?: number;
   lon?: number;
   settings?: AppSettings;
+  prayerSummary?: PrayerSummary;
+  cityName?: string;
+  hijriFormatted?: string;
 }
 
 const DAYS_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
@@ -81,7 +84,15 @@ const MONTHS_FULL_AR = [
   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
 ];
 
-export function PrayerTimesList({ prayers, lat = 14.739, lon = -17.440, settings }: Props) {
+export function PrayerTimesList({
+  prayers,
+  lat = 14.739,
+  lon = -17.440,
+  settings,
+  prayerSummary,
+  cityName,
+  hijriFormatted,
+}: Props) {
   const { theme, isDark } = useTheme();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -102,6 +113,42 @@ export function PrayerTimesList({ prayers, lat = 14.739, lon = -17.440, settings
   const toggleForceLandscape = () => {
     setIsLandscapeModalVisible(!isLandscapeModalVisible);
   };
+
+  const getRemainingForPrayer = (pDate: Date) => {
+    const ms = Math.max(0, pDate.getTime() - Date.now());
+    const hours = Math.floor(ms / 3600000);
+    const mins = Math.floor((ms % 3600000) / 60000);
+    if (lang === 'ar') {
+      if (hours > 0) return `خلال ${toArabicDigits(hours)} س و ${toArabicDigits(mins)} د`;
+      return `خلال ${toArabicDigits(mins)} د`;
+    }
+    if (lang === 'en') {
+      if (hours > 0) return `in ${hours}h ${String(mins).padStart(2, '0')}m`;
+      return `in ${mins} min`;
+    }
+    if (hours > 0) return `dans ${hours}h ${String(mins).padStart(2, '0')}m`;
+    return `dans ${mins} min`;
+  };
+
+  const formattedRemaining = useMemo(() => {
+    if (!prayerSummary) return null;
+    const ms = prayerSummary.timeRemainingMs;
+    const hours = Math.floor(ms / 3600000);
+    const mins = Math.floor((ms % 3600000) / 60000);
+    if (lang === 'ar') {
+      if (hours > 0) {
+        return `خلال ${toArabicDigits(hours)} س و ${toArabicDigits(mins)} د`;
+      }
+      return `خلال ${toArabicDigits(mins)} دقيقة`;
+    }
+    if (lang === 'en') {
+      if (hours > 0) {
+        return `in ${hours}h ${String(mins).padStart(2, '0')}m`;
+      }
+      return `in ${mins} min`;
+    }
+    return prayerSummary.timeRemainingStr;
+  }, [prayerSummary, lang]);
 
   // Helper to compute prayers for any given date
   const computeTimes = useMemo(() => {
@@ -362,6 +409,28 @@ export function PrayerTimesList({ prayers, lat = 14.739, lon = -17.440, settings
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      {/* Top Header: Ville & Date Hégirienne */}
+      {(cityName || hijriFormatted) && (
+        <View style={[styles.topRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          {cityName ? (
+            <View style={[styles.cityPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="location-sharp" size={13} color={theme.emerald} />
+              <Text style={[styles.cityText, { color: theme.textPrimary }]} numberOfLines={1} ellipsizeMode="tail">
+                {cityName}
+              </Text>
+            </View>
+          ) : null}
+          {hijriFormatted ? (
+            <View style={[styles.hijriPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Feather name="moon" size={12} color={theme.emerald} />
+              <Text style={[styles.hijriText, { color: theme.textPrimary }]}>
+                {isRTL ? toArabicDigits(hijriFormatted) : hijriFormatted}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      )}
+
       {/* Header with Title and Mode Switcher */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
@@ -460,6 +529,7 @@ export function PrayerTimesList({ prayers, lat = 14.739, lon = -17.440, settings
           {prayers.map((p) => {
             const isNext = p.isNext;
             const isPassed = p.passed;
+            const remainingText = formattedRemaining || getRemainingForPrayer(p.date);
 
             return (
               <View
@@ -508,6 +578,25 @@ export function PrayerTimesList({ prayers, lat = 14.739, lon = -17.440, settings
                   </View>
                 </View>
 
+                {/* Badge du temps restant au milieu pour la prière à venir */}
+                <View style={[styles.itemCenter, isRTL && { flexDirection: 'row-reverse' }]}>
+                  {isNext && (
+                    <View
+                      style={[
+                        styles.remainingBadge,
+                        { backgroundColor: theme.emerald },
+                        isRTL && { flexDirection: 'row-reverse' },
+                      ]}
+                    >
+                      <Ionicons name="time-outline" size={12} color="#FFFFFF" />
+                      <Text style={styles.remainingBadgeText}>
+                        {remainingText}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Heure de la prière alignée sur la droite comme les autres */}
                 <View style={[styles.itemRight, isRTL && { alignItems: 'flex-start' }]}>
                   <Text
                     style={[
@@ -516,18 +605,12 @@ export function PrayerTimesList({ prayers, lat = 14.739, lon = -17.440, settings
                       isPassed && { color: theme.textMuted },
                       isNext && {
                         color: isDark ? theme.emeraldLight : theme.emerald,
-                        fontWeight: '900',
-                        fontSize: 18,
+                        fontWeight: '800',
                       },
                     ]}
                   >
                     {isRTL ? toArabicDigits(p.time) : p.time}
                   </Text>
-                  {isNext && (
-                    <View style={[styles.nextBadge, { backgroundColor: theme.emerald }]}>
-                      <Text style={styles.nextBadgeText}>{t.soonBadge}</Text>
-                    </View>
-                  )}
                 </View>
               </View>
             );
@@ -744,7 +827,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 16,
     marginHorizontal: 16,
-    marginTop: 12,
+    marginTop: 0,
     borderWidth: 1,
   },
   headerRow: {
@@ -849,24 +932,68 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   itemRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    minWidth: 48,
   },
   timeText: {
     fontSize: 16,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  nextBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+  topRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
   },
-  nextBadgeText: {
+  cityPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 14,
+    borderWidth: 1,
+    maxWidth: '52%',
+  },
+  cityText: {
+    fontSize: 12,
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  hijriPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  hijriText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  itemCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  remainingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  remainingBadgeText: {
     color: '#FFFFFF',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   scheduleContainer: {
     gap: 10,

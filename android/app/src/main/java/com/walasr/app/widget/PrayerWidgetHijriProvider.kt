@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.widget.RemoteViews
 import com.walasr.app.MainActivity
 import com.walasr.app.R
@@ -67,21 +68,57 @@ class PrayerWidgetHijriProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_hijri_shell, pendingLaunch)
 
+            var themePref = "auto"
+            var opacityVal = 100
+
             if (!rawJson.isNullOrEmpty()) {
                 try {
                     val json = JSONObject(rawJson)
-                    val hijriDay = json.optString("hijriDay", "13")
-                    val hijriMonthYear = json.optString("hijriMonthYear", "Rabīʿ al-Thānī 1448")
-                    val gregorianDate = json.optString("gregorianDate", "24 Septembre 2026")
 
+                    val widgetSettings = json.optJSONObject("widgetSettings")
+                    val config = widgetSettings?.optJSONObject("prayerWidgetHijri")
+                    if (config != null) {
+                        themePref = config.optString("theme", "auto")
+                        opacityVal = config.optInt("opacity", 100)
+                    }
+
+                    val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
+                    applyTheme(views, isDark, opacityVal)
+
+                    val hijriBadge = json.optString("hijriBadge", "Oumm al-Qura · KACST")
+                    val hijriDay = json.optString("hijriDay", "16")
+                    val hijriMonthYear = json.optString("hijriMonthYear", "Rabīʿ al-Thānī 1448")
+                    val gregorianDate = json.optString("gregorianDate", "27 Septembre 2026")
+
+                    views.setTextViewText(R.id.hijri_widget_badge, hijriBadge)
                     views.setTextViewText(R.id.hijri_widget_day, hijriDay)
                     views.setTextViewText(R.id.hijri_widget_month_year, hijriMonthYear)
                     views.setTextViewText(R.id.hijri_widget_gregorian, gregorianDate)
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
+            } else {
+                val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
+                applyTheme(views, isDark, opacityVal)
             }
             return views
+        }
+
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int) {
+            val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+            views.setImageViewResource(R.id.widget_hijri_card, cardRes)
+            val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
+            views.setInt(R.id.widget_hijri_card, "setImageAlpha", alpha255)
+
+            val goldColor = if (isDark) Color.parseColor("#F59E0B") else Color.parseColor("#D97706")
+            val emeraldColor = if (isDark) Color.parseColor("#46A081") else Color.parseColor("#1F5F4A")
+            val primaryTextColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#1A1814")
+            val secondaryTextColor = if (isDark) Color.parseColor("#A1A7B4") else Color.parseColor("#475569")
+
+            views.setTextColor(R.id.hijri_widget_badge, goldColor)
+            views.setTextColor(R.id.hijri_widget_day, emeraldColor)
+            views.setTextColor(R.id.hijri_widget_month_year, primaryTextColor)
+            views.setTextColor(R.id.hijri_widget_gregorian, secondaryTextColor)
         }
     }
 }

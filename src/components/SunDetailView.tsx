@@ -7,6 +7,7 @@ import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { AstroLottie } from './AstroLottie';
 import { SunGraphicSvg } from './SunGraphicSvg';
 import { SkyMapView } from './SkyMapView';
+import { VisibleCelestialBodiesCard } from './VisibleCelestialBodiesCard';
 import { EphemerisData } from '../lib/ephemeris';
 import {
   SupportedLanguage,
@@ -53,36 +54,16 @@ export const SunDetailView: React.FC<Props> = ({
   const sun = getSunAstronomicalData(lat, lon, now);
   const coordStr = formatCoordinates(lat, lon);
 
-  const dateStr = now.toLocaleDateString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    weekday: 'short',
-  });
-  const timeStr = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Top Observatory Time & Coordinates Bar */}
-      <View style={[styles.observatoryBar, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.obsDate, { color: theme.gold }]}>{isRTL ? toArabicDigits(dateStr) : dateStr}</Text>
-          <Text style={[styles.obsTime, { color: theme.gold }]}>{isRTL ? toArabicDigits(timeStr) : timeStr}</Text>
-        </View>
-        <View style={[styles.coordRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="location-outline" size={13} color={theme.emerald} />
-          <Text style={[styles.obsCoord, { color: theme.emeraldLight }]}>
-            {cityName} · {isRTL ? toArabicDigits(coordStr) : coordStr}
-          </Text>
-        </View>
-      </View>
-
+    <View style={styles.container}>
       {/* Main Celestial Card */}
       <View style={[styles.mainCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        {/* Card Title: Système solaire */}
+        <View style={[styles.cardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary }]}>
+            {language === 'ar' ? 'المجموعة الشمسية' : language === 'en' ? 'SOLAR SYSTEM' : 'SYSTÈME SOLAIRE'}
+          </Text>
+        </View>
         {/* Falak Orrery Astronomical Sun Graphic */}
         <View style={[styles.sunIconWrap, { height: orrerySize + 8 }]}>
           <SunGraphicSvg
@@ -121,7 +102,7 @@ export const SunDetailView: React.FC<Props> = ({
           startIcon={
             <AstroLottie
               name={sun.arc.startLabel === 'Lev' ? 'sunrise' : 'sunset'}
-              size={24}
+              size={34}
               isDark={isDark}
             />
           }
@@ -131,7 +112,7 @@ export const SunDetailView: React.FC<Props> = ({
           endIcon={
             <AstroLottie
               name={sun.arc.endLabel === 'Couch' ? 'sunset' : 'sunrise'}
-              size={24}
+              size={34}
               isDark={isDark}
             />
           }
@@ -146,21 +127,18 @@ export const SunDetailView: React.FC<Props> = ({
         <View style={[styles.quickEphemerisRow, isRTL && { flexDirection: 'row-reverse' }]}>
           {/* Lever */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-            <AstroLottie name="sunrise" size={28} isDark={isDark} />
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الشروق' : language === 'en' ? 'Rise' : 'Lever'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(sun.riseStr) : sun.riseStr}</Text>
           </View>
 
           {/* Zénith (Midi Solaire) */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-            <AstroLottie name="clear-day" size={26} isDark={isDark} />
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الزوال' : language === 'en' ? 'Zenith' : 'Zénith'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(sun.transitStr) : sun.transitStr}</Text>
           </View>
 
           {/* Coucher */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-            <AstroLottie name="sunset" size={28} isDark={isDark} />
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الغروب' : language === 'en' ? 'Set' : 'Coucher'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(sun.setStr) : sun.setStr}</Text>
           </View>
@@ -211,8 +189,7 @@ export const SunDetailView: React.FC<Props> = ({
         {/* Crépuscules Card: Civil, Nautique, Astronomique (Aube & Crépuscule du soir) */}
         <View style={[styles.twilightCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
           <View style={[styles.twilightHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Ionicons name="sunny-outline" size={15} color={theme.gold} />
+            <View style={[{ flexDirection: 'row', alignItems: 'center' }, isRTL && { flexDirection: 'row-reverse' }]}>
               <Text style={[styles.twilightTitle, { color: theme.textSecondary }]}>
                 {isRTL ? 'أطوار الشفق الفلكي' : language === 'en' ? 'ASTRONOMICAL TWILIGHTS' : 'CRÉPUSCULES ASTRONOMIQUES'}
               </Text>
@@ -229,7 +206,6 @@ export const SunDetailView: React.FC<Props> = ({
             {/* Colonne Matin */}
             <View style={styles.twilightCol}>
               <View style={[styles.twilightColHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="partly-sunny-outline" size={13} color={theme.gold} />
                 <Text style={[styles.twilightColTitle, { color: theme.gold }]}>
                   {isRTL ? 'الفجر (صباحاً)' : language === 'en' ? 'Dawn (Morning)' : 'Aube (Matin)'}
                 </Text>
@@ -278,7 +254,6 @@ export const SunDetailView: React.FC<Props> = ({
             {/* Colonne Soir */}
             <View style={styles.twilightCol}>
               <View style={[styles.twilightColHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="moon-outline" size={13} color={theme.cyan} />
                 <Text style={[styles.twilightColTitle, { color: theme.cyan }]}>
                   {isRTL ? 'الغسق (مساءً)' : language === 'en' ? 'Dusk (Evening)' : 'Crépuscule (Soir)'}
                 </Text>
@@ -326,47 +301,30 @@ export const SunDetailView: React.FC<Props> = ({
 
       {/* Falak 360° Live Celestial Sky Map (Carte du Ciel en direct) */}
       <SkyMapView lat={lat} lon={lon} date={now} language={language} size={320} />
-    </ScrollView>
+
+      {/* Liste des astres visibles en direct (conforme à la carte du ciel) */}
+      <VisibleCelestialBodiesCard lat={lat} lon={lon} date={now} language={language} />
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 24,
   },
-  observatoryBar: {
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    gap: 4,
+  cardHeader: {
+    width: '100%',
+    paddingHorizontal: 12,
+    paddingTop: 4,
+    paddingBottom: 6,
+    alignItems: 'flex-start',
   },
-  timeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  obsDate: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  obsTime: {
-    fontSize: 15,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  coordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  obsCoord: {
+  cardHeaderTitle: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
   mainCard: {
     borderRadius: 24,

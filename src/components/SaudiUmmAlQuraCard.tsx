@@ -62,8 +62,8 @@ const TEXTS = {
     moonsetMeccaLabel: 'Coucher de la lune',
     condition1Title: '1. Conjonction avant le coucher du soleil ?',
     condition2Title: '2. Lune couchée après le soleil ?',
-    conditionYes: 'OUI · Remplie',
-    conditionNo: 'NON · Non remplie',
+    conditionYes: 'Oui',
+    conditionNo: 'Non',
     lagLabel: 'Durée de présence (المكث)',
     lagAbove: 'min au-dessus de l’horizon',
     lagBelow: 'min sous l’horizon',
@@ -139,8 +139,8 @@ const TEXTS = {
     moonsetMeccaLabel: 'غروب القمر',
     condition1Title: '١. هل حدث الاقتران الفلكي قبل غروب الشمس؟',
     condition2Title: '٢. هل يغرب القمر بعد غروب الشمس؟',
-    conditionYes: 'نعم · متحقـق',
-    conditionNo: 'لا · غير متحقـق',
+    conditionYes: 'نعم',
+    conditionNo: 'لا',
     lagLabel: 'مكث الهلال (المكث)',
     lagAbove: 'دقيقة فوق الأفق بعد الغروب',
     lagBelow: 'دقيقة تحت الأفق (غرب قبل الشمس)',
@@ -216,8 +216,8 @@ const TEXTS = {
     moonsetMeccaLabel: 'Moonset',
     condition1Title: '1. Did conjunction occur before sunset?',
     condition2Title: '2. Does the Moon set after the Sun?',
-    conditionYes: 'YES · Satisfied',
-    conditionNo: 'NO · Not satisfied',
+    conditionYes: 'Yes',
+    conditionNo: 'No',
     lagLabel: 'Crescent Lag Time (المكث)',
     lagAbove: 'min above horizon after sunset',
     lagBelow: 'min below horizon',
@@ -447,32 +447,6 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
   const lagAbs = Math.abs(criterion.lagMinutes);
   const lagAbsFormatted = language === 'ar' ? toArabicDigits(lagAbs.toFixed(1)) : lagAbs.toFixed(1);
 
-  const audit = selectedMonth.authorityAudit;
-  const auditStatusLabel =
-    language === 'ar'
-      ? audit.statusLabelAr
-      : language === 'en'
-      ? audit.statusLabelEn
-      : audit.statusLabelFr;
-  const auditStatusDesc =
-    language === 'ar'
-      ? audit.statusDescAr
-      : language === 'en'
-      ? audit.statusDescEn
-      : audit.statusDescFr;
-  const auditBadge =
-    language === 'ar'
-      ? audit.decreeBadgeAr
-      : language === 'en'
-      ? audit.decreeBadgeEn
-      : audit.decreeBadgeFr;
-  const sessionInfo =
-    language === 'ar'
-      ? audit.sessionInfoAr
-      : language === 'en'
-      ? audit.sessionInfoEn
-      : audit.sessionInfoFr;
-
   return (
     <View style={[styles.container, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
       {/* ── 1. En-tête : Titre + Icône standardisé comme les autres cartes ── */}
@@ -511,41 +485,18 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
         </View>
       </View>
 
-      {/* ── 3. Date hégirienne active du jour calculée par l'algorithme ── */}
-      <View style={[styles.activeDateCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        <Text style={[styles.activeDateLabel, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-          {t.activeHijriLabel}
-        </Text>
-        <View style={[styles.dateHighlightRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.activeDateFormatted, { color: theme.emerald, textAlign: isRTL ? 'right' : 'left' }]}>
-            {language === 'ar'
-              ? activeAstroData.formattedAr
-              : language === 'en'
-              ? (activeAstroData.formattedEn || activeAstroData.formattedFr)
-              : activeAstroData.formattedFr}
-          </Text>
-          <View style={[styles.daysInMonthPill, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}>
-            <Text style={[styles.daysInMonthText, { color: theme.textPrimary }]}>
-              {language === 'ar'
-                ? `${toArabicDigits(activeAstroData.daysInMonth)} يوماً`
-                : language === 'en'
-                ? `${activeAstroData.daysInMonth} days`
-                : `${activeAstroData.daysInMonth} jours`}
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      {/* ── 4. SÉLECTEUR ANNUEL DES 12 MOIS LUNAIRES (Passés, En cours, À venir) ── */}
+      {/* ── 3. SÉLECTEUR DES 12 MOIS LUNAIRES & ANNÉE EN COURS ── */}
       <View style={styles.annualSectionHeader}>
         <View style={[styles.annualTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="calendar-outline" size={15} color={theme.emerald} />
-          <Text style={[styles.annualTitleText, { color: theme.textPrimary }]}>
-            {t.annualTitle} {language === 'ar' ? toArabicDigits(yearOverview.year) : yearOverview.year} {language === 'ar' ? 'هـ' : 'AH'}
-          </Text>
+          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="calendar-outline" size={15} color={theme.emerald} />
+            <Text style={[styles.annualTitleText, { color: theme.textPrimary }]}>
+              {language === 'ar' ? `السنة الهجرية ${toArabicDigits(yearOverview.year)} هـ` : language === 'en' ? `Hijri Year ${yearOverview.year} AH` : `Année hégirienne ${yearOverview.year} AH`}
+            </Text>
+          </View>
           <View style={[styles.yearDaysBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
             <Text style={[styles.yearDaysText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-              {language === 'ar' ? `${toArabicDigits(yearOverview.totalDays)} يوماً` : `${yearOverview.totalDays} ${t.daysUnit}`}
+              {language === 'ar' ? `${toArabicDigits(yearOverview.totalDays)} يوماً محسوبة` : `${yearOverview.totalDays} jours calculés`}
             </Text>
           </View>
         </View>
@@ -659,9 +610,6 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
               <Text style={[styles.selectedMonthTitle, { color: theme.emerald }]}>
                 {selectedMonthName}
-              </Text>
-              <Text style={[styles.selectedMonthYear, { color: theme.textSecondary }]}>
-                {language === 'ar' ? toArabicDigits(selectedMonth.year) : selectedMonth.year} {language === 'ar' ? 'هـ' : 'AH'}
               </Text>
             </View>
             <Text style={[styles.selectedMonthSpan, { color: theme.textMuted }]}>
@@ -846,16 +794,6 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
           },
         ]}
       >
-        <View style={[styles.verdictHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons
-            name={is29 ? 'shield-checkmark' : 'time'}
-            size={20}
-            color={is29 ? theme.emerald : theme.gold}
-          />
-          <Text style={[styles.verdictTitle, { color: is29 ? theme.emerald : theme.gold, textAlign: isRTL ? 'right' : 'left' }]}>
-            {is29 ? t.verdict29Title : t.verdict30Title}
-          </Text>
-        </View>
         <Text style={[styles.verdictDesc, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
           {is29 ? t.verdict29Desc : t.verdict30Desc}
         </Text>
@@ -872,45 +810,6 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
 
       {/* ── 8. CONTRÔLE DE CONFORMITÉ & AUDIT DE LA COUR SUPRÊME SAOUDIENNE ── */}
       <View style={[styles.auditCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        <View style={[styles.auditHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="shield-checkmark" size={17} color={theme.emerald} />
-          <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
-            <Text style={[styles.auditTitle, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-              {t.auditSectionTitle}
-            </Text>
-            <Text style={[styles.auditSub, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-              {t.auditSectionSub}
-            </Text>
-          </View>
-          <View style={[styles.auditBadgePill, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
-            <Text style={[styles.auditBadgePillText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-              {auditBadge}
-            </Text>
-          </View>
-        </View>
-
-        {/* Détail du statut d'alignement avec la Cour Suprême */}
-        <View style={[styles.auditStatusRow, { backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.03)' }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons
-            name={
-              selectedMonth.lifecycleStatus === 'past'
-                ? 'checkmark-done-circle'
-                : selectedMonth.lifecycleStatus === 'current'
-                ? 'radio-button-on'
-                : 'time-outline'
-            }
-            size={18}
-            color={selectedMonth.lifecycleStatus === 'upcoming' ? theme.gold : theme.emerald}
-          />
-          <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
-            <Text style={[styles.auditStatusTitle, { color: selectedMonth.lifecycleStatus === 'upcoming' ? theme.gold : theme.emerald, textAlign: isRTL ? 'right' : 'left' }]}>
-              {auditStatusLabel}
-            </Text>
-            <Text style={[styles.auditStatusDesc, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-              {auditStatusDesc}
-            </Text>
-          </View>
-        </View>
 
         {/* Évaluation explicite de la rectification */}
         <View style={[styles.rectificationBox, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -978,14 +877,6 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
             </Text>
           </View>
         )}
-
-        {/* Télémétrie de la séance d'observation au 29e jour */}
-        <View style={[styles.sessionRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Feather name="eye" size={12} color={theme.emerald} />
-          <Text style={[styles.sessionText, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-            {sessionInfo}
-          </Text>
-        </View>
       </View>
 
       {/* ── 9. TABLEAU RÉCAPITULATIF DES 12 MOIS DE L'ANNÉE (Dépliable) ── */}
@@ -1299,7 +1190,9 @@ const styles = StyleSheet.create({
   annualTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'space-between',
+    width: '100%',
+    marginBottom: 4,
   },
   annualTitleText: {
     fontSize: 12.5,
@@ -1457,9 +1350,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   condPill: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
+    minWidth: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   divider: {
     height: 1,

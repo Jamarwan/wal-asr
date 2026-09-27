@@ -13,6 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { SvgXml } from 'react-native-svg';
+import { BANNER_BG1_SVG_LIGHT, BANNER_BG1_SVG_DARK } from './src/assets/bannerBg1Svg';
 import * as Location from 'expo-location';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
@@ -31,7 +33,6 @@ import { OnboardingFlow } from './src/components/OnboardingFlow';
 import { MihrabSplashScreen } from './src/components/MihrabSplashScreen';
 import { SunDetailView } from './src/components/SunDetailView';
 import { MoonDetailView } from './src/components/MoonDetailView';
-import { AlAdhanPrayerVerificationCard } from './src/components/AlAdhanPrayerVerificationCard';
 import { QuranModal } from './src/components/quran/QuranModal';
 import { QuranMiniPlayer } from './src/components/quran/QuranMiniPlayer';
 import { SurahPickerModal } from './src/components/quran/SurahPickerModal';
@@ -40,6 +41,7 @@ import { syncPrayerWidget } from './src/widget/syncPrayerWidget';
 import {
   schedulePrayerNotifications,
   requestNotificationPermission,
+  syncOngoingPrayerNotification,
 } from './src/notifications/prayerNotifications';
 
 import { getPrayerTimesForLocation } from './src/lib/prayerService';
@@ -77,9 +79,9 @@ function calculateHaversineDistanceKm(lat1: number, lon1: number, lat2: number, 
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(lat1 * (Math.PI / 180)) *
-      Math.cos(lat2 * (Math.PI / 180)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.cos(lat2 * (Math.PI / 180)) *
+    Math.sin(dLon / 2) *
+    Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
@@ -152,7 +154,7 @@ async function resolveLocationTelemetry(
           formattedAddress = parts.join(', ');
         }
       }
-    } catch (e) {}
+    } catch (e) { }
   }
 
   // 3. Tertiary fallback: Native OS geocoder
@@ -170,7 +172,7 @@ async function resolveLocationTelemetry(
         country = geo.country || '';
         formattedAddress = [district, detectedCity, country].filter(Boolean).join(', ');
       }
-    } catch (e) {}
+    } catch (e) { }
   }
 
   const fallbackName =
@@ -230,17 +232,17 @@ function MainScreen({
 
   const androidStatusBarHeight = StatusBar.currentHeight ?? 0;
   // Balanced top margin so header breathes comfortably below the notch / status bar
-  const topPadding = Platform.OS === 'android' ? 16 : 10;
+  const topPadding = insets.top;
 
   // Global Keep Awake if set to 'always'
   useEffect(() => {
     if (settings.keepAwakeMode === 'always') {
-      activateKeepAwakeAsync('wal_asr_global').catch(() => {});
+      activateKeepAwakeAsync('wal_asr_global').catch(() => { });
     } else {
-      deactivateKeepAwake('wal_asr_global').catch(() => {});
+      deactivateKeepAwake('wal_asr_global').catch(() => { });
     }
     return () => {
-      deactivateKeepAwake('wal_asr_global').catch(() => {});
+      deactivateKeepAwake('wal_asr_global').catch(() => { });
     };
   }, [settings.keepAwakeMode]);
 
@@ -285,7 +287,7 @@ function MainScreen({
       if (Platform.OS === 'android') {
         try {
           await Location.enableNetworkProviderAsync();
-        } catch {}
+        } catch { }
       }
 
       // 1. Instant fix from last known hardware position
@@ -299,14 +301,14 @@ function MainScreen({
             cityName: settings.language === 'ar' ? 'الموقع الحالي' : settings.language === 'en' ? 'Current location' : 'Position actuelle',
           });
         }
-      } catch {}
+      } catch { }
 
       // 2. High precision fresh GPS fix directly from hardware GNSS satellites
       const loc = await Promise.race([
         Location.getCurrentPositionAsync({
           accuracy: Location.Accuracy.Highest,
         }),
-        new Promise<never>((_, reject) => 
+        new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error('Délai expiré pour la localisation GPS')), 10000)
         )
       ]);
@@ -443,7 +445,7 @@ function MainScreen({
       }
     ).then((sub) => {
       subscription = sub;
-    }).catch(() => {});
+    }).catch(() => { });
 
     return () => {
       isMounted = false;
@@ -463,7 +465,7 @@ function MainScreen({
         setGpsCoords((prev) =>
           prev ? { ...prev, cityName: details.cityName } : null
         );
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [settings.language, settings.locationMode]);
 
@@ -525,6 +527,7 @@ function MainScreen({
       cityName: activeCityName,
       hijri,
       language: settings.language,
+      widgetSettings: settings.widgetSettings,
     });
     schedulePrayerNotifications({
       prayers: prayer.prayers,
@@ -534,12 +537,22 @@ function MainScreen({
       latitude: activeLat,
       longitude: activeLon,
     });
+    syncOngoingPrayerNotification({
+      prayer,
+      cityName: activeCityName,
+      hijri,
+      settings,
+      language: settings.language,
+    });
   }, [
     activeLat,
     activeLon,
     activeCityName,
     settings,
+    settings.ongoingNotification,
+    settings.widgetSettings,
     prayer.fajr,
+    prayer.sunrise,
     prayer.dhuhr,
     prayer.asr,
     prayer.maghrib,
@@ -549,9 +562,8 @@ function MainScreen({
   const tabs: { key: Tab; label: string }[] = [
     { key: 'dashboard', label: t.tabDashboard },
     { key: 'prayers', label: t.tabPrayers },
-    { key: 'weather', label: t.tabWeather },
-    { key: 'ephemeris', label: t.tabSun },
     { key: 'moon', label: t.tabMoon },
+    { key: 'weather', label: t.tabWeather },
   ];
 
   const handleSelectTab = (tabKey: Tab) => {
@@ -567,84 +579,97 @@ function MainScreen({
         translucent={true}
       />
 
-      {/* App Header with safe notch padding */}
-      <View style={[styles.appHeader, { paddingTop: topPadding }, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View>
-          <Text style={[styles.brandTitle, { color: isDark ? '#F2E7D2' : '#0F4D44' }]}>
-            {settings.language === 'ar' ? 'العَصْر' : 'Wal-asr'}
-          </Text>
-        </View>
-
-        <View style={[styles.headerRight, isRTL && { flexDirection: 'row-reverse' }]}>
-          {/* Pastille Qibla */}
-          <TouchableOpacity
-            style={[
-              styles.qiblaBadge,
-              {
-                backgroundColor: activeTab === 'qibla' ? theme.emerald : theme.badgeBg,
-                borderColor: activeTab === 'qibla' ? theme.emeraldLight : theme.border,
-              },
-              isRTL && { flexDirection: 'row-reverse' },
-            ]}
-            onPress={() => handleSelectTab(activeTab === 'qibla' ? 'dashboard' : 'qibla')}
-            activeOpacity={0.8}
-          >
-            <Ionicons
-              name="compass-outline"
-              size={15}
-              color={activeTab === 'qibla' ? '#FFFFFF' : theme.emerald}
-            />
-            <Text
-              style={[
-                styles.qiblaBadgeText,
-                { color: activeTab === 'qibla' ? '#FFFFFF' : theme.textPrimary },
-              ]}
-            >
-              {t.tabQibla}
+      {/* App Header with SVG background */}
+      <View style={[styles.appHeaderWrapper, { marginTop: topPadding, backgroundColor: isDark ? '#0B131E' : '#FBD7B2' }]}>
+        {/* SVG background — adapté automatiquement au thème clair / sombre */}
+        <SvgXml
+          xml={isDark ? BANNER_BG1_SVG_DARK : BANNER_BG1_SVG_LIGHT}
+          width="100%"
+          height="100%"
+          preserveAspectRatio="xMidYMin slice"
+          style={[
+            StyleSheet.absoluteFillObject,
+            { opacity: isDark ? 0.95 : 0.85 },
+          ]}
+        />
+        <View style={[styles.appHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View>
+            <Text style={[styles.brandTitle, { color: isDark ? '#F2E7D2' : '#0F4D44' }]}>
+              {settings.language === 'ar' ? 'العَصْر' : 'Wal-asr'}
             </Text>
-          </TouchableOpacity>
+          </View>
 
-          {/* Pastille Coran -> Point d'entrée Lecture & Écoute du Saint Coran */}
-          <TouchableOpacity
-            style={[
-              styles.quranBadge,
-              {
-                backgroundColor: quranModalVisible ? theme.emerald : theme.badgeBg,
-                borderColor: quranModalVisible ? theme.emeraldLight : theme.border,
-              },
-              isRTL && { flexDirection: 'row-reverse' },
-            ]}
-            onPress={() => setQuranModalVisible(true)}
-            activeOpacity={0.75}
-            accessibilityLabel="Saint Coran - Lecture et Écoute"
-          >
-            <Ionicons
-              name="book-outline"
-              size={15}
-              color={quranModalVisible ? '#FFFFFF' : theme.emerald}
-              style={isRTL ? { marginLeft: 5 } : { marginRight: 5 }}
-            />
-            <Text
+          <View style={[styles.headerRight, isRTL && { flexDirection: 'row-reverse' }]}>
+            {/* Pastille Qibla */}
+            <TouchableOpacity
               style={[
-                styles.quranBadgeText,
-                { color: quranModalVisible ? '#FFFFFF' : theme.textPrimary },
+                styles.qiblaBadge,
+                {
+                  backgroundColor: activeTab === 'qibla' ? theme.emerald : (isDark ? theme.badgeBg : 'rgba(255,255,255,0.72)'),
+                  borderColor: activeTab === 'qibla' ? theme.emeraldLight : theme.border,
+                },
+                isRTL && { flexDirection: 'row-reverse' },
               ]}
+              onPress={() => handleSelectTab(activeTab === 'qibla' ? 'dashboard' : 'qibla')}
+              activeOpacity={0.8}
             >
-              {t.tabQuran}
-            </Text>
-          </TouchableOpacity>
+              <Ionicons
+                name="compass-outline"
+                size={15}
+                color={activeTab === 'qibla' ? '#FFFFFF' : theme.emerald}
+              />
+              <Text
+                style={[
+                  styles.qiblaBadgeText,
+                  { color: activeTab === 'qibla' ? '#FFFFFF' : theme.textPrimary },
+                ]}
+              >
+                {t.tabQibla}
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.settingsBtn, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}
-            onPress={() => setSettingsModalVisible(true)}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="options-outline" size={20} color={theme.emerald} />
-          </TouchableOpacity>
+            {/* Pastille Coran */}
+            <TouchableOpacity
+              style={[
+                styles.quranBadge,
+                {
+                  backgroundColor: quranModalVisible ? theme.emerald : (isDark ? theme.badgeBg : 'rgba(255,255,255,0.72)'),
+                  borderColor: quranModalVisible ? theme.emeraldLight : theme.border,
+                },
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+              onPress={() => setQuranModalVisible(true)}
+              activeOpacity={0.75}
+              accessibilityLabel="Saint Coran - Lecture et Écoute"
+            >
+              <Ionicons
+                name="book-outline"
+                size={15}
+                color={quranModalVisible ? '#FFFFFF' : theme.emerald}
+                style={isRTL ? { marginLeft: 5 } : { marginRight: 5 }}
+              />
+              <Text
+                style={[
+                  styles.quranBadgeText,
+                  { color: quranModalVisible ? '#FFFFFF' : theme.textPrimary },
+                ]}
+              >
+                {t.tabQuran}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.settingsBtn, { backgroundColor: isDark ? theme.badgeBg : 'rgba(255,255,255,0.72)', borderColor: theme.border }]}
+              onPress={() => setSettingsModalVisible(true)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="options-outline" size={20} color={theme.emerald} />
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
 
-      {/* Tabs */}
+      {/* Tabs — en dehors de la bannière, bloc séparé */}
       <View style={[styles.tabRow, isRTL && { flexDirection: 'row-reverse' }]}>
         {tabs.map((tabItem) => {
           const isActive = activeTab === tabItem.key;
@@ -697,7 +722,7 @@ function MainScreen({
             onStop={() => {
               try {
                 LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-              } catch {}
+              } catch { }
               setFloatingDismissed(true);
               quranAudio.stopQuranAudio();
             }}
@@ -742,49 +767,35 @@ function MainScreen({
             />
             <EphemerisSummaryCard
               ephem={ephem}
-              onPressSun={() => handleSelectTab('ephemeris')}
+              onPressSun={() => handleSelectTab('prayers')}
               onPressMoon={() => handleSelectTab('moon')}
               language={settings.language}
             />
-            <CalendarCard 
-              initialDate={now} 
-              language={settings.language} 
-              onSelectDate={() => {}} 
+            <CalendarCard
+              initialDate={now}
+              language={settings.language}
+              onSelectDate={() => { }}
+              showWeekStrip={false}
             />
           </>
         )}
 
         {activeTab === 'prayers' && (
           <>
-            <PrayerHeroCard
-              prayer={prayer}
-              hijriFormatted={hijri.formatted}
-              cityName={activeCityName}
-              language={settings.language}
-            />
             <PrayerTimesList
               prayers={prayer.prayers}
               lat={activeLat}
               lon={activeLon}
               settings={settings}
+              prayerSummary={prayer}
+              cityName={activeCityName}
+              hijriFormatted={hijri.formatted}
             />
-            <AlAdhanPrayerVerificationCard
+            <SunDetailView
               lat={activeLat}
               lon={activeLon}
-              date={now}
               cityName={activeCityName}
-              methodKey={settings.calculationMethod}
-              madhabKey={settings.madhab}
-              highLatKey={settings.highLatitudeRule}
-              offsets={settings.offsets}
-              localTimings={{
-                fajr: prayer.fajr,
-                sunrise: prayer.sunrise,
-                dhuhr: prayer.dhuhr,
-                asr: prayer.asr,
-                maghrib: prayer.maghrib,
-                isha: prayer.isha,
-              }}
+              ephem={ephem}
               language={settings.language}
             />
           </>
@@ -801,26 +812,24 @@ function MainScreen({
           />
         )}
 
-        {activeTab === 'ephemeris' && (
-          <SunDetailView
-            lat={activeLat}
-            lon={activeLon}
-            cityName={activeCityName}
-            ephem={ephem}
-            language={settings.language}
-          />
-        )}
-
         {activeTab === 'moon' && (
-          <MoonDetailView
-            lat={activeLat}
-            lon={activeLon}
-            cityName={activeCityName}
-            ephem={ephem}
-            prayer={prayer}
-            language={settings.language}
-            hijriAdjustment={settings.hijriAdjustment}
-          />
+          <>
+            <CalendarCard
+              initialDate={now}
+              language={settings.language}
+              onSelectDate={() => { }}
+              style={{ marginTop: 0 }}
+            />
+            <MoonDetailView
+              lat={activeLat}
+              lon={activeLon}
+              cityName={activeCityName}
+              ephem={ephem}
+              prayer={prayer}
+              language={settings.language}
+              hijriAdjustment={settings.hijriAdjustment}
+            />
+          </>
         )}
 
         {activeTab === 'qibla' && (
@@ -923,12 +932,22 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  appHeaderWrapper: {
+    overflow: 'hidden',
+    position: 'relative',
+    marginHorizontal: 12,
+    borderRadius: 14,
+    minHeight: 116,
+  },
   appHeader: {
-    flexDirection: 'row',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 10,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 12,
+    minHeight: 116,
+    gap: 18,
   },
   brandTitle: {
     fontSize: 36,
@@ -982,8 +1001,9 @@ const styles = StyleSheet.create({
   },
   tabRow: {
     flexDirection: 'row',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    marginTop: 10,
+    marginBottom: 10,
+    marginHorizontal: 16,
     gap: 6,
   },
   tabButton: {

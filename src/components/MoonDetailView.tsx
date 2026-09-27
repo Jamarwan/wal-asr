@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Animated, Easing } from 'react-native';
-import { Ionicons, Feather } from '@expo/vector-icons';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { View, Text, StyleSheet, ScrollView, Animated, Easing, TouchableOpacity } from 'react-native';
+import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../theme/ThemeContext';
-import { getMoonAstronomicalData, formatCoordinates } from '../lib/astronomyMetrics';
+import { getMoonAstronomicalData } from '../lib/astronomyMetrics';
 import { EphemerisData, getPhaseTargetFraction } from '../lib/ephemeris';
+import { calculateCrescentVisibility } from '../lib/crescentVisibility';
+import { formatHijriUmmAlQura } from '../lib/hijri';
 import { PrayerSummary } from '../lib/prayerService';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { MoonPhaseIcon } from './MoonPhaseIcon';
@@ -43,17 +46,21 @@ function MoonProgressBar({
   isRTL?: boolean;
 }) {
   const { theme } = useTheme();
-  const anim = useRef(new Animated.Value(0)).current;
+  const rounded = Math.round(fraction * 10) / 10;
+  const anim = useRef(new Animated.Value(rounded)).current;
+  const lastVal = useRef(rounded);
 
   useEffect(() => {
-    anim.setValue(0);
-    Animated.timing(anim, {
-      toValue: Math.min(100, Math.max(0, fraction)),
-      duration: 800,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [fraction, anim]);
+    if (Math.abs(lastVal.current - rounded) > 0.05) {
+      lastVal.current = rounded;
+      Animated.timing(anim, {
+        toValue: Math.min(100, Math.max(0, rounded)),
+        duration: 400,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      }).start();
+    }
+  }, [rounded, anim]);
 
   const widthInterpolated = anim.interpolate({
     inputRange: [0, 100],
@@ -130,25 +137,55 @@ export const MoonDetailView: React.FC<Props> = ({
   }, []);
 
   const moon = getMoonAstronomicalData(lat, lon, now);
-  const coordStr = formatCoordinates(lat, lon);
-
-  const dateStr = now.toLocaleDateString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    weekday: 'short',
-  });
-  const timeStr = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-
   const next = ephem?.nextMajorPhase;
   const targetFraction = next ? getPhaseTargetFraction(next.code) : 100;
-  const currentFractionVal = ephem?.moonFraction != null 
-    ? Math.round(ephem.moonFraction) 
-    : (moon.fractionPct ? parseInt(moon.fractionPct, 10) : 50);
+  const currentFractionDisplay = moon.fractionPct
+    ? moon.fractionPct.replace('%', '')
+    : moon.illumFraction.toFixed(1).replace('.', ',');
+  const currentFractionVal = currentFractionDisplay;
+
+  // Progression angulaire exacte vers la prochaine phase majeure (0% à 100%)
+  const quarterProgress = useMemo(() => {
+    const angle = ((moon.phaseAngle % 360) + 360) % 360;
+    const startAngle = Math.floor(angle / 90) * 90;
+    const prog = ((angle - startAngle) / 90) * 100;
+    return Math.min(100, Math.max(0, prog));
+  }, [moon.phaseAngle]);
+
+  // Calcul de la date hégirienne d'Oumm al-Qura
+  const hijri = useMemo(() => {
+    return formatHijriUmmAlQura(now, language, hijriAdjustment);
+  }, [now, language, hijriAdjustment]);
+
+  // Période d'observation du nouveau croissant : uniquement au 29e soir du mois hégirien
+  const isObservationPeriod = hijri.day === 29;
+
+  // Statut confirmé par l'utilisateur ou persistant
+  const [isStatusConfirmed, setIsStatusConfirmed] = useState(false);
+  const confirmationKey = `@crescent_confirmed_${hijri.year}_${hijri.monthIndex}`;
+
+  useEffect(() => {
+    AsyncStorage.getItem(confirmationKey)
+      .then((val) => {
+        setIsStatusConfirmed(val === 'true');
+      })
+      .catch(() => {});
+  }, [confirmationKey]);
+
+  const handleConfirmStatus = async () => {
+    setIsStatusConfirmed(true);
+    try {
+      await AsyncStorage.setItem(confirmationKey, 'true');
+    } catch (e) {}
+  };
+
+  // Affichage strictement conditionnel : uniquement pendant la période d'observation (29e soir) et non confirmé
+  const showCrescentNotification = isObservationPeriod && !isStatusConfirmed;
+
+  // Calcul en direct des données de visibilité du nouveau croissant (Odeh / Yallop)
+  const crescent = useMemo(() => {
+    return calculateCrescentVisibility(lat, lon, now, language);
+  }, [lat, lon, now, language]);
 
   const countdownLabel = next
     ? next.daysRemaining === 0
@@ -159,23 +196,127 @@ export const MoonDetailView: React.FC<Props> = ({
     : '';
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Top Observatory Time & Coordinates Bar */}
-      <View style={[styles.observatoryBar, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.obsDate, { color: theme.emerald }]}>{isRTL ? toArabicDigits(dateStr) : dateStr}</Text>
-          <Text style={[styles.obsTime, { color: theme.emerald }]}>{isRTL ? toArabicDigits(timeStr) : timeStr}</Text>
-        </View>
-        <View style={[styles.coordRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="location-outline" size={13} color={theme.emerald} />
-          <Text style={[styles.obsCoord, { color: theme.emeraldLight }]}>
-            {effectiveCityName} · {isRTL ? formatDmsString(coordStr, true) : coordStr}
-          </Text>
-        </View>
-      </View>
+    <View style={styles.container}>
 
       {/* Main Celestial Card */}
       <View style={[styles.mainCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        {/* Card Title: Lune */}
+        <View style={[styles.cardHeader, isRTL && { alignItems: 'flex-end' }]}>
+          <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary }]}>
+            {language === 'ar' ? 'القمر' : language === 'en' ? 'MOON' : 'LUNE'}
+          </Text>
+        </View>
+
+        {/* Section Nouveau croissant : uniquement affichée au 29e soir et masquée une fois confirmée */}
+        {showCrescentNotification && (
+          <View style={[styles.crescentCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+            <View style={[styles.crescentHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <MaterialCommunityIcons name="moon-waxing-crescent" size={16} color={theme.emerald} />
+                <Text style={[styles.crescentTitle, { color: theme.textPrimary }]}>
+                  {crescent.title}
+                </Text>
+              </View>
+
+              <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View
+                  style={[
+                    styles.crescentBadge,
+                    {
+                      backgroundColor: crescent.isVisible ? theme.emeraldMuted : (isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.10)'),
+                      borderColor: crescent.isVisible ? theme.emerald : '#EF4444',
+                    },
+                    isRTL && { flexDirection: 'row-reverse' },
+                  ]}
+                >
+                  <Ionicons
+                    name={crescent.isVisible ? 'checkmark-circle' : 'close-circle'}
+                    size={12}
+                    color={crescent.isVisible ? theme.emerald : '#EF4444'}
+                  />
+                  <Text
+                    style={[
+                      styles.crescentBadgeText,
+                      { color: crescent.isVisible ? theme.emerald : '#EF4444' },
+                    ]}
+                  >
+                    {crescent.statusText}
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  onPress={handleConfirmStatus}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  style={[styles.dismissBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+                >
+                  <Ionicons name="close" size={13} color={theme.textMuted} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Liste des données réelles sous forme de lignes épurées */}
+            <View style={styles.crescentRowsList}>
+              {/* 1. Hauteur */}
+              <View style={[styles.crescentDataRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.crescentDataLabel, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+                  {isRTL ? 'الارتفاع' : language === 'en' ? 'Altitude' : 'Hauteur'}
+                </Text>
+                <Text style={[styles.crescentDataVal, { color: theme.textPrimary }]}>
+                  {isRTL ? `${toArabicDigits(crescent.altitudeDeg)}°` : crescent.altitudeStr}
+                </Text>
+              </View>
+
+              <View style={[styles.crescentDivider, { backgroundColor: theme.cardBorder }]} />
+
+              {/* 2. Élongation par rapport au Soleil */}
+              <View style={[styles.crescentDataRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.crescentDataLabel, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+                  {isRTL ? 'الاستطالة عن الشمس' : language === 'en' ? 'Elongation from Sun' : 'Élongation par rapport au Soleil'}
+                </Text>
+                <Text style={[styles.crescentDataVal, { color: theme.textPrimary }]}>
+                  {isRTL ? `${toArabicDigits(crescent.elongationDeg)}°` : crescent.elongationStr}
+                </Text>
+              </View>
+
+              <View style={[styles.crescentDivider, { backgroundColor: theme.cardBorder }]} />
+
+              {/* 3. Délai après le coucher du soleil */}
+              <View style={[styles.crescentDataRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.crescentDataLabel, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+                  {isRTL ? 'مكثه بعد الغروب' : language === 'en' ? 'Lag after sunset' : 'Délai après le coucher du soleil'}
+                </Text>
+                <Text style={[styles.crescentDataVal, { color: theme.textPrimary }]}>
+                  {isRTL ? `${toArabicDigits(crescent.lagMinutes)} دقيقة` : `${crescent.lagMinutes} min`}
+                </Text>
+              </View>
+
+              <View style={[styles.crescentDivider, { backgroundColor: theme.cardBorder }]} />
+
+              {/* 4. Critère */}
+              <View style={[styles.crescentDataRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.crescentDataLabel, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+                  {isRTL ? 'المعيار' : language === 'en' ? 'Criterion' : 'Critère'}
+                </Text>
+                <Text style={[styles.crescentDataVal, { color: theme.emerald, fontWeight: '700' }]}>
+                  {crescent.criterionText}
+                </Text>
+              </View>
+            </View>
+
+            {/* Bouton de confirmation du statut */}
+            <TouchableOpacity
+              style={[styles.confirmBtn, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}
+              onPress={handleConfirmStatus}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="checkmark-done" size={14} color={isDark ? theme.emeraldLight : theme.emerald} />
+              <Text style={[styles.confirmBtnText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                {isRTL ? 'تأكيد ثبوت الهلال وإخفاء الإشعار' : language === 'en' ? 'Confirm status & dismiss' : 'Confirmer le statut · Masquer'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Dynamic Vector Terminator Moon Phase Icon (Large Observatory View) */}
         <View style={styles.moonIconWrap}>
           <MoonPhaseIcon
@@ -210,7 +351,7 @@ export const MoonDetailView: React.FC<Props> = ({
           startIcon={
             <AstroLottie
               name={moon.arc.startLabel === 'Lev' ? 'moonrise' : 'moonset'}
-              size={24}
+              size={34}
               isDark={isDark}
             />
           }
@@ -220,7 +361,7 @@ export const MoonDetailView: React.FC<Props> = ({
           endIcon={
             <AstroLottie
               name={moon.arc.endLabel === 'Couch' ? 'moonset' : 'moonrise'}
-              size={24}
+              size={34}
               isDark={isDark}
             />
           }
@@ -235,21 +376,18 @@ export const MoonDetailView: React.FC<Props> = ({
         <View style={[styles.quickEphemerisRow, isRTL && { flexDirection: 'row-reverse' }]}>
           {/* Lever Lune */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-            <AstroLottie name="moonrise" size={28} isDark={isDark} />
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الشروق' : language === 'en' ? 'Rise' : 'Lever'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(moon.riseStr) : moon.riseStr}</Text>
           </View>
 
           {/* Culmination / Transit */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-            <Ionicons name="compass-outline" size={24} color={theme.emerald} style={{ marginVertical: 2 }} />
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الزوال' : language === 'en' ? 'Transit' : 'Transit'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(moon.transitStr) : moon.transitStr}</Text>
           </View>
 
           {/* Coucher Lune */}
           <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-            <AstroLottie name="moonset" size={28} isDark={isDark} />
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الغروب' : language === 'en' ? 'Set' : 'Coucher'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(moon.setStr) : moon.setStr}</Text>
           </View>
@@ -416,7 +554,7 @@ export const MoonDetailView: React.FC<Props> = ({
             <View style={styles.nextPhaseProgressSection}>
               <View style={[styles.nextPhaseProgressLabels, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Text style={[styles.nextPhaseProgressCurrent, { color: theme.textPrimary }]}>
-                  {isRTL ? `${toArabicDigits(currentFractionVal)}٪` : `${currentFractionVal}%`}
+                  {isRTL ? `${toArabicDigits(currentFractionDisplay)}٪` : `${currentFractionDisplay}%`}
                   <Text style={[styles.nextPhaseProgressSubLabel, { color: theme.textMuted }]}>
                     {isRTL ? ' حالياً' : language === 'en' ? ' current' : ' actuel'}
                   </Text>
@@ -429,7 +567,7 @@ export const MoonDetailView: React.FC<Props> = ({
                 </Text>
               </View>
 
-              <MoonProgressBar fraction={currentFractionVal} isDark={isDark} isRTL={isRTL} />
+              <MoonProgressBar fraction={quarterProgress} isDark={isDark} isRTL={isRTL} />
             </View>
 
             {/* Ligne 3 : Date & Heure du pic céleste */}
@@ -479,7 +617,7 @@ export const MoonDetailView: React.FC<Props> = ({
 
       {/* Carte 3 : Algorithme officiel d'Arabie Saoudite (Oumm al-Qura) */}
       <SaudiUmmAlQuraCard language={language} currentDate={now} hijriAdjustment={hijriAdjustment} />
-    </ScrollView>
+    </View>
   );
 };
 
@@ -488,44 +626,101 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 16,
   },
-  observatoryBar: {
+  cardHeader: {
+    width: '100%',
+    paddingHorizontal: 4,
+    paddingTop: 0,
+    paddingBottom: 6,
+    alignItems: 'flex-start',
+  },
+  cardHeaderTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  crescentCard: {
+    width: '100%',
     borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 12,
+    padding: 12,
     borderWidth: 1,
+    marginTop: 4,
+    marginBottom: 10,
+  },
+  crescentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  crescentTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  crescentBadge: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+    borderWidth: 1,
   },
-  timeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  obsDate: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  obsTime: {
-    fontSize: 15,
+  crescentBadgeText: {
+    fontSize: 10,
     fontWeight: '800',
-    fontVariant: ['tabular-nums'],
   },
-  coordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  crescentRowsList: {
     gap: 6,
   },
-  obsCoord: {
+  crescentDataRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  crescentDataLabel: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
+  },
+  crescentDataVal: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  crescentDivider: {
+    height: 1,
+    width: '100%',
+    opacity: 0.5,
+  },
+  confirmBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 10,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  confirmBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  dismissBtn: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   mainCard: {
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
     alignItems: 'center',
+    marginTop: 12,
     marginBottom: 12,
   },
   moonIconWrap: {
