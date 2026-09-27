@@ -34,6 +34,7 @@ import { MihrabSplashScreen } from './src/components/MihrabSplashScreen';
 import { SunDetailView } from './src/components/SunDetailView';
 import { MoonDetailView } from './src/components/MoonDetailView';
 import { QuranModal } from './src/components/quran/QuranModal';
+import { HeaderShortcutPill } from './src/components/HeaderShortcutPill';
 import { QuranMiniPlayer } from './src/components/quran/QuranMiniPlayer';
 import { SurahPickerModal } from './src/components/quran/SurahPickerModal';
 import { useQuranAudio } from './src/quran/useQuranAudio';
@@ -592,79 +593,11 @@ function MainScreen({
             { opacity: isDark ? 0.95 : 0.85 },
           ]}
         />
-        <View style={[styles.appHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
           <View>
             <Text style={[styles.brandTitle, { color: isDark ? '#F2E7D2' : '#0F4D44' }]}>
               {settings.language === 'ar' ? 'العَصْر' : 'Wal-asr'}
             </Text>
-          </View>
-
-          <View style={[styles.headerRight, isRTL && { flexDirection: 'row-reverse' }]}>
-            {/* Pastille Qibla */}
-            <TouchableOpacity
-              style={[
-                styles.qiblaBadge,
-                {
-                  backgroundColor: activeTab === 'qibla' ? theme.emerald : (isDark ? theme.badgeBg : 'rgba(255,255,255,0.72)'),
-                  borderColor: activeTab === 'qibla' ? theme.emeraldLight : theme.border,
-                },
-                isRTL && { flexDirection: 'row-reverse' },
-              ]}
-              onPress={() => handleSelectTab(activeTab === 'qibla' ? 'dashboard' : 'qibla')}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="compass-outline"
-                size={15}
-                color={activeTab === 'qibla' ? '#FFFFFF' : theme.emerald}
-              />
-              <Text
-                style={[
-                  styles.qiblaBadgeText,
-                  { color: activeTab === 'qibla' ? '#FFFFFF' : theme.textPrimary },
-                ]}
-              >
-                {t.tabQibla}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Pastille Coran */}
-            <TouchableOpacity
-              style={[
-                styles.quranBadge,
-                {
-                  backgroundColor: quranModalVisible ? theme.emerald : (isDark ? theme.badgeBg : 'rgba(255,255,255,0.72)'),
-                  borderColor: quranModalVisible ? theme.emeraldLight : theme.border,
-                },
-                isRTL && { flexDirection: 'row-reverse' },
-              ]}
-              onPress={() => setQuranModalVisible(true)}
-              activeOpacity={0.75}
-              accessibilityLabel="Saint Coran - Lecture et Écoute"
-            >
-              <Ionicons
-                name="book-outline"
-                size={15}
-                color={quranModalVisible ? '#FFFFFF' : theme.emerald}
-                style={isRTL ? { marginLeft: 5 } : { marginRight: 5 }}
-              />
-              <Text
-                style={[
-                  styles.quranBadgeText,
-                  { color: quranModalVisible ? '#FFFFFF' : theme.textPrimary },
-                ]}
-              >
-                {t.tabQuran}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.settingsBtn, { backgroundColor: isDark ? theme.badgeBg : 'rgba(255,255,255,0.72)', borderColor: theme.border }]}
-              onPress={() => setSettingsModalVisible(true)}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="options-outline" size={20} color={theme.emerald} />
-            </TouchableOpacity>
           </View>
         </View>
       </View>
@@ -760,17 +693,17 @@ function MainScreen({
               cityName={activeCityName}
               language={settings.language}
             />
-            <WeatherSummaryCard
-              weather={weather}
-              onPressDetails={() => handleSelectTab('weather')}
-              language={settings.language}
-            />
             <CalendarCard
               initialDate={now}
               language={settings.language}
               onSelectDate={() => { }}
               showWeekStrip={false}
               style={{ marginTop: 10 }}
+            />
+            <WeatherSummaryCard
+              weather={weather}
+              onPressDetails={() => handleSelectTab('weather')}
+              language={settings.language}
             />
             <EphemerisSummaryCard
               ephem={ephem}
@@ -877,6 +810,78 @@ function MainScreen({
         onClose={() => setSurahPickerVisible(false)}
         language={settings.language}
       />
+      {/* ── Pastille flottante en bas (style FloatingTabPill YO) ── */}
+      {/* box-none : l'enveloppe plein-écran ne capture aucun touch, */}
+      {/* seule la pastille elle-même reste interactive.            */}
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: insets.bottom + 16,
+          alignItems: 'center',
+          zIndex: 50,
+        }}
+      >
+        <HeaderShortcutPill
+          isDark={isDark}
+          accentColor={theme.emerald}
+          accentLight={theme.emeraldLight}
+          items={[
+            {
+              id: 'qibla',
+              icon: 'compass-outline',
+              label: t.tabQibla,
+              active: activeTab === 'qibla',
+              onPress: () => handleSelectTab(activeTab === 'qibla' ? 'dashboard' : 'qibla'),
+            },
+            {
+              id: 'quran',
+              icon: 'book-outline',
+              label: t.tabQuran,
+              active: quranModalVisible,
+              accessibilityLabel: 'Saint Coran - Lecture et Écoute',
+              onPress: () => setQuranModalVisible(true),
+            },
+            {
+              id: 'settings',
+              icon: 'options-outline',
+              label: '',
+              accessibilityLabel: 'Réglages',
+              onPress: () => setSettingsModalVisible(true),
+            },
+          ]}
+        />
+      </View>
+
+      {/* ── Fondu bas de page (masque le contenu qui passe derrière la pastille) ── */}
+      {/* Implémenté sans expo-linear-gradient : calques rgba empilés.             */}
+      {/* pointerEvents="none" : totalement transparent aux touches.               */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: insets.bottom + 80,
+        }}
+      >
+        {/* 6 tranches du plus transparent (haut) au plus opaque (bas) */}
+        {[0.00, 0.05, 0.15, 0.30, 0.55, 0.80].map((opacity, i) => (
+          <View
+            key={i}
+            style={{
+              flex: 1,
+              backgroundColor: isDark
+                ? `rgba(11, 19, 30, ${opacity})`
+                : `rgba(246, 241, 234, ${opacity})`,
+            }}
+          />
+        ))}
+      </View>
+
     </SafeAreaView>
   );
 }
@@ -939,17 +944,16 @@ const styles = StyleSheet.create({
     position: 'relative',
     marginHorizontal: 12,
     borderRadius: 14,
-    minHeight: 116,
+    minHeight: 90,
   },
   appHeader: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'flex-start',
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 12,
-    minHeight: 116,
-    gap: 18,
+    paddingBottom: 14,
+    minHeight: 120,
   },
   brandTitle: {
     fontSize: 36,
@@ -962,45 +966,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 2,
   },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  qiblaBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  qiblaBadgeText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  quranBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  quranBadgeText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  settingsBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  // headerRight, qiblaBadge, quranBadge, settingsBtn → remplacés par <HeaderShortcutPill>
   tabRow: {
     flexDirection: 'row',
     marginTop: 10,
@@ -1025,6 +991,6 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   scrollContent: {
-    paddingBottom: 32,
+    paddingBottom: 90,
   },
 });

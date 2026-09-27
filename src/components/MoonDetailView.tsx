@@ -9,7 +9,8 @@ import { calculateCrescentVisibility } from '../lib/crescentVisibility';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 import { PrayerSummary } from '../lib/prayerService';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
-import { MoonPhaseIcon } from './MoonPhaseIcon';
+import { MoonPhaseIcon } from './MoonPhaseIconLegacy'; // icônes phases futures (par code symbolique)
+import { MoonNasaImage } from './MoonNasaImage';        // photo NASA temps réel (lune actuelle)
 import { AstroLottie } from './AstroLottie';
 import { SaudiUmmAlQuraCard } from './SaudiUmmAlQuraCard';
 import {
@@ -317,12 +318,13 @@ export const MoonDetailView: React.FC<Props> = ({
           </View>
         )}
 
-        {/* Dynamic Vector Terminator Moon Phase Icon (Large Observatory View) */}
+        {/* Photo NASA temps réel de la Lune (size=200, orientée selon l'angle parallactique) */}
         <View style={styles.moonIconWrap}>
-          <MoonPhaseIcon
-            code={moon.phaseCode}
+          <MoonNasaImage
+            moonAgeDays={ephem?.moonAgeDays ?? moon.phaseAngle / 360 * 29.53}
+            parallacticAngle={ephem?.parallacticAngle ?? 0}
             phaseAngle={moon.phaseAngle}
-            moonFraction={moon.illumFraction}
+            moonFraction={moon.illumFraction * 100}
             size={200}
             isDark={isDark}
           />

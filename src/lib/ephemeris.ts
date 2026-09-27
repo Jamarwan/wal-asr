@@ -37,6 +37,19 @@ export type EphemerisData = {
   phaseAngle: number;
   moonFraction: number;
   nextMajorPhase: NextMajorPhase | null;
+  /**
+   * Âge de la Lune en jours depuis la dernière Nouvelle Lune (0..29.53).
+   * Calculé depuis phaseAngle : ageDays = phaseAngle / 360 × 29.5305882
+   * Utilisé pour sélectionner le frame NASA dans MoonNasaImage.
+   */
+  moonAgeDays: number;
+  /**
+   * Angle parallactique q de la Lune (0..360°) pour l'observateur.
+   * Détermine l'orientation du croissant dans le ciel local :
+   * la Lune tourne de q degrés par rapport au Nord céleste.
+   * Source : astronomy-engine Equator + SiderealTime, même algo que moon-phases-main.
+   */
+  parallacticAngle: number;
 };
 
 export const MOON_PHASE_FR: Record<MoonPhaseCode, { label: string }> = {
@@ -176,6 +189,35 @@ export function calculateEphemeris(
     // fallback
   }
 
+  // Âge lunaire synodique et angle parallactique (orientation du croissant)
+  const MEAN_SYNODIC_MONTH = 29.5305882; // jours
+  const moonAgeDays = (phaseAngle / 360) * MEAN_SYNODIC_MONTH;
+
+  // Angle parallactique q — même algorithme que moon-phases-main/moonOrientation.ts
+  let parallacticAngle = 0;
+  try {
+    const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, date, obs, false, true);
+    const raDeg = moonEqu.ra * 15; // heures → degrés
+    const decDeg = moonEqu.dec;
+    // GMST en heures → degrés, puis LST
+    const gmstH = Astronomy.SiderealTime(date);
+    let lstDeg = ((gmstH + lon / 15) * 15 + 3600) % 360;
+    let ha = lstDeg - raDeg;
+    if (ha > 180) ha -= 360;
+    if (ha < -180) ha += 360;
+    const latR = (lat * Math.PI) / 180;
+    const decR = (decDeg * Math.PI) / 180;
+    const haR  = (ha * Math.PI) / 180;
+    const q = Math.atan2(
+      Math.sin(haR),
+      Math.tan(latR) * Math.cos(decR) - Math.sin(decR) * Math.cos(haR)
+    );
+    let qDeg = (q * 180) / Math.PI;
+    parallacticAngle = ((qDeg % 360) + 360) % 360;
+  } catch (_) {
+    // Fallback : 0° (aucune rotation)
+  }
+
   return {
     sunriseTime: formatTime(sunriseDate),
     sunsetTime: formatTime(sunsetDate),
@@ -195,6 +237,8 @@ export function calculateEphemeris(
     phaseAngle,
     moonFraction,
     nextMajorPhase,
+    moonAgeDays,
+    parallacticAngle,
   };
 }
 

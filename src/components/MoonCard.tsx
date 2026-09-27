@@ -4,7 +4,7 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { EphemerisData, getPhaseTargetFraction } from '../lib/ephemeris';
 import { PrayerSummary } from '../lib/prayerService';
-import { MoonPhaseIcon } from './MoonPhaseIcon';
+import { MoonNasaImage } from './MoonNasaImage';
 import { AstroLottie } from './AstroLottie';
 
 function MoonProgressBar({
@@ -138,7 +138,9 @@ export function MoonCard({
       <View style={styles.contentRow}>
         {/* Dynamic SVG Moon Phase */}
         <View style={[styles.moonLeft, { backgroundColor: theme.cardAlt }]}>
-          <MoonPhaseIcon
+          <MoonNasaImage
+            moonAgeDays={ephem.moonAgeDays}
+            parallacticAngle={ephem.parallacticAngle}
             phaseAngle={ephem.phaseAngle}
             moonFraction={ephem.moonFraction}
             size={52}
