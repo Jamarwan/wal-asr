@@ -50,7 +50,150 @@ export type EphemerisData = {
    * Source : astronomy-engine Equator + SiderealTime, même algo que moon-phases-main.
    */
   parallacticAngle: number;
+  /** Réfraction atmosphérique standard et dynamique à l'horizon corrigée de la météo (en minutes d'arc) */
+  horizonRefractionArcmin: number;
+  /** Masse d'air optique de la Lune actuellement (1.0 au zénith, ~38 à l'horizon) */
+  moonAirmass: number;
+  /** Évaluation des conditions d'observation astronomique du ciel (seeing / transparence) */
+  skyConditions: SkyObservationConditions;
 };
+
+export interface WeatherAtmosphericContext {
+  pressureHpa?: number;
+  tempC?: number;
+  cloudCoverPct?: number;
+  humidityPct?: number;
+}
+
+export interface SkyObservationConditions {
+  rating: 'excellent' | 'good' | 'fair' | 'poor';
+  score: number; // 0..100
+  label: string;
+  summary: string;
+  transparency: string;
+  seeingArcsec: number;
+}
+
+/**
+ * Réfraction atmosphérique standard et dynamique (modèle Saemundsson / Bennett tel qu'implémenté dans XEphem libastro/refract.c).
+ * Retourne la réfraction atmosphérique en minutes d'arc.
+ */
+export function atmosphericRefractionArcmin(
+  apparentAltDeg: number,
+  pressureHpa: number = 1013.25,
+  tempC: number = 15
+): number {
+  const p = Math.max(800, Math.min(1100, pressureHpa));
+  const t = Math.max(-40, Math.min(60, tempC));
+  const altClamped = Math.max(-0.5, apparentAltDeg);
+  const r0 = 1.02 / Math.tan(((altClamped + 10.3 / (altClamped + 5.11)) * Math.PI) / 180);
+  const factor = (p / 1010.0) * (283.15 / (273.15 + t));
+  return Math.max(0, r0 * factor);
+}
+
+/**
+ * Masse d'air optique X (R.H. Hardie 1962, Photoelectric Reductions, implémenté dans XEphem libastro/airmass.c).
+ * 1.0 au zénith, ~38-40 à l'horizon.
+ */
+export function opticalAirmass(apparentAltDeg: number): number {
+  if (apparentAltDeg < 2.0) return 38.0;
+  const altRad = (apparentAltDeg * Math.PI) / 180.0;
+  const sm1 = 1.0 / Math.sin(altRad) - 1.0;
+  const x = 1.0 + sm1 * (0.9981833 - sm1 * (0.002875 + 0.0008083 * sm1));
+  return Math.max(1.0, Math.min(38.0, x));
+}
+
+/**
+ * Calcule l'indice de qualité d'observation astronomique du ciel à partir de la couverture nuageuse,
+ * de l'humidité et de l'interférence lunaire (similaire au seeing/transparency d'XEphem).
+ */
+export function computeSkyObservationConditions(
+  context?: WeatherAtmosphericContext,
+  moonFraction: number = 0,
+  isMoonUp: boolean = false
+): SkyObservationConditions {
+  const cloud = context?.cloudCoverPct ?? 20;
+  const humidity = context?.humidityPct ?? 65;
+
+  let score = 100;
+  score -= cloud * 0.75;
+  if (humidity > 70) score -= (humidity - 70) * 0.5;
+  if (isMoonUp && moonFraction > 50) {
+    score -= (moonFraction - 50) * 0.25;
+  }
+  score = Math.max(0, Math.min(100, Math.round(score)));
+
+  let rating: 'excellent' | 'good' | 'fair' | 'poor' = 'poor';
+  let label = 'Défavorable';
+  let summary = 'Ciel très couvert';
+  let seeingArcsec = 2.5;
+
+  if (score >= 80) {
+    rating = 'excellent';
+    label = 'Excellente';
+    summary = 'Ciel limpide & transparent';
+    seeingArcsec = 0.8;
+  } else if (score >= 60) {
+    rating = 'good';
+    label = 'Bonne';
+    summary = 'Ciel clair à peu voilé';
+    seeingArcsec = 1.2;
+  } else if (score >= 40) {
+    rating = 'fair';
+    label = 'Moyenne';
+    summary = 'Voile nuageux ou brume';
+    seeingArcsec = 1.8;
+  }
+
+  const transparency =
+    cloud < 15 && humidity < 60
+      ? 'Très haute'
+      : cloud < 40
+      ? 'Bonne'
+      : cloud < 75
+      ? 'Atténuée'
+      : 'Bouchée';
+
+  return {
+    rating,
+    score,
+    label,
+    summary,
+    transparency,
+    seeingArcsec,
+  };
+}
+
+export function getSkyConditionRatingLabel(
+  rating: 'excellent' | 'good' | 'fair' | 'poor',
+  language: string = 'fr'
+): string {
+  switch (rating) {
+    case 'excellent':
+      return language === 'ar' ? 'ممتازة' : language === 'en' ? 'Excellent' : 'Excellente';
+    case 'good':
+      return language === 'ar' ? 'جيدة' : language === 'en' ? 'Good' : 'Bonne';
+    case 'fair':
+      return language === 'ar' ? 'متوسطة' : language === 'en' ? 'Fair' : 'Moyenne';
+    case 'poor':
+      return language === 'ar' ? 'غير مواتية' : language === 'en' ? 'Poor' : 'Défavorable';
+  }
+}
+
+export function getSkyConditionSummary(
+  score: number,
+  language: string = 'fr'
+): string {
+  if (score >= 80) {
+    return language === 'ar' ? 'سماء صافية وشفافة' : language === 'en' ? 'Crystal clear sky' : 'Ciel limpide & transparent';
+  } else if (score >= 60) {
+    return language === 'ar' ? 'سماء صافية مع غيوم خفيفة' : language === 'en' ? 'Mostly clear sky' : 'Ciel clair à peu voilé';
+  } else if (score >= 40) {
+    return language === 'ar' ? 'غيوم متفرقة أو ضباب' : language === 'en' ? 'Scattered clouds or haze' : 'Voile nuageux ou brume';
+  } else {
+    return language === 'ar' ? 'سماء ملبدة بالغيوم' : language === 'en' ? 'Overcast sky' : 'Ciel très couvert';
+  }
+}
 
 export const MOON_PHASE_FR: Record<MoonPhaseCode, { label: string }> = {
   NEW_MOON: { label: 'Nouvelle lune' },
@@ -127,6 +270,7 @@ export function calculateEphemeris(
   lat: number = 14.6937,
   lon: number = -17.4441,
   date: Date = new Date(),
+  weatherContext?: WeatherAtmosphericContext,
 ): EphemerisData {
   const obs = new Astronomy.Observer(lat, lon, 10);
   const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
@@ -218,29 +362,52 @@ export function calculateEphemeris(
     // Fallback : 0° (aucune rotation)
   }
 
-  return {
-    sunriseTime: formatTime(sunriseDate),
-    sunsetTime: formatTime(sunsetDate),
-    solarNoonTime: formatTime(solarNoonDate),
-    dayLength,
-    dayLengthMinutes,
-    astronomicalDawn: formatTime(astroDawn?.date),
-    nauticalDawn: formatTime(nautDawn?.date),
-    civilDawn: formatTime(civilDawn?.date),
-    civilDusk: formatTime(civilDusk?.date),
-    nauticalDusk: formatTime(nautDusk?.date),
-    astronomicalDusk: formatTime(astroDusk?.date),
-    moonriseTime: formatTime(moonriseEvent?.date),
-    moonsetTime: formatTime(moonsetEvent?.date),
-    moonPhase: MOON_PHASE_FR[phaseCode].label,
-    moonPhaseCode: phaseCode,
-    phaseAngle,
-    moonFraction,
-    nextMajorPhase,
-    moonAgeDays,
-    parallacticAngle,
-  };
-}
+    // Météo dynamique & réfraction (modèle XEphem libastro)
+    const pressure = weatherContext?.pressureHpa ?? 1013.25;
+    const temp = weatherContext?.tempC ?? 15;
+    const horizonRefractionArcmin = Number(atmosphericRefractionArcmin(0, pressure, temp).toFixed(1));
+
+    let moonAirmass = 1.0;
+    let isMoonUpNow = false;
+    try {
+      const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
+      const moonHor = Astronomy.Horizon(date, obs, moonEqu.ra, moonEqu.dec, 'normal');
+      isMoonUpNow = moonHor.altitude > 0;
+      moonAirmass = Number(opticalAirmass(Math.max(0, moonHor.altitude)).toFixed(1));
+    } catch { }
+
+    const skyConditions = computeSkyObservationConditions(
+      weatherContext,
+      moonFraction,
+      isMoonUpNow
+    );
+
+    return {
+      sunriseTime: formatTime(sunriseDate),
+      sunsetTime: formatTime(sunsetDate),
+      solarNoonTime: formatTime(solarNoonDate),
+      dayLength,
+      dayLengthMinutes,
+      astronomicalDawn: formatTime(astroDawn?.date),
+      nauticalDawn: formatTime(nautDawn?.date),
+      civilDawn: formatTime(civilDawn?.date),
+      civilDusk: formatTime(civilDusk?.date),
+      nauticalDusk: formatTime(nautDusk?.date),
+      astronomicalDusk: formatTime(astroDusk?.date),
+      moonriseTime: formatTime(moonriseEvent?.date),
+      moonsetTime: formatTime(moonsetEvent?.date),
+      moonPhase: MOON_PHASE_FR[phaseCode].label,
+      moonPhaseCode: phaseCode,
+      phaseAngle,
+      moonFraction,
+      nextMajorPhase,
+      moonAgeDays,
+      parallacticAngle,
+      horizonRefractionArcmin,
+      moonAirmass,
+      skyConditions,
+    };
+  }
 
 export function isSunUp(
   lat: number = 14.6937,

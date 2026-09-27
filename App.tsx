@@ -365,6 +365,8 @@ function MainScreen({
     windDirectionDeg: 90,
     precipitationProbabilityPct: 10,
     precipitationMm: 0,
+    surfacePressureHpa: 1013,
+    cloudCoverPct: 20,
     isDay: true,
     hourly: [],
     daily: [],
@@ -521,7 +523,12 @@ function MainScreen({
     settings.polarCircleResolution
   );
 
-  const ephem = calculateEphemeris(activeLat, activeLon, now);
+  const ephem = calculateEphemeris(activeLat, activeLon, now, {
+    pressureHpa: weather.surfacePressureHpa,
+    tempC: weather.tempC,
+    cloudCoverPct: weather.cloudCoverPct,
+    humidityPct: weather.humidity,
+  });
   const hijri = formatHijriUmmAlQura(now, settings.language, settings.hijriAdjustment);
 
   // Request notification permission once on launch

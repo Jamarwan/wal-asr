@@ -32,6 +32,8 @@ export interface CurrentWeather {
   windDirectionDeg: number;
   precipitationProbabilityPct: number;
   precipitationMm: number;
+  surfacePressureHpa: number;
+  cloudCoverPct: number;
   isDay: boolean;
   cityName: string;
   hourly: HourlyWeather[];
@@ -60,7 +62,7 @@ export async function fetchCurrentWeather(
   cityName: string = 'Dakar',
 ): Promise<CurrentWeather> {
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -139,6 +141,8 @@ export async function fetchCurrentWeather(
       windDirectionDeg: Math.round(data.current?.wind_direction_10m ?? 90),
       precipitationProbabilityPct: Math.round(pops[startIdx] ?? 0),
       precipitationMm: Number((data.current?.precipitation ?? 0).toFixed(1)),
+      surfacePressureHpa: Math.round(data.current?.surface_pressure ?? 1013),
+      cloudCoverPct: Math.round(data.current?.cloud_cover ?? 0),
       isDay,
       hourly,
       daily,
@@ -156,6 +160,8 @@ export async function fetchCurrentWeather(
       windDirectionDeg: 99,
       precipitationProbabilityPct: 10,
       precipitationMm: 0,
+      surfacePressureHpa: 1013,
+      cloudCoverPct: 20,
       isDay: true,
       hourly: [],
       daily: [],

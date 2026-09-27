@@ -64,7 +64,7 @@ export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }:
             </View>
           </View>
 
-          {/* Badges: Humidité & Vent */}
+          {/* Badges: Humidité, Vent & Pression Barométrique */}
           <View style={[styles.metricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
               <Feather name="droplet" size={12} color={theme.cyan} />
@@ -79,6 +79,15 @@ export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }:
                 {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
               </Text>
             </View>
+
+            {weather.surfacePressureHpa != null && (
+              <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="speedometer-outline" size={12} color={theme.gold} />
+                <Text style={[styles.metricText, { color: theme.textSecondary }]}>
+                  {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
+                </Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -168,19 +177,20 @@ const styles = StyleSheet.create({
   },
   metricsRow: {
     flexDirection: 'row',
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: 6,
   },
   metricPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    gap: 4.5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: 10,
   },
   metricText: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 10.5,
+    fontWeight: '700',
   },
   iconWrap: {
     width: 96,

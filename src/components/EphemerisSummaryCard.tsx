@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { EphemerisData } from '../lib/ephemeris';
+import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
 import { MoonNasaImage } from './MoonNasaImage';
 import { SunSkyIcon } from './SunSkyIcon';
 import { CelestialMeridianSkyChart } from './CelestialMeridianSkyChart';
@@ -154,6 +154,77 @@ export function EphemerisSummaryCard({
         </TouchableOpacity>
       </View>
 
+      {/* Barre de Conditions d'Observation Astronomique (Seeing, Réfraction atmosphérique Saemundsson / XEphem) */}
+      {ephem.skyConditions && (
+        <View style={[styles.skyConditionCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <View style={[styles.skyConditionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.skyConditionTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View
+                style={[
+                  styles.ratingDot,
+                  {
+                    backgroundColor:
+                      ephem.skyConditions.rating === 'excellent'
+                        ? '#10B981'
+                        : ephem.skyConditions.rating === 'good'
+                        ? '#06B6D4'
+                        : ephem.skyConditions.rating === 'fair'
+                        ? '#F59E0B'
+                        : '#EF4444',
+                  },
+                ]}
+              />
+              <Text style={[styles.skyConditionTitle, { color: theme.textPrimary }]}>
+                {isRTL
+                  ? `الرصد الفلكي: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
+                  : language === 'en'
+                  ? `Sky observation: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
+                  : `Observation céleste : ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`}
+              </Text>
+            </View>
+
+            <Text style={[styles.skySummaryText, { color: theme.textSecondary }]}>
+              {getSkyConditionSummary(ephem.skyConditions.score, language)}
+            </Text>
+          </View>
+
+          {/* Métriques atmosphériques Saemundsson/Bennett & Airmass Hardie (XEphem) */}
+          <View style={[styles.skyMetricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.skyMetricBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Feather name="activity" size={11} color={theme.emerald} />
+              <Text style={[styles.skyMetricLabel, { color: theme.textMuted }]}>
+                {isRTL ? 'انكسار الأفق:' : language === 'en' ? 'Horizon refr.:' : 'Réfraction horizon :'}
+              </Text>
+              <Text style={[styles.skyMetricValue, { color: theme.textPrimary }]}>
+                {isRTL ? `${toArabicDigits(ephem.horizonRefractionArcmin.toFixed(1))}'` : `${ephem.horizonRefractionArcmin.toFixed(1)}'`}
+              </Text>
+            </View>
+
+            {ephem.moonAirmass < 35 && (
+              <View style={[styles.skyMetricBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Feather name="layers" size={11} color={theme.cyan} />
+                <Text style={[styles.skyMetricLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'كتلة الهواء القمرية:' : language === 'en' ? 'Moon airmass:' : 'Masse d\'air Lune :'}
+                </Text>
+                <Text style={[styles.skyMetricValue, { color: theme.textPrimary }]}>
+                  {isRTL ? `${toArabicDigits(ephem.moonAirmass.toFixed(1))}X` : `${ephem.moonAirmass.toFixed(1)}X`}
+                </Text>
+              </View>
+            )}
+
+            <View style={[styles.skyMetricBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="sparkles-outline" size={11} color={theme.gold} />
+              <Text style={[styles.skyMetricLabel, { color: theme.textMuted }]}>
+                Seeing:
+              </Text>
+              <Text style={[styles.skyMetricValue, { color: theme.textPrimary }]}>
+                ~{isRTL ? toArabicDigits(ephem.skyConditions.seeingArcsec.toFixed(1)) : ephem.skyConditions.seeingArcsec.toFixed(1)}"
+              </Text>
+            </View>
+          </View>
+        </View>
+      )}
+
       {/* Carte du Ciel Méridienne en Temps Réel avec Graduations et Données d'Observation */}
       <CelestialMeridianSkyChart
         lat={lat}
@@ -283,5 +354,55 @@ const styles = StyleSheet.create({
   footerLink: {
     fontSize: 10.5,
     fontWeight: '700',
+  },
+  skyConditionCard: {
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    marginTop: 12,
+    gap: 8,
+  },
+  skyConditionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  skyConditionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  ratingDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  skyConditionTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  skySummaryText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  skyMetricsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  skyMetricBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  skyMetricLabel: {
+    fontSize: 10.5,
+    fontWeight: '600',
+  },
+  skyMetricValue: {
+    fontSize: 10.5,
+    fontWeight: '800',
   },
 });
