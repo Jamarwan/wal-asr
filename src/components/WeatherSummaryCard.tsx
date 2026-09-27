@@ -64,17 +64,17 @@ export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }:
             </View>
           </View>
 
-          {/* Badges: Humidité, Vent & Pression Barométrique */}
+          {/* Badges: Humidité, Vent & Pression Barométrique sur une seule ligne */}
           <View style={[styles.metricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Feather name="droplet" size={12} color={theme.cyan} />
+              <Feather name="droplet" size={11} color={theme.cyan} />
               <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-                {isRTL ? `${toArabicDigits(weather.humidity)}٪ رطوبة` : `${weather.humidity}% hum.`}
+                {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}% hum.`}
               </Text>
             </View>
 
             <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Feather name="wind" size={12} color={theme.emerald} />
+              <Feather name="wind" size={11} color={theme.emerald} />
               <Text style={[styles.metricText, { color: theme.textSecondary }]}>
                 {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
               </Text>
@@ -82,7 +82,7 @@ export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }:
 
             {weather.surfacePressureHpa != null && (
               <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="speedometer-outline" size={12} color={theme.gold} />
+                <Ionicons name="speedometer-outline" size={11} color={theme.gold} />
                 <Text style={[styles.metricText, { color: theme.textSecondary }]}>
                   {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
                 </Text>
@@ -96,7 +96,7 @@ export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }:
           <WeatherLottieIcon
             conditionCode={weather.conditionCode}
             isDay={weather.isDay}
-            size={94}
+            size={76}
             loop={true}
           />
         </View>
@@ -177,24 +177,25 @@ const styles = StyleSheet.create({
   },
   metricsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+    alignItems: 'center',
+    flexWrap: 'nowrap',
+    gap: 5,
   },
   metricPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4.5,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 10,
+    gap: 3.5,
+    paddingHorizontal: 6.5,
+    paddingVertical: 3.5,
+    borderRadius: 8,
   },
   metricText: {
-    fontSize: 10.5,
+    fontSize: 9.5,
     fontWeight: '700',
   },
   iconWrap: {
-    width: 96,
-    height: 96,
+    width: 76,
+    height: 76,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -8,6 +8,7 @@ import { WeatherLottieIcon } from './WeatherLottieIcon';
 import { formatCoordinates } from '../lib/astronomyMetrics';
 import { calculateTides } from '../lib/tidesService';
 import { HeaderDatePill } from './HeaderDatePill';
+import { WeatherRadarMap } from './WeatherRadarMap';
 
 function buildHumiditySpline(
   data: { x: number; y: number }[],
@@ -442,6 +443,15 @@ export function WeatherCard({
           </ScrollView>
         </View>
       )}
+
+      {/* ── Radar Météo & Masses Nuageuses en Direct ── */}
+      <WeatherRadarMap
+        lat={lat}
+        lon={lon}
+        cityName={displayCity}
+        cloudCoverPct={weather.cloudCoverPct}
+        language={language}
+      />
 
       {/* ── 4. Accordion 1: Précipitations (Auto-scroll YO) ── */}
       <View
