@@ -12,9 +12,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Path, Rect, G, SvgXml } from 'react-native-svg';
+import Svg, { Path, Rect, G } from 'react-native-svg';
 import * as Location from 'expo-location';
-import { MIHRAB_FOREGROUND_SVG_INLINED } from '../assets/mihrabSvg';
 import { AstroLottie } from './AstroLottie';
 import { toggleAudioPreview, stopAudioPreview, subscribeAudioState } from '../lib/audioService';
 
@@ -497,7 +496,10 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={styles.step1Container}>
             {/* Icône officielle de l'application (Mihrab Vector SVG) */}
             <View style={styles.heroIconBox}>
-              <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={135} height={180} />
+              <Image
+                source={require('../../assets/01_mihrab_foreground.png')}
+                style={{ width: 135, height: 180, resizeMode: 'contain' }}
+              />
             </View>
 
             {/* Salutation selon la langue active (100% dans la langue sélectionnée) */}

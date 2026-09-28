@@ -1,7 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, Dimensions, StatusBar, Image } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { MIHRAB_FOREGROUND_SVG_INLINED } from '../assets/mihrabSvg';
 
 const { width } = Dimensions.get('window');
 
@@ -72,7 +70,10 @@ export const MihrabSplashScreen: React.FC<Props> = ({
             },
           ]}
         >
-          <SvgXml xml={MIHRAB_FOREGROUND_SVG_INLINED} width={iconWidth} height={iconHeight} />
+          <Image
+            source={require('../../assets/01_mihrab_foreground.png')}
+            style={{ width: iconWidth, height: iconHeight, resizeMode: 'contain' }}
+          />
         </Animated.View>
 
         <Animated.View style={[styles.textWrapper, { opacity: contentFadeAnim }]}>

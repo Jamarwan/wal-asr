@@ -15,7 +15,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
-import { MIHRAB_SVG_INLINED } from '../assets/mihrabSvg';
 import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
@@ -2750,7 +2749,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Hero Card */}
                 <View style={styles.aboutHeroCard}>
                   <View style={styles.aboutLogoWrap}>
-                    <SvgXml xml={MIHRAB_SVG_INLINED} width={64} height={64} />
+                    <Image
+                      source={require('../../assets/01_mihrab.png')}
+                      style={{ width: 64, height: 64, borderRadius: 14, resizeMode: 'contain' }}
+                    />
                   </View>
                   <Text style={styles.aboutAppTitle}>Wal-asr</Text>
 
