@@ -12,38 +12,18 @@ import { HeaderDatePill } from './HeaderDatePill';
 import { XEphemEarthTerminatorCard } from './XEphemEarthTerminatorCard';
 import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
 
-// ── Assets Lottie Meteocons pour la pression ───────────────────────────────────
+// ── Assets Lottie Meteocons pour les détails de pression ───────────────────────
 /* eslint-disable @typescript-eslint/no-require-imports */
 const PRESSURE_LOTTIE = {
-  'barometer-extreme': require('../../assets/weather-lottie/barometer-extreme.json'),
-  'barometer-low':     require('../../assets/weather-lottie/barometer-low.json'),
-  'barometer-moderate': require('../../assets/weather-lottie/barometer-moderate.json'),
-  'barometer-high':    require('../../assets/weather-lottie/barometer-high.json'),
-  'barometer-very-high': require('../../assets/weather-lottie/barometer-very-high.json'),
-  'barometer':         require('../../assets/weather-lottie/barometer.json'),
   'pressure-high':     require('../../assets/weather-lottie/pressure-high.json'),
   'pressure-low':      require('../../assets/weather-lottie/pressure-low.json'),
-  'humidity':          require('../../assets/weather-lottie/humidity.json'),
   'thermometer-sun':   require('../../assets/weather-lottie/thermometer-sun.json'),
   'thermometer-moon':  require('../../assets/weather-lottie/thermometer-moon.json'),
-  'thermometer':       require('../../assets/weather-lottie/thermometer.json'),
-  'wind':              require('../../assets/weather-lottie/wind.json'),
   'compass':           require('../../assets/weather-lottie/compass.json'),
 } as const;
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 type PressureLottieKey = keyof typeof PRESSURE_LOTTIE;
-
-/** Résout l'icône baromètre selon la valeur hPa. */
-function resolvePressureLottie(hpa: number | null | undefined): PressureLottieKey {
-  const p = hpa ?? 1013;
-  if (p <= 980)  return 'barometer-extreme';
-  if (p <= 995)  return 'barometer-low';
-  if (p <= 1009) return 'barometer-moderate';
-  if (p <= 1022) return 'barometer';
-  if (p <= 1033) return 'barometer-high';
-  return 'barometer-very-high';
-}
 
 interface MeteoLottieProps {
   name: PressureLottieKey;
@@ -852,12 +832,8 @@ export function WeatherCard({
           onPress={handleTogglePressure}
         >
           <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            {/* Icône Lottie baromètre dynamique selon la valeur hPa */}
-            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#FFFBEB', overflow: 'hidden' }]}>
-              <MeteoLottie
-                name={resolvePressureLottie(weather.surfacePressureHpa)}
-                size={32}
-              />
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
+              <Ionicons name="speedometer-outline" size={18} color="#3B82F6" />
             </View>
             <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
               {isRTL ? 'الضغط الجوي' : language === 'en' ? 'Barometric pressure' : 'Pression atmosphérique'}
