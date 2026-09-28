@@ -23,6 +23,7 @@ interface Props {
   onOpenReciterPicker?: () => void;
   onOpenSurahPicker?: () => void;
   onOpenQuran?: () => void;
+  onCloseQuran?: () => void;
   onPress?: () => void;
   onVolumeChange?: (vol: number) => void;
   onToggleMute?: () => void;
@@ -48,6 +49,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
   onOpenReciterPicker,
   onOpenSurahPicker,
   onOpenQuran,
+  onCloseQuran,
   onPress,
   onVolumeChange,
   onToggleMute,
@@ -228,6 +230,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
 
       {/* Middle Section: Centered Playback Controls */}
       <View style={[styles.controlsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        {/* Bouton œil (Afficher le Coran depuis l'accueil) */}
         {Boolean(handleOpenTarget) && (
           <TouchableOpacity
             style={[
@@ -251,6 +254,36 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           >
             <Ionicons
               name="eye-outline"
+              size={18}
+              color={isDark ? theme.emeraldLight : theme.emerald}
+            />
+          </TouchableOpacity>
+        )}
+
+        {/* Bouton œil barré (Retour à l'accueil depuis le Coran) */}
+        {!handleOpenTarget && Boolean(onCloseQuran) && (
+          <TouchableOpacity
+            style={[
+              styles.eyeCenterBtn,
+              {
+                backgroundColor: isDark ? 'rgba(70, 160, 129, 0.20)' : 'rgba(31, 95, 74, 0.12)',
+                borderColor: isDark ? 'rgba(74, 222, 128, 0.35)' : 'rgba(15, 77, 68, 0.25)',
+              },
+            ]}
+            onPress={onCloseQuran}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            accessibilityRole="button"
+            accessibilityLabel={
+              language === 'ar'
+                ? 'الرجوع إلى الصفحة الرئيسية'
+                : language === 'en'
+                ? 'Return to Home'
+                : 'Retour à l’accueil'
+            }
+          >
+            <Ionicons
+              name="eye-off-outline"
               size={18}
               color={isDark ? theme.emeraldLight : theme.emerald}
             />
@@ -367,11 +400,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 22,
     borderWidth: 1.5,
-    marginHorizontal: 12,
+    marginHorizontal: 16,
     marginBottom: 10,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },

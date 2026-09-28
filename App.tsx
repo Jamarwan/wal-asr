@@ -796,7 +796,7 @@ function MainScreen({
         >
           {/* Floating Quran Mini Player when active outside Quran modal */}
           {!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
-            <View style={{ marginHorizontal: 16, marginBottom: 10, marginTop: -4 }}>
+            <View style={{ marginTop: 14, marginBottom: 4 }}>
               <QuranMiniPlayer
                 surahNumber={quranAudio.surahNumber}
                 ayahNumber={quranAudio.ayahNumber}
@@ -954,6 +954,7 @@ function MainScreen({
       <QuranModal
         visible={quranModalVisible}
         onClose={() => {
+          setFloatingDismissed(false);
           setQuranModalVisible(false);
           dismissQibla();
         }}
