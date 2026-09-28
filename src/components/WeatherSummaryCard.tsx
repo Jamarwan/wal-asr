@@ -43,63 +43,71 @@ export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }:
       </View>
 
       {/* Main Content Row */}
-      <View style={[styles.mainRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        {/* Left: Temp & Descriptions */}
-        <View style={[styles.leftCol, isRTL && { alignItems: 'flex-end' }]}>
+      <View style={[styles.heroMainRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[styles.heroLeft, isRTL && { alignItems: 'flex-end' }]}>
           <View style={[styles.tempRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.tempNumber, { color: theme.textPrimary }]}>
+            <Text style={[styles.heroTemp, { color: theme.textPrimary }]}>
               {'\u200E'}{isRTL ? toArabicDigits(weather.tempC) : weather.tempC}°
             </Text>
             <View style={[styles.descWrap, isRTL && { alignItems: 'flex-end' }]}>
-              <Text style={[styles.descTitle, { color: theme.cyan }]} numberOfLines={1}>
+              <Text style={[styles.conditionText, { color: theme.cyan }]} numberOfLines={1}>
                 {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
               </Text>
-              <Text style={[styles.feelsLike, { color: theme.textMuted }]}>
+              <Text style={[styles.feelsLikeText, { color: theme.textMuted }]}>
                 {isRTL
                   ? `المحسوسة ${toArabicDigits(weather.feelsLikeC)}°\u200E`
                   : language === 'en'
-                  ? `Feels like ${weather.feelsLikeC}°`
-                  : `Ressenti ${weather.feelsLikeC}°`}
+                    ? `Feels like ${weather.feelsLikeC}°`
+                    : `Ressenti ${weather.feelsLikeC}°`}
               </Text>
             </View>
-          </View>
-
-          {/* Badges: Humidité, Vent & Pression Barométrique sur une seule ligne */}
-          <View style={[styles.metricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Feather name="droplet" size={11} color={theme.cyan} />
-              <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-                {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}% hum.`}
-              </Text>
-            </View>
-
-            <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Feather name="wind" size={11} color={theme.emerald} />
-              <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-                {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
-              </Text>
-            </View>
-
-            {weather.surfacePressureHpa != null && (
-              <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="speedometer-outline" size={11} color={theme.gold} />
-                <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-                  {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
-                </Text>
-              </View>
-            )}
           </View>
         </View>
 
-        {/* Right: Dynamic Animated Lottie Icon */}
-        <View style={styles.iconWrap}>
+        <View style={styles.heroIconContainer}>
           <WeatherLottieIcon
             conditionCode={weather.conditionCode}
             isDay={weather.isDay}
-            size={92}
+            size={84}
             loop={true}
+            autoPlay={true}
           />
         </View>
+      </View>
+
+      {/* Badges: Humidité, Vent & Pression Barométrique sur une seule ligne */}
+      <View style={[styles.metricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Feather name="droplet" size={11} color={theme.cyan} />
+          <Text style={[styles.metricText, { color: theme.textSecondary }]}>
+            {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}% hum.`}
+          </Text>
+        </View>
+
+        <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Feather name="wind" size={11} color={theme.emerald} />
+          <Text style={[styles.metricText, { color: theme.textSecondary }]}>
+            {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
+          </Text>
+        </View>
+
+        {weather.surfacePressureHpa != null && (
+          <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="speedometer-outline" size={11} color={theme.gold} />
+            <Text style={[styles.metricText, { color: theme.textSecondary }]}>
+              {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
+            </Text>
+          </View>
+        )}
+
+        {weather.cloudCoverPct != null && (
+          <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="cloud-outline" size={11} color={theme.textMuted} />
+            <Text style={[styles.metricText, { color: theme.textSecondary }]}>
+              {isRTL ? `${toArabicDigits(weather.cloudCoverPct)}٪` : `${weather.cloudCoverPct}%`}
+            </Text>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -117,7 +125,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 2,
   },
   badge: {
     flexDirection: 'row',
@@ -144,36 +152,43 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  mainRow: {
+  heroMainRow: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 0,
   },
-  leftCol: {
+  heroLeft: {
     flex: 1,
-    gap: 10,
   },
   tempRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  tempNumber: {
-    fontSize: 40,
+  heroTemp: {
+    fontSize: 42,
     fontWeight: '900',
     letterSpacing: -1,
   },
   descWrap: {
     flex: 1,
-    gap: 2,
+    gap: 3,
+    justifyContent: 'center',
   },
-  descTitle: {
-    fontSize: 15,
+  conditionText: {
+    fontSize: 16,
     fontWeight: '800',
   },
-  feelsLike: {
-    fontSize: 12,
+  feelsLikeText: {
+    fontSize: 11.5,
     fontWeight: '600',
+  },
+  heroIconContainer: {
+    width: 84,
+    height: 84,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   metricsRow: {
     flexDirection: 'row',
@@ -192,11 +207,5 @@ const styles = StyleSheet.create({
   metricText: {
     fontSize: 9.5,
     fontWeight: '700',
-  },
-  iconWrap: {
-    width: 92,
-    height: 92,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
