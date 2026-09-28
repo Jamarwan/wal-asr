@@ -207,15 +207,15 @@ export function XEphemEarthTerminatorCard({
   const timeUtcStr = now.toISOString().substring(11, 19) + ' UTC';
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+    <View style={styles.container}>
       {/* ── 1. En-tête de la Carte XEphem ── */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <Text style={[styles.titleText, { color: theme.textMuted }]}>
+        <Text style={[styles.titleText, { color: theme.textSecondary }]}>
           {isRTL ? 'رؤية الأرض والنهار/الليل' : language === 'en' ? 'EARTH VIEW & TERMINATOR' : 'VUE TERRE & TERMINATEUR'}
         </Text>
 
         {/* Badge heure UTC live */}
-        <View style={[styles.utcBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+        <View style={[styles.utcBadge, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           <Feather name="clock" size={11} color={theme.gold} />
           <Text style={[styles.utcText, { color: theme.textSecondary }]}>
             {isRTL ? toArabicDigits(timeUtcStr) : timeUtcStr}
@@ -229,7 +229,7 @@ export function XEphemEarthTerminatorCard({
         <Svg width="100%" height="100%" viewBox="0 0 360 180">
           <Defs>
             <ClipPath id="dayMapClip">
-              <Rect x="0" y="0" width="360" height="180" rx="14" ry="14" />
+              <Rect x="0" y="0" width="360" height="180" rx="20" ry="20" />
             </ClipPath>
             {/* Illumination solaire directe du jour (éclat diurne naturel) */}
             <RadialGradient id="daylightGlow" cx={sunX} cy={sunY} r="180" gradientUnits="userSpaceOnUse">
@@ -273,7 +273,7 @@ export function XEphemEarthTerminatorCard({
         <Svg width="100%" height="100%" viewBox="0 0 360 180" style={StyleSheet.absoluteFillObject} pointerEvents="none">
           <Defs>
             <ClipPath id="nightMapClip">
-              <Rect x="0" y="0" width="360" height="180" rx="14" ry="14" />
+              <Rect x="0" y="0" width="360" height="180" rx="20" ry="20" />
             </ClipPath>
           </Defs>
 
@@ -434,8 +434,8 @@ export function XEphemEarthTerminatorCard({
             y="0.6"
             width="358.8"
             height="178.8"
-            rx="13.4"
-            ry="13.4"
+            rx="19.4"
+            ry="19.4"
             fill="none"
             stroke={theme.cardBorder}
             strokeWidth="1.2"
@@ -446,7 +446,7 @@ export function XEphemEarthTerminatorCard({
       {/* ── 3. Barre de Contrôles & Bascule Télémétrie ── */}
       <View style={[styles.controlsRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <TouchableOpacity
-          style={[styles.toggleBtn, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}
+          style={[styles.toggleBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
           onPress={() => setShowDetails(!showDetails)}
           activeOpacity={0.7}
         >
@@ -462,7 +462,7 @@ export function XEphemEarthTerminatorCard({
           style={[
             styles.cloudPill,
             {
-              backgroundColor: showClouds ? (isDark ? '#064E3B' : '#ECFDF5') : theme.cardAlt,
+              backgroundColor: showClouds ? (isDark ? '#064E3B' : '#ECFDF5') : theme.card,
               borderColor: showClouds ? theme.emerald : theme.cardBorder,
             },
           ]}
@@ -485,7 +485,7 @@ export function XEphemEarthTerminatorCard({
 
       {/* ── 5. Télémétrie Céleste Complète XEphem ── */}
       {showDetails && (
-        <View style={[styles.telemetryGrid, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+        <View style={[styles.telemetryGrid, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
           {/* Tuile 1 : Zénith Solaire */}
           <View style={styles.telemetryTile}>
             <View style={[styles.tileHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -553,25 +553,23 @@ export function XEphemEarthTerminatorCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
+  container: {
     marginHorizontal: 16,
-    borderRadius: 20,
-    padding: 16,
-    borderWidth: 1,
-    marginTop: 14,
-    marginBottom: 0,
-    overflow: 'hidden',
+    marginTop: 16,
+    marginBottom: 6,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 8,
+    paddingHorizontal: 2,
   },
   titleText: {
     fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 0.6,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   utcBadge: {
     flexDirection: 'row',
@@ -590,9 +588,9 @@ const styles = StyleSheet.create({
   mapWrapper: {
     width: '100%',
     aspectRatio: MAP_W / MAP_H,
-    borderRadius: 14,
+    borderRadius: 20,
     overflow: 'hidden',
-    backgroundColor: 'transparent',
+    backgroundColor: '#0A2540',
     position: 'relative',
     marginBottom: 4,
   },
@@ -600,21 +598,22 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     opacity: 0.65,
-    borderRadius: 14,
+    borderRadius: 20,
   },
   controlsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 10,
+    paddingHorizontal: 2,
   },
   toggleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
     borderWidth: 1,
   },
   toggleBtnText: {
@@ -624,10 +623,10 @@ const styles = StyleSheet.create({
   cloudPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 8,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
     borderWidth: 1,
   },
   cloudPillText: {
@@ -638,11 +637,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    borderRadius: 10,
+    borderRadius: 16,
     borderWidth: 1,
-    paddingVertical: 9,
-    paddingHorizontal: 10,
-    marginTop: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginTop: 10,
   },
   telemetryTile: {
     flex: 1,
