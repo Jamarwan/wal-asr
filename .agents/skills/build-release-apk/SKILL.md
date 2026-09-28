@@ -1,75 +1,95 @@
 ---
 name: build-release-apk
 description: >-
-  Nettoie préalablement les caches (Metro, Expo, Gradle), compile l'APK Release Android
+  Nettoie pr�alablement les caches (Metro, Expo, Gradle), compile l'APK Release Android
   pour Wal-Asr, enregistre l'APK dans builds/walasr.apk, et l'installe directement sur
-  l'appareil connecté via ADB.
+  l'appareil connect� via ADB.
 ---
 
-# Build & Déploiement APK Release Wal-Asr
+# Build & D�ploiement APK Release Wal-Asr
 
-Ce skill automatise la chaîne complète de production de l'APK Release pour l'application **Wal-Asr** avec nettoyage complet des caches et installation directe sur smartphone Android connecté en ADB.
+Ce skill automatise la cha�ne compl�te de production de l'APK Release pour l'application **Wal-Asr** avec nettoyage complet des caches et installation directe sur smartphone Android connect� en ADB.
 
 ## Quand utiliser ce skill
-- L'utilisateur demande de construire, compiler ou générer l'APK release.
+- L'utilisateur demande de construire, compiler ou g�n�rer l'APK release.
 - L'utilisateur demande d'enregistrer l'APK dans `builds/walasr.apk`.
-- L'utilisateur demande une installation ou un test direct de l'APK release sur téléphone.
-- L'utilisateur mentionne un nettoyage préalable des caches avant compilation.
+- L'utilisateur demande une installation ou un test direct de l'APK release sur t�l�phone.
+- L'utilisateur mentionne un nettoyage pr�alable des caches avant compilation.
 
-## Procédure d'exécution
+---
 
-### Option 1 : Exécution directe via le script PowerShell (Recommandée)
-Exécuter la commande suivante depuis la racine du projet `c:\Users\AI_SSE\wal-asr` :
+## REGLE CRITIQUE POUR L'AGENT
+
+> **Ne jamais executer `cd android` puis `.\gradlew.bat` comme commandes separees.**
+> Chaque `run_command` demarre un processus independant : `cd` n'a **aucun effet persistant**.
+> `.\gradlew.bat clean` lance depuis la racine du projet echouera toujours ("terme non reconnu").
+>
+> **Solution : utiliser toujours le parametre `Cwd = c:\Users\AI_SSE\wal-asr\android` dans `run_command`.**
+> **Ou mieux : utiliser le script PS1 qui gere tout correctement.**
+
+---
+
+## Procedure d'execution
+
+### Option 1 : Script PowerShell integre (Recommandee)
+
+Executer avec `run_command`, `Cwd = c:\Users\AI_SSE\wal-asr` :
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/build-and-deploy-apk.ps1
 ```
-Ou via npm :
+
+Ou via npm (meme `Cwd`) :
 ```bash
 npm run build:apk
 ```
 
 Options disponibles pour le script :
-- `-SkipClean` : Ignore le nettoyage des caches si un rebuild incrémental rapide est souhaité.
-- `-SkipInstall` : Compile et copie dans `builds/walasr.apk` sans installer sur le téléphone.
+- `-SkipClean` : Ignore le nettoyage des caches.
+- `-SkipInstall` : Compile uniquement, sans installer sur le telephone.
 
 ---
 
-### Option 2 : Procédure manuelle étape par étape
+### Option 2 : Commandes manuelles etape par etape
 
-#### 1. Nettoyage préalable des caches
+> Chaque etape doit utiliser le bon `Cwd` - **ne jamais utiliser `cd`**.
+
+#### 1. Nettoyage cache Expo/Metro
+
 ```powershell
-# Suppression du cache bundler Expo/Metro
+# Cwd = c:\Users\AI_SSE\wal-asr
 if (Test-Path ".expo") { Remove-Item -Recurse -Force ".expo" }
+```
 
-# Nettoyage Gradle
-cd android
+#### 2. Nettoyage Gradle
+
+```powershell
+# Cwd = c:\Users\AI_SSE\wal-asr\android  <- OBLIGATOIRE
 .\gradlew.bat clean
-cd ..
 ```
 
-#### 2. Compilation de l'APK Release
+#### 3. Compilation APK Release
+
 ```powershell
-cd android
+# Cwd = c:\Users\AI_SSE\wal-asr\android  <- OBLIGATOIRE
 .\gradlew.bat assembleRelease
-cd ..
 ```
-L'APK brut produit se trouve dans :
-`android/app/build/outputs/apk/release/app-release.apk`
 
-#### 3. Sauvegarde dans builds/walasr.apk
+APK produit : `android/app/build/outputs/apk/release/app-release.apk`
+
+#### 4. Sauvegarde dans builds/walasr.apk
+
 ```powershell
+# Cwd = c:\Users\AI_SSE\wal-asr
 if (-not (Test-Path "builds")) { New-Item -ItemType Directory -Path "builds" -Force }
 Copy-Item "android/app/build/outputs/apk/release/app-release.apk" "builds/walasr.apk" -Force
 ```
 
-#### 4. Déploiement ADB sur l'appareil connecté
+#### 5. Deploiement ADB
+
 ```powershell
-# Vérification de l'appareil
+# Cwd = c:\Users\AI_SSE\wal-asr
 adb devices
-
-# Installation de l'APK (remplace l'installation existante sans perdre les données)
 adb install -r -d builds/walasr.apk
-
-# Lancement automatique de l'application
 adb shell am start -n com.walasr.app/.MainActivity
 ```
