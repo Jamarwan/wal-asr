@@ -40,13 +40,25 @@ export interface TranslationStrings {
   detectingGps: string;
   gpsDetected: string;
   orChooseCity: string;
-  stepMethodTitle: string;
+    stepMethodTitle: string;
   stepMethodDesc: string;
+  stepJurisprudenceTitle: string;
+  stepJurisprudenceDesc: string;
   madhabTitle: string;
+  madhabSectionSub: string;
   madhabStandard: string;
   madhabStandardDesc: string;
   madhabHanafi: string;
   madhabHanafiDesc: string;
+  autoMethodRecommendedPrefix: string;
+  customMethodToggleExpand: string;
+  customMethodToggleCollapse: string;
+  prayerFajr: string;
+  prayerSunrise: string;
+  prayerDhuhr: string;
+  prayerAsr: string;
+  prayerMaghrib: string;
+  prayerIsha: string;
   notifPromptTitle: string;
   notifPromptDesc: string;
   notifYesBtn: string;
@@ -55,6 +67,115 @@ export interface TranslationStrings {
   stepReadyTitle: string;
   stepReadyDesc: string;
   startBtn: string;
+
+  // Step 5 – Adhan Voice & Alerts
+  stepAdhanTitle: string;
+  stepAdhanDesc: string;
+  adhanVoiceSectionTitle: string;
+  adhanVoiceSectionSub: string;
+  adhanMakkahTitle: string;
+  adhanMakkahSub: string;
+  adhanMadinahTitle: string;
+  adhanMadinahSub: string;
+  adhanQudsTitle: string;
+  adhanQudsSub: string;
+  adhanAbdulBasitTitle: string;
+  adhanAbdulBasitSub: string;
+  adhanBeepTitle: string;
+  adhanBeepSub: string;
+  preReminderSectionTitle: string;
+  preReminderSectionSub: string;
+  preReminderExact: string;
+  preReminder10: string;
+  preReminder15: string;
+  statusBarSectionTitle: string;
+  statusBarSectionSub: string;
+  statusBarEnableTitle: string;
+  statusBarEnableDesc: string;
+  audioPreviewPlay: string;
+  audioPreviewStop: string;
+
+  // Step 6 – Appearance & Screen
+  stepAppearanceTitle: string;
+  stepAppearanceDesc: string;
+  themeSectionTitle: string;
+  themeSectionSub: string;
+  themeAutoTitle: string;
+  themeAutoDesc: string;
+  themeDarkTitle: string;
+  themeDarkDesc: string;
+  themeLightTitle: string;
+  themeLightDesc: string;
+  screenSectionTitle: string;
+  screenSectionSub: string;
+  screenReadingTitle: string;
+  screenReadingDesc: string;
+  screenAlwaysTitle: string;
+  screenAlwaysDesc: string;
+  screenNeverTitle: string;
+  screenNeverDesc: string;
+
+  // Step 7 – Holy Quran
+  stepQuranTitle: string;
+  stepQuranDesc: string;
+  reciterSectionTitle: string;
+  reciterSectionSub: string;
+  reciterMisharyName: string;
+  reciterMisharySub: string;
+  reciterAbdulBasitName: string;
+  reciterAbdulBasitSub: string;
+  reciterHusaryName: string;
+  reciterHusarySub: string;
+  reciterGhamdiName: string;
+  reciterGhamdiSub: string;
+  reciterMinshawiName: string;
+  reciterMinshawiSub: string;
+  reciterMuaiqlyName: string;
+  reciterMuaiqlySub: string;
+  translationSectionTitle: string;
+  translationSectionSub: string;
+  translationFrTitle: string;
+  translationFrDesc: string;
+  translationEnTitle: string;
+  translationEnDesc: string;
+  translationArTitle: string;
+  translationArDesc: string;
+
+  // Step 8 – Recap
+  recapNotifLabel: string;
+  recapAdhanLabel: string;
+  recapStatusBarLabel: string;
+  recapThemeLabel: string;
+  recapScreenLabel: string;
+  recapQuranLabel: string;
+  recapQiblaLabel: string;
+  recapQiblaValue: string;
+  recapNotifEnabled: string;
+  recapNotifDisabled: string;
+  recapStatusBarEnabled: string;
+  recapStatusBarDisabled: string;
+  recapThemeAuto: string;
+  recapThemeDark: string;
+  recapThemeLight: string;
+  recapScreenReading: string;
+  recapScreenAlways: string;
+  recapScreenNever: string;
+  recapAdhanMakkah: string;
+  recapAdhanMadinah: string;
+  recapAdhanQuds: string;
+  recapAdhanAbdulBasit: string;
+  recapAdhanBeep: string;
+  recapReminderExact: string;
+  recapQuranMishary: string;
+  recapQuranAbdulBasit: string;
+  recapQuranHusary: string;
+  recapQuranGhamdi: string;
+  recapQuranMinshawi: string;
+  recapQuranMuaiqly: string;
+  recapTranslationAr: string;
+  recapTranslationEn: string;
+  recapTranslationFr: string;
+  recapTodayTimes: string;
 
   // Tabs
   tabDashboard: string;
@@ -234,11 +355,23 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     orChooseCity: 'Ou choisissez une ville de référence',
     stepMethodTitle: 'Convention de Calcul',
     stepMethodDesc: 'Sélectionnez la convention reconnue par les autorités religieuses de votre région.',
+    stepJurisprudenceTitle: 'Jurisprudence & Calcul des Prières',
+    stepJurisprudenceDesc: 'La méthode est automatiquement adaptée à votre région. Choisissez votre école pour la prière du Asr.',
     madhabTitle: 'École Juridique (Prière du Asr)',
+    madhabSectionSub: "Détermine l'heure d'entrée du Asr selon la règle de l'ombre",
     madhabStandard: "Standard (Chafi'i, Maliki, Hanbali)",
     madhabStandardDesc: "Ombre égale à 1x la taille de l'objet (majorité du monde musulman).",
     madhabHanafi: 'Hanafi',
     madhabHanafiDesc: "Ombre égale à 2x la taille de l'objet (Turquie, Asie du Sud).",
+    autoMethodRecommendedPrefix: 'Recommandé automatiquement',
+    customMethodToggleExpand: 'Modifier pour une situation spécifique / mosquée...',
+    customMethodToggleCollapse: 'Masquer les autres méthodes',
+    prayerFajr: 'Fajr',
+    prayerSunrise: 'Chourouq',
+    prayerDhuhr: 'Dhouhr',
+    prayerAsr: 'Asr',
+    prayerMaghrib: 'Maghrib',
+    prayerIsha: 'Icha',
     notifPromptTitle: 'Vous notifier aux heures de prière ?',
     notifPromptDesc: "Soyez averti à l'entrée de chaque prière par l'Adhan ou un rappel sonore discret.",
     notifYesBtn: 'Oui, notifiez-moi',
@@ -247,6 +380,115 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     stepReadyTitle: 'Tout est configuré',
     stepReadyDesc: "Vos horaires, la boussole de la Qibla et les éphémérides célestes sont prêts à l'emploi.",
     startBtn: "Entrer dans l'application",
+
+    // Step 5 – Adhan Voice & Alerts
+    stepAdhanTitle: "Appel à la prière & Alertes",
+    stepAdhanDesc: "Choisissez la voix du Muadhin, activez un rappel avant la prière et la notification permanente.",
+    adhanVoiceSectionTitle: "Voix de l'appel à la prière",
+    adhanVoiceSectionSub: "Sélectionnez la mélodie de l'Adhan diffusée à l'heure de la prière",
+    adhanMakkahTitle: 'La Mecque (Al-Masjid Al-Haram)',
+    adhanMakkahSub: 'Voix majestueuse du Muadhin de La Mecque',
+    adhanMadinahTitle: 'Médine (Masjid An-Nabawi)',
+    adhanMadinahSub: "Douceur et sérénité de Médine l'Illuminée",
+    adhanQudsTitle: 'Al-Quds (Mosquée Al-Aqsa)',
+    adhanQudsSub: 'Tonalité traditionnelle palestinienne',
+    adhanAbdulBasitTitle: 'Égypte (Cheikh Abdul Basit)',
+    adhanAbdulBasitSub: "Makam traditionnel d'Égypte réputé",
+    adhanBeepTitle: 'Rappel discret / Bip court',
+    adhanBeepSub: 'Annonce brève adaptée au travail et réunions',
+    preReminderSectionTitle: 'Rappel avant la prière',
+    preReminderSectionSub: 'Alerte anticipée pour préparer vos ablutions et rejoindre la mosquée',
+    preReminderExact: "À l'heure",
+    preReminder10: '10 min avant',
+    preReminder15: '15 min avant',
+    statusBarSectionTitle: "Barre d'état & Écran de verrouillage",
+    statusBarSectionSub: 'Gardez la prochaine prière et le compte à rebours visibles en permanence',
+    statusBarEnableTitle: 'Affichage permanent en direct (Recommandé)',
+    statusBarEnableDesc: 'Affiche la prochaine prière et son décompte dynamique en temps réel',
+    audioPreviewPlay: 'Écouter',
+    audioPreviewStop: 'Stop',
+
+    // Step 6 – Appearance & Screen
+    stepAppearanceTitle: 'Apparence & Veille',
+    stepAppearanceDesc: "Personnalisez le thème visuel et le comportement de l'écran pendant la lecture et l'écoute.",
+    themeSectionTitle: 'Apparence & Thème Visuel',
+    themeSectionSub: "Sélectionnez le style d'affichage de l'application",
+    themeAutoTitle: 'Automatique (Système)',
+    themeAutoDesc: "S'adapte au mode sombre/clair de votre téléphone",
+    themeDarkTitle: 'Mode Sombre (Recommandé)',
+    themeDarkDesc: 'Émeraude profond reposant pour les yeux et économe',
+    themeLightTitle: 'Mode Clair',
+    themeLightDesc: 'Affichage lumineux et contrasté',
+    screenSectionTitle: "Maintien de l'écran allumé",
+    screenSectionSub: "Empêche l'extinction de l'écran pendant vos sessions",
+    screenReadingTitle: 'Pendant lecture et audio (Recommandé)',
+    screenReadingDesc: "L'écran reste allumé uniquement lors de la lecture du Coran",
+    screenAlwaysTitle: "Toujours (quand l'app est ouverte)",
+    screenAlwaysDesc: "Garde l'écran actif sur tous les onglets",
+    screenNeverTitle: 'Normal (délai standard)',
+    screenNeverDesc: "L'écran s'éteint selon le réglage habituel d'Android",
+
+    // Step 7 – Holy Quran
+    stepQuranTitle: 'Saint Coran & Récitation',
+    stepQuranDesc: "Choisissez votre récitateur de référence et la langue d'affichage de la traduction des versets.",
+    reciterSectionTitle: 'Récitateur favori',
+    reciterSectionSub: "Voix officielle pour l'écoute des sourates et versets",
+    reciterMisharyName: 'Mishary Rashid Alafasy',
+    reciterMisharySub: 'Mélodieuse, claire et très expressive (Recommandé)',
+    reciterAbdulBasitName: 'Abdul Basit Abdus Samad',
+    reciterAbdulBasitSub: 'Murattal légendaire égyptien',
+    reciterHusaryName: 'Mahmoud Khalil Al-Husary',
+    reciterHusarySub: 'Tajweed de référence mondiale',
+    reciterGhamdiName: 'Saad Al-Ghamdi',
+    reciterGhamdiSub: 'Récitation fluide et apaisante',
+    reciterMinshawiName: 'Mohamed Siddiq El-Minshawi',
+    reciterMinshawiSub: 'Élévation spirituelle et recueillement profond',
+    reciterMuaiqlyName: 'Maher Al-Muaiqly',
+    reciterMuaiqlySub: 'Imam de la Grande Mosquée de La Mecque',
+    translationSectionTitle: 'Affichage de la traduction',
+    translationSectionSub: 'Personnalisez la lecture des versets selon votre langue',
+    translationFrTitle: 'Français & Arabe',
+    translationFrDesc: 'Traduction française intégrale sous chaque verset (Hamidullah)',
+    translationEnTitle: 'Anglais & Arabe',
+    translationEnDesc: 'Traduction anglaise de référence (Saheeh International)',
+    translationArTitle: 'Arabe seul (Mushaf pur)',
+    translationArDesc: 'Affichage exclusif des versets en calligraphie Uthmani',
+
+    // Step 8 – Recap
+    recapNotifLabel: 'Notifications',
+    recapAdhanLabel: 'Adhan & Rappel',
+    recapStatusBarLabel: "Barre d'état",
+    recapThemeLabel: 'Thème',
+    recapScreenLabel: "Maintien de l'écran",
+    recapQuranLabel: 'Saint Coran',
+    recapQiblaLabel: 'Boussole Qibla',
+    recapQiblaValue: 'Capteurs GNSS & WGS84 3D',
+    recapNotifEnabled: 'Activées (Adhan & Rappels)',
+    recapNotifDisabled: 'Désactivées',
+    recapStatusBarEnabled: 'Activée (En continu)',
+    recapStatusBarDisabled: 'Désactivée',
+    recapThemeAuto: 'Automatique (Système)',
+    recapThemeDark: 'Mode Sombre',
+    recapThemeLight: 'Mode Clair',
+    recapScreenReading: 'Pendant lecture & écoute',
+    recapScreenAlways: 'Toujours',
+    recapScreenNever: 'Délai standard',
+    recapAdhanMakkah: 'La Mecque',
+    recapAdhanMadinah: 'Médine',
+    recapAdhanQuds: 'Al-Quds',
+    recapAdhanAbdulBasit: 'Abdul Basit',
+    recapAdhanBeep: 'Bip discret',
+    recapReminderExact: "À l'heure",
+    recapQuranMishary: 'Mishary Alafasy',
+    recapQuranAbdulBasit: 'Abdul Basit',
+    recapQuranHusary: 'Al-Husary',
+    recapQuranGhamdi: 'Saad Al-Ghamdi',
+    recapQuranMinshawi: 'El-Minshawi',
+    recapQuranMuaiqly: 'Al-Muaiqly',
+    recapTranslationAr: 'Arabe seul',
+    recapTranslationEn: 'Anglais',
+    recapTranslationFr: 'Français',
+    recapTodayTimes: "Horaires du jour",
 
     tabDashboard: 'Accueil',
     tabPrayers: 'Prières',
@@ -414,11 +656,23 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     orChooseCity: 'Or choose a reference city',
     stepMethodTitle: 'Calculation Convention',
     stepMethodDesc: 'Select the calculation authority recognized in your country or region.',
+    stepJurisprudenceTitle: 'Jurisprudence & Prayer Times',
+    stepJurisprudenceDesc: 'The calculation method is automatically tailored to your location. Select your Asr Madhab.',
     madhabTitle: 'Juridical School (Asr Prayer)',
+    madhabSectionSub: 'Sets Asr entry time based on the shadow length rule',
     madhabStandard: "Standard (Shafi'i, Maliki, Hanbali)",
     madhabStandardDesc: 'Shadow length equals object height (majority of countries).',
     madhabHanafi: 'Hanafi',
     madhabHanafiDesc: 'Shadow length equals twice object height (Turkey, South Asia).',
+    autoMethodRecommendedPrefix: 'Auto-recommended',
+    customMethodToggleExpand: 'Change method (for specific mosque or rule)...',
+    customMethodToggleCollapse: 'Hide other calculation methods',
+    prayerFajr: 'Fajr',
+    prayerSunrise: 'Sunrise',
+    prayerDhuhr: 'Dhuhr',
+    prayerAsr: 'Asr',
+    prayerMaghrib: 'Maghrib',
+    prayerIsha: 'Isha',
     notifPromptTitle: 'Notify you at prayer times?',
     notifPromptDesc: 'Be notified at each prayer time with the Adhan or a gentle reminder tone.',
     notifYesBtn: 'Yes, notify me',
@@ -427,6 +681,115 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     stepReadyTitle: "You're All Set",
     stepReadyDesc: 'Your prayer times, Qibla compass, and celestial ephemeris are ready.',
     startBtn: 'Start Using Wal-asr',
+
+    // Step 5 – Adhan Voice & Alerts
+    stepAdhanTitle: 'Adhan Voice & Alerts',
+    stepAdhanDesc: 'Choose your preferred Adhan voice, set a pre-prayer reminder and permanent status bar notification.',
+    adhanVoiceSectionTitle: 'Adhan Voice',
+    adhanVoiceSectionSub: 'Select the melody played when prayer time begins',
+    adhanMakkahTitle: 'Makkah (Al-Masjid Al-Haram)',
+    adhanMakkahSub: 'Majestic call from the Grand Mosque',
+    adhanMadinahTitle: 'Madinah (Masjid An-Nabawi)',
+    adhanMadinahSub: "Serene tones from the Prophet's Mosque",
+    adhanQudsTitle: 'Al-Quds (Al-Aqsa Mosque)',
+    adhanQudsSub: 'Traditional Palestinian melody',
+    adhanAbdulBasitTitle: 'Egypt (Sheikh Abdul Basit)',
+    adhanAbdulBasitSub: 'Warm traditional Egyptian Maqam',
+    adhanBeepTitle: 'Discreet Beep / Tone',
+    adhanBeepSub: 'Brief tone suited for office & meetings',
+    preReminderSectionTitle: 'Pre-Prayer Reminder',
+    preReminderSectionSub: 'Early notification to prepare ablutions and walk to the mosque',
+    preReminderExact: 'Exact time',
+    preReminder10: '10 min early',
+    preReminder15: '15 min early',
+    statusBarSectionTitle: 'Status Bar Notification',
+    statusBarSectionSub: 'Keep upcoming prayer & countdown live in your notification drawer',
+    statusBarEnableTitle: 'Enable Live Notification (Recommended)',
+    statusBarEnableDesc: 'Shows upcoming prayer countdown live even on lock screen',
+    audioPreviewPlay: 'Listen',
+    audioPreviewStop: 'Stop',
+
+    // Step 6 – Appearance & Screen
+    stepAppearanceTitle: 'Appearance & Screen',
+    stepAppearanceDesc: 'Customize visual theme and screen keep-awake settings for prayer and recitation.',
+    themeSectionTitle: 'Visual Theme',
+    themeSectionSub: 'Choose your preferred visual style',
+    themeAutoTitle: 'System Default (Auto)',
+    themeAutoDesc: 'Follows device system dark/light mode',
+    themeDarkTitle: 'Dark Mode (Recommended)',
+    themeDarkDesc: 'Deep emerald & night friendly aesthetic',
+    themeLightTitle: 'Light Mode',
+    themeLightDesc: 'Crisp light background',
+    screenSectionTitle: 'Screen Keep-Awake',
+    screenSectionSub: 'Prevent screen from sleeping during Quran reading & listening',
+    screenReadingTitle: 'During Reading & Listening (Recommended)',
+    screenReadingDesc: 'Active only inside Quran reader and audio player',
+    screenAlwaysTitle: 'Always (when app is open)',
+    screenAlwaysDesc: 'Keeps screen awake on all screens',
+    screenNeverTitle: 'Normal (system timeout)',
+    screenNeverDesc: 'Screen turns off according to Android lock timer',
+
+    // Step 7 – Holy Quran
+    stepQuranTitle: 'Holy Quran & Recitation',
+    stepQuranDesc: 'Choose your preferred reciter for listening, and the translation language for the Holy Quran.',
+    reciterSectionTitle: 'Favorite Reciter',
+    reciterSectionSub: 'Default voice for listening to surahs and verses',
+    reciterMisharyName: 'Mishary Rashid Alafasy',
+    reciterMisharySub: 'Melodious, clear and expressive (Recommended)',
+    reciterAbdulBasitName: 'Abdul Basit Abdus Samad',
+    reciterAbdulBasitSub: 'Legendary Egyptian Murattal',
+    reciterHusaryName: 'Mahmoud Khalil Al-Husary',
+    reciterHusarySub: 'World reference in Tajweed',
+    reciterGhamdiName: 'Saad Al-Ghamdi',
+    reciterGhamdiSub: 'Smooth and soothing recitation',
+    reciterMinshawiName: 'Mohamed Siddiq El-Minshawi',
+    reciterMinshawiSub: 'Profound spiritual elevation',
+    reciterMuaiqlyName: 'Maher Al-Muaiqly',
+    reciterMuaiqlySub: 'Imam of the Grand Mosque of Makkah',
+    translationSectionTitle: 'Translation Display',
+    translationSectionSub: 'Choose your preferred translation alongside the Arabic text',
+    translationFrTitle: 'French & Arabic',
+    translationFrDesc: 'Full French translation under each verse (Hamidullah)',
+    translationEnTitle: 'English & Arabic',
+    translationEnDesc: 'Standard English translation (Saheeh International)',
+    translationArTitle: 'Arabic Only (Pure Mushaf)',
+    translationArDesc: 'Sacred Arabic text in Uthmani script without translation',
+
+    // Step 8 – Recap
+    recapNotifLabel: 'Notifications',
+    recapAdhanLabel: 'Adhan & Reminder',
+    recapStatusBarLabel: 'Status Bar',
+    recapThemeLabel: 'Theme',
+    recapScreenLabel: 'Keep Awake',
+    recapQuranLabel: 'Holy Quran',
+    recapQiblaLabel: 'Qibla Compass',
+    recapQiblaValue: 'GNSS Sensors & WGS84 3D',
+    recapNotifEnabled: 'Enabled (Adhan & Reminders)',
+    recapNotifDisabled: 'Disabled',
+    recapStatusBarEnabled: 'Enabled (Live)',
+    recapStatusBarDisabled: 'Disabled',
+    recapThemeAuto: 'System Default',
+    recapThemeDark: 'Dark Mode',
+    recapThemeLight: 'Light Mode',
+    recapScreenReading: 'During Reading & Listening',
+    recapScreenAlways: 'Always',
+    recapScreenNever: 'System timeout',
+    recapAdhanMakkah: 'Makkah',
+    recapAdhanMadinah: 'Madinah',
+    recapAdhanQuds: 'Al-Quds',
+    recapAdhanAbdulBasit: 'Abdul Basit',
+    recapAdhanBeep: 'Discreet Beep',
+    recapReminderExact: 'Exact time',
+    recapQuranMishary: 'Mishary Alafasy',
+    recapQuranAbdulBasit: 'Abdul Basit',
+    recapQuranHusary: 'Al-Husary',
+    recapQuranGhamdi: 'Saad Al-Ghamdi',
+    recapQuranMinshawi: 'El-Minshawi',
+    recapQuranMuaiqly: 'Al-Muaiqly',
+    recapTranslationAr: 'Arabic only',
+    recapTranslationEn: 'English',
+    recapTranslationFr: 'French',
+    recapTodayTimes: "Today's Times",
 
     tabDashboard: 'Home',
     tabPrayers: 'Prayers',
@@ -594,11 +957,23 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     orChooseCity: 'أو اختر مدينة من المدن المعتمدة',
     stepMethodTitle: 'الهيئة الفلكية المعتمدة',
     stepMethodDesc: 'اختر طريقة الحساب المعتمدة في بلدك أو منطقتك الجغرافية.',
+    stepJurisprudenceTitle: 'الفقه ومواقيت الصلاة',
+    stepJurisprudenceDesc: 'تم ضبط طريقة الحساب تلقائياً لتناسب منطقتك، مع اختيار مذهبك لصلاة العصر.',
     madhabTitle: 'المذهب الفقهي (صلاة العصر)',
+    madhabSectionSub: 'يحدد وقت دخول صلاة العصر بناءً على طول ظل الشيء',
     madhabStandard: 'الجمهور (الشافعي، المالكي، الحنبلي)',
     madhabStandardDesc: 'ظل الشيء مثله (المعتمد في غالب العالم الإسلامي).',
     madhabHanafi: 'الحنفي',
     madhabHanafiDesc: 'ظل الشيء مثليه (تركيا، شبه القارة الهندية).',
+    autoMethodRecommendedPrefix: 'موصى به تلقائياً',
+    customMethodToggleExpand: 'تعديل لطريقة خاصة أو مسجد محدد...',
+    customMethodToggleCollapse: 'طي خيارات الطرق الأخرى',
+    prayerFajr: 'الفجر',
+    prayerSunrise: 'الشروق',
+    prayerDhuhr: 'الظهر',
+    prayerAsr: 'العصر',
+    prayerMaghrib: 'المغرب',
+    prayerIsha: 'العشاء',
     notifPromptTitle: 'هل ترغب في تنبيهك عند دخول وقت الصلاة ؟',
     notifPromptDesc: 'تنبيه عند دخول وقت كل صلاة بالأذان أو بإشعار لطيف، وفق ما يناسبك.',
     notifYesBtn: 'نعم، قم بتنبيهي',
@@ -607,6 +982,115 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     stepReadyTitle: 'تم إعداد كل شيء بنجاح',
     stepReadyDesc: 'مواقيت الصلاة، بوصلة القبلة الحساسة، والبيانات الفلكية جاهزة الآن.',
     startBtn: 'الدخول إلى التطبيق',
+
+    // Step 5 – Adhan Voice & Alerts
+    stepAdhanTitle: 'صوت الأذان والتنبيهات',
+    stepAdhanDesc: 'اختر صوت المؤذن، وفعّل التنبيه المسبق قبل دخول الوقت والإشعار الدائم في شريط الحالة.',
+    adhanVoiceSectionTitle: 'مؤذن الصلاة',
+    adhanVoiceSectionSub: 'اختر الصوت الذي سيرفع عند دخول أوقات الصلوات',
+    adhanMakkahTitle: 'مكة المكرمة (المسجد الحرام)',
+    adhanMakkahSub: 'صوت جليل ومهيب من الحرم المكي',
+    adhanMadinahTitle: 'المدينة المنورة (المسجد النبوي)',
+    adhanMadinahSub: 'سكينة ونفحات إيمانية من مدينة رسول الله',
+    adhanQudsTitle: 'القدس الشريف (المسجد الأقصى)',
+    adhanQudsSub: 'أذان مقدسي فلسطيني أصيل',
+    adhanAbdulBasitTitle: 'مصر (الشيخ عبد الباسط)',
+    adhanAbdulBasitSub: 'مقام مصري أصيل وخاشع',
+    adhanBeepTitle: 'تنبيه هادئ / نغمة قصيرة',
+    adhanBeepSub: 'صوت مقتضب مناسب للعمل والاجتماعات',
+    preReminderSectionTitle: 'التنبيه المسبق',
+    preReminderSectionSub: 'إشعار استباقي للاستعداد والوضوء والذهاب للمسجد',
+    preReminderExact: 'في الوقت',
+    preReminder10: '١٠ د قبلها',
+    preReminder15: '١٥ د قبلها',
+    statusBarSectionTitle: 'إشعار شريط الحالة',
+    statusBarSectionSub: 'متابعة الصلاة القادمة والوقت المتبقي في شريط الإشعارات بدون فتح التطبيق',
+    statusBarEnableTitle: 'تفعيل الإشعار الدائم (موصى به)',
+    statusBarEnableDesc: 'يُظهر الصلاة التالية والعد التنازلي المباشر حتى على شاشة القفل',
+    audioPreviewPlay: 'استماع',
+    audioPreviewStop: 'إيقاف',
+
+    // Step 6 – Appearance & Screen
+    stepAppearanceTitle: 'المظهر وسكون الشاشة',
+    stepAppearanceDesc: 'اختر مظهر التطبيق وسلوك إبقاء الشاشة مضاءة أثناء التلاوة والاستماع.',
+    themeSectionTitle: 'المظهر والثيم البصري',
+    themeSectionSub: 'اختر المظهر المفضل للتطبيق وفق إضاءة محيطك',
+    themeAutoTitle: 'تلقائي (حسب النظام)',
+    themeAutoDesc: 'يتبع وضع النظام الداكن أو الفاتح تلقائياً',
+    themeDarkTitle: 'الوضع الداكن (موصى به)',
+    themeDarkDesc: 'مريح للعين وموفر للطاقة في الليل',
+    themeLightTitle: 'الوضع الفاتح',
+    themeLightDesc: 'مظهر ناصع ومشرق لبيئات العمل المضيئة',
+    screenSectionTitle: 'إبقاء الشاشة مضاءة',
+    screenSectionSub: 'منع إطفاء الشاشة تلقائياً أثناء قراءة القرآن أو التلاوة',
+    screenReadingTitle: 'أثناء القراءة والاستماع (موصى به)',
+    screenReadingDesc: 'تبقى الشاشة مضاءة فقط في مصحف القرآن ومشغل التلاوة',
+    screenAlwaysTitle: 'دائماً أثناء استخدام التطبيق',
+    screenAlwaysDesc: 'لا تنطفئ الشاشة طالما التطبيق معروض أمامك',
+    screenNeverTitle: 'عادي (حسب إعدادات الهاتف)',
+    screenNeverDesc: 'تخضع الشاشة لمهلة القفل التلقائي لهاتفك',
+
+    // Step 7 – Holy Quran
+    stepQuranTitle: 'القرآن الكريم والتلاوة',
+    stepQuranDesc: 'اختر قارئك المفضل للاستماع، ولغة ترجمة معاني الآيات في المصحف الشريف.',
+    reciterSectionTitle: 'القارئ المفضل',
+    reciterSectionSub: 'الصوت المعتمد لتلاوة السور والآيات الكريمة',
+    reciterMisharyName: 'مشاري بن راشد العفاسي',
+    reciterMisharySub: 'تلاوة عذبة وخاشعة ومعبرة (موصى به)',
+    reciterAbdulBasitName: 'عبد الباسط عبد الصمد',
+    reciterAbdulBasitSub: 'المرتل المصري التاريخي ذو النبرة الخاشعة',
+    reciterHusaryName: 'محمود خليل الحصري',
+    reciterHusarySub: 'شيخ عموم المقارئ وإتقان أحكام التجويد',
+    reciterGhamdiName: 'سعد الغامدي',
+    reciterGhamdiSub: 'قراءة هادئة وسلسة تبعث السكينة',
+    reciterMinshawiName: 'محمد صديق المنشاوي',
+    reciterMinshawiSub: 'صوت شجي يفيض بالروحانية والخشوع',
+    reciterMuaiqlyName: 'ماهر المعيقلي',
+    reciterMuaiqlySub: 'إمام الحرم المكي الشريف',
+    translationSectionTitle: 'عرض الترجمة والتفسير',
+    translationSectionSub: 'حدد لغة معاني الآيات في المصحف أو القراءة بالنص العربي فقط',
+    translationFrTitle: 'الفرنسية والعربية',
+    translationFrDesc: 'ترجمة معاني الآيات باللغة الفرنسية (الشيخ حميد الله)',
+    translationEnTitle: 'الإنجليزية والعربية',
+    translationEnDesc: 'ترجمة معاني الآيات باللغة الإنجليزية (صحيح إنترناشونال)',
+    translationArTitle: 'النص القرآني العربي فقط',
+    translationArDesc: 'قراءة بالمصحف الشريف بالرسم العثماني دون ترجمة',
+
+    // Step 8 – Recap
+    recapNotifLabel: 'التنبيهات',
+    recapAdhanLabel: 'صوت الأذان والتذكير',
+    recapStatusBarLabel: 'إشعار شريط الحالة',
+    recapThemeLabel: 'المظهر',
+    recapScreenLabel: 'سكون الشاشة',
+    recapQuranLabel: 'القرآن الكريم',
+    recapQiblaLabel: 'بوصلة القبلة',
+    recapQiblaValue: 'مستشعرات GNSS الفلكية',
+    recapNotifEnabled: 'مفعلة (الأذان والتذكير)',
+    recapNotifDisabled: 'معطلة',
+    recapStatusBarEnabled: 'مفعل (عرض متواصل)',
+    recapStatusBarDisabled: 'معطل',
+    recapThemeAuto: 'تلقائي (حسب النظام)',
+    recapThemeDark: 'الوضع الداكن',
+    recapThemeLight: 'الوضع الفاتح',
+    recapScreenReading: 'أثناء القراءة والاستماع',
+    recapScreenAlways: 'دائماً',
+    recapScreenNever: 'حسب النظام',
+    recapAdhanMakkah: 'مكة المكرمة',
+    recapAdhanMadinah: 'المدينة المنورة',
+    recapAdhanQuds: 'القدس الشريف',
+    recapAdhanAbdulBasit: 'الشيخ عبد الباسط',
+    recapAdhanBeep: 'تنبيه هادئ',
+    recapReminderExact: 'في الوقت',
+    recapQuranMishary: 'مشاري العفاسي',
+    recapQuranAbdulBasit: 'عبد الباسط عبد الصمد',
+    recapQuranHusary: 'محمود خليل الحصري',
+    recapQuranGhamdi: 'سعد الغامدي',
+    recapQuranMinshawi: 'محمد المنشاوي',
+    recapQuranMuaiqly: 'ماهر المعيقلي',
+    recapTranslationAr: 'العربية فقط',
+    recapTranslationEn: 'الإنجليزية',
+    recapTranslationFr: 'الفرنسية',
+    recapTodayTimes: 'مواقيت اليوم',
 
     tabDashboard: 'الرئيسية',
     tabPrayers: 'الصلوات',
