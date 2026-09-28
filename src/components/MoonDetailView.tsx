@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, Animated, Easing, TouchableOpacity } from 'react-native';
-import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Astronomy from 'astronomy-engine';
 import { useTheme } from '../theme/ThemeContext';
 import { getMoonAstronomicalData } from '../lib/astronomyMetrics';
 import { EphemerisData, getPhaseTargetFraction } from '../lib/ephemeris';
@@ -24,7 +25,6 @@ import {
   formatArcCenterStatus,
   formatMoonAgeString,
   formatAstronomicalPeak,
-  formatTargetShortDate,
   formatDmsString,
 } from '../lib/i18n/translations';
 
@@ -38,7 +38,7 @@ interface Props {
   hijriAdjustment?: number;
 }
 
-function MoonProgressBar({
+function QuarterProgressBar({
   fraction,
   isDark,
   isRTL = false,
@@ -77,7 +77,7 @@ function MoonProgressBar({
   return (
     <View
       style={[
-        styles.nextPhaseTrack,
+        styles.quarterProgressTrack,
         {
           backgroundColor: isDark
             ? 'rgba(255, 255, 255, 0.12)'
@@ -88,7 +88,7 @@ function MoonProgressBar({
     >
       <Animated.View
         style={[
-          styles.nextPhaseFill,
+          styles.quarterProgressFill,
           {
             width: widthInterpolated,
             backgroundColor: theme.emerald,
@@ -97,16 +97,16 @@ function MoonProgressBar({
       />
       <Animated.View
         style={[
-          styles.nextPhaseThumb,
+          styles.quarterProgressThumb,
           isRTL
             ? {
                 right: posInterpolated,
-                marginRight: -6,
-                marginLeft: 0,
+                marginRight: -4,
                 backgroundColor: isDark ? theme.emeraldLight : theme.emerald,
               }
             : {
                 left: posInterpolated,
+                marginLeft: -4,
                 backgroundColor: isDark ? theme.emeraldLight : theme.emerald,
               },
         ]}
@@ -114,6 +114,8 @@ function MoonProgressBar({
     </View>
   );
 }
+
+const QUARTER_TO_CODE = ['NEW_MOON', 'FIRST_QUARTER', 'FULL_MOON', 'LAST_QUARTER'];
 
 export const MoonDetailView: React.FC<Props> = ({
   lat,
@@ -139,12 +141,9 @@ export const MoonDetailView: React.FC<Props> = ({
   }, []);
 
   const moon = getMoonAstronomicalData(lat, lon, now);
-  const next = ephem?.nextMajorPhase;
-  const targetFraction = next ? getPhaseTargetFraction(next.code) : 100;
   const currentFractionDisplay = moon.fractionPct
     ? moon.fractionPct.replace('%', '')
-    : moon.illumFraction.toFixed(1).replace('.', ',');
-  const currentFractionVal = currentFractionDisplay;
+    : (moon.illumFraction * 100).toFixed(1).replace('.', ',');
 
   // Progression angulaire exacte vers la prochaine phase majeure (0% à 100%)
   const quarterProgress = useMemo(() => {
@@ -153,6 +152,29 @@ export const MoonDetailView: React.FC<Props> = ({
     const prog = ((angle - startAngle) / 90) * 100;
     return Math.min(100, Math.max(0, prog));
   }, [moon.phaseAngle]);
+
+  // 4 prochaines phases majeures du cycle lunaire avec date et heure précise
+  const upcomingQuarters = useMemo(() => {
+    try {
+      const quarters = [];
+      let mq = Astronomy.SearchMoonQuarter(now);
+      for (let i = 0; i < 4; i++) {
+        if (!mq || !mq.time?.date) break;
+        const qCode = QUARTER_TO_CODE[mq.quarter] ?? 'FULL_MOON';
+        quarters.push({
+          quarter: mq.quarter,
+          code: qCode,
+          date: mq.time.date,
+          dateIso: mq.time.date.toISOString(),
+          isNext: i === 0,
+        });
+        mq = Astronomy.NextMoonQuarter(mq);
+      }
+      return quarters;
+    } catch {
+      return [];
+    }
+  }, [now]);
 
   // Calcul de la date hégirienne d'Oumm al-Qura
   const hijri = useMemo(() => {
@@ -558,74 +580,67 @@ export const MoonDetailView: React.FC<Props> = ({
           </View>
         </View>
 
-        {/* Prochaine Phase Majeure — Rich Interactive & Animated Progression Card */}
-        {next && (
-          <View
-            style={[
-              styles.nextPhaseCard,
-              {
-                backgroundColor: isDark ? 'rgba(70, 160, 129, 0.10)' : 'rgba(31, 95, 74, 0.08)',
-                borderColor: isDark ? 'rgba(70, 160, 129, 0.25)' : 'rgba(31, 95, 74, 0.20)',
-              },
-            ]}
-          >
-            {/* Ligne 1 : Bulle Icône Phase Suivante + Titre */}
-            <View style={[styles.nextPhaseHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.nextPhaseHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-                <View
-                  style={[
-                    styles.nextPhaseIconBubble,
-                    {
-                      backgroundColor: '#050D0A',
-                      overflow: 'hidden',
-                    },
-                  ]}
-                >
-                  <MoonNasaImage code={next.code} size={36} isDark={isDark} />
-                </View>
-                <View style={[styles.nextPhaseTitleGroup, isRTL && { alignItems: 'flex-end' }]}>
-                  <Text style={[styles.nextPhaseSubtitle, { color: theme.textMuted }]}>
-                    {isRTL ? 'الطور الرئيسي القادم' : language === 'en' ? 'Next major phase' : 'Prochaine phase'}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.nextPhaseTitle, { color: theme.textPrimary }]}
-                  >
-                    {getMoonPhaseName(next.code, language)}
-                  </Text>
-                </View>
-              </View>
+        {/* Calendrier des 4 prochaines phases majeures avec heures exactes */}
+        {upcomingQuarters.length > 0 && (
+          <View style={[styles.quartersCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+            <View style={[styles.quartersHeader, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.quartersTitle, { color: theme.textSecondary }]}>
+                {isRTL ? 'أطوار الدورة القمرية' : language === 'en' ? 'LUNAR PHASES' : 'PHASES DU CYCLE'}
+              </Text>
             </View>
 
-            {/* Ligne 2 : Progression (actuel vs cible) + Animated MoonProgressBar */}
-            <View style={styles.nextPhaseProgressSection}>
-              <View style={[styles.nextPhaseProgressLabels, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Text style={[styles.nextPhaseProgressCurrent, { color: theme.textPrimary }]}>
-                  {isRTL ? `${toArabicDigits(currentFractionDisplay)}٪` : `${currentFractionDisplay}%`}
-                  <Text style={[styles.nextPhaseProgressSubLabel, { color: theme.textMuted }]}>
-                    {isRTL ? ' حالياً' : language === 'en' ? ' current' : ' actuel'}
-                  </Text>
-                </Text>
-                <Text style={[styles.nextPhaseProgressTarget, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                  {isRTL ? `${toArabicDigits(targetFraction)}٪` : `${targetFraction}%`}
-                  <Text style={[styles.nextPhaseProgressSubLabel, { color: theme.textMuted }]}>
-                    {` (${formatTargetShortDate(next.dateIso, language)})`}
-                  </Text>
-                </Text>
-              </View>
+            <View style={styles.quartersList}>
+              {upcomingQuarters.map((q, idx) => {
+                const isNext = q.isNext;
+                const targetPct = getPhaseTargetFraction(q.code);
+                return (
+                  <View key={q.code + '_' + idx}>
+                    {idx > 0 && <View style={[styles.quarterDivider, { backgroundColor: theme.cardBorder }]} />}
+                    <View style={[styles.quarterRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {/* Photo NASA de la phase */}
+                      <View style={styles.quarterIconWrap}>
+                        <MoonNasaImage code={q.code} size={28} isDark={isDark} />
+                      </View>
 
-              <MoonProgressBar fraction={quarterProgress} isDark={isDark} isRTL={isRTL} />
+                      {/* Libellé de la phase & Heure exacte */}
+                      <View style={[styles.quarterInfo, isRTL && { alignItems: 'flex-end' }]}>
+                        <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text style={[styles.quarterName, { color: theme.textPrimary, fontWeight: isNext ? '800' : '600' }]}>
+                            {getMoonPhaseName(q.code, language)}
+                          </Text>
+                          {isNext && (
+                            <View style={[styles.nextBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
+                              <Text style={[styles.nextBadgeText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                                {isRTL ? 'القادم' : language === 'en' ? 'Next' : 'Prochain'}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                        {/* Date et Heure précise de la phase */}
+                        <Text style={[styles.quarterDateText, { color: isNext ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textSecondary }]}>
+                          {formatAstronomicalPeak(q.dateIso, language)}
+                        </Text>
+                      </View>
+
+                      {/* Barre de progression avec les % pour la phase attendue */}
+                      {isNext && (
+                        <View style={[styles.quarterProgressBlock, isRTL && { alignItems: 'flex-start' }]}>
+                          <View style={[styles.quarterProgressLabels, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={[styles.quarterProgressCurrent, { color: theme.textPrimary }]}>
+                              {isRTL ? `${toArabicDigits(currentFractionDisplay)}٪` : `${currentFractionDisplay}%`}
+                            </Text>
+                            <Text style={[styles.quarterProgressTarget, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                              {isRTL ? `${toArabicDigits(targetPct)}٪` : `${targetPct}%`}
+                            </Text>
+                          </View>
+                          <QuarterProgressBar fraction={quarterProgress} isDark={isDark} isRTL={isRTL} />
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                );
+              })}
             </View>
-
-            {/* Ligne 3 : Phase suivante et sa date */}
-            {ephem?.followingMajorPhase && (
-              <View style={[styles.nextPhaseFooter, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Feather name="arrow-right-circle" size={12} color={theme.emerald} />
-                <Text style={[styles.nextPhaseDateText, { color: theme.textSecondary }]}>
-                  {`${getMoonPhaseName(ephem.followingMajorPhase.code, language)} (${formatTargetShortDate(ephem.followingMajorPhase.dateIso, language)})`}
-                </Text>
-              </View>
-            )}
           </View>
         )}
       </View>
@@ -837,112 +852,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
-  nextPhaseCard: {
-    width: '100%',
-    marginTop: 16,
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-  },
-  nextPhaseHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  nextPhaseHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
-  nextPhaseIconBubble: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nextPhaseTitleGroup: {
-    flex: 1,
-  },
-  nextPhaseSubtitle: {
-    fontSize: 10,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  nextPhaseTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  nextPhaseCountdownBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  nextPhaseCountdownText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  nextPhaseProgressSection: {
-    marginTop: 12,
-  },
-  nextPhaseProgressLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    marginBottom: 6,
-  },
-  nextPhaseProgressCurrent: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  nextPhaseProgressTarget: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  nextPhaseProgressSubLabel: {
-    fontSize: 10,
-    fontWeight: '500',
-  },
-  nextPhaseTrack: {
-    height: 6,
-    borderRadius: 3,
-    position: 'relative',
-    overflow: 'visible',
-  },
-  nextPhaseFill: {
-    height: 6,
-    borderRadius: 3,
-  },
-  nextPhaseThumb: {
-    position: 'absolute',
-    top: -3,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginLeft: -6,
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-  },
-  nextPhaseFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 12,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(150, 150, 150, 0.1)',
-  },
-  nextPhaseDateText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
   librationCard: {
     width: '100%',
     marginTop: 14,
@@ -996,5 +905,107 @@ const styles = StyleSheet.create({
   librationCellDir: {
     fontSize: 10,
     fontWeight: '600',
+  },
+  quartersCard: {
+    width: '100%',
+    marginTop: 12,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    gap: 10,
+  },
+  quartersHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  quartersTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  quartersList: {
+    gap: 8,
+  },
+  quarterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 4,
+  },
+  quarterDivider: {
+    height: 1,
+    width: '100%',
+    marginVertical: 4,
+    opacity: 0.35,
+  },
+  quarterIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#050D0A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  quarterInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  quarterName: {
+    fontSize: 12,
+  },
+  quarterDateText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  nextBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  nextBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+  },
+  quarterProgressBlock: {
+    width: 95,
+    justifyContent: 'center',
+    gap: 4,
+  },
+  quarterProgressLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
+  quarterProgressCurrent: {
+    fontSize: 10,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  quarterProgressTarget: {
+    fontSize: 10,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  quarterProgressTrack: {
+    height: 4,
+    borderRadius: 2,
+    position: 'relative',
+    overflow: 'visible',
+    width: '100%',
+  },
+  quarterProgressFill: {
+    height: 4,
+    borderRadius: 2,
+  },
+  quarterProgressThumb: {
+    position: 'absolute',
+    top: -2,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
   },
 });
