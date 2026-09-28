@@ -54,8 +54,8 @@ export const MihrabSplashScreen: React.FC<Props> = ({
     return () => clearTimeout(timer);
   }, [duration, onFinish]);
 
-  const iconWidth = Math.min(Math.round(width * 0.35), 135);
-  const iconHeight = Math.round(iconWidth * (4 / 3));
+  const iconWidth = Math.min(Math.round(width * 0.38), 155);
+  const iconHeight = Math.round(iconWidth * (700 / 480));
 
   return (
     <Animated.View style={[styles.container, { opacity: screenFadeAnim }]}>
@@ -71,7 +71,7 @@ export const MihrabSplashScreen: React.FC<Props> = ({
           ]}
         >
           <Image
-            source={require('../../assets/01_mihrab_foreground.png')}
+            source={require('../../assets/01_mihrab_arch.png')}
             style={{ width: iconWidth, height: iconHeight, resizeMode: 'contain' }}
           />
         </Animated.View>

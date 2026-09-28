@@ -10,6 +10,7 @@ import {
   Modal,
   TextInput,
   Image,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,6 +48,10 @@ const BRAND = {
   gold: '#F2E7D2',       // Crème Mihrab (charte officielle)
   goldMuted: 'rgba(242, 231, 210, 0.18)',
 };
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const ONBOARDING_ICON_WIDTH = Math.min(Math.round(SCREEN_WIDTH * 0.32), 125);
+const ONBOARDING_ICON_HEIGHT = Math.round(ONBOARDING_ICON_WIDTH * (700 / 480));
 
 async function safeFetch(url: string, timeoutMs = 5000): Promise<Response> {
   let timer: any;
@@ -498,8 +503,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             {/* Icône officielle de l'application (Mihrab Vector SVG) */}
             <View style={styles.heroIconBox}>
               <Image
-                source={require('../../assets/01_mihrab_foreground.png')}
-                style={{ width: 135, height: 180, resizeMode: 'contain' }}
+                source={require('../../assets/01_mihrab_arch.png')}
+                style={{ width: ONBOARDING_ICON_WIDTH, height: ONBOARDING_ICON_HEIGHT, resizeMode: 'contain' }}
               />
             </View>
 

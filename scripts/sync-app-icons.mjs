@@ -235,6 +235,8 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
   const archW = trimmedArchResult.info.width;
   const archH = trimmedArchResult.info.height;
   console.log(`✓ Arche découpée : ${archW}x${archH} px (trim dynamique)`);
+  fs.writeFileSync(path.join(assetsDir, '01_mihrab_arch.png'), trimmedFgArchBuf);
+  console.log(`✓ assets/01_mihrab_arch.png (${archW}x${archH})`);
 
   // 4. Adaptive icon Expo
   console.log('\n--- 4. Génération adaptive-icon.png (Expo Android) ---');
@@ -262,7 +264,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
 
   // 5. mihrab_splash.png
   console.log('\n--- 5. Génération mihrab_splash.png (Expo Splash Screen) ---');
-  const splashH = Math.round(1024 * 0.48); // 48% = 492px
+  const splashH = Math.round(1024 * 0.58); // 58% = 594px
   const splashW = Math.round(splashH * (archW / archH));
   const splashFgBuf = await sharp(trimmedFgArchBuf)
     .resize(splashW, splashH, { fit: 'contain' })
@@ -384,8 +386,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     }).composite([{ input: fgInnerBuf, left: fgX, top: fgY }]);
 
     await fgCanvas.clone().webp({ quality: 100, lossless: true }).toFile(path.join(targetDir, 'ic_launcher_foreground.webp'));
-    await fgCanvas.clone().png().toFile(path.join(targetDir, 'ic_launcher_foreground.png'));
-    console.log(`✓ ${density.folder} : standard (${density.iconSize}px), round, foreground (${density.foregroundSize}px webp+png)`);
+    console.log(`✓ ${density.folder} : standard (${density.iconSize}px), round, foreground (${density.foregroundSize}px webp)`);
   }
 
   // 9. Splashscreen logo Android 12+
@@ -394,7 +395,7 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     const targetDir = path.join(resDir, density.folder);
     fs.mkdirSync(targetDir, { recursive: true });
 
-    const targetH = Math.round(density.size * 0.48);
+    const targetH = Math.round(density.size * 0.55); // 55%
     const targetW = Math.round(targetH * (archW / archH));
     const resized = await sharp(trimmedFgArchBuf)
       .resize(targetW, targetH, { fit: 'contain' })
