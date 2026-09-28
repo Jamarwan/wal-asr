@@ -12,3 +12,7 @@ builds/
 *.apk
 .kotlin/
 android/.kotlin/
+scratch_*
+*.tmp
+Plan de travail*.svg
+arrow_crop.png

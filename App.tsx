@@ -622,8 +622,8 @@ function MainScreen({
         translucent={true}
       />
 
-      {/* App Header with SVG background */}
-      <View style={[styles.appHeaderWrapper, { marginTop: topPadding, backgroundColor: isDark ? '#0B131E' : '#FBD7B2' }]}>
+      {/* App Header with SVG background — BANNIÈRE INTANGIBLE */}
+      <View style={[styles.appHeaderWrapper, { marginTop: topPadding, backgroundColor: isDark ? '#0B131E' : '#FBD7B2', zIndex: 60 }]}>
         {/* SVG background — adapté automatiquement au thème clair / sombre */}
         <SvgXml
           xml={isDark ? BANNER_BG1_SVG_DARK : BANNER_BG1_SVG_LIGHT}
@@ -644,160 +644,205 @@ function MainScreen({
         </View>
       </View>
 
-      {/* Floating Capsule Menu: Tabs + Cyclic Language Selector with fine separators (App theme palette preserved) */}
-      <View
-        style={[
-          styles.floatingNavCapsule,
-          {
-            backgroundColor: theme.card,
-            borderColor: theme.cardBorder,
-            shadowColor: isDark ? '#000000' : '#0F4D44',
-          },
-          isRTL && { flexDirection: 'row-reverse' },
-        ]}
-      >
-        {/* Navigation Tabs with fine vertical separators between them */}
-        <View style={[styles.tabsInnerGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-          {tabs.map((tabItem, index) => {
-            const isActive = activeTab === tabItem.key;
-            return (
-              <React.Fragment key={tabItem.key}>
-                <TouchableOpacity
-                  style={styles.floatingTabItem}
-                  onPress={() => handleSelectTab(tabItem.key)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: isActive }}
-                  activeOpacity={0.72}
-                >
-                  <Text
-                    style={[
-                      styles.floatingTabText,
-                      {
-                        color: isActive
-                          ? (isDark ? theme.emeraldLight : theme.emerald)
-                          : theme.textSecondary,
-                        fontWeight: isActive ? '800' : '600',
-                      },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {tabItem.label}
-                  </Text>
-                </TouchableOpacity>
-
-                {/* Séparateur vertical fin après chaque onglet */}
-                <View
-                  style={[
-                    styles.floatingNavDivider,
-                    {
-                      backgroundColor: isDark
-                        ? 'rgba(255, 255, 255, 0.12)'
-                        : 'rgba(0, 0, 0, 0.08)',
-                    },
-                  ]}
-                />
-              </React.Fragment>
-            );
-          })}
+      {/* Conteneur principal avec Défilement Arrière-Plan et Menu Flottant Haut */}
+      <View style={styles.mainScrollContainer}>
+        {/* ── 1. Fondu haut de page (masque doucement le contenu qui défile derrière la pastille haute) ── */}
+        <View
+          pointerEvents="none"
+          style={styles.topFadeContainer}
+        >
+          {[0.95, 0.75, 0.50, 0.25, 0.08, 0.00].map((opacity, i) => (
+            <View
+              key={i}
+              style={{
+                flex: 1,
+                backgroundColor: isDark
+                  ? `rgba(18, 19, 22, ${opacity})`
+                  : `rgba(250, 247, 242, ${opacity})`,
+              }}
+            />
+          ))}
         </View>
 
-        {/* Language Selector: 1-click cycle (FR -> AR -> EN -> FR), same behavior as dark/light/auto mode */}
-        <TouchableOpacity
-          style={styles.floatingLangBtn}
-          onPress={cycleLanguage}
-          activeOpacity={0.72}
-          accessibilityRole="button"
-          accessibilityLabel={
-            settings.language === 'fr'
-              ? 'Langue : Français (toucher pour changer)'
-              : settings.language === 'ar'
-                ? 'اللغة: العربية (المس للتغيير)'
-                : 'Language: English (tap to change)'
-          }
+        {/* ── 2. Pastille flottante en haut (style FloatingTabPill comme en bas) ── */}
+        <View
+          pointerEvents="box-none"
+          style={styles.floatingTopNavWrapper}
         >
-          <Ionicons
-            name="globe-outline"
-            size={14}
-            color={isDark ? theme.emeraldLight : theme.emerald}
-          />
-          <Text
+          <View
             style={[
-              styles.floatingLangText,
-              { color: theme.textPrimary },
-              isRTL ? { marginRight: 2 } : { marginLeft: 2 },
+              styles.floatingNavCapsule,
+              {
+                backgroundColor: isDark
+                  ? 'rgba(28, 30, 34, 0.96)'
+                  : 'rgba(255, 255, 255, 0.96)',
+                borderColor: isDark
+                  ? 'rgba(255, 255, 255, 0.12)'
+                  : 'rgba(15, 77, 68, 0.16)',
+                borderTopColor: isDark
+                  ? 'rgba(255, 255, 255, 0.22)'
+                  : 'rgba(255, 255, 255, 0.95)',
+                borderBottomColor: isDark
+                  ? 'rgba(0, 0, 0, 0.35)'
+                  : 'rgba(15, 77, 68, 0.20)',
+                shadowColor: isDark ? '#000000' : '#0F4D44',
+              },
+              isRTL && { flexDirection: 'row-reverse' },
             ]}
           >
-            {settings.language === 'ar' ? 'ع' : settings.language.toUpperCase()}
-          </Text>
-        </TouchableOpacity>
-      </View>
+            {/* Navigation Tabs with fine vertical separators between them */}
+            <View style={[styles.tabsInnerGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+              {tabs.map((tabItem) => {
+                const isActive = activeTab === tabItem.key;
+                return (
+                  <React.Fragment key={tabItem.key}>
+                    <TouchableOpacity
+                      style={[
+                        styles.floatingTabItem,
+                        isActive && {
+                          backgroundColor: isDark
+                            ? 'rgba(70, 160, 129, 0.18)'
+                            : 'rgba(31, 95, 74, 0.10)',
+                          borderRadius: 18,
+                        },
+                      ]}
+                      onPress={() => handleSelectTab(tabItem.key)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: isActive }}
+                      activeOpacity={0.72}
+                    >
+                      <Text
+                        style={[
+                          styles.floatingTabText,
+                          {
+                            color: isActive
+                              ? (isDark ? theme.emeraldLight : theme.emerald)
+                              : theme.textSecondary,
+                            fontWeight: isActive ? '800' : '600',
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {tabItem.label}
+                      </Text>
+                    </TouchableOpacity>
 
-      {/* Floating Quran Mini Player when active outside Quran modal */}
-      {!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
-        <View style={styles.floatingQuranWrap}>
-          <QuranMiniPlayer
-            surahNumber={quranAudio.surahNumber}
-            ayahNumber={quranAudio.ayahNumber}
-            reciterId={quranAudio.reciterId}
-            isPlaying={quranAudio.isPlaying}
-            isLoading={quranAudio.isLoading}
-            volume={quranAudio.volume}
-            isMuted={quranAudio.isMuted}
-            isRTL={isRTL}
-            language={settings.language}
-            onPlayPause={() => {
-              if (quranAudio.isPlaying) {
-                quranAudio.pauseQuranAudio();
-              } else {
-                quranAudio.resumeQuranAudio();
+                    {/* Séparateur vertical fin après chaque onglet */}
+                    <View
+                      style={[
+                        styles.floatingNavDivider,
+                        {
+                          backgroundColor: isDark
+                            ? 'rgba(255, 255, 255, 0.10)'
+                            : 'rgba(0, 0, 0, 0.08)',
+                        },
+                      ]}
+                    />
+                  </React.Fragment>
+                );
+              })}
+            </View>
+
+            {/* Language Selector: 1-click cycle (FR -> AR -> EN -> FR) */}
+            <TouchableOpacity
+              style={styles.floatingLangBtn}
+              onPress={cycleLanguage}
+              activeOpacity={0.72}
+              accessibilityRole="button"
+              accessibilityLabel={
+                settings.language === 'fr'
+                  ? 'Langue : Français (toucher pour changer)'
+                  : settings.language === 'ar'
+                    ? 'اللغة: العربية (المس للتغيير)'
+                    : 'Language: English (tap to change)'
               }
-            }}
-            onNext={quranAudio.playNextAyah}
-            onPrevious={quranAudio.playPreviousAyah}
-            onNextSurah={quranAudio.playNextSurah}
-            onPreviousSurah={quranAudio.playPreviousSurah}
-            onStop={() => {
-              try {
-                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-              } catch { }
-              setFloatingDismissed(true);
-              quranAudio.stopQuranAudio();
-            }}
-            onOpenSurahPicker={() => setSurahPickerVisible(true)}
-            onOpenReciterPicker={() => {
-              dismissQibla();
-              setQuranModalVisible(true);
-            }}
-            onOpenQuran={() => {
-              dismissQibla();
-              setQuranModalVisible(true);
-            }}
-            onVolumeChange={quranAudio.setAudioVolume}
-            onToggleMute={quranAudio.toggleAudioMute}
-            containerStyle={{
-              marginHorizontal: 16,
-              marginBottom: 10,
-              marginTop: 2,
-            }}
-          />
+            >
+              <Ionicons
+                name="globe-outline"
+                size={14}
+                color={isDark ? theme.emeraldLight : theme.emerald}
+              />
+              <Text
+                style={[
+                  styles.floatingLangText,
+                  { color: theme.textPrimary },
+                  isRTL ? { marginRight: 2 } : { marginLeft: 2 },
+                ]}
+              >
+                {settings.language === 'ar' ? 'ع' : settings.language.toUpperCase()}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      )}
 
-      {/* Tab content inside main scroll view */}
-      <ScrollView
-        ref={mainScrollRef}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={theme.emerald}
-          />
-        }
-      >
-        {activeTab === 'dashboard' && (
-          <>
-            <PrayerHeroCard
+        {/* Tab content inside main scroll view */}
+        <ScrollView
+          ref={mainScrollRef}
+          style={styles.scrollView}
+          contentContainerStyle={[
+            styles.scrollContent,
+            {
+              paddingTop: 58,
+              paddingBottom: insets.bottom + 85,
+            },
+          ]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={theme.emerald}
+            />
+          }
+        >
+          {/* Floating Quran Mini Player when active outside Quran modal */}
+          {!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
+            <View style={{ marginHorizontal: 16, marginBottom: 10, marginTop: -4 }}>
+              <QuranMiniPlayer
+                surahNumber={quranAudio.surahNumber}
+                ayahNumber={quranAudio.ayahNumber}
+                reciterId={quranAudio.reciterId}
+                isPlaying={quranAudio.isPlaying}
+                isLoading={quranAudio.isLoading}
+                volume={quranAudio.volume}
+                isMuted={quranAudio.isMuted}
+                isRTL={isRTL}
+                language={settings.language}
+                onPlayPause={() => {
+                  if (quranAudio.isPlaying) {
+                    quranAudio.pauseQuranAudio();
+                  } else {
+                    quranAudio.resumeQuranAudio();
+                  }
+                }}
+                onNext={quranAudio.playNextAyah}
+                onPrevious={quranAudio.playPreviousAyah}
+                onNextSurah={quranAudio.playNextSurah}
+                onPreviousSurah={quranAudio.playPreviousSurah}
+                onStop={() => {
+                  try {
+                    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                  } catch { }
+                  setFloatingDismissed(true);
+                  quranAudio.stopQuranAudio();
+                }}
+                onOpenSurahPicker={() => setSurahPickerVisible(true)}
+                onOpenReciterPicker={() => {
+                  dismissQibla();
+                  setQuranModalVisible(true);
+                }}
+                onOpenQuran={() => {
+                  dismissQibla();
+                  setQuranModalVisible(true);
+                }}
+                onVolumeChange={quranAudio.setAudioVolume}
+                onToggleMute={quranAudio.toggleAudioMute}
+              />
+            </View>
+          )}
+
+          {activeTab === 'dashboard' && (
+            <>
+              <PrayerHeroCard
               prayer={prayer}
               hijriFormatted={hijri.formatted}
               cityName={activeCityName}
@@ -891,6 +936,7 @@ function MainScreen({
           />
         )}
       </ScrollView>
+    </View>
 
       {/* Settings Modal */}
       <SettingsModal
@@ -1115,21 +1161,40 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 2,
   },
-  // headerRight, qiblaBadge, quranBadge, settingsBtn → remplacés par <HeaderShortcutPill>
+  mainScrollContainer: {
+    flex: 1,
+    position: 'relative',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  topFadeContainer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 64,
+    zIndex: 35,
+  },
+  floatingTopNavWrapper: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 8,
+    zIndex: 50,
+  },
   floatingNavCapsule: {
     height: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 10,
-    marginBottom: 10,
     marginHorizontal: 16,
     paddingHorizontal: 5,
     borderRadius: 22,
     borderWidth: 1,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.18,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    elevation: 5,
   },
   tabsInnerGroup: {
     flex: 1,

@@ -9,7 +9,7 @@ import { WeatherLottieIcon } from './WeatherLottieIcon';
 import { formatCoordinates } from '../lib/astronomyMetrics';
 import { calculateTides } from '../lib/tidesService';
 import { HeaderDatePill } from './HeaderDatePill';
-import { WeatherRadarMap } from './WeatherRadarMap';
+import { XEphemEarthTerminatorCard } from './XEphemEarthTerminatorCard';
 import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
 
 // ── Assets Lottie Meteocons pour la pression ───────────────────────────────────
@@ -533,12 +533,14 @@ export function WeatherCard({
         </View>
       )}
 
-      {/* ── Radar Météo & Masses Nuageuses en Direct ── */}
-      <WeatherRadarMap
+      {/* ── Vue Terre & Terminateur Céleste XEphem (libastro) ── */}
+      <XEphemEarthTerminatorCard
         lat={lat}
         lon={lon}
         cityName={displayCity}
         cloudCoverPct={weather.cloudCoverPct}
+        temperatureC={weather.tempC}
+        pressureHpa={weather.surfacePressureHpa}
         language={language}
       />
 

@@ -55,7 +55,7 @@ const TEXTS = {
     totalDaysLabel: 'Durée totale',
     daysUnit: 'jours',
     meccaDatum: 'Référence : Sainte Kaaba, La Mecque',
-    meccaCoords: '21°25\'21" N, 39°49\'34" E · Alt. 277 m',
+    meccaCoords: '21°25\'21" N, 39°49\'34" E · Alt. 277 m · UTC+3',
     activeHijriLabel: 'Date hégirienne active calculée',
     monthExamTitle: 'Examen astronomique du 29ᵉ jour',
     monthExamSub: 'Évaluation des 2 critères officiels au coucher du soleil',
@@ -106,6 +106,14 @@ const TEXTS = {
     // Audit & Autorités Saoudiennes
     auditSectionTitle: 'AUDIT DE CONFORMITÉ · COUR SUPRÊME SAOUDIENNE',
     auditSectionSub: 'Contrôle des décrets officiels et vérification des rectifications de visibilité',
+    auditOfficialLabel: 'Audit officiel :',
+    auditOfficialMatch: '100% conforme KACST',
+    auditApiLabel: 'Vérification API UAQ :',
+    auditApiVerified: 'Conforme et validé (0 j)',
+    auditApiOffset: (d: number) => `Décret actif (${d > 0 ? '+' : ''}${d} j)`,
+    auditApiLocal: 'Mécanique KACST autonome',
+    auditUserOffsetLabel: 'Ajustement manuel :',
+    auditUserOffsetVal: (d: number) => `${d > 0 ? '+' : ''}${d} jour(s)`,
     rectificationLabel: 'Rectification officielle par vision traditionnelle ?',
     noRectification: 'AUCUNE · Conforme à 100% au calcul astronomique KACST',
     sessionLabel: 'Séance d’observation du croissant',
@@ -132,7 +140,7 @@ const TEXTS = {
     totalDaysLabel: 'المدة الإجمالية',
     daysUnit: 'يوماً',
     meccaDatum: 'المرجع الفلكي : الكعبة المشرفة، مكة المكرمة',
-    meccaCoords: '٢١° ٢٥\' ٢١" شمالاً، ٣٩° ٤٩\' ٣٤" شرقاً · ارتفاع ٢٧٧ م',
+    meccaCoords: '٢١° ٢٥\' ٢١" شمالاً، ٣٩° ٤٩\' ٣٤" شرقاً · ارتفاع ٢٧٧ م · UTC+3',
     activeHijriLabel: 'التاريخ الهجري المحسوب في الوقت الفعلي',
     monthExamTitle: 'فحص معيار ليلة التاسع والعشرين',
     monthExamSub: 'تقييم شرطي دخول الشهر القمري عند غروب الشمس',
@@ -183,6 +191,14 @@ const TEXTS = {
     // Audit & Autorités Saoudiennes
     auditSectionTitle: 'المطابقة الشرعية · المحكمة العليا بالمملكة',
     auditSectionSub: 'التحقق من بيانات تحري الرؤية الرسمية والتثبت من عدم وجود تعديل',
+    auditOfficialLabel: 'المطابقة الرسمية :',
+    auditOfficialMatch: 'مطابق ١٠٠٪ دون تعديل',
+    auditApiLabel: 'التدقيق المباشر (API) :',
+    auditApiVerified: 'متطابق وموثق (٠ يوم)',
+    auditApiOffset: (d: number) => `تعديل رسمي (${toArabicDigits(Math.abs(d))} يوم)`,
+    auditApiLocal: 'الحساب الفلكي المحلي KACST',
+    auditUserOffsetLabel: 'تعديل المستخدم :',
+    auditUserOffsetVal: (d: number) => `${toArabicDigits(Math.abs(d))} يوم`,
     rectificationLabel: 'هل طرأ تعديل قضائي للرؤية التقليدية؟',
     noRectification: 'لا يوجد · تطابق تام ١٠٠٪ مع الحساب الفلكي لتقويم أم القرى',
     sessionLabel: 'جلسة تحري الهلال الشرعية',
@@ -209,7 +225,7 @@ const TEXTS = {
     totalDaysLabel: 'Total Length',
     daysUnit: 'days',
     meccaDatum: 'Astronomical Datum: Holy Kaaba, Makkah',
-    meccaCoords: '21°25\'21" N, 39°49\'34" E · Alt. 277 m',
+    meccaCoords: '21°25\'21" N, 39°49\'34" E · Alt. 277 m · UTC+3',
     activeHijriLabel: 'Real-time Computed Hijri Date',
     monthExamTitle: '29th Evening Astronomical Test',
     monthExamSub: 'Evaluation of the 2 official sunset criteria',
@@ -260,6 +276,14 @@ const TEXTS = {
     // Audit & Autorités Saoudiennes
     auditSectionTitle: 'COMPLIANCE AUDIT · SAUDI SUPREME COURT',
     auditSectionSub: 'Verification of official sighting decrees and rectification status',
+    auditOfficialLabel: 'Official Audit:',
+    auditOfficialMatch: '100% KACST match',
+    auditApiLabel: 'Live API Audit:',
+    auditApiVerified: 'Verified Match (0 d)',
+    auditApiOffset: (d: number) => `Official Decree (${d > 0 ? '+' : ''}${d} d)`,
+    auditApiLocal: 'Local KACST Mechanics',
+    auditUserOffsetLabel: 'User Offset:',
+    auditUserOffsetVal: (d: number) => `${d > 0 ? '+' : ''}${d} day(s)`,
     rectificationLabel: 'Official traditional sighting rectification?',
     noRectification: 'NONE · 100% aligned with KACST astronomical calculation',
     sessionLabel: 'Crescent sighting session',
@@ -452,30 +476,23 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
 
   return (
     <View style={[styles.container, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-      {/* ── 1. En-tête : Titre + Icône standardisé comme les autres cartes ── */}
+      {/* ── 1. En-tête : Titre aligné sur le style LUNE + Drapeau devant le sous-titre ── */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Image
-            source={require('../assets/flag_saudi.png')}
-            style={styles.flagIcon}
-            resizeMode="cover"
-          />
-          <Text style={[styles.headerTitle, { color: theme.textSecondary }]}>
-            {t.cardTitle}
-          </Text>
-        </View>
-
-        <View style={[styles.datumPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Feather name="clock" size={11} color={theme.gold} />
-          <Text style={[styles.datumText, { color: theme.textSecondary }]}>
-            UTC+3
-          </Text>
-        </View>
+        <Text style={[styles.headerTitle, { color: theme.textSecondary }]}>
+          {t.cardTitle}
+        </Text>
       </View>
 
-      <Text style={[styles.subtitle, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-        {t.cardSub}
-      </Text>
+      <View style={[styles.subtitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        <Image
+          source={require('../assets/flag_saudi.png')}
+          style={styles.flagIcon}
+          resizeMode="cover"
+        />
+        <Text style={[styles.subtitle, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+          {t.cardSub}
+        </Text>
+      </View>
 
       {/* ── 2. Référence géodésique de La Mecque ── */}
       <View style={[styles.meccaBanner, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.08)', borderColor: theme.emeraldLight }, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -791,12 +808,12 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
         </View>
       </View>
 
-      {/* ── 7. Verdict officiel KACST pour le mois ── */}
+      {/* ── 7. Verdict KACST & Audit de Conformité (Fusionné & Concis) ── */}
       <View
         style={[
           styles.verdictCard,
           {
-            backgroundColor: is29 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+            backgroundColor: is29 ? 'rgba(16, 185, 129, 0.10)' : 'rgba(245, 158, 11, 0.10)',
             borderColor: is29 ? theme.emerald : theme.gold,
           },
         ]}
@@ -813,25 +830,20 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
             {language === 'ar' ? `١ ${nextMonthName}` : language === 'en' ? `1st ${nextMonthName}` : `1er ${nextMonthName}`}
           </Text>
         </View>
-      </View>
 
-      {/* ── 8. CONTRÔLE DE CONFORMITÉ & AUDIT DE LA COUR SUPRÊME SAOUDIENNE ── */}
-      <View style={[styles.auditCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-
-        {/* Évaluation explicite de la rectification */}
-        <View style={[styles.rectificationBox, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.rectificationLabel, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t.rectificationLabel}
+        {/* Audit officiel condensé */}
+        <View style={[styles.auditRowCompact, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.auditLabelCompact, { color: theme.textMuted }]}>
+            {t.auditOfficialLabel}
           </Text>
-          <Text style={[styles.rectificationValue, { color: theme.emerald, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t.noRectification}
+          <Text style={[styles.auditValCompact, { color: theme.emerald }]}>
+            {t.auditOfficialMatch}
           </Text>
         </View>
 
-        {/* Audit en ligne officiel avec l'API UAQ */}
-        <View style={[styles.rectificationBox, { marginTop: 4 }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.rectificationLabel, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-            {language === 'ar' ? 'التدقيق مع تقويم أم القرى الرسمي (API) :' : language === 'en' ? 'Official UAQ API Audit:' : 'Vérification en direct API UAQ :'}
+        <View style={[styles.auditRowCompact, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.auditLabelCompact, { color: theme.textMuted }]}>
+            {t.auditApiLabel}
           </Text>
           <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 4 }, isRTL && { flexDirection: 'row-reverse' }]}>
             <Ionicons
@@ -853,7 +865,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
             />
             <Text
               style={[
-                styles.rectificationValue,
+                styles.auditValCompact,
                 {
                   color:
                     onlineVerification?.status === 'verified_match'
@@ -861,26 +873,25 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
                       : onlineVerification?.status === 'official_offset_applied'
                       ? theme.gold
                       : theme.textMuted,
-                  fontSize: 10.5,
                 },
               ]}
             >
               {onlineVerification?.status === 'verified_match'
-                ? (language === 'ar' ? 'متطابق وموثق (٠ يوم)' : language === 'en' ? 'Verified Match (0 d)' : 'Conforme et validé (0 j)')
+                ? t.auditApiVerified
                 : onlineVerification?.status === 'official_offset_applied'
-                ? (language === 'ar' ? `تعديل رسمي (${onlineVerification.offsetFromAstro} يوم)` : language === 'en' ? `Official Decree (${onlineVerification.offsetFromAstro} d)` : `Décret actif (${onlineVerification.offsetFromAstro > 0 ? '+' : ''}${onlineVerification.offsetFromAstro} j)`)
-                : (language === 'ar' ? 'الحساب الفلكي المحلي KACST' : language === 'en' ? 'Local KACST Mechanics' : 'Mécanique KACST autonome')}
+                ? t.auditApiOffset(onlineVerification.offsetFromAstro)
+                : t.auditApiLocal}
             </Text>
           </View>
         </View>
 
         {hijriAdjustment !== 0 && (
-          <View style={[styles.rectificationBox, { marginTop: 4 }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.rectificationLabel, { color: theme.gold, textAlign: isRTL ? 'right' : 'left' }]}>
-              {language === 'ar' ? 'تعديل المستخدم اليدوي :' : language === 'en' ? 'User Manual Offset:' : 'Ajustement manuel appliqué :'}
+          <View style={[styles.auditRowCompact, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Text style={[styles.auditLabelCompact, { color: theme.gold }]}>
+              {t.auditUserOffsetLabel}
             </Text>
-            <Text style={[styles.rectificationValue, { color: theme.gold, fontSize: 10.5 }]}>
-              {hijriAdjustment > 0 ? `+${hijriAdjustment}` : hijriAdjustment} {language === 'ar' ? 'يوم' : language === 'en' ? 'day(s)' : 'jour(s)'}
+            <Text style={[styles.auditValCompact, { color: theme.gold }]}>
+              {t.auditUserOffsetVal(hijriAdjustment)}
             </Text>
           </View>
         )}
@@ -1112,33 +1123,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
   },
-  flagIcon: {
-    width: 28,
-    height: 19,
-    borderRadius: 3.5,
-  },
   headerTitle: {
     fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
-  datumPill: {
+  subtitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
+    gap: 7,
+    marginTop: -2,
+    marginBottom: 4,
   },
-  datumText: {
-    fontSize: 10.5,
-    fontWeight: '700',
+  flagIcon: {
+    width: 22,
+    height: 15,
+    borderRadius: 3,
   },
+
   subtitle: {
     fontSize: 11,
     fontWeight: '500',
-    marginBottom: 4,
+    flexShrink: 1,
   },
   meccaBanner: {
     flexDirection: 'row',
@@ -1409,6 +1415,22 @@ const styles = StyleSheet.create({
   },
   nextMonthValue: {
     fontSize: 12,
+    fontWeight: '800',
+  },
+  auditRowCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(150, 150, 150, 0.12)',
+  },
+  auditLabelCompact: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  auditValCompact: {
+    fontSize: 11,
     fontWeight: '800',
   },
 
