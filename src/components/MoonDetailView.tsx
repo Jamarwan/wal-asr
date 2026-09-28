@@ -10,7 +10,6 @@ import { calculateCrescentVisibility } from '../lib/crescentVisibility';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 import { PrayerSummary } from '../lib/prayerService';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
-import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
 import { MoonNasaImage } from './MoonNasaImage';        // photo NASA temps réel (lune actuelle et phases majeures)
 import { AstroLottie } from './AstroLottie';
 import { SaudiUmmAlQuraCard } from './SaudiUmmAlQuraCard';
@@ -40,14 +39,12 @@ interface Props {
 
 function QuarterProgressBar({
   fraction,
-  isDark,
   isRTL = false,
 }: {
   fraction: number;
-  isDark: boolean;
+  isDark?: boolean;
   isRTL?: boolean;
 }) {
-  const { theme } = useTheme();
   const rounded = Math.round(fraction * 10) / 10;
   const anim = useRef(new Animated.Value(rounded)).current;
   const lastVal = useRef(rounded);
@@ -79,9 +76,7 @@ function QuarterProgressBar({
       style={[
         styles.quarterProgressTrack,
         {
-          backgroundColor: isDark
-            ? 'rgba(255, 255, 255, 0.12)'
-            : 'rgba(0, 0, 0, 0.08)',
+          backgroundColor: 'rgba(255, 255, 255, 0.16)',
         },
         isRTL && { alignItems: 'flex-end' },
       ]}
@@ -91,7 +86,7 @@ function QuarterProgressBar({
           styles.quarterProgressFill,
           {
             width: widthInterpolated,
-            backgroundColor: theme.emerald,
+            backgroundColor: '#46A081',
           },
         ]}
       />
@@ -102,12 +97,12 @@ function QuarterProgressBar({
             ? {
                 right: posInterpolated,
                 marginRight: -4,
-                backgroundColor: isDark ? theme.emeraldLight : theme.emerald,
+                backgroundColor: '#62B89A',
               }
             : {
                 left: posInterpolated,
                 marginLeft: -4,
-                backgroundColor: isDark ? theme.emeraldLight : theme.emerald,
+                backgroundColor: '#62B89A',
               },
         ]}
       />
@@ -334,68 +329,24 @@ export const MoonDetailView: React.FC<Props> = ({
           </View>
         )}
 
-        {/* Photo NASA temps réel de la Lune avec halo spatial à large envergure (fondu pur sans arête) */}
-        <View style={styles.moonIconWrap}>
-          <View style={styles.moonHaloContainer}>
-            <MoonNasaImage
-              moonAgeDays={ephem?.moonAgeDays ?? moon.phaseAngle / 360 * 29.53}
-              parallacticAngle={ephem?.parallacticAngle ?? 0}
-              phaseAngle={moon.phaseAngle}
-              moonFraction={moon.illumFraction * 100}
-              size={190}
-              isDark={isDark}
-            />
-            {/* Halo spatial dégradé : dégradé fin noir -> gris -> gris light en mode clair, et fondu fluide vers la carte en sombre */}
-            <Svg
-              width={270}
-              height={270}
-              viewBox="0 0 270 270"
-              style={StyleSheet.absoluteFillObject}
-              pointerEvents="none"
-            >
-              <Defs>
-                {/* Dégradé Mode Clair : Noir -> Anthracite -> Gris -> Gris light s'estompant dans le blanc */}
-                <RadialGradient
-                  id="moonRadialHaloLight"
-                  cx="50%"
-                  cy="50%"
-                  r="50%"
-                >
-                  <Stop offset="0%" stopColor="#000000" stopOpacity="0" />
-                  <Stop offset="59%" stopColor="#000000" stopOpacity="0" />
-                  <Stop offset="63%" stopColor="#000000" stopOpacity="0.8" />
-                  <Stop offset="66%" stopColor="#000000" stopOpacity="1" />
-                  <Stop offset="71%" stopColor="#000000" stopOpacity="1" />
-                  <Stop offset="77%" stopColor="#2C2C2E" stopOpacity="1" />
-                  <Stop offset="83%" stopColor="#636366" stopOpacity="1" />
-                  <Stop offset="89%" stopColor="#AEAEB2" stopOpacity="1" />
-                  <Stop offset="94%" stopColor="#E5E5EA" stopOpacity="1" />
-                  <Stop offset="98%" stopColor="#F8F8FA" stopOpacity="1" />
-                  <Stop offset="100%" stopColor={theme.card} stopOpacity="1" />
-                </RadialGradient>
-
-                {/* Dégradé Mode Sombre : Noir spatial pur -> Fondu naturel vers le fond ardoise */}
-                <RadialGradient
-                  id="moonRadialHaloDark"
-                  cx="50%"
-                  cy="50%"
-                  r="50%"
-                >
-                  <Stop offset="0%" stopColor="#000000" stopOpacity="0" />
-                  <Stop offset="59%" stopColor="#000000" stopOpacity="0" />
-                  <Stop offset="63%" stopColor="#000000" stopOpacity="0.8" />
-                  <Stop offset="66%" stopColor="#000000" stopOpacity="1" />
-                  <Stop offset="74%" stopColor="#000000" stopOpacity="1" />
-                  <Stop offset="81%" stopColor="#08090A" stopOpacity="1" />
-                  <Stop offset="88%" stopColor="#0F1012" stopOpacity="1" />
-                  <Stop offset="94%" stopColor="#16181B" stopOpacity="1" />
-                  <Stop offset="98%" stopColor="#1A1C20" stopOpacity="1" />
-                  <Stop offset="100%" stopColor={theme.card} stopOpacity="1" />
-                </RadialGradient>
-              </Defs>
-              <Rect width={270} height={270} fill={isDark ? "url(#moonRadialHaloDark)" : "url(#moonRadialHaloLight)"} />
-            </Svg>
-          </View>
+        {/* Carte de la Lune : Fond noir spatial pur (#000000) natif NASA SVS sans halo */}
+        <View
+          style={[
+            styles.moonSpaceCard,
+            {
+              borderColor: isDark ? theme.cardBorder : 'rgba(0, 0, 0, 0.12)',
+            },
+          ]}
+        >
+          <MoonNasaImage
+            moonAgeDays={ephem?.moonAgeDays ?? (moon.phaseAngle / 360) * 29.53}
+            parallacticAngle={ephem?.parallacticAngle ?? 0}
+            phaseAngle={moon.phaseAngle}
+            moonFraction={moon.illumFraction * 100}
+            size={210}
+            isDark={true}
+            circle={false}
+          />
         </View>
 
         {/* State & Phase Badge */}
@@ -580,11 +531,19 @@ export const MoonDetailView: React.FC<Props> = ({
           </View>
         </View>
 
-        {/* Calendrier des 4 prochaines phases majeures avec heures exactes */}
+        {/* Calendrier des 4 prochaines phases majeures avec heures exactes (Fond noir spatial pur #000000 natif NASA) */}
         {upcomingQuarters.length > 0 && (
-          <View style={[styles.quartersCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <View
+            style={[
+              styles.quartersCard,
+              {
+                backgroundColor: '#000000',
+                borderColor: isDark ? theme.cardBorder : 'rgba(255, 255, 255, 0.12)',
+              },
+            ]}
+          >
             <View style={[styles.quartersHeader, isRTL && { alignItems: 'flex-end' }]}>
-              <Text style={[styles.quartersTitle, { color: theme.textSecondary }]}>
+              <Text style={[styles.quartersTitle, { color: 'rgba(255, 255, 255, 0.75)' }]}>
                 {isRTL ? 'أطوار الدورة القمرية' : language === 'en' ? 'LUNAR PHASES' : 'PHASES DU CYCLE'}
               </Text>
             </View>
@@ -595,29 +554,29 @@ export const MoonDetailView: React.FC<Props> = ({
                 const targetPct = getPhaseTargetFraction(q.code);
                 return (
                   <View key={q.code + '_' + idx}>
-                    {idx > 0 && <View style={[styles.quarterDivider, { backgroundColor: theme.cardBorder }]} />}
+                    {idx > 0 && <View style={[styles.quarterDivider, { backgroundColor: 'rgba(255, 255, 255, 0.10)' }]} />}
                     <View style={[styles.quarterRow, isRTL && { flexDirection: 'row-reverse' }]}>
                       {/* Photo NASA de la phase */}
                       <View style={styles.quarterIconWrap}>
-                        <MoonNasaImage code={q.code} size={28} isDark={isDark} />
+                        <MoonNasaImage code={q.code} size={34} isDark={true} circle={false} />
                       </View>
 
                       {/* Libellé de la phase & Heure exacte */}
                       <View style={[styles.quarterInfo, isRTL && { alignItems: 'flex-end' }]}>
                         <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={[styles.quarterName, { color: theme.textPrimary, fontWeight: isNext ? '800' : '600' }]}>
+                          <Text style={[styles.quarterName, { color: isNext ? '#FFFFFF' : 'rgba(255, 255, 255, 0.90)', fontWeight: isNext ? '800' : '600' }]}>
                             {getMoonPhaseName(q.code, language)}
                           </Text>
                           {isNext && (
-                            <View style={[styles.nextBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
-                              <Text style={[styles.nextBadgeText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                            <View style={styles.nextBadge}>
+                              <Text style={styles.nextBadgeText}>
                                 {isRTL ? 'القادم' : language === 'en' ? 'Next' : 'Prochain'}
                               </Text>
                             </View>
                           )}
                         </View>
                         {/* Date et Heure précise de la phase */}
-                        <Text style={[styles.quarterDateText, { color: isNext ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textSecondary }]}>
+                        <Text style={[styles.quarterDateText, { color: isNext ? '#62B89A' : 'rgba(255, 255, 255, 0.65)' }]}>
                           {formatAstronomicalPeak(q.dateIso, language)}
                         </Text>
                       </View>
@@ -626,14 +585,14 @@ export const MoonDetailView: React.FC<Props> = ({
                       {isNext && (
                         <View style={[styles.quarterProgressBlock, isRTL && { alignItems: 'flex-start' }]}>
                           <View style={[styles.quarterProgressLabels, isRTL && { flexDirection: 'row-reverse' }]}>
-                            <Text style={[styles.quarterProgressCurrent, { color: theme.textPrimary }]}>
+                            <Text style={[styles.quarterProgressCurrent, { color: '#FFFFFF' }]}>
                               {isRTL ? `${toArabicDigits(currentFractionDisplay)}٪` : `${currentFractionDisplay}%`}
                             </Text>
-                            <Text style={[styles.quarterProgressTarget, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                            <Text style={[styles.quarterProgressTarget, { color: '#62B89A' }]}>
                               {isRTL ? `${toArabicDigits(targetPct)}٪` : `${targetPct}%`}
                             </Text>
                           </View>
-                          <QuarterProgressBar fraction={quarterProgress} isDark={isDark} isRTL={isRTL} />
+                          <QuarterProgressBar fraction={quarterProgress} isDark={true} isRTL={isRTL} />
                         </View>
                       )}
                     </View>
@@ -655,18 +614,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     paddingHorizontal: 16,
-  },
-  cardHeader: {
-    width: '100%',
-    paddingHorizontal: 4,
-    paddingTop: 0,
-    paddingBottom: 6,
-    alignItems: 'flex-start',
-  },
-  cardHeaderTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
   },
   crescentCard: {
     width: '100%',
@@ -747,26 +694,36 @@ const styles = StyleSheet.create({
   },
   mainCard: {
     borderRadius: 24,
-    padding: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
     borderWidth: 1,
     alignItems: 'center',
-    marginTop: 12,
-    marginBottom: 12,
+    marginTop: 8,
+    marginBottom: 14,
   },
-  moonIconWrap: {
-    width: 270,
-    height: 270,
+  cardHeader: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+    paddingHorizontal: 2,
+  },
+  cardHeaderTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+  },
+  moonSpaceCard: {
+    width: '100%',
+    backgroundColor: '#000000',
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 4,
-  },
-  moonHaloContainer: {
-    width: 270,
-    height: 270,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    backgroundColor: 'transparent',
+    overflow: 'hidden',
+    marginVertical: 6,
   },
   stateBadge: {
     flexDirection: 'row',
@@ -909,10 +866,11 @@ const styles = StyleSheet.create({
   quartersCard: {
     width: '100%',
     marginTop: 12,
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 20,
+    padding: 16,
     borderWidth: 1,
     gap: 10,
+    backgroundColor: '#000000',
   },
   quartersHeader: {
     flexDirection: 'row',
@@ -921,7 +879,7 @@ const styles = StyleSheet.create({
   quartersTitle: {
     fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
   quartersList: {
     gap: 8,
@@ -936,16 +894,13 @@ const styles = StyleSheet.create({
     height: 1,
     width: '100%',
     marginVertical: 4,
-    opacity: 0.35,
   },
   quarterIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#050D0A',
+    width: 34,
+    height: 34,
+    backgroundColor: '#000000',
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
   quarterInfo: {
     flex: 1,
@@ -959,14 +914,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   nextBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 8,
+    backgroundColor: '#E2EEE9',
     borderWidth: 1,
+    borderColor: 'rgba(31, 95, 74, 0.35)',
   },
   nextBadgeText: {
-    fontSize: 9,
+    fontSize: 9.5,
     fontWeight: '800',
+    color: '#1F5F4A',
+    letterSpacing: 0.2,
   },
   quarterProgressBlock: {
     width: 95,

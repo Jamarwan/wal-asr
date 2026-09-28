@@ -93,6 +93,8 @@ export interface MoonNasaImageProps {
   size?: number;
   /** Thème sombre pour le fallback SVG */
   isDark?: boolean;
+  /** Affichage circulaire rogné (défaut : true). Passer false pour le rendu natif complet. */
+  circle?: boolean;
 }
 
 export function MoonNasaImage({
@@ -103,6 +105,7 @@ export function MoonNasaImage({
   moonFraction,
   size = 52,
   isDark = false,
+  circle = true,
 }: MoonNasaImageProps) {
   const [hasError, setHasError] = useState(false);
 
@@ -136,6 +139,8 @@ export function MoonNasaImage({
     );
   }
 
+  const borderRadius = circle ? size / 2 : 0;
+
   return (
     <View
       style={[
@@ -143,7 +148,8 @@ export function MoonNasaImage({
         {
           width: size,
           height: size,
-          borderRadius: size / 2,
+          borderRadius,
+          backgroundColor: '#000000',
         },
       ]}
     >
@@ -154,11 +160,11 @@ export function MoonNasaImage({
           {
             width: size,
             height: size,
-            borderRadius: size / 2,
+            borderRadius,
             transform: [{ rotate: rotation }],
           },
         ]}
-        resizeMode="cover"
+        resizeMode="contain"
         onError={() => setHasError(true)}
         fadeDuration={200}
       />

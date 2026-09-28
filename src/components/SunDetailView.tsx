@@ -60,8 +60,15 @@ export const SunDetailView: React.FC<Props> = ({
           </Text>
         </View>
 
-        {/* Photo réelle haute définition du Soleil (Même dimension 190px que la Lune dans Calendriers) */}
-        <View style={styles.sunIconWrap}>
+        {/* Carte du Soleil : Fond noir spatial pur (#000000) */}
+        <View
+          style={[
+            styles.sunSpaceCard,
+            {
+              borderColor: isDark ? theme.cardBorder : 'rgba(0, 0, 0, 0.12)',
+            },
+          ]}
+        >
           <Image
             source={SUN_IMAGE}
             style={styles.sunPhoto}
@@ -291,7 +298,7 @@ const styles = StyleSheet.create({
   },
   cardHeader: {
     width: '100%',
-    paddingHorizontal: 12,
+    paddingHorizontal: 2,
     paddingTop: 4,
     paddingBottom: 6,
     alignItems: 'flex-start',
@@ -303,22 +310,26 @@ const styles = StyleSheet.create({
   },
   mainCard: {
     borderRadius: 24,
-    paddingHorizontal: 6,
-    paddingVertical: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
     borderWidth: 1,
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
-  sunIconWrap: {
+  sunSpaceCard: {
     width: '100%',
-    height: 270,
+    backgroundColor: '#000000',
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 4,
+    overflow: 'hidden',
+    marginVertical: 6,
   },
   sunPhoto: {
-    width: 190,
-    height: 190,
+    width: 210,
+    height: 210,
   },
   quickEphemerisRow: {
     flexDirection: 'row',
