@@ -53,6 +53,89 @@ const BODIES: BodyConfig[] = [
   { key: 'pluto', body: Astronomy.Body.Pluto, name: { fr: 'Pluton', ar: 'بلوتو', en: 'Pluto' }, size: { w: 18, h: 18 }, color: '#C084FC' },
 ];
 
+// Gradient dynamique Jour/Nuit base sur l altitude solaire
+// sunAlt en degres : +90 (zenith) -> 0 (horizon) -> -18 (nuit astronomique)
+function lerpHex(a: string, b: string, t: number): string {
+  const parse = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const [ar, ag, ab] = parse(a);
+  const [br, bg, bb] = parse(b);
+  const r = Math.round(ar + (br - ar) * t);
+  const g = Math.round(ag + (bg - ag) * t);
+  const bl2 = Math.round(ab + (bb - ab) * t);
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${bl2.toString(16).padStart(2, '0')}`;
+}
+
+interface SkyGradient {
+  top: string; mid: string; bot: string;
+  starOpacity: number;
+  textColor: string;
+  accentColor: string;
+  gridColor: string;
+  gridOpacity: number;
+  labelFill: string;
+  labelStroke: string;
+}
+
+interface SkyKeyframe extends SkyGradient { alt: number }
+
+const SKY_KEYFRAMES: SkyKeyframe[] = [
+  { alt: 50, top: '#0d47a1', mid: '#1976d2', bot: '#90caf9', starOpacity: 0,
+    textColor: '#082a5e', accentColor: '#01579b', gridColor: '#1565c0', gridOpacity: 0.28,
+    labelFill: '#041a3a', labelStroke: '#ffffff' },
+  { alt: 20, top: '#1565c0', mid: '#2196f3', bot: '#b3e5fc', starOpacity: 0,
+    textColor: '#0d2a4f', accentColor: '#0277bd', gridColor: '#1976d2', gridOpacity: 0.30,
+    labelFill: '#0a1e38', labelStroke: '#ffffff' },
+  { alt: 6, top: '#1a4f8c', mid: '#4a97d0', bot: '#fce4a0', starOpacity: 0,
+    textColor: '#1a3a5c', accentColor: '#0d5a9a', gridColor: '#1e6db5', gridOpacity: 0.32,
+    labelFill: '#0f2438', labelStroke: '#ffffff' },
+  { alt: 1, top: '#0f2044', mid: '#c0561a', bot: '#ff8c00', starOpacity: 0.04,
+    textColor: '#f9c84a', accentColor: '#ff8c00', gridColor: '#e06010', gridOpacity: 0.42,
+    labelFill: '#ffffff', labelStroke: '#5c1a00' },
+  { alt: 0, top: '#0c1a3a', mid: '#8b2e0a', bot: '#e85c0a', starOpacity: 0.10,
+    textColor: '#f5c040', accentColor: '#e85c0a', gridColor: '#b04010', gridOpacity: 0.42,
+    labelFill: '#ffffff', labelStroke: '#000000' },
+  { alt: -3, top: '#090f2a', mid: '#5a2050', bot: '#c04028', starOpacity: 0.20,
+    textColor: '#e8b060', accentColor: '#c04028', gridColor: '#6b2a7a', gridOpacity: 0.40,
+    labelFill: '#ffffff', labelStroke: '#000000' },
+  { alt: -6, top: '#060a20', mid: '#2a1a48', bot: '#6a2030', starOpacity: 0.30,
+    textColor: '#d4a020', accentColor: '#c0401a', gridColor: '#4a2a6a', gridOpacity: 0.38,
+    labelFill: '#ffffff', labelStroke: '#000000' },
+  { alt: -12, top: '#03070f', mid: '#07102a', bot: '#111838', starOpacity: 0.37,
+    textColor: '#e8b820', accentColor: '#d4a010', gridColor: '#2a3a6a', gridOpacity: 0.35,
+    labelFill: '#ffffff', labelStroke: '#000000' },
+  { alt: -25, top: '#020608', mid: '#040a18', bot: '#060e22', starOpacity: 0.42,
+    textColor: '#facc15', accentColor: '#fde047', gridColor: '#334155', gridOpacity: 0.34,
+    labelFill: '#ffffff', labelStroke: '#000000' },
+];
+
+function lerpKeyframe(a: SkyKeyframe, b: SkyKeyframe, t: number): SkyGradient {
+  const n = (x: number, y: number) => x + (y - x) * t;
+  return {
+    top: lerpHex(a.top, b.top, t), mid: lerpHex(a.mid, b.mid, t), bot: lerpHex(a.bot, b.bot, t),
+    starOpacity: n(a.starOpacity, b.starOpacity),
+    textColor: lerpHex(a.textColor, b.textColor, t),
+    accentColor: lerpHex(a.accentColor, b.accentColor, t),
+    gridColor: lerpHex(a.gridColor, b.gridColor, t),
+    gridOpacity: n(a.gridOpacity, b.gridOpacity),
+    labelFill: lerpHex(a.labelFill, b.labelFill, t),
+    labelStroke: lerpHex(a.labelStroke, b.labelStroke, t),
+  };
+}
+
+function getSkyGradient(sunAlt: number): SkyGradient {
+  const kf = SKY_KEYFRAMES;
+  if (sunAlt >= kf[0].alt) return kf[0];
+  if (sunAlt <= kf[kf.length - 1].alt) return kf[kf.length - 1];
+  for (let i = 0; i < kf.length - 1; i++) {
+    const hi = kf[i]; const lo = kf[i + 1];
+    if (sunAlt <= hi.alt && sunAlt >= lo.alt) {
+      const t = (hi.alt - sunAlt) / (hi.alt - lo.alt);
+      return lerpKeyframe(hi, lo, t);
+    }
+  }
+  return kf[kf.length - 1];
+}
+
 function toDms(deg: number, isAlt: boolean = false): string {
   const sign = deg >= 0 ? (isAlt ? '+' : '') : '-';
   const abs = Math.abs(deg);
@@ -120,6 +203,7 @@ export function CelestialMeridianSkyChart({
     currentMoonPhoto,
     moonParallacticAngle,
     moonItem,
+    sunAltitude,
   } = useMemo(() => {
     const obs = new Astronomy.Observer(lat, lon, 0);
     const next1s = new Date(now.getTime() + 1000);
@@ -301,6 +385,10 @@ export function CelestialMeridianSkyChart({
       moonParallacticAngle = 0;
     }
 
+    // Altitude solaire pour la teinte dynamique du ciel
+    const sunEntry = list.find(b => b.key === 'sun');
+    const sunAltitude = sunEntry ? sunEntry.alt : -90;
+
     return {
       visibleBodies: visible,
       allBodiesList: list,
@@ -309,6 +397,7 @@ export function CelestialMeridianSkyChart({
       currentMoonPhoto,
       moonParallacticAngle,
       moonItem: moonVisibleItem,
+      sunAltitude,
     };
   }, [lat, lon, now, language]);
 
@@ -318,6 +407,9 @@ export function CelestialMeridianSkyChart({
     const sun = allBodiesList.find((b) => b.key === 'sun');
     return [moon, sun].filter(Boolean) as typeof allBodiesList;
   }, [allBodiesList]);
+
+  // Gradient dynamique du ciel calculé depuis l'altitude solaire
+  const skyGrad = getSkyGradient(sunAltitude);
 
   // Formatage de la date, heure et localisation sur UNE SEULE LIGNE
   const timeString = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
@@ -336,7 +428,7 @@ export function CelestialMeridianSkyChart({
     : `${lat.toFixed(1)}\u00B0${lat >= 0 ? (isRTL ? 'ش' : 'N') : (isRTL ? 'ج' : 'S')}, ${Math.abs(lon).toFixed(1)}\u00B0${lon >= 0 ? (isRTL ? 'ق' : 'E') : (isRTL ? 'غ' : 'O')}`;
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+    <View style={styles.container}>
       {/* ── 1. En-tête : Date, Heure et Localisation sur UNE SEULE LIGNE (Respect de la charte) ── */}
       <View style={[styles.singleLineHeader, isRTL && { flexDirection: 'row-reverse' }]}>
         <Text style={[styles.headerDate, { color: theme.textSecondary }]} numberOfLines={1}>
@@ -356,13 +448,13 @@ export function CelestialMeridianSkyChart({
       </View>
 
       {/* ── 2. Conteneur de l'élément Ciel : Seul le ciel garde son rendu spatial dynamique ── */}
-      <View style={styles.chartWrapper}>
+      <View style={[styles.chartWrapper, { borderColor: theme.cardBorder }]}>
         <Svg width="100%" height="100%" viewBox="0 0 340 540">
           <Defs>
             <SvgLinearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <SvgStop offset="0%" stopColor="#030712" stopOpacity="1" />
-              <SvgStop offset="65%" stopColor="#081026" stopOpacity="1" />
-              <SvgStop offset="100%" stopColor="#0C1736" stopOpacity="1" />
+              <SvgStop offset="0%" stopColor={skyGrad.top} stopOpacity="1" />
+              <SvgStop offset="60%" stopColor={skyGrad.mid} stopOpacity="1" />
+              <SvgStop offset="100%" stopColor={skyGrad.bot} stopOpacity="1" />
             </SvgLinearGradient>
             {moonItem && (
               <ClipPath id="moonDiscClip">
@@ -372,10 +464,10 @@ export function CelestialMeridianSkyChart({
           </Defs>
 
           {/* Ciel profond dynamique */}
-          <Rect x="0" y="0" width="340" height="540" fill="url(#skyGrad)" rx="8" />
+          <Rect x="0" y="0" width="340" height="540" fill="url(#skyGrad)" rx="16" />
 
-          {/* Étoiles scintillantes réparties sur la hauteur étendue */}
-          <G opacity="0.4">
+          {/* Étoiles scintillantes — disparaissent avec le lever du Soleil */}
+          <G opacity={skyGrad.starOpacity}>
             <Circle cx="50" cy="85" r="0.8" fill="#FFFFFF" />
             <Circle cx="120" cy="140" r="1.1" fill="#FFFFFF" />
             <Circle cx="280" cy="95" r="0.9" fill="#FFFFFF" />
@@ -397,28 +489,28 @@ export function CelestialMeridianSkyChart({
             const y = 510 - deg * (475 / 90);
             return (
               <G key={`alt-${deg}`}>
-                {/* Libellé d'altitude doré */}
+                {/* Libellé d'altitude blanc permanent */}
                 <SvgText
                   x="24"
                   y={y + 3.5}
                   fontSize="10"
                   fontWeight="700"
-                  fill="#FACC15"
+                  fill="#FFFFFF"
                   textAnchor="end"
                 >
                   {isRTL ? `${toArabicDigits(deg)}\u00B0` : `${deg}\u00B0`}
                 </SvgText>
                 {/* Encoche gauche */}
-                <Line x1="28" y1={y} x2="34" y2={y} stroke="#64748B" strokeWidth="1" opacity="0.8" />
+                <Line x1="28" y1={y} x2="34" y2={y} stroke="#FFFFFF" strokeWidth="1" opacity="0.75" />
                 {/* Encoche droite */}
-                <Line x1="306" y1={y} x2="312" y2={y} stroke="#64748B" strokeWidth="1" opacity="0.8" />
+                <Line x1="306" y1={y} x2="312" y2={y} stroke="#FFFFFF" strokeWidth="1" opacity="0.75" />
                 {/* Ligne pointillée horizontale */}
                 <Line
                   x1="34"
                   y1={y}
                   x2="306"
                   y2={y}
-                  stroke="#334155"
+                  stroke="#FFFFFF"
                   strokeDasharray="2,4"
                   strokeWidth="0.6"
                   opacity="0.35"
@@ -428,7 +520,7 @@ export function CelestialMeridianSkyChart({
           })}
 
           {/* ── Points Cardinaux X : E (90°), S (180°), O (270°) avec traductions ── */}
-          <G fontSize="9" fontWeight="700" fill="#E2E8F0" textAnchor="middle">
+          <G fontSize="9" fontWeight="700" fill="#FFFFFF" textAnchor="middle">
             <SvgText x="92" y="18">
               {isRTL ? `ش (${toArabicDigits(90)}\u00B0)` : 'E (90\u00B0)'}
             </SvgText>
@@ -442,27 +534,21 @@ export function CelestialMeridianSkyChart({
 
           {/* Ligne Méridienne centrale verticale pointillée (S 180°) */}
           <Line
-            x1="170"
-            y1="22"
-            x2="170"
-            y2="510"
+            x1="170" y1="22" x2="170" y2="510"
             stroke="#FDE047"
             strokeDasharray="3,3"
             strokeWidth="0.9"
-            opacity="0.55"
+            opacity="0.6"
           />
 
           {/* Cadre de référence en pointillés (10° à 80°, entre E 90° et O 270°) */}
           <Rect
-            x="92"
-            y="87.8"
-            width="156"
-            height="369.4"
+            x="92" y="87.8" width="156" height="369.4"
             fill="none"
-            stroke="#475569"
+            stroke="#FFFFFF"
             strokeDasharray="3,3"
             strokeWidth="0.75"
-            opacity="0.55"
+            opacity="0.4"
           />
 
           {/* ── Trajectoire Réelle de la Lune (La Lune la suit fidèlement au millimètre) ── */}
@@ -470,13 +556,14 @@ export function CelestialMeridianSkyChart({
             <Path
               d={trajectoryPathD}
               stroke="#FFFFFF"
-              strokeWidth="1.6"
+              strokeWidth="1.8"
               fill="none"
+              strokeOpacity="1"
             />
           ) : null}
 
           {/* Ligne d'horizon inférieure (Alt = 0°) */}
-          <Line x1="28" y1="510" x2="312" y2="510" stroke="#64748B" strokeWidth="1.2" />
+          <Line x1="28" y1="510" x2="312" y2="510" stroke="#FFFFFF" strokeWidth="1.2" opacity="0.75" />
 
           {/* ── 3. Planètes & Corps célestes avec Libellés Lisibles dans le SVG (Alignement mathématique parfait) ── */}
           {visibleBodies.map((item) => {
@@ -554,13 +641,11 @@ export function CelestialMeridianSkyChart({
                 )}
                 {showNames && (
                   <SvgText
-                    x={item.x}
-                    y={textY}
-                    fontSize="10"
-                    fontWeight="700"
-                    fill="#FFFFFF"
-                    stroke="#000000"
-                    strokeWidth="2"
+                    x={item.x} y={textY}
+                    fontSize="10" fontWeight="700"
+                    fill={skyGrad.labelStroke}
+                    stroke={skyGrad.labelStroke}
+                    strokeWidth="2.5"
                     textAnchor="middle"
                   >
                     {item.name}
@@ -568,11 +653,9 @@ export function CelestialMeridianSkyChart({
                 )}
                 {showNames && (
                   <SvgText
-                    x={item.x}
-                    y={textY}
-                    fontSize="10"
-                    fontWeight="700"
-                    fill="#FFFFFF"
+                    x={item.x} y={textY}
+                    fontSize="10" fontWeight="700"
+                    fill={skyGrad.labelFill}
                     textAnchor="middle"
                   >
                     {item.name}
@@ -585,7 +668,7 @@ export function CelestialMeridianSkyChart({
       </View>
 
       {/* ── 4. Barre d'outils : Noms & Afficher chemin avec cases à cocher fonctionnelles ── */}
-      <View style={[styles.controlsBar, { backgroundColor: theme.card, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
+      <View style={[styles.controlsBar, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
         <TouchableOpacity
           style={[styles.checkboxRow, isRTL && { flexDirection: 'row-reverse' }]}
           onPress={() => setShowNames(!showNames)}
@@ -614,7 +697,7 @@ export function CelestialMeridianSkyChart({
       </View>
 
       {/* ── 5. Métriques Dynamiques Temps Réel : Strictement Lune et Soleil ── */}
-      <View style={[styles.telemetryCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      <View style={[styles.telemetryCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
         {telemetryBodies.map((b, idx) => {
             const isLast = idx === telemetryBodies.length - 1;
             return (
@@ -687,18 +770,14 @@ export function CelestialMeridianSkyChart({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 18,
-    borderWidth: 1,
-    overflow: 'hidden',
+    width: '100%',
     marginTop: 12,
-    padding: 10,
   },
   singleLineHeader: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 6,
+    paddingVertical: 4,
     marginBottom: 8,
     gap: 6,
   },
@@ -729,8 +808,9 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
     aspectRatio: 340 / 540,
-    borderRadius: 10,
+    borderRadius: 16,
     overflow: 'hidden',
+    borderWidth: 1,
   },
   controlsBar: {
     flexDirection: 'row',

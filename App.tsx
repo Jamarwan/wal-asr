@@ -10,6 +10,7 @@ import {
   Platform,
   LayoutAnimation,
   UIManager,
+  AppState,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -537,7 +538,7 @@ function MainScreen({
   }, []);
 
   // Synchronize native widgets and schedule exact prayer notifications
-  useEffect(() => {
+  const syncWidgetsAndNotifications = useCallback(() => {
     syncPrayerWidget({
       prayer,
       cityName: activeCityName,
@@ -561,19 +562,27 @@ function MainScreen({
       language: settings.language,
     });
   }, [
+    prayer,
+    activeCityName,
+    hijri,
+    settings,
     activeLat,
     activeLon,
-    activeCityName,
-    settings,
-    settings.ongoingNotification,
-    settings.widgetSettings,
-    prayer.fajr,
-    prayer.sunrise,
-    prayer.dhuhr,
-    prayer.asr,
-    prayer.maghrib,
-    prayer.isha,
   ]);
+
+  useEffect(() => {
+    syncWidgetsAndNotifications();
+  }, [syncWidgetsAndNotifications]);
+
+  // Re-sync widgets when the app is brought back to the foreground
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        syncWidgetsAndNotifications();
+      }
+    });
+    return () => sub.remove();
+  }, [syncWidgetsAndNotifications]);
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'dashboard', label: t.tabDashboard },

@@ -57,9 +57,11 @@ object PrayerNotificationManager {
         val cityName = json.optString("cityName", "Wal-Asr")
         val hijriDate = json.optString("hijriDate", "")
         val gregorianDate = json.optString("gregorianDate", "")
-        val nextKey = json.optString("nextPrayerKey", "fajr").lowercase()
-        val nextName = json.optString("nextPrayerName", "Fajr")
-        val nextCountdown = json.optString("nextPrayerCountdown", "")
+        val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
+        val nextKey = dynamicState.activeKey
+        val nextName = dynamicState.activeName
+        val nextCountdown = dynamicState.countdownText
+        val nextTime = dynamicState.activeTime
 
         val times = json.optJSONObject("times")
         val fajr = times?.optString("fajr", "--:--") ?: "--:--"
@@ -68,16 +70,6 @@ object PrayerNotificationManager {
         val asr = times?.optString("asr", "--:--") ?: "--:--"
         val maghrib = times?.optString("maghrib", "--:--") ?: "--:--"
         val isha = times?.optString("isha", "--:--") ?: "--:--"
-
-        val nextTime = when (nextKey) {
-            "fajr" -> fajr
-            "sunrise" -> sunrise
-            "dhuhr" -> dhuhr
-            "asr" -> asr
-            "maghrib" -> maghrib
-            "isha" -> isha
-            else -> fajr
-        }
 
         val labels = json.optJSONObject("prayerLabels")
         val labelFajr = labels?.optString("fajr", "Fajr") ?: "Fajr"

@@ -57,6 +57,7 @@ export async function syncPrayerWidget(params: {
   };
 
   const payload = {
+    language,
     cityName,
     hijriBadge,
     nextPrayerHeader,

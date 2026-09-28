@@ -128,14 +128,20 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
 
                 val cityName = json.optString("cityName", "Wal-Asr")
                 val hijriDate = json.optString("hijriDate", "")
-                val nextName = json.optString("nextPrayerName", "Dhouhr")
-                val nextKey = json.optString("nextPrayerKey", "dhuhr").lowercase()
-                val nextCountdown = json.optString("nextPrayerCountdown", "")
+
+                // Dynamically compute current next prayer & countdown based on real time
+                val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
+                val nextName = dynamicState.activeName
+                val nextKey = dynamicState.activeKey
+                val nextCountdown = dynamicState.countdownText
 
                 views.setTextViewText(R.id.widget_location, cityName)
                 views.setTextViewText(R.id.widget_hijri, hijriDate)
                 views.setTextViewText(R.id.widget_next_name, nextName)
                 views.setTextViewText(R.id.widget_next_countdown, nextCountdown)
+
+                // Schedule next alarm so widgets stay in sync
+                PrayerWidgetUpdater.scheduleNextAlarm(context, dynamicState.millisUntilNext)
 
                 // Times
                 val times = json.optJSONObject("times")
