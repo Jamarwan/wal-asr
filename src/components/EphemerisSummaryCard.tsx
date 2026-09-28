@@ -6,7 +6,7 @@ import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } fro
 import { MoonNasaImage } from './MoonNasaImage';
 import { SunSkyIcon } from './SunSkyIcon';
 import { CelestialMeridianSkyChart } from './CelestialMeridianSkyChart';
-import { SupportedLanguage, toArabicDigits, getTranslation, getMoonPhaseName, formatDayLength } from '../lib/i18n/translations';
+import { SupportedLanguage, toArabicDigits, getTranslation, getMoonPhaseName } from '../lib/i18n/translations';
 
 export interface EphemerisSummaryCardProps {
   ephem: EphemerisData;
@@ -41,15 +41,6 @@ export function EphemerisSummaryCard({
             {isRTL ? 'الأفلاك السماوية' : language === 'en' ? 'CELESTIAL EPHEMERIS' : 'ÉPHÉMÉRIDES CÉLESTES'}
           </Text>
         </View>
-
-        {ephem.dayLength && (
-          <View style={[styles.dayLengthBadge, { backgroundColor: theme.goldMuted }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Feather name="sun" size={11} color={theme.gold} />
-            <Text style={[styles.dayLengthText, { color: isDark ? theme.goldText : theme.gold }]}>
-              {formatDayLength(ephem.dayLength, language)}
-            </Text>
-          </View>
-        )}
       </View>
 
       {/* Dual Column Tiles: Soleil & Lune */}
@@ -264,18 +255,6 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '800',
     letterSpacing: 0.5,
-  },
-  dayLengthBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-  dayLengthText: {
-    fontSize: 11,
-    fontWeight: '700',
   },
   tilesRow: {
     flexDirection: 'row',

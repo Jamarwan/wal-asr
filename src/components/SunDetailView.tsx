@@ -1,25 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { getSunAstronomicalData, formatCoordinates } from '../lib/astronomyMetrics';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { AstroLottie } from './AstroLottie';
-import { SunGraphicSvg } from './SunGraphicSvg';
-import { SkyMapView } from './SkyMapView';
 import { VisibleCelestialBodiesCard } from './VisibleCelestialBodiesCard';
 import { EphemerisData } from '../lib/ephemeris';
 import {
   SupportedLanguage,
   toArabicDigits,
   getTranslation,
-  getSolarPhaseName,
   getZodiacName,
+  formatDmsString,
   formatDayLength,
   formatRelativeDay,
   formatArcLabel,
   formatArcCenterStatus,
-  formatDmsString,
 } from '../lib/i18n/translations';
+
+const SUN_IMAGE = require('../assets/sun_real.png');
 
 interface Props {
   lat: number;
@@ -47,9 +46,6 @@ export const SunDetailView: React.FC<Props> = ({
     return () => clearInterval(timer);
   }, []);
 
-  const { width: screenWidth } = useWindowDimensions();
-  const orrerySize = Math.min(screenWidth - 32, 345);
-
   const sun = getSunAstronomicalData(lat, lon, now);
   const coordStr = formatCoordinates(lat, lon);
 
@@ -57,33 +53,20 @@ export const SunDetailView: React.FC<Props> = ({
     <View style={styles.container}>
       {/* Main Celestial Card */}
       <View style={[styles.mainCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        {/* Card Title: Système solaire */}
+        {/* Card Title: Soleil */}
         <View style={[styles.cardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary }]}>
-            {language === 'ar' ? 'المجموعة الشمسية' : language === 'en' ? 'SOLAR SYSTEM' : 'SYSTÈME SOLAIRE'}
+            {language === 'ar' ? 'الشمس' : language === 'en' ? 'SUN' : 'SOLEIL'}
           </Text>
-        </View>
-        {/* Falak Orrery Astronomical Sun Graphic */}
-        <View style={[styles.sunIconWrap, { height: orrerySize + 8 }]}>
-          <SunGraphicSvg
-            size={orrerySize}
-            isDark={isDark}
-            date={now}
-            language={language}
-            planetScale={1.0}
-          />
         </View>
 
-        {/* State Badge with Exact Twilight & Solar Phase */}
-        <View style={[styles.stateBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.stateText, { color: theme.textPrimary }]}>
-            {getSolarPhaseName(sun.currentPhaseName, language)}
-          </Text>
-          <View style={[styles.altTag, { backgroundColor: theme.emeraldMuted }]}>
-            <Text style={[styles.altTagText, { color: theme.emerald }]}>
-              {isRTL ? `الارتفاع: ${formatDmsString(sun.altitudeDms, true)}` : `Alt: ${sun.altitudeDms}`}
-            </Text>
-          </View>
+        {/* Photo réelle haute définition du Soleil (Même dimension 190px que la Lune dans Calendriers) */}
+        <View style={styles.sunIconWrap}>
+          <Image
+            source={SUN_IMAGE}
+            style={styles.sunPhoto}
+            resizeMode="contain"
+          />
         </View>
 
         {/* Dynamic Trajectory Arc: Follows Lever-Coucher logic & Day arch / Night dip */}
@@ -153,8 +136,14 @@ export const SunDetailView: React.FC<Props> = ({
 
           <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'الزوال (المنتصف)' : language === 'en' ? 'Transit (Noon)' : 'Transit (Midi)'}</Text>
-              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(sun.transitStr) : sun.transitStr}</Text>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'الزاوية الساعية' : language === 'en' ? 'Hour Angle' : 'Angle horaire'}</Text>
+              <Text
+                style={[styles.metricVal, { color: theme.emerald }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {isRTL ? formatDmsString(sun.hourAngleStr, true) : sun.hourAngleStr}
+              </Text>
             </View>
             <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
               <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'البرج' : language === 'en' ? 'Zodiac' : 'Zodiaque'}</Text>
@@ -185,12 +174,7 @@ export const SunDetailView: React.FC<Props> = ({
           <View style={[styles.twilightHeader, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[{ flexDirection: 'row', alignItems: 'center' }, isRTL && { flexDirection: 'row-reverse' }]}>
               <Text style={[styles.twilightTitle, { color: theme.textSecondary }]}>
-                {isRTL ? 'أطوار الشفق الفلكي' : language === 'en' ? 'ASTRONOMICAL TWILIGHTS' : 'CRÉPUSCULES ASTRONOMIQUES'}
-              </Text>
-            </View>
-            <View style={[styles.twilightPhaseBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
-              <Text style={[styles.twilightPhaseText, { color: theme.emerald }]}>
-                {getSolarPhaseName(sun.currentPhaseName, language)}
+                {isRTL ? 'أطوار الشفق' : language === 'en' ? 'TWILIGHTS' : 'CRÉPUSCULES'}
               </Text>
             </View>
           </View>
@@ -293,10 +277,7 @@ export const SunDetailView: React.FC<Props> = ({
         </View>
       </View>
 
-      {/* Falak 360° Live Celestial Sky Map (Carte du Ciel en direct) */}
-      <SkyMapView lat={lat} lon={lon} date={now} language={language} size={320} />
-
-      {/* Liste des astres visibles en direct (conforme à la carte du ciel) */}
+      {/* Section unifiée : Carte du ciel et astres visibles au-dessus de l'horizon */}
       <VisibleCelestialBodiesCard lat={lat} lon={lon} date={now} language={language} />
     </View>
   );
@@ -330,33 +311,14 @@ const styles = StyleSheet.create({
   },
   sunIconWrap: {
     width: '100%',
+    height: 270,
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: 4,
   },
-  stateBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    marginVertical: 8,
-  },
-  stateText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  altTag: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-  },
-  altTagText: {
-    fontSize: 11,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+  sunPhoto: {
+    width: 190,
+    height: 190,
   },
   quickEphemerisRow: {
     flexDirection: 'row',

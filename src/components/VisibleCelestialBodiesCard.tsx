@@ -1,10 +1,30 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Pressable, Image } from 'react-native';
-import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import Svg, {
+  Circle,
+  Line,
+  Path,
+  Defs,
+  RadialGradient,
+  Stop,
+  Text as SvgText,
+  Image as SvgImage,
+  ClipPath,
+  G,
+} from 'react-native-svg';
+import { Ionicons, Feather } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits, getTranslation } from '../lib/i18n/translations';
-import { computeCelestialSky, VisibleBodyItem } from '../lib/celestialService';
+import {
+  computeCelestialSky,
+  VisibleBodyItem,
+  VB,
+  CX,
+  CY,
+  R_HORIZON,
+} from '../lib/celestialService';
 import { StarAstroIcon } from './StarAstroIcon';
+import { getMoonPhaseImage } from '../lib/moonFrameMap';
 
 const CELESTIAL_PHOTOS: Record<string, any> = {
   sun: require('../assets/celestial/sun.png'),
@@ -15,6 +35,9 @@ const CELESTIAL_PHOTOS: Record<string, any> = {
   mars: require('../assets/celestial/mars.png'),
   jupiter: require('../assets/celestial/jupiter.png'),
   saturn: require('../assets/celestial/saturn.png'),
+  uranus: require('../assets/celestial/uranus.png'),
+  neptune: require('../assets/celestial/neptune.png'),
+  pluto: require('../assets/celestial/pluto.png'),
 };
 
 export interface VisibleCelestialBodiesCardProps {
@@ -38,7 +61,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
   const [sortBy, setSortBy] = useState<'alt' | 'mag'>('alt');
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
-  // Calcul astronomique conforme à la carte du ciel
+  // Calcul astronomique conforme et partagé entre la carte et la liste
   const celestialData = useMemo(() => {
     return computeCelestialSky(lat, lon, date, language);
   }, [lat, lon, date, language]);
@@ -67,11 +90,23 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
     : filteredItems.slice(0, INITIAL_COUNT);
   const hasMore = filteredItems.length > INITIAL_COUNT;
 
-  // Helper pour l'icône de chaque astre (vrais clichés photographiques spatiaux)
+  // Points cardinaux
+  const cardinals = useMemo(() => {
+    if (language === 'ar') {
+      return { N: 'ش', E: 'ق', S: 'ج', W: 'غ' };
+    }
+    if (language === 'fr') {
+      return { N: 'N', E: 'E', S: 'S', W: 'O' };
+    }
+    return { N: 'N', E: 'E', S: 'S', W: 'W' };
+  }, [language]);
+
+  const r30 = ((90 - 30) / 90) * R_HORIZON;
+  const r60 = ((90 - 60) / 90) * R_HORIZON;
+
+  // Helper pour l'icône photographique spatiale réelle de chaque astre
   const renderBodyIcon = (item: VisibleBodyItem) => {
-    const photo =
-      CELESTIAL_PHOTOS[item.key] ||
-      (item.type === 'sun' ? CELESTIAL_PHOTOS.sun : item.type === 'moon' ? CELESTIAL_PHOTOS.moon : null);
+    const photo = CELESTIAL_PHOTOS[item.key] || (item.type === 'sun' ? CELESTIAL_PHOTOS.sun : null);
 
     if (photo) {
       return (
@@ -94,33 +129,276 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-      {/* ── En-tête de la carte ── */}
-      <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.headerLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-          <View style={[styles.headerIconWrap, { backgroundColor: theme.emeraldMuted }]}>
-            <Ionicons name="sparkles-outline" size={16} color={theme.emerald} />
-          </View>
-          <View style={isRTL ? { alignItems: 'flex-end' } : {}}>
-            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-              {t.visibleBodiesTitle}
-            </Text>
-            <Text style={[styles.cardSubtitle, { color: theme.textMuted }]}>
-              {t.visibleBodiesSub}
-            </Text>
-          </View>
-        </View>
-
-        {/* Badge compteur conforme à la carte */}
-        <View style={[styles.countBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-          <Text style={[styles.countBadgeText, { color: theme.emerald }]}>
-            {isRTL
-              ? `${toArabicDigits(celestialData.countTotal)} ${t.bodiesAboveHorizon}`
-              : `${celestialData.countTotal} ${t.bodiesAboveHorizon}`}
-          </Text>
-        </View>
+      {/* ── 1. En-tête : Style strictement identique à la carte Soleil (sans icône, majuscule sobre) ── */}
+      <View style={[styles.cardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+        <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary }]}>
+          {isRTL
+            ? 'الأجرام المرئية فوق الأفق'
+            : language === 'en'
+            ? 'VISIBLE CELESTIAL BODIES ABOVE THE HORIZON'
+            : "ASTRES VISIBLES AU-DESSUS DE L'HORIZON"}
+        </Text>
       </View>
 
-      {/* ── Filtres & Tri (Chips) ── */}
+      {/* ── 2. Carte du Ciel en projection azimutale locale (Falak 360°) ── */}
+      <View style={styles.svgWrap}>
+        <Svg width={320} height={320} viewBox={`0 0 ${VB} ${VB}`}>
+          <Defs>
+            <RadialGradient id="sky_bg" cx="50%" cy="50%" rx="50%" ry="50%">
+              <Stop offset="0%" stopColor="#0d1424" />
+              <Stop offset="80%" stopColor="#0a0f1e" />
+              <Stop offset="100%" stopColor="#060913" />
+            </RadialGradient>
+            <RadialGradient id="moon_glow" cx="50%" cy="50%" rx="50%" ry="50%">
+              <Stop offset="0%" stopColor="rgba(242, 230, 193, 0.45)" />
+              <Stop offset="60%" stopColor="rgba(242, 230, 193, 0.12)" />
+              <Stop offset="100%" stopColor="transparent" />
+            </RadialGradient>
+          </Defs>
+
+          {/* Fond ciel Falak */}
+          <Circle cx={CX} cy={CY} r={R_HORIZON} fill="url(#sky_bg)" />
+
+          {/* Cercles d'altitude (30° et 60°) */}
+          <Circle
+            cx={CX}
+            cy={CY}
+            r={r30}
+            fill="none"
+            stroke="#232c47"
+            strokeWidth={0.8}
+            strokeDasharray="3 4"
+          />
+          <Circle
+            cx={CX}
+            cy={CY}
+            r={r60}
+            fill="none"
+            stroke="#232c47"
+            strokeWidth={0.8}
+            strokeDasharray="3 4"
+          />
+
+          {/* Méridiens N-S et E-O */}
+          <Line
+            x1={CX}
+            y1={CY - R_HORIZON}
+            x2={CX}
+            y2={CY + R_HORIZON}
+            stroke="#232c47"
+            strokeWidth={0.8}
+            strokeDasharray="3 5"
+          />
+          <Line
+            x1={CX - R_HORIZON}
+            y1={CY}
+            x2={CX + R_HORIZON}
+            y2={CY}
+            stroke="#232c47"
+            strokeWidth={0.8}
+            strokeDasharray="3 5"
+          />
+
+          {/* Marque centrale du Zénith (+90°) */}
+          <Circle cx={CX} cy={CY} r={2} fill="#8b93ad" />
+
+          {/* Cercle d'Horizon extérieur (0°) */}
+          <Circle
+            cx={CX}
+            cy={CY}
+            r={R_HORIZON}
+            fill="none"
+            stroke="#3b4668"
+            strokeWidth={1.6}
+          />
+
+          {/* Points cardinaux */}
+          <SvgText
+            x={CX}
+            y={CY - R_HORIZON - 8}
+            fill="#8b93ad"
+            fontSize={12}
+            fontWeight="800"
+            textAnchor="middle"
+          >
+            {cardinals.N}
+          </SvgText>
+          <SvgText
+            x={CX + R_HORIZON + 12}
+            y={CY + 4}
+            fill="#8b93ad"
+            fontSize={12}
+            fontWeight="800"
+            textAnchor="middle"
+          >
+            {cardinals.E}
+          </SvgText>
+          <SvgText
+            x={CX}
+            y={CY + R_HORIZON + 16}
+            fill="#8b93ad"
+            fontSize={12}
+            fontWeight="800"
+            textAnchor="middle"
+          >
+            {cardinals.S}
+          </SvgText>
+          <SvgText
+            x={CX - R_HORIZON - 12}
+            y={CY + 4}
+            fill="#8b93ad"
+            fontSize={12}
+            fontWeight="800"
+            textAnchor="middle"
+          >
+            {cardinals.W}
+          </SvgText>
+
+          {/* 1. Étoiles visibles avec lueur et noms */}
+          {celestialData.stars.map((s) => (
+            <G key={s.key}>
+              {s.mag <= 0.5 && (
+                <Circle
+                  cx={s.x}
+                  cy={s.y}
+                  r={s.dotR * 2.2}
+                  fill="rgba(223, 228, 242, 0.22)"
+                />
+              )}
+              <Circle
+                cx={s.x}
+                cy={s.y}
+                r={s.dotR}
+                fill={s.mag <= 1.0 ? '#ffffff' : '#c9cfe4'}
+              />
+              {s.mag <= 1.2 && (
+                <SvgText
+                  x={s.x + s.dotR + 3}
+                  y={s.y + 3}
+                  fill="rgba(201, 207, 228, 0.85)"
+                  fontSize={8.5}
+                  fontWeight="600"
+                  textAnchor="start"
+                >
+                  {s.label}
+                </SvgText>
+              )}
+            </G>
+          ))}
+
+          {/* 2. Planètes visibles (losanges colorés avec étiquettes) */}
+          {celestialData.planetsAndMoon
+            .filter((p) => p.type === 'planet')
+            .map((pl) => {
+              const sz = 4.8;
+              const pathD = `M ${pl.x} ${pl.y - sz} L ${pl.x + sz} ${pl.y} L ${pl.x} ${pl.y + sz} L ${pl.x - sz} ${pl.y} Z`;
+              return (
+                <G key={pl.key}>
+                  <Circle cx={pl.x} cy={pl.y} r={sz * 1.8} fill={pl.color} opacity={0.25} />
+                  <Path d={pathD} fill={pl.color} stroke="#0a0f1e" strokeWidth={0.8} />
+                  <SvgText
+                    x={pl.x}
+                    y={pl.y + sz + 9}
+                    fill={pl.color}
+                    fontSize={9}
+                    fontWeight="800"
+                    textAnchor="middle"
+                  >
+                    {pl.label}
+                  </SvgText>
+                </G>
+              );
+            })}
+
+          {/* 3. La Lune en direct (si au-dessus de l'horizon) */}
+          {celestialData.moon && (
+            <G>
+              <Circle cx={celestialData.moon.x} cy={celestialData.moon.y} r={14} fill="url(#moon_glow)" />
+              <Circle
+                cx={celestialData.moon.x}
+                cy={celestialData.moon.y}
+                r={6.5}
+                fill="#3a3f52"
+                stroke="#e8e6d8"
+                strokeWidth={0.8}
+              />
+              {/* Portion éclairée */}
+              <Circle
+                cx={celestialData.moon.x}
+                cy={celestialData.moon.y}
+                r={6.5 * Math.max(0.1, (celestialData.moon.illum ?? 100) / 100)}
+                fill="#f2e6c1"
+              />
+              <SvgText
+                x={celestialData.moon.labelX}
+                y={celestialData.moon.labelY}
+                fill="#f2e6c1"
+                fontSize={8.5}
+                fontWeight="800"
+                textAnchor="middle"
+              >
+                {language === 'ar'
+                  ? `القمر (${toArabicDigits(celestialData.moon.illumStr || '')}٪)`
+                  : `Lune (${celestialData.moon.illumStr || ''}%)`}
+              </SvgText>
+            </G>
+          )}
+
+          {/* 4. Le Soleil (si en plein jour) */}
+          {celestialData.sun && (
+            <G>
+              <Circle cx={celestialData.sun.x} cy={celestialData.sun.y} r={16} fill="rgba(245, 190, 56, 0.35)" />
+              <Circle cx={celestialData.sun.x} cy={celestialData.sun.y} r={7} fill="#e3b34c" stroke="#fff9e6" strokeWidth={1} />
+              <SvgText
+                x={celestialData.sun.x}
+                y={celestialData.sun.y + 17}
+                fill="#e3b34c"
+                fontSize={9}
+                fontWeight="800"
+                textAnchor="middle"
+              >
+                {language === 'ar' ? 'الشمس' : language === 'en' ? 'Sun' : 'Soleil'}
+              </SvgText>
+            </G>
+          )}
+        </Svg>
+      </View>
+
+      {/* Légende en bas de carte */}
+      <View style={[styles.legendRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={styles.legendItem}>
+          <View style={[styles.dotLegend, { backgroundColor: '#ffffff' }]} />
+          <Text style={[styles.legendText, { color: theme.textMuted }]}>
+            {language === 'ar' ? 'نجوم' : language === 'en' ? 'Stars' : 'Étoiles'}
+          </Text>
+        </View>
+        <View style={styles.legendItem}>
+          <View style={[styles.diamondLegend, { backgroundColor: '#f7e39e' }]} />
+          <Text style={[styles.legendText, { color: theme.textMuted }]}>
+            {language === 'ar' ? 'كواكب' : language === 'en' ? 'Planets' : 'Planètes'}
+          </Text>
+        </View>
+        {celestialData.moon && (
+          <View style={styles.legendItem}>
+            <View style={[styles.dotLegend, { backgroundColor: '#f2e6c1' }]} />
+            <Text style={[styles.legendText, { color: theme.textMuted }]}>
+              {language === 'ar' ? 'القمر' : language === 'en' ? 'Moon' : 'Lune'}
+            </Text>
+          </View>
+        )}
+      </View>
+
+      {/* Séparateur élégant entre le dôme céleste et la liste */}
+      <View
+        style={[
+          styles.sectionDivider,
+          {
+            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+          },
+        ]}
+      />
+
+      {/* ── 3. Filtres & Tri (Chips) ── */}
       <View style={[styles.controlsRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={[styles.filterGroup, isRTL && { flexDirection: 'row-reverse' }]}>
           <TouchableOpacity
@@ -202,7 +480,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
         </TouchableOpacity>
       </View>
 
-      {/* ── Liste des astres visibles ── */}
+      {/* ── 4. Liste des astres visibles ── */}
       <View style={styles.listContainer}>
         {displayedItems.length === 0 ? (
           <View style={styles.emptyContainer}>
@@ -223,55 +501,45 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
                   !isLast && { borderBottomWidth: 1, borderBottomColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)' },
                 ]}
               >
-                {/* Icône de l'astre */}
+                {/* Icône photographique ou spectrale de l'astre */}
                 {renderBodyIcon(item)}
 
-                {/* Détails nominatifs & constellation */}
+                {/* Nom et Constellation / Catégorie */}
                 <View style={[styles.itemCenter, isRTL && { alignItems: 'flex-end' }]}>
                   <View style={[styles.nameRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <Text style={[styles.bodyName, { color: theme.textPrimary }]} numberOfLines={1}>
+                    <Text style={[styles.bodyName, { color: theme.textPrimary }]}>
                       {item.name}
                     </Text>
-                    <View style={[styles.categoryBadge, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)', borderColor: theme.cardBorder }]}>
-                      <Text style={[styles.categoryText, { color: theme.textSecondary }]}>
+                    <View style={[styles.categoryBadge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+                      <Text style={[styles.categoryText, { color: theme.textMuted }]}>
                         {item.categoryOrConstellation}
                       </Text>
                     </View>
                   </View>
-
-                  {/* Direction & Azimut */}
                   <View style={[styles.azimuthRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <Ionicons name="compass-outline" size={12} color={theme.emerald} />
+                    <Feather name="compass" size={11} color={theme.emerald} />
                     <Text style={[styles.azimuthText, { color: theme.textMuted }]}>
-                      {t.azimuthLabel} {item.azimuthFormatted} · {item.directionLabel}
+                      {isRTL
+                        ? `السمت: ${item.azimuthFormatted} · ${item.directionLabel}`
+                        : `Az. ${item.azimuthFormatted} · ${item.directionLabel}`}
                     </Text>
                   </View>
                 </View>
 
-                {/* Métriques : Altitude & Magnitude */}
+                {/* Métriques à droite : Altitude et Magnitude/Éclat */}
                 <View style={[styles.itemRight, isRTL && { alignItems: 'flex-start' }]}>
-                  {/* Badge d'altitude */}
-                  <View
-                    style={[
-                      styles.altPill,
-                      {
-                        backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5',
-                        borderColor: isDark ? 'rgba(16, 185, 129, 0.35)' : '#A7F3D0',
-                      },
-                      isRTL && { flexDirection: 'row-reverse' },
-                    ]}
-                  >
-                    <Ionicons name="arrow-up" size={10} color="#10B981" />
-                    <Text style={styles.altText}>
+                  <View style={[styles.altPill, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
+                    <Ionicons name="arrow-up" size={11} color={theme.emerald} />
+                    <Text style={[styles.altText, { color: theme.emerald }]}>
                       {item.altitudeFormatted}
                     </Text>
                   </View>
-
-                  {/* Magnitude / Éclat */}
                   <Text style={[styles.magText, { color: theme.textMuted }]}>
                     {item.type === 'moon'
                       ? item.magnitudeFormatted
-                      : `${t.magnitudeLabel} ${item.magnitudeFormatted}`}
+                      : isRTL
+                      ? `قدر: ${item.magnitudeFormatted}`
+                      : `Mag. ${item.magnitudeFormatted}`}
                   </Text>
                 </View>
               </View>
@@ -280,7 +548,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
         )}
       </View>
 
-      {/* ── Bouton "Voir tous les X astres" / "Réduire" ── */}
+      {/* ── 5. Bouton "Voir plus" / "Voir moins" ── */}
       {hasMore && (
         <TouchableOpacity
           style={[
@@ -288,14 +556,16 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
             { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
-          onPress={() => setIsExpanded((prev) => !prev)}
+          onPress={() => setIsExpanded(!isExpanded)}
           activeOpacity={0.7}
         >
           <Text style={[styles.expandBtnText, { color: theme.emerald }]}>
             {isExpanded
-              ? (isRTL ? 'إظهار أقل' : 'Afficher moins')
+              ? (isRTL ? 'إظهار أقل' : language === 'en' ? 'Show less' : 'Afficher moins')
               : (isRTL
                   ? `عرض كل الأجرام (${toArabicDigits(filteredItems.length)})`
+                  : language === 'en'
+                  ? `Show all ${filteredItems.length} bodies (+${filteredItems.length - INITIAL_COUNT})`
                   : `Voir tous les ${filteredItems.length} astres (+${filteredItems.length - INITIAL_COUNT})`)}
           </Text>
           <Ionicons
@@ -313,49 +583,61 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 24,
     borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 16,
-    marginTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    marginBottom: 24,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
+  cardHeader: {
+    width: '100%',
+    paddingHorizontal: 6,
+    paddingTop: 2,
+    paddingBottom: 8,
+    alignItems: 'flex-start',
   },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
+  cardHeaderTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
-  headerIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
+  svgWrap: {
     alignItems: 'center',
     justifyContent: 'center',
+    marginVertical: 4,
   },
-  cardTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    letterSpacing: -0.2,
+  legendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    marginTop: 6,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.08)',
+    width: '100%',
   },
-  cardSubtitle: {
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  dotLegend: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  diamondLegend: {
+    width: 7,
+    height: 7,
+    transform: [{ rotate: '45deg' }],
+  },
+  legendText: {
     fontSize: 11,
-    fontWeight: '500',
-    marginTop: 1,
+    fontWeight: '600',
   },
-  countBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 4.5,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  countBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
+  sectionDivider: {
+    height: 1,
+    width: '100%',
+    marginVertical: 14,
   },
   controlsRow: {
     flexDirection: 'row',
@@ -413,7 +695,6 @@ const styles = StyleSheet.create({
   photoIcon: {
     width: 28,
     height: 28,
-    borderRadius: 14,
   },
   itemCenter: {
     flex: 1,

@@ -35,7 +35,7 @@ export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }:
             activeOpacity={0.7}
           >
             <Text style={[styles.moreText, { color: theme.cyan }]}>
-              {isRTL ? 'تفاصيل ٢٤ س' : language === 'en' ? '24h Details' : 'Détails 24h'}
+              {t.details24h}
             </Text>
             <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={14} color={theme.cyan} />
           </TouchableOpacity>
@@ -96,7 +96,7 @@ export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }:
           <WeatherLottieIcon
             conditionCode={weather.conditionCode}
             isDay={weather.isDay}
-            size={76}
+            size={92}
             loop={true}
           />
         </View>
@@ -194,8 +194,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   iconWrap: {
-    width: 76,
-    height: 76,
+    width: 92,
+    height: 92,
     alignItems: 'center',
     justifyContent: 'center',
   },

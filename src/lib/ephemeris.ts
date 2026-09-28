@@ -37,6 +37,7 @@ export type EphemerisData = {
   phaseAngle: number;
   moonFraction: number;
   nextMajorPhase: NextMajorPhase | null;
+  followingMajorPhase?: NextMajorPhase | null;
   /**
    * Âge de la Lune en jours depuis la dernière Nouvelle Lune (0..29.53).
    * Calculé depuis phaseAngle : ageDays = phaseAngle / 360 × 29.5305882
@@ -311,8 +312,9 @@ export function calculateEphemeris(
   const phaseAngle = Astronomy.MoonPhase(date);
   const phaseCode = getMoonPhaseCode(phaseAngle);
 
-  // Prochaine phase majeure
+  // Prochaine phase majeure et phase suivante
   let nextMajorPhase: NextMajorPhase | null = null;
+  let followingMajorPhase: NextMajorPhase | null = null;
   try {
     const mq = Astronomy.SearchMoonQuarter(date);
     if (mq && mq.time?.date) {
@@ -328,6 +330,22 @@ export function calculateEphemeris(
         formattedDate: formatNextPhaseDate(qDate),
         daysRemaining,
       };
+
+      const mq2 = Astronomy.NextMoonQuarter(mq);
+      if (mq2 && mq2.time?.date) {
+        const q2Code = QUARTER_TO_CODE[mq2.quarter] ?? 'NEW_MOON';
+        const q2Meta = MOON_PHASE_FR[q2Code];
+        const q2Date = mq2.time.date;
+        const msDiff2 = q2Date.getTime() - date.getTime();
+        const daysRemaining2 = Math.max(0, Math.round(msDiff2 / 86400000));
+        followingMajorPhase = {
+          code: q2Code,
+          label: q2Meta.label,
+          dateIso: q2Date.toISOString(),
+          formattedDate: formatNextPhaseDate(q2Date),
+          daysRemaining: daysRemaining2,
+        };
+      }
     }
   } catch (e) {
     // fallback
@@ -401,6 +419,7 @@ export function calculateEphemeris(
       phaseAngle,
       moonFraction,
       nextMajorPhase,
+      followingMajorPhase,
       moonAgeDays,
       parallacticAngle,
       horizonRefractionArcmin,

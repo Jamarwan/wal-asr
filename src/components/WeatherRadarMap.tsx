@@ -17,42 +17,44 @@ interface RadarFrame {
   path: string;
 }
 
-const MAP_WIDTH = 340;
-const MAP_HEIGHT = 220;
+const MAP_HEIGHT = 230;
+const TILE_SIZE = 256;
+const ZOOM_MIN = 6;
+const ZOOM_MAX = 11;
+const ZOOM_DEFAULT = 8; // Dakar bien visible par défaut
+
+type OverlayMode = 'radar' | 'clouds';
+type BaseMap = 'dark' | 'light' | 'satellite';
 
 function computeTileGrid(lat: number, lon: number, zoom: number, containerW: number, containerH: number) {
   const n = 2 ** zoom;
   const xFloat = ((lon + 180) / 360) * n;
-  const latRad = (Math.max(-85, Math.min(85, lat)) * Math.PI) / 180;
-  const yFloat = ((1 - Math.asinh(Math.tan(latRad)) / Math.PI) / 2) * n;
+  const sinLat = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
+  const yFloat = ((1 - Math.log((1 + sinLat) / (1 - sinLat)) / (2 * Math.PI)) / 2) * n;
 
   const centerTileX = Math.floor(xFloat);
   const centerTileY = Math.floor(yFloat);
 
-  const offsetX = (xFloat - centerTileX) * 256;
-  const offsetY = (yFloat - centerTileY) * 256;
+  const offsetX = (xFloat - centerTileX) * TILE_SIZE;
+  const offsetY = (yFloat - centerTileY) * TILE_SIZE;
 
   const originX = containerW / 2 - offsetX;
   const originY = containerH / 2 - offsetY;
 
-  const tiles: Array<{ tx: number; ty: number; posX: number; posY: number }> = [];
+  // Grille dynamique couvrant entièrement le conteneur
+  const halfCols = Math.ceil((containerW / 2) / TILE_SIZE) + 1;
+  const halfRows = Math.ceil((containerH / 2) / TILE_SIZE) + 1;
 
-  // Grille 3x3 pour couvrir 340x220 sans aucun trou
-  for (let dx = -1; dx <= 1; dx++) {
-    for (let dy = -1; dy <= 1; dy++) {
-      const tx = (centerTileX + dx + n) % n;
+  const tiles: Array<{ tx: number; ty: number; posX: number; posY: number }> = [];
+  for (let dx = -halfCols; dx <= halfCols; dx++) {
+    for (let dy = -halfRows; dy <= halfRows; dy++) {
+      const tx = ((centerTileX + dx) % n + n) % n;
       const ty = centerTileY + dy;
       if (ty >= 0 && ty < n) {
-        tiles.push({
-          tx,
-          ty,
-          posX: originX + dx * 256,
-          posY: originY + dy * 256,
-        });
+        tiles.push({ tx, ty, posX: originX + dx * TILE_SIZE, posY: originY + dy * TILE_SIZE });
       }
     }
   }
-
   return tiles;
 }
 
@@ -67,52 +69,59 @@ export function WeatherRadarMap({
   const isRTL = language === 'ar';
 
   const [host, setHost] = useState<string>('https://tilecache.rainviewer.com');
-  const [frames, setFrames] = useState<RadarFrame[]>([]);
+  const [radarFrames, setRadarFrames] = useState<RadarFrame[]>([]);
+  const [cloudFrames, setCloudFrames] = useState<RadarFrame[]>([]);
   const [activeFrameIdx, setActiveFrameIdx] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [zoom, setZoom] = useState<number>(6);
+  const [zoom, setZoom] = useState<number>(ZOOM_DEFAULT);
+  const [baseMap, setBaseMap] = useState<BaseMap>(isDark ? 'dark' : 'satellite');
+  const [overlay, setOverlay] = useState<OverlayMode>('clouds');
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<boolean>(false);
 
-  // Charger les images radar en direct depuis RainViewer
+  // Charger frames radar + satellite nuages depuis RainViewer
   useEffect(() => {
     let isMounted = true;
-    async function fetchRadarFrames() {
+    async function fetchFrames() {
       try {
         setLoading(true);
         const res = await fetch('https://api.rainviewer.com/public/weather-maps.json');
         if (!res.ok) throw new Error('API RainViewer indisponible');
         const data = await res.json();
-        if (isMounted && data?.radar?.past && Array.isArray(data.radar.past)) {
-          setHost(data.host || 'https://tilecache.rainviewer.com');
-          const pastFrames: RadarFrame[] = data.radar.past;
-          setFrames(pastFrames);
-          setActiveFrameIdx(pastFrames.length - 1);
-          setLoadError(false);
-        }
-      } catch (err) {
+        if (!isMounted) return;
+        setHost(data.host || 'https://tilecache.rainviewer.com');
+        const pastRadar: RadarFrame[] = data?.radar?.past ?? [];
+        const pastClouds: RadarFrame[] = data?.satellite?.infrared ?? [];
+        setRadarFrames(pastRadar);
+        setCloudFrames(pastClouds);
+        setActiveFrameIdx((pastClouds.length > 0 ? pastClouds.length : pastRadar.length) - 1);
+        setLoadError(false);
+      } catch {
         if (isMounted) setLoadError(true);
       } finally {
         if (isMounted) setLoading(false);
       }
     }
-
-    fetchRadarFrames();
-    const interval = setInterval(fetchRadarFrames, 10 * 60 * 1000);
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
+    fetchFrames();
+    const interval = setInterval(fetchFrames, 10 * 60 * 1000);
+    return () => { isMounted = false; clearInterval(interval); };
   }, []);
 
-  // Animation automatique boucle temporelle
+  const frames = overlay === 'clouds' ? cloudFrames : radarFrames;
+
+  // Animation automatique
   useEffect(() => {
     if (!isPlaying || frames.length <= 1) return;
     const timer = setInterval(() => {
-      setActiveFrameIdx((prev) => (prev + 1) % frames.length);
-    }, 850);
+      setActiveFrameIdx(prev => (prev + 1) % frames.length);
+    }, 700);
     return () => clearInterval(timer);
   }, [isPlaying, frames.length]);
+
+  // Reset frame index lors du changement d'overlay
+  useEffect(() => {
+    setActiveFrameIdx(frames.length > 0 ? frames.length - 1 : 0);
+  }, [overlay]);
 
   const [mapWidth, setMapWidth] = useState<number>(() => {
     const sw = Dimensions.get('window').width;
@@ -120,26 +129,39 @@ export function WeatherRadarMap({
   });
 
   const currentFrame = frames[activeFrameIdx];
+
   const frameTimeStr = useMemo(() => {
     if (!currentFrame?.time) return '--:--';
     const d = new Date(currentFrame.time * 1000);
     return d.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
-      hour: '2-digit',
-      minute: '2-digit',
+      hour: '2-digit', minute: '2-digit',
     });
   }, [currentFrame, language]);
 
-  const tileGrid = useMemo(() => {
-    return computeTileGrid(lat, lon, zoom, mapWidth, MAP_HEIGHT);
-  }, [lat, lon, zoom, mapWidth]);
+  const tileGrid = useMemo(() => computeTileGrid(lat, lon, zoom, mapWidth, MAP_HEIGHT), [lat, lon, zoom, mapWidth]);
 
-  const handleZoomIn = useCallback(() => {
-    setZoom((z) => Math.min(8, z + 1));
-  }, []);
+  const handleZoomIn = useCallback(() => setZoom(z => Math.min(ZOOM_MAX, z + 1)), []);
+  const handleZoomOut = useCallback(() => setZoom(z => Math.max(ZOOM_MIN, z - 1)), []);
+  const toggleOverlay = useCallback(() => { setOverlay(prev => prev === 'clouds' ? 'radar' : 'clouds'); setIsPlaying(false); }, []);
+  const cycleBaseMap = useCallback(() => setBaseMap(prev => prev === 'satellite' ? 'dark' : prev === 'dark' ? 'light' : 'satellite'), []);
 
-  const handleZoomOut = useCallback(() => {
-    setZoom((z) => Math.max(5, z - 1));
-  }, []);
+  // URL de fond : CartoDB (dark/light) ou ESRI satellite
+  const getBaseUrl = useCallback((tx: number, ty: number) => {
+    if (baseMap === 'satellite') return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${ty}/${tx}`;
+    if (baseMap === 'light') return `https://a.basemaps.cartocdn.com/light_all/${zoom}/${tx}/${ty}.png`;
+    return `https://a.basemaps.cartocdn.com/dark_all/${zoom}/${tx}/${ty}.png`;
+  }, [baseMap, zoom]);
+
+  // URL overlay RainViewer (nuages infrarouge ou radar pluie)
+  const getOverlayUrl = useCallback((frame: RadarFrame, tx: number, ty: number) => {
+    if (overlay === 'clouds') return `${host}${frame.path}/256/${zoom}/${tx}/${ty}/0/0_0.png`;
+    return `${host}${frame.path}/256/${zoom}/${tx}/${ty}/2/1_1.png`;
+  }, [host, overlay, zoom]);
+
+  const overlayLabel = overlay === 'clouds'
+    ? (isRTL ? 'سحب' : language === 'en' ? 'Clouds' : 'Nuages')
+    : (isRTL ? 'رادار' : language === 'en' ? 'Radar' : 'Radar');
+  const baseMapIcon = baseMap === 'satellite' ? 'globe-outline' : baseMap === 'dark' ? 'moon-outline' : 'sunny-outline';
 
   const handleStepPrev = useCallback(() => {
     setIsPlaying(false);
@@ -166,14 +188,26 @@ export function WeatherRadarMap({
           </Text>
         </View>
 
-        {cloudCoverPct != null && (
-          <View style={[styles.cloudPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="cloud-outline" size={12} color={theme.emerald} />
-            <Text style={[styles.cloudPillText, { color: theme.textPrimary }]}>
-              {isRTL ? `${toArabicDigits(cloudCoverPct)}٪ غيوم` : `${cloudCoverPct}% nuages`}
-            </Text>
-          </View>
-        )}
+        <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+          {/* Bascule overlay nuages ⇄ radar */}
+          <TouchableOpacity
+            style={[styles.overlayToggleBtn, { backgroundColor: overlay === 'clouds' ? 'rgba(6,182,212,0.15)' : 'rgba(245,158,11,0.15)', borderColor: overlay === 'clouds' ? theme.cyan : theme.gold }]}
+            onPress={toggleOverlay}
+            activeOpacity={0.7}
+          >
+            <Ionicons name={overlay === 'clouds' ? 'cloudy-outline' : 'rainy-outline'} size={11} color={overlay === 'clouds' ? theme.cyan : theme.gold} />
+            <Text style={[styles.overlayToggleText, { color: overlay === 'clouds' ? theme.cyan : theme.gold }]}>{overlayLabel}</Text>
+          </TouchableOpacity>
+
+          {cloudCoverPct != null && (
+            <View style={[styles.cloudPill, { backgroundColor: theme.cardAlt }]}>
+              <Ionicons name="cloud-outline" size={11} color={theme.emerald} />
+              <Text style={[styles.cloudPillText, { color: theme.textPrimary }]}>
+                {isRTL ? `${toArabicDigits(cloudCoverPct)}٪` : `${cloudCoverPct}%`}
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
 
       {/* ── Viewport Carte & Radar ── */}
@@ -195,39 +229,27 @@ export function WeatherRadarMap({
           </View>
         )}
 
-        {/* 1. Couche tuiles de fond de carte sombre CartoDB */}
-        {tileGrid.map((tile) => (
+        {/* 1. Fond de carte : CartoDB Dark/Light ou ESRI Satellite */}
+        {tileGrid.map(tile => (
           <Image
-            key={`base-${zoom}-${tile.tx}-${tile.ty}`}
-            source={{ uri: `https://a.basemaps.cartocdn.com/rastertiles/dark_all/${zoom}/${tile.tx}/${tile.ty}.png` }}
-            style={[
-              styles.tileImage,
-              {
-                left: tile.posX,
-                top: tile.posY,
-              },
-            ]}
+            key={`base-${baseMap}-${zoom}-${tile.tx}-${tile.ty}`}
+            source={{ uri: getBaseUrl(tile.tx, tile.ty) }}
+            style={[styles.tileImage, { left: tile.posX, top: tile.posY }]}
           />
         ))}
 
-        {/* 2. Couche dynamique tuiles radar météo RainViewer */}
-        {currentFrame &&
-          tileGrid.map((tile) => (
-            <Image
-              key={`radar-${currentFrame.path}-${zoom}-${tile.tx}-${tile.ty}`}
-              source={{
-                uri: `${host}${currentFrame.path}/256/${zoom}/${tile.tx}/${tile.ty}/2/1_1.png`,
-              }}
-              style={[
-                styles.tileImage,
-                styles.radarOverlay,
-                {
-                  left: tile.posX,
-                  top: tile.posY,
-                },
-              ]}
-            />
-          ))}
+        {/* 2. Couche overlay : nuages infrarouge satellite OU radar pluie */}
+        {currentFrame && tileGrid.map(tile => (
+          <Image
+            key={`overlay-${overlay}-${currentFrame.path}-${zoom}-${tile.tx}-${tile.ty}`}
+            source={{ uri: getOverlayUrl(currentFrame, tile.tx, tile.ty) }}
+            style={[
+              styles.tileImage,
+              overlay === 'clouds' ? styles.cloudOverlay : styles.radarOverlay,
+              { left: tile.posX, top: tile.posY },
+            ]}
+          />
+        ))}
 
         {/* 3. Repère de la ville de l'utilisateur au centre */}
         <View style={styles.centerMarkerWrap} pointerEvents="none">
@@ -240,22 +262,32 @@ export function WeatherRadarMap({
           </View>
         </View>
 
-        {/* 4. Boutons de zoom superposés sur la carte */}
+        {/* 4. Boutons : fond de carte + zoom + indicateur niveau */}
         <View style={styles.zoomButtonsCol}>
           <TouchableOpacity
-            style={[styles.zoomBtn, { backgroundColor: 'rgba(15, 23, 42, 0.85)', borderColor: theme.cardBorder }]}
+            style={[styles.zoomBtn, { backgroundColor: 'rgba(15, 23, 42, 0.88)', borderColor: theme.cardBorder }]}
+            onPress={cycleBaseMap}
+            activeOpacity={0.7}
+          >
+            <Ionicons name={baseMapIcon as any} size={13} color="#38BDF8" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.zoomBtn, { backgroundColor: 'rgba(15, 23, 42, 0.88)', borderColor: theme.cardBorder }]}
             onPress={handleZoomIn}
             activeOpacity={0.7}
           >
             <Feather name="plus" size={14} color="#FFFFFF" />
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.zoomBtn, { backgroundColor: 'rgba(15, 23, 42, 0.85)', borderColor: theme.cardBorder }]}
+            style={[styles.zoomBtn, { backgroundColor: 'rgba(15, 23, 42, 0.88)', borderColor: theme.cardBorder }]}
             onPress={handleZoomOut}
             activeOpacity={0.7}
           >
             <Feather name="minus" size={14} color="#FFFFFF" />
           </TouchableOpacity>
+          <View style={[styles.zoomLevelBadge, { backgroundColor: 'rgba(15,23,42,0.88)', borderColor: theme.cardBorder }]}>
+            <Text style={styles.zoomLevelText}>{zoom}</Text>
+          </View>
         </View>
 
         {/* 5. Badge d'heure en direct de l'écho radar */}
@@ -322,21 +354,23 @@ export function WeatherRadarMap({
         </View>
       </View>
 
-      {/* ── Légende des intensités radar ── */}
+      {/* ── Légende ── */}
       <View style={[styles.legendRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <Text style={[styles.legendTitle, { color: theme.textMuted }]}>
-          {isRTL ? 'الكثافة :' : language === 'en' ? 'Intensity :' : 'Intensité :'}
+          {overlay === 'clouds'
+            ? (isRTL ? 'السحاب :' : language === 'en' ? 'Cloud cover :' : 'Couverture :')
+            : (isRTL ? 'الكثافة :' : language === 'en' ? 'Intensity :' : 'Intensité :')}
         </Text>
-        <View style={styles.legendGradientBar} />
+        <View style={[styles.legendGradientBar, { backgroundColor: overlay === 'clouds' ? 'rgba(148,163,184,0.5)' : '#38BDF8' }]} />
         <View style={[styles.legendLabels, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.legendLabelText, { color: theme.textMuted }]}>
-            {isRTL ? 'خفيفة' : language === 'en' ? 'Light' : 'Faible'}
+            {overlay === 'clouds' ? (isRTL ? 'صافٍ' : language === 'en' ? 'Clear' : 'Clair') : (isRTL ? 'خفيفة' : language === 'en' ? 'Light' : 'Faible')}
           </Text>
           <Text style={[styles.legendLabelText, { color: theme.textMuted }]}>
-            {isRTL ? 'متوسطة' : language === 'en' ? 'Moderate' : 'Modérée'}
+            {overlay === 'clouds' ? (isRTL ? 'متوسط' : language === 'en' ? 'Partial' : 'Partiel') : (isRTL ? 'متوسطة' : language === 'en' ? 'Moderate' : 'Modérée')}
           </Text>
           <Text style={[styles.legendLabelText, { color: theme.textMuted }]}>
-            {isRTL ? 'قوية' : language === 'en' ? 'Heavy' : 'Forte'}
+            {overlay === 'clouds' ? (isRTL ? 'ملبّد' : language === 'en' ? 'Overcast' : 'Couvert') : (isRTL ? 'قوية' : language === 'en' ? 'Heavy' : 'Forte')}
           </Text>
         </View>
       </View>
@@ -395,11 +429,40 @@ const styles = StyleSheet.create({
   },
   tileImage: {
     position: 'absolute',
-    width: 256,
-    height: 256,
+    width: TILE_SIZE,
+    height: TILE_SIZE,
   },
   radarOverlay: {
-    opacity: 0.78,
+    opacity: 0.82,
+  },
+  cloudOverlay: {
+    opacity: 0.72,
+  },
+  overlayToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  overlayToggleText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  zoomLevelBadge: {
+    width: 28,
+    height: 20,
+    borderRadius: 5,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomLevelText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#94A3B8',
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -417,9 +480,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: '50%',
     top: '50%',
-    marginLeft: -12,
+    marginLeft: -60,
     marginTop: -12,
-    width: 24,
+    width: 120,
     height: 24,
     alignItems: 'center',
     justifyContent: 'center',
@@ -441,13 +504,15 @@ const styles = StyleSheet.create({
   cityLabelBubble: {
     position: 'absolute',
     top: 22,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 8,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cityLabelText: {
-    fontSize: 9.5,
+    fontSize: 10,
     fontWeight: '800',
   },
   zoomButtonsCol: {

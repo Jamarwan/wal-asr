@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, Platform } from 'react-native';
 import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Path, Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
+import LottieView from 'lottie-react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { CurrentWeather, HourlyWeather, DailyWeather } from '../lib/weatherService';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
@@ -10,6 +11,60 @@ import { calculateTides } from '../lib/tidesService';
 import { HeaderDatePill } from './HeaderDatePill';
 import { WeatherRadarMap } from './WeatherRadarMap';
 import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
+
+// ── Assets Lottie Meteocons pour la pression ───────────────────────────────────
+/* eslint-disable @typescript-eslint/no-require-imports */
+const PRESSURE_LOTTIE = {
+  'barometer-extreme': require('../../assets/weather-lottie/barometer-extreme.json'),
+  'barometer-low':     require('../../assets/weather-lottie/barometer-low.json'),
+  'barometer-moderate': require('../../assets/weather-lottie/barometer-moderate.json'),
+  'barometer-high':    require('../../assets/weather-lottie/barometer-high.json'),
+  'barometer-very-high': require('../../assets/weather-lottie/barometer-very-high.json'),
+  'barometer':         require('../../assets/weather-lottie/barometer.json'),
+  'pressure-high':     require('../../assets/weather-lottie/pressure-high.json'),
+  'pressure-low':      require('../../assets/weather-lottie/pressure-low.json'),
+  'humidity':          require('../../assets/weather-lottie/humidity.json'),
+  'thermometer-sun':   require('../../assets/weather-lottie/thermometer-sun.json'),
+  'thermometer-moon':  require('../../assets/weather-lottie/thermometer-moon.json'),
+  'thermometer':       require('../../assets/weather-lottie/thermometer.json'),
+  'wind':              require('../../assets/weather-lottie/wind.json'),
+  'compass':           require('../../assets/weather-lottie/compass.json'),
+} as const;
+/* eslint-enable @typescript-eslint/no-require-imports */
+
+type PressureLottieKey = keyof typeof PRESSURE_LOTTIE;
+
+/** Résout l'icône baromètre selon la valeur hPa. */
+function resolvePressureLottie(hpa: number | null | undefined): PressureLottieKey {
+  const p = hpa ?? 1013;
+  if (p <= 980)  return 'barometer-extreme';
+  if (p <= 995)  return 'barometer-low';
+  if (p <= 1009) return 'barometer-moderate';
+  if (p <= 1022) return 'barometer';
+  if (p <= 1033) return 'barometer-high';
+  return 'barometer-very-high';
+}
+
+interface MeteoLottieProps {
+  name: PressureLottieKey;
+  size?: number;
+  loop?: boolean;
+}
+
+function MeteoLottie({ name, size = 32, loop = true }: MeteoLottieProps) {
+  return (
+    <View style={{ width: size, height: size }}>
+      <LottieView
+        source={PRESSURE_LOTTIE[name]}
+        style={{ width: size, height: size }}
+        autoPlay
+        loop={loop}
+        resizeMode="contain"
+        renderMode={Platform.OS === 'android' ? 'HARDWARE' : 'AUTOMATIC'}
+      />
+    </View>
+  );
+}
 
 function buildHumiditySpline(
   data: { x: number; y: number }[],
@@ -119,16 +174,19 @@ export function WeatherCard({
   const [precipExpanded, setPrecipExpanded] = useState<boolean>(false);
   const [windExpanded, setWindExpanded] = useState<boolean>(false);
   const [humidityExpanded, setHumidityExpanded] = useState<boolean>(false);
+  const [pressureExpanded, setPressureExpanded] = useState<boolean>(false);
   const [tidesExpanded, setTidesExpanded] = useState<boolean>(false);
 
   // Auto-scroll layout refs (exact YO implementation)
   const shouldScrollToHumidityRef = useRef(false);
   const shouldScrollToWindRef = useRef(false);
   const shouldScrollToPrecipRef = useRef(false);
+  const shouldScrollToPressureRef = useRef(false);
   const shouldScrollToTidesRef = useRef(false);
   const humidityYRef = useRef<number>(0);
   const windYRef = useRef<number>(0);
   const precipYRef = useRef<number>(0);
+  const pressureYRef = useRef<number>(0);
   const tidesYRef = useRef<number>(0);
 
   const handleTogglePrecip = useCallback(() => {
@@ -210,6 +268,34 @@ export function WeatherCard({
         }, 450);
       } else {
         shouldScrollToHumidityRef.current = false;
+      }
+      return willExpand;
+    });
+  }, [scrollRef]);
+
+  const handleTogglePressure = useCallback(() => {
+    setPressureExpanded((prev) => {
+      const willExpand = !prev;
+      if (willExpand) {
+        shouldScrollToPressureRef.current = true;
+        const doScroll = () => {
+          if (!shouldScrollToPressureRef.current) return;
+          const y = pressureYRef.current;
+          if (y > 0) {
+            scrollRef?.current?.scrollTo({
+              y: Math.max(0, y - 16),
+              animated: true,
+            });
+          }
+        };
+        setTimeout(doScroll, 80);
+        setTimeout(doScroll, 220);
+        setTimeout(() => {
+          doScroll();
+          shouldScrollToPressureRef.current = false;
+        }, 450);
+      } else {
+        shouldScrollToPressureRef.current = false;
       }
       return willExpand;
     });
@@ -316,83 +402,18 @@ export function WeatherCard({
                 </Text>
               </View>
             </View>
-
-            {/* Badges sur une seule ligne: Humidité, Vent & Pression Barométrique */}
-            <View style={[styles.metricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Feather name="droplet" size={11} color={theme.cyan} />
-                <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-                  {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}% hum.`}
-                </Text>
-              </View>
-
-              <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Feather name="wind" size={11} color={theme.emerald} />
-                <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-                  {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
-                </Text>
-              </View>
-
-              {weather.surfacePressureHpa != null && (
-                <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <Ionicons name="speedometer-outline" size={11} color={theme.gold} />
-                  <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-                    {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
-                  </Text>
-                </View>
-              )}
-            </View>
           </View>
 
           <View style={styles.heroIconContainer}>
             <WeatherLottieIcon
               conditionCode={weather.conditionCode}
               isDay={weather.isDay}
-              size={76}
+              size={84}
               loop={true}
               autoPlay={true}
             />
           </View>
         </View>
-
-        {/* Conditions Atmosphériques & Observation Astronomique XEphem */}
-        {ephem && ephem.skyConditions && (
-          <View style={[styles.skyConditionSubRow, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-            <View style={[styles.skySubLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View
-                style={[
-                  styles.ratingDot,
-                  {
-                    backgroundColor:
-                      ephem.skyConditions.rating === 'excellent'
-                        ? '#10B981'
-                        : ephem.skyConditions.rating === 'good'
-                        ? '#06B6D4'
-                        : ephem.skyConditions.rating === 'fair'
-                        ? '#F59E0B'
-                        : '#EF4444',
-                  },
-                ]}
-              />
-              <Text style={[styles.skySubTitle, { color: theme.textPrimary }]}>
-                {isRTL
-                  ? `الرصد الفلكي: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
-                  : language === 'en'
-                  ? `Observation: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
-                  : `Observation du ciel : ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`}
-              </Text>
-            </View>
-
-            <View style={[styles.skySubMetrics, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Text style={[styles.skySubMetricText, { color: theme.textMuted }]}>
-                {isRTL ? 'الانكسار:' : 'Réfraction :'} <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>{ephem.horizonRefractionArcmin.toFixed(1)}'</Text>
-              </Text>
-              <Text style={[styles.skySubMetricText, { color: theme.textMuted }]}>
-                Seeing: <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>~{ephem.skyConditions.seeingArcsec.toFixed(1)}"</Text>
-              </Text>
-            </View>
-          </View>
-        )}
       </View>
 
       {/* ── 2. 24h Hourly Forecast (Modale YO style) ── */}
@@ -807,6 +828,151 @@ export function WeatherCard({
                 </View>
               </ScrollView>
             )}
+          </View>
+        )}
+      </View>
+
+      {/* ── Accordion: Pression Barométrique & Atmosphère (Inspiré de XEphem) ── */}
+      <View
+        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+        onLayout={(e) => {
+          pressureYRef.current = e.nativeEvent.layout.y;
+          if (shouldScrollToPressureRef.current) {
+            scrollRef?.current?.scrollTo({
+              y: Math.max(0, e.nativeEvent.layout.y - 16),
+              animated: true,
+            });
+          }
+        }}
+      >
+        <Pressable
+          style={[styles.accordionHeader, isRTL && { flexDirection: 'row-reverse' }]}
+          onPress={handleTogglePressure}
+        >
+          <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+            {/* Icône Lottie baromètre dynamique selon la valeur hPa */}
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#FFFBEB', overflow: 'hidden' }]}>
+              <MeteoLottie
+                name={resolvePressureLottie(weather.surfacePressureHpa)}
+                size={32}
+              />
+            </View>
+            <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
+              {isRTL ? 'الضغط الجوي' : language === 'en' ? 'Barometric pressure' : 'Pression atmosphérique'}
+            </Text>
+            {weather.surfacePressureHpa != null && (
+              <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
+                · {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
+              </Text>
+            )}
+          </View>
+          <Ionicons
+            name={pressureExpanded ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={theme.textMuted}
+          />
+        </Pressable>
+
+        {pressureExpanded && (
+          <View style={styles.accordionBody}>
+            <Text style={[styles.accordionSubtext, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+              {isRTL ? 'الضغط السطحي المقاس :' : language === 'en' ? 'Measured surface pressure :' : 'Pression de surface mesurée :'} {weather.surfacePressureHpa != null ? `${isRTL ? toArabicDigits(Math.round(weather.surfacePressureHpa)) : Math.round(weather.surfacePressureHpa)} hPa` : '1013 hPa'} · {
+                (weather.surfacePressureHpa ?? 1013) >= 1020
+                  ? (isRTL ? 'مرتفع جوي (طقس مستقر)' : language === 'en' ? 'High pressure (Anticyclone)' : 'Haute pression (Anticyclone)')
+                  : (weather.surfacePressureHpa ?? 1013) <= 1005
+                  ? (isRTL ? 'منخفض جوي (طقس متقلب)' : language === 'en' ? 'Low pressure (Depression)' : 'Basse pression (Dépression)')
+                  : (isRTL ? 'ضغط جوي قياسي' : language === 'en' ? 'Standard pressure' : 'Pression normale standard')
+              }
+            </Text>
+
+            {/* Jauge barométrique visuelle (980 hPa -> 1040 hPa) */}
+            <View style={styles.pressureGaugeWrap}>
+              <View style={[styles.pressureBarTrack, { backgroundColor: theme.cardAlt }]}>
+                {/* Repère standard 1013.25 */}
+                <View style={[styles.standardPressureLine, { left: `${((1013.25 - 980) / 60) * 100}%` }]} />
+                {/* Curseur de pression mesurée */}
+                <View
+                  style={[
+                    styles.currentPressureCursor,
+                    {
+                      left: `${Math.max(2, Math.min(96, (((weather.surfacePressureHpa ?? 1013) - 980) / 60) * 100))}%`,
+                      backgroundColor: '#F59E0B',
+                    },
+                  ]}
+                />
+              </View>
+
+              <View style={[styles.pressureScaleLabels, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.pressureScaleText, { color: theme.textMuted }]}>
+                  {isRTL ? '٩٨٠ (منخفض)' : '980 (Dépression)'}
+                </Text>
+                <Text style={[styles.pressureScaleText, { color: theme.gold, fontWeight: '700' }]}>
+                  1013 hPa (Réf.)
+                </Text>
+                <Text style={[styles.pressureScaleText, { color: theme.textMuted }]}>
+                  {isRTL ? '١٠٤٠ (مرتفع)' : '1040 (Anticyclone)'}
+                </Text>
+              </View>
+            </View>
+
+            {/* Cartouches télémétriques et physiques avec icônes Lottie Meteocons */}
+            <View style={styles.pressureCardsGrid}>
+              {/* Card 1: Pression H/B avec icône Lottie pressure-high / pressure-low */}
+              <View style={[styles.pressureMiniCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+                <MeteoLottie
+                  name={(weather.surfacePressureHpa ?? 1013) >= 1013 ? 'pressure-high' : 'pressure-low'}
+                  size={44}
+                />
+                <Text style={[styles.miniCardLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'نوع الضغط' : language === 'en' ? 'Pressure type' : 'Type pression'}
+                </Text>
+                <Text style={[styles.miniCardVal, { color: (weather.surfacePressureHpa ?? 1013) >= 1013 ? theme.gold : theme.cyan }]}>
+                  {(weather.surfacePressureHpa ?? 1013) >= 1020
+                    ? (isRTL ? 'مرتفع' : language === 'en' ? 'High' : 'Haute')
+                    : (weather.surfacePressureHpa ?? 1013) <= 1005
+                    ? (isRTL ? 'منخفض' : language === 'en' ? 'Low' : 'Basse')
+                    : (isRTL ? 'قياسي' : language === 'en' ? 'Normal' : 'Normale')}
+                </Text>
+                <Text style={[styles.miniCardSub, { color: theme.textMuted }]}>
+                  {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa ?? 1013))} هـ.ب` : `${Math.round(weather.surfacePressureHpa ?? 1013)} hPa`}
+                </Text>
+              </View>
+
+              {/* Card 2: Réfraction / Seeing avec icône Lottie compass */}
+              {ephem?.skyConditions && (
+                <View style={[styles.pressureMiniCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+                  <MeteoLottie name="compass" size={44} />
+                  <Text style={[styles.miniCardLabel, { color: theme.textMuted }]}>
+                    Seeing & Ciel
+                  </Text>
+                  <Text style={[styles.miniCardVal, { color: theme.gold }]}>
+                    ~{isRTL ? toArabicDigits(ephem.skyConditions.seeingArcsec.toFixed(1)) : ephem.skyConditions.seeingArcsec.toFixed(1)}"
+                  </Text>
+                  <Text style={[styles.miniCardSub, { color: theme.emerald }]} numberOfLines={1}>
+                    {getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}
+                  </Text>
+                </View>
+              )}
+
+              {/* Card 4: Réfraction atmosphérique avec icône thermometer */}
+              {ephem && (
+                <View style={[styles.pressureMiniCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+                  <MeteoLottie
+                    name={weather.isDay ? 'thermometer-sun' : 'thermometer-moon'}
+                    size={44}
+                  />
+                  <Text style={[styles.miniCardLabel, { color: theme.textMuted }]}>
+                    {isRTL ? 'انكسار ضوئي' : language === 'en' ? 'Atm. refraction' : 'Réfraction atm.'}
+                  </Text>
+                  <Text style={[styles.miniCardVal, { color: theme.emerald }]}>
+                    {isRTL ? `${toArabicDigits(ephem.horizonRefractionArcmin.toFixed(1))}'` : `${ephem.horizonRefractionArcmin.toFixed(1)}'`}
+                  </Text>
+                  <Text style={[styles.miniCardSub, { color: theme.textMuted }]}>
+                    Saemundsson
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
         )}
       </View>
@@ -1249,63 +1415,79 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   heroIconContainer: {
-    width: 76,
-    height: 76,
+    width: 84,
+    height: 84,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  metricsRow: {
+  pressureGaugeWrap: {
+    marginTop: 10,
+    marginBottom: 6,
+    paddingHorizontal: 4,
+  },
+  pressureBarTrack: {
+    height: 8,
+    borderRadius: 4,
+    position: 'relative',
+    overflow: 'visible',
+    justifyContent: 'center',
+  },
+  standardPressureLine: {
+    position: 'absolute',
+    width: 2,
+    height: 12,
+    top: -2,
+    backgroundColor: '#F59E0B',
+    opacity: 0.8,
+  },
+  currentPressureCursor: {
+    position: 'absolute',
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    top: -3,
+    marginLeft: -7,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    zIndex: 3,
+  },
+  pressureScaleLabels: {
     flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'nowrap',
-    gap: 5,
+    justifyContent: 'space-between',
     marginTop: 6,
   },
-  metricPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3.5,
-    paddingHorizontal: 6.5,
-    paddingVertical: 3.5,
-    borderRadius: 8,
+  pressureScaleText: {
+    fontSize: 9.5,
+    fontWeight: '600',
   },
-  metricText: {
+  pressureCardsGrid: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  pressureMiniCard: {
+    flex: 1,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    borderWidth: 1,
+    alignItems: 'center',
+    gap: 4,
+  },
+  miniCardLabel: {
     fontSize: 9.5,
     fontWeight: '700',
+    textAlign: 'center',
   },
-  skyConditionSubRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginTop: 4,
-    gap: 8,
-  },
-  skySubLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  ratingDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-  },
-  skySubTitle: {
-    fontSize: 11,
+  miniCardVal: {
+    fontSize: 13,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
-  skySubMetrics: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  skySubMetricText: {
-    fontSize: 10,
+  miniCardSub: {
+    fontSize: 8.5,
     fontWeight: '600',
+    textAlign: 'center',
   },
   sectionWrap: {
     marginTop: 16,

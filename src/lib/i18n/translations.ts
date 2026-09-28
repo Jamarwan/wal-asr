@@ -293,7 +293,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tableHijriCol: 'Hégirien',
 
     weatherCardTitle: 'MÉTÉO ACTUELLE',
-    details24h: 'Détails 24h',
+    details24h: 'Détails',
     feelsLike: 'Ressenti',
     humidity: 'hum.',
 
@@ -473,7 +473,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tableHijriCol: 'Hijri Date',
 
     weatherCardTitle: 'CURRENT WEATHER',
-    details24h: '24h Details',
+    details24h: 'Details',
     feelsLike: 'Feels like',
     humidity: 'hum.',
 
@@ -653,7 +653,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tableHijriCol: 'التاريخ الهجري',
 
     weatherCardTitle: 'الطقس الحالي',
-    details24h: 'تفاصيل ٢٤ ساعة',
+    details24h: 'تفاصيل',
     feelsLike: 'الحرارة المحسوسة',
     humidity: 'رطوبة',
 
@@ -1174,3 +1174,36 @@ export function formatAstronomicalPeak(dateIso?: string | null, lang: SupportedL
     return '';
   }
 }
+
+/**
+ * Localized short target date (e.g. Sam. 3 oct. / Sat, Oct 3 / السبت ٣ أكتوبر)
+ */
+export function formatTargetShortDate(dateIso?: string | null, lang: SupportedLanguage = 'fr'): string {
+  if (!dateIso) return '';
+  try {
+    const d = new Date(dateIso);
+    if (isNaN(d.getTime())) return '';
+    if (lang === 'ar') {
+      const dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+      const monthNames = [
+        'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+        'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+      ];
+      const day = dayNames[d.getDay()];
+      const dayNum = toArabicDigits(d.getDate());
+      const month = monthNames[d.getMonth()];
+      return `${day} ${dayNum} ${month}`;
+    }
+    if (lang === 'en') {
+      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${dayNames[d.getDay()]}, ${monthNames[d.getMonth()]} ${d.getDate()}`;
+    }
+    const dayNames = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
+    const monthNames = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    return `${dayNames[d.getDay()]} ${d.getDate()} ${monthNames[d.getMonth()]}`;
+  } catch {
+    return '';
+  }
+}
+

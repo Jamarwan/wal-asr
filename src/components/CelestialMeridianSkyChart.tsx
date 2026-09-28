@@ -9,6 +9,7 @@ import Svg, {
   Text as SvgText,
   Image as SvgImage,
   Defs,
+  ClipPath,
   LinearGradient as SvgLinearGradient,
   Stop as SvgStop,
 } from 'react-native-svg';
@@ -16,6 +17,7 @@ import * as Astronomy from 'astronomy-engine';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { getMoonPhaseImage } from '../lib/moonFrameMap';
 
 const CELESTIAL_PHOTOS: Record<string, any> = {
   sun: require('../assets/celestial/sun.png'),
@@ -110,7 +112,15 @@ export function CelestialMeridianSkyChart({
   }, []);
 
   // Calcul astronomique en direct pour chaque astre
-  const { visibleBodies, allBodiesList, nextTransit, trajectoryPathD } = useMemo(() => {
+  const {
+    visibleBodies,
+    allBodiesList,
+    nextTransit,
+    trajectoryPathD,
+    currentMoonPhoto,
+    moonParallacticAngle,
+    moonItem,
+  } = useMemo(() => {
     const obs = new Astronomy.Observer(lat, lon, 0);
     const next1s = new Date(now.getTime() + 1000);
 
@@ -261,11 +271,44 @@ export function CelestialMeridianSkyChart({
       }
     } catch (e) {}
 
+    const moonVisibleItem = visible.find((item) => item.key === 'moon');
+
+    // Cliché NASA de la phase lunaire temps réel
+    const moonPhaseAngle = Astronomy.MoonPhase(now);
+    const currentMoonPhoto = getMoonPhaseImage(moonPhaseAngle);
+
+    // Calcul astronomique exact de l'angle parallactique (orientation réelle dans le ciel)
+    let moonParallacticAngle = 0;
+    try {
+      const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, now, obs, false, true);
+      const raDeg = moonEqu.ra * 15;
+      const decDeg = moonEqu.dec;
+      const gmstH = Astronomy.SiderealTime(now);
+      let lstDeg = ((gmstH + lon / 15) * 15 + 3600) % 360;
+      let ha = lstDeg - raDeg;
+      if (ha > 180) ha -= 360;
+      if (ha < -180) ha += 360;
+      const latR = (lat * Math.PI) / 180;
+      const decR = (decDeg * Math.PI) / 180;
+      const haR = (ha * Math.PI) / 180;
+      const q = Math.atan2(
+        Math.sin(haR),
+        Math.tan(latR) * Math.cos(decR) - Math.sin(decR) * Math.cos(haR)
+      );
+      let qDeg = (q * 180) / Math.PI;
+      moonParallacticAngle = ((qDeg % 360) + 360) % 360;
+    } catch {
+      moonParallacticAngle = 0;
+    }
+
     return {
       visibleBodies: visible,
       allBodiesList: list,
       nextTransit: nearestTransit,
       trajectoryPathD: pathDPoints.join(' '),
+      currentMoonPhoto,
+      moonParallacticAngle,
+      moonItem: moonVisibleItem,
     };
   }, [lat, lon, now, language]);
 
@@ -321,6 +364,11 @@ export function CelestialMeridianSkyChart({
               <SvgStop offset="65%" stopColor="#081026" stopOpacity="1" />
               <SvgStop offset="100%" stopColor="#0C1736" stopOpacity="1" />
             </SvgLinearGradient>
+            {moonItem && (
+              <ClipPath id="moonDiscClip">
+                <Circle cx={moonItem.x} cy={moonItem.y} r={moonItem.w / 2} />
+              </ClipPath>
+            )}
           </Defs>
 
           {/* Ciel profond dynamique */}
@@ -432,7 +480,8 @@ export function CelestialMeridianSkyChart({
 
           {/* ── 3. Planètes & Corps célestes avec Libellés Lisibles dans le SVG (Alignement mathématique parfait) ── */}
           {visibleBodies.map((item) => {
-            const photo = CELESTIAL_PHOTOS[item.key];
+            const isMoon = item.key === 'moon';
+            const photo = isMoon ? currentMoonPhoto : CELESTIAL_PHOTOS[item.key];
             const textY =
               item.labelPlacement === 'bottom'
                 ? item.y + item.h / 2 + 10
@@ -442,7 +491,51 @@ export function CelestialMeridianSkyChart({
                 key={item.key}
                 onPress={() => setSelectedKey(item.key)}
               >
-                {photo ? (
+                {isMoon ? (
+                  <G>
+                    {/* Disque d'occultation sombre de la face nocturne lunaire */}
+                    <Circle
+                      cx={item.x}
+                      cy={item.y}
+                      r={item.w / 2}
+                      fill="#020617"
+                    />
+                    {/* Cliché NASA ultra-réaliste de la phase actuelle orientée dans le ciel */}
+                    {moonItem ? (
+                      <G clipPath="url(#moonDiscClip)">
+                        <G transform={`rotate(${moonParallacticAngle.toFixed(1)} ${item.x} ${item.y})`}>
+                          <SvgImage
+                            href={photo}
+                            x={item.x - item.w / 2}
+                            y={item.y - item.h / 2}
+                            width={item.w}
+                            height={item.h}
+                            preserveAspectRatio="xMidYMid slice"
+                          />
+                        </G>
+                      </G>
+                    ) : (
+                      <SvgImage
+                        href={photo}
+                        x={item.x - item.w / 2}
+                        y={item.y - item.h / 2}
+                        width={item.w}
+                        height={item.h}
+                        preserveAspectRatio="xMidYMid slice"
+                      />
+                    )}
+                    {/* Limbe lunaire délicatement souligné (lumière cendrée) */}
+                    <Circle
+                      cx={item.x}
+                      cy={item.y}
+                      r={item.w / 2}
+                      stroke="#94A3B8"
+                      strokeWidth="0.5"
+                      strokeOpacity="0.35"
+                      fill="none"
+                    />
+                  </G>
+                ) : photo ? (
                   <SvgImage
                     href={photo}
                     x={item.x - item.w / 2}

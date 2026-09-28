@@ -1,4 +1,4 @@
-﻿// AUTO-GENERATED — ne pas éditer manuellement.
+// AUTO-GENERATED — ne pas éditer manuellement.
 // Table statique des 236 frames NASA SVS 4310 pour Metro bundler.
 // Générée le 2026-09-27 par le script de setup.
 //
@@ -244,5 +244,36 @@ const MOON_FRAMES: { [key: number]: ReturnType<typeof require> } = {
   235: require('../assets/moonPhases/moon.0235.jpg'),
   236: require('../assets/moonPhases/moon.0236.jpg'),
 };
+
+const TOTAL_FRAMES = 236;
+
+/**
+ * Convertit un angle de phase astronomique (0..360°) en numéro de frame NASA (1..236).
+ */
+export function angleToMoonFrame(angleDeg: number): number {
+  const norm = ((angleDeg % 360) + 360) % 360;
+  const idx = Math.round((norm / 360) * TOTAL_FRAMES);
+  const frame = (idx % TOTAL_FRAMES) + 1;
+  return Math.min(TOTAL_FRAMES, Math.max(1, frame));
+}
+
+/**
+ * Retourne la photographie NASA réelle correspondant à la phase lunaire actuelle.
+ */
+export function getMoonPhaseImage(phaseAngleOrDate: number | Date = new Date()): any {
+  let angle = 0;
+  if (phaseAngleOrDate instanceof Date) {
+    try {
+      const Astronomy = require('astronomy-engine');
+      angle = Astronomy.MoonPhase(phaseAngleOrDate);
+    } catch {
+      angle = 0;
+    }
+  } else if (typeof phaseAngleOrDate === 'number') {
+    angle = phaseAngleOrDate;
+  }
+  const frame = angleToMoonFrame(angle);
+  return MOON_FRAMES[frame] || MOON_FRAMES[1];
+}
 
 export { MOON_FRAMES };

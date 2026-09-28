@@ -612,6 +612,49 @@ export function PrayerTimesList({
               </View>
             );
           })}
+
+          {/* Repères nocturnes : 2 sous-cartes côte à côte */}
+          {prayerSummary?.middleOfTheNight && prayerSummary?.lastThirdOfTheNight && (
+            <View style={[styles.nightRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              {/* Sous-carte 1 : Milieu de la nuit */}
+              <View
+                style={[
+                  styles.nightSubCard,
+                  { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                  isRTL && { alignItems: 'flex-end' },
+                ]}
+              >
+                <View style={[styles.nightCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="moon-outline" size={13} color={theme.textMuted} />
+                  <Text style={[styles.nightCardTitle, { color: theme.textMuted }]}>
+                    {isRTL ? 'منتصف الليل' : lang === 'en' ? 'Midnight' : 'Milieu de la nuit'}
+                  </Text>
+                </View>
+                <Text style={[styles.nightCardTime, { color: theme.textPrimary }]}>
+                  {isRTL ? toArabicDigits(prayerSummary.middleOfTheNight) : prayerSummary.middleOfTheNight}
+                </Text>
+              </View>
+
+              {/* Sous-carte 2 : Dernier 1/3 (Tahajjud) */}
+              <View
+                style={[
+                  styles.nightSubCard,
+                  { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                  isRTL && { alignItems: 'flex-end' },
+                ]}
+              >
+                <View style={[styles.nightCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="sparkles-outline" size={13} color={isDark ? theme.emeraldLight : theme.emerald} />
+                  <Text style={[styles.nightCardTitle, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                    {isRTL ? 'الثلث الأخير (التهجد)' : lang === 'en' ? 'Last 1/3 (Tahajjud)' : 'Dernier 1/3 (Tahajjud)'}
+                  </Text>
+                </View>
+                <Text style={[styles.nightCardTime, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                  {isRTL ? toArabicDigits(prayerSummary.lastThirdOfTheNight) : prayerSummary.lastThirdOfTheNight}
+                </Text>
+              </View>
+            </View>
+          )}
         </View>
       )}
 
@@ -1173,5 +1216,33 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  nightRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 2,
+  },
+  nightSubCard: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 4,
+  },
+  nightCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  nightCardTitle: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.2,
+  },
+  nightCardTime: {
+    fontSize: 15,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
 });

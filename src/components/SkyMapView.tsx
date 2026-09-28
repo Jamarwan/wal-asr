@@ -86,15 +86,6 @@ export function SkyMapView({
             </Text>
           </View>
         </View>
-
-        {/* Badge compteur d'astres visibles */}
-        <View style={[styles.badge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-          <Text style={[styles.badgeText, { color: theme.emerald }]}>
-            {isRTL
-              ? `${toArabicDigits(countTotal)} أجرام فوق الأفق`
-              : `${countTotal} astres au-dessus`}
-          </Text>
-        </View>
       </View>
 
       {/* Le Disque Céleste SVG */}

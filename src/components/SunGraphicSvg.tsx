@@ -42,14 +42,29 @@ interface PlanetDefinition {
   body: Astronomy.Body;
   color: string;
   baseRadius: number;
-  orbitRadius: number;
-  orbitalPeriodSec: number; // Période de révolution visuelle proportionnelle aux lois de Kepler
+  semiMajorAU: number; // Demi-grand axe réel en Unités Astronomiques (UA)
+  orbitalPeriodSec: number; // Révolution orbitale visuelle proportionnelle à Kepler
+  rotationPeriodSec: number; // Rotation propre axiale
 }
 
-// Grille normalisée étendue sur 480 x 480 (centre 240, 240)
-const VB = 480;
+// Grille normalisée étendue sur 600 x 600 (centre 300, 300)
+const VB = 600;
 const CX = VB / 2;
 const CY = VB / 2;
+
+/**
+ * Projection perspective logarithmique calibrée sur les distances réelles (UA) du Système Solaire.
+ * Conserve la lisibilité détaillée des planètes telluriques tout en déployant fidèlement les géantes gazeuses et glacées.
+ */
+function mapPerspectiveRadius(distAU: number): number {
+  const k = 1.6;
+  const maxAU = 30.05;
+  const minR = 22; // Au-delà de la photosphère/couronne solaire
+  const maxR = 270; // Rayon max de l'orbite de Neptune
+  const logVal = Math.log(1 + k * Math.max(0.1, distAU));
+  const logMax = Math.log(1 + k * maxAU);
+  return minR + (maxR - minR) * (logVal / logMax);
+}
 
 const PLANET_DEFS: PlanetDefinition[] = [
   {
@@ -58,26 +73,29 @@ const PLANET_DEFS: PlanetDefinition[] = [
     body: Astronomy.Body.Mercury,
     color: "#c7bba7",
     baseRadius: 3.8,
-    orbitRadius: 44,
-    orbitalPeriodSec: 28, // ~88 jours en réalité (rapide)
+    semiMajorAU: 0.387,
+    orbitalPeriodSec: 28, // 88 jours réels
+    rotationPeriodSec: 58,
   },
   {
     key: "venus",
     name: { fr: "Vénus", ar: "الزهرة", en: "Venus" },
     body: Astronomy.Body.Venus,
     color: "#fef08a",
-    baseRadius: 7.2,
-    orbitRadius: 78,
-    orbitalPeriodSec: 52, // ~225 jours
+    baseRadius: 6.8,
+    semiMajorAU: 0.723,
+    orbitalPeriodSec: 52, // 225 jours réels
+    rotationPeriodSec: -80, // Rétrograde
   },
   {
     key: "earth",
     name: { fr: "Terre", ar: "الأرض", en: "Earth" },
     body: Astronomy.Body.Earth,
     color: "#38bdf8",
-    baseRadius: 7.6,
-    orbitRadius: 112,
-    orbitalPeriodSec: 76, // 365 jours
+    baseRadius: 7.2,
+    semiMajorAU: 1.000,
+    orbitalPeriodSec: 76, // 365.25 jours réels
+    rotationPeriodSec: 24,
   },
   {
     key: "mars",
@@ -85,8 +103,9 @@ const PLANET_DEFS: PlanetDefinition[] = [
     body: Astronomy.Body.Mars,
     color: "#f87171",
     baseRadius: 4.8,
-    orbitRadius: 146,
-    orbitalPeriodSec: 120, // 687 jours
+    semiMajorAU: 1.524,
+    orbitalPeriodSec: 120, // 687 jours réels
+    rotationPeriodSec: 25,
   },
   {
     key: "jupiter",
@@ -94,8 +113,9 @@ const PLANET_DEFS: PlanetDefinition[] = [
     body: Astronomy.Body.Jupiter,
     color: "#f59e0b",
     baseRadius: 14.5,
-    orbitRadius: 180,
-    orbitalPeriodSec: 240, // 11.9 ans
+    semiMajorAU: 5.204,
+    orbitalPeriodSec: 240, // 11.9 ans réels
+    rotationPeriodSec: 10, // Rotation la plus rapide du système
   },
   {
     key: "saturn",
@@ -103,8 +123,29 @@ const PLANET_DEFS: PlanetDefinition[] = [
     body: Astronomy.Body.Saturn,
     color: "#fde68a",
     baseRadius: 10.8,
-    orbitRadius: 214,
-    orbitalPeriodSec: 380, // 29.5 ans
+    semiMajorAU: 9.582,
+    orbitalPeriodSec: 380, // 29.5 ans réels
+    rotationPeriodSec: 11,
+  },
+  {
+    key: "uranus",
+    name: { fr: "Uranus", ar: "أورانوس", en: "Uranus" },
+    body: Astronomy.Body.Uranus,
+    color: "#67e8f9",
+    baseRadius: 8.2,
+    semiMajorAU: 19.20,
+    orbitalPeriodSec: 540, // 84 ans réels
+    rotationPeriodSec: -17, // Rétrograde avec inclinaison 98°
+  },
+  {
+    key: "neptune",
+    name: { fr: "Neptune", ar: "نبتون", en: "Neptune" },
+    body: Astronomy.Body.Neptune,
+    color: "#3b82f6",
+    baseRadius: 7.8,
+    semiMajorAU: 30.05,
+    orbitalPeriodSec: 720, // 165 ans réels
+    rotationPeriodSec: 16,
   },
 ];
 
@@ -163,50 +204,60 @@ export function SunGraphicSvg({
       elongationRad = 0;
     }
 
-    const baseAngles: Record<string, number> = {};
+    const realPositions: Record<string, { angleRad: number; distAU: number }> = {};
     for (const p of PLANET_DEFS) {
       try {
         const vec = Astronomy.HelioVector(p.body, date);
-        baseAngles[p.key] = Math.atan2(vec.y, vec.x);
+        const distAU = Math.hypot(vec.x, vec.y, vec.z);
+        const angleRad = Math.atan2(vec.y, vec.x);
+        realPositions[p.key] = { angleRad, distAU };
       } catch {
-        baseAngles[p.key] = (p.orbitRadius * 0.12) % (2 * Math.PI);
+        realPositions[p.key] = {
+          angleRad: (p.semiMajorAU * 0.42) % (2 * Math.PI),
+          distAU: p.semiMajorAU,
+        };
       }
     }
 
-    return { baseAngles, elongationRad };
+    return { realPositions, elongationRad };
   }, [date]);
 
-  // Calcul des coordonnées héliocentriques réelles + mouvement continu
+  // Calcul des coordonnées héliocentriques réelles + mouvement continu avec perspective réelle
   const planets = useMemo(() => {
     return PLANET_DEFS.map((p) => {
-      const baseAngle = astroData.baseAngles[p.key] ?? 0;
-      // Angle en cours : base réelle + progression orbitale fluide
-      const angleRad = baseAngle + (animated ? (timeOffset * (2 * Math.PI / p.orbitalPeriodSec)) : 0);
+      const real = astroData.realPositions[p.key] ?? { angleRad: 0, distAU: p.semiMajorAU };
+      // Angle en cours : angle héliocentrique réel calculé + progression continue Keplerienne
+      const angleRad = real.angleRad + (animated ? (timeOffset * (2 * Math.PI / p.orbitalPeriodSec)) : 0);
+      // Rayon perspective selon la distance héliocentrique réelle (incluant excentricité orbitale)
+      const currentRadius = mapPerspectiveRadius(real.distAU);
+      const orbitRadius = mapPerspectiveRadius(p.semiMajorAU);
 
-      const px = CX + p.orbitRadius * Math.cos(angleRad);
-      const py = CY + p.orbitRadius * Math.sin(angleRad);
+      const px = CX + currentRadius * Math.cos(angleRad);
+      const py = CY + currentRadius * Math.sin(angleRad);
       const r = p.baseRadius * planetScale;
       const label = p.name[language] || p.name.fr;
 
       // Position du libellé adaptée
       const isTop = py < CY;
-      let labelY = isTop ? py - r - 6 : py + r + 13;
+      let labelY = isTop ? py - r - 7 : py + r + 13;
       let labelX = px;
 
-      if (labelY < 14) {
+      if (labelY < 18) {
         labelY = py + r + 13;
-      } else if (labelY > VB - 8) {
-        labelY = py - r - 6;
+      } else if (labelY > VB - 10) {
+        labelY = py - r - 7;
       }
 
-      if (labelX > VB - 38) {
-        labelX = VB - 38;
-      } else if (labelX < 38) {
-        labelX = 38;
+      if (labelX > VB - 42) {
+        labelX = VB - 42;
+      } else if (labelX < 42) {
+        labelX = 42;
       }
 
       return {
         ...p,
+        orbitRadius,
+        currentRadius,
         px,
         py,
         r,
@@ -271,7 +322,7 @@ export function SunGraphicSvg({
         </RadialGradient>
       </Defs>
 
-      {/* 1. Les 6 anneaux orbitaux concentriques */}
+      {/* 1. Les 8 anneaux orbitaux concentriques avec perspective réelle */}
       {planets.map((p) => (
         <Circle
           key={`orbit_${p.key}`}
@@ -321,12 +372,14 @@ export function SunGraphicSvg({
       <Circle cx={CX} cy={CY} r={7.5} fill="#ffffff" opacity={0.96} />
       <Circle cx={CX} cy={CY} r={4.0} fill="#ffffff" />
 
-      {/* 3. Les 6 Planètes réelles et leurs lunes animées */}
+      {/* 3. Les 8 Planètes réelles et leurs lunes animées */}
       {planets.map((p) => {
         const isSaturn = p.key === "saturn";
         const isEarth = p.key === "earth";
         const isJupiter = p.key === "jupiter";
         const isMars = p.key === "mars";
+        const isUranus = p.key === "uranus";
+        const isNeptune = p.key === "neptune";
 
         return (
           <G key={p.key}>
@@ -548,6 +601,81 @@ export function SunGraphicSvg({
                       fill={m.color}
                       stroke={m.stroke}
                       strokeWidth={0.4}
+                    />
+                  );
+                })}
+              </>
+            )}
+
+            {/* URANUS : Anneaux verticaux inclinés (inclinaison 98°) + Titania & Obéron */}
+            {isUranus && (
+              <>
+                <Ellipse
+                  cx={p.px}
+                  cy={p.py}
+                  rx={p.r * 0.35}
+                  ry={p.r * 1.55}
+                  fill="none"
+                  stroke={isDark ? "rgba(165, 243, 252, 0.8)" : "rgba(8, 145, 178, 0.7)"}
+                  strokeWidth={1.1}
+                  transform={`rotate(-18 ${p.px} ${p.py})`}
+                />
+                {[
+                  { name: "titania", dist: p.r + 4.8, period: 6.0, color: "#cffafe", size: 1.2 },
+                  { name: "oberon", dist: p.r + 8.2, period: 10.5, color: "#e0f2fe", size: 1.0 },
+                ].map((m, idx) => {
+                  const mAngle = idx * 2.2 + (animated ? timeOffset * (2 * Math.PI / m.period) : idx * 2.2);
+                  const mx = p.px + m.dist * Math.cos(mAngle);
+                  const my = p.py + (m.dist * 0.4) * Math.sin(mAngle);
+                  return (
+                    <Circle
+                      key={m.name}
+                      cx={mx}
+                      cy={my}
+                      r={m.size}
+                      fill={m.color}
+                      stroke={isDark ? "#0d1424" : "#ffffff"}
+                      strokeWidth={0.3}
+                      opacity={0.9}
+                    />
+                  );
+                })}
+              </>
+            )}
+
+            {/* NEPTUNE : Cirrus atmosphériques + Grande Tache Sombre + Triton rétrograde */}
+            {isNeptune && (
+              <>
+                <Path
+                  d={`M ${p.px - p.r * 0.72} ${p.py - p.r * 0.15} Q ${p.px} ${p.py - p.r * 0.3} ${p.px + p.r * 0.72} ${p.py - p.r * 0.15}`}
+                  stroke="#93c5fd"
+                  strokeWidth={1.2}
+                  fill="none"
+                  opacity={0.8}
+                />
+                <Circle
+                  cx={p.px + p.r * 0.3}
+                  cy={p.py + p.r * 0.25}
+                  r={1.8}
+                  fill="#1e3a8a"
+                  opacity={0.9}
+                />
+                {[
+                  { name: "triton", dist: p.r + 5.8, period: 7.5, color: "#e0f2fe", size: 1.3 },
+                ].map((m) => {
+                  const mAngle = -(animated ? timeOffset * (2 * Math.PI / m.period) : 1.2);
+                  const mx = p.px + m.dist * Math.cos(mAngle);
+                  const my = p.py + (m.dist * 0.45) * Math.sin(mAngle);
+                  return (
+                    <Circle
+                      key={m.name}
+                      cx={mx}
+                      cy={my}
+                      r={m.size}
+                      fill={m.color}
+                      stroke={isDark ? "#0d1424" : "#ffffff"}
+                      strokeWidth={0.3}
+                      opacity={0.9}
                     />
                   );
                 })}

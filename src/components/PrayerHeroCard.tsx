@@ -4,7 +4,6 @@ import { Ionicons, Feather } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { PrayerSummary } from '../lib/prayerService';
 import { getTranslation, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
-import { HeaderDatePill } from './HeaderDatePill';
 
 export function PrayerHeroCard({
   prayer,
@@ -46,7 +45,7 @@ export function PrayerHeroCard({
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-      {/* Top Header: Ville & Date Hégirienne */}
+      {/* Top Header: Ville & Durée restante */}
       <View style={[styles.topRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={[styles.cityPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
           <Ionicons name="location-sharp" size={13} color={theme.emerald} />
@@ -54,41 +53,53 @@ export function PrayerHeroCard({
             {cityName}
           </Text>
         </View>
-        <HeaderDatePill
-          hijriFormatted={hijriFormatted}
-          language={language}
-        />
+
+        {formattedRemaining ? (
+          <View
+            style={[
+              styles.remainingPill,
+              { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+          >
+            <Feather name="clock" size={12} color={theme.emerald} />
+            <Text style={[styles.remainingText, { color: theme.textPrimary }]}>
+              {formattedRemaining}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
-      {/* Main Focus: Prochaine Prière & Compte à rebours */}
+      {/* Eyebrow: Prochaine Prière */}
+      <Text style={[styles.eyebrow, { color: theme.textMuted }, isRTL && { textAlign: 'right' }]}>
+        {t.nextPrayerLabel}
+      </Text>
+
+      {/* Main Focus: Nom de la prière & Heure alignés */}
       <View style={[styles.mainRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.prayerInfoCol, isRTL && { alignItems: 'flex-end' }]}>
-          <Text style={[styles.eyebrow, { color: theme.textMuted }]}>{t.nextPrayerLabel}</Text>
-          <View style={[styles.prayerTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            {isRTL ? (
-              <>
-                <Text style={[styles.prayerNameArPrimary, { color: theme.emerald }]}>
-                  {prayer.nextPrayerNameAr}
-                </Text>
-                <Text style={[styles.prayerNameSub, { color: theme.textSecondary }]}>
-                  {prayer.nextPrayerName}
-                </Text>
-              </>
-            ) : (
-              <>
-                <Text style={[styles.prayerNameEn, { color: theme.textPrimary }]}>{prayer.nextPrayerName}</Text>
-                <Text style={[styles.prayerNameAr, { color: theme.emerald }]}>{prayer.nextPrayerNameAr}</Text>
-              </>
-            )}
-          </View>
+        <View style={[styles.prayerTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          {isRTL ? (
+            <>
+              <Text style={[styles.prayerNameArPrimary, { color: theme.emerald }]}>
+                {prayer.nextPrayerNameAr}
+              </Text>
+              <Text style={[styles.prayerNameSub, { color: theme.textSecondary }]}>
+                {prayer.nextPrayerName}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={[styles.prayerNameEn, { color: theme.textPrimary }]}>{prayer.nextPrayerName}</Text>
+              <Text style={[styles.prayerNameAr, { color: theme.emerald }]}>{prayer.nextPrayerNameAr}</Text>
+            </>
+          )}
         </View>
 
-        <View style={[styles.countdownBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Feather name="clock" size={15} color={isDark ? theme.emeraldLight : theme.emerald} />
-          <Text style={[styles.countdownText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-            {formattedRemaining}
+        {nextTime ? (
+          <Text style={[styles.prayerTimeText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+            {isRTL ? toArabicDigits(nextTime) : nextTime}
           </Text>
-        </View>
+        ) : null}
       </View>
 
       {/* Progress Bar */}
@@ -102,20 +113,15 @@ export function PrayerHeroCard({
           />
         </View>
         <View style={[styles.progressLabels, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.progressSub, { color: theme.textMuted }]}>{t.previousPrayerLabel}</Text>
-          <View style={[styles.progressEndRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            {nextTime ? (
-              <Text style={[styles.nextPrayerTimeText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                {isRTL ? toArabicDigits(nextTime) : nextTime}
-              </Text>
-            ) : null}
-            <Text style={[styles.progressPercent, { color: theme.textMuted }]}>
-              {nextTime ? ' · ' : ''}
-              {isRTL
-                ? `${toArabicDigits(Math.round(prayer.progressPercent))}٪ ${t.elapsedLabel}`
-                : `${Math.round(prayer.progressPercent)}% ${t.elapsedLabel}`}
-            </Text>
-          </View>
+          <Text style={[styles.progressSub, { color: theme.textMuted }]} numberOfLines={1}>
+            {t.previousPrayerLabel}
+          </Text>
+
+          <Text style={[styles.progressPercent, { color: theme.textMuted }]} numberOfLines={1}>
+            {isRTL
+              ? `${toArabicDigits(Math.round(prayer.progressPercent))}٪ ${t.elapsedLabel}`
+              : `${Math.round(prayer.progressPercent)}% ${t.elapsedLabel}`}
+          </Text>
         </View>
       </View>
     </View>
@@ -152,7 +158,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     flexShrink: 1,
   },
-  hijriPill: {
+  remainingPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -161,25 +167,23 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
   },
-  hijriText: {
+  remainingText: {
     fontSize: 12,
     fontWeight: '700',
   },
   mainRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 4,
+    alignItems: 'baseline',
+    marginTop: 2,
     marginBottom: 12,
-  },
-  prayerInfoCol: {
-    flex: 1,
   },
   eyebrow: {
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.2,
-    marginBottom: 2,
+    marginBottom: 4,
+    marginTop: 2,
   },
   prayerTitleRow: {
     flexDirection: 'row',
@@ -203,18 +207,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  countdownBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-  },
-  countdownText: {
-    fontSize: 13,
-    fontWeight: '800',
+  prayerTimeText: {
+    fontSize: 28,
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.5,
   },
   progressSection: {
     marginTop: 4,
@@ -241,14 +238,5 @@ const styles = StyleSheet.create({
   progressPercent: {
     fontSize: 10.5,
     fontWeight: '600',
-  },
-  progressEndRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  nextPrayerTimeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
   },
 });

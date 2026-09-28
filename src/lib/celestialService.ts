@@ -38,11 +38,14 @@ export interface PlanetCatalogItem {
 }
 
 export const PLANET_TARGETS: PlanetCatalogItem[] = [
-  { key: 'mercury', body: Astronomy.Body.Mercury, color: '#c7bba7', name: { fr: 'Mercure', ar: 'عطارد', en: 'Mercury' } },
-  { key: 'venus', body: Astronomy.Body.Venus, color: '#f7e39e', name: { fr: 'Vénus', ar: 'الزهرة', en: 'Venus' } },
-  { key: 'mars', body: Astronomy.Body.Mars, color: '#f87171', name: { fr: 'Mars', ar: 'المريخ', en: 'Mars' } },
-  { key: 'jupiter', body: Astronomy.Body.Jupiter, color: '#e3c9a2', name: { fr: 'Jupiter', ar: 'المشتري', en: 'Jupiter' } },
-  { key: 'saturn', body: Astronomy.Body.Saturn, color: '#e5d59e', name: { fr: 'Saturne', ar: 'زحل', en: 'Saturn' } },
+  { key: 'mercury', body: Astronomy.Body.Mercury, color: '#94A3B8', name: { fr: 'Mercure', ar: 'عطارد', en: 'Mercury' } },
+  { key: 'venus', body: Astronomy.Body.Venus, color: '#FCD34D', name: { fr: 'Vénus', ar: 'الزهرة', en: 'Venus' } },
+  { key: 'mars', body: Astronomy.Body.Mars, color: '#EF4444', name: { fr: 'Mars', ar: 'المريخ', en: 'Mars' } },
+  { key: 'jupiter', body: Astronomy.Body.Jupiter, color: '#FB923C', name: { fr: 'Jupiter', ar: 'المشتري', en: 'Jupiter' } },
+  { key: 'saturn', body: Astronomy.Body.Saturn, color: '#FDE047', name: { fr: 'Saturne', ar: 'زحل', en: 'Saturn' } },
+  { key: 'uranus', body: Astronomy.Body.Uranus, color: '#67E8F9', name: { fr: 'Uranus', ar: 'أورانوس', en: 'Uranus' } },
+  { key: 'neptune', body: Astronomy.Body.Neptune, color: '#38BDF8', name: { fr: 'Neptune', ar: 'نبتون', en: 'Neptune' } },
+  { key: 'pluto', body: Astronomy.Body.Pluto, color: '#C084FC', name: { fr: 'Pluton', ar: 'بلوتو', en: 'Pluto' } },
 ];
 
 // Canevas de projection normalisé (Falak 360°)

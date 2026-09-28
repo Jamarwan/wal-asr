@@ -43,6 +43,8 @@ export interface SunMetrics {
   currentPhaseName: string;
   twilights: TwilightsData;
   arc: ArcData;
+  hourAngleStr: string;
+  hourAngleHours: number;
 }
 
 export interface MoonMetrics {
@@ -53,6 +55,9 @@ export interface MoonMetrics {
   transitStr: string;
   riseStr: string;
   setStr: string;
+  riseSub: string;
+  transitSub: string;
+  setSub: string;
   ageStr: string;
   fractionPct: string;
   phaseName: string;
@@ -73,6 +78,8 @@ export interface MoonMetrics {
   angularDiameterStr: string;
   brightLimbAngleDeg: number;
   zenithLimbAngleDeg: number;
+  hourAngleStr: string;
+  hourAngleHours: number;
 }
 
 const ZODIAC_SIGNS = [
@@ -207,6 +214,17 @@ export function getSunAstronomicalData(lat: number, lon: number, date: Date = ne
 
   const zodiac = ZODIAC_SIGNS[Math.floor((((sunEcliptic.elon % 360) + 360) % 360) / 30) % 12];
 
+  // Temps sidéral local et angle horaire dynamique du Soleil (Local Hour Angle, H = LST - RA)
+  const lst = ((Astronomy.SiderealTime(date) + lon / 15) % 24 + 24) % 24;
+  let haHours = (lst - sunEquator.ra + 24) % 24;
+  if (haHours > 12) haHours -= 24;
+  const haSign = haHours >= 0 ? '+' : '-';
+  const haAbs = Math.abs(haHours);
+  const haH = Math.floor(haAbs);
+  const haM = Math.floor((haAbs - haH) * 60);
+  const haS = Math.floor(((haAbs - haH) * 60 - haM) * 60);
+  const hourAngleStr = `${haSign}${String(haH).padStart(2, '0')}h ${String(haM).padStart(2, '0')}m ${String(haS).padStart(2, '0')}s`;
+
   const noon = new Date(date);
   noon.setHours(12, 0, 0, 0);
   const rise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, +1, noon, -1);
@@ -308,6 +326,8 @@ export function getSunAstronomicalData(lat: number, lon: number, date: Date = ne
     currentPhaseName,
     twilights,
     arc,
+    hourAngleStr,
+    hourAngleHours: haHours,
   };
 }
 
@@ -322,9 +342,16 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
   const illum = Astronomy.Illumination(Astronomy.Body.Moon, date);
   const distKm = Math.round(moonEquator.dist * 149597870.7);
 
-  const transit = Astronomy.SearchHourAngle(Astronomy.Body.Moon, observer, 0, date);
-  const rise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, date, 1);
-  const set = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, date, 1);
+  // Temps sidéral local et angle horaire dynamique (Local Hour Angle, H = LST - RA)
+  const lst = ((Astronomy.SiderealTime(date) + lon / 15) % 24 + 24) % 24;
+  let haHours = (lst - moonEquator.ra + 24) % 24;
+  if (haHours > 12) haHours -= 24;
+  const haSign = haHours >= 0 ? '+' : '-';
+  const haAbs = Math.abs(haHours);
+  const haH = Math.floor(haAbs);
+  const haM = Math.floor((haAbs - haH) * 60);
+  const haS = Math.floor(((haAbs - haH) * 60 - haM) * 60);
+  const hourAngleStr = `${haSign}${String(haH).padStart(2, '0')}h ${String(haM).padStart(2, '0')}m ${String(haS).padStart(2, '0')}s`;
 
   const startDate = new Date(date.getTime() - 32 * 86400000);
   let q = Astronomy.SearchMoonQuarter(startDate);
@@ -369,6 +396,35 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
   } else {
     phaseName = 'Dernier croissant';
     phaseCode = 'WANING_CRESCENT';
+  }
+
+  // Exact Lever-Coucher Arc & Ephemerides Logic for Moon:
+  // Unlike the Sun (fixed 24h cycle), the Moon's diurnal cycle is ~24h50m and crosses calendar days.
+  // Ephemerides (Lever, Transit, Coucher) must represent a coherent single celestial passage:
+  // If isUp (Moon > horizon): current passage started at last rise (direction -1), culminates in between, and ends at next set (direction +1).
+  // If !isUp (Moon <= horizon): next visible passage starts at next rise (direction +1), culminates in between, and ends at its set.
+  // Prochain cycle lunaire complet : prochain levé, son transit et son couché (ex: couché de demain)
+  const nextRise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, date, 2);
+  const riseDate = nextRise ? nextRise.date : null;
+
+  let transitDate: Date | null = null;
+  let setDate: Date | null = null;
+
+  if (riseDate) {
+    const tr = Astronomy.SearchHourAngle(Astronomy.Body.Moon, observer, 0, riseDate);
+    transitDate = tr ? tr.time.date : null;
+    const s = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, riseDate, 2);
+    setDate = s ? s.date : null;
+  }
+
+  // Fallbacks de sécurité (ex: zones polaires)
+  if (!transitDate) {
+    const t = Astronomy.SearchHourAngle(Astronomy.Body.Moon, observer, 0, date);
+    transitDate = t ? t.time.date : null;
+  }
+  if (!setDate) {
+    const s = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, date, 2);
+    setDate = s ? s.date : null;
   }
 
   // Exact Lever-Coucher Arc Logic for Moon:
@@ -456,9 +512,12 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
     azimuthDms: formatAzimuthDMS(moonHorizon.azimuth),
     distanceKmStr: distKm.toLocaleString('fr-FR') + ' km',
     zodiac,
-    transitStr: formatTimeHM(transit ? transit.time.date : null),
-    riseStr: formatTimeHM(rise ? rise.date : null),
-    setStr: formatTimeHM(set ? set.date : null),
+    transitStr: formatTimeHM(transitDate),
+    riseStr: formatTimeHM(riseDate),
+    setStr: formatTimeHM(setDate),
+    riseSub: getDayRelativeLabel(riseDate, date),
+    transitSub: getDayRelativeLabel(transitDate, date),
+    setSub: getDayRelativeLabel(setDate, date),
     ageStr: `${ageDays}j ${ageHours}h ${ageMins}m ${ageSecs}s`,
     fractionPct: (illum.phase_fraction * 100).toFixed(1).replace('.', ',') + '%',
     phaseName,
@@ -479,5 +538,7 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
     angularDiameterStr,
     brightLimbAngleDeg,
     zenithLimbAngleDeg,
+    hourAngleStr,
+    hourAngleHours: haHours,
   };
 }
