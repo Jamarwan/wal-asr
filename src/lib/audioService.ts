@@ -196,6 +196,24 @@ export async function toggleAudioPreview(key: string, customUri?: string) {
     currentPlayingKey = key;
     notifyListeners();
 
+    // Configure Android audio focus to prevent interruptions
+    // (e.g. pulling down the notification bar stops the adhan)
+    try {
+      if (audioMod.setAudioModeAsync) {
+        await audioMod.setAudioModeAsync({
+          staysActiveInBackground: true,
+          shouldDuckAndroid: false,
+          playThroughEarpieceAndroid: false,
+          interruptionModeAndroid: audioMod.INTERRUPTION_MODE_ANDROID_DO_NOT_MIX ?? 1,
+          interruptionModeIOS: audioMod.INTERRUPTION_MODE_IOS_DO_NOT_MIX ?? 1,
+          allowsRecordingIOS: false,
+          playsInSilentModeIOS: true,
+        });
+      }
+    } catch (modeErr) {
+      console.warn('setAudioModeAsync non supporté:', modeErr);
+    }
+
     // Listen for completion
     player.addListener('playbackStatusUpdate', (status: any) => {
       if (status && status.didJustFinish) {

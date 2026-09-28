@@ -6,18 +6,20 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Root of wal-asr project
+// Root directories
 const rootDir = path.resolve(__dirname, '..');
 const assetsDir = path.join(rootDir, 'assets');
 const resDir = path.join(rootDir, 'android/app/src/main/res');
 const srcAssetsDir = path.join(rootDir, 'src/assets');
+const windowsAssetsDir = path.join(assetsDir, 'windows');
+const iosAppIconDir = path.join(assetsDir, 'ios/AppIcon.appiconset');
 
-const SOURCE_ICON_PNG = path.join(assetsDir, '01_mihrab.png');
+// Source files
 const SOURCE_ICON_SVG = path.join(assetsDir, '01_mihrab.svg');
-const SOURCE_FOREGROUND_PNG = path.join(assetsDir, '01_mihrab_foreground.png');
 const SOURCE_FOREGROUND_SVG = path.join(assetsDir, '01_mihrab_foreground.svg');
 const SOURCE_NOTIFICATION_SVG = path.join(assetsDir, '01_mihrab-notification.svg');
-const SOURCE_FAVICON_SVG = path.join(assetsDir, 'favicon.svg');
+
+const BG_COLOR = '#0F4D44';
 
 const DENSITIES = [
   { folder: 'mipmap-mdpi', iconSize: 48, foregroundSize: 108 },
@@ -25,6 +27,14 @@ const DENSITIES = [
   { folder: 'mipmap-xhdpi', iconSize: 96, foregroundSize: 216 },
   { folder: 'mipmap-xxhdpi', iconSize: 144, foregroundSize: 324 },
   { folder: 'mipmap-xxxhdpi', iconSize: 192, foregroundSize: 432 },
+];
+
+const SPLASH_DENSITIES = [
+  { folder: 'drawable-mdpi', size: 160 },
+  { folder: 'drawable-hdpi', size: 240 },
+  { folder: 'drawable-xhdpi', size: 320 },
+  { folder: 'drawable-xxhdpi', size: 480 },
+  { folder: 'drawable-xxxhdpi', size: 640 },
 ];
 
 const NOTIFICATION_DENSITIES = [
@@ -35,17 +45,69 @@ const NOTIFICATION_DENSITIES = [
   { folder: 'drawable-xxxhdpi', size: 96 },
 ];
 
+const IOS_ICON_SPECS = [
+  { name: 'AppIcon-20@2x.png', size: 40, idiom: 'iphone', scale: '2x', ptSize: '20x20' },
+  { name: 'AppIcon-20@3x.png', size: 60, idiom: 'iphone', scale: '3x', ptSize: '20x20' },
+  { name: 'AppIcon-29@2x.png', size: 58, idiom: 'iphone', scale: '2x', ptSize: '29x29' },
+  { name: 'AppIcon-29@3x.png', size: 87, idiom: 'iphone', scale: '3x', ptSize: '29x29' },
+  { name: 'AppIcon-40@2x.png', size: 80, idiom: 'iphone', scale: '2x', ptSize: '40x40' },
+  { name: 'AppIcon-40@3x.png', size: 120, idiom: 'iphone', scale: '3x', ptSize: '40x40' },
+  { name: 'AppIcon-60@2x.png', size: 120, idiom: 'iphone', scale: '2x', ptSize: '60x60' },
+  { name: 'AppIcon-60@3x.png', size: 180, idiom: 'iphone', scale: '3x', ptSize: '60x60' },
+  { name: 'AppIcon-1024.png', size: 1024, idiom: 'ios-marketing', scale: '1x', ptSize: '1024x1024' },
+  // iPad
+  { name: 'AppIcon-iPad-20.png', size: 20, idiom: 'ipad', scale: '1x', ptSize: '20x20' },
+  { name: 'AppIcon-iPad-20@2x.png', size: 40, idiom: 'ipad', scale: '2x', ptSize: '20x20' },
+  { name: 'AppIcon-iPad-29.png', size: 29, idiom: 'ipad', scale: '1x', ptSize: '29x29' },
+  { name: 'AppIcon-iPad-29@2x.png', size: 58, idiom: 'ipad', scale: '2x', ptSize: '29x29' },
+  { name: 'AppIcon-iPad-40.png', size: 40, idiom: 'ipad', scale: '1x', ptSize: '40x40' },
+  { name: 'AppIcon-iPad-40@2x.png', size: 80, idiom: 'ipad', scale: '2x', ptSize: '40x40' },
+  { name: 'AppIcon-iPad-76.png', size: 76, idiom: 'ipad', scale: '1x', ptSize: '76x76' },
+  { name: 'AppIcon-iPad-76@2x.png', size: 152, idiom: 'ipad', scale: '2x', ptSize: '76x76' },
+  { name: 'AppIcon-iPad-83.5@2x.png', size: 167, idiom: 'ipad', scale: '2x', ptSize: '83.5x83.5' },
+];
+
 /**
- * Pour Sharp/librsvg (génération PNG/WebP) :
- * mix-blend-mode dans style="..." car librsvg ignore l'attribut XML direct.
+ * Encode multiple PNG buffers into a standard Windows .ICO file
+ */
+function createIco(pngBuffers, sizes) {
+  const count = pngBuffers.length;
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // 1 = ICO
+  header.writeUInt16LE(count, 4);
+
+  const dirEntries = [];
+  let offset = 6 + count * 16;
+
+  for (let i = 0; i < count; i++) {
+    const size = sizes[i];
+    const buf = pngBuffers[i];
+    const entry = Buffer.alloc(16);
+    entry.writeUInt8(size >= 256 ? 0 : size, 0); // width
+    entry.writeUInt8(size >= 256 ? 0 : size, 1); // height
+    entry.writeUInt8(0, 2); // color count
+    entry.writeUInt8(0, 3); // reserved
+    entry.writeUInt16LE(1, 4); // color planes
+    entry.writeUInt16LE(32, 6); // bits per pixel
+    entry.writeUInt32LE(buf.length, 8); // image size
+    entry.writeUInt32LE(offset, 12); // image offset
+    dirEntries.push(entry);
+    offset += buf.length;
+  }
+
+  return Buffer.concat([header, ...dirEntries, ...pngBuffers]);
+}
+
+/**
+ * Inlining CSS styles for Sharp/librsvg
  */
 function inlineSvgStyles(svgContent) {
   return _inlineSvgImpl(svgContent, false);
 }
 
 /**
- * Pour react-native-svg (SvgXml) :
- * mix-blend-mode comme attribut XML direct car SvgXml ne parse pas le CSS style.
+ * Inlining CSS styles for react-native-svg (SvgXml)
  */
 function inlineSvgStylesForApp(svgContent) {
   return _inlineSvgImpl(svgContent, true);
@@ -60,8 +122,8 @@ function _inlineSvgImpl(svgContent, forAppSvg) {
   const ruleRegex = /([^{]+)\{([^}]+)\}/g;
   let ruleMatch;
   while ((ruleMatch = ruleRegex.exec(css)) !== null) {
-    const selectors = ruleMatch[1].split(',').map(s => s.trim());
-    const declarations = ruleMatch[2].split(';').map(d => d.trim()).filter(Boolean);
+    const selectors = ruleMatch[1].split(',').map((s) => s.trim());
+    const declarations = ruleMatch[2].split(';').map((d) => d.trim()).filter(Boolean);
     const props = {};
     for (const decl of declarations) {
       const colonIdx = decl.indexOf(':');
@@ -109,54 +171,38 @@ function _inlineSvgImpl(svgContent, forAppSvg) {
 }
 
 async function syncIcons() {
-  console.log('=== Synchronisation complète des icônes pour Wal-asr ===\n');
+  console.log('======================================================================');
+  console.log('       Wal-Asr — Synchronisation complète des icônes de production');
+  console.log('======================================================================\n');
 
-  if (!fs.existsSync(SOURCE_ICON_PNG)) {
-    throw new Error(`Fichier source introuvable: ${SOURCE_ICON_PNG}`);
-  }
   if (!fs.existsSync(SOURCE_ICON_SVG)) {
-    throw new Error(`Fichier source SVG introuvable: ${SOURCE_ICON_SVG}`);
-  }
-  if (!fs.existsSync(SOURCE_FOREGROUND_PNG)) {
-    throw new Error(`Fichier foreground PNG source introuvable: ${SOURCE_FOREGROUND_PNG}`);
+    throw new Error(`Fichier source introuvable: ${SOURCE_ICON_SVG}`);
   }
   if (!fs.existsSync(SOURCE_FOREGROUND_SVG)) {
-    throw new Error(`Fichier foreground SVG source introuvable: ${SOURCE_FOREGROUND_SVG}`);
+    throw new Error(`Fichier source foreground introuvable: ${SOURCE_FOREGROUND_SVG}`);
   }
   if (!fs.existsSync(SOURCE_NOTIFICATION_SVG)) {
-    throw new Error(`Fichier notification SVG source introuvable: ${SOURCE_NOTIFICATION_SVG}`);
+    throw new Error(`Fichier notification SVG introuvable: ${SOURCE_NOTIFICATION_SVG}`);
   }
 
-  // 1. Synchronisation et inlining des SVG dans assets/ et src/assets/mihrabSvg.ts
-  console.log('--- 1. Synchronisation vectorielle SVG (Privilège SVG pour Splash Screen) ---');
-  
-  // A. Fichiers SVG sources déjà dans assets/
-  console.log(`✓ Fichiers SVG sources trouvés`);
-
-  // B. Génération des versions inlinées pour react-native-svg
   const rawIconSvg = fs.readFileSync(SOURCE_ICON_SVG, 'utf8');
-  // Dériver le foreground SVG directement de 01_mihrab.svg (sans rect de fond, avec viewBox 3:4 centré et marge de respiration)
-  const rawFgSvg = rawIconSvg
-    .replace(/<rect[^>]+>/, '')
-    .replace(/viewBox="0 0 1024 1024"/, 'viewBox="197 92 630 840"');
-  fs.writeFileSync(SOURCE_FOREGROUND_SVG, rawFgSvg, 'utf8');
+  const rawFgSvg = fs.readFileSync(SOURCE_FOREGROUND_SVG, 'utf8');
+  const rawNotifSvg = fs.readFileSync(SOURCE_NOTIFICATION_SVG, 'utf8');
 
-  // Pour les fichiers .svg inlinés (utilisés par Sharp/librsvg pour génération PNG)
+  // 1. Inlining SVG
+  console.log('--- 1. Inlining vectoriel SVG ---');
   const inlinedIconSvgForSharp = inlineSvgStyles(rawIconSvg);
   const inlinedFgSvgForSharp = inlineSvgStyles(rawFgSvg);
-
-  // Pour mihrabSvg.ts (utilisé par react-native-svg / SvgXml dans l'app)
   const inlinedIconSvgForApp = inlineSvgStylesForApp(rawIconSvg);
   const inlinedFgSvgForApp = inlineSvgStylesForApp(rawFgSvg);
 
-  const destIconInlinedSvg = path.join(assetsDir, '01_mihrab_inlined.svg');
-  const destFgInlinedSvg = path.join(assetsDir, '01_mihrab_foreground_inlined.svg');
-  fs.writeFileSync(destIconInlinedSvg, inlinedIconSvgForSharp, 'utf8');
-  fs.writeFileSync(destFgInlinedSvg, inlinedFgSvgForSharp, 'utf8');
-  console.log(`✓ Généré ${destIconInlinedSvg} (Sharp)`);
-  console.log(`✓ Généré ${destFgInlinedSvg} (Sharp)`);
+  fs.writeFileSync(path.join(assetsDir, '01_mihrab_inlined.svg'), inlinedIconSvgForSharp, 'utf8');
+  fs.writeFileSync(path.join(assetsDir, '01_mihrab_foreground_inlined.svg'), inlinedFgSvgForSharp, 'utf8');
+  console.log(`✓ assets/01_mihrab_inlined.svg`);
+  console.log(`✓ assets/01_mihrab_foreground_inlined.svg`);
 
-  // C. Génération de src/assets/mihrabSvg.ts
+  // 2. TypeScript react-native-svg
+  console.log('\n--- 2. Génération TypeScript SvgXml (src/assets/mihrabSvg.ts) ---');
   if (!fs.existsSync(srcAssetsDir)) {
     fs.mkdirSync(srcAssetsDir, { recursive: true });
   }
@@ -165,26 +211,35 @@ export const MIHRAB_SVG_INLINED = ${JSON.stringify(inlinedIconSvgForApp)};
 export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp)};
 `;
   fs.writeFileSync(path.join(srcAssetsDir, 'mihrabSvg.ts'), mihrabSvgTsContent, 'utf8');
-  console.log(`✓ Mis à jour ${path.join(srcAssetsDir, 'mihrabSvg.ts')} (react-native-svg)`);
-  // 2. Génération des assets racine Expo (assets/)
-  console.log('\n--- 2. Génération des assets racine Expo (assets/) ---');
-  const sourceIconBuf = fs.readFileSync(SOURCE_ICON_PNG);
-  const expoIconPath = path.join(assetsDir, '01_mihrab.png');
-  await sharp(sourceIconBuf)
+  console.log(`✓ src/assets/mihrabSvg.ts`);
+
+  // 3. Masters PNG 1024x1024
+  console.log('\n--- 3. Génération des masters PNG racine (assets/) ---');
+  const sourceIconBuf = await sharp(Buffer.from(rawIconSvg))
     .resize(1024, 1024, { fit: 'contain' })
     .png()
-    .toFile(expoIconPath);
-  console.log(`✓ Généré ${expoIconPath} (1024x1024)`);
+    .toBuffer();
+  fs.writeFileSync(path.join(assetsDir, '01_mihrab.png'), sourceIconBuf);
+  console.log(`✓ assets/01_mihrab.png (1024x1024)`);
 
-  // Découpe précise de l'arche du foreground (340x453 px)
-  const trimmedFgArchBuf = await sharp(SOURCE_FOREGROUND_PNG)
-    .extract({ left: 342, top: 285, width: 340, height: 453 })
+  const sourceFgBuf = await sharp(Buffer.from(rawFgSvg))
+    .resize(1024, 1024, { fit: 'contain' })
     .png()
     .toBuffer();
+  fs.writeFileSync(path.join(assetsDir, '01_mihrab_foreground.png'), sourceFgBuf);
+  console.log(`✓ assets/01_mihrab_foreground.png (1024x1024)`);
 
-  const expoAdaptivePath = path.join(assetsDir, 'adaptive-icon.png');
-  const adaptiveTargetH = Math.round(1024 * 0.45); // 461px (équilibré à 45% de la zone utile)
-  const adaptiveTargetW = Math.round(adaptiveTargetH * (340 / 453));
+  // Auto-trim dynamique de l'arche du foreground
+  const trimmedArchResult = await sharp(sourceFgBuf).trim().toBuffer({ resolveWithObject: true });
+  const trimmedFgArchBuf = trimmedArchResult.data;
+  const archW = trimmedArchResult.info.width;
+  const archH = trimmedArchResult.info.height;
+  console.log(`✓ Arche découpée : ${archW}x${archH} px (trim dynamique)`);
+
+  // 4. Adaptive icon Expo
+  console.log('\n--- 4. Génération adaptive-icon.png (Expo Android) ---');
+  const adaptiveTargetH = Math.round(1024 * 0.45); // 45% = 461px
+  const adaptiveTargetW = Math.round(adaptiveTargetH * (archW / archH));
   const innerBuf = await sharp(trimmedFgArchBuf)
     .resize(adaptiveTargetW, adaptiveTargetH, { fit: 'contain' })
     .toBuffer();
@@ -202,13 +257,13 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
   })
     .composite([{ input: innerBuf, left: adaptiveX, top: adaptiveY }])
     .png()
-    .toFile(expoAdaptivePath);
-  console.log(`✓ Généré ${expoAdaptivePath} (1024x1024 avec arche équilibrée 45%)`);
+    .toFile(path.join(assetsDir, 'adaptive-icon.png'));
+  console.log(`✓ assets/adaptive-icon.png (1024x1024, arche ${adaptiveTargetW}x${adaptiveTargetH})`);
 
-  // Génération de mihrab_splash.png (1024x1024 avec fond #0F4D44 et foreground centré à 48% pour masque circulaire Android 12)
-  const splashPath = path.join(assetsDir, 'mihrab_splash.png');
-  const splashH = Math.round(1024 * 0.48);
-  const splashW = Math.round(splashH * (340 / 453));
+  // 5. mihrab_splash.png
+  console.log('\n--- 5. Génération mihrab_splash.png (Expo Splash Screen) ---');
+  const splashH = Math.round(1024 * 0.48); // 48% = 492px
+  const splashW = Math.round(splashH * (archW / archH));
   const splashFgBuf = await sharp(trimmedFgArchBuf)
     .resize(splashW, splashH, { fit: 'contain' })
     .toBuffer();
@@ -221,45 +276,84 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
       width: 1024,
       height: 1024,
       channels: 4,
-      background: '#0F4D44',
+      background: BG_COLOR,
     },
   })
     .composite([{ input: splashFgBuf, left: splashX, top: splashY }])
     .png()
-    .toFile(splashPath);
-  console.log(`✓ Généré ${splashPath} (1024x1024 fond #0F4D44)`);
+    .toFile(path.join(assetsDir, 'mihrab_splash.png'));
+  console.log(`✓ assets/mihrab_splash.png (1024x1024, fond ${BG_COLOR}, arche ${splashW}x${splashH})`);
 
-  const expoNotifPath = path.join(assetsDir, 'notification-icon.png');
-  await sharp(Buffer.from(fs.readFileSync(SOURCE_NOTIFICATION_SVG, 'utf8')))
+  // 6. Notifications & Favicons
+  console.log('\n--- 6. Notifications (Mobile & Windows) et Favicons ---');
+  await sharp(Buffer.from(rawNotifSvg))
     .resize(192, 192, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
-    .toFile(expoNotifPath);
-  console.log(`✓ Généré ${expoNotifPath} (192x192 depuis SVG)`);
+    .toFile(path.join(assetsDir, 'notification-icon.png'));
 
-  // 3. Génération des icônes Android mipmap (standard, ronde, adaptative)
-  console.log('\n--- 3. Génération des icônes Android mipmap (res/mipmap-*) ---');
+  await sharp(Buffer.from(rawNotifSvg))
+    .resize(96, 96, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toFile(path.join(assetsDir, '01_mihrab-notification-icon.png'));
+
+  fs.writeFileSync(path.join(assetsDir, 'favicon.svg'), rawIconSvg, 'utf8');
+  await sharp(sourceIconBuf)
+    .resize(192, 192, { fit: 'contain' })
+    .png()
+    .toFile(path.join(assetsDir, 'favicon.png'));
+  console.log(`✓ notification-icon.png, 01_mihrab-notification-icon.png, favicon.svg/png`);
+
+  // 7. Support Icônes Windows (Toast notification, Tray, Favicon.ico)
+  console.log('\n--- 7. Génération des icônes Windows (.ico et toast notification) ---');
+  fs.mkdirSync(windowsAssetsDir, { recursive: true });
+
+  const icoSizes = [16, 24, 32, 48, 64, 128, 256];
+
+  // A. Favicon multi-résolution .ico
+  const faviconPngs = await Promise.all(icoSizes.map((s) => sharp(sourceIconBuf).resize(s, s).png().toBuffer()));
+  const faviconIcoBuf = createIco(faviconPngs, icoSizes);
+  fs.writeFileSync(path.join(assetsDir, 'favicon.ico'), faviconIcoBuf);
+  fs.writeFileSync(path.join(windowsAssetsDir, 'icon.ico'), faviconIcoBuf);
+  console.log(`✓ assets/favicon.ico et assets/windows/icon.ico`);
+
+  // B. Icône de notification Windows (silhouette blanche haute résolution + .ico)
+  const notifIcoPngs = await Promise.all(
+    icoSizes.map((s) =>
+      sharp(Buffer.from(rawNotifSvg))
+        .resize(s, s, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+        .png()
+        .toBuffer()
+    )
+  );
+  const notifIcoBuf = createIco(notifIcoPngs, icoSizes);
+  fs.writeFileSync(path.join(assetsDir, 'notification-icon.ico'), notifIcoBuf);
+  fs.writeFileSync(path.join(windowsAssetsDir, 'notification-icon.ico'), notifIcoBuf);
+
+  // PNGs haute fidélité pour Windows Toast Notifications
+  await sharp(Buffer.from(rawNotifSvg))
+    .resize(256, 256, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toFile(path.join(windowsAssetsDir, 'notification_icon.png'));
+
+  await sharp(Buffer.from(rawNotifSvg))
+    .resize(48, 48, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toFile(path.join(windowsAssetsDir, 'notification_icon_48.png'));
+  console.log(`✓ assets/notification-icon.ico et assets/windows/notification_icon*.png`);
+
+  // 8. Icônes Android Mipmaps
+  console.log('\n--- 8. Génération des icônes Android (res/mipmap-*) ---');
   for (const density of DENSITIES) {
     const targetDir = path.join(resDir, density.folder);
-    if (!fs.existsSync(targetDir)) {
-      fs.mkdirSync(targetDir, { recursive: true });
-    }
+    fs.mkdirSync(targetDir, { recursive: true });
 
-    // A. ic_launcher.webp (standard icon)
-    // A. ic_launcher.png (standard icon)
-    const launcherPng = path.join(targetDir, 'ic_launcher.png');
+    // ic_launcher.png
     await sharp(sourceIconBuf)
       .resize(density.iconSize, density.iconSize, { fit: 'contain' })
       .png()
-      .toFile(launcherPng);
+      .toFile(path.join(targetDir, 'ic_launcher.png'));
 
-    const oldLauncherWebp = path.join(targetDir, 'ic_launcher.webp');
-    if (fs.existsSync(oldLauncherWebp)) {
-      fs.unlinkSync(oldLauncherWebp);
-    }
-    console.log(`✓ Généré ${launcherPng} (${density.iconSize}x${density.iconSize})`);
-
-    // B. ic_launcher_round.png (circular icon)
-    const roundPng = path.join(targetDir, 'ic_launcher_round.png');
+    // ic_launcher_round.png
     const radius = density.iconSize / 2;
     const circleSvg = Buffer.from(
       `<svg width="${density.iconSize}" height="${density.iconSize}"><circle cx="${radius}" cy="${radius}" r="${radius}" fill="#ffffff"/></svg>`
@@ -268,18 +362,11 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
       .resize(density.iconSize, density.iconSize, { fit: 'cover' })
       .composite([{ input: circleSvg, blend: 'dest-in' }])
       .png()
-      .toFile(roundPng);
+      .toFile(path.join(targetDir, 'ic_launcher_round.png'));
 
-    const oldRoundWebp = path.join(targetDir, 'ic_launcher_round.webp');
-    if (fs.existsSync(oldRoundWebp)) {
-      fs.unlinkSync(oldRoundWebp);
-    }
-    console.log(`✓ Généré ${roundPng} (${density.iconSize}x${density.iconSize})`);
-
-    // C. ic_launcher_foreground.webp (adaptive icon foreground centré à 45% de la zone utile pour un équilibre parfait)
-    const foregroundWebp = path.join(targetDir, 'ic_launcher_foreground.webp');
+    // ic_launcher_foreground.webp & .png
     const fgTargetH = Math.round(density.foregroundSize * 0.45);
-    const fgTargetW = Math.round(fgTargetH * (340 / 453));
+    const fgTargetW = Math.round(fgTargetH * (archW / archH));
     const fgInnerBuf = await sharp(trimmedFgArchBuf)
       .resize(fgTargetW, fgTargetH, { fit: 'contain' })
       .toBuffer();
@@ -287,48 +374,34 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     const fgX = Math.round((density.foregroundSize - fgTargetW) / 2);
     const fgY = Math.round((density.foregroundSize - fgTargetH) / 2);
 
-    await sharp({
+    const fgCanvas = sharp({
       create: {
         width: density.foregroundSize,
         height: density.foregroundSize,
         channels: 4,
         background: { r: 0, g: 0, b: 0, alpha: 0 },
       },
-    })
-      .composite([{ input: fgInnerBuf, left: fgX, top: fgY }])
-      .webp({ quality: 100, lossless: true })
-      .toFile(foregroundWebp);
+    }).composite([{ input: fgInnerBuf, left: fgX, top: fgY }]);
 
-    const oldFgPng = path.join(targetDir, 'ic_launcher_foreground.png');
-    if (fs.existsSync(oldFgPng)) {
-      fs.unlinkSync(oldFgPng);
-    }
-    console.log(`✓ Généré ${foregroundWebp} (${density.foregroundSize}x${density.foregroundSize})`);
+    await fgCanvas.clone().webp({ quality: 100, lossless: true }).toFile(path.join(targetDir, 'ic_launcher_foreground.webp'));
+    await fgCanvas.clone().png().toFile(path.join(targetDir, 'ic_launcher_foreground.png'));
+    console.log(`✓ ${density.folder} : standard (${density.iconSize}px), round, foreground (${density.foregroundSize}px webp+png)`);
   }
 
-  // 3b. Génération des splashscreen_logo.png (res/drawable-*)
-  console.log('\n--- 3b. Génération des splashscreen_logo Android (res/drawable-*) ---');
-  const SPLASH_DENSITIES = [
-    { folder: 'drawable-mdpi', size: 160 },
-    { folder: 'drawable-hdpi', size: 240 },
-    { folder: 'drawable-xhdpi', size: 320 },
-    { folder: 'drawable-xxhdpi', size: 480 },
-    { folder: 'drawable-xxxhdpi', size: 640 },
-  ];
+  // 9. Splashscreen logo Android 12+
+  console.log('\n--- 9. Génération des splashscreen_logo Android (res/drawable-*) ---');
   for (const density of SPLASH_DENSITIES) {
     const targetDir = path.join(resDir, density.folder);
-    if (!fs.existsSync(targetDir)) {
-      fs.mkdirSync(targetDir, { recursive: true });
-    }
-    const splashLogoPath = path.join(targetDir, 'splashscreen_logo.png');
-    // Taille à 48% pour s'inscrire à 100% dans le masque circulaire Android 12+ (diamètre 66%) sans rognage
+    fs.mkdirSync(targetDir, { recursive: true });
+
     const targetH = Math.round(density.size * 0.48);
-    const targetW = Math.round(targetH * (340 / 453));
+    const targetW = Math.round(targetH * (archW / archH));
     const resized = await sharp(trimmedFgArchBuf)
       .resize(targetW, targetH, { fit: 'contain' })
       .toBuffer();
     const posX = Math.round((density.size - targetW) / 2);
     const posY = Math.round((density.size - targetH) / 2);
+
     await sharp({
       create: {
         width: density.size,
@@ -339,104 +412,61 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     })
       .composite([{ input: resized, left: posX, top: posY }])
       .png()
-      .toFile(splashLogoPath);
-    console.log(`✓ Généré ${splashLogoPath} (${density.size}x${density.size})`);
+      .toFile(path.join(targetDir, 'splashscreen_logo.png'));
+    console.log(`✓ ${density.folder}/splashscreen_logo.png (${density.size}x${density.size})`);
   }
 
-  // 4. Configuration des icônes adaptatives XML Android 8.0+ (mipmap-anydpi-v26)
-  console.log('\n--- 4. Configuration Android Adaptive Icons (mipmap-anydpi-v26) ---');
+  // 10. Icônes de notification Android
+  console.log('\n--- 10. Génération des icônes de notification Android (res/drawable-*) ---');
+  for (const density of NOTIFICATION_DENSITIES) {
+    const targetDir = path.join(resDir, density.folder);
+    fs.mkdirSync(targetDir, { recursive: true });
+
+    await sharp(Buffer.from(rawNotifSvg))
+      .resize(density.size, density.size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .png()
+      .toFile(path.join(targetDir, 'notification_icon.png'));
+    console.log(`✓ ${density.folder}/notification_icon.png (${density.size}x${density.size})`);
+  }
+
+  // 11. Configurations XML Android
+  console.log('\n--- 11. Configuration Android Adaptive XML & Colors ---');
   const anydpiDir = path.join(resDir, 'mipmap-anydpi-v26');
   fs.mkdirSync(anydpiDir, { recursive: true });
-
   const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/iconBackground"/>
     <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
 </adaptive-icon>
 `;
-
   fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
   fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
-  console.log(`✓ Généré ${path.join(anydpiDir, 'ic_launcher.xml')}`);
-  console.log(`✓ Généré ${path.join(anydpiDir, 'ic_launcher_round.xml')}`);
 
-  // 5. Synchronisation de colors.xml pour iconBackground
   const valuesDir = path.join(resDir, 'values');
+  fs.mkdirSync(valuesDir, { recursive: true });
   const colorsXmlPath = path.join(valuesDir, 'colors.xml');
   if (fs.existsSync(colorsXmlPath)) {
     let colorsXml = fs.readFileSync(colorsXmlPath, 'utf8');
     if (!colorsXml.includes('name="iconBackground"')) {
-      colorsXml = colorsXml.replace(
-        '</resources>',
-        '  <color name="iconBackground">#0F4D44</color>\n</resources>'
-      );
-      fs.writeFileSync(colorsXmlPath, colorsXml, 'utf8');
-      console.log(`✓ Ajouté <color name="iconBackground">#0F4D44</color> dans ${colorsXmlPath}`);
+      colorsXml = colorsXml.replace('</resources>', `  <color name="iconBackground">${BG_COLOR}</color>\n</resources>`);
     } else {
-      colorsXml = colorsXml.replace(
-        /<color name="iconBackground">.*?<\/color>/,
-        '<color name="iconBackground">#0F4D44</color>'
-      );
-      fs.writeFileSync(colorsXmlPath, colorsXml, 'utf8');
-      console.log(`✓ Mis à jour iconBackground = #0F4D44 dans ${colorsXmlPath}`);
+      colorsXml = colorsXml.replace(/<color name="iconBackground">.*?<\/color>/, `<color name="iconBackground">${BG_COLOR}</color>`);
     }
+    fs.writeFileSync(colorsXmlPath, colorsXml, 'utf8');
   }
+  console.log(`✓ mipmap-anydpi-v26 XML et values/colors.xml (iconBackground = ${BG_COLOR})`);
 
-  // 6. Génération des icônes de notification (drawable-*)
-  console.log('\n--- 5. Génération des icônes de notification Android (res/drawable-*) ---');
-  for (const density of NOTIFICATION_DENSITIES) {
-    const targetDir = path.join(resDir, density.folder);
-    if (!fs.existsSync(targetDir)) {
-      fs.mkdirSync(targetDir, { recursive: true });
-    }
-
-    const notifPath = path.join(targetDir, 'notification_icon.png');
-    await sharp(Buffer.from(fs.readFileSync(SOURCE_NOTIFICATION_SVG, 'utf8')))
-      .resize(density.size, density.size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .png()
-      .toFile(notifPath);
-    console.log(`✓ Généré ${notifPath} (${density.size}x${density.size} depuis SVG)`);
-  }
-
-  // 7. Génération du jeu complet d'icônes iOS (assets/ios/AppIcon.appiconset + Contents.json)
-  console.log('\n--- 6. Génération des icônes iOS (assets/ios/AppIcon.appiconset) ---');
-  const iosAppIconDir = path.join(assetsDir, 'ios/AppIcon.appiconset');
+  // 12. iOS AppIcon.appiconset
+  console.log('\n--- 12. Génération des icônes iOS (assets/ios/AppIcon.appiconset) ---');
   fs.mkdirSync(iosAppIconDir, { recursive: true });
-
-  const IOS_ICON_SPECS = [
-    { name: 'AppIcon-20@2x.png', size: 40, idiom: 'iphone', scale: '2x', ptSize: '20x20' },
-    { name: 'AppIcon-20@3x.png', size: 60, idiom: 'iphone', scale: '3x', ptSize: '20x20' },
-    { name: 'AppIcon-29@2x.png', size: 58, idiom: 'iphone', scale: '2x', ptSize: '29x29' },
-    { name: 'AppIcon-29@3x.png', size: 87, idiom: 'iphone', scale: '3x', ptSize: '29x29' },
-    { name: 'AppIcon-40@2x.png', size: 80, idiom: 'iphone', scale: '2x', ptSize: '40x40' },
-    { name: 'AppIcon-40@3x.png', size: 120, idiom: 'iphone', scale: '3x', ptSize: '40x40' },
-    { name: 'AppIcon-60@2x.png', size: 120, idiom: 'iphone', scale: '2x', ptSize: '60x60' },
-    { name: 'AppIcon-60@3x.png', size: 180, idiom: 'iphone', scale: '3x', ptSize: '60x60' },
-    { name: 'AppIcon-1024.png', size: 1024, idiom: 'ios-marketing', scale: '1x', ptSize: '1024x1024' },
-    // iPad
-    { name: 'AppIcon-iPad-20.png', size: 20, idiom: 'ipad', scale: '1x', ptSize: '20x20' },
-    { name: 'AppIcon-iPad-20@2x.png', size: 40, idiom: 'ipad', scale: '2x', ptSize: '20x20' },
-    { name: 'AppIcon-iPad-29.png', size: 29, idiom: 'ipad', scale: '1x', ptSize: '29x29' },
-    { name: 'AppIcon-iPad-29@2x.png', size: 58, idiom: 'ipad', scale: '2x', ptSize: '29x29' },
-    { name: 'AppIcon-iPad-40.png', size: 40, idiom: 'ipad', scale: '1x', ptSize: '40x40' },
-    { name: 'AppIcon-iPad-40@2x.png', size: 80, idiom: 'ipad', scale: '2x', ptSize: '40x40' },
-    { name: 'AppIcon-iPad-76.png', size: 76, idiom: 'ipad', scale: '1x', ptSize: '76x76' },
-    { name: 'AppIcon-iPad-76@2x.png', size: 152, idiom: 'ipad', scale: '2x', ptSize: '76x76' },
-    { name: 'AppIcon-iPad-83.5@2x.png', size: 167, idiom: 'ipad', scale: '2x', ptSize: '83.5x83.5' },
-  ];
-
   for (const item of IOS_ICON_SPECS) {
-    const outPath = path.join(iosAppIconDir, item.name);
     await sharp(sourceIconBuf)
       .resize(item.size, item.size, { fit: 'contain' })
       .png()
-      .toFile(outPath);
+      .toFile(path.join(iosAppIconDir, item.name));
   }
-  console.log(`✓ Généré ${IOS_ICON_SPECS.length} icônes iOS dans ${iosAppIconDir}`);
-
-  // Générer le Contents.json Xcode
   const contentsJson = {
-    images: IOS_ICON_SPECS.map(item => ({
+    images: IOS_ICON_SPECS.map((item) => ({
       filename: item.name,
       idiom: item.idiom,
       scale: item.scale,
@@ -448,12 +478,14 @@ export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgForApp
     },
   };
   fs.writeFileSync(path.join(iosAppIconDir, 'Contents.json'), JSON.stringify(contentsJson, null, 2), 'utf8');
-  console.log(`✓ Généré ${path.join(iosAppIconDir, 'Contents.json')}`);
+  console.log(`✓ 18 icônes iOS + Contents.json`);
 
-  console.log('\n=== Synchronisation des icônes et SVG terminée avec succès à 100% (Android + iOS) ! ===\n');
+  console.log('\n======================================================================');
+  console.log('✅ Synchronisation de toutes les icônes (Android, iOS, Windows, Expo) terminée !');
+  console.log('======================================================================\n');
 }
 
 syncIcons().catch((err) => {
-  console.error('Erreur lors de la synchronisation des icônes:', err);
+  console.error('❌ Erreur lors de la synchronisation des icônes :', err);
   process.exit(1);
 });
