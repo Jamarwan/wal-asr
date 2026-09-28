@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { getReciter } from '../../quran/recitersCatalog';
 import { getSurahMeta } from '../../quran/surahsCatalog';
+import { toArabicDigits } from '../../lib/i18n/translations';
 
 interface Props {
   surahNumber: number;
@@ -16,6 +17,8 @@ interface Props {
   onPlayPause: () => void;
   onNext: () => void;
   onPrevious: () => void;
+  onNextSurah?: () => void;
+  onPreviousSurah?: () => void;
   onStop: () => void;
   onOpenReciterPicker?: () => void;
   onOpenSurahPicker?: () => void;
@@ -39,6 +42,8 @@ export const QuranMiniPlayer: React.FC<Props> = ({
   onPlayPause,
   onNext,
   onPrevious,
+  onNextSurah,
+  onPreviousSurah,
   onStop,
   onOpenReciterPicker,
   onOpenSurahPicker,
@@ -147,14 +152,14 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         containerStyle,
       ]}
     >
-      {/* Top Section: Info + Playback controls */}
-      <View style={[styles.mainRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        {/* Left: Recitation details — touching opens the Holy Quran on the reciting ayah */}
+      {/* Line 1: Nom de la sourate + Bouton Choisir la sourate + Croix */}
+      <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        {/* Titre de la sourate (pressable si player externe) */}
         <TouchableOpacity
-          style={styles.infoCol}
+          style={[styles.titleCell, isRTL && { flexDirection: 'row-reverse' }]}
           onPress={handleOpenTarget}
           disabled={!handleOpenTarget}
-          activeOpacity={0.65}
+          activeOpacity={0.7}
           accessibilityLabel={
             language === 'ar'
               ? 'فتح المصحف الشريف عند الآية الحالية'
@@ -163,114 +168,131 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               : 'Ouvrir le Saint Coran au verset en cours'
           }
         >
-          <View style={[styles.titleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.surahTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-              {isRTL && surahMeta
-                ? `${surahMeta.arabic} · ${surahMeta.number}`
-                : surahMeta
-                ? `${surahMeta.number}. ${surahMeta.romanized}`
-                : 'Coran'}
-            </Text>
-            <View style={[styles.ayahPill, { backgroundColor: theme.emerald + '20' }]}>
-              <Text style={[styles.ayahPillText, { color: theme.emerald }]}>
-                v. {ayahNumber}/{surahMeta?.ayahCount || '-'}
-              </Text>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            style={[styles.reciterBtn, isRTL && { flexDirection: 'row-reverse' }]}
-            onPress={onOpenSurahPicker || onOpenReciterPicker || onOpenQuran}
-            activeOpacity={0.7}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-          >
-            <Ionicons name="list-outline" size={12} color={theme.emerald} />
-            <Text style={[styles.reciterName, { color: theme.textSecondary }]} numberOfLines={1}>
-              {language === 'ar'
-                ? 'اختيار السورة'
-                : language === 'en'
-                ? 'Select Surah'
-                : 'Choisir la sourate'}
-            </Text>
-            <Ionicons name="chevron-down" size={11} color={theme.textSecondary} />
-          </TouchableOpacity>
+          <Text style={[styles.surahTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+            {isRTL && surahMeta
+              ? `${surahMeta.arabic} · ${surahMeta.number}`
+              : surahMeta
+              ? `${surahMeta.number}. ${surahMeta.romanized}`
+              : 'Coran'}
+          </Text>
         </TouchableOpacity>
 
-        {/* Right: Audio playback controls + View Verse Eye Icon */}
-        <View style={[styles.controlsRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          {Boolean(handleOpenTarget) && (
-            <TouchableOpacity
-              style={[
-                styles.smallBtn,
-                {
-                  backgroundColor: isDark ? 'rgba(70, 160, 129, 0.20)' : 'rgba(31, 95, 74, 0.12)',
-                  borderColor: isDark ? 'rgba(74, 222, 128, 0.35)' : 'rgba(15, 77, 68, 0.25)',
-                  borderWidth: 1,
-                },
-              ]}
-              onPress={handleOpenTarget}
-              activeOpacity={0.7}
-              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              accessibilityRole="button"
-              accessibilityLabel={
-                language === 'ar'
-                  ? 'عرض المصحف عند الآية الحالية'
-                  : language === 'en'
-                  ? 'View verse in Quran'
-                  : 'Voir le verset dans le Coran'
-              }
-            >
-              <Ionicons
-                name="eye-outline"
-                size={16}
-                color={isDark ? theme.emeraldLight : theme.emerald}
-              />
-            </TouchableOpacity>
-          )}
+        {/* Bouton Choisir la sourate */}
+        <TouchableOpacity
+          style={[
+            styles.reciterBtn,
+            {
+              backgroundColor: isDark ? 'rgba(70, 160, 129, 0.15)' : 'rgba(31, 95, 74, 0.08)',
+              borderColor: isDark ? 'rgba(74, 222, 128, 0.28)' : 'rgba(15, 77, 68, 0.20)',
+            },
+            isRTL && { flexDirection: 'row-reverse' },
+            { marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 },
+          ]}
+          onPress={onOpenSurahPicker || onOpenReciterPicker || onOpenQuran}
+          activeOpacity={0.7}
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        >
+          <Ionicons name="list-outline" size={14} color={theme.emerald} />
+          <Text style={[styles.reciterName, { color: theme.textPrimary }]} numberOfLines={1}>
+            {language === 'ar'
+              ? 'اختيار السورة'
+              : language === 'en'
+              ? 'Select Surah'
+              : 'Choisir la sourate'}
+          </Text>
+          <Ionicons name="chevron-down" size={13} color={theme.textSecondary} />
+        </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.smallBtn, { backgroundColor: theme.badgeBg }]}
-            onPress={isRTL ? onNext : onPrevious}
-            activeOpacity={0.7}
-            accessibilityLabel="Verset précédent"
-          >
-            <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={13} color={theme.textPrimary} />
-          </TouchableOpacity>
+        {/* Croix fermeture */}
+        <TouchableOpacity
+          style={[styles.closeCornerBtn, { backgroundColor: theme.badgeBg }]}
+          onPress={onStop}
+          activeOpacity={0.65}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityLabel="Arrêter et fermer le lecteur audio"
+        >
+          <Ionicons name="close" size={16} color={theme.textSecondary} />
+        </TouchableOpacity>
+      </View>
 
-          <TouchableOpacity
-            style={[styles.playBtn, { backgroundColor: theme.emerald }]}
-            onPress={onPlayPause}
-            activeOpacity={0.7}
-            accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
-          >
-            {isLoading ? (
-              <Ionicons name="reload" size={16} color="#FFFFFF" />
-            ) : isPlaying ? (
-              <Ionicons name="pause" size={16} color="#FFFFFF" />
-            ) : (
-              <Ionicons name="play" size={16} color="#FFFFFF" />
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.smallBtn, { backgroundColor: theme.badgeBg }]}
-            onPress={isRTL ? onPrevious : onNext}
-            activeOpacity={0.7}
-            accessibilityLabel="Verset suivant"
-          >
-            <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={13} color={theme.textPrimary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.stopBtn, { backgroundColor: theme.badgeBg }]}
-            onPress={onStop}
-            activeOpacity={0.65}
-            hitSlop={{ top: 12, bottom: 12, left: 10, right: 12 }}
-            accessibilityLabel="Arrêter et fermer le lecteur audio"
-          >
-            <Ionicons name="close" size={15} color={theme.textSecondary} />
-          </TouchableOpacity>
+      {/* Line 2: Pastille de verset seule */}
+      <View style={[styles.subRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[styles.ayahPill, { backgroundColor: theme.emerald + '20' }]}>
+          <Text style={[styles.ayahPillText, { color: theme.emerald }]}>
+            {isRTL
+              ? `آية ${toArabicDigits(ayahNumber)}/${toArabicDigits(surahMeta?.ayahCount || 0)}`
+              : `v. ${ayahNumber}/${surahMeta?.ayahCount || '-'}`}
+          </Text>
         </View>
+      </View>
+
+      {/* Middle Section: Centered Playback Controls */}
+      <View style={[styles.controlsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        {Boolean(handleOpenTarget) && (
+          <TouchableOpacity
+            style={[
+              styles.eyeCenterBtn,
+              {
+                backgroundColor: isDark ? 'rgba(70, 160, 129, 0.20)' : 'rgba(31, 95, 74, 0.12)',
+                borderColor: isDark ? 'rgba(74, 222, 128, 0.35)' : 'rgba(15, 77, 68, 0.25)',
+              },
+            ]}
+            onPress={handleOpenTarget}
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            accessibilityRole="button"
+            accessibilityLabel={
+              language === 'ar'
+                ? 'عرض المصحف عند الآية الحالية'
+                : language === 'en'
+                ? 'View verse in Quran'
+                : 'Voir le verset dans le Coran'
+            }
+          >
+            <Ionicons
+              name="eye-outline"
+              size={18}
+              color={isDark ? theme.emeraldLight : theme.emerald}
+            />
+          </TouchableOpacity>
+        )}
+
+        <TouchableOpacity
+          style={[styles.smallBtn, { backgroundColor: theme.badgeBg }]}
+          onPress={isRTL ? onNext : onPrevious}
+          onLongPress={isRTL ? onNextSurah : onPreviousSurah}
+          delayLongPress={350}
+          activeOpacity={0.7}
+          accessibilityLabel="Verset précédent (Appui long: sourate précédente)"
+        >
+          <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={15} color={theme.textPrimary} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.playBtn, { backgroundColor: theme.emerald }]}
+          onPress={onPlayPause}
+          activeOpacity={0.7}
+          accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
+        >
+          {isLoading ? (
+            <Ionicons name="reload" size={18} color="#FFFFFF" />
+          ) : isPlaying ? (
+            <Ionicons name="pause" size={18} color="#FFFFFF" />
+          ) : (
+            <Ionicons name="play" size={18} color="#FFFFFF" style={{ marginLeft: 2 }} />
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.smallBtn, { backgroundColor: theme.badgeBg }]}
+          onPress={isRTL ? onPrevious : onNext}
+          onLongPress={isRTL ? onPreviousSurah : onNextSurah}
+          delayLongPress={350}
+          activeOpacity={0.7}
+          accessibilityLabel="Verset suivant (Appui long: sourate suivante)"
+        >
+          <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={15} color={theme.textPrimary} />
+        </TouchableOpacity>
       </View>
 
       {/* Bottom Section: Volume slider + Mute button */}
@@ -357,78 +379,95 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 8,
   },
-  mainRow: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    width: '100%',
   },
-  infoCol: {
-    flex: 1,
-    overflow: 'hidden',
-    justifyContent: 'center',
-  },
-  titleRow: {
+  titleCell: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
     flexShrink: 1,
   },
   surahTitle: {
-    fontSize: 13.5,
+    fontSize: 15.5,
     fontWeight: '800',
     flexShrink: 1,
+    letterSpacing: 0.2,
   },
   ayahPill: {
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
-    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 8,
     flexShrink: 0,
   },
   ayahPillText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
   },
-
-  reciterBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
-    flexShrink: 1,
-  },
-  reciterName: {
-    fontSize: 11,
-    fontWeight: '500',
-    flexShrink: 1,
-  },
-  controlsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    flexShrink: 0,
-  },
-  smallBtn: {
+  closeCornerBtn: {
     width: 28,
     height: 28,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  playBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  subRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  reciterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4.5,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexShrink: 1,
+  },
+  reciterName: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    marginTop: 9,
+    marginBottom: 4,
+  },
+  eyeCenterBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  },
+  smallBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stopBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+  playBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    elevation: 3,
   },
 
   volumeRow: {

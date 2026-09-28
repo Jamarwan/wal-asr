@@ -34,6 +34,9 @@ export type PrayerSummary = {
   maghrib: string;
   isha: string;
   currentPrayer: string | null;
+  previousPrayerName?: string;
+  previousPrayerNameAr?: string;
+  previousPrayerTime?: string;
   nextPrayer: string | null;
   nextPrayerName: string;
   nextPrayerNameAr: string;
@@ -180,12 +183,25 @@ export function getPrayerTimesForLocation(
     { key: 'isha', name: 'Icha', nameAr: 'العشاء', date: pt.isha },
   ];
 
-  // Calcul du pourcentage écoulé entre la prière actuelle et la suivante
-  let progressPercent = 50;
-  const curDate = pt.timeForPrayer(currentKey);
-  if (curDate && nextDate && nextDate.getTime() > curDate.getTime()) {
-    const totalSpan = nextDate.getTime() - curDate.getTime();
-    const elapsed = nowMs - curDate.getTime();
+  // Détermination de la prière précédente réelle (y compris Icha d'hier avant Fajr)
+  let prevDate = pt.timeForPrayer(currentKey);
+  let previousPrayerName = PRAYER_NAMES_FR[currentKey] || '';
+  let previousPrayerNameAr = PRAYER_NAMES_AR[currentKey] || '';
+
+  if (!prevDate || currentKey === 'none') {
+    const yesterday = new Date(date);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const ptYesterday = new PrayerTimes(coordinates, yesterday, params);
+    prevDate = ptYesterday.isha;
+    previousPrayerName = 'Icha';
+    previousPrayerNameAr = 'العشاء';
+  }
+
+  // Calcul dynamique et exact du pourcentage écoulé entre la prière précédente et la suivante
+  let progressPercent = 0;
+  if (prevDate && nextDate && nextDate.getTime() > prevDate.getTime()) {
+    const totalSpan = nextDate.getTime() - prevDate.getTime();
+    const elapsed = nowMs - prevDate.getTime();
     progressPercent = Math.min(100, Math.max(0, Math.round((elapsed / totalSpan) * 100)));
   }
 
@@ -208,6 +224,9 @@ export function getPrayerTimesForLocation(
     maghrib: formatHhMm(pt.maghrib),
     isha: formatHhMm(pt.isha),
     currentPrayer: currentKey,
+    previousPrayerName,
+    previousPrayerNameAr,
+    previousPrayerTime: prevDate ? formatHhMm(prevDate) : '',
     nextPrayer: nextKey,
     nextPrayerName,
     nextPrayerNameAr,

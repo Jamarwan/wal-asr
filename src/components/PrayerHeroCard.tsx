@@ -114,7 +114,11 @@ export function PrayerHeroCard({
         </View>
         <View style={[styles.progressLabels, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.progressSub, { color: theme.textMuted }]} numberOfLines={1}>
-            {t.previousPrayerLabel}
+            {prayer.previousPrayerName
+              ? isRTL
+                ? `${prayer.previousPrayerNameAr || prayer.previousPrayerName} · ${toArabicDigits(prayer.previousPrayerTime || '')}`
+                : `${prayer.previousPrayerName} · ${prayer.previousPrayerTime}`
+              : t.previousPrayerLabel}
           </Text>
 
           <Text style={[styles.progressPercent, { color: theme.textMuted }]} numberOfLines={1}>

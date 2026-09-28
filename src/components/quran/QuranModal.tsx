@@ -577,12 +577,20 @@ export const QuranModal: React.FC<Props> = ({
     }
   }, [visible]);
 
-  // Continuous playback sync: when audio advances or modal opens, update currentSurahNumber in UI!
+  // Continuous playback sync: ONLY auto-switch when the audio player naturally advances to a new surah during playback
+  const lastAudioSurahRef = useRef<number | null>(audio.surahNumber);
   useEffect(() => {
-    if ((audio.isPlaying || visible) && audio.surahNumber && audio.surahNumber !== currentSurahNumber) {
+    if (
+      audio.isPlaying &&
+      audio.surahNumber &&
+      lastAudioSurahRef.current !== null &&
+      audio.surahNumber !== lastAudioSurahRef.current
+    ) {
       setCurrentSurahNumber(audio.surahNumber);
+      setTargetScrollAyah(audio.ayahNumber || 1);
     }
-  }, [audio.isPlaying, audio.surahNumber, currentSurahNumber, visible]);
+    lastAudioSurahRef.current = audio.surahNumber;
+  }, [audio.isPlaying, audio.surahNumber, audio.ayahNumber]);
 
   // Load surah data on mount or when surah number changes
   useEffect(() => {
@@ -612,7 +620,6 @@ export const QuranModal: React.FC<Props> = ({
       // It's a jump request!
       const idx = targetScrollAyah - 1;
       if (idx >= 0 && idx < surahDetail.ayahs.length) {
-        console.log(`[JUMP] Setting window start to ${idx}`);
         setWindowStart(idx);
         hasScrolled.current = false; // Reset scroll lock
       }
@@ -624,10 +631,8 @@ export const QuranModal: React.FC<Props> = ({
         // If audio is currently reciting this surah, initialize directly at playing ayah!
         if (audio.surahNumber === currentSurahNumber && audio.ayahNumber) {
           const startIdx = Math.max(0, audio.ayahNumber - 1);
-          console.log(`[INIT WITH AUDIO] Setting window start to ${startIdx}`);
           setWindowStart(startIdx);
         } else {
-          console.log(`[NORMAL] Setting window start to 0`);
           setWindowStart(0);
         }
         lastInitializedSurah.current = currentSurahNumber;
@@ -635,10 +640,9 @@ export const QuranModal: React.FC<Props> = ({
     }
   }, [targetScrollAyah, surahDetail, isLoadingSurah, currentSurahNumber, audio.surahNumber, audio.ayahNumber]);
 
-  // Auto-scroll to currently playing ayah when reciting
+  // Auto-scroll to currently playing or stepped ayah
   useEffect(() => {
     if (
-      audio.isPlaying &&
       audio.surahNumber === currentSurahNumber &&
       audio.ayahNumber &&
       surahDetail?.ayahs?.length
@@ -647,7 +651,6 @@ export const QuranModal: React.FC<Props> = ({
       
       // If the audio target is OUTSIDE our currently rendered window (either before or beyond 12 ayahs)
       if (targetIndex < windowStart || targetIndex > windowStart + 12) {
-        console.log(`[AUDIO] Repositioning window start to ${targetIndex}`);
         setWindowStart(targetIndex);
       } else {
         // Find the index relative to our sliced array
@@ -665,7 +668,7 @@ export const QuranModal: React.FC<Props> = ({
         }
       }
     }
-  }, [audio.ayahNumber, audio.isPlaying, audio.surahNumber, currentSurahNumber, surahDetail, windowStart]);
+  }, [audio.ayahNumber, audio.surahNumber, currentSurahNumber, surahDetail, windowStart]);
 
   const isPrepending = useRef(false);
   const hasScrolled = useRef(false); // Only allow loading previous ayahs if user actually scrolled
@@ -928,15 +931,28 @@ export const QuranModal: React.FC<Props> = ({
     });
   }, [activeTab]);
 
-  const handleSelectSurah = useCallback((meta: SurahMeta) => {
-    setSearchQueries((prev) => ({ ...prev, surah: '' }));
-    setTargetScrollAyah(null);
-    setCurrentSurahNumber(meta.number);
-    setActiveTab('surah');
-    quranPagerRef.current?.scrollTo({ x: 0, animated: true });
-    topTabsScrollRef.current?.scrollTo({ x: 0, animated: true });
-    flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-  }, []);
+  const handleSelectSurah = useCallback(
+    (meta: SurahMeta) => {
+      setIsSurahPickerVisible(false);
+      setSearchQueries((prev) => ({ ...prev, surah: '' }));
+      setTargetScrollAyah(null);
+      setCurrentSurahNumber(meta.number);
+      setActiveTab('surah');
+      quranPagerRef.current?.scrollTo({ x: 0, animated: true });
+      topTabsScrollRef.current?.scrollTo({ x: 0, animated: true });
+      flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
+
+      // When audio player is active (either playing or docked in stop/pause mode)
+      if (audio.surahNumber !== null) {
+        if (audio.isPlaying) {
+          audio.playAyah(meta.number, 1, quranSettings?.reciterId || '7');
+        } else {
+          audio.setCurrentAyah(meta.number, 1, quranSettings?.reciterId || '7');
+        }
+      }
+    },
+    [audio.surahNumber, audio.isPlaying, audio.playAyah, audio.setCurrentAyah, quranSettings?.reciterId]
+  );
 
   const handleTabPress = useCallback((tabKey: QuranTabKey) => {
     setActiveTab(tabKey);
@@ -1896,6 +1912,8 @@ export const QuranModal: React.FC<Props> = ({
             }}
             onNext={audio.playNextAyah}
             onPrevious={audio.playPreviousAyah}
+            onNextSurah={audio.playNextSurah}
+            onPreviousSurah={audio.playPreviousSurah}
             onStop={audio.stopQuranAudio}
             onOpenSurahPicker={() => setIsSurahPickerVisible(true)}
             onOpenReciterPicker={() => setIsReciterPickerVisible(true)}

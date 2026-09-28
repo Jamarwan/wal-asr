@@ -745,6 +745,8 @@ function MainScreen({
             }}
             onNext={quranAudio.playNextAyah}
             onPrevious={quranAudio.playPreviousAyah}
+            onNextSurah={quranAudio.playNextSurah}
+            onPreviousSurah={quranAudio.playPreviousSurah}
             onStop={() => {
               try {
                 LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);

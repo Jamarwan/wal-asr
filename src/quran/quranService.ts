@@ -317,7 +317,14 @@ export async function playAyah(
   ayahNumber: number,
   reciterId?: string
 ) {
-  await stopQuranAudio();
+  // Dispose of active player instance without resetting currentSurahNumber to null
+  if (activePlayer) {
+    try {
+      activePlayer.pause();
+      activePlayer.remove();
+    } catch {}
+    activePlayer = null;
+  }
 
   if (reciterId) {
     currentReciterId = reciterId;
@@ -326,6 +333,7 @@ export async function playAyah(
   currentSurahNumber = surahNumber;
   currentAyahNumber = ayahNumber;
   isAudioLoading = true;
+  isAudioPlaying = false;
   notifyAudioListeners();
 
   const reciter = getReciter(currentReciterId);
@@ -384,32 +392,106 @@ export async function playAyah(
 }
 
 /**
- * Skip to next ayah
+ * Sets current surah and ayah without starting playback (for stopped/paused mode navigation)
+ */
+export function setCurrentAyah(surahNumber: number, ayahNumber: number, reciterId?: string) {
+  if (activePlayer) {
+    try {
+      activePlayer.pause();
+      activePlayer.remove();
+    } catch {}
+    activePlayer = null;
+  }
+  if (reciterId) {
+    currentReciterId = reciterId;
+  }
+  currentSurahNumber = surahNumber;
+  currentAyahNumber = ayahNumber;
+  isAudioPlaying = false;
+  isAudioLoading = false;
+  notifyAudioListeners();
+}
+
+/**
+ * Skip to next ayah (plays if currently playing, or updates current ayah if stopped)
  */
 export async function playNextAyah() {
   if (!currentSurahNumber || !currentAyahNumber) return;
   const meta = getSurahMeta(currentSurahNumber);
   if (!meta) return;
 
+  let nextSurah = currentSurahNumber;
+  let nextAyah = currentAyahNumber + 1;
+
   if (currentAyahNumber < meta.ayahCount) {
-    await playAyah(currentSurahNumber, currentAyahNumber + 1, currentReciterId);
+    nextAyah = currentAyahNumber + 1;
   } else if (currentSurahNumber < 114) {
-    await playAyah(currentSurahNumber + 1, 1, currentReciterId);
+    nextSurah = currentSurahNumber + 1;
+    nextAyah = 1;
+  } else {
+    return;
+  }
+
+  if (isAudioPlaying) {
+    await playAyah(nextSurah, nextAyah, currentReciterId);
+  } else {
+    setCurrentAyah(nextSurah, nextAyah, currentReciterId);
   }
 }
 
 /**
- * Skip to previous ayah
+ * Skip to previous ayah (plays if currently playing, or updates current ayah if stopped)
  */
 export async function playPreviousAyah() {
   if (!currentSurahNumber || !currentAyahNumber) return;
 
+  let prevSurah = currentSurahNumber;
+  let prevAyah = currentAyahNumber - 1;
+
   if (currentAyahNumber > 1) {
-    await playAyah(currentSurahNumber, currentAyahNumber - 1, currentReciterId);
+    prevAyah = currentAyahNumber - 1;
   } else if (currentSurahNumber > 1) {
-    const prevMeta = getSurahMeta(currentSurahNumber - 1);
-    if (prevMeta) {
-      await playAyah(currentSurahNumber - 1, prevMeta.ayahCount, currentReciterId);
+    prevSurah = currentSurahNumber - 1;
+    const prevMeta = getSurahMeta(prevSurah);
+    prevAyah = prevMeta ? prevMeta.ayahCount : 1;
+  } else {
+    return;
+  }
+
+  if (isAudioPlaying) {
+    await playAyah(prevSurah, prevAyah, currentReciterId);
+  } else {
+    setCurrentAyah(prevSurah, prevAyah, currentReciterId);
+  }
+}
+
+/**
+ * Skip to next surah (verse 1)
+ */
+export async function playNextSurah() {
+  if (!currentSurahNumber) return;
+  if (currentSurahNumber < 114) {
+    const nextSurah = currentSurahNumber + 1;
+    if (isAudioPlaying) {
+      await playAyah(nextSurah, 1, currentReciterId);
+    } else {
+      setCurrentAyah(nextSurah, 1, currentReciterId);
     }
   }
 }
+
+/**
+ * Skip to previous surah (verse 1)
+ */
+export async function playPreviousSurah() {
+  if (!currentSurahNumber) return;
+  if (currentSurahNumber > 1) {
+    const prevSurah = currentSurahNumber - 1;
+    if (isAudioPlaying) {
+      await playAyah(prevSurah, 1, currentReciterId);
+    } else {
+      setCurrentAyah(prevSurah, 1, currentReciterId);
+    }
+  }
+}
+
