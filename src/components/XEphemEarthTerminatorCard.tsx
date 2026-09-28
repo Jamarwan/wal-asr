@@ -224,12 +224,12 @@ export function XEphemEarthTerminatorCard({
       </View>
 
       {/* ── 2. Planisphère Vectoriel Mondial, Masse Nuageuse & Terminateur ── */}
-      <View style={[styles.mapWrapper, { borderColor: theme.cardBorder }]}>
+      <View style={styles.mapWrapper}>
         {/* Couche 1 : Terre, Océan & Éclat Solaire Diurne Lumineux */}
         <Svg width="100%" height="100%" viewBox="0 0 360 180">
           <Defs>
-            <ClipPath id="mapBorderClip">
-              <Rect x="0" y="0" width="360" height="180" rx="12" />
+            <ClipPath id="dayMapClip">
+              <Rect x="0" y="0" width="360" height="180" rx="14" ry="14" />
             </ClipPath>
             {/* Illumination solaire directe du jour (éclat diurne naturel) */}
             <RadialGradient id="daylightGlow" cx={sunX} cy={sunY} r="180" gradientUnits="userSpaceOnUse">
@@ -240,9 +240,9 @@ export function XEphemEarthTerminatorCard({
             </RadialGradient>
           </Defs>
 
-          <G clipPath="url(#mapBorderClip)">
+          <G clipPath="url(#dayMapClip)">
             {/* Océan Terrestre Bleu Vif */}
-            <Rect x="0" y="0" width="360" height="180" fill={oceanColor} rx="12" />
+            <Rect x="0" y="0" width="360" height="180" fill={oceanColor} />
 
             {/* Lignes de référence céleste : Équateur & Greenwich */}
             <Line x1="0" y1="90" x2="360" y2="90" stroke="#FDE047" strokeDasharray="3,4" strokeWidth="0.7" opacity="0.35" />
@@ -271,7 +271,13 @@ export function XEphemEarthTerminatorCard({
 
         {/* Couche 3 : Nuit Noire Céleste & Points Astronomiques XEphem */}
         <Svg width="100%" height="100%" viewBox="0 0 360 180" style={StyleSheet.absoluteFillObject} pointerEvents="none">
-          <G clipPath="url(#mapBorderClip)">
+          <Defs>
+            <ClipPath id="nightMapClip">
+              <Rect x="0" y="0" width="360" height="180" rx="14" ry="14" />
+            </ClipPath>
+          </Defs>
+
+          <G clipPath="url(#nightMapClip)">
             {/* Ombre du Crépuscule civil */}
             {civilTwilightPaths.poly ? (
               <Path d={civilTwilightPaths.poly} fill="#020617" opacity="0.28" />
@@ -421,6 +427,19 @@ export function XEphemEarthTerminatorCard({
               </SvgText>
             </G>
           </G>
+
+          {/* Bordure vectorielle concentrique parfaitement anti-aliasée */}
+          <Rect
+            x="0.6"
+            y="0.6"
+            width="358.8"
+            height="178.8"
+            rx="13.4"
+            ry="13.4"
+            fill="none"
+            stroke={theme.cardBorder}
+            strokeWidth="1.2"
+          />
         </Svg>
       </View>
 
@@ -571,9 +590,9 @@ const styles = StyleSheet.create({
   mapWrapper: {
     width: '100%',
     aspectRatio: MAP_W / MAP_H,
-    borderRadius: 12,
+    borderRadius: 14,
     overflow: 'hidden',
-    borderWidth: 1,
+    backgroundColor: 'transparent',
     position: 'relative',
     marginBottom: 4,
   },
@@ -581,7 +600,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     opacity: 0.65,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   controlsRow: {
     flexDirection: 'row',
