@@ -90,7 +90,7 @@ interface OnboardingFlowProps {
 }
 
 export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowProps) {
-  const [step, setStep] = useState<number>(5);
+  const [step, setStep] = useState<number>(1);
   const [lang, setLang] = useState<SupportedLanguage>(initialSettings.language || 'fr');
   const [langModalVisible, setLangModalVisible] = useState(false);
 
