@@ -51,7 +51,7 @@ const BRAND = {
 };
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const ONBOARDING_ICON_SIZE = Math.min(Math.round(SCREEN_WIDTH * 0.32), 125);
+const ONBOARDING_ICON_SIZE = Math.min(Math.round(SCREEN_WIDTH * 0.55), 240);
 
 async function safeFetch(url: string, timeoutMs = 5000): Promise<Response> {
   let timer: any;

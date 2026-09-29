@@ -57,7 +57,7 @@ export const MihrabSplashScreen: React.FC<Props> = ({
   }, [duration, onFinish]);
 
   // SVG foreground: viewBox 1024×1024 → icône carrée
-  const iconSize = Math.min(Math.round(width * 0.38), 155);
+  const iconSize = Math.min(Math.round(width * 0.55), 240);
 
   return (
     <Animated.View style={[styles.container, { opacity: screenFadeAnim }]}>
