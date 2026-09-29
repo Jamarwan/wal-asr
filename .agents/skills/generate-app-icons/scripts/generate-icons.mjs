@@ -485,11 +485,12 @@ async function generate() {
   fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
   fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
 
-  // colors.xml
+  // colors.xml — TOUJOURS merger si le fichier existe, jamais écraser (colorPrimary et autres couleurs doivent être préservées)
   const valuesDir = path.join(outRes, 'values');
   fs.mkdirSync(valuesDir, { recursive: true });
   const colorsXmlPath = path.join(valuesDir, 'colors.xml');
-  if (isDeploy && fs.existsSync(colorsXmlPath)) {
+  if (fs.existsSync(colorsXmlPath)) {
+    // Merger : injecter ou mettre à jour uniquement iconBackground
     let existingColors = fs.readFileSync(colorsXmlPath, 'utf8');
     if (!existingColors.includes('name="iconBackground"')) {
       existingColors = existingColors.replace(
@@ -504,13 +505,15 @@ async function generate() {
     }
     fs.writeFileSync(colorsXmlPath, existingColors, 'utf8');
   } else {
+    // Nouveau fichier (dossier de sortie isolé vide) — écriture minimale
     fs.writeFileSync(
       colorsXmlPath,
-      `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="iconBackground">${bgColor}</color>\n</resources>\n`,
+      `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="iconBackground">${bgColor}</color>\n</resources>\n`,
       'utf8'
     );
   }
   console.log(`✓ mipmap-anydpi-v26 XML et values/colors.xml (iconBackground = ${bgColor})`);
+
 
   // 8. iOS AppIcon.appiconset
   console.log('\n--- 8. Arborescence iOS (AppIcon.appiconset) ---');
