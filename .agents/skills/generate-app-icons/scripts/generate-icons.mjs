@@ -423,9 +423,12 @@ async function generate() {
       },
     }).composite([{ input: fgResized, left: fgX, top: fgY }]);
 
+    // ic_launcher_foreground — webp uniquement (Android traite .png et .webp comme la même ressource → doublon si les deux existent)
     await fgCanvas.clone().webp({ quality: 100, lossless: true }).toFile(path.join(dDir, 'ic_launcher_foreground.webp'));
-    await fgCanvas.clone().png().toFile(path.join(dDir, 'ic_launcher_foreground.png'));
-    console.log(`✓ ${density.folder} : standard, round, foreground (webp+png)`);
+    // Supprimer un éventuel .png résiduel d'une ancienne génération
+    const legacyFgPng = path.join(dDir, 'ic_launcher_foreground.png');
+    if (fs.existsSync(legacyFgPng)) fs.unlinkSync(legacyFgPng);
+    console.log(`✓ ${density.folder} : standard, round, foreground.webp`);
   }
 
   // Splash drawables
