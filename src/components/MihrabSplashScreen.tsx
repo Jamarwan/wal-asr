@@ -1,10 +1,24 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Animated, Dimensions, StatusBar } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
+import { WALASR_SVG_INLINED } from '../assets/walasrSvg';
 import { WALASR_LOGO_DARK_SVG } from '../assets/walasrLogoSvg';
+import { inlineGradientHrefs } from '../assets/svgUtils';
 
 const { width } = Dimensions.get('window');
+
+// Recopie les stops des dégradés (xlink:href non supporté), puis recadre sur le badge
+const ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED).replace(
+  'viewBox="0 0 1024 1024"',
+  'viewBox="159 159 706 706"'
+);
+
+// Icône : le badge occupe ~92 % de la boîte après recadrage
+const ICON_SIZE = Math.min(Math.round(width * 0.45), 200);
+
+// Logo Wal-Asr
+const LOGO_WIDTH = Math.min(Math.round(width * 0.62), 260);
+const LOGO_HEIGHT = LOGO_WIDTH / 5.1;
 
 interface Props {
   onFinish?: () => void;
@@ -57,9 +71,6 @@ export const MihrabSplashScreen: React.FC<Props> = ({
     return () => clearTimeout(timer);
   }, [duration, onFinish]);
 
-  // SVG foreground: viewBox 1024×1024 → icône carrée
-  const iconSize = Math.min(Math.round(width * 0.55), 240);
-
   return (
     <Animated.View style={[styles.container, { opacity: screenFadeAnim }]}>
       <StatusBar barStyle="light-content" backgroundColor="#0F4D44" />
@@ -73,19 +84,11 @@ export const MihrabSplashScreen: React.FC<Props> = ({
             },
           ]}
         >
-          <SvgXml
-            xml={WALASR_FOREGROUND_SVG_INLINED}
-            width={iconSize}
-            height={iconSize}
-          />
+          <SvgXml xml={ICON_XML} width={ICON_SIZE} height={ICON_SIZE} />
         </Animated.View>
 
         <Animated.View style={[styles.logoWrapper, { opacity: contentFadeAnim }]}>
-          <SvgXml
-            xml={WALASR_LOGO_DARK_SVG}
-            width={iconSize * 1.6}
-            height={iconSize * 1.6 / 5.1}
-          />
+          <SvgXml xml={WALASR_LOGO_DARK_SVG} width={LOGO_WIDTH} height={LOGO_HEIGHT} />
         </Animated.View>
       </View>
     </Animated.View>

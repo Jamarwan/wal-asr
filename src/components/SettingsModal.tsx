@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
 import { WALASR_SVG_INLINED } from '../assets/walasrSvg';
 import { WALASR_LOGO_GOLD_SVG } from '../assets/walasrLogoSvg';
+import { inlineGradientHrefs } from '../assets/svgUtils';
 import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
@@ -50,6 +51,10 @@ import { getTranslation, formatDigits, toArabicDigits } from '../lib/i18n/transl
 import { syncPrayerWidget } from '../widget/syncPrayerWidget';
 import { getPrayerTimesForLocation } from '../lib/prayerService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
+
+// react-native-svg ne supporte pas xlink:href sur les dégradés : on recopie les stops
+const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
+const ABOUT_LOGO_GOLD_XML = inlineGradientHrefs(WALASR_LOGO_GOLD_SVG);
 
 export interface GpsDetails {
   latitude: number;
@@ -647,7 +652,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }
             }
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       if (!isCancelled) {
@@ -1242,9 +1247,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {CALCULATION_METHODS.map((m) => {
                     const isSelected = localSettings.calculationMethod === m.key;
                     const isRecommended = autoProfile.method === m.key;
-                    const methodInfo = CALC_METHODS_I18N[lang]?.[m.key] || { 
-                      label: lang === 'ar' && m.nameAr ? m.nameAr : (lang === 'en' && m.nameEn ? m.nameEn : m.label), 
-                      desc: lang === 'ar' && m.descriptionAr ? m.descriptionAr : (lang === 'en' && m.descriptionEn ? m.descriptionEn : m.description) 
+                    const methodInfo = CALC_METHODS_I18N[lang]?.[m.key] || {
+                      label: lang === 'ar' && m.nameAr ? m.nameAr : (lang === 'en' && m.nameEn ? m.nameEn : m.label),
+                      desc: lang === 'ar' && m.descriptionAr ? m.descriptionAr : (lang === 'en' && m.descriptionEn ? m.descriptionEn : m.description)
                     };
                     return (
                       <TouchableOpacity
@@ -1610,8 +1615,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       sub: isRTL
                         ? 'إبقاء الشاشة نشطة أثناء تصفح السور أو الاستماع للتلاوة'
                         : lang === 'en'
-                        ? 'Keep screen active while reading surahs or listening to recitation'
-                        : "Garde l'écran allumé pendant la lecture des sourates ou l'écoute audio",
+                          ? 'Keep screen active while reading surahs or listening to recitation'
+                          : "Garde l'écran allumé pendant la lecture des sourates ou l'écoute audio",
                     },
                     {
                       key: 'always',
@@ -1620,8 +1625,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       sub: isRTL
                         ? 'الشاشة تظل مضاءة دائماً طالما التطبيق مفتوح'
                         : lang === 'en'
-                        ? 'Screen never turns off while Wal-asr is open'
-                        : "L'écran ne s'éteint jamais tant que Wal-asr est ouvert",
+                          ? 'Screen never turns off while Wal-asr is open'
+                          : "L'écran ne s'éteint jamais tant que Wal-asr est ouvert",
                     },
                     {
                       key: 'never',
@@ -1630,8 +1635,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       sub: isRTL
                         ? 'اتباع إعدادات قفل الشاشة القياسية للنظام'
                         : lang === 'en'
-                        ? 'Follows normal device screen timeout'
-                        : 'Respecte le délai de mise en veille standard du téléphone',
+                          ? 'Follows normal device screen timeout'
+                          : 'Respecte le délai de mise en veille standard du téléphone',
                     },
                   ].map((item) => {
                     const isSelected = (localSettings.keepAwakeMode || 'reading_and_listening') === item.key;
@@ -2054,7 +2059,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           style={[
                             styles.soundSelectBtn,
                             localSettings.adhanAudio.soundType === 'custom' &&
-                              styles.soundSelectBtnActive,
+                            styles.soundSelectBtnActive,
                           ]}
                           onPress={() => setSoundType('custom')}
                         >
@@ -2062,7 +2067,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             style={[
                               styles.soundSelectText,
                               localSettings.adhanAudio.soundType === 'custom' &&
-                                styles.soundSelectTextActive,
+                              styles.soundSelectTextActive,
                             ]}
                           >
                             {localSettings.adhanAudio.soundType === 'custom'
@@ -2112,8 +2117,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {lang === 'ar'
                       ? 'اضغط لاختبار إشعار الأذان فوراً بصوت المؤذن المحدد لتأكيد عمل التنبيهات'
                       : lang === 'en'
-                      ? 'Tap to test the real Adhan notification immediately with the selected muadhin sound'
-                      : "Appuyez pour tester immédiatement la notification d'appel à la prière avec le son du muezzin sélectionné"}
+                        ? 'Tap to test the real Adhan notification immediately with the selected muadhin sound'
+                        : "Appuyez pour tester immédiatement la notification d'appel à la prière avec le son du muezzin sélectionné"}
                   </Text>
                   <TouchableOpacity
                     style={[
@@ -2134,8 +2139,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {lang === 'ar'
                         ? 'إطلاق إشعار الأذان الآن'
                         : lang === 'en'
-                        ? 'Trigger Test Adhan Notification'
-                        : "Déclencher l'Adhan de test maintenant"}
+                          ? 'Trigger Test Adhan Notification'
+                          : "Déclencher l'Adhan de test maintenant"}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -2146,7 +2151,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === 'quran' && (
               <View style={styles.tabContent}>
                 <Text style={styles.sectionTitle}>{lang === 'ar' ? 'إعدادات القرآن الكريم' : lang === 'en' ? 'Quran Settings' : 'Paramètres du St Coran'}</Text>
-                
+
                 {/* Traduction */}
                 <Text style={[styles.sectionTitle, { marginTop: 24, fontSize: 14 }]}>{lang === 'ar' ? 'لغة الترجمة' : lang === 'en' ? 'Translation Language' : 'Langue de traduction'}</Text>
                 <View style={styles.methodsContainer}>
@@ -2273,8 +2278,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {lang === 'ar'
                     ? 'تخصيص مظهر الويدجت ومزامنة مواقيت الصلاة فورياً مع شاشة الهاتف'
                     : lang === 'en'
-                    ? 'Configure Android widget appearance and synchronize prayer times'
-                    : "Configurez l'apparence des widgets Android et synchronisez les horaires"}
+                      ? 'Configure Android widget appearance and synchronize prayer times'
+                      : "Configurez l'apparence des widgets Android et synchronisez les horaires"}
                 </Text>
 
                 {/* Synchronisation Manuelle Rapide */}
@@ -2289,8 +2294,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {lang === 'ar'
                       ? 'إرسال أحدث مواقيت الصلاة والتاريخ الهجري مباشرة إلى تطبيقات الويدجت النشطة.'
                       : lang === 'en'
-                      ? 'Push latest prayer times and Hijri date directly to active home screen widgets.'
-                      : "Transmet immédiatement les horaires calculés et la date hégirienne aux widgets de votre écran d'accueil."}
+                        ? 'Push latest prayer times and Hijri date directly to active home screen widgets.'
+                        : "Transmet immédiatement les horaires calculés et la date hégirienne aux widgets de votre écran d'accueil."}
                   </Text>
 
                   <TouchableOpacity
@@ -2318,8 +2323,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {lang === 'ar'
                           ? 'تم تحديث الويدجت على شاشة هاتفك بنجاح!'
                           : lang === 'en'
-                          ? 'Widgets successfully updated on your home screen!'
-                          : "Widgets synchronisés avec succès sur l'écran d'accueil !"}
+                            ? 'Widgets successfully updated on your home screen!'
+                            : "Widgets synchronisés avec succès sur l'écran d'accueil !"}
                       </Text>
                     </View>
                   )}
@@ -2337,8 +2342,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {lang === 'ar'
                       ? 'يعرض جميع الصلوات الخمس مع الشروق والعد التنازلي والتاريخ الهجري والمدينة.'
                       : lang === 'en'
-                      ? 'Displays all 5 prayers, sunrise, countdown, Hijri date, and city.'
-                      : 'Affiche toutes les prières, le lever du soleil, le compte à rebours et la date hégirienne.'}
+                        ? 'Displays all 5 prayers, sunrise, countdown, Hijri date, and city.'
+                        : 'Affiche toutes les prières, le lever du soleil, le compte à rebours et la date hégirienne.'}
                   </Text>
 
                   {/* Theme option */}
@@ -2430,8 +2435,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {lang === 'ar'
                       ? 'ويدجت مدمج يعرض اسم الصلاة القادمة ووقتها مع العد التنازلي.'
                       : lang === 'en'
-                      ? 'Compact widget highlighting the upcoming prayer, time, and live countdown.'
-                      : 'Widget compact mettant en valeur la prochaine prière et le compte à rebours.'}
+                        ? 'Compact widget highlighting the upcoming prayer, time, and live countdown.'
+                        : 'Widget compact mettant en valeur la prochaine prière et le compte à rebours.'}
                   </Text>
 
                   <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -2522,8 +2527,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {lang === 'ar'
                       ? 'بطاقة مربعة تعرض التاريخ الهجري بدقة مع التاريخ الميلادي وتقويم أم القرى.'
                       : lang === 'en'
-                      ? 'Square card displaying the Hijri date, Gregorian date, and Umm Al-Qura calendar.'
-                      : 'Carte carrée affichant le jour hégirien, le mois et la date grégorienne.'}
+                        ? 'Square card displaying the Hijri date, Gregorian date, and Umm Al-Qura calendar.'
+                        : 'Carte carrée affichant le jour hégirien, le mois et la date grégorienne.'}
                   </Text>
 
                   <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -2614,8 +2619,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {lang === 'ar'
                       ? 'شريط أفقي أنيق يعرض التاريخ الهجري والميلادي والمدينة.'
                       : lang === 'en'
-                      ? 'Elegant horizontal bar displaying Hijri and Gregorian dates with location.'
-                      : 'Bandeau élégant affichant la date hégirienne, grégorienne et la localisation.'}
+                        ? 'Elegant horizontal bar displaying Hijri and Gregorian dates with location.'
+                        : 'Bandeau élégant affichant la date hégirienne, grégorienne et la localisation.'}
                   </Text>
 
                   <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -2706,32 +2711,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       text: lang === 'ar'
                         ? 'المس مع الاستمرار أي مساحة فارغة على شاشة هاتفك الرئيسية.'
                         : lang === 'en'
-                        ? 'Touch and hold an empty space on your Android home screen.'
-                        : "Appuyez longuement sur un espace vide de l'écran d'accueil."
+                          ? 'Touch and hold an empty space on your Android home screen.'
+                          : "Appuyez longuement sur un espace vide de l'écran d'accueil."
                     },
                     {
                       num: '2',
                       text: lang === 'ar'
                         ? 'اضغط على خيار « التطبيقات المصغرة » أو « Widgets ».'
                         : lang === 'en'
-                        ? 'Tap "Widgets" in the menu that appears.'
-                        : 'Appuyez sur « Widgets » dans le menu qui apparaît.'
+                          ? 'Tap "Widgets" in the menu that appears.'
+                          : 'Appuyez sur « Widgets » dans le menu qui apparaît.'
                     },
                     {
                       num: '3',
                       text: lang === 'ar'
                         ? 'ابحث عن تطبيق « Wal-asr » أو « العَصْر » في القائمة.'
                         : lang === 'en'
-                        ? 'Scroll to find "Wal-asr" in the list.'
-                        : 'Faites défiler jusqu’à l’application « Wal-asr ».'
+                          ? 'Scroll to find "Wal-asr" in the list.'
+                          : 'Faites défiler jusqu’à l’application « Wal-asr ».'
                     },
                     {
                       num: '4',
                       text: lang === 'ar'
                         ? 'اختر حجم الويدجت المطلوب واسحبه إلى المكان المفضل على شاشتك.'
                         : lang === 'en'
-                        ? 'Select your preferred widget and drag it to your screen.'
-                        : "Choisissez votre widget préféré et déposez-le sur l'écran."
+                          ? 'Select your preferred widget and drag it to your screen.'
+                          : "Choisissez votre widget préféré et déposez-le sur l'écran."
                     }
                   ].map((st) => (
                     <View key={st.num} style={[styles.widgetGuideStep, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -2752,17 +2757,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <View style={styles.aboutHeroCard}>
                   <View style={styles.aboutLogoWrap}>
                     <SvgXml
-                      xml={WALASR_SVG_INLINED}
-                      width={64}
-                      height={64}
-                      style={{ borderRadius: 14, overflow: 'hidden' }}
+                      xml={ABOUT_ICON_XML}
+                      width={70}
+                      height={70}
+                      style={{ borderRadius: 10, overflow: 'hidden' }}
                     />
                   </View>
                   <SvgXml
-                    xml={WALASR_LOGO_GOLD_SVG}
-                    width={200}
-                    height={Math.round(200 / 5.1)}
-                    style={{ marginVertical: 8 }}
+                    xml={ABOUT_LOGO_GOLD_XML}
+                    width={150}
+                    height={Math.round(150 / 5.1)}
+                    style={{ marginVertical: 10 }}
                   />
 
                   <View style={styles.aboutVersionBadge}>
@@ -2774,8 +2779,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {lang === 'en'
                       ? 'Celestial Observatory & High-Precision Islamic Prayer Timetable.'
                       : lang === 'ar'
-                      ? 'مرصد فلكي ومواقيت صلاة إسلامية فائقة الدقة الفلكية والجغرافية.'
-                      : 'Observatoire céleste & Heures de prière islamiques de très haute précision géodésique et astronomique.'}
+                        ? 'مرصد فلكي ومواقيت صلاة إسلامية فائقة الدقة الفلكية والجغرافية.'
+                        : 'Observatoire céleste & Heures de prière islamiques de très haute précision géodésique et astronomique.'}
                   </Text>
                 </View>
 
@@ -2857,8 +2862,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {lang === 'en'
                           ? 'Real-time orbit calculations: azimuth, elevation, lunar phase & terminator, and civil/nautical/astronomical twilights.'
                           : lang === 'ar'
-                          ? 'حسابات المدارات اللحظية: السمت، الارتفاع، أطوار القمر والشفق المدني والبحري والفلكي.'
-                          : "Calculs d'orbites en temps réel : azimut, élévation, terminateur et phases de la Lune, ainsi que les crépuscules civils, nautiques et astronomiques."}
+                            ? 'حسابات المدارات اللحظية: السمت، الارتفاع، أطوار القمر والشفق المدني والبحري والفلكي.'
+                            : "Calculs d'orbites en temps réel : azimut, élévation, terminateur et phases de la Lune, ainsi que les crépuscules civils, nautiques et astronomiques."}
                       </Text>
                     </View>
                   </View>
@@ -2875,8 +2880,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {lang === 'en'
                           ? 'Certified calculations for all 5 daily prayers, Fajr dawn, Sunrise (Shuruk), Midnight, and the Last Third for Tahajjud.'
                           : lang === 'ar'
-                          ? 'حساب شرعي دقيق للصلوات الخمس، الشروق، منتصف الليل والثلث الأخير لقيام الليل.'
-                          : "Calcul certifié des 5 prières quotidiennes, de l'aube (Fajr), du lever du soleil (Shuruk), du milieu de la nuit et du dernier tiers pour Tahajjud."}
+                            ? 'حساب شرعي دقيق للصلوات الخمس، الشروق، منتصف الليل والثلث الأخير لقيام الليل.'
+                            : "Calcul certifié des 5 prières quotidiennes, de l'aube (Fajr), du lever du soleil (Shuruk), du milieu de la nuit et du dernier tiers pour Tahajjud."}
                       </Text>
                     </View>
                   </View>
@@ -2893,8 +2898,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {lang === 'en'
                           ? 'Great-circle bearing towards the Holy Kaaba fused with magnetometer and accelerometer sensors for haptic feedback.'
                           : lang === 'ar'
-                          ? 'حساب اتجاه الكعبة المشرفة بدائرة عظمى مدمجة مع مستشعرات الهاتف وتنبيه اهتزازي.'
-                          : "Cap grand-cercle vers la Sainte Kaaba fusionné avec les capteurs magnétiques et accélérométriques pour un guidage tactile avec retour haptique."}
+                            ? 'حساب اتجاه الكعبة المشرفة بدائرة عظمى مدمجة مع مستشعرات الهاتف وتنبيه اهتزازي.'
+                            : "Cap grand-cercle vers la Sainte Kaaba fusionné avec les capteurs magnétiques et accélérométriques pour un guidage tactile avec retour haptique."}
                       </Text>
                     </View>
                   </View>
@@ -2916,8 +2921,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {lang === 'en'
                         ? 'Engineered with rigor and devotion for the Ummah.'
                         : lang === 'ar'
-                        ? 'صُمم بإتقان وعناية للأمة الإسلامية.'
-                        : 'Conçu avec rigueur et dévotion pour la Ummah.'}
+                          ? 'صُمم بإتقان وعناية للأمة الإسلامية.'
+                          : 'Conçu avec rigueur et dévotion pour la Ummah.'}
                     </Text>
                     <Text style={styles.aboutBannerCopyrightText}>
                       © {isRTL ? '٢٠٢٦' : '2026'} Wal-asr. {lang === 'en' ? 'All rights reserved.' : lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}

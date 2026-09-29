@@ -15,8 +15,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Rect, G } from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';
-import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
+import { WALASR_SVG_INLINED } from '../assets/walasrSvg';
 import { WALASR_LOGO_DARK_SVG } from '../assets/walasrLogoSvg';
+import { inlineGradientHrefs } from '../assets/svgUtils';
 import * as Location from 'expo-location';
 import { AstroLottie } from './AstroLottie';
 import { toggleAudioPreview, stopAudioPreview, subscribeAudioState } from '../lib/audioService';
@@ -52,7 +53,19 @@ const BRAND = {
 };
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const ONBOARDING_ICON_SIZE = Math.min(Math.round(SCREEN_WIDTH * 0.55), 240);
+
+// Icône : le badge occupe ~92 % de la boîte après recadrage du viewBox
+const HERO_ICON_SIZE = Math.min(Math.round(SCREEN_WIDTH * 0.45), 200);
+
+// Logo Wal-Asr, indépendant de l'icône
+const LOGO_WIDTH = Math.min(Math.round(SCREEN_WIDTH * 0.62), 260);
+const LOGO_HEIGHT = LOGO_WIDTH / 5.1;
+
+// Recopie les stops des dégradés (xlink:href non supporté), puis recadre sur le badge
+const HERO_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED).replace(
+  'viewBox="0 0 1024 1024"',
+  'viewBox="159 159 706 706"'
+);
 
 async function safeFetch(url: string, timeoutMs = 5000): Promise<Response> {
   let timer: any;
@@ -498,25 +511,21 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* STEP 1 : GREETING & VALUE PROPOSITION (PLEINE PAGE, 100% SANS ARABE EN FR/EN) */}
         {step === 1 && (
           <View style={styles.step1Container}>
             {/* Icône officielle de l'application (Mihrab Vector SVG) */}
             <View style={styles.heroIconBox}>
-              <SvgXml
-                xml={WALASR_FOREGROUND_SVG_INLINED}
-                width={ONBOARDING_ICON_SIZE}
-                height={ONBOARDING_ICON_SIZE}
-              />
+              <SvgXml xml={HERO_ICON_XML} width={HERO_ICON_SIZE} height={HERO_ICON_SIZE} />
             </View>
 
-            {/* Logo SVG wordmark Wal-asr (dark mode — texte crème sur fond vert) */}
+            {/* Logo SVG wordmark Wal-asr */}
             <SvgXml
               xml={WALASR_LOGO_DARK_SVG}
-              width={ONBOARDING_ICON_SIZE * 1.4}
-              height={ONBOARDING_ICON_SIZE * 1.4 / 5.1}
+              width={LOGO_WIDTH}
+              height={LOGO_HEIGHT}
               style={{ marginBottom: 12 }}
             />
+
             <Text
               style={styles.greetingHeader}
               numberOfLines={1}
@@ -977,11 +986,11 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={styles.optionsList}>
                 {[
-                  { key: 'makkah',      title: t.adhanMakkahTitle,      sub: t.adhanMakkahSub },
-                  { key: 'madinah',     title: t.adhanMadinahTitle,     sub: t.adhanMadinahSub },
-                  { key: 'quds',        title: t.adhanQudsTitle,        sub: t.adhanQudsSub },
-                  { key: 'abdul_basit', title: t.adhanAbdulBasitTitle,  sub: t.adhanAbdulBasitSub },
-                  { key: 'beep',        title: t.adhanBeepTitle,        sub: t.adhanBeepSub },
+                  { key: 'makkah', title: t.adhanMakkahTitle, sub: t.adhanMakkahSub },
+                  { key: 'madinah', title: t.adhanMadinahTitle, sub: t.adhanMadinahSub },
+                  { key: 'quds', title: t.adhanQudsTitle, sub: t.adhanQudsSub },
+                  { key: 'abdul_basit', title: t.adhanAbdulBasitTitle, sub: t.adhanAbdulBasitSub },
+                  { key: 'beep', title: t.adhanBeepTitle, sub: t.adhanBeepSub },
                 ].map((item) => {
                   const isSel = adhanSoundType === item.key;
                   const isPlaying = currentlyPlayingAudio === item.key;
@@ -1051,7 +1060,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={[styles.chipsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 {[
-                  { value: 0,  label: t.preReminderExact },
+                  { value: 0, label: t.preReminderExact },
                   { value: 10, label: t.preReminder10 },
                   { value: 15, label: t.preReminder15 },
                 ].map((chip) => {
@@ -1143,8 +1152,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={styles.optionsList}>
                 {[
-                  { key: 'auto',  title: t.themeAutoTitle,  desc: t.themeAutoDesc,  icon: 'phone-portrait-outline' },
-                  { key: 'dark',  title: t.themeDarkTitle,  desc: t.themeDarkDesc,  icon: 'moon-outline' },
+                  { key: 'auto', title: t.themeAutoTitle, desc: t.themeAutoDesc, icon: 'phone-portrait-outline' },
+                  { key: 'dark', title: t.themeDarkTitle, desc: t.themeDarkDesc, icon: 'moon-outline' },
                   { key: 'light', title: t.themeLightTitle, desc: t.themeLightDesc, icon: 'sunny-outline' },
                 ].map((opt) => {
                   const isSel = themeMode === opt.key;
@@ -1188,8 +1197,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               <View style={styles.optionsList}>
                 {[
                   { key: 'reading_and_listening', title: t.screenReadingTitle, desc: t.screenReadingDesc },
-                  { key: 'always',                title: t.screenAlwaysTitle, desc: t.screenAlwaysDesc },
-                  { key: 'never',                 title: t.screenNeverTitle,  desc: t.screenNeverDesc  },
+                  { key: 'always', title: t.screenAlwaysTitle, desc: t.screenAlwaysDesc },
+                  { key: 'never', title: t.screenNeverTitle, desc: t.screenNeverDesc },
                 ].map((opt) => {
                   const isSel = keepAwakeMode === opt.key;
                   return (
@@ -1459,12 +1468,12 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     {adhanSoundType === 'makkah'
                       ? t.recapAdhanMakkah
                       : adhanSoundType === 'madinah'
-                      ? t.recapAdhanMadinah
-                      : adhanSoundType === 'quds'
-                      ? t.recapAdhanQuds
-                      : adhanSoundType === 'abdul_basit'
-                      ? t.recapAdhanAbdulBasit
-                      : t.recapAdhanBeep}
+                        ? t.recapAdhanMadinah
+                        : adhanSoundType === 'quds'
+                          ? t.recapAdhanQuds
+                          : adhanSoundType === 'abdul_basit'
+                            ? t.recapAdhanAbdulBasit
+                            : t.recapAdhanBeep}
                     {' · '}
                     {preReminderMinutes === 0
                       ? t.recapReminderExact
@@ -1505,8 +1514,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     {themeMode === 'auto'
                       ? t.recapThemeAuto
                       : themeMode === 'dark'
-                      ? t.recapThemeDark
-                      : t.recapThemeLight}
+                        ? t.recapThemeDark
+                        : t.recapThemeLight}
                   </Text>
                 </View>
               </View>
@@ -1525,8 +1534,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     {keepAwakeMode === 'reading_and_listening'
                       ? t.recapScreenReading
                       : keepAwakeMode === 'always'
-                      ? t.recapScreenAlways
-                      : t.recapScreenNever}
+                        ? t.recapScreenAlways
+                        : t.recapScreenNever}
                   </Text>
                 </View>
               </View>
@@ -1545,20 +1554,20 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     {quranReciterId === 'mishary'
                       ? t.recapQuranMishary
                       : quranReciterId === 'abdul_basit'
-                      ? t.recapQuranAbdulBasit
-                      : quranReciterId === 'husary'
-                      ? t.recapQuranHusary
-                      : quranReciterId === 'ghamdi'
-                      ? t.recapQuranGhamdi
-                      : quranReciterId === 'minshawi'
-                      ? t.recapQuranMinshawi
-                      : t.recapQuranMuaiqly}
+                        ? t.recapQuranAbdulBasit
+                        : quranReciterId === 'husary'
+                          ? t.recapQuranHusary
+                          : quranReciterId === 'ghamdi'
+                            ? t.recapQuranGhamdi
+                            : quranReciterId === 'minshawi'
+                              ? t.recapQuranMinshawi
+                              : t.recapQuranMuaiqly}
                     {' · '}
                     {quranTranslationLang === 'ar_only'
                       ? t.recapTranslationAr
                       : quranTranslationLang === 'en'
-                      ? t.recapTranslationEn
-                      : t.recapTranslationFr}
+                        ? t.recapTranslationEn
+                        : t.recapTranslationFr}
                   </Text>
                 </View>
               </View>
