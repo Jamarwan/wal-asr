@@ -796,7 +796,7 @@ function MainScreen({
         >
           {/* Floating Quran Mini Player when active outside Quran modal */}
           {!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
-            <View style={{ marginTop: 14, marginBottom: 4 }}>
+            <View style={{ marginTop: 10, marginBottom: 2 }}>
               <QuranMiniPlayer
                 surahNumber={quranAudio.surahNumber}
                 ayahNumber={quranAudio.ayahNumber}
@@ -843,100 +843,100 @@ function MainScreen({
           {activeTab === 'dashboard' && (
             <>
               <PrayerHeroCard
-              prayer={prayer}
-              hijriFormatted={hijri.formatted}
-              cityName={activeCityName}
-              language={settings.language}
-            />
-            <CalendarCard
-              initialDate={now}
-              language={settings.language}
-              onSelectDate={() => { }}
-              showWeekStrip={false}
-              style={{ marginTop: 10 }}
-            />
-            <WeatherSummaryCard
+                prayer={prayer}
+                hijriFormatted={hijri.formatted}
+                cityName={activeCityName}
+                language={settings.language}
+              />
+              <CalendarCard
+                initialDate={now}
+                language={settings.language}
+                onSelectDate={() => { }}
+                showWeekStrip={false}
+                style={{ marginTop: 10 }}
+              />
+              <WeatherSummaryCard
+                weather={weather}
+                onPressDetails={() => handleSelectTab('weather')}
+                language={settings.language}
+              />
+              <EphemerisSummaryCard
+                ephem={ephem}
+                lat={activeLat}
+                lon={activeLon}
+                cityName={activeCityName}
+                onPressSun={() => handleSelectTab('prayers')}
+                onPressMoon={() => handleSelectTab('moon')}
+                language={settings.language}
+              />
+            </>
+          )}
+
+          {activeTab === 'prayers' && (
+            <>
+              <PrayerTimesList
+                prayers={prayer.prayers}
+                lat={activeLat}
+                lon={activeLon}
+                settings={settings}
+                prayerSummary={prayer}
+                cityName={activeCityName}
+                hijriFormatted={hijri.formatted}
+              />
+              <SunDetailView
+                lat={activeLat}
+                lon={activeLon}
+                cityName={activeCityName}
+                ephem={ephem}
+                language={settings.language}
+              />
+            </>
+          )}
+
+          {activeTab === 'weather' && (
+            <WeatherCard
               weather={weather}
-              onPressDetails={() => handleSelectTab('weather')}
-              language={settings.language}
-            />
-            <EphemerisSummaryCard
               ephem={ephem}
-              lat={activeLat}
-              lon={activeLon}
-              cityName={activeCityName}
-              onPressSun={() => handleSelectTab('prayers')}
-              onPressMoon={() => handleSelectTab('moon')}
+              scrollRef={mainScrollRef}
               language={settings.language}
-            />
-          </>
-        )}
-
-        {activeTab === 'prayers' && (
-          <>
-            <PrayerTimesList
-              prayers={prayer.prayers}
               lat={activeLat}
               lon={activeLon}
-              settings={settings}
-              prayerSummary={prayer}
               cityName={activeCityName}
               hijriFormatted={hijri.formatted}
             />
-            <SunDetailView
-              lat={activeLat}
-              lon={activeLon}
-              cityName={activeCityName}
-              ephem={ephem}
-              language={settings.language}
-            />
-          </>
-        )}
+          )}
 
-        {activeTab === 'weather' && (
-          <WeatherCard
-            weather={weather}
-            ephem={ephem}
-            scrollRef={mainScrollRef}
-            language={settings.language}
-            lat={activeLat}
-            lon={activeLon}
-            cityName={activeCityName}
-            hijriFormatted={hijri.formatted}
-          />
-        )}
+          {activeTab === 'moon' && (
+            <>
+              <CalendarCard
+                initialDate={now}
+                language={settings.language}
+                onSelectDate={() => { }}
+                style={{ marginTop: 0 }}
+              />
+              <MoonDetailView
+                lat={activeLat}
+                lon={activeLon}
+                cityName={activeCityName}
+                ephem={ephem}
+                prayer={prayer}
+                language={settings.language}
+                hijriAdjustment={settings.hijriAdjustment}
+              />
+            </>
+          )}
 
-        {activeTab === 'moon' && (
-          <>
-            <CalendarCard
-              initialDate={now}
+          {activeTab === 'qibla' && (
+            <QiblaCompass
+              targetAngleDeg={prayer.qiblaAngleDeg}
+              latitude={activeLat}
+              longitude={activeLon}
               language={settings.language}
-              onSelectDate={() => { }}
-              style={{ marginTop: 0 }}
+              onClose={dismissQibla}
             />
-            <MoonDetailView
-              lat={activeLat}
-              lon={activeLon}
-              cityName={activeCityName}
-              ephem={ephem}
-              prayer={prayer}
-              language={settings.language}
-              hijriAdjustment={settings.hijriAdjustment}
-            />
-          </>
-        )}
-
-        {activeTab === 'qibla' && (
-          <QiblaCompass
-            targetAngleDeg={prayer.qiblaAngleDeg}
-            latitude={activeLat}
-            longitude={activeLon}
-            language={settings.language}
-            onClose={dismissQibla}
-          />
-        )}
-      </ScrollView>
-    </View>
+          )}
+        </ScrollView>
+      </View>
 
       {/* Settings Modal */}
       <SettingsModal

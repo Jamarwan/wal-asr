@@ -39,18 +39,42 @@ console.log(`Source      : ${sourceDir}`);
 console.log(`Destination : ${isDeploy ? 'Projet Wal-Asr (assets/, android/, src/)' : targetDir}`);
 console.log(`Couleur fond: ${bgColor}\n`);
 
-const SOURCE_ICON_SVG = path.join(sourceDir, '01_mihrab.svg');
-const SOURCE_FOREGROUND_SVG = path.join(sourceDir, '01_mihrab_foreground.svg');
-const SOURCE_NOTIFICATION_SVG = fs.existsSync(path.join(sourceDir, '01_mihrab-notification.svg'))
-  ? path.join(sourceDir, '01_mihrab-notification.svg')
-  : path.join(projectAssetsDir, '01_mihrab-notification.svg');
+// Support both new (01_walasr) and legacy (01_mihrab) naming
+const SOURCE_ICON_SVG = fs.existsSync(path.join(sourceDir, '01_walasr.svg'))
+  ? path.join(sourceDir, '01_walasr.svg')
+  : path.join(sourceDir, '01_mihrab.svg');
+const SOURCE_FOREGROUND_SVG = fs.existsSync(path.join(sourceDir, '01_walasr_foreground.svg'))
+  ? path.join(sourceDir, '01_walasr_foreground.svg')
+  : path.join(sourceDir, '01_mihrab_foreground.svg');
+
+// Notification SVG: prefer new walasr name, then old mihrab name, then project assets
+const SOURCE_NOTIFICATION_SVG =
+  fs.existsSync(path.join(sourceDir, 'walasr-notification-source.svg'))
+    ? path.join(sourceDir, 'walasr-notification-source.svg')
+    : fs.existsSync(path.join(sourceDir, '01_mihrab-notification.svg'))
+      ? path.join(sourceDir, '01_mihrab-notification.svg')
+      : fs.existsSync(path.join(projectAssetsDir, '01_mihrab-notification.svg'))
+        ? path.join(projectAssetsDir, '01_mihrab-notification.svg')
+        : null;
+
+// Detect which naming convention is in use
+const isNewNaming = path.basename(SOURCE_ICON_SVG) === '01_walasr.svg';
+const iconBaseName = isNewNaming ? '01_walasr' : '01_mihrab';
+const tsFileName = isNewNaming ? 'walasrSvg.ts' : 'mihrabSvg.ts';
+const svgConstPrefix = isNewNaming ? 'WALASR' : 'MIHRAB';
+
+console.log(`Icône source   : ${path.basename(SOURCE_ICON_SVG)} (${isNewNaming ? 'nouvelle charte' : 'ancienne charte'})`);
+console.log(`Foreground src : ${path.basename(SOURCE_FOREGROUND_SVG)}`);
+console.log(`Notif SVG      : ${SOURCE_NOTIFICATION_SVG ? path.basename(SOURCE_NOTIFICATION_SVG) : 'aucune'}\n`);
 
 if (!fs.existsSync(SOURCE_ICON_SVG)) {
   console.error(`❌ Fichier source icône introuvable : ${SOURCE_ICON_SVG}`);
+  console.error(`   Attendu : 01_walasr.svg ou 01_mihrab.svg dans ${sourceDir}`);
   process.exit(1);
 }
 if (!fs.existsSync(SOURCE_FOREGROUND_SVG)) {
   console.error(`❌ Fichier source foreground introuvable : ${SOURCE_FOREGROUND_SVG}`);
+  console.error(`   Attendu : 01_walasr_foreground.svg ou 01_mihrab_foreground.svg dans ${sourceDir}`);
   process.exit(1);
 }
 
@@ -196,7 +220,9 @@ function _inlineSvgImpl(svgContent, forAppSvg) {
 async function generate() {
   const rawIconSvg = fs.readFileSync(SOURCE_ICON_SVG, 'utf8');
   const rawFgSvg = fs.readFileSync(SOURCE_FOREGROUND_SVG, 'utf8');
-  const rawNotifSvg = fs.existsSync(SOURCE_NOTIFICATION_SVG) ? fs.readFileSync(SOURCE_NOTIFICATION_SVG, 'utf8') : null;
+  const rawNotifSvg = SOURCE_NOTIFICATION_SVG && fs.existsSync(SOURCE_NOTIFICATION_SVG)
+    ? fs.readFileSync(SOURCE_NOTIFICATION_SVG, 'utf8')
+    : null;
 
   // Définir les dossiers de sortie
   const outAssets = isDeploy ? projectAssetsDir : targetDir;
@@ -218,10 +244,10 @@ async function generate() {
   const inlinedIconSvgApp = inlineSvgStylesForApp(rawIconSvg);
   const inlinedFgSvgApp = inlineSvgStylesForApp(rawFgSvg);
 
-  fs.writeFileSync(path.join(outAssets, '01_mihrab_inlined.svg'), inlinedIconSvgSharp, 'utf8');
-  fs.writeFileSync(path.join(outAssets, '01_mihrab_foreground_inlined.svg'), inlinedFgSvgSharp, 'utf8');
-  console.log(`✓ 01_mihrab_inlined.svg`);
-  console.log(`✓ 01_mihrab_foreground_inlined.svg`);
+  fs.writeFileSync(path.join(outAssets, `${iconBaseName}_inlined.svg`), inlinedIconSvgSharp, 'utf8');
+  fs.writeFileSync(path.join(outAssets, `${iconBaseName}_foreground_inlined.svg`), inlinedFgSvgSharp, 'utf8');
+  console.log(`✓ ${iconBaseName}_inlined.svg`);
+  console.log(`✓ ${iconBaseName}_foreground_inlined.svg`);
 
   // 2. Export PNG 1024x1024
   console.log('\n--- 2. Génération des masters PNG 1024x1024 ---');
@@ -229,15 +255,15 @@ async function generate() {
     .resize(1024, 1024, { fit: 'contain' })
     .png()
     .toBuffer();
-  fs.writeFileSync(path.join(outAssets, '01_mihrab.png'), iconPngBuffer);
-  console.log(`✓ 01_mihrab.png (1024x1024)`);
+  fs.writeFileSync(path.join(outAssets, `${iconBaseName}.png`), iconPngBuffer);
+  console.log(`✓ ${iconBaseName}.png (1024x1024)`);
 
   const fgPngBuffer = await sharp(Buffer.from(rawFgSvg))
     .resize(1024, 1024, { fit: 'contain' })
     .png()
     .toBuffer();
-  fs.writeFileSync(path.join(outAssets, '01_mihrab_foreground.png'), fgPngBuffer);
-  console.log(`✓ 01_mihrab_foreground.png (1024x1024)`);
+  fs.writeFileSync(path.join(outAssets, `${iconBaseName}_foreground.png`), fgPngBuffer);
+  console.log(`✓ ${iconBaseName}_foreground.png (1024x1024)`);
 
   // Trim exact de l'arche
   const trimmedArchResult = await sharp(fgPngBuffer).trim().toBuffer({ resolveWithObject: true });
@@ -269,8 +295,9 @@ async function generate() {
     .toFile(path.join(outAssets, 'adaptive-icon.png'));
   console.log(`✓ adaptive-icon.png (1024x1024, zone utile 45% = ${adaptiveTargetW}x${adaptiveTargetH})`);
 
-  // 4. mihrab_splash.png
-  console.log('\n--- 4. Génération mihrab_splash.png (Expo Splash Screen) ---');
+  // 4. Splash screen PNG
+  const splashOutName = isNewNaming ? 'walasr_splash.png' : 'mihrab_splash.png';
+  console.log(`\n--- 4. Génération ${splashOutName} (Expo Splash Screen) ---`);
   const splashTargetH = Math.round(1024 * 0.48);
   const splashTargetW = Math.round(splashTargetH * (archW / archH));
   const splashArchResized = await sharp(trimmedArchBuf)
@@ -289,11 +316,13 @@ async function generate() {
   })
     .composite([{ input: splashArchResized, left: splashX, top: splashY }])
     .png()
-    .toFile(path.join(outAssets, 'mihrab_splash.png'));
-  console.log(`✓ mihrab_splash.png (1024x1024, fond ${bgColor}, arche 48% = ${splashTargetW}x${splashTargetH})`);
+    .toFile(path.join(outAssets, splashOutName));
+  const splashSvgName = isNewNaming ? 'walasr_splash.png' : 'mihrab_splash.png';
+  console.log(`✓ ${splashSvgName} (1024x1024, fond ${bgColor}, arche 48% = ${splashTargetW}x${splashTargetH})`);
 
   // 5. Notifications & Favicon
   console.log('\n--- 5. Notifications & Favicons ---');
+  const notifIconBaseName = isNewNaming ? 'walasr-notification' : '01_mihrab-notification';
   if (rawNotifSvg) {
     const notifSvgBuf = Buffer.from(rawNotifSvg);
     await sharp(notifSvgBuf)
@@ -304,13 +333,13 @@ async function generate() {
     await sharp(notifSvgBuf)
       .resize(96, 96, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png()
-      .toFile(path.join(outAssets, '01_mihrab-notification-icon.png'));
+      .toFile(path.join(outAssets, `${notifIconBaseName}-icon.png`));
 
-    const destNotifSvg = path.join(outAssets, '01_mihrab-notification.svg');
+    const destNotifSvg = path.join(outAssets, `${notifIconBaseName}.svg`);
     if (SOURCE_NOTIFICATION_SVG !== destNotifSvg) {
       fs.copyFileSync(SOURCE_NOTIFICATION_SVG, destNotifSvg);
     }
-    console.log(`✓ notification-icon.png (192px), 01_mihrab-notification-icon.png (96px), SVG`);
+    console.log(`✓ notification-icon.png (192px), ${notifIconBaseName}-icon.png (96px), SVG`);
   }
 
   fs.writeFileSync(path.join(outAssets, 'favicon.svg'), rawIconSvg, 'utf8');
@@ -503,14 +532,23 @@ async function generate() {
   fs.writeFileSync(path.join(outIos, 'Contents.json'), JSON.stringify(contentsJson, null, 2), 'utf8');
   console.log(`✓ 18 icônes iOS + Contents.json`);
 
-  // 9. TypeScript mihrabSvg.ts
-  console.log('\n--- 9. Intégration TypeScript react-native-svg ---');
-  const mihrabSvgTsContent = `// Auto-generated by generate-app-icons
-export const MIHRAB_SVG_INLINED = ${JSON.stringify(inlinedIconSvgApp)};
-export const MIHRAB_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgApp)};
+  // 9. TypeScript SVG constants (walasrSvg.ts or mihrabSvg.ts)
+  console.log(`\n--- 9. Intégration TypeScript react-native-svg (${tsFileName}) ---`);
+  const svgTsContent = `// Auto-generated by generate-app-icons — ne pas modifier manuellement
+// Source : ${path.basename(SOURCE_ICON_SVG)}
+export const ${svgConstPrefix}_SVG_INLINED = ${JSON.stringify(inlinedIconSvgApp)};
+export const ${svgConstPrefix}_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgApp)};
 `;
-  fs.writeFileSync(path.join(outSrc, 'mihrabSvg.ts'), mihrabSvgTsContent, 'utf8');
-  console.log(`✓ mihrabSvg.ts`);
+  fs.writeFileSync(path.join(outSrc, tsFileName), svgTsContent, 'utf8');
+  // Also write the other name for compatibility if using new naming
+  if (isNewNaming) {
+    // Write legacy mihrabSvg.ts re-exporting from walasrSvg.ts for smooth migration
+    const legacyContent = `// Auto-generated compatibility shim — utiliser walasrSvg.ts directement\nexport { WALASR_SVG_INLINED as MIHRAB_SVG_INLINED, WALASR_FOREGROUND_SVG_INLINED as MIHRAB_FOREGROUND_SVG_INLINED } from './walasrSvg';\n`;
+    fs.writeFileSync(path.join(outSrc, 'mihrabSvg.ts'), legacyContent, 'utf8');
+    console.log(`✓ ${tsFileName} + shim de compatibilité mihrabSvg.ts`);
+  } else {
+    console.log(`✓ ${tsFileName}`);
+  }
 
   console.log('\n=================================================================');
   console.log('✅ Opération terminée avec succès à 100% !');

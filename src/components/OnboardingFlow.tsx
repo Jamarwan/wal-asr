@@ -9,12 +9,13 @@ import {
   ActivityIndicator,
   Modal,
   TextInput,
-  Image,
   Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Rect, G } from 'react-native-svg';
+import { SvgXml } from 'react-native-svg';
+import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
 import * as Location from 'expo-location';
 import { AstroLottie } from './AstroLottie';
 import { toggleAudioPreview, stopAudioPreview, subscribeAudioState } from '../lib/audioService';
@@ -40,7 +41,7 @@ import { getPrayerTimesForLocation } from '../lib/prayerService';
 
 // Charte Graphique Officielle
 const BRAND = {
-  bg: '#0F4D44', // Vert émeraude profond officiel (01_mihrab)
+  bg: '#0F4D44', // Vert émeraude profond officiel (01_walasr)
   cream: '#F2E7D2', // Beige crème pierre du Mihrab
   creamMuted: 'rgba(242, 231, 210, 0.72)',
   creamSubtle: 'rgba(242, 231, 210, 0.1)',
@@ -50,8 +51,7 @@ const BRAND = {
 };
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const ONBOARDING_ICON_WIDTH = Math.min(Math.round(SCREEN_WIDTH * 0.32), 125);
-const ONBOARDING_ICON_HEIGHT = Math.round(ONBOARDING_ICON_WIDTH * (700 / 480));
+const ONBOARDING_ICON_SIZE = Math.min(Math.round(SCREEN_WIDTH * 0.32), 125);
 
 async function safeFetch(url: string, timeoutMs = 5000): Promise<Response> {
   let timer: any;
@@ -502,9 +502,10 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={styles.step1Container}>
             {/* Icône officielle de l'application (Mihrab Vector SVG) */}
             <View style={styles.heroIconBox}>
-              <Image
-                source={require('../../assets/01_mihrab_arch.png')}
-                style={{ width: ONBOARDING_ICON_WIDTH, height: ONBOARDING_ICON_HEIGHT, resizeMode: 'contain' }}
+              <SvgXml
+                xml={WALASR_FOREGROUND_SVG_INLINED}
+                width={ONBOARDING_ICON_SIZE}
+                height={ONBOARDING_ICON_SIZE}
               />
             </View>
 

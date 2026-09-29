@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Dimensions, StatusBar, Image } from 'react-native';
+import { View, Text, StyleSheet, Animated, Dimensions, StatusBar } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
 
 const { width } = Dimensions.get('window');
 
@@ -54,8 +56,8 @@ export const MihrabSplashScreen: React.FC<Props> = ({
     return () => clearTimeout(timer);
   }, [duration, onFinish]);
 
-  const iconWidth = Math.min(Math.round(width * 0.38), 155);
-  const iconHeight = Math.round(iconWidth * (700 / 480));
+  // SVG foreground: viewBox 1024×1024 → icône carrée
+  const iconSize = Math.min(Math.round(width * 0.38), 155);
 
   return (
     <Animated.View style={[styles.container, { opacity: screenFadeAnim }]}>
@@ -70,9 +72,10 @@ export const MihrabSplashScreen: React.FC<Props> = ({
             },
           ]}
         >
-          <Image
-            source={require('../../assets/01_mihrab_arch.png')}
-            style={{ width: iconWidth, height: iconHeight, resizeMode: 'contain' }}
+          <SvgXml
+            xml={WALASR_FOREGROUND_SVG_INLINED}
+            width={iconSize}
+            height={iconSize}
           />
         </Animated.View>
 

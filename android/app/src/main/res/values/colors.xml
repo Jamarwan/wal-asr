@@ -1,24 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="splashscreen_background">#0F4D44</color>
-  <color name="colorPrimary">#1F5F4A</color>
-  <color name="iconBackground">#0F4D44</color>
-  
-  <!-- Widget Colors (Light Theme - matching LightColors from colors.ts) -->
-  <color name="widget_bg">#FFFFFF</color>
-  <color name="widget_card_bg">#FFFFFF</color>
-  <color name="widget_card_border">#E5E0D8</color>
-  <color name="widget_text_primary">#1A1814</color>
-  <color name="widget_text_secondary">#475569</color>
-  <color name="widget_text_muted">#6B6660</color>
-  <color name="widget_badge_bg">#F3EFEA</color>
-  <color name="widget_border">#E5E0D8</color>
-  <color name="widget_emerald">#1F5F4A</color>
-  <color name="widget_emerald_light">#1A5240</color>
-  <color name="widget_gold">#D97706</color>
-
-  <!-- Hero Strip (Light Mode - emeraldTint #E2EEE9 & emerald #1F5F4A) -->
-  <color name="widget_hero_bg">#E2EEE9</color>
-  <color name="widget_hero_border">#1F5F4A</color>
-  <color name="widget_hero_label">#1F5F4A</color>
-  <color name="widget_hero_text">#1A1814</color>
+    <color name="iconBackground">#0F4D44</color>
 </resources>

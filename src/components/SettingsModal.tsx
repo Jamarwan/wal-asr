@@ -12,10 +12,10 @@ import {
   Linking,
   ActivityIndicator,
   Platform,
-  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
+import { WALASR_SVG_INLINED } from '../assets/walasrSvg';
 import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
@@ -2750,9 +2750,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Hero Card */}
                 <View style={styles.aboutHeroCard}>
                   <View style={styles.aboutLogoWrap}>
-                    <Image
-                      source={require('../../assets/01_mihrab.png')}
-                      style={{ width: 64, height: 64, borderRadius: 14, resizeMode: 'contain' }}
+                    <SvgXml
+                      xml={WALASR_SVG_INLINED}
+                      width={64}
+                      height={64}
+                      style={{ borderRadius: 14, overflow: 'hidden' }}
                     />
                   </View>
                   <Text style={styles.aboutAppTitle}>Wal-asr</Text>
