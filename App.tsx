@@ -16,6 +16,7 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
 import { BANNER_BG1_SVG_LIGHT, BANNER_BG1_SVG_DARK } from './src/assets/bannerBg1Svg';
+import { WALASR_LOGO_DARK_SVG, WALASR_LOGO_LIGHT_SVG } from './src/assets/walasrLogoSvg';
 import * as Location from 'expo-location';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
@@ -637,9 +638,17 @@ function MainScreen({
         />
         <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
           <View>
-            <Text style={[styles.brandTitle, { color: isDark ? '#F2E7D2' : '#0F4D44' }]}>
-              {settings.language === 'ar' ? 'العَصْر' : 'Wal-asr'}
-            </Text>
+            {settings.language === 'ar' ? (
+              <Text style={[styles.brandTitle, { color: isDark ? '#F2E7D2' : '#0F4D44' }]}>
+                {'العَصْر'}
+              </Text>
+            ) : (
+              <SvgXml
+                xml={isDark ? WALASR_LOGO_DARK_SVG : WALASR_LOGO_LIGHT_SVG}
+                width={110}
+                height={22}
+              />
+            )}
           </View>
         </View>
       </View>

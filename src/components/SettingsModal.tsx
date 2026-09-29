@@ -16,6 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
 import { WALASR_SVG_INLINED } from '../assets/walasrSvg';
+import { WALASR_LOGO_GOLD_SVG } from '../assets/walasrLogoSvg';
 import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
@@ -2757,7 +2758,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       style={{ borderRadius: 14, overflow: 'hidden' }}
                     />
                   </View>
-                  <Text style={styles.aboutAppTitle}>Wal-asr</Text>
+                  <SvgXml
+                    xml={WALASR_LOGO_GOLD_SVG}
+                    width={200}
+                    height={Math.round(200 / 5.1)}
+                    style={{ marginVertical: 8 }}
+                  />
 
                   <View style={styles.aboutVersionBadge}>
                     <Text style={styles.aboutVersionText}>

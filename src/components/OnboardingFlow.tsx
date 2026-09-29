@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Rect, G } from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';
 import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
+import { WALASR_LOGO_DARK_SVG } from '../assets/walasrLogoSvg';
 import * as Location from 'expo-location';
 import { AstroLottie } from './AstroLottie';
 import { toggleAudioPreview, stopAudioPreview, subscribeAudioState } from '../lib/audioService';
@@ -509,7 +510,13 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               />
             </View>
 
-            {/* Salutation selon la langue active (100% dans la langue sélectionnée) */}
+            {/* Logo SVG wordmark Wal-asr (dark mode — texte crème sur fond vert) */}
+            <SvgXml
+              xml={WALASR_LOGO_DARK_SVG}
+              width={ONBOARDING_ICON_SIZE * 1.4}
+              height={ONBOARDING_ICON_SIZE * 1.4 / 5.1}
+              style={{ marginBottom: 12 }}
+            />
             <Text
               style={styles.greetingHeader}
               numberOfLines={1}

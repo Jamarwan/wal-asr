@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Dimensions, StatusBar } from 'react-native';
+import { View, StyleSheet, Animated, Dimensions, StatusBar } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
+import { WALASR_LOGO_DARK_SVG } from '../assets/walasrLogoSvg';
 
 const { width } = Dimensions.get('window');
 
@@ -79,12 +80,12 @@ export const MihrabSplashScreen: React.FC<Props> = ({
           />
         </Animated.View>
 
-        <Animated.View style={[styles.textWrapper, { opacity: contentFadeAnim }]}>
-          <Text style={styles.appName}>Wal-asr</Text>
-          <Text style={styles.arabicName}>وَالْعَصْرِ</Text>
-          <View style={styles.taglineBadge}>
-            <Text style={styles.taglineText}>MÉTÉO &amp; HEURES DE PRIÈRE</Text>
-          </View>
+        <Animated.View style={[styles.logoWrapper, { opacity: contentFadeAnim }]}>
+          <SvgXml
+            xml={WALASR_LOGO_DARK_SVG}
+            width={iconSize * 1.6}
+            height={iconSize * 1.6 / 5.1}
+          />
         </Animated.View>
       </View>
     </Animated.View>
@@ -107,36 +108,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  textWrapper: {
+  logoWrapper: {
     alignItems: 'center',
-    marginTop: 22,
-  },
-  appName: {
-    fontSize: 48,
-    fontWeight: '900',
-    color: '#F2E7D2',
-    letterSpacing: 2.5,
-  },
-  arabicName: {
-    fontSize: 30,
-    fontWeight: '800',
-    color: '#46A081',
-    marginTop: 6,
-    letterSpacing: 1.5,
-  },
-  taglineBadge: {
-    marginTop: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: 'rgba(242, 231, 210, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(242, 231, 210, 0.25)',
-  },
-  taglineText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#F2E7D2',
-    letterSpacing: 1.5,
+    marginTop: 20,
   },
 });
