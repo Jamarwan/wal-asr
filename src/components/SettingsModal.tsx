@@ -2816,6 +2816,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {/* Texte arabe */}
                   <Text style={{
                     fontSize: 20,
+                    fontFamily: 'Outfit_600SemiBold',
                     fontWeight: '600',
                     color: '#F2E7D2',
                     textAlign: 'right',
@@ -2829,6 +2830,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {lang !== 'ar' && (
                     <Text style={{
                       fontSize: 12.5,
+                      fontFamily: 'Outfit_400Regular',
                       fontWeight: '400',
                       color: 'rgba(242, 231, 210, 0.62)',
                       textAlign: 'left',
@@ -2971,6 +2973,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   headerTitle: {
     fontSize: 18,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.textPrimary,
   },
@@ -3002,11 +3005,13 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   headerLangText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.textSecondary,
   },
   headerLangTextActive: {
     color: '#FFFFFF',
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   tabBarWrapper: {
@@ -3042,12 +3047,14 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   aboutAppTitle: {
     fontSize: 22,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
     color: isDark ? '#0F4D44' : '#0F172A',
     letterSpacing: 0.5,
   },
   aboutAppArabic: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: isDark ? '#0F4D44' : '#1F5F4A',
   },
@@ -3062,11 +3069,13 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   aboutVersionText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: isDark ? '#0F4D44' : '#1E293B',
   },
   aboutAppTagline: {
     fontSize: 12.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     color: isDark ? '#1F3F37' : '#334155',
     textAlign: 'center',
@@ -3084,6 +3093,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   aboutSectionHeader: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: isDark ? '#94A3B8' : '#1F5F4A',
     letterSpacing: 0.6,
@@ -3108,11 +3118,13 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   aboutFeatureTitle: {
     fontSize: 13.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: isDark ? '#FFFFFF' : '#0F172A',
   },
   aboutFeatureDesc: {
     fontSize: 12,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     color: isDark ? '#94A3B8' : '#475569',
     lineHeight: 17,
@@ -3124,12 +3136,14 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   aboutFooterText: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: isDark ? '#94A3B8' : '#475569',
     textAlign: 'center',
   },
   aboutCopyrightText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: isDark ? '#64748B' : '#6B6660',
     textAlign: 'center',
@@ -3165,6 +3179,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   aboutBannerDevotionText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: isDark ? '#A7F3D0' : '#064E3B',
     textAlign: 'right',
@@ -3172,6 +3187,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   aboutBannerCopyrightText: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: isDark ? '#FBBF24' : '#78350F',
     textAlign: 'right',
@@ -3205,10 +3221,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   tabLabel: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: colors.textSecondary,
   },
   tabLabelActive: {
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: isDark ? colors.emeraldLight : colors.emerald,
   },
@@ -3222,6 +3240,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   sectionTitle: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.textPrimary,
     marginTop: 8,
@@ -3265,6 +3284,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   gpsTitle: {
     fontSize: 14,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: colors.textPrimary,
     textAlign: isRTL ? 'right' : 'left',
@@ -3284,6 +3304,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   activeBadgeText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -3334,6 +3355,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   cityName: {
     fontSize: 14,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: colors.textPrimary,
     textAlign: isRTL ? 'right' : 'left',
@@ -3354,6 +3376,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   autoBannerTitle: {
     fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     marginBottom: 2,
   },
@@ -3368,6 +3391,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   activePillText: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: '#FFFFFF',
   },
@@ -3379,6 +3403,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   recommendedPillText: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   methodsContainer: {
@@ -3403,6 +3428,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   methodLabel: {
     fontSize: 14,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: colors.textPrimary,
     textAlign: isRTL ? 'right' : 'left',
@@ -3429,6 +3455,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   madhabBtnText: {
     fontSize: 13,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: colors.textSecondary,
   },
@@ -3456,6 +3483,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   offsetLabel: {
     fontSize: 14,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: colors.textPrimary,
     textAlign: isRTL ? 'right' : 'left',
@@ -3477,6 +3505,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   offsetValue: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.emerald,
     minWidth: 55,
@@ -3500,6 +3529,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   adhanLabel: {
     fontSize: 14,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: colors.textPrimary,
     textAlign: isRTL ? 'right' : 'left',
@@ -3517,6 +3547,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   fajrTathwibBadgeText: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -3528,6 +3559,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   sectionTitleWithoutMargin: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.textPrimary,
     textAlign: isRTL ? 'right' : 'left',
@@ -3557,6 +3589,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   fajrToggleTitle: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.textPrimary,
     textAlign: isRTL ? 'right' : 'left',
@@ -3596,6 +3629,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   soundLabel: {
     fontSize: 13.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.textPrimary,
     textAlign: isRTL ? 'right' : 'left',
@@ -3622,6 +3656,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   playStopText: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.emerald,
   },
@@ -3641,6 +3676,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   openDeviceSettingsTitle: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.textPrimary,
     textAlign: isRTL ? 'right' : 'left',
@@ -3669,6 +3705,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   customAudioName: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.textPrimary,
     maxWidth: 160,
@@ -3694,6 +3731,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   soundSelectText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.textSecondary,
   },
@@ -3719,6 +3757,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   uploadBtnText: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.emerald,
     textAlign: isRTL ? 'right' : 'left',
@@ -3739,6 +3778,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   saveBtnText: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -3751,6 +3791,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   gpsLoadingText: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: '#34D399',
   },
@@ -3765,6 +3806,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   gpsErrorText: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: '#F87171',
     flex: 1,
@@ -3775,6 +3817,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   gpsPendingText: {
     fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     color: '#94A3B8',
     textAlign: 'center',
@@ -3803,6 +3846,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   gpsLocationText: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: isDark ? '#FFFFFF' : '#0F172A',
     flex: 1,
@@ -3826,12 +3870,14 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   gpsTelemetryLabel: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: isDark ? '#94A3B8' : '#475569',
     textAlign: isRTL ? 'right' : 'left',
   },
   gpsTelemetryValue: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: isDark ? '#FFFFFF' : '#0F172A',
     fontVariant: ['tabular-nums'],
@@ -3849,6 +3895,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   gpsTelemetryValueEmerald: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: isDark ? '#34D399' : '#065F46',
     fontVariant: ['tabular-nums'],
@@ -3867,6 +3914,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   gpsDmsText: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: isDark ? '#A7F3D0' : '#064E3B',
     fontVariant: ['tabular-nums'],
@@ -3883,6 +3931,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   gpsRefreshText: {
     fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -3906,6 +3955,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   hijriAdjustChipText: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   widgetCard: {
@@ -3924,6 +3974,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   widgetTitle: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.textPrimary,
   },
@@ -3941,6 +3992,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   widgetControlLabel: {
     fontSize: 13,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: colors.textPrimary,
   },
@@ -3962,11 +4014,13 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   widgetPillText: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: colors.textSecondary,
   },
   widgetPillTextActive: {
     color: isDark ? colors.emeraldLight : colors.emerald,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   widgetSyncBtn: {
@@ -3981,6 +4035,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   widgetSyncBtnText: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -3999,6 +4054,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   widgetSuccessText: {
     fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: isDark ? colors.emeraldLight : colors.emerald,
   },
@@ -4027,6 +4083,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   widgetStepNumText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: colors.emerald,
   },

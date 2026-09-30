@@ -325,6 +325,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.5,
   },
@@ -349,6 +350,7 @@ const styles = StyleSheet.create({
   },
   todayBadgeText: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   dualGrid: {
@@ -374,28 +376,33 @@ const styles = StyleSheet.create({
   },
   blockTag: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     letterSpacing: 0.5,
   },
   largeDayNum: {
     fontSize: 34,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
     letterSpacing: -1,
     marginVertical: -2,
   },
   dateDetailTitle: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     textAlign: 'center',
   },
   dateDetailSub: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginTop: 2,
     textAlign: 'center',
   },
   arabicCalligraphy: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     marginTop: 3,
     textAlign: 'center',
@@ -411,11 +418,13 @@ const styles = StyleSheet.create({
   },
   eventTextMain: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: '#D4AF37',
   },
   eventTextAr: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: '#F2E7D2',
     opacity: 0.85,
@@ -426,6 +435,7 @@ const styles = StyleSheet.create({
   },
   stripTitle: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     letterSpacing: 0.8,
     marginBottom: 8,
@@ -445,11 +455,13 @@ const styles = StyleSheet.create({
   },
   stripDayName: {
     fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     marginBottom: 2,
   },
   stripGregNum: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   stripHijriBadge: {
@@ -460,6 +472,7 @@ const styles = StyleSheet.create({
   },
   stripHijriNum: {
     fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   todayDot: {

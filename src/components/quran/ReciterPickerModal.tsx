@@ -146,6 +146,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   subTitle: {
@@ -182,6 +183,7 @@ const styles = StyleSheet.create({
   },
   reciterName: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   warshBadge: {
@@ -192,6 +194,7 @@ const styles = StyleSheet.create({
   },
   warshText: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   reciterSub: {

@@ -631,6 +631,7 @@ const styles = StyleSheet.create({
   },
   crescentTitle: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.3,
   },
@@ -645,6 +646,7 @@ const styles = StyleSheet.create({
   },
   crescentBadgeText: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   crescentRowsList: {
@@ -657,10 +659,12 @@ const styles = StyleSheet.create({
   },
   crescentDataLabel: {
     fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   crescentDataVal: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -682,6 +686,7 @@ const styles = StyleSheet.create({
   },
   confirmBtnText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   dismissBtn: {
@@ -710,6 +715,7 @@ const styles = StyleSheet.create({
   },
   cardHeaderTitle: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 1.5,
     textTransform: 'uppercase',
@@ -737,6 +743,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   altTag: {
@@ -746,6 +753,7 @@ const styles = StyleSheet.create({
   },
   altTagText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -768,15 +776,18 @@ const styles = StyleSheet.create({
   },
   quickMetricLabel: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   quickMetricValue: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
   quickMetricSub: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginTop: -1,
   },
@@ -802,10 +813,12 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   metricVal: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
@@ -824,6 +837,7 @@ const styles = StyleSheet.create({
   },
   librationTitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.5,
   },
@@ -835,6 +849,7 @@ const styles = StyleSheet.create({
   },
   librationBadgeText: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   librationMetricsRow: {
@@ -852,15 +867,18 @@ const styles = StyleSheet.create({
   },
   librationCellLabel: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   librationCellVal: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
   librationCellDir: {
     fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   quartersCard: {
@@ -878,6 +896,7 @@ const styles = StyleSheet.create({
   },
   quartersTitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.8,
   },
@@ -911,6 +930,7 @@ const styles = StyleSheet.create({
   },
   quarterDateText: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   nextBadge: {
@@ -923,6 +943,7 @@ const styles = StyleSheet.create({
   },
   nextBadgeText: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: '#1F5F4A',
     letterSpacing: 0.2,
@@ -939,11 +960,13 @@ const styles = StyleSheet.create({
   },
   quarterProgressCurrent: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
   quarterProgressTarget: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },

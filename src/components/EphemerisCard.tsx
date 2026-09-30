@@ -130,10 +130,12 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   sectionTitle: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.6,
   },
@@ -148,6 +150,7 @@ const styles = StyleSheet.create({
   },
   dayLengthText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   metricsRow: {
@@ -168,11 +171,13 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     marginTop: 2,
   },
   metricValue: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     marginTop: 2,
   },
@@ -184,6 +189,7 @@ const styles = StyleSheet.create({
   },
   subTitle: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.6,
     marginBottom: 8,
@@ -196,11 +202,13 @@ const styles = StyleSheet.create({
   },
   tCellLabel: {
     fontSize: 12,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     flex: 1.5,
   },
   tCellVal: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     flex: 1,
     textAlign: 'right',

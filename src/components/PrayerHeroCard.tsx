@@ -159,6 +159,7 @@ const styles = StyleSheet.create({
   },
   cityText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     flexShrink: 1,
   },
@@ -173,6 +174,7 @@ const styles = StyleSheet.create({
   },
   remainingText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   mainRow: {
@@ -184,6 +186,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 1.2,
     marginBottom: 4,
@@ -196,23 +199,28 @@ const styles = StyleSheet.create({
   },
   prayerNameEn: {
     fontSize: 26,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
     letterSpacing: -0.5,
   },
   prayerNameAr: {
     fontSize: 24,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   prayerNameArPrimary: {
     fontSize: 28,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
   },
   prayerNameSub: {
     fontSize: 16,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   prayerTimeText: {
     fontSize: 28,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
     fontVariant: ['tabular-nums'],
     letterSpacing: -0.5,
@@ -237,10 +245,12 @@ const styles = StyleSheet.create({
   },
   progressSub: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   progressPercent: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
 });

@@ -567,6 +567,7 @@ const styles = StyleSheet.create({
   },
   titleText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -582,6 +583,7 @@ const styles = StyleSheet.create({
   },
   utcText: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -618,6 +620,7 @@ const styles = StyleSheet.create({
   },
   toggleBtnText: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   cloudPill: {
@@ -631,6 +634,7 @@ const styles = StyleSheet.create({
   },
   cloudPillText: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   telemetryGrid: {
@@ -660,16 +664,19 @@ const styles = StyleSheet.create({
   },
   tileTitle: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   tileCoord: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     fontVariant: ['tabular-nums'],
     lineHeight: 13,
   },
   tileHighlight: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     marginTop: 3,
   },

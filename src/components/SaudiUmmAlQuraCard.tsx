@@ -670,6 +670,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
             <Text
               style={{
                 fontSize: 10.5,
+                fontFamily: 'Outfit_700Bold',
                 fontWeight: '800',
                 color:
                   selectedMonth.lifecycleStatus === 'current'
@@ -1002,6 +1003,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
                     <Text
                       style={{
                         fontSize: 9.5,
+                        fontFamily: 'Outfit_700Bold',
                         fontWeight: '700',
                         color:
                           m.lifecycleStatus === 'current'
@@ -1117,6 +1119,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.8,
   },
@@ -1135,6 +1138,7 @@ const styles = StyleSheet.create({
 
   subtitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     flexShrink: 1,
   },
@@ -1155,6 +1159,7 @@ const styles = StyleSheet.create({
   },
   meccaDatumTitle: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   meccaCoordsText: {
@@ -1171,6 +1176,7 @@ const styles = StyleSheet.create({
   },
   activeDateLabel: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   dateHighlightRow: {
@@ -1180,6 +1186,7 @@ const styles = StyleSheet.create({
   },
   activeDateFormatted: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
     flex: 1,
   },
@@ -1191,6 +1198,7 @@ const styles = StyleSheet.create({
   },
   daysInMonthText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
 
@@ -1208,6 +1216,7 @@ const styles = StyleSheet.create({
   },
   annualTitleText: {
     fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   yearDaysBadge: {
@@ -1218,10 +1227,12 @@ const styles = StyleSheet.create({
   },
   yearDaysText: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   annualSubText: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   monthPillsScroll: {
@@ -1239,6 +1250,7 @@ const styles = StyleSheet.create({
   },
   monthPillNum: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   monthPillName: {
@@ -1266,14 +1278,17 @@ const styles = StyleSheet.create({
   },
   selectedMonthTitle: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
   },
   selectedMonthYear: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   selectedMonthSpan: {
     fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginTop: 2,
   },
@@ -1294,6 +1309,7 @@ const styles = StyleSheet.create({
   },
   religiousNoticeText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     flex: 1,
   },
@@ -1307,6 +1323,7 @@ const styles = StyleSheet.create({
   },
   examTitle: {
     fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   examSub: {
@@ -1335,11 +1352,13 @@ const styles = StyleSheet.create({
   },
   metricCellLabel: {
     fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     flex: 1,
   },
   metricCellValue: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
@@ -1358,6 +1377,7 @@ const styles = StyleSheet.create({
   },
   conditionText: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     flex: 1,
   },
@@ -1387,6 +1407,7 @@ const styles = StyleSheet.create({
   },
   verdictTitle: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   verdictDesc: {
@@ -1403,10 +1424,12 @@ const styles = StyleSheet.create({
   },
   nextMonthLabel: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   nextMonthValue: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   auditRowCompact: {
@@ -1419,10 +1442,12 @@ const styles = StyleSheet.create({
   },
   auditLabelCompact: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   auditValCompact: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
 
@@ -1441,6 +1466,7 @@ const styles = StyleSheet.create({
   },
   auditTitle: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.2,
   },
@@ -1456,6 +1482,7 @@ const styles = StyleSheet.create({
   },
   auditBadgePillText: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   auditStatusRow: {
@@ -1467,6 +1494,7 @@ const styles = StyleSheet.create({
   },
   auditStatusTitle: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   auditStatusDesc: {
@@ -1484,10 +1512,12 @@ const styles = StyleSheet.create({
   },
   rectificationLabel: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   rectificationValue: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   sessionRow: {
@@ -1498,6 +1528,7 @@ const styles = StyleSheet.create({
   },
   sessionText: {
     fontSize: 10,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     flex: 1,
   },
@@ -1515,6 +1546,7 @@ const styles = StyleSheet.create({
   },
   tableToggleText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     flex: 1,
     marginHorizontal: 8,
@@ -1540,23 +1572,27 @@ const styles = StyleSheet.create({
   thColMonth: {
     flex: 3,
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   thColDays: {
     flex: 1.2,
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     textAlign: 'center',
   },
   thColLag: {
     flex: 1.2,
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     textAlign: 'center',
   },
   thColStatus: {
     flex: 2,
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     textAlign: 'right',
   },
@@ -1576,6 +1612,7 @@ const styles = StyleSheet.create({
   },
   tdMonthNum: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     width: 18,
   },
@@ -1586,12 +1623,14 @@ const styles = StyleSheet.create({
   tdColDays: {
     flex: 1.2,
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     textAlign: 'center',
   },
   tdColLag: {
     flex: 1.2,
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
@@ -1620,6 +1659,7 @@ const styles = StyleSheet.create({
   },
   accordionBtnText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     flex: 1,
     marginHorizontal: 8,
@@ -1633,6 +1673,7 @@ const styles = StyleSheet.create({
   },
   expTitle: {
     fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     marginBottom: 4,
   },
@@ -1648,6 +1689,7 @@ const styles = StyleSheet.create({
   },
   expRule: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     lineHeight: 17,
   },
@@ -1666,6 +1708,7 @@ const styles = StyleSheet.create({
   },
   courtClarificationTitle: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     flex: 1,
   },
@@ -1678,6 +1721,7 @@ const styles = StyleSheet.create({
   courtPillarText: {
     fontSize: 11,
     lineHeight: 16,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
 });

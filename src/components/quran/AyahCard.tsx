@@ -239,6 +239,7 @@ const styles = StyleSheet.create({
   },
   ayahBadgeText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   juzBadge: {
@@ -249,6 +250,7 @@ const styles = StyleSheet.create({
   },
   juzText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   sajdaBadge: {
@@ -259,6 +261,7 @@ const styles = StyleSheet.create({
   },
   sajdaText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   rightActions: {
@@ -280,10 +283,12 @@ const styles = StyleSheet.create({
   arabicText: {
     textAlign: 'right',
     writingDirection: 'rtl',
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     letterSpacing: 0,
   },
   ayahEndSymbol: {
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontSize: 20,
   },
@@ -292,6 +297,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   translationText: {
+    fontFamily: 'Outfit_400Regular',
     fontWeight: '400',
     letterSpacing: 0.1,
   },

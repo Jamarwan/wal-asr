@@ -783,6 +783,7 @@ const styles = StyleSheet.create({
   },
   headerDate: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   headerSeparator: {
@@ -791,6 +792,7 @@ const styles = StyleSheet.create({
   },
   headerTime: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     letterSpacing: 0.3,
@@ -802,6 +804,7 @@ const styles = StyleSheet.create({
   },
   headerLocation: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   chartWrapper: {
@@ -838,6 +841,7 @@ const styles = StyleSheet.create({
   },
   checkboxLabel: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   telemetryCard: {
@@ -867,6 +871,7 @@ const styles = StyleSheet.create({
   },
   telemetryName: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   metricValCol: {
@@ -874,17 +879,20 @@ const styles = StyleSheet.create({
   },
   telemetryVal: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     letterSpacing: 0.2,
   },
   rateSubtext: {
     fontSize: 9,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   distSubtext: {
     fontSize: 9,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   transitBanner: {
@@ -900,6 +908,7 @@ const styles = StyleSheet.create({
   transitText: {
     flex: 1,
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     marginHorizontal: 8,

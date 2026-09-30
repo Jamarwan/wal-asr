@@ -138,6 +138,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.5,
   },
@@ -150,6 +151,7 @@ const styles = StyleSheet.create({
   },
   moreText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   heroMainRow: {
@@ -168,6 +170,7 @@ const styles = StyleSheet.create({
   },
   heroTemp: {
     fontSize: 42,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
     letterSpacing: -1,
   },
@@ -178,10 +181,12 @@ const styles = StyleSheet.create({
   },
   conditionText: {
     fontSize: 16,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   feelsLikeText: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   heroIconContainer: {
@@ -206,6 +211,7 @@ const styles = StyleSheet.create({
   },
   metricText: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
 });

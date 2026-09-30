@@ -1746,6 +1746,7 @@ const styles = StyleSheet.create({
   },
   langPillText: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.cream,
   },
@@ -1802,6 +1803,7 @@ const styles = StyleSheet.create({
   },
   greetingHeader: {
     fontSize: 27,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: BRAND.cream,
     textAlign: 'center',
@@ -1812,6 +1814,7 @@ const styles = StyleSheet.create({
   },
   arabicGreeting: {
     fontSize: 25,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: BRAND.cream,
     textAlign: 'center',
@@ -1831,6 +1834,7 @@ const styles = StyleSheet.create({
   },
   welcomeTitle: {
     fontSize: 30,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: '#FFFFFF',
     textAlign: 'center',
@@ -1875,11 +1879,13 @@ const styles = StyleSheet.create({
   },
   reminderChipText: {
     fontSize: 13.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.cream,
   },
   reminderChipTextSelected: {
     color: BRAND.cream,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   soundCardOnboarding: {
@@ -1911,6 +1917,7 @@ const styles = StyleSheet.create({
   },
   previewPlayBtnText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.gold,
   },
@@ -1919,6 +1926,7 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     fontSize: 20,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: BRAND.cream,
     textAlign: 'left',
@@ -1953,6 +1961,7 @@ const styles = StyleSheet.create({
   },
   gpsBtnTitle: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.cream,
   },
@@ -1977,6 +1986,7 @@ const styles = StyleSheet.create({
     color: 'rgba(242, 231, 210, 0.5)',
     marginHorizontal: 12,
     letterSpacing: 1,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   manualCard: {
@@ -1995,6 +2005,7 @@ const styles = StyleSheet.create({
   },
   manualTitle: {
     fontSize: 19,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: BRAND.cream,
   },
@@ -2006,6 +2017,7 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 13.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.cream,
     marginBottom: 8,
@@ -2056,6 +2068,7 @@ const styles = StyleSheet.create({
   },
   resultName: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.cream,
   },
@@ -2095,6 +2108,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 12.5,
     color: '#FF6B6B',
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   selectedCityBadge: {
@@ -2112,6 +2126,7 @@ const styles = StyleSheet.create({
   selectedCityText: {
     fontSize: 13,
     color: BRAND.cream,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     flex: 1,
   },
@@ -2150,6 +2165,7 @@ const styles = StyleSheet.create({
   },
   optionTitle: {
     fontSize: 14.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.cream,
     marginBottom: 2,
@@ -2169,6 +2185,7 @@ const styles = StyleSheet.create({
   },
   sectionHeaderTitle: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.cream,
   },
@@ -2201,11 +2218,13 @@ const styles = StyleSheet.create({
   },
   autoBadgeText: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.gold,
   },
   autoMethodTitle: {
     fontSize: 15.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: BRAND.cream,
   },
@@ -2229,6 +2248,7 @@ const styles = StyleSheet.create({
   },
   customMethodToggleText: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: BRAND.creamMuted,
   },
@@ -2251,6 +2271,7 @@ const styles = StyleSheet.create({
   },
   madhabName: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.cream,
     marginBottom: 6,
@@ -2292,6 +2313,7 @@ const styles = StyleSheet.create({
   },
   recapLabel: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: BRAND.creamMuted,
     marginBottom: 2,
@@ -2299,6 +2321,7 @@ const styles = StyleSheet.create({
   },
   recapValue: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.cream,
     lineHeight: 19,
@@ -2328,6 +2351,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     fontSize: 16,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: BRAND.bg,
     letterSpacing: 0.5,
@@ -2340,6 +2364,7 @@ const styles = StyleSheet.create({
   },
   notifTitle: {
     fontSize: 27,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: '#FFFFFF',
     textAlign: 'center',
@@ -2349,6 +2374,7 @@ const styles = StyleSheet.create({
   },
   notifDesc: {
     fontSize: 16,
+    fontFamily: 'Outfit_400Regular',
     fontWeight: '400',
     color: 'rgba(242, 231, 210, 0.75)',
     textAlign: 'center',
@@ -2377,6 +2403,7 @@ const styles = StyleSheet.create({
   },
   notifPrimaryBtnText: {
     fontSize: 16.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.bg,
     letterSpacing: 0.2,
@@ -2390,6 +2417,7 @@ const styles = StyleSheet.create({
   },
   notifSkipBtnText: {
     fontSize: 15.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: 'rgba(242, 231, 210, 0.65)',
   },
@@ -2410,6 +2438,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 16,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: BRAND.cream,
     textAlign: 'center',
@@ -2432,6 +2461,7 @@ const styles = StyleSheet.create({
   },
   langOptionName: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.cream,
   },
@@ -2467,6 +2497,7 @@ const styles = StyleSheet.create({
   },
   prayerPreviewCity: {
     fontSize: 16,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: BRAND.cream,
     marginBottom: 2,
@@ -2488,6 +2519,7 @@ const styles = StyleSheet.create({
   },
   prayerPreviewBadgeText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: BRAND.gold,
   },
@@ -2514,15 +2546,18 @@ const styles = StyleSheet.create({
   },
   prayerGridName: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     color: BRAND.creamMuted,
   },
   prayerGridNameNext: {
     color: BRAND.gold,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   prayerGridTime: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: BRAND.cream,
     fontVariant: ['tabular-nums'],

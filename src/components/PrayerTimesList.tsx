@@ -602,6 +602,7 @@ export function PrayerTimesList({
                       isPassed && { color: theme.textMuted },
                       isNext && {
                         color: isDark ? theme.emeraldLight : theme.emerald,
+                        fontFamily: 'Outfit_700Bold',
                         fontWeight: '800',
                       },
                     ]}
@@ -879,11 +880,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.8,
   },
   sectionSubtitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginTop: 1,
   },
@@ -900,6 +903,7 @@ const styles = StyleSheet.create({
   },
   modeBtnText: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   orientationBanner: {
@@ -922,6 +926,7 @@ const styles = StyleSheet.create({
   },
   orientationHint: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     flex: 1,
   },
@@ -937,6 +942,7 @@ const styles = StyleSheet.create({
   },
   landscapeBtnText: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   list: {
@@ -964,10 +970,12 @@ const styles = StyleSheet.create({
   },
   nameEn: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   nameAr: {
     fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginTop: 1,
   },
@@ -978,6 +986,7 @@ const styles = StyleSheet.create({
   },
   timeText: {
     fontSize: 16,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -999,6 +1008,7 @@ const styles = StyleSheet.create({
   },
   cityText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     flexShrink: 1,
   },
@@ -1013,6 +1023,7 @@ const styles = StyleSheet.create({
   },
   hijriText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   itemCenter: {
@@ -1032,6 +1043,7 @@ const styles = StyleSheet.create({
   remainingBadgeText: {
     color: '#FFFFFF',
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
@@ -1059,10 +1071,12 @@ const styles = StyleSheet.create({
   },
   navTitle: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   navSub: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginTop: 1,
   },
@@ -1080,10 +1094,12 @@ const styles = StyleSheet.create({
   },
   tableHeroTitle: {
     fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   tableHeroSub: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   tableLegendRow: {
@@ -1102,6 +1118,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   gridHeaderRow: {
@@ -1113,6 +1130,7 @@ const styles = StyleSheet.create({
   thCell: {
     width: 78,
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     textAlign: 'center',
   },
@@ -1127,20 +1145,24 @@ const styles = StyleSheet.create({
   },
   tdDayName: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   tdSubDate: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   tdHijri: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   tdTime: {
     width: 78,
     textAlign: 'center',
     fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
@@ -1164,10 +1186,12 @@ const styles = StyleSheet.create({
   },
   yearMonthName: {
     fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   yearHijriBadge: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   yearSpanRow: {
@@ -1176,10 +1200,12 @@ const styles = StyleSheet.create({
   },
   yearSpanLabel: {
     fontSize: 10,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   yearSpanVal: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -1189,6 +1215,7 @@ const styles = StyleSheet.create({
   },
   yearCardLink: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   modalLandscapeContainer: {
@@ -1204,10 +1231,12 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   modalSub: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   modalCloseBtn: {
@@ -1237,11 +1266,13 @@ const styles = StyleSheet.create({
   },
   nightCardTitle: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     letterSpacing: 0.2,
   },
   nightCardTime: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },

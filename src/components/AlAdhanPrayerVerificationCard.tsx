@@ -383,10 +383,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 13.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   sub: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginTop: 1,
   },
@@ -409,6 +411,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   expandedSection: {
@@ -422,6 +425,7 @@ const styles = StyleSheet.create({
   },
   thCell: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   tableBodyRow: {
@@ -435,10 +439,12 @@ const styles = StyleSheet.create({
   },
   tdPrayerName: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   tdTime: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
@@ -454,6 +460,7 @@ const styles = StyleSheet.create({
   },
   diffTagText: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -470,10 +477,12 @@ const styles = StyleSheet.create({
   },
   metaLabel: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   metaValue: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     marginTop: 1,
   },

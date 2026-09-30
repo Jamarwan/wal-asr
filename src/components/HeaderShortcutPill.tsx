@@ -125,6 +125,7 @@ export function HeaderShortcutPill({
                     styles.label,
                     {
                       color: labelColor,
+                      fontFamily: item.active ? 'Outfit_700Bold' : 'Outfit_700Bold',
                       fontWeight: item.active ? '800' : '700',
                     },
                   ]}

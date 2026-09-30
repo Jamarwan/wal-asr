@@ -253,6 +253,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.5,
   },
@@ -287,6 +288,7 @@ const styles = StyleSheet.create({
   },
   tileTitle: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   tileDataBody: {
@@ -308,20 +310,24 @@ const styles = StyleSheet.create({
   },
   timeLabel: {
     fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     marginBottom: 2,
   },
   timeValue: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   moonPhaseName: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     marginBottom: 2,
   },
   moonFractionText: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   tileFooter: {
@@ -332,6 +338,7 @@ const styles = StyleSheet.create({
   },
   footerLink: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   skyConditionCard: {
@@ -360,10 +367,12 @@ const styles = StyleSheet.create({
   },
   skyConditionTitle: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   skySummaryText: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   skyMetricsRow: {
@@ -378,10 +387,12 @@ const styles = StyleSheet.create({
   },
   skyMetricLabel: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   skyMetricValue: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
 });

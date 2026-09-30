@@ -305,6 +305,7 @@ const styles = StyleSheet.create({
   },
   cardHeaderTitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.8,
   },
@@ -350,10 +351,12 @@ const styles = StyleSheet.create({
   },
   quickMetricLabel: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   quickMetricValue: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
@@ -379,10 +382,12 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   metricVal: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
@@ -401,6 +406,7 @@ const styles = StyleSheet.create({
   },
   twilightTitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.6,
   },
@@ -412,6 +418,7 @@ const styles = StyleSheet.create({
   },
   twilightPhaseText: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   twilightColumnsRow: {
@@ -434,6 +441,7 @@ const styles = StyleSheet.create({
   },
   twilightColTitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   twilightRow: {
@@ -445,10 +453,12 @@ const styles = StyleSheet.create({
   },
   twilightRowLabel: {
     fontSize: 10,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   twilightRowValue: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -462,10 +472,12 @@ const styles = StyleSheet.create({
   },
   twilightRowLabelHighlight: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   twilightRowValueHighlight: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },

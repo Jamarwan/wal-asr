@@ -425,6 +425,7 @@ const styles = StyleSheet.create({
   },
   surahTitle: {
     fontSize: 15.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     flexShrink: 1,
     letterSpacing: 0.2,
@@ -437,6 +438,7 @@ const styles = StyleSheet.create({
   },
   ayahPillText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   closeCornerBtn: {
@@ -464,6 +466,7 @@ const styles = StyleSheet.create({
   },
   reciterName: {
     fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     flexShrink: 1,
   },
@@ -551,6 +554,7 @@ const styles = StyleSheet.create({
   },
   volumeText: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     width: 34,
     textAlign: 'center',

@@ -341,11 +341,13 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: -0.3,
   },
   headerSub: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     marginTop: 2,
   },
@@ -373,6 +375,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     padding: 0,
   },
@@ -390,6 +393,7 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   listContent: {
@@ -415,6 +419,7 @@ const styles = StyleSheet.create({
   },
   numberText: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   surahInfo: {
@@ -427,6 +432,7 @@ const styles = StyleSheet.create({
   },
   surahRomanized: {
     fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   typeBadge: {
@@ -437,6 +443,7 @@ const styles = StyleSheet.create({
   },
   typeBadgeText: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   frenchName: {
@@ -449,6 +456,7 @@ const styles = StyleSheet.create({
   },
   arabicTitle: {
     fontSize: 22,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: 'bold',
     textAlign: 'right',
     paddingRight: 4,

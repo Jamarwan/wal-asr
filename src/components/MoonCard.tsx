@@ -288,6 +288,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.8,
     marginBottom: 12,
@@ -312,6 +313,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   fractionBadge: {
@@ -325,6 +327,7 @@ const styles = StyleSheet.create({
   },
   fractionBadgeText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   contentRow: {
@@ -340,12 +343,14 @@ const styles = StyleSheet.create({
   },
   moonPhaseName: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     textAlign: 'center',
     marginTop: 8,
   },
   moonIllum: {
     fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     marginTop: 4,
   },
@@ -368,15 +373,18 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   infoLabelSunnah: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     paddingLeft: 2,
   },
   infoVal: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   infoRowHighlight: {
@@ -390,11 +398,13 @@ const styles = StyleSheet.create({
   },
   infoLabelGold: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     paddingLeft: 2,
   },
   infoValGold: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
   },
   nextPhaseCard: {
@@ -426,12 +436,14 @@ const styles = StyleSheet.create({
   },
   nextPhaseSubtitle: {
     fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   nextPhaseTitle: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     marginTop: 1,
   },
@@ -446,6 +458,7 @@ const styles = StyleSheet.create({
   },
   nextPhaseCountdownText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   nextPhaseProgressSection: {
@@ -459,14 +472,17 @@ const styles = StyleSheet.create({
   },
   nextPhaseProgressCurrent: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   nextPhaseProgressTarget: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   nextPhaseProgressSubLabel: {
     fontSize: 10,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   nextPhaseTrack: {
@@ -500,6 +516,7 @@ const styles = StyleSheet.create({
   },
   nextPhaseDateText: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
 });

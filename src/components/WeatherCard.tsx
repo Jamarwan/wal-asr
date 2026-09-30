@@ -1340,10 +1340,12 @@ const styles = StyleSheet.create({
   },
   heroPillText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   heroPillTime: {
     fontVariant: ['tabular-nums'],
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   heroCard: {
@@ -1376,6 +1378,7 @@ const styles = StyleSheet.create({
   },
   heroTemp: {
     fontSize: 42,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
     letterSpacing: -1,
   },
@@ -1386,10 +1389,12 @@ const styles = StyleSheet.create({
   },
   conditionText: {
     fontSize: 16,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   feelsLikeText: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   heroIconContainer: {
@@ -1436,6 +1441,7 @@ const styles = StyleSheet.create({
   },
   pressureScaleText: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   pressureCardsGrid: {
@@ -1454,16 +1460,19 @@ const styles = StyleSheet.create({
   },
   miniCardLabel: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     textAlign: 'center',
   },
   miniCardVal: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
   miniCardSub: {
     fontSize: 8.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -1472,6 +1481,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.6,
     marginHorizontal: 18,
@@ -1492,6 +1502,7 @@ const styles = StyleSheet.create({
   },
   hourlyTemp: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   hourlyRainContainer: {
@@ -1500,6 +1511,7 @@ const styles = StyleSheet.create({
   },
   hourlyRainBadge: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: '#38BDF8',
   },
@@ -1511,6 +1523,7 @@ const styles = StyleSheet.create({
   },
   hourlyLabel: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     marginTop: 2,
   },
@@ -1529,6 +1542,7 @@ const styles = StyleSheet.create({
   },
   dailyDay: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   dailyIconContainer: {
@@ -1539,6 +1553,7 @@ const styles = StyleSheet.create({
   },
   dailyTempRange: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   dailyRainRow: {
@@ -1548,6 +1563,7 @@ const styles = StyleSheet.create({
   },
   dailyRainText: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   accordionCard: {
@@ -1578,10 +1594,12 @@ const styles = StyleSheet.create({
   },
   accordionTitle: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   accordionValue: {
     fontSize: 13,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   accordionBody: {
@@ -1591,6 +1609,7 @@ const styles = StyleSheet.create({
   },
   accordionSubtext: {
     fontSize: 12,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   timelineList: {
@@ -1604,6 +1623,7 @@ const styles = StyleSheet.create({
   },
   timelineTopText: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   timelineSubUnit: {
@@ -1644,6 +1664,7 @@ const styles = StyleSheet.create({
   },
   tideBadgeText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   tideStateBadge: {
@@ -1657,6 +1678,7 @@ const styles = StyleSheet.create({
   },
   tideStateText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   tideCoefWrap: {
@@ -1667,15 +1689,18 @@ const styles = StyleSheet.create({
   },
   tideCoefLabel: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   tideCoefValue: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
     fontVariant: ['tabular-nums'],
   },
   tideCoefScale: {
     fontSize: 10,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   tideBarTrack: {
@@ -1712,10 +1737,12 @@ const styles = StyleSheet.create({
   },
   nextTideTitle: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   nextTideCountdown: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     marginTop: 1,
   },
@@ -1738,6 +1765,7 @@ const styles = StyleSheet.create({
   },
   tideColTitle: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   tideList: {
@@ -1751,6 +1779,7 @@ const styles = StyleSheet.create({
   },
   tideDayTag: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   tideTimePill: {
@@ -1760,6 +1789,7 @@ const styles = StyleSheet.create({
   },
   tideTimeText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
@@ -1779,10 +1809,12 @@ const styles = StyleSheet.create({
   },
   nextSpringLabel: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   nextSpringValue: {
     fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   tideNoteRow: {

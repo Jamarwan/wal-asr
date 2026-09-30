@@ -368,10 +368,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   subtitle: {
     fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginTop: 1,
   },
@@ -383,6 +385,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   svgWrap: {
@@ -418,6 +421,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
 });

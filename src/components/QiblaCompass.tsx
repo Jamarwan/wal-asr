@@ -261,6 +261,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 1.5,
   },
@@ -270,11 +271,13 @@ const styles = StyleSheet.create({
   },
   bearingValue: {
     fontSize: 38,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: -0.5,
   },
   bearingSub: {
     fontSize: 12,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginTop: -2,
   },
@@ -289,6 +292,7 @@ const styles = StyleSheet.create({
   },
   distanceText: {
     fontSize: 12,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   alignmentBadge: {
@@ -300,6 +304,7 @@ const styles = StyleSheet.create({
   },
   alignmentText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     letterSpacing: 0.5,
   },
@@ -327,12 +332,14 @@ const styles = StyleSheet.create({
   },
   footerLabel: {
     fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     letterSpacing: 0.8,
     marginBottom: 4,
   },
   footerVal: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   signalBadge: {

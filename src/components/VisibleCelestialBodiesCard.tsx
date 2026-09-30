@@ -596,6 +596,7 @@ const styles = StyleSheet.create({
   },
   cardHeaderTitle: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.8,
   },
@@ -632,6 +633,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   sectionDivider: {
@@ -661,6 +663,7 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   sortBtn: {
@@ -674,6 +677,7 @@ const styles = StyleSheet.create({
   },
   sortBtnText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   listContainer: {
@@ -709,6 +713,7 @@ const styles = StyleSheet.create({
   },
   bodyName: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   categoryBadge: {
@@ -719,6 +724,7 @@ const styles = StyleSheet.create({
   },
   categoryText: {
     fontSize: 9.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   azimuthRow: {
@@ -728,6 +734,7 @@ const styles = StyleSheet.create({
   },
   azimuthText: {
     fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   itemRight: {
@@ -746,12 +753,14 @@ const styles = StyleSheet.create({
   },
   altText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: '#10B981',
     fontVariant: ['tabular-nums'],
   },
   magText: {
     fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
@@ -763,6 +772,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 12,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     textAlign: 'center',
   },
@@ -778,6 +788,7 @@ const styles = StyleSheet.create({
   },
   expandBtnText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
 });

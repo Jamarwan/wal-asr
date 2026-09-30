@@ -1975,14 +1975,17 @@ const styles = StyleSheet.create({
   },
   surahSelectorNum: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   surahSelectorTitle: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   surahSelectorArabic: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   rightActions: {
@@ -2000,6 +2003,7 @@ const styles = StyleSheet.create({
   },
   langBtnText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   fontStepper: {
@@ -2019,6 +2023,7 @@ const styles = StyleSheet.create({
   },
   stepperText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   // Tab Bar styles (Pills matching Wal-asr)
@@ -2042,6 +2047,7 @@ const styles = StyleSheet.create({
   },
   tabButtonText: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   loadingContainer: {
@@ -2052,6 +2058,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 14,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
   },
   listContent: {
@@ -2090,26 +2097,31 @@ const styles = StyleSheet.create({
   },
   heroTypeBadgeText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   heroJuz: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   heroArabicTitle: {
     fontSize: 34,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: 'bold',
     marginBottom: 4,
     textAlign: 'center',
   },
   heroFrenchTitle: {
     fontSize: 18,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     marginBottom: 2,
     textAlign: 'center',
   },
   heroEnglishSub: {
     fontSize: 13,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginBottom: 16,
     textAlign: 'center',
@@ -2125,6 +2137,7 @@ const styles = StyleSheet.create({
   playSurahBtnText: {
     color: '#FFFFFF',
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   basmalahContainer: {
@@ -2134,6 +2147,7 @@ const styles = StyleSheet.create({
   },
   basmalahText: {
     fontSize: 26,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     textAlign: 'center',
     marginBottom: 6,
@@ -2164,14 +2178,17 @@ const styles = StyleSheet.create({
   },
   structureBadgeText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   structureArabicTitle: {
     fontSize: 20,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   structureDesc: {
     fontSize: 13,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginBottom: 10,
     lineHeight: 18,
@@ -2184,6 +2201,7 @@ const styles = StyleSheet.create({
   },
   structureMetaText: {
     fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   readPill: {
@@ -2192,6 +2210,7 @@ const styles = StyleSheet.create({
   },
   readPillText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   sajdaTypePill: {
@@ -2202,6 +2221,7 @@ const styles = StyleSheet.create({
   },
   sajdaTypePillText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   sajdaCard: {
@@ -2211,6 +2231,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sajdaArabicText: {
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     textAlign: 'right',
     writingDirection: 'rtl',
@@ -2240,6 +2261,7 @@ const styles = StyleSheet.create({
   },
   sajdaAudioBtnText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   // Favorites
@@ -2261,6 +2283,7 @@ const styles = StyleSheet.create({
   },
   emptyFavoritesTitle: {
     fontSize: 17,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     marginBottom: 8,
     textAlign: 'center',
@@ -2279,6 +2302,7 @@ const styles = StyleSheet.create({
   },
   favArabicText: {
     fontSize: 20,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     textAlign: 'right',
     writingDirection: 'rtl',
@@ -2301,6 +2325,7 @@ const styles = StyleSheet.create({
   },
   favActionBtnText: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   // Dynamic Search Bar Styles
@@ -2342,6 +2367,7 @@ const styles = StyleSheet.create({
   },
   searchCountText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   crossSurahRow: {
@@ -2352,6 +2378,7 @@ const styles = StyleSheet.create({
   },
   crossSurahLabel: {
     fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   crossSurahChip: {
@@ -2362,6 +2389,7 @@ const styles = StyleSheet.create({
   },
   crossSurahChipText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   // Empty Search Results State
@@ -2374,6 +2402,7 @@ const styles = StyleSheet.create({
   },
   emptySearchTitle: {
     fontSize: 16,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     textAlign: 'center',
   },
@@ -2391,6 +2420,7 @@ const styles = StyleSheet.create({
   clearFilterBtnText: {
     color: '#FFFFFF',
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
 });

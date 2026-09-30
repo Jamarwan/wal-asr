@@ -276,16 +276,19 @@ const styles = StyleSheet.create({
   },
   eventLabel: {
     fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   eventTime: {
     fontSize: 14,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     marginTop: 1,
   },
   eventSub: {
     fontSize: 10,
+    fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
     marginTop: 1,
   },
@@ -304,6 +307,7 @@ const styles = StyleSheet.create({
   },
   centerStatusText: {
     fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
 });
