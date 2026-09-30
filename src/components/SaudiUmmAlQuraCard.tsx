@@ -1163,6 +1163,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   meccaCoordsText: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 10.5,
     fontVariant: ['tabular-nums'],
     marginTop: 1,
@@ -1254,6 +1255,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   monthPillName: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11.5,
   },
   currentDot: {
@@ -1327,6 +1329,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   examSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 10.5,
     marginTop: -6,
   },
@@ -1411,6 +1414,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   verdictDesc: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11.5,
     lineHeight: 17,
   },
@@ -1471,6 +1475,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   auditSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 10,
     marginTop: 1,
   },
@@ -1498,6 +1503,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   auditStatusDesc: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 10.5,
     lineHeight: 15,
     marginTop: 2,
@@ -1559,6 +1565,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   selectMonthHintText: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 10,
     fontStyle: 'italic',
     marginBottom: 4,
@@ -1617,6 +1624,7 @@ const styles = StyleSheet.create({
     width: 18,
   },
   tdMonthName: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11.5,
     flex: 1,
   },
@@ -1678,6 +1686,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   expP: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11.5,
     lineHeight: 18,
   },

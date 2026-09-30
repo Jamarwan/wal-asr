@@ -96,6 +96,7 @@ export function HeaderShortcutPill({
             <Pressable
               onPress={item.onPress}
               hitSlop={6}
+              focusable={false}
               accessibilityLabel={item.accessibilityLabel ?? item.label}
               accessibilityRole="button"
               style={({ pressed }) => [
@@ -125,7 +126,7 @@ export function HeaderShortcutPill({
                     styles.label,
                     {
                       color: labelColor,
-                      fontFamily: item.active ? 'Outfit_700Bold' : 'Outfit_700Bold',
+                      fontFamily: item.active ? 'Outfit_700Bold' : 'Outfit_600SemiBold',
                       fontWeight: item.active ? '800' : '700',
                     },
                   ]}
@@ -177,6 +178,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
   },
   label: {
+    fontFamily: 'Outfit_600SemiBold',
     fontSize: 14.5,
   },
   separator: {

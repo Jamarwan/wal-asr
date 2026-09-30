@@ -425,43 +425,44 @@ export const MoonDetailView: React.FC<Props> = ({
         {/* 2-Column Astronomical Metrics Grid */}
         <View style={styles.metricsGrid}>
           <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'الارتفاع' : language === 'en' ? 'Altitude' : 'Altitude'}</Text>
-              <Text style={[styles.metricVal, { color: theme.emerald }]}>{isRTL ? formatDmsString(moon.altitudeDms, true) : moon.altitudeDms}</Text>
+            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>{isRTL ? 'الارتفاع' : language === 'en' ? 'Altitude' : 'Altitude'}</Text>
+              <Text style={[styles.metricVal, { color: theme.emerald }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{isRTL ? formatDmsString(moon.altitudeDms, true) : moon.altitudeDms}</Text>
             </View>
-            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'السمت' : language === 'en' ? 'Azimuth' : 'Azimut'}</Text>
-              <Text style={[styles.metricVal, { color: theme.emerald }]}>{isRTL ? formatDmsString(moon.azimuthDms, true) : moon.azimuthDms}</Text>
+            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>{isRTL ? 'السمت' : language === 'en' ? 'Azimuth' : 'Azimut'}</Text>
+              <Text style={[styles.metricVal, { color: theme.emerald }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{isRTL ? formatDmsString(moon.azimuthDms, true) : moon.azimuthDms}</Text>
             </View>
           </View>
 
           <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'الزاوية الساعية' : language === 'en' ? 'Hour Angle' : 'Angle horaire'}</Text>
+            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>{isRTL ? 'الزاوية الساعية' : language === 'en' ? 'Hour Angle' : 'Angle horaire'}</Text>
               <Text
                 style={[styles.metricVal, { color: theme.emerald }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
+                minimumFontScale={0.8}
               >
                 {isRTL ? formatDmsString(moon.hourAngleStr, true) : moon.hourAngleStr}
               </Text>
             </View>
-            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'البرج' : language === 'en' ? 'Zodiac' : 'Zodiaque'}</Text>
-              <Text style={[styles.metricVal, { color: theme.emeraldLight }]}>{getZodiacName(moon.zodiac, language)}</Text>
+            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>{isRTL ? 'البرج' : language === 'en' ? 'Zodiac' : 'Zodiaque'}</Text>
+              <Text style={[styles.metricVal, { color: theme.emeraldLight }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{getZodiacName(moon.zodiac, language)}</Text>
             </View>
           </View>
 
           <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'العمر' : language === 'en' ? 'Age' : 'Âge'}</Text>
-              <Text style={[styles.metricVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
+            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>{isRTL ? 'العمر' : language === 'en' ? 'Age' : 'Âge'}</Text>
+              <Text style={[styles.metricVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                 {formatMoonAgeString(moon.ageStr, language)}
               </Text>
             </View>
-            <View style={[styles.metricCell, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]}>{isRTL ? 'المسافة' : language === 'en' ? 'Distance' : 'Distance'}</Text>
-              <Text style={[styles.metricVal, { color: theme.textPrimary }]}>
+            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>{isRTL ? 'المسافة' : language === 'en' ? 'Distance' : 'Distance'}</Text>
+              <Text style={[styles.metricVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                 {isRTL ? `${toArabicDigits(moon.distanceKmStr.replace(' km', ''))} كم` : moon.distanceKmStr}
               </Text>
             </View>
@@ -803,23 +804,24 @@ const styles = StyleSheet.create({
   },
   metricCell: {
     flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 8,
+    flexDirection: 'column',
+    justifyContent: 'center',
+    paddingVertical: 9,
     paddingHorizontal: 12,
     borderRadius: 12,
     backgroundColor: 'rgba(0,0,0,0.15)',
+    gap: 3,
   },
   metricLabel: {
-    fontSize: 12,
-    fontFamily: 'Outfit_600SemiBold',
-    fontWeight: '600',
+    fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
+    letterSpacing: 0.2,
   },
   metricVal: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontFamily: 'Outfit_700Bold',
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   librationCard: {
@@ -926,6 +928,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   quarterName: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
   },
   quarterDateText: {

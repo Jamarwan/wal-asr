@@ -1166,7 +1166,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {isSearchingOnline && (
                     <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14 }}>
                       <ActivityIndicator size="small" color={colors.emerald} />
-                      <Text style={{ fontSize: 12.5, color: colors.emerald, fontWeight: '600' }}>
+                      <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 12.5, color: colors.emerald, fontWeight: '600' }}>
                         {isRTL ? 'جاري البحث في مدن العالم...' : lang === 'en' ? 'Searching worldwide cities...' : 'Recherche mondiale en cours...'}
                       </Text>
                     </View>
@@ -1199,7 +1199,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   })}
                   {!isSearchingOnline && searchQuery.trim().length >= 2 && displayedCities.length === 0 && (
                     <View style={{ paddingVertical: 24, alignItems: 'center' }}>
-                      <Text style={{ fontSize: 13, color: colors.textMuted }}>
+                      <Text style={{ fontFamily: 'Outfit_500Medium', fontSize: 13, color: colors.textMuted }}>
                         {isRTL ? 'لم يتم العثور على أي مدينة' : lang === 'en' ? 'No cities found' : 'Aucune ville trouvée'}
                       </Text>
                     </View>
@@ -2808,7 +2808,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     paddingVertical: 3,
                     marginBottom: 14,
                   }}>
-                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: 'rgba(242, 231, 210, 0.65)', letterSpacing: 0.5 }}>
+                    <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 10.5, fontWeight: '700', color: 'rgba(242, 231, 210, 0.65)', letterSpacing: 0.5 }}>
                       {lang === 'ar' ? 'سورة العصر · ١٠٣' : lang === 'en' ? 'Surah Al-ʿAsr · 103' : 'Sourate Al-ʿAsr · 103'}
                     </Text>
                   </View>
@@ -2978,6 +2978,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: colors.textPrimary,
   },
   headerSubtitle: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: colors.textMuted,
     marginTop: 2,
@@ -3248,6 +3249,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   sectionHelp: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: colors.textMuted,
     marginTop: -8,
@@ -3290,6 +3292,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   gpsSubtitle: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: colors.textMuted,
     textAlign: isRTL ? 'right' : 'left',
@@ -3321,6 +3324,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   searchInput: {
     flex: 1,
+    fontFamily: 'Outfit_400Regular',
     fontSize: 14,
     color: colors.textPrimary,
     textAlign: isRTL ? 'right' : 'left',
@@ -3351,6 +3355,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 12,
   },
   cityFlag: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 22,
   },
   cityName: {
@@ -3361,6 +3366,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   cityCountry: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11,
     color: colors.textMuted,
     textAlign: isRTL ? 'right' : 'left',
@@ -3381,6 +3387,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     marginBottom: 2,
   },
   autoBannerDesc: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11,
     lineHeight: 15,
   },
@@ -3434,6 +3441,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   methodDesc: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11,
     color: colors.textMuted,
     textAlign: isRTL ? 'right' : 'left',
@@ -3463,6 +3471,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: colors.emerald,
   },
   madhabSubtext: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11,
     color: colors.textMuted,
     marginTop: 2,
@@ -3535,6 +3544,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   adhanSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11,
     color: colors.textMuted,
     textAlign: isRTL ? 'right' : 'left',
@@ -3573,6 +3583,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     marginBottom: 10,
   },
   fajrExplanationText: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: colors.textSecondary,
     lineHeight: 18,
@@ -3595,6 +3606,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   fajrToggleSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11,
     color: colors.textMuted,
     marginTop: 2,
@@ -3635,6 +3647,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   soundSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11,
     color: colors.textMuted,
     textAlign: isRTL ? 'right' : 'left',
@@ -3682,6 +3695,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   openDeviceSettingsSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 10.5,
     color: colors.textMuted,
     marginTop: 1,
@@ -3712,6 +3726,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   customAudioSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 10.5,
     color: colors.textMuted,
     marginTop: 2,
@@ -3979,6 +3994,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: colors.textPrimary,
   },
   widgetSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: colors.textSecondary,
     marginBottom: 12,
@@ -4088,6 +4104,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: colors.emerald,
   },
   widgetStepText: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 13,
     color: colors.textPrimary,
     flex: 1,

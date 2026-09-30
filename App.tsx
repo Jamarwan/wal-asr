@@ -5,6 +5,8 @@ import {
   Outfit_500Medium,
   Outfit_600SemiBold,
   Outfit_700Bold,
+  Outfit_800ExtraBold,
+  Outfit_900Black,
 } from '@expo-google-fonts/outfit';
 import {
   StyleSheet,
@@ -1097,6 +1099,8 @@ export default function App() {
     Outfit_500Medium,
     Outfit_600SemiBold,
     Outfit_700Bold,
+    Outfit_800ExtraBold,
+    Outfit_900Black,
   });
   const [settings, setSettings] = useState<AppSettings>(() => getSettings());
   const [isSplashDone, setIsSplashDone] = useState(false);
@@ -1131,7 +1135,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider themeMode={settings.themeMode}>
-        {!isSplashDone || !isSettingsLoaded ? (
+        {!isSplashDone || !isSettingsLoaded || !fontsLoaded ? (
           <MihrabSplashScreen onFinish={() => setIsSplashDone(true)} />
         ) : !settings.hasCompletedOnboarding ? (
           <OnboardingFlow
@@ -1167,12 +1171,14 @@ const styles = StyleSheet.create({
     minHeight: 120,
   },
   brandTitle: {
+    fontFamily: 'Outfit_900Black',
     fontSize: 36,
     fontWeight: '900',
     letterSpacing: -0.5,
     lineHeight: 38,
   },
   brandSub: {
+    fontFamily: 'Outfit_600SemiBold',
     fontSize: 12,
     fontWeight: '600',
     marginTop: 2,
@@ -1239,6 +1245,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   floatingLangText: {
+    fontFamily: 'Outfit_700Bold',
     fontSize: 13,
     fontWeight: '800',
   },

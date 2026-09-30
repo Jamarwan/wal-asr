@@ -1824,6 +1824,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   greetingTranslation: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 18.5,
     fontStyle: 'italic',
     color: 'rgba(242, 231, 210, 0.95)',
@@ -1842,6 +1843,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   welcomeSubtitle: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 17,
     color: 'rgba(242, 231, 210, 0.92)',
     textAlign: 'center',
@@ -1934,6 +1936,7 @@ const styles = StyleSheet.create({
     lineHeight: 26,
   },
   stepDesc: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 13.5,
     color: BRAND.creamMuted,
     textAlign: 'left',
@@ -1966,6 +1969,7 @@ const styles = StyleSheet.create({
     color: BRAND.cream,
   },
   gpsBtnSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: BRAND.gold,
     marginTop: 2,
@@ -2010,6 +2014,7 @@ const styles = StyleSheet.create({
     color: BRAND.cream,
   },
   manualSubtitle: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 13.5,
     color: BRAND.creamMuted,
     lineHeight: 19,
@@ -2035,10 +2040,12 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     color: BRAND.cream,
+    fontFamily: 'Outfit_400Regular',
     fontSize: 14.5,
     paddingVertical: 8,
   },
   inputCaption: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: 'rgba(242, 231, 210, 0.45)',
     marginTop: 6,
@@ -2064,6 +2071,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(212, 175, 55, 0.15)',
   },
   resultFlag: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 20,
   },
   resultName: {
@@ -2073,6 +2081,7 @@ const styles = StyleSheet.create({
     color: BRAND.cream,
   },
   resultCountry: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: BRAND.creamMuted,
     marginTop: 2,
@@ -2082,6 +2091,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   noResultText: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 13,
     color: BRAND.creamMuted,
   },
@@ -2097,6 +2107,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 48,
     color: BRAND.cream,
+    fontFamily: 'Outfit_400Regular',
     fontSize: 14.5,
   },
   errorRow: {
@@ -2174,6 +2185,7 @@ const styles = StyleSheet.create({
     color: BRAND.gold,
   },
   optionDesc: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: BRAND.creamMuted,
   },
@@ -2190,6 +2202,7 @@ const styles = StyleSheet.create({
     color: BRAND.cream,
   },
   sectionHeaderSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: BRAND.creamMuted,
     marginBottom: 10,
@@ -2229,6 +2242,7 @@ const styles = StyleSheet.create({
     color: BRAND.cream,
   },
   autoMethodSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: BRAND.creamMuted,
     lineHeight: 17,
@@ -2281,6 +2295,7 @@ const styles = StyleSheet.create({
     color: BRAND.gold,
   },
   madhabDesc: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11.5,
     color: BRAND.creamMuted,
     lineHeight: 16,
@@ -2474,6 +2489,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalCloseText: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 14,
     color: BRAND.creamMuted,
   },
@@ -2503,6 +2519,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   prayerPreviewSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11.5,
     color: BRAND.creamMuted,
   },

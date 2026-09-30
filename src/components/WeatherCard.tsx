@@ -1627,6 +1627,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   timelineSubUnit: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 10.5,
   },
   progressTrack: {
@@ -1794,6 +1795,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   tideEmptyText: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     textAlign: 'center',
     paddingVertical: 8,
@@ -1828,6 +1830,7 @@ const styles = StyleSheet.create({
   },
   tideNoteText: {
     flex: 1,
+    fontFamily: 'Outfit_400Regular',
     fontSize: 10.5,
     lineHeight: 14,
     fontStyle: 'italic',

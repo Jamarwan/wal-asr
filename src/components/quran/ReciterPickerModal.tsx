@@ -150,6 +150,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   subTitle: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     marginTop: 2,
   },
@@ -198,10 +199,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   reciterSub: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     marginTop: 2,
   },
   arabicName: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 13,
     marginTop: 4,
     textAlign: 'left',

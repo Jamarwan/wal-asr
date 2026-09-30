@@ -447,10 +447,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   frenchName: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12.5,
     marginTop: 2,
   },
   metaRow: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 11,
     marginTop: 2,
   },

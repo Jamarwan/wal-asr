@@ -787,6 +787,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   headerSeparator: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 10,
     opacity: 0.6,
   },

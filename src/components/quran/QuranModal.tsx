@@ -2153,6 +2153,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   basmalahTranslation: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     fontStyle: 'italic',
     textAlign: 'center',
@@ -2289,6 +2290,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   emptyFavoritesDesc: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 19,
@@ -2310,6 +2312,7 @@ const styles = StyleSheet.create({
     lineHeight: 32,
   },
   favTranslationText: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 13,
     lineHeight: 18,
     marginBottom: 12,
@@ -2348,6 +2351,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
+    fontFamily: 'Outfit_400Regular',
     fontSize: 13,
     paddingVertical: 0,
     includeFontPadding: false,
@@ -2407,6 +2411,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   emptySearchSubtitle: {
+    fontFamily: 'Outfit_400Regular',
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 18,
