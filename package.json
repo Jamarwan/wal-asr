@@ -8,9 +8,15 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "sync:icons": "node scripts/sync-app-icons.mjs",
+    "icons:generate": "node .agents/skills/generate-app-icons/scripts/generate-icons.mjs",
+    "icons:deploy": "node .agents/skills/generate-app-icons/scripts/generate-icons.mjs --deploy",
+    "sync:icons": "node .agents/skills/generate-app-icons/scripts/generate-icons.mjs --all",
     "verify:quran": "node scripts/verify-quran.mjs",
-    "build:apk": "powershell -ExecutionPolicy Bypass -File scripts/build-and-deploy-apk.ps1"
+    "build:apk": "powershell -ExecutionPolicy Bypass -File scripts/build-and-deploy-apk.ps1",
+    "build:apk:noclean": "powershell -ExecutionPolicy Bypass -File scripts/build-and-deploy-apk.ps1 -SkipClean",
+    "build:apk:noinstall": "powershell -ExecutionPolicy Bypass -File scripts/build-and-deploy-apk.ps1 -SkipInstall",
+    "prebuild:android": "npx expo prebuild --platform android",
+    "doctor": "npx expo-doctor"
   },
   "dependencies": {
     "@expo-google-fonts/outfit": "^0.4.3",
@@ -42,3 +48,4 @@
   },
   "private": true
 }
+``
