@@ -88,12 +88,13 @@ Copy-Item `
     -Destination $targetApk `
     -Force
 
-$apkSizeMB = :Round(((Get-Item $targetApk).Length / 1MB), 2)
+$apkSizeMB = [math]::Round(((m $targetApk).Length / 1MB), 2)
 
 Write-Host "  -> APK généré : $targetApk ($apkSizeMB Mo)" -ForegroundColor Green
 
 # SHA256 (utile pour vérification et archivage)
 $apkHash = Get-FileHash $targetApk -Algorithm SHA256
+
 Write-Host "  -> SHA256 : $($apkHash.Hash)" -ForegroundColor DarkGray
 
 # 4. Installation ADB
