@@ -781,11 +781,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
           <Text style={[styles.conditionText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
             {t.condition1Title}
           </Text>
-          <View style={[styles.condPill, { backgroundColor: criterion.conjunctionBeforeSunset ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)' }]}>
-            <Text style={{ fontSize: 11, fontWeight: '700', color: criterion.conjunctionBeforeSunset ? '#10B981' : '#EF4444' }}>
-              {criterion.conjunctionBeforeSunset ? t.conditionYes : t.conditionNo}
-            </Text>
-          </View>
+
         </View>
 
         <View style={[styles.divider, { backgroundColor: theme.cardBorder }]} />
@@ -800,11 +796,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
           <Text style={[styles.conditionText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
             {t.condition2Title}
           </Text>
-          <View style={[styles.condPill, { backgroundColor: criterion.moonsetAfterSunset ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)' }]}>
-            <Text style={{ fontSize: 11, fontWeight: '700', color: criterion.moonsetAfterSunset ? '#10B981' : '#EF4444' }}>
-              {criterion.moonsetAfterSunset ? t.conditionYes : t.conditionNo}
-            </Text>
-          </View>
+
         </View>
       </View>
 

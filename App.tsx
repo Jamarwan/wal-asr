@@ -1,4 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useFonts } from 'expo-font';
+import {
+  Outfit_400Regular,
+  Outfit_500Medium,
+  Outfit_600SemiBold,
+  Outfit_700Bold,
+} from '@expo-google-fonts/outfit';
 import {
   StyleSheet,
   View,
@@ -615,6 +622,11 @@ function MainScreen({
     onSaveSettings({ language: nextLang });
   }, [settings.language, onSaveSettings]);
 
+  const pillBg = isDark ? '#f2e7d2' : '#0f4d44';
+  const pillFg = isDark ? '#0f4d44' : '#f2e7d2';
+  const pillFgSoft = isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(242, 231, 210, 0.65)';
+  const pillSeparator = isDark ? 'rgba(15, 77, 68, 0.18)' : 'rgba(242, 231, 210, 0.25)';
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
       <StatusBar
@@ -682,81 +694,73 @@ function MainScreen({
             style={[
               styles.floatingNavCapsule,
               {
-                backgroundColor: isDark
-                  ? 'rgba(28, 30, 34, 0.96)'
-                  : 'rgba(255, 255, 255, 0.96)',
+                backgroundColor: pillBg,
                 borderColor: isDark
-                  ? 'rgba(255, 255, 255, 0.12)'
-                  : 'rgba(15, 77, 68, 0.16)',
+                  ? 'rgba(15, 77, 68, 0.20)'
+                  : 'rgba(242, 231, 210, 0.25)',
                 borderTopColor: isDark
-                  ? 'rgba(255, 255, 255, 0.22)'
-                  : 'rgba(255, 255, 255, 0.95)',
+                  ? 'rgba(255, 255, 255, 0.60)'
+                  : 'rgba(242, 231, 210, 0.40)',
                 borderBottomColor: isDark
-                  ? 'rgba(0, 0, 0, 0.35)'
-                  : 'rgba(15, 77, 68, 0.20)',
-                shadowColor: isDark ? '#000000' : '#0F4D44',
+                  ? 'rgba(15, 77, 68, 0.25)'
+                  : 'rgba(0, 0, 0, 0.30)',
+                shadowColor: isDark ? '#000000' : '#0f4d44',
+                shadowOpacity: isDark ? 0.35 : 0.30,
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
           >
-            {/* Navigation Tabs with fine vertical separators between them */}
             <View style={[styles.tabsInnerGroup, isRTL && { flexDirection: 'row-reverse' }]}>
               {tabs.map((tabItem) => {
                 const isActive = activeTab === tabItem.key;
                 return (
                   <React.Fragment key={tabItem.key}>
                     <TouchableOpacity
-                      style={[
-                        styles.floatingTabItem,
-                        isActive && {
-                          backgroundColor: isDark
-                            ? 'rgba(70, 160, 129, 0.18)'
-                            : 'rgba(31, 95, 74, 0.10)',
-                          borderRadius: 18,
-                        },
-                      ]}
+                      style={styles.floatingTabItem}
                       onPress={() => handleSelectTab(tabItem.key)}
                       accessibilityRole="tab"
                       accessibilityState={{ selected: isActive }}
                       activeOpacity={0.72}
+                      focusable={false}
                     >
                       <Text
                         style={[
                           styles.floatingTabText,
                           {
-                            color: isActive
-                              ? (isDark ? theme.emeraldLight : theme.emerald)
-                              : theme.textSecondary,
-                            fontWeight: isActive ? '800' : '600',
+                            color: isActive ? pillFg : pillFgSoft,
+                            fontFamily: isActive ? 'Outfit_700Bold' : 'Outfit_500Medium',
+                            fontWeight: isActive ? '700' : '500',
                           },
                         ]}
                         numberOfLines={1}
                       >
                         {tabItem.label}
                       </Text>
+                      {isActive && (
+                        <View
+                          style={{
+                            position: 'absolute',
+                            bottom: 5,
+                            width: 18,
+                            height: 2.5,
+                            borderRadius: 2,
+                            backgroundColor: pillFg,
+                          }}
+                        />
+                      )}
                     </TouchableOpacity>
 
-                    {/* Séparateur vertical fin après chaque onglet */}
-                    <View
-                      style={[
-                        styles.floatingNavDivider,
-                        {
-                          backgroundColor: isDark
-                            ? 'rgba(255, 255, 255, 0.10)'
-                            : 'rgba(0, 0, 0, 0.08)',
-                        },
-                      ]}
-                    />
+                    <View style={[styles.floatingNavDivider, { backgroundColor: pillSeparator }]} />
                   </React.Fragment>
                 );
               })}
             </View>
 
-            {/* Language Selector: 1-click cycle (FR -> AR -> EN -> FR) */}
             <TouchableOpacity
               style={styles.floatingLangBtn}
               onPress={cycleLanguage}
               activeOpacity={0.72}
+              focusable={false}
               accessibilityRole="button"
               accessibilityLabel={
                 settings.language === 'fr'
@@ -766,15 +770,11 @@ function MainScreen({
                     : 'Language: English (tap to change)'
               }
             >
-              <Ionicons
-                name="globe-outline"
-                size={14}
-                color={isDark ? theme.emeraldLight : theme.emerald}
-              />
+              <Ionicons name="globe-outline" size={14} color={pillFg} />
               <Text
                 style={[
                   styles.floatingLangText,
-                  { color: theme.textPrimary },
+                  { color: pillFg, fontFamily: 'Outfit_700Bold' },
                   isRTL ? { marginRight: 2 } : { marginLeft: 2 },
                 ]}
               >
@@ -791,7 +791,7 @@ function MainScreen({
           contentContainerStyle={[
             styles.scrollContent,
             {
-              paddingTop: 58,
+              paddingTop: 60,
               paddingBottom: insets.bottom + 85,
             },
           ]}
@@ -1092,6 +1092,12 @@ function MainScreen({
 }
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    Outfit_400Regular,
+    Outfit_500Medium,
+    Outfit_600SemiBold,
+    Outfit_700Bold,
+  });
   const [settings, setSettings] = useState<AppSettings>(() => getSettings());
   const [isSplashDone, setIsSplashDone] = useState(false);
   const [isSettingsLoaded, setIsSettingsLoaded] = useState(false);
@@ -1194,15 +1200,14 @@ const styles = StyleSheet.create({
     zIndex: 50,
   },
   floatingNavCapsule: {
-    height: 44,
+    height: 46,
     flexDirection: 'row',
     alignItems: 'center',
     marginHorizontal: 16,
-    paddingHorizontal: 5,
-    borderRadius: 22,
-    borderWidth: 1,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
+    paddingHorizontal: 8,
+    borderRadius: 23,
+    borderWidth: 1.5,
+    shadowOffset: { width: 0, height: 3 },
     shadowRadius: 8,
     elevation: 5,
   },
@@ -1219,6 +1224,7 @@ const styles = StyleSheet.create({
   },
   floatingTabText: {
     fontSize: 13.5,
+    fontFamily: 'Outfit_500Medium',
   },
   floatingNavDivider: {
     width: 1,
