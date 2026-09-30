@@ -1,5 +1,7 @@
 import { ThemeColors } from '../theme/colors';
+
 import React, { useState, useMemo, useCallback } from 'react';
+
 import {
   View,
   Text,
@@ -13,14 +15,21 @@ import {
   ActivityIndicator,
   Platform,
 } from 'react-native';
+
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
+
 import { WALASR_SVG_INLINED } from '../assets/walasrSvg';
 import { WALASR_LOGO_GOLD_SVG } from '../assets/walasrLogoSvg';
 import { inlineGradientHrefs } from '../assets/svgUtils';
 import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
+
+import DynamicBanner from './src/components/DynamicBanner';
+import { getSunTimes } from '../lib/sunTimes';           // ✅ ajouté
+
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
+
 import {
   toggleAudioPreview,
   stopAudioPreview,
@@ -28,7 +37,9 @@ import {
   SOUND_CATALOG,
   SoundOptionItem,
 } from '../lib/audioService';
+
 import { triggerTestAdhanNotification } from '../notifications/prayerNotifications';
+
 import {
   AppSettings,
   CityConfig,
@@ -47,10 +58,13 @@ import {
   getAutomatedPrayerProfile,
   AutomatedPrayerProfile,
 } from '../lib/settingsService';
+
 import { getTranslation, formatDigits, toArabicDigits } from '../lib/i18n/translations';
 import { syncPrayerWidget } from '../widget/syncPrayerWidget';
 import { getPrayerTimesForLocation } from '../lib/prayerService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
+
+
 
 // react-native-svg ne supporte pas xlink:href sur les dégradés : on recopie les stops
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
@@ -549,6 +563,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
     return getAutomatedPrayerProfile(localSettings.selectedCity.country, undefined, localSettings.selectedCity.latitude, localSettings.selectedCity.longitude);
   }, [localSettings.locationMode, localSettings.selectedCity, gpsDetails]);
+
+  // Lever du soleil et Maghrib du jour, pour la bannière jour/nuit (onglet À propos)
+  const { sunrise, sunset } = useMemo(() => {
+    try {
+      const lat = localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.latitude : localSettings.selectedCity.latitude;
+      const lon = localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.longitude : localSettings.selectedCity.longitude;
+      const p: any = getPrayerTimesForLocation(
+        lat,
+        lon,
+        new Date(),
+        localSettings.calculationMethod,
+        localSettings.madhab,
+        localSettings.offsets,
+        localSettings.highLatitudeRule,
+        localSettings.polarCircleResolution
+      );
+      return getSunTimes(p, new Date());
+    } catch {
+      return { sunrise: null as Date | null, sunset: null as Date | null };
+    }
+  }, [localSettings, gpsDetails, visible]);
 
   // Sync with prop when opened or settings change
   React.useEffect(() => {

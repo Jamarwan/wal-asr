@@ -56,6 +56,10 @@ import {
   syncOngoingPrayerNotification,
 } from './src/notifications/prayerNotifications';
 
+// ▶ JOUR/NUIT : nouveaux imports
+import DynamicBanner from './src/components/DynamicBanner';
+import { getSunTimes } from './src/lib/sunTimes';
+
 import { getPrayerTimesForLocation } from './src/lib/prayerService';
 import { calculateEphemeris } from './src/lib/ephemeris';
 import { formatHijriUmmAlQura } from './src/lib/hijri';
@@ -72,6 +76,7 @@ import {
   getTranslation,
   toArabicDigits,
 } from './src/lib/i18n/translations';
+import { useGeoSunTimes } from './src/hooks/useGeoSunTimes';
 
 // En Nouvelle Architecture (Fabric), les animations de layout sont actives par défaut.
 if (
@@ -534,6 +539,9 @@ function MainScreen({
     settings.polarCircleResolution
   );
 
+  // ▶ JOUR/NUIT : lever du soleil (Chourouq) et coucher (Maghrib) du jour
+  const { sunrise, sunset } = getSunTimes(prayer, now);
+
   const ephem = calculateEphemeris(activeLat, activeLon, now, {
     pressureHpa: weather.surfacePressureHpa,
     tempC: weather.tempC,
@@ -637,35 +645,32 @@ function MainScreen({
         translucent={true}
       />
 
-      {/* App Header with SVG background — BANNIÈRE INTANGIBLE */}
-      <View style={[styles.appHeaderWrapper, { marginTop: topPadding, backgroundColor: isDark ? '#0B131E' : '#FBD7B2', zIndex: 60 }]}>
-        {/* SVG background — adapté automatiquement au thème clair / sombre */}
-        <SvgXml
-          xml={isDark ? BANNER_BG1_SVG_DARK : BANNER_BG1_SVG_LIGHT}
-          width="100%"
-          height="100%"
-          preserveAspectRatio="xMidYMin slice"
-          style={[
-            StyleSheet.absoluteFillObject,
-            { opacity: isDark ? 0.95 : 0.85 },
-          ]}
-        />
-        <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
-          <View>
-            {settings.language === 'ar' ? (
-              <Text style={[styles.brandTitle, { color: isDark ? '#F2E7D2' : '#0F4D44' }]}>
-                {'العَصْر'}
-              </Text>
-            ) : (
-              <SvgXml
-                xml={isDark ? WALASR_LOGO_DARK_SVG : WALASR_LOGO_LIGHT_SVG}
-                width={110}
-                height={22}
-              />
-            )}
+      {/* ▶ JOUR/NUIT : bannière d'en-tête qui suit le lever / coucher du soleil (et non plus le thème) */}
+      <DynamicBanner
+        lightXml={BANNER_BG1_SVG_LIGHT}
+        darkXml={BANNER_BG1_SVG_DARK}
+        sunrise={sunrise}
+        sunset={sunset}
+        style={[styles.appHeaderWrapper, { marginTop: topPadding, width: 'auto', zIndex: 60 }]}
+      >
+        {(isNight) => (
+          <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
+            <View>
+              {settings.language === 'ar' ? (
+                <Text style={[styles.brandTitle, { color: isNight ? '#F2E7D2' : '#0F4D44' }]}>
+                  {'العَصْر'}
+                </Text>
+              ) : (
+                <SvgXml
+                  xml={isNight ? WALASR_LOGO_DARK_SVG : WALASR_LOGO_LIGHT_SVG}
+                  width={110}
+                  height={22}
+                />
+              )}
+            </View>
           </View>
-        </View>
-      </View>
+        )}
+      </DynamicBanner>
 
       {/* Conteneur principal avec Défilement Arrière-Plan et Menu Flottant Haut */}
       <View style={styles.mainScrollContainer}>
