@@ -33,10 +33,6 @@ function findProjectRoot(startDir) {
 
 const rootDir = findProjectRoot(__dirname);
 
-if (hasFlag('--verbose')) {
-  console.log(`Projet racine : ${rootDir}`);
-}
-
 const projectAssetsDir = path.join(rootDir, 'assets');
 const brandingDir = path.join(projectAssetsDir, 'walasr_branding');
 const projectResDir = path.join(rootDir, 'android', 'app', 'src', 'main', 'res');
