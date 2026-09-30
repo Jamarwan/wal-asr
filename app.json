@@ -32,6 +32,9 @@
         "backgroundColor": "#0F4D44"
       }
     },
-    "icon": "./assets/01_walasr.png"
+    "icon": "./assets/01_walasr.png",
+    "plugins": [
+      "./plugins/withNotifeeRepo"
+    ]
   }
 }

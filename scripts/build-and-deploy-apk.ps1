@@ -42,8 +42,13 @@ if (-not $SkipClean) {
     Write-Host "  - Nettoyage Gradle (gradlew clean)..." -ForegroundColor Gray
 
     Push-Location "$projectRoot\android"
+
     try {
         .\gradlew.bat clean
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "gradlew clean a échoué."
+        }
     }
     finally {
         Pop-Location
@@ -88,7 +93,7 @@ Copy-Item `
     -Destination $targetApk `
     -Force
 
-$apkSizeMB = [math]::Round(((m $targetApk).Length / 1MB), 2)
+$apkSizeMB = [math]::Round(((Get-Item $targetApk).Length / 1MB), 2)
 
 Write-Host "  -> APK généré : $targetApk ($apkSizeMB Mo)" -ForegroundColor Green
 
