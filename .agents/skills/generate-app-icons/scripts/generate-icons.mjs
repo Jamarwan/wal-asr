@@ -6,77 +6,89 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Root of wal-asr project
-const rootDir = path.resolve(__dirname, '../../..');
-const defaultSourceDir = path.join(rootDir, 'assets/Nouvelles icones');
-const projectAssetsDir = path.join(rootDir, 'assets');
-const projectResDir = path.join(rootDir, 'android/app/src/main/res');
-const projectSrcAssetsDir = path.join(rootDir, 'src/assets');
+// ---------------------------------------------------------------------------
+// Détection automatique de la racine du projet Wal-Asr
+// ---------------------------------------------------------------------------
+function findProjectRoot(startDir) {
+  let current = startDir;
 
-// Parse CLI args
+  while (true) {
+    const packageJson = path.join(current, 'package.json');
+
+    if (fs.existsSync(packageJson)) {
+      return current;
+    }
+
+    const parent = path.dirname(current);
+
+    if (parent === current) {
+      throw new Error(
+        `Impossible de trouver la racine du projet (package.json introuvable à partir de ${startDir})`
+      );
+    }
+
+    current = parent;
+  }
+}
+
+const rootDir = findProjectRoot(__dirname);
+
+if (hasFlag('--verbose')) {
+  console.log(`Projet racine : ${rootDir}`);
+}
+
+const projectAssetsDir = path.join(rootDir, 'assets');
+const brandingDir = path.join(projectAssetsDir, 'walasr_branding');
+const projectResDir = path.join(rootDir, 'android', 'app', 'src', 'main', 'res');
+const projectSrcAssetsDir = path.join(rootDir, 'src', 'assets');
+const projectIosDir = path.join(projectAssetsDir, 'ios', 'AppIcon.appiconset');
+const projectWindowsDir = path.join(projectAssetsDir, 'windows');
+
+// ---------------------------------------------------------------------------
+// Arguments CLI
+// ---------------------------------------------------------------------------
 const args = process.argv.slice(2);
 function getArg(flag, defaultValue = null) {
   const idx = args.indexOf(flag);
-  return idx !== -1 && args[idx + 1] ? args[idx + 1] : defaultValue;
+  return idx !== -1 && args[idx + 1] && !args[idx + 1].startsWith('--') ? args[idx + 1] : defaultValue;
 }
 const hasFlag = (flag) => args.includes(flag);
 
-const isDeploy = hasFlag('--deploy');
-const customSourceDir = getArg('--source-dir');
-const customTargetDir = getArg('--target-dir');
+const isAll = hasFlag('--all');
+const isDeploy = hasFlag('--deploy') || isAll;
+const isGenerate = !hasFlag('--deploy') || isAll; // --deploy seul = synchronisation sans régénération
+const withLegacyShim = !hasFlag('--no-legacy-shim');
 const bgColor = getArg('--bg-color', '#0F4D44');
+const notifDefaultId = getArg('--notif-default'); // ex: "01" ou "02"
 
-const sourceDir = customSourceDir ? path.resolve(customSourceDir) : defaultSourceDir;
-const targetDir = customTargetDir
-  ? path.resolve(customTargetDir)
-  : (isDeploy ? null : sourceDir);
+const sourceDir = path.resolve(getArg('--source-dir', path.join(brandingDir, 'SVG')));
+const targetDir = path.resolve(getArg('--target-dir', brandingDir));
+
+// Arborescence de staging (walasr_branding par défaut)
+const stage = {
+  svg: path.join(targetDir, 'SVG'),
+  png: path.join(targetDir, 'PNG'),
+  android: path.join(targetDir, 'android'),
+  ios: path.join(targetDir, 'ios/AppIcon.appiconset'),
+  windows: path.join(targetDir, 'windows'),
+  srcAssets: path.join(targetDir, 'src_assets'),
+  notif: path.join(targetDir, 'notification-icons'),
+};
 
 console.log('=================================================================');
-console.log('       Wal-Asr — Générateur & Synchroniseur d\'icônes multi-plateformes');
+console.log("       Wal-Asr — Générateur & Synchroniseur d'icônes multi-plateformes");
 console.log('=================================================================');
-console.log(`Mode        : ${isDeploy ? 'DÉPLOIEMENT DIRECT DANS LE PROJET' : 'ISOLÉ / PRÉVISUALISATION'}`);
-console.log(`Source      : ${sourceDir}`);
-console.log(`Destination : ${isDeploy ? 'Projet Wal-Asr (assets/, android/, src/)' : targetDir}`);
+console.log(`Étapes      : ${[isGenerate ? 'GÉNÉRATION (staging)' : null, isDeploy ? 'DÉPLOIEMENT (projet)' : null].filter(Boolean).join(' + ')}`);
+console.log(`Source SVG  : ${sourceDir}`);
+console.log(`Staging     : ${targetDir}`);
+console.log(`Projet      : assets/, android/app/src/main/res/, src/assets/`);
 console.log(`Couleur fond: ${bgColor}\n`);
 
-// Support both new (01_walasr) and legacy (01_mihrab) naming
-const SOURCE_ICON_SVG = fs.existsSync(path.join(sourceDir, '01_walasr.svg'))
-  ? path.join(sourceDir, '01_walasr.svg')
-  : path.join(sourceDir, '01_mihrab.svg');
-const SOURCE_FOREGROUND_SVG = fs.existsSync(path.join(sourceDir, '01_walasr_foreground.svg'))
-  ? path.join(sourceDir, '01_walasr_foreground.svg')
-  : path.join(sourceDir, '01_mihrab_foreground.svg');
-
-// Notification SVG: prefer new walasr name, then old mihrab name, then project assets
-const SOURCE_NOTIFICATION_SVG =
-  fs.existsSync(path.join(sourceDir, 'walasr-notification-source.svg'))
-    ? path.join(sourceDir, 'walasr-notification-source.svg')
-    : fs.existsSync(path.join(sourceDir, '01_mihrab-notification.svg'))
-      ? path.join(sourceDir, '01_mihrab-notification.svg')
-      : fs.existsSync(path.join(projectAssetsDir, '01_mihrab-notification.svg'))
-        ? path.join(projectAssetsDir, '01_mihrab-notification.svg')
-        : null;
-
-// Detect which naming convention is in use
-const isNewNaming = path.basename(SOURCE_ICON_SVG) === '01_walasr.svg';
-const iconBaseName = isNewNaming ? '01_walasr' : '01_mihrab';
-const tsFileName = isNewNaming ? 'walasrSvg.ts' : 'mihrabSvg.ts';
-const svgConstPrefix = isNewNaming ? 'WALASR' : 'MIHRAB';
-
-console.log(`Icône source   : ${path.basename(SOURCE_ICON_SVG)} (${isNewNaming ? 'nouvelle charte' : 'ancienne charte'})`);
-console.log(`Foreground src : ${path.basename(SOURCE_FOREGROUND_SVG)}`);
-console.log(`Notif SVG      : ${SOURCE_NOTIFICATION_SVG ? path.basename(SOURCE_NOTIFICATION_SVG) : 'aucune'}\n`);
-
-if (!fs.existsSync(SOURCE_ICON_SVG)) {
-  console.error(`❌ Fichier source icône introuvable : ${SOURCE_ICON_SVG}`);
-  console.error(`   Attendu : 01_walasr.svg ou 01_mihrab.svg dans ${sourceDir}`);
-  process.exit(1);
-}
-if (!fs.existsSync(SOURCE_FOREGROUND_SVG)) {
-  console.error(`❌ Fichier source foreground introuvable : ${SOURCE_FOREGROUND_SVG}`);
-  console.error(`   Attendu : 01_walasr_foreground.svg ou 01_mihrab_foreground.svg dans ${sourceDir}`);
-  process.exit(1);
-}
+// ---------------------------------------------------------------------------
+// Constantes
+// ---------------------------------------------------------------------------
+const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
+const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256];
 
 const DENSITIES = [
   { folder: 'mipmap-mdpi', iconSize: 48, foregroundSize: 108 },
@@ -123,6 +135,14 @@ const IOS_ICON_SPECS = [
   { name: 'AppIcon-iPad-83.5@2x.png', size: 167, idiom: 'ipad', scale: '2x', ptSize: '83.5x83.5' },
 ];
 
+// ---------------------------------------------------------------------------
+// Utilitaires
+// ---------------------------------------------------------------------------
+function writeFile(dir, name, data) {
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, name), data);
+}
+
 function createIco(pngBuffers, sizes) {
   const count = pngBuffers.length;
   const header = Buffer.alloc(6);
@@ -152,6 +172,61 @@ function createIco(pngBuffers, sizes) {
   return Buffer.concat([header, ...dirEntries, ...pngBuffers]);
 }
 
+// Rasterise un SVG en PNG carré (fond transparent)
+function svgToPng(svgBuf, size) {
+  return sharp(svgBuf)
+    .resize(size, size, { fit: 'contain', background: TRANSPARENT })
+    .png()
+    .toBuffer();
+}
+
+async function svgToIco(svgBuf) {
+  const pngs = await Promise.all(ICO_SIZES.map((s) => svgToPng(svgBuf, s)));
+  return createIco(pngs, ICO_SIZES);
+}
+
+// Centre l'arche (déjà découpée) à `ratio` de la hauteur du canvas.
+// Retourne l'instance sharp (non consommée) pour permettre .png() / .webp().
+async function composeArch(trimmedBuf, archW, archH, canvas, ratio, background = TRANSPARENT) {
+  const h = Math.round(canvas * ratio);
+  const w = Math.round(h * (archW / archH));
+  const resized = await sharp(trimmedBuf)
+    .resize(w, h, { fit: 'contain', background: TRANSPARENT })
+    .toBuffer();
+  return sharp({ create: { width: canvas, height: canvas, channels: 4, background } }).composite([
+    { input: resized, left: Math.round((canvas - w) / 2), top: Math.round((canvas - h) / 2) },
+  ]);
+}
+
+// Ajoute ou met à jour uniquement iconBackground (ne jamais écraser colors.xml)
+function upsertIconBackground(colorsXmlPath, color) {
+  fs.mkdirSync(path.dirname(colorsXmlPath), { recursive: true });
+  if (!fs.existsSync(colorsXmlPath)) {
+    fs.writeFileSync(
+      colorsXmlPath,
+      `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="iconBackground">${color}</color>\n</resources>\n`,
+      'utf8'
+    );
+    return;
+  }
+  let xml = fs.readFileSync(colorsXmlPath, 'utf8');
+  if (xml.includes('name="iconBackground"')) {
+    xml = xml.replace(/<color name="iconBackground">.*?<\/color>/, `<color name="iconBackground">${color}</color>`);
+  } else {
+    xml = xml.replace('</resources>', `  <color name="iconBackground">${color}</color>\n</resources>`);
+  }
+  fs.writeFileSync(colorsXmlPath, xml, 'utf8');
+}
+
+function readIconBackground(colorsXmlPath) {
+  if (!fs.existsSync(colorsXmlPath)) return null;
+  const m = fs.readFileSync(colorsXmlPath, 'utf8').match(/<color name="iconBackground">(.*?)<\/color>/);
+  return m ? m[1] : null;
+}
+
+// ---------------------------------------------------------------------------
+// Inlining SVG (react-native-svg ne gère pas <style> ni les classes)
+// ---------------------------------------------------------------------------
 function inlineSvgStyles(svgContent) {
   return _inlineSvgImpl(svgContent, false);
 }
@@ -217,25 +292,107 @@ function _inlineSvgImpl(svgContent, forAppSvg) {
   return inlined;
 }
 
+// ---------------------------------------------------------------------------
+// Détection des sources
+// ---------------------------------------------------------------------------
+const SOURCE_ICON_SVG = path.join(sourceDir, '01_walasr.svg');
+const SOURCE_FOREGROUND_SVG = path.join(sourceDir, '01_walasr_foreground.svg');
+const SOURCE_FAVICON_SVG = path.join(sourceDir, 'favicon.svg');
+
+// Toutes les notifications NN_walasr-notification.svg (01, 02, ...)
+function findNotificationVariants() {
+  if (!fs.existsSync(sourceDir)) return [];
+  return fs
+    .readdirSync(sourceDir)
+    .map((f) => f.match(/^(\d+)_walasr-notification\.svg$/))
+    .filter(Boolean)
+    .map((m) => ({ id: m[1], file: path.join(sourceDir, m[0]) }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+// ---------------------------------------------------------------------------
+// Notifications (une série complète par variante)
+// ---------------------------------------------------------------------------
+async function generateNotificationVariant(variant, isDefault) {
+  const { id } = variant;
+  const svgBuf = fs.readFileSync(variant.file);
+
+  const [p192, p96, p256, p48, ico] = await Promise.all([
+    svgToPng(svgBuf, 192),
+    svgToPng(svgBuf, 96),
+    svgToPng(svgBuf, 256),
+    svgToPng(svgBuf, 48),
+    svgToIco(svgBuf),
+  ]);
+
+  // notification-icons/ : toutes les variantes, suffixées
+  writeFile(stage.notif, `walasr-notification-${id}-192.png`, p192);
+  writeFile(stage.notif, `walasr-notification-${id}-96.png`, p96);
+  writeFile(stage.notif, `walasr-notification-${id}.ico`, ico);
+
+  // windows/ : toutes les variantes, suffixées
+  writeFile(stage.windows, `notification_icon_${id}.png`, p256);
+  writeFile(stage.windows, `notification_icon_${id}_48.png`, p48);
+  writeFile(stage.windows, `notification-icon-${id}.ico`, ico);
+
+  // android drawables : notification_icon_v{id}.png (un nom de ressource ne peut pas commencer par un chiffre)
+  for (const d of NOTIFICATION_DENSITIES) {
+    const dir = path.join(stage.android, d.folder);
+    const png = await svgToPng(svgBuf, d.size);
+    writeFile(dir, `notification_icon_v${id}.png`, png);
+    if (isDefault) writeFile(dir, 'notification_icon.png', png);
+  }
+
+  // Variante par défaut : noms attendus par Expo / Android / Windows
+  if (isDefault) {
+    writeFile(stage.png, 'notification-icon.png', p192);
+    writeFile(stage.png, 'walasr-notification-icon.png', p96);
+    writeFile(stage.png, 'notification-icon.ico', ico);
+    writeFile(stage.windows, 'notification-icon.ico', ico);
+    writeFile(stage.windows, 'notification_icon.png', p256);
+    writeFile(stage.windows, 'notification_icon_48.png', p48);
+  }
+
+  console.log(`✓ Notification ${id}${isDefault ? ' (PAR DÉFAUT)' : ''} : PNG 192/96/256/48, ICO, drawables Android (notification_icon_v${id}.png)`);
+}
+
+// ---------------------------------------------------------------------------
+// GÉNÉRATION → walasr_branding
+// ---------------------------------------------------------------------------
 async function generate() {
+  if (!fs.existsSync(SOURCE_ICON_SVG)) {
+    console.error(`❌ Fichier source icône introuvable : ${SOURCE_ICON_SVG}`);
+    process.exit(1);
+  }
+  if (!fs.existsSync(SOURCE_FOREGROUND_SVG)) {
+    console.error(`❌ Fichier source foreground introuvable : ${SOURCE_FOREGROUND_SVG}`);
+    process.exit(1);
+  }
+
+  const notifVariants = findNotificationVariants();
+  let defaultVariant = null;
+  if (notifVariants.length > 0) {
+    defaultVariant = notifDefaultId
+      ? notifVariants.find((v) => v.id === notifDefaultId)
+      : notifVariants[0];
+    if (!defaultVariant) {
+      console.error(`❌ --notif-default ${notifDefaultId} introuvable. Variantes détectées : ${notifVariants.map((v) => v.id).join(', ')}`);
+      process.exit(1);
+    }
+  }
+
+  console.log(`Icône source   : ${path.basename(SOURCE_ICON_SVG)}`);
+  console.log(`Foreground src : ${path.basename(SOURCE_FOREGROUND_SVG)}`);
+  console.log(`Favicon src    : ${fs.existsSync(SOURCE_FAVICON_SVG) ? 'favicon.svg' : '01_walasr.svg (favicon.svg absent)'}`);
+  console.log(`Notifications  : ${notifVariants.length ? notifVariants.map((v) => path.basename(v.file)).join(', ') : 'aucune'}`);
+  if (defaultVariant) console.log(`Notif par défaut : ${defaultVariant.id}`);
+  console.log('');
+
   const rawIconSvg = fs.readFileSync(SOURCE_ICON_SVG, 'utf8');
   const rawFgSvg = fs.readFileSync(SOURCE_FOREGROUND_SVG, 'utf8');
-  const rawNotifSvg = SOURCE_NOTIFICATION_SVG && fs.existsSync(SOURCE_NOTIFICATION_SVG)
-    ? fs.readFileSync(SOURCE_NOTIFICATION_SVG, 'utf8')
-    : null;
+  const rawFaviconSvg = fs.existsSync(SOURCE_FAVICON_SVG) ? fs.readFileSync(SOURCE_FAVICON_SVG, 'utf8') : rawIconSvg;
 
-  // Définir les dossiers de sortie
-  const outAssets = isDeploy ? projectAssetsDir : targetDir;
-  const outRes = isDeploy ? projectResDir : path.join(targetDir, 'android');
-  const outIos = isDeploy ? path.join(projectAssetsDir, 'ios/AppIcon.appiconset') : path.join(targetDir, 'ios/AppIcon.appiconset');
-  const outSrc = isDeploy ? projectSrcAssetsDir : path.join(targetDir, 'src_assets');
-  const outWindows = isDeploy ? path.join(projectAssetsDir, 'windows') : path.join(targetDir, 'windows');
-
-  fs.mkdirSync(outAssets, { recursive: true });
-  fs.mkdirSync(outRes, { recursive: true });
-  fs.mkdirSync(outIos, { recursive: true });
-  fs.mkdirSync(outSrc, { recursive: true });
-  fs.mkdirSync(outWindows, { recursive: true });
+  for (const dir of Object.values(stage)) fs.mkdirSync(dir, { recursive: true });
 
   // 1. Inlining SVG
   console.log('--- 1. Inlining vectoriel SVG ---');
@@ -244,237 +401,106 @@ async function generate() {
   const inlinedIconSvgApp = inlineSvgStylesForApp(rawIconSvg);
   const inlinedFgSvgApp = inlineSvgStylesForApp(rawFgSvg);
 
-  fs.writeFileSync(path.join(outAssets, `${iconBaseName}_inlined.svg`), inlinedIconSvgSharp, 'utf8');
-  fs.writeFileSync(path.join(outAssets, `${iconBaseName}_foreground_inlined.svg`), inlinedFgSvgSharp, 'utf8');
-  console.log(`✓ ${iconBaseName}_inlined.svg`);
-  console.log(`✓ ${iconBaseName}_foreground_inlined.svg`);
+  writeFile(stage.svg, '01_walasr_inlined.svg', inlinedIconSvgSharp);
+  writeFile(stage.svg, '01_walasr_foreground_inlined.svg', inlinedFgSvgSharp);
+  console.log('✓ 01_walasr_inlined.svg');
+  console.log('✓ 01_walasr_foreground_inlined.svg');
 
-  // 2. Export PNG 1024x1024
-  console.log('\n--- 2. Génération des masters PNG 1024x1024 ---');
-  const iconPngBuffer = await sharp(Buffer.from(rawIconSvg))
-    .resize(1024, 1024, { fit: 'contain' })
-    .png()
-    .toBuffer();
-  fs.writeFileSync(path.join(outAssets, `${iconBaseName}.png`), iconPngBuffer);
-  console.log(`✓ ${iconBaseName}.png (1024x1024)`);
+  // 2. Masters PNG 1024x1024
+  console.log('\n--- 2. Masters PNG 1024x1024 ---');
+  const iconPngBuffer = await svgToPng(Buffer.from(rawIconSvg), 1024);
+  writeFile(stage.png, '01_walasr.png', iconPngBuffer);
+  console.log('✓ 01_walasr.png (1024x1024)');
 
-  const fgPngBuffer = await sharp(Buffer.from(rawFgSvg))
-    .resize(1024, 1024, { fit: 'contain' })
-    .png()
-    .toBuffer();
-  fs.writeFileSync(path.join(outAssets, `${iconBaseName}_foreground.png`), fgPngBuffer);
-  console.log(`✓ ${iconBaseName}_foreground.png (1024x1024)`);
+  const fgPngBuffer = await svgToPng(Buffer.from(rawFgSvg), 1024);
+  writeFile(stage.png, '01_walasr_foreground.png', fgPngBuffer);
+  console.log('✓ 01_walasr_foreground.png (1024x1024)');
 
-  // Trim exact de l'arche
-  const trimmedArchResult = await sharp(fgPngBuffer).trim().toBuffer({ resolveWithObject: true });
-  const trimmedArchBuf = trimmedArchResult.data;
-  const archW = trimmedArchResult.info.width;
-  const archH = trimmedArchResult.info.height;
+  // Trim exact de l'arche (aucune coordonnée codée en dur)
+  const trimmed = await sharp(fgPngBuffer).trim().toBuffer({ resolveWithObject: true });
+  const trimmedArchBuf = trimmed.data;
+  const archW = trimmed.info.width;
+  const archH = trimmed.info.height;
   console.log(`✓ Arche découpée : ${archW}x${archH} px (trim automatique)`);
 
-  // 3. Adaptive Icon
-  console.log('\n--- 3. Génération adaptive-icon.png (Expo / Android) ---');
-  const adaptiveTargetH = Math.round(1024 * 0.45);
-  const adaptiveTargetW = Math.round(adaptiveTargetH * (archW / archH));
-  const adaptiveArchResized = await sharp(trimmedArchBuf)
-    .resize(adaptiveTargetW, adaptiveTargetH, { fit: 'contain' })
-    .toBuffer();
-  const adaptiveX = Math.round((1024 - adaptiveTargetW) / 2);
-  const adaptiveY = Math.round((1024 - adaptiveTargetH) / 2);
+  // 3. adaptive-icon.png
+  console.log('\n--- 3. adaptive-icon.png (Expo / Android) ---');
+  const adaptive = await composeArch(trimmedArchBuf, archW, archH, 1024, 0.45);
+  await adaptive.png().toFile(path.join(stage.png, 'adaptive-icon.png'));
+  console.log('✓ adaptive-icon.png (1024x1024, arche à 45%)');
 
-  await sharp({
-    create: {
-      width: 1024,
-      height: 1024,
-      channels: 4,
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
-    },
-  })
-    .composite([{ input: adaptiveArchResized, left: adaptiveX, top: adaptiveY }])
-    .png()
-    .toFile(path.join(outAssets, 'adaptive-icon.png'));
-  console.log(`✓ adaptive-icon.png (1024x1024, zone utile 45% = ${adaptiveTargetW}x${adaptiveTargetH})`);
+  // 4. walasr_splash.png
+  console.log('\n--- 4. walasr_splash.png (Expo Splash Screen) ---');
+  const splash = await composeArch(trimmedArchBuf, archW, archH, 1024, 0.48, bgColor);
+  await splash.png().toFile(path.join(stage.png, 'walasr_splash.png'));
+  console.log(`✓ walasr_splash.png (1024x1024, fond ${bgColor}, arche à 48%)`);
 
-  // 4. Splash screen PNG
-  const splashOutName = isNewNaming ? 'walasr_splash.png' : 'mihrab_splash.png';
-  console.log(`\n--- 4. Génération ${splashOutName} (Expo Splash Screen) ---`);
-  const splashTargetH = Math.round(1024 * 0.48);
-  const splashTargetW = Math.round(splashTargetH * (archW / archH));
-  const splashArchResized = await sharp(trimmedArchBuf)
-    .resize(splashTargetW, splashTargetH, { fit: 'contain' })
-    .toBuffer();
-  const splashX = Math.round((1024 - splashTargetW) / 2);
-  const splashY = Math.round((1024 - splashTargetH) / 2);
+  // 5. Favicons (depuis favicon.svg si présent)
+  console.log('\n--- 5. Favicons ---');
+  const faviconBuf = Buffer.from(rawFaviconSvg);
+  writeFile(stage.png, 'favicon.png', await svgToPng(faviconBuf, 192));
+  writeFile(stage.png, 'favicon.ico', await svgToIco(faviconBuf));
+  if (path.resolve(SOURCE_FAVICON_SVG) !== path.join(stage.svg, 'favicon.svg')) {
+    writeFile(stage.svg, 'favicon.svg', rawFaviconSvg);
+  }
+  console.log('✓ favicon.png (192px), favicon.ico (16→256), favicon.svg');
 
-  await sharp({
-    create: {
-      width: 1024,
-      height: 1024,
-      channels: 4,
-      background: bgColor,
-    },
-  })
-    .composite([{ input: splashArchResized, left: splashX, top: splashY }])
-    .png()
-    .toFile(path.join(outAssets, splashOutName));
-  const splashSvgName = isNewNaming ? 'walasr_splash.png' : 'mihrab_splash.png';
-  console.log(`✓ ${splashSvgName} (1024x1024, fond ${bgColor}, arche 48% = ${splashTargetW}x${splashTargetH})`);
+  // 6. Windows (icône d'application)
+  console.log('\n--- 6. Windows (icon.ico) ---');
+  writeFile(stage.windows, 'icon.ico', await svgToIco(Buffer.from(rawIconSvg)));
+  console.log('✓ windows/icon.ico');
 
-  // 5. Notifications & Favicon
-  console.log('\n--- 5. Notifications & Favicons ---');
-  const notifIconBaseName = isNewNaming ? 'walasr-notification' : '01_mihrab-notification';
-  if (rawNotifSvg) {
-    const notifSvgBuf = Buffer.from(rawNotifSvg);
-    await sharp(notifSvgBuf)
-      .resize(192, 192, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .png()
-      .toFile(path.join(outAssets, 'notification-icon.png'));
-
-    await sharp(notifSvgBuf)
-      .resize(96, 96, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .png()
-      .toFile(path.join(outAssets, `${notifIconBaseName}-icon.png`));
-
-    const destNotifSvg = path.join(outAssets, `${notifIconBaseName}.svg`);
-    if (SOURCE_NOTIFICATION_SVG !== destNotifSvg) {
-      fs.copyFileSync(SOURCE_NOTIFICATION_SVG, destNotifSvg);
-    }
-    console.log(`✓ notification-icon.png (192px), ${notifIconBaseName}-icon.png (96px), SVG`);
+  // 7. Notifications : toutes les variantes
+  console.log('\n--- 7. Notifications (toutes variantes) ---');
+  if (notifVariants.length === 0) {
+    console.log('⚠ Aucun fichier NN_walasr-notification.svg trouvé, étape ignorée.');
+  }
+  for (const variant of notifVariants) {
+    await generateNotificationVariant(variant, variant === defaultVariant);
   }
 
-  fs.writeFileSync(path.join(outAssets, 'favicon.svg'), rawIconSvg, 'utf8');
-  await sharp(iconPngBuffer)
-    .resize(192, 192, { fit: 'contain' })
-    .png()
-    .toFile(path.join(outAssets, 'favicon.png'));
-  console.log(`✓ favicon.svg et favicon.png (192px)`);
-
-  // 6. Support Windows (.ico et notifications)
-  console.log('\n--- 6. Support Icônes Windows (.ico et toast notification) ---');
-  const icoSizes = [16, 24, 32, 48, 64, 128, 256];
-  const faviconPngs = await Promise.all(icoSizes.map((s) => sharp(iconPngBuffer).resize(s, s).png().toBuffer()));
-  const faviconIcoBuf = createIco(faviconPngs, icoSizes);
-  fs.writeFileSync(path.join(outAssets, 'favicon.ico'), faviconIcoBuf);
-  fs.writeFileSync(path.join(outWindows, 'icon.ico'), faviconIcoBuf);
-
-  if (rawNotifSvg) {
-    const notifIcoPngs = await Promise.all(
-      icoSizes.map((s) =>
-        sharp(Buffer.from(rawNotifSvg))
-          .resize(s, s, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-          .png()
-          .toBuffer()
-      )
-    );
-    const notifIcoBuf = createIco(notifIcoPngs, icoSizes);
-    fs.writeFileSync(path.join(outAssets, 'notification-icon.ico'), notifIcoBuf);
-    fs.writeFileSync(path.join(outWindows, 'notification-icon.ico'), notifIcoBuf);
-
-    await sharp(Buffer.from(rawNotifSvg))
-      .resize(256, 256, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .png()
-      .toFile(path.join(outWindows, 'notification_icon.png'));
-
-    await sharp(Buffer.from(rawNotifSvg))
-      .resize(48, 48, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .png()
-      .toFile(path.join(outWindows, 'notification_icon_48.png'));
-    console.log(`✓ notification-icon.ico, favicon.ico et assets/windows/notification_icon*.png`);
-  }
-
-  // 7. Arborescence Android
-  console.log('\n--- 7. Arborescence Android (res/mipmap-* et res/drawable-*) ---');
-  for (const density of DENSITIES) {
-    const dDir = path.join(outRes, density.folder);
+  // 8. Android
+  console.log('\n--- 8. Android (res/mipmap-* et res/drawable-*) ---');
+  for (const d of DENSITIES) {
+    const dDir = path.join(stage.android, d.folder);
     fs.mkdirSync(dDir, { recursive: true });
 
     // ic_launcher.png
     await sharp(iconPngBuffer)
-      .resize(density.iconSize, density.iconSize, { fit: 'contain' })
+      .resize(d.iconSize, d.iconSize, { fit: 'contain' })
       .png()
       .toFile(path.join(dDir, 'ic_launcher.png'));
 
     // ic_launcher_round.png
-    const radius = density.iconSize / 2;
+    const radius = d.iconSize / 2;
     const circleSvg = Buffer.from(
-      `<svg width="${density.iconSize}" height="${density.iconSize}"><circle cx="${radius}" cy="${radius}" r="${radius}" fill="#ffffff"/></svg>`
+      `<svg width="${d.iconSize}" height="${d.iconSize}"><circle cx="${radius}" cy="${radius}" r="${radius}" fill="#ffffff"/></svg>`
     );
     await sharp(iconPngBuffer)
-      .resize(density.iconSize, density.iconSize, { fit: 'cover' })
+      .resize(d.iconSize, d.iconSize, { fit: 'cover' })
       .composite([{ input: circleSvg, blend: 'dest-in' }])
       .png()
       .toFile(path.join(dDir, 'ic_launcher_round.png'));
 
-    // ic_launcher_foreground.webp & .png
-    const fgTargetH = Math.round(density.foregroundSize * 0.45);
-    const fgTargetW = Math.round(fgTargetH * (archW / archH));
-    const fgResized = await sharp(trimmedArchBuf)
-      .resize(fgTargetW, fgTargetH, { fit: 'contain' })
-      .toBuffer();
-    const fgX = Math.round((density.foregroundSize - fgTargetW) / 2);
-    const fgY = Math.round((density.foregroundSize - fgTargetH) / 2);
-
-    const fgCanvas = sharp({
-      create: {
-        width: density.foregroundSize,
-        height: density.foregroundSize,
-        channels: 4,
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-      },
-    }).composite([{ input: fgResized, left: fgX, top: fgY }]);
-
-    // ic_launcher_foreground — webp uniquement (Android traite .png et .webp comme la même ressource → doublon si les deux existent)
-    await fgCanvas.clone().webp({ quality: 100, lossless: true }).toFile(path.join(dDir, 'ic_launcher_foreground.webp'));
-    // Supprimer un éventuel .png résiduel d'une ancienne génération
+    // ic_launcher_foreground.webp uniquement (.png + .webp = ressource en double côté Android)
+    const fg = await composeArch(trimmedArchBuf, archW, archH, d.foregroundSize, 0.45);
+    await fg.webp({ quality: 100, lossless: true }).toFile(path.join(dDir, 'ic_launcher_foreground.webp'));
     const legacyFgPng = path.join(dDir, 'ic_launcher_foreground.png');
     if (fs.existsSync(legacyFgPng)) fs.unlinkSync(legacyFgPng);
-    console.log(`✓ ${density.folder} : standard, round, foreground.webp`);
+
+    console.log(`✓ ${d.folder} : standard, round, foreground.webp`);
   }
 
-  // Splash drawables
-  for (const splashDensity of SPLASH_DENSITIES) {
-    const dDir = path.join(outRes, splashDensity.folder);
+  for (const d of SPLASH_DENSITIES) {
+    const dDir = path.join(stage.android, d.folder);
     fs.mkdirSync(dDir, { recursive: true });
-
-    const targetH = Math.round(splashDensity.size * 0.48);
-    const targetW = Math.round(targetH * (archW / archH));
-    const resized = await sharp(trimmedArchBuf)
-      .resize(targetW, targetH, { fit: 'contain' })
-      .toBuffer();
-    const posX = Math.round((splashDensity.size - targetW) / 2);
-    const posY = Math.round((splashDensity.size - targetH) / 2);
-
-    await sharp({
-      create: {
-        width: splashDensity.size,
-        height: splashDensity.size,
-        channels: 4,
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-      },
-    })
-      .composite([{ input: resized, left: posX, top: posY }])
-      .png()
-      .toFile(path.join(dDir, 'splashscreen_logo.png'));
+    const logo = await composeArch(trimmedArchBuf, archW, archH, d.size, 0.48);
+    await logo.png().toFile(path.join(dDir, 'splashscreen_logo.png'));
   }
-  console.log(`✓ Drawables splashscreen_logo.png pour toutes les densités`);
-
-  // Notifications drawables
-  if (rawNotifSvg) {
-    const notifSvgBuf = Buffer.from(rawNotifSvg);
-    for (const notifDensity of NOTIFICATION_DENSITIES) {
-      const dDir = path.join(outRes, notifDensity.folder);
-      fs.mkdirSync(dDir, { recursive: true });
-
-      await sharp(notifSvgBuf)
-        .resize(notifDensity.size, notifDensity.size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-        .png()
-        .toFile(path.join(dDir, 'notification_icon.png'));
-    }
-    console.log(`✓ Drawables notification_icon.png pour toutes les densités`);
-  }
+  console.log('✓ drawable-* / splashscreen_logo.png (toutes densités)');
 
   // Adaptive XML
-  const anydpiDir = path.join(outRes, 'mipmap-anydpi-v26');
+  const anydpiDir = path.join(stage.android, 'mipmap-anydpi-v26');
   fs.mkdirSync(anydpiDir, { recursive: true });
   const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -485,43 +511,17 @@ async function generate() {
   fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
   fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
 
-  // colors.xml — TOUJOURS merger si le fichier existe, jamais écraser (colorPrimary et autres couleurs doivent être préservées)
-  const valuesDir = path.join(outRes, 'values');
-  fs.mkdirSync(valuesDir, { recursive: true });
-  const colorsXmlPath = path.join(valuesDir, 'colors.xml');
-  if (fs.existsSync(colorsXmlPath)) {
-    // Merger : injecter ou mettre à jour uniquement iconBackground
-    let existingColors = fs.readFileSync(colorsXmlPath, 'utf8');
-    if (!existingColors.includes('name="iconBackground"')) {
-      existingColors = existingColors.replace(
-        '</resources>',
-        `  <color name="iconBackground">${bgColor}</color>\n</resources>`
-      );
-    } else {
-      existingColors = existingColors.replace(
-        /<color name="iconBackground">.*?<\/color>/,
-        `<color name="iconBackground">${bgColor}</color>`
-      );
-    }
-    fs.writeFileSync(colorsXmlPath, existingColors, 'utf8');
-  } else {
-    // Nouveau fichier (dossier de sortie isolé vide) — écriture minimale
-    fs.writeFileSync(
-      colorsXmlPath,
-      `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="iconBackground">${bgColor}</color>\n</resources>\n`,
-      'utf8'
-    );
-  }
+  upsertIconBackground(path.join(stage.android, 'values/colors.xml'), bgColor);
   console.log(`✓ mipmap-anydpi-v26 XML et values/colors.xml (iconBackground = ${bgColor})`);
 
-
-  // 8. iOS AppIcon.appiconset
-  console.log('\n--- 8. Arborescence iOS (AppIcon.appiconset) ---');
+  // 9. iOS (icônes opaques : Apple refuse la transparence, on aplatit sur bgColor)
+  console.log('\n--- 9. iOS (AppIcon.appiconset) ---');
   for (const item of IOS_ICON_SPECS) {
     await sharp(iconPngBuffer)
       .resize(item.size, item.size, { fit: 'contain' })
+      .flatten({ background: bgColor })
       .png()
-      .toFile(path.join(outIos, item.name));
+      .toFile(path.join(stage.ios, item.name));
   }
   const contentsJson = {
     images: IOS_ICON_SPECS.map((item) => ({
@@ -530,38 +530,99 @@ async function generate() {
       scale: item.scale,
       size: item.ptSize,
     })),
-    info: {
-      author: 'xcode',
-      version: 1,
-    },
+    info: { author: 'xcode', version: 1 },
   };
-  fs.writeFileSync(path.join(outIos, 'Contents.json'), JSON.stringify(contentsJson, null, 2), 'utf8');
-  console.log(`✓ 18 icônes iOS + Contents.json`);
+  fs.writeFileSync(path.join(stage.ios, 'Contents.json'), JSON.stringify(contentsJson, null, 2), 'utf8');
+  console.log(`✓ ${IOS_ICON_SPECS.length} icônes iOS + Contents.json`);
 
-  // 9. TypeScript SVG constants (walasrSvg.ts or mihrabSvg.ts)
-  console.log(`\n--- 9. Intégration TypeScript react-native-svg (${tsFileName}) ---`);
+  // 10. TypeScript react-native-svg
+  console.log('\n--- 10. TypeScript react-native-svg (walasrSvg.ts) ---');
   const svgTsContent = `// Auto-generated by generate-app-icons — ne pas modifier manuellement
 // Source : ${path.basename(SOURCE_ICON_SVG)}
-export const ${svgConstPrefix}_SVG_INLINED = ${JSON.stringify(inlinedIconSvgApp)};
-export const ${svgConstPrefix}_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgApp)};
+export const WALASR_SVG_INLINED = ${JSON.stringify(inlinedIconSvgApp)};
+export const WALASR_FOREGROUND_SVG_INLINED = ${JSON.stringify(inlinedFgSvgApp)};
 `;
-  fs.writeFileSync(path.join(outSrc, tsFileName), svgTsContent, 'utf8');
-  // Also write the other name for compatibility if using new naming
-  if (isNewNaming) {
-    // Write legacy mihrabSvg.ts re-exporting from walasrSvg.ts for smooth migration
-    const legacyContent = `// Auto-generated compatibility shim — utiliser walasrSvg.ts directement\nexport { WALASR_SVG_INLINED as MIHRAB_SVG_INLINED, WALASR_FOREGROUND_SVG_INLINED as MIHRAB_FOREGROUND_SVG_INLINED } from './walasrSvg';\n`;
-    fs.writeFileSync(path.join(outSrc, 'mihrabSvg.ts'), legacyContent, 'utf8');
-    console.log(`✓ ${tsFileName} + shim de compatibilité mihrabSvg.ts`);
+  fs.writeFileSync(path.join(stage.srcAssets, 'walasrSvg.ts'), svgTsContent, 'utf8');
+  if (withLegacyShim) {
+    const legacyContent = `// Auto-generated compatibility shim — utiliser walasrSvg.ts directement
+export { WALASR_SVG_INLINED as MIHRAB_SVG_INLINED, WALASR_FOREGROUND_SVG_INLINED as MIHRAB_FOREGROUND_SVG_INLINED } from './walasrSvg';
+`;
+    fs.writeFileSync(path.join(stage.srcAssets, 'mihrabSvg.ts'), legacyContent, 'utf8');
+    console.log('✓ walasrSvg.ts + shim de compatibilité mihrabSvg.ts');
   } else {
-    console.log(`✓ ${tsFileName}`);
+    console.log('✓ walasrSvg.ts');
   }
 
+  console.log(`\n✅ Génération terminée dans : ${targetDir}`);
+}
+
+// ---------------------------------------------------------------------------
+// DÉPLOIEMENT walasr_branding → projet (assets/, android/, src/)
+// ---------------------------------------------------------------------------
+function deploy() {
+  console.log('\n--- DÉPLOIEMENT : walasr_branding → projet ---');
+
+  if (!fs.existsSync(path.join(stage.png, 'adaptive-icon.png'))) {
+    console.error(`❌ Staging vide ou incomplet : ${stage.png}`);
+    console.error('   Lancez d\'abord la génération (sans --deploy), ou utilisez --all.');
+    process.exit(1);
+  }
+
+  const copyDir = (from, to, filter) => {
+    if (!fs.existsSync(from)) return;
+    fs.mkdirSync(to, { recursive: true });
+    fs.cpSync(from, to, { recursive: true, force: true, filter });
+  };
+
+  // 1. PNG / ICO Expo & Web → assets/ (fichiers à la racine de PNG/ uniquement)
+  let count = 0;
+  for (const entry of fs.readdirSync(stage.png, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    fs.copyFileSync(path.join(stage.png, entry.name), path.join(projectAssetsDir, entry.name));
+    count++;
+  }
+  console.log(`✓ ${count} fichiers PNG/ICO → assets/`);
+
+  // 2. iOS → assets/ios/AppIcon.appiconset
+  copyDir(stage.ios, projectIosDir);
+  console.log('✓ iOS → assets/ios/AppIcon.appiconset');
+
+  // 3. Windows → assets/windows
+  copyDir(stage.windows, projectWindowsDir);
+  console.log('✓ Windows → assets/windows');
+
+  // 4. Android → res (sans écraser values/colors.xml : fusion ciblée d'iconBackground)
+  const stageColors = path.join('values', 'colors.xml');
+  copyDir(stage.android, projectResDir, (src) => path.relative(stage.android, src) !== stageColors);
+  const color = readIconBackground(path.join(stage.android, 'values/colors.xml')) || bgColor;
+  upsertIconBackground(path.join(projectResDir, 'values/colors.xml'), color);
+
+  for (const entry of fs.readdirSync(projectResDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !entry.name.startsWith('mipmap-')) continue;
+    const dir = path.join(projectResDir, entry.name);
+    const webp = path.join(dir, 'ic_launcher_foreground.webp');
+    const png = path.join(dir, 'ic_launcher_foreground.png');
+    if (fs.existsSync(webp) && fs.existsSync(png)) fs.unlinkSync(png);
+  }
+  console.log(`✓ Android → res/ (iconBackground = ${color})`);
+
+  // 5. TypeScript → src/assets
+  copyDir(stage.srcAssets, projectSrcAssetsDir);
+  console.log('✓ walasrSvg.ts → src/assets');
+
+  console.log('\n✅ Déploiement terminé.');
+}
+
+// ---------------------------------------------------------------------------
+async function main() {
+  if (isGenerate) await generate();
+  if (isDeploy) deploy();
   console.log('\n=================================================================');
-  console.log('✅ Opération terminée avec succès à 100% !');
+  console.log('✅ Opération terminée avec succès !');
   console.log('=================================================================\n');
 }
 
-generate().catch((err) => {
-  console.error('❌ Erreur lors de la génération :', err);
+main().catch((err) => {
+  console.error('❌ Erreur :', err);
   process.exit(1);
 });

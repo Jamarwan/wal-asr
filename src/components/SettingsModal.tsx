@@ -24,7 +24,7 @@ import { WALASR_LOGO_GOLD_SVG } from '../assets/walasrLogoSvg';
 import { inlineGradientHrefs } from '../assets/svgUtils';
 import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
 
-import DynamicBanner from './src/components/DynamicBanner';
+import DynamicBanner from './DynamicBanner';
 import { getSunTimes } from '../lib/sunTimes';           // ✅ ajouté
 
 import { useTheme } from '../theme/ThemeContext';

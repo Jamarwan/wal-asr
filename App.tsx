@@ -76,7 +76,6 @@ import {
   getTranslation,
   toArabicDigits,
 } from './src/lib/i18n/translations';
-import { useGeoSunTimes } from './src/hooks/useGeoSunTimes';
 
 // En Nouvelle Architecture (Fabric), les animations de layout sont actives par défaut.
 if (
