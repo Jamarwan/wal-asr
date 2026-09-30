@@ -583,6 +583,30 @@ function deploy() {
   }
   console.log(`✓ ${count} fichiers PNG/ICO → assets/`);
 
+  // SVG runtime utilisés directement par l'application
+  const runtimeSvgFiles = [
+    '01_walasr_inlined.svg',
+    '01_walasr_foreground_inlined.svg',
+    'favicon.svg',
+  ];
+
+  let svgCount = 0;
+
+  for (const file of runtimeSvgFiles) {
+    const source = path.join(stage.svg, file);
+
+    if (!fs.existsSync(source)) continue;
+
+    fs.copyFileSync(
+      source,
+      path.join(projectAssetsDir, file)
+    );
+
+    svgCount++;
+  }
+
+  console.log(`✓ ${svgCount} SVG runtime → assets/`);
+
   // 2. iOS → assets/ios/AppIcon.appiconset
   copyDir(stage.ios, projectIosDir);
   console.log('✓ iOS → assets/ios/AppIcon.appiconset');
