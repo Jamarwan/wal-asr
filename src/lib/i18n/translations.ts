@@ -583,10 +583,10 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     turnDegree: 'Tournez de',
     turnRight: 'à droite',
     turnLeft: 'à gauche',
-    phoneHeading: 'CAP DU TÉLÉPHONE',
+    phoneHeading: 'CAP TÉLÉPHONE',
     kaabaDistance: 'DISTANCE KAABA',
-    hardwareAccuracy: 'PRÉCISION MATÉRIELLE',
-    accuracyExcellent: 'Excellente (3D)',
+    hardwareAccuracy: 'PRÉCISION',
+    accuracyExcellent: 'Excellente',
     accuracyMedium: 'Moyenne',
     accuracyLow: 'Perturbée',
 
@@ -886,8 +886,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     turnLeft: 'left',
     phoneHeading: 'DEVICE HEADING',
     kaabaDistance: 'KAABA DISTANCE',
-    hardwareAccuracy: 'HARDWARE ACCURACY',
-    accuracyExcellent: 'Excellent (3D)',
+    hardwareAccuracy: 'ACCURACY',
+    accuracyExcellent: 'Excellent',
     accuracyMedium: 'Medium',
     accuracyLow: 'Disturbed',
 
@@ -1188,7 +1188,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     phoneHeading: 'وجهة الهاتف',
     kaabaDistance: 'المسافة إلى الكعبة',
     hardwareAccuracy: 'دقة المستشعرات',
-    accuracyExcellent: 'ممتازة (ثلاثية الأبعاد)',
+    accuracyExcellent: 'ممتازة',
     accuracyMedium: 'متوسطة',
     accuracyLow: 'مشوشة',
 

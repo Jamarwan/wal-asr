@@ -15,11 +15,11 @@ import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } fro
 // ── Assets Lottie Meteocons pour les détails de pression ───────────────────────
 /* eslint-disable @typescript-eslint/no-require-imports */
 const PRESSURE_LOTTIE = {
-  'pressure-high':     require('../../assets/weather-lottie/pressure-high.json'),
-  'pressure-low':      require('../../assets/weather-lottie/pressure-low.json'),
-  'thermometer-sun':   require('../../assets/weather-lottie/thermometer-sun.json'),
-  'thermometer-moon':  require('../../assets/weather-lottie/thermometer-moon.json'),
-  'compass':           require('../../assets/weather-lottie/compass.json'),
+  'pressure-high': require('../../assets/weather-lottie/pressure-high.json'),
+  'pressure-low': require('../../assets/weather-lottie/pressure-low.json'),
+  'thermometer-sun': require('../../assets/weather-lottie/thermometer-sun.json'),
+  'thermometer-moon': require('../../assets/weather-lottie/thermometer-moon.json'),
+  'compass': require('../../assets/weather-lottie/compass.json'),
 } as const;
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -377,8 +377,8 @@ export function WeatherCard({
                   {isRTL
                     ? `المحسوسة ${toArabicDigits(weather.feelsLikeC)}°\u200E`
                     : language === 'en'
-                    ? `Feels like ${weather.feelsLikeC}°`
-                    : `Température ressentie : ${weather.feelsLikeC}°`}
+                      ? `Feels like ${weather.feelsLikeC}°`
+                      : `Ressenti  ${weather.feelsLikeC}°`}
                 </Text>
               </View>
             </View>
@@ -858,8 +858,8 @@ export function WeatherCard({
                 (weather.surfacePressureHpa ?? 1013) >= 1020
                   ? (isRTL ? 'مرتفع جوي (طقس مستقر)' : language === 'en' ? 'High pressure (Anticyclone)' : 'Haute pression (Anticyclone)')
                   : (weather.surfacePressureHpa ?? 1013) <= 1005
-                  ? (isRTL ? 'منخفض جوي (طقس متقلب)' : language === 'en' ? 'Low pressure (Depression)' : 'Basse pression (Dépression)')
-                  : (isRTL ? 'ضغط جوي قياسي' : language === 'en' ? 'Standard pressure' : 'Pression normale standard')
+                    ? (isRTL ? 'منخفض جوي (طقس متقلب)' : language === 'en' ? 'Low pressure (Depression)' : 'Basse pression (Dépression)')
+                    : (isRTL ? 'ضغط جوي قياسي' : language === 'en' ? 'Standard pressure' : 'Pression normale standard')
               }
             </Text>
 
@@ -908,8 +908,8 @@ export function WeatherCard({
                   {(weather.surfacePressureHpa ?? 1013) >= 1020
                     ? (isRTL ? 'مرتفع' : language === 'en' ? 'High' : 'Haute')
                     : (weather.surfacePressureHpa ?? 1013) <= 1005
-                    ? (isRTL ? 'منخفض' : language === 'en' ? 'Low' : 'Basse')
-                    : (isRTL ? 'قياسي' : language === 'en' ? 'Normal' : 'Normale')}
+                      ? (isRTL ? 'منخفض' : language === 'en' ? 'Low' : 'Basse')
+                      : (isRTL ? 'قياسي' : language === 'en' ? 'Normal' : 'Normale')}
                 </Text>
                 <Text style={[styles.miniCardSub, { color: theme.textMuted }]}>
                   {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa ?? 1013))} هـ.ب` : `${Math.round(weather.surfacePressureHpa ?? 1013)} hPa`}
@@ -1019,8 +1019,8 @@ export function WeatherCard({
                           ? 'rgba(16,185,129,0.15)'
                           : 'rgba(16,185,129,0.12)'
                         : isDark
-                        ? 'rgba(56,189,248,0.15)'
-                        : 'rgba(56,189,248,0.12)',
+                          ? 'rgba(56,189,248,0.15)'
+                          : 'rgba(56,189,248,0.12)',
                     borderColor:
                       tides.state === 'rising'
                         ? 'rgba(16,185,129,0.3)'
@@ -1037,8 +1037,8 @@ export function WeatherCard({
                         ? '#34D399'
                         : '#059669'
                       : isDark
-                      ? '#38BDF8'
-                      : '#0284C7'
+                        ? '#38BDF8'
+                        : '#0284C7'
                   }
                 />
                 <Text
@@ -1051,8 +1051,8 @@ export function WeatherCard({
                             ? '#34D399'
                             : '#059669'
                           : isDark
-                          ? '#38BDF8'
-                          : '#0284C7',
+                            ? '#38BDF8'
+                            : '#0284C7',
                     },
                   ]}
                 >
@@ -1085,8 +1085,8 @@ export function WeatherCard({
                       tides.coefficient >= 80
                         ? '#F59E0B'
                         : tides.coefficient >= 50
-                        ? '#10B981'
-                        : '#38BDF8',
+                          ? '#10B981'
+                          : '#38BDF8',
                   },
                 ]}
               />
@@ -1114,8 +1114,8 @@ export function WeatherCard({
                             ? 'rgba(16,185,129,0.2)'
                             : '#ECFDF5'
                           : isDark
-                          ? 'rgba(56,189,248,0.2)'
-                          : '#F0F9FF',
+                            ? 'rgba(56,189,248,0.2)'
+                            : '#F0F9FF',
                     },
                   ]}
                 >

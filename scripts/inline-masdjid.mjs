@@ -48,18 +48,20 @@ if (styleMatch) {
   }
 }
 
-// 3. Resolve all linearGradients: inline <stop> tags from referenced master gradients
+// 3. Resolve all linearGradients and radialGradients: inline <stop> tags from referenced master gradients
 const gradDefs = {};
-const gradRegex = /<linearGradient\s+([^>]*?)(\/>|>([\s\S]*?)<\/linearGradient>)/g;
+const gradRegex = /<(linearGradient|radialGradient)\s+([^>]*?)(\/>|>([\s\S]*?)<\/(?:linearGradient|radialGradient)>)/g;
 let gm;
 while ((gm = gradRegex.exec(content)) !== null) {
-  const attrs = gm[1];
-  const body = gm[3] || '';
+  const type = gm[1];
+  const attrs = gm[2];
+  const body = gm[4] || '';
   const idMatch = attrs.match(/id="([^"]+)"/);
   const hrefMatch = attrs.match(/(?:xlink:href|href)="#([^"]+)"/);
   if (idMatch) {
     gradDefs[idMatch[1]] = {
       id: idMatch[1],
+      type,
       attrs,
       body,
       href: hrefMatch ? hrefMatch[1] : null,
@@ -78,17 +80,20 @@ function getStops(id, visited = new Set()) {
   return '';
 }
 
-content = content.replace(/<linearGradient\s+([^>]*?)(\/>|>([\s\S]*?)<\/linearGradient>)/g, (match, attrs, closing, body) => {
-  const idMatch = attrs.match(/id="([^"]+)"/);
-  if (!idMatch) return match;
-  const id = idMatch[1];
-  const stops = getStops(id);
-  const cleanAttrs = attrs.replace(/\s*(?:xlink:href|href)="[^"]*"/g, '').trim();
-  if (stops) {
-    return `<linearGradient ${cleanAttrs}>${stops}</linearGradient>`;
+content = content.replace(
+  /<(linearGradient|radialGradient)\s+([^>]*?)(\/>|>([\s\S]*?)<\/(?:linearGradient|radialGradient)>)/g,
+  (match, type, attrs, closing, body) => {
+    const idMatch = attrs.match(/id="([^"]+)"/);
+    if (!idMatch) return match;
+    const id = idMatch[1];
+    const stops = getStops(id);
+    const cleanAttrs = attrs.replace(/\s*(?:xlink:href|href)="[^"]*"/g, '').trim();
+    if (stops) {
+      return `<${type} ${cleanAttrs}>${stops}</${type}>`;
+    }
+    return match;
   }
-  return match;
-});
+);
 
 // 4. Remove <style> tag
 content = content.replace(/<style[^>]*>[\s\S]*?<\/style>/i, '');

@@ -52,7 +52,7 @@ export const SunDetailView: React.FC<Props> = ({
   return (
     <View style={styles.container}>
       {/* Main Celestial Card */}
-      <View style={[styles.mainCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      <View style={styles.mainCard}>
         {/* Card Title: Soleil */}
         <View style={[styles.cardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary }]}>
@@ -294,7 +294,7 @@ export const SunDetailView: React.FC<Props> = ({
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 16,
-    paddingTop: 8,
+    marginTop: 26,
     paddingBottom: 0,
   },
   cardHeader: {
@@ -311,12 +311,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   mainCard: {
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderWidth: 1,
+    width: '100%',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 26,
   },
   sunSpaceCard: {
     width: '100%',

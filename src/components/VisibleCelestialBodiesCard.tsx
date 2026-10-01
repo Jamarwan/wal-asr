@@ -128,7 +128,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+    <View style={styles.card}>
       {/* ── 1. En-tête : Style strictement identique à la carte Soleil (sans icône, majuscule sobre) ── */}
       <View style={[styles.cardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
         <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary }]}>
@@ -581,11 +581,8 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 24,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
-    marginBottom: 24,
+    marginTop: 0,
+    marginBottom: 20,
   },
   cardHeader: {
     width: '100%',

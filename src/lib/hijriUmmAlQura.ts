@@ -192,7 +192,7 @@ export function checkMeccaUmmAlQuraCriterion(
 /**
  * Points d'ancrage vérifiés du 1er Mouharram pour les années hégiriennes récentes et futures.
  */
-const YEAR_ANCHORS: Record<number, string> = {
+export const YEAR_ANCHORS: Record<number, string> = {
   1440: "2018-09-11",
   1441: "2019-08-31",
   1442: "2020-08-20",

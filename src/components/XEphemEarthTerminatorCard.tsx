@@ -21,10 +21,10 @@ export interface XEphemEarthTerminatorCardProps {
 }
 
 // Map dimensions for viewBox 0 0 360 180 (1 unit = 1 degree lon/lat)
-const MAP_W = 360;
-const MAP_H = 180;
+export const MAP_W = 360;
+export const MAP_H = 180;
 
-function formatCoord(deg: number, isLat: boolean, isRTL: boolean): string {
+export function formatCoord(deg: number, isLat: boolean, isRTL: boolean): string {
   const abs = Math.abs(deg);
   const d = Math.floor(abs);
   const m = Math.round((abs - d) * 60);
@@ -42,7 +42,7 @@ function formatCoord(deg: number, isLat: boolean, isRTL: boolean): string {
  * Calcule le tracé SVG du terminateur solaire (frontière Jour/Nuit)
  * selon la géométrie sphérique rigoureuse d'XEphem (earthmenu.c: e_issunlit).
  */
-function computeTerminatorPaths(sunLatDeg: number, sunLngDeg: number, twilightOffsetDeg = 0): { poly: string; line: string } {
+export function computeTerminatorPaths(sunLatDeg: number, sunLngDeg: number, twilightOffsetDeg = 0): { poly: string; line: string } {
   const tanDec = Math.tan((sunLatDeg * Math.PI) / 180);
   const sinTwilight = Math.sin((twilightOffsetDeg * Math.PI) / 180);
   const cosDec = Math.cos((sunLatDeg * Math.PI) / 180);
@@ -119,9 +119,9 @@ export function XEphemEarthTerminatorCard({
   const [showDetails, setShowDetails] = useState<boolean>(true);
   const [showClouds, setShowClouds] = useState<boolean>(true);
 
-  // Rafraîchissement live automatique toutes les 15 secondes
+  // Rafraîchissement live automatique toutes les secondes (temps réel)
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 15000);
+    const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 

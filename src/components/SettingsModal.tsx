@@ -25,7 +25,6 @@ import { inlineGradientHrefs } from '../assets/svgUtils';
 import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
 
 import DynamicBanner from './DynamicBanner';
-import { getSunTimes } from '../lib/sunTimes';           // ✅ ajouté
 
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
@@ -484,17 +483,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const isRTL = lang === 'ar';
   const i18n = SETTINGS_I18N[lang] || SETTINGS_I18N.fr;
   const styles = useMemo(() => getStyles(colors, isDark, isRTL), [colors, isDark, isRTL]);
-  const [activeTab, setActiveTab] = useState<TabType>('location');
+  const [activeTab, setActiveTab] = useState<TabType>('about');
   const tabsScrollRef = React.useRef<ScrollView>(null);
 
   const SETTINGS_TABS = useMemo<Array<{ key: TabType; icon: keyof typeof Ionicons.glyphMap; label: string }>>(() => [
+    { key: 'about', icon: 'information-circle-outline', label: t.settingsTabAbout },
     { key: 'location', icon: 'location-outline', label: t.settingsTabLocation },
     { key: 'prayer', icon: 'time-outline', label: t.settingsTabPrayers },
     { key: 'theme', icon: 'color-palette-outline', label: t.settingsTabTheme },
     { key: 'audio', icon: 'volume-high-outline', label: t.settingsTabAudio },
     { key: 'quran', icon: 'book-outline', label: t.settingsTabQuran },
     { key: 'widgets', icon: 'grid-outline', label: t.settingsTabWidgets },
-    { key: 'about', icon: 'information-circle-outline', label: t.settingsTabAbout },
   ], [t]);
 
   const handleTabPress = (tabKey: TabType, index: number) => {
@@ -564,30 +563,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     return getAutomatedPrayerProfile(localSettings.selectedCity.country, undefined, localSettings.selectedCity.latitude, localSettings.selectedCity.longitude);
   }, [localSettings.locationMode, localSettings.selectedCity, gpsDetails]);
 
-  // Lever du soleil et Maghrib du jour, pour la bannière jour/nuit (onglet À propos)
-  const { sunrise, sunset } = useMemo(() => {
-    try {
-      const lat = localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.latitude : localSettings.selectedCity.latitude;
-      const lon = localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.longitude : localSettings.selectedCity.longitude;
-      const p: any = getPrayerTimesForLocation(
-        lat,
-        lon,
-        new Date(),
-        localSettings.calculationMethod,
-        localSettings.madhab,
-        localSettings.offsets,
-        localSettings.highLatitudeRule,
-        localSettings.polarCircleResolution
-      );
-      return getSunTimes(p, new Date());
-    } catch {
-      return { sunrise: null as Date | null, sunset: null as Date | null };
-    }
-  }, [localSettings, gpsDetails, visible]);
-
   // Sync with prop when opened or settings change
   React.useEffect(() => {
     setLocalSettings(sanitizedSettings);
+    if (visible) {
+      setActiveTab('about');
+      tabsScrollRef.current?.scrollTo({ x: 0, animated: false });
+    }
   }, [visible, sanitizedSettings]);
 
   // Stop audio preview when modal is closed
@@ -2793,9 +2775,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <View style={styles.aboutLogoWrap}>
                     <SvgXml
                       xml={ABOUT_ICON_XML}
-                      width={70}
-                      height={70}
-                      style={{ borderRadius: 10, overflow: 'hidden' }}
+                      width={92}
+                      height={92}
+                      style={{ borderRadius: 16, overflow: 'hidden' }}
                     />
                   </View>
                   <SvgXml
@@ -2946,25 +2928,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Section 3: Copyright Banner Card */}
                 <View style={styles.aboutFooterBanner}>
-                  <SvgXml
-                    xml={isDark ? BANNER_BG2_SVG_DARK : BANNER_BG2_SVG_LIGHT}
-                    width="100%"
-                    height="100%"
-                    preserveAspectRatio="xMidYMid slice"
+                  <DynamicBanner
+                    lightXml={BANNER_BG2_SVG_LIGHT}
+                    lat={localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.latitude : localSettings.selectedCity.latitude}
+                    lon={localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.longitude : localSettings.selectedCity.longitude}
                     style={StyleSheet.absoluteFillObject}
-                  />
-                  <View style={styles.aboutBannerTextContainer}>
-                    <Text style={styles.aboutBannerDevotionText}>
-                      {lang === 'en'
-                        ? 'Engineered with rigor and devotion for the Ummah.'
-                        : lang === 'ar'
-                          ? 'صُمم بإتقان وعناية للأمة الإسلامية.'
-                          : 'Conçu avec rigueur et dévotion pour la Ummah.'}
-                    </Text>
-                    <Text style={styles.aboutBannerCopyrightText}>
-                      © {isRTL ? '٢٠٢٦' : '2026'} Wal-asr. {lang === 'en' ? 'All rights reserved.' : lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}
-                    </Text>
-                  </View>
+                  >
+                    {(isNight) => (
+                      <View style={styles.aboutBannerTextContainer}>
+                        <Text style={[styles.aboutBannerDevotionText, { color: isNight ? '#A7F3D0' : '#064E3B' }]}>
+                          {lang === 'en'
+                            ? 'Engineered with rigor and devotion for the Ummah.'
+                            : lang === 'ar'
+                              ? 'صُمم بإتقان وعناية للأمة الإسلامية.'
+                              : 'Conçu avec rigueur et dévotion pour la Ummah.'}
+                        </Text>
+                        <Text style={[styles.aboutBannerCopyrightText, { color: isNight ? '#FBBF24' : '#78350F' }]}>
+                          © {isRTL ? '٢٠٢٦' : '2026'} Wal-asr. {lang === 'en' ? 'All rights reserved.' : lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}
+                        </Text>
+                      </View>
+                    )}
+                  </DynamicBanner>
                 </View>
               </View>
             )}
@@ -3073,12 +3057,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 6,
   },
   aboutLogoWrap: {
-    width: 72,
-    height: 72,
-    borderRadius: 20,
+    width: 94,
+    height: 94,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
+    marginBottom: 8,
     overflow: 'hidden',
   },
   aboutAppTitle: {

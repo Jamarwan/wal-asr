@@ -3,22 +3,29 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { CurrentWeather } from '../lib/weatherService';
+import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import { SupportedLanguage, toArabicDigits, getTranslation, getWeatherConditionDesc } from '../lib/i18n/translations';
 
 export interface WeatherSummaryCardProps {
   weather: CurrentWeather;
+  ephem?: EphemerisData | null;
   onPressDetails?: () => void;
   language?: SupportedLanguage;
 }
 
-export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }: WeatherSummaryCardProps) {
+export function WeatherSummaryCard({
+  weather,
+  ephem,
+  onPressDetails,
+  language = 'fr',
+}: WeatherSummaryCardProps) {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
   const isRTL = t.isRTL;
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+    <View style={styles.card}>
       {/* Top Header Row */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={[styles.badge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -42,71 +49,156 @@ export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }:
         )}
       </View>
 
-      {/* Main Content Row */}
-      <View style={[styles.heroMainRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.heroLeft, isRTL && { alignItems: 'flex-end' }]}>
-          <View style={[styles.tempRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.heroTemp, { color: theme.textPrimary }]}>
-              {'\u200E'}{isRTL ? toArabicDigits(weather.tempC) : weather.tempC}°
-            </Text>
-            <View style={[styles.descWrap, isRTL && { alignItems: 'flex-end' }]}>
-              <Text style={[styles.conditionText, { color: theme.cyan }]} numberOfLines={1}>
-                {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
+      {/* Carte Unifiée Météo & Observation Céleste (Même design que dans Calendriers) */}
+      <View style={[styles.weatherTile, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+        {/* ── A. Bloc Météo Temps Réel ── */}
+        <View style={[styles.weatherHeroRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.weatherHeroLeft, isRTL && { alignItems: 'flex-end' }]}>
+            <View style={[styles.weatherTempRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.weatherHeroTemp, { color: theme.textPrimary }]}>
+                {'\u200E'}{isRTL ? toArabicDigits(weather.tempC) : weather.tempC}°
               </Text>
-              <Text style={[styles.feelsLikeText, { color: theme.textMuted }]}>
-                {isRTL
-                  ? `المحسوسة ${toArabicDigits(weather.feelsLikeC)}°\u200E`
-                  : language === 'en'
+              <View style={[styles.weatherDescWrap, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.weatherConditionText, { color: theme.cyan }]} numberOfLines={1}>
+                  {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
+                </Text>
+                <Text style={[styles.weatherFeelsLikeText, { color: theme.textMuted }]}>
+                  {isRTL
+                    ? `المحسوسة ${toArabicDigits(weather.feelsLikeC)}°\u200E`
+                    : language === 'en'
                     ? `Feels like ${weather.feelsLikeC}°`
                     : `Ressenti ${weather.feelsLikeC}°`}
-              </Text>
+                </Text>
+              </View>
             </View>
           </View>
+
+          <View style={styles.weatherHeroIconContainer}>
+            <WeatherLottieIcon
+              conditionCode={weather.conditionCode}
+              isDay={weather.isDay}
+              size={76}
+              loop={true}
+              autoPlay={true}
+            />
+          </View>
         </View>
 
-        <View style={styles.heroIconContainer}>
-          <WeatherLottieIcon
-            conditionCode={weather.conditionCode}
-            isDay={weather.isDay}
-            size={84}
-            loop={true}
-            autoPlay={true}
-          />
-        </View>
-      </View>
-
-      {/* Badges: Humidité, Vent & Pression Barométrique sur une seule ligne */}
-      <View style={[styles.metricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Feather name="droplet" size={11} color={theme.cyan} />
-          <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-            {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}% hum.`}
-          </Text>
-        </View>
-
-        <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Feather name="wind" size={11} color={theme.emerald} />
-          <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-            {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
-          </Text>
-        </View>
-
-        {weather.surfacePressureHpa != null && (
-          <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="speedometer-outline" size={11} color={theme.gold} />
-            <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-              {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
+        {/* Badges météo accueil : Humidité, Vent, Pression, Nuages & Précipitations */}
+        <View style={[styles.weatherMetricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Feather name="droplet" size={11} color={theme.cyan} />
+            <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]}>
+              {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}% hum.`}
             </Text>
           </View>
-        )}
 
-        {weather.cloudCoverPct != null && (
-          <View style={[styles.metricPill, { backgroundColor: theme.cardAlt }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="cloud-outline" size={11} color={theme.textMuted} />
-            <Text style={[styles.metricText, { color: theme.textSecondary }]}>
-              {isRTL ? `${toArabicDigits(weather.cloudCoverPct)}٪` : `${weather.cloudCoverPct}%`}
+          <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Feather name="wind" size={11} color={theme.emerald} />
+            <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]}>
+              {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
             </Text>
           </View>
+
+          {weather.surfacePressureHpa != null && (
+            <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="speedometer-outline" size={11} color={theme.gold} />
+              <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]}>
+                {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
+              </Text>
+            </View>
+          )}
+
+          {weather.cloudCoverPct != null && (
+            <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="cloud-outline" size={11} color={theme.textMuted} />
+              <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]}>
+                {isRTL ? `${toArabicDigits(weather.cloudCoverPct)}٪` : `${weather.cloudCoverPct}%`}
+              </Text>
+            </View>
+          )}
+
+          {weather.precipitationProbabilityPct != null && weather.precipitationProbabilityPct > 0 && (
+            <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="umbrella-outline" size={11} color={theme.cyan} />
+              <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]}>
+                {isRTL ? `${toArabicDigits(weather.precipitationProbabilityPct)}٪` : `${weather.precipitationProbabilityPct}%`}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* ── B. Observation Céleste & Qualité Astronomique (Intégré avec séparateur) ── */}
+        {ephem?.skyConditions && (
+          <>
+            <View style={[styles.cardDivider, { backgroundColor: theme.line }]} />
+
+            <View style={[styles.skyConditionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.skyConditionTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View
+                  style={[
+                    styles.ratingDot,
+                    {
+                      backgroundColor:
+                        ephem.skyConditions.rating === 'excellent'
+                          ? '#10B981'
+                          : ephem.skyConditions.rating === 'good'
+                          ? '#06B6D4'
+                          : ephem.skyConditions.rating === 'fair'
+                          ? '#F59E0B'
+                          : '#EF4444',
+                    },
+                  ]}
+                />
+                <Text style={[styles.skyConditionTitle, { color: theme.textPrimary }]}>
+                  {isRTL
+                    ? `الرصد الفلكي: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
+                    : language === 'en'
+                    ? `Sky observation: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
+                    : `Observation céleste : ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`}
+                </Text>
+              </View>
+
+              <Text style={[styles.skySummaryText, { color: theme.textSecondary }]}>
+                {getSkyConditionSummary(ephem.skyConditions.score, language)}
+              </Text>
+            </View>
+
+            {/* Métriques atmosphériques Saemundsson/Bennett & Seeing */}
+            <View style={[styles.skyMetricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.skyMetricBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Feather name="activity" size={11} color={theme.emerald} />
+                <Text style={[styles.skyMetricLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'انكسار الأفق:' : language === 'en' ? 'Horizon refr.:' : 'Réfraction horizon :'}
+                </Text>
+                <Text style={[styles.skyMetricValue, { color: theme.textPrimary }]}>
+                  {isRTL ? `${toArabicDigits(ephem.horizonRefractionArcmin.toFixed(1))}'` : `${ephem.horizonRefractionArcmin.toFixed(1)}'`}
+                </Text>
+              </View>
+
+              {ephem.moonAirmass != null && ephem.moonAirmass < 35 && (
+                <View style={[styles.skyMetricBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Feather name="layers" size={11} color={theme.cyan} />
+                  <Text style={[styles.skyMetricLabel, { color: theme.textMuted }]}>
+                    {isRTL ? 'كتلة الهواء القمرية:' : language === 'en' ? 'Moon airmass:' : 'Masse d\'air Lune :'}
+                  </Text>
+                  <Text style={[styles.skyMetricValue, { color: theme.textPrimary }]}>
+                    {isRTL ? `${toArabicDigits(ephem.moonAirmass.toFixed(1))}X` : `${ephem.moonAirmass.toFixed(1)}X`}
+                  </Text>
+                </View>
+              )}
+
+              <View style={[styles.skyMetricBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="sparkles-outline" size={11} color={theme.gold} />
+                <Text style={[styles.skyMetricLabel, { color: theme.textMuted }]}>
+                  Seeing:
+                </Text>
+                <Text style={[styles.skyMetricValue, { color: theme.textPrimary }]}>
+                  ~{isRTL ? toArabicDigits(ephem.skyConditions.seeingArcsec.toFixed(1)) : ephem.skyConditions.seeingArcsec.toFixed(1)}"
+                </Text>
+              </View>
+            </View>
+          </>
         )}
       </View>
     </View>
@@ -115,17 +207,21 @@ export function WeatherSummaryCard({ weather, onPressDetails, language = 'fr' }:
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 24,
-    padding: 18,
     marginHorizontal: 16,
-    marginTop: 10,
+    marginTop: 26,
+    marginBottom: 0,
+  },
+  weatherTile: {
+    borderRadius: 18,
+    padding: 16,
     borderWidth: 1,
+    gap: 4,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 2,
+    marginBottom: 12,
   },
   badge: {
     flexDirection: 'row',
@@ -154,64 +250,121 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
-  heroMainRow: {
+  weatherHeroRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 0,
+    marginBottom: 4,
   },
-  heroLeft: {
+  weatherHeroLeft: {
     flex: 1,
   },
-  tempRow: {
+  weatherTempRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  heroTemp: {
-    fontSize: 42,
+  weatherHeroTemp: {
+    fontSize: 38,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
     letterSpacing: -1,
   },
-  descWrap: {
+  weatherDescWrap: {
     flex: 1,
     gap: 3,
     justifyContent: 'center',
   },
-  conditionText: {
-    fontSize: 16,
+  weatherConditionText: {
+    fontSize: 15,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
-  feelsLikeText: {
+  weatherFeelsLikeText: {
     fontSize: 11.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
-  heroIconContainer: {
-    width: 84,
-    height: 84,
+  weatherHeroIconContainer: {
+    width: 76,
+    height: 76,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  metricsRow: {
+  weatherMetricsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'nowrap',
+    flexWrap: 'wrap',
     gap: 5,
+    marginTop: 2,
+    marginBottom: 4,
   },
-  metricPill: {
+  weatherMetricPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3.5,
-    paddingHorizontal: 6.5,
+    paddingHorizontal: 7,
     paddingVertical: 3.5,
     borderRadius: 8,
   },
-  metricText: {
+  weatherMetricText: {
     fontSize: 9.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
+  cardDivider: {
+    width: '100%',
+    height: 1,
+    marginVertical: 10,
+  },
+  skyConditionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 4,
+  },
+  skyConditionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  ratingDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  skyConditionTitle: {
+    fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+  },
+  skySummaryText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+  },
+  skyMetricsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginTop: 2,
+  },
+  skyMetricBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  skyMetricLabel: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+  },
+  skyMetricValue: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+  },
 });
+

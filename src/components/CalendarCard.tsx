@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { formatHijriUmmAlQura, HijriDateInfo } from '../lib/hijri';
+import { formatHijriUmmAlQura, HijriDateInfo, getHijriYearOverview, YEAR_ANCHORS } from '../lib/hijri';
 import { getTranslation, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 
 interface Props {
@@ -40,9 +40,23 @@ const MONTHS_FULL_AR = [
   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
 ];
 
+const MONTHS_SHORT_FR = [
+  'Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin',
+  'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.',
+];
+const MONTHS_SHORT_EN = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+const MONTHS_SHORT_AR = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+];
+
 export function CalendarCard({ initialDate = new Date(), onSelectDate, language = 'fr', style, showWeekStrip = true }: Props) {
   const { theme, isDark } = useTheme();
   const [selectedDate, setSelectedDate] = useState<Date>(initialDate);
+  const [concordanceMode, setConcordanceMode] = useState<'month' | 'year'>('month');
 
   const t = getTranslation(language);
   const isRTL = t.isRTL;
@@ -50,11 +64,52 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
   const daysShort = language === 'ar' ? DAYS_SHORT_AR : language === 'en' ? DAYS_SHORT_EN : DAYS_SHORT_FR;
   const daysFull = language === 'ar' ? DAYS_FULL_AR : language === 'en' ? DAYS_FULL_EN : DAYS_FULL_FR;
   const monthsFull = language === 'ar' ? MONTHS_FULL_AR : language === 'en' ? MONTHS_FULL_EN : MONTHS_FULL_FR;
+  const monthsShort = language === 'ar' ? MONTHS_SHORT_AR : language === 'en' ? MONTHS_SHORT_EN : MONTHS_SHORT_FR;
 
   // Compute Hijri data for the currently selected date
   const hijri = useMemo<HijriDateInfo>(() => {
     return formatHijriUmmAlQura(selectedDate, language);
   }, [selectedDate, language]);
+
+  // Vue d'ensemble des 12 mois lunaires pour la concordance mois par mois
+  const hijriYearOverview = useMemo(() => {
+    try {
+      return getHijriYearOverview(selectedDate);
+    } catch {
+      return null;
+    }
+  }, [selectedDate]);
+
+  // Liste pluriannuelle pour la concordance année par année
+  const yearsOverview = useMemo(() => {
+    const list = [1444, 1445, 1446, 1447, 1448, 1449, 1450, 1451, 1452];
+    return list.map((y) => {
+      try {
+        const anchorStr = YEAR_ANCHORS[y];
+        const anchorDate = new Date(anchorStr + 'T12:00:00Z');
+        const overview = getHijriYearOverview(anchorDate);
+        const startY = anchorDate.getFullYear();
+        const endY = overview.months[11]?.endDate ? overview.months[11].endDate.getFullYear() : startY + 1;
+        const gregSpan = startY === endY ? `${startY}` : `${startY}–${endY}`;
+        const isSelected = y === hijri.year;
+        return {
+          year: y,
+          gregSpan,
+          totalDays: overview.totalDays,
+          anchorDate,
+          isSelected,
+        };
+      } catch {
+        return {
+          year: y,
+          gregSpan: `${y + 578}–${y + 579}`,
+          totalDays: 355,
+          anchorDate: new Date(`${y + 578}-01-01`),
+          isSelected: y === hijri.year,
+        };
+      }
+    });
+  }, [hijri.year]);
 
   const isToday = useMemo(() => {
     const today = new Date();
@@ -65,10 +120,16 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
     );
   }, [selectedDate]);
 
-  // Navigate day by day
-  const handleShiftDay = (deltaDays: number) => {
+  // Navigate by step (day, month, year depending on mode)
+  const handleShiftStep = (direction: -1 | 1) => {
     const next = new Date(selectedDate);
-    next.setDate(next.getDate() + deltaDays);
+    if (concordanceMode === 'month') {
+      next.setMonth(next.getMonth() + direction);
+    } else if (concordanceMode === 'year') {
+      next.setFullYear(next.getFullYear() + direction);
+    } else {
+      next.setDate(next.getDate() + direction);
+    }
     setSelectedDate(next);
     onSelectDate?.(next);
   };
@@ -117,7 +178,7 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
   const gregDay = selectedDate.getDate();
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }, style]}>
+    <View style={[styles.card, style]}>
       {/* Header with Title & Quick Day Navigator */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={[styles.badge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -140,9 +201,15 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
             </TouchableOpacity>
           )}
 
+          <View style={[styles.stepIndicatorPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}>
+            <Text style={[styles.stepIndicatorText, { color: theme.emerald }]}>
+              {concordanceMode === 'month' ? (language === 'ar' ? '±شهر' : '±1m') : concordanceMode === 'year' ? (language === 'ar' ? '±سنة' : '±1an') : (language === 'ar' ? '±يوم' : '±1j')}
+            </Text>
+          </View>
+
           <TouchableOpacity
             style={[styles.navBtn, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}
-            onPress={() => handleShiftDay(isRTL ? 1 : -1)}
+            onPress={() => handleShiftStep(isRTL ? 1 : -1)}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Feather name={isRTL ? 'chevron-right' : 'chevron-left'} size={15} color={theme.textPrimary} />
@@ -150,7 +217,7 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
 
           <TouchableOpacity
             style={[styles.navBtn, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}
-            onPress={() => handleShiftDay(isRTL ? -1 : 1)}
+            onPress={() => handleShiftStep(isRTL ? -1 : 1)}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Feather name={isRTL ? 'chevron-left' : 'chevron-right'} size={15} color={theme.textPrimary} />
@@ -159,63 +226,225 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
       </View>
 
       {/* Dual Concordance Banner: Gregorian & Hijri */}
-      <View style={[styles.dualGrid, isRTL && { flexDirection: 'row-reverse' }]}>
-        {/* Gregorian Block */}
-        <View style={[styles.dateBlock, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-          <View style={[styles.blockBadgeRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="sunny-outline" size={12} color="#E6A15C" />
-            <Text style={[styles.blockTag, { color: theme.textMuted }]}>{t.solarGregorian}</Text>
-          </View>
-          <Text style={[styles.largeDayNum, { color: theme.textPrimary }]}>
-            {isRTL ? toArabicDigits(gregDay) : gregDay}
-          </Text>
-          <Text style={[styles.dateDetailTitle, { color: theme.textPrimary }]}>
-            {dayOfWeekStr}
-          </Text>
-          <Text style={[styles.dateDetailSub, { color: theme.textSecondary }]}>
-            {gregMonthStr} {isRTL ? toArabicDigits(gregYear) : gregYear}
-          </Text>
-        </View>
+      {(() => {
+        const hasSpecialEvent = Boolean(isRTL ? hijri.specialEventAr : hijri.specialEvent);
+        return (
+          <>
+            <View style={[styles.dualGrid, (!showWeekStrip && !hasSpecialEvent) && { marginBottom: 0 }, isRTL && { flexDirection: 'row-reverse' }]}>
+              {/* Gregorian Block */}
+              <View style={[styles.dateBlock, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+                <View style={[styles.blockBadgeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="sunny-outline" size={12} color="#E6A15C" />
+                  <Text style={[styles.blockTag, { color: theme.textMuted }]}>{t.solarGregorian}</Text>
+                </View>
+                <Text style={[styles.largeDayNum, { color: theme.textPrimary }]}>
+                  {isRTL ? toArabicDigits(gregDay) : gregDay}
+                </Text>
+                <Text style={[styles.dateDetailTitle, { color: theme.textPrimary }]}>
+                  {dayOfWeekStr}
+                </Text>
+                <Text style={[styles.dateDetailSub, { color: theme.textSecondary }]}>
+                  {gregMonthStr} {isRTL ? toArabicDigits(gregYear) : gregYear}
+                </Text>
+              </View>
 
-        {/* Hijri Block */}
-        <View style={[styles.dateBlock, styles.hijriBlock, { backgroundColor: theme.cardAlt, borderColor: isDark ? 'rgba(212, 175, 55, 0.35)' : 'rgba(15, 77, 68, 0.25)' }]}>
-          <View style={[styles.blockBadgeRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Feather name="moon" size={12} color="#D4AF37" />
-            <Text style={[styles.blockTag, { color: '#D4AF37' }]}>{t.lunarHijri}</Text>
-          </View>
-          <Text style={[styles.largeDayNum, { color: '#D4AF37' }]}>
-            {isRTL ? toArabicDigits(hijri.day) : hijri.day}
-          </Text>
-          <Text style={[styles.dateDetailTitle, { color: theme.textPrimary }]}>
-            {isRTL ? hijri.monthNameAr : hijri.monthName}
-          </Text>
-          <Text style={[styles.arabicCalligraphy, { color: theme.emerald }]}>
-            {isRTL ? toArabicDigits(hijri.formattedAr) : hijri.formattedAr}
-          </Text>
-        </View>
-      </View>
+              {/* Hijri Block */}
+              <View style={[styles.dateBlock, styles.hijriBlock, { backgroundColor: theme.cardAlt, borderColor: isDark ? 'rgba(212, 175, 55, 0.35)' : 'rgba(15, 77, 68, 0.25)' }]}>
+                <View style={[styles.blockBadgeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Feather name="moon" size={12} color="#D4AF37" />
+                  <Text style={[styles.blockTag, { color: '#D4AF37' }]}>{t.lunarHijri}</Text>
+                </View>
+                <Text style={[styles.largeDayNum, { color: '#D4AF37' }]}>
+                  {isRTL ? toArabicDigits(hijri.day) : hijri.day}
+                </Text>
+                <Text style={[styles.dateDetailTitle, { color: theme.textPrimary }]}>
+                  {isRTL ? hijri.monthNameAr : hijri.monthName}
+                </Text>
+                <Text style={[styles.arabicCalligraphy, { color: theme.emerald }]}>
+                  {isRTL ? toArabicDigits(hijri.formattedAr) : hijri.formattedAr}
+                </Text>
+              </View>
+            </View>
 
-      {/* Special Event / Virtue Banner */}
-      {(isRTL ? hijri.specialEventAr : hijri.specialEvent) && (
-        <View style={[styles.eventBanner, { backgroundColor: 'rgba(212, 175, 55, 0.12)', borderColor: 'rgba(212, 175, 55, 0.35)' }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <MaterialCommunityIcons
-            name={hijri.isWhiteDay ? 'moon-full' : hijri.isFriday ? 'mosque' : 'star-crescent'}
-            size={16}
-            color="#D4AF37"
-            style={isRTL ? { marginLeft: 8 } : { marginRight: 8 }}
-          />
-          <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-            <Text style={[styles.eventTextMain, { color: isDark ? '#D4AF37' : '#8A670D' }]}>
-              {isRTL ? hijri.specialEventAr : hijri.specialEvent}
-            </Text>
-            {!isRTL && hijri.specialEventAr && (
-              <Text style={[styles.eventTextAr, { color: isDark ? 'rgba(242, 231, 210, 0.9)' : '#5C440A' }]}>
-                {hijri.specialEventAr}
-              </Text>
+            {/* Special Event / Virtue Banner */}
+            {hasSpecialEvent && (
+              <View style={[styles.eventBanner, { backgroundColor: 'rgba(212, 175, 55, 0.12)', borderColor: 'rgba(212, 175, 55, 0.35)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <MaterialCommunityIcons
+                  name={hijri.isWhiteDay ? 'moon-full' : hijri.isFriday ? 'mosque' : 'star-crescent'}
+                  size={16}
+                  color="#D4AF37"
+                  style={isRTL ? { marginLeft: 8 } : { marginRight: 8 }}
+                />
+                <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+                  <Text style={[styles.eventTextMain, { color: isDark ? '#D4AF37' : '#8A670D' }]}>
+                    {isRTL ? hijri.specialEventAr : hijri.specialEvent}
+                  </Text>
+                  {!isRTL && hijri.specialEventAr && (
+                    <Text style={[styles.eventTextAr, { color: isDark ? 'rgba(242, 231, 210, 0.9)' : '#5C440A' }]}>
+                      {hijri.specialEventAr}
+                    </Text>
+                  )}
+                </View>
+              </View>
             )}
-          </View>
-        </View>
-      )}
+
+            {/* ── Section Concordance Optimisée : Mois par Mois & Année par Année ── */}
+            <View style={styles.concordanceSection}>
+              <View style={[styles.concordanceHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={[styles.concordanceTitleText, { color: theme.textSecondary }]}>
+                  {concordanceMode === 'month'
+                    ? (language === 'ar' ? 'التوافق شهراً بشهر' : language === 'en' ? 'MONTH-BY-MONTH CONCORDANCE' : 'CONCORDANCE MOIS PAR MOIS')
+                    : (language === 'ar' ? 'التوافق سنة بسنة' : language === 'en' ? 'YEAR-BY-YEAR CONCORDANCE' : 'CONCORDANCE ANNÉE PAR ANNÉE')}
+                </Text>
+
+                {/* Sélecteur compact Mois / Année */}
+                <View style={[styles.modeToggleGroup, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <TouchableOpacity
+                    style={[
+                      styles.modeToggleBtn,
+                      concordanceMode === 'month' && { backgroundColor: theme.cardAlt, borderColor: theme.emerald },
+                    ]}
+                    onPress={() => setConcordanceMode('month')}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.modeToggleText,
+                        { color: concordanceMode === 'month' ? theme.emerald : theme.textMuted },
+                      ]}
+                    >
+                      {language === 'ar' ? 'شهور' : language === 'en' ? '12 Months' : '12 Mois'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.modeToggleBtn,
+                      concordanceMode === 'year' && { backgroundColor: theme.cardAlt, borderColor: theme.emerald },
+                    ]}
+                    onPress={() => setConcordanceMode('year')}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.modeToggleText,
+                        { color: concordanceMode === 'year' ? theme.emerald : theme.textMuted },
+                      ]}
+                    >
+                      {language === 'ar' ? 'سنوات' : language === 'en' ? 'Years' : 'Années'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Ruban 1 : Concordance Mois par Mois */}
+              {concordanceMode === 'month' && hijriYearOverview && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={[styles.concordanceScroll, isRTL && { flexDirection: 'row-reverse' }]}
+                >
+                  {hijriYearOverview.months.map((m) => {
+                    const isSelected = m.monthIndex === hijri.monthIndex;
+                    const startStr = `${m.startDate.getDate()} ${monthsShort[m.startDate.getMonth()]}`;
+                    const endStr = `${m.endDate.getDate()} ${monthsShort[m.endDate.getMonth()]}`;
+                    const monthName = language === 'ar' ? m.monthNameAr : language === 'en' ? m.monthNameEn : m.monthNameFr;
+                    const daysLabel = language === 'ar' ? `${toArabicDigits(m.daysInMonth)} ج` : `${m.daysInMonth} j`;
+
+                    return (
+                      <TouchableOpacity
+                        key={m.monthIndex}
+                        style={[
+                          styles.concordanceMonthPill,
+                          { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                          isSelected && {
+                            backgroundColor: theme.emeraldMuted,
+                            borderColor: theme.emerald,
+                          },
+                        ]}
+                        onPress={() => {
+                          setSelectedDate(m.startDate);
+                          onSelectDate?.(m.startDate);
+                        }}
+                        activeOpacity={0.75}
+                      >
+                        <View style={[styles.pillTopRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text
+                            style={[
+                              styles.pillMonthName,
+                              { color: isSelected ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textPrimary },
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {language === 'ar' ? toArabicDigits(m.monthIndex) : m.monthIndex}. {monthName}
+                          </Text>
+                          <Text style={[styles.pillDaysBadge, { color: isSelected ? theme.emerald : theme.textMuted }]}>
+                            {daysLabel}
+                          </Text>
+                        </View>
+                        <Text style={[styles.pillGregSpan, { color: isSelected ? theme.textPrimary : theme.textSecondary }]}>
+                          {startStr} – {endStr}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              )}
+
+              {/* Ruban 2 : Concordance Année par Année */}
+              {concordanceMode === 'year' && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={[styles.concordanceScroll, isRTL && { flexDirection: 'row-reverse' }]}
+                >
+                  {yearsOverview.map((item) => {
+                    const isSelected = item.isSelected;
+                    const yearStr = language === 'ar' ? `${toArabicDigits(item.year)} هـ` : `${item.year} AH`;
+                    const daysStr = language === 'ar' ? `${toArabicDigits(item.totalDays)} يوماً` : `${item.totalDays} jours`;
+
+                    return (
+                      <TouchableOpacity
+                        key={item.year}
+                        style={[
+                          styles.concordanceYearPill,
+                          { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                          isSelected && {
+                            backgroundColor: theme.emeraldMuted,
+                            borderColor: theme.emerald,
+                          },
+                        ]}
+                        onPress={() => {
+                          setSelectedDate(item.anchorDate);
+                          onSelectDate?.(item.anchorDate);
+                        }}
+                        activeOpacity={0.75}
+                      >
+                        <View style={[styles.pillTopRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text
+                            style={[
+                              styles.pillYearTitle,
+                              { color: isSelected ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textPrimary },
+                            ]}
+                          >
+                            {yearStr}
+                          </Text>
+                          <Text style={[styles.pillDaysBadge, { color: isSelected ? theme.emerald : theme.textMuted }]}>
+                            {daysStr}
+                          </Text>
+                        </View>
+                        <Text style={[styles.pillGregSpan, { color: isSelected ? theme.textPrimary : theme.textSecondary }]}>
+                          {item.gregSpan}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              )}
+            </View>
+          </>
+        );
+      })()}
 
       {/* 7-Day Interactive Concordance Strip */}
       {showWeekStrip && (
@@ -296,23 +525,15 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 24,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
     marginHorizontal: 16,
     marginTop: 0,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 3,
+    marginBottom: 0,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   badge: {
     flexDirection: 'row',
@@ -353,16 +574,27 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
+  stepIndicatorPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginRight: 2,
+  },
+  stepIndicatorText: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+  },
   dualGrid: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   dateBlock: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    padding: 12,
+    padding: 14,
     alignItems: 'center',
   },
   hijriBlock: {
@@ -410,11 +642,11 @@ const styles = StyleSheet.create({
   eventBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginBottom: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    marginBottom: 8,
   },
   eventTextMain: {
     fontSize: 11.5,
@@ -482,5 +714,89 @@ const styles = StyleSheet.create({
     backgroundColor: '#D4AF37',
     position: 'absolute',
     bottom: 2,
+  },
+  concordanceSection: {
+    marginTop: 10,
+    marginBottom: 4,
+  },
+  concordanceHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+    paddingHorizontal: 1,
+  },
+  concordanceTitleText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  modeToggleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 2,
+    borderRadius: 8,
+    gap: 3,
+  },
+  modeToggleBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  modeToggleText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+  },
+  concordanceScroll: {
+    paddingVertical: 4,
+    gap: 8,
+  },
+  concordanceMonthPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    minWidth: 120,
+    justifyContent: 'center',
+  },
+  concordanceYearPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    minWidth: 124,
+    justifyContent: 'center',
+  },
+  pillTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    marginBottom: 2,
+  },
+  pillMonthName: {
+    fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+  },
+  pillYearTitle: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+  },
+  pillDaysBadge: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+  },
+  pillGregSpan: {
+    fontSize: 10,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
   },
 });

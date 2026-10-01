@@ -24,7 +24,7 @@ import {
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
-import { BANNER_BG1_SVG_LIGHT, BANNER_BG1_SVG_DARK } from './src/assets/bannerBg1Svg';
+import { BANNER_BG1_SVG_LIGHT } from './src/assets/bannerBg1Svg';
 import { WALASR_LOGO_DARK_SVG, WALASR_LOGO_LIGHT_SVG } from './src/assets/walasrLogoSvg';
 import * as Location from 'expo-location';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -58,7 +58,6 @@ import {
 
 // ▶ JOUR/NUIT : nouveaux imports
 import DynamicBanner from './src/components/DynamicBanner';
-import { getSunTimes } from './src/lib/sunTimes';
 
 import { getPrayerTimesForLocation } from './src/lib/prayerService';
 import { calculateEphemeris } from './src/lib/ephemeris';
@@ -538,9 +537,6 @@ function MainScreen({
     settings.polarCircleResolution
   );
 
-  // ▶ JOUR/NUIT : lever du soleil (Chourouq) et coucher (Maghrib) du jour
-  const { sunrise, sunset } = getSunTimes(prayer, now);
-
   const ephem = calculateEphemeris(activeLat, activeLon, now, {
     pressureHpa: weather.surfacePressureHpa,
     tempC: weather.tempC,
@@ -647,9 +643,8 @@ function MainScreen({
       {/* ▶ JOUR/NUIT : bannière d'en-tête qui suit le lever / coucher du soleil (et non plus le thème) */}
       <DynamicBanner
         lightXml={BANNER_BG1_SVG_LIGHT}
-        darkXml={BANNER_BG1_SVG_DARK}
-        sunrise={sunrise}
-        sunset={sunset}
+        lat={activeLat}
+        lon={activeLon}
         style={[styles.appHeaderWrapper, { marginTop: topPadding, width: 'auto', zIndex: 60 }]}
       >
         {(isNight) => (
@@ -673,6 +668,170 @@ function MainScreen({
 
       {/* Conteneur principal avec Défilement Arrière-Plan et Menu Flottant Haut */}
       <View style={styles.mainScrollContainer}>
+        {/* Tab content inside main scroll view */}
+        <ScrollView
+          ref={mainScrollRef}
+          style={styles.scrollView}
+          contentContainerStyle={[
+            styles.scrollContent,
+            {
+              paddingTop: 74,
+              paddingBottom: insets.bottom + 85,
+            },
+          ]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={theme.emerald}
+            />
+          }
+        >
+          {/* Floating Quran Mini Player when active outside Quran modal */}
+          {!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
+            <View style={{ marginTop: 10, marginBottom: 2 }}>
+              <QuranMiniPlayer
+                surahNumber={quranAudio.surahNumber}
+                ayahNumber={quranAudio.ayahNumber}
+                reciterId={quranAudio.reciterId}
+                isPlaying={quranAudio.isPlaying}
+                isLoading={quranAudio.isLoading}
+                volume={quranAudio.volume}
+                isMuted={quranAudio.isMuted}
+                isRTL={isRTL}
+                language={settings.language}
+                onPlayPause={() => {
+                  if (quranAudio.isPlaying) {
+                    quranAudio.pauseQuranAudio();
+                  } else {
+                    quranAudio.resumeQuranAudio();
+                  }
+                }}
+                onNext={quranAudio.playNextAyah}
+                onPrevious={quranAudio.playPreviousAyah}
+                onNextSurah={quranAudio.playNextSurah}
+                onPreviousSurah={quranAudio.playPreviousSurah}
+                onStop={() => {
+                  try {
+                    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                  } catch { }
+                  setFloatingDismissed(true);
+                  quranAudio.stopQuranAudio();
+                }}
+                onOpenSurahPicker={() => setSurahPickerVisible(true)}
+                onOpenReciterPicker={() => {
+                  dismissQibla();
+                  setQuranModalVisible(true);
+                }}
+                onOpenQuran={() => {
+                  dismissQibla();
+                  setQuranModalVisible(true);
+                }}
+                onVolumeChange={quranAudio.setAudioVolume}
+                onToggleMute={quranAudio.toggleAudioMute}
+              />
+            </View>
+          )}
+
+          {activeTab === 'dashboard' && (
+            <>
+              <PrayerHeroCard
+                prayer={prayer}
+                hijriFormatted={hijri.formatted}
+                cityName={activeCityName}
+                language={settings.language}
+              />
+              <CalendarCard
+                initialDate={now}
+                language={settings.language}
+                onSelectDate={() => { }}
+                showWeekStrip={false}
+                style={{ marginTop: 26 }}
+              />
+              <WeatherSummaryCard
+                weather={weather}
+                ephem={ephem}
+                onPressDetails={() => handleSelectTab('weather')}
+                language={settings.language}
+              />
+              <EphemerisSummaryCard
+                ephem={ephem}
+                lat={activeLat}
+                lon={activeLon}
+                cityName={activeCityName}
+                onPressSun={() => handleSelectTab('prayers')}
+                onPressMoon={() => handleSelectTab('moon')}
+                language={settings.language}
+                showSkyConditions={false}
+              />
+            </>
+          )}
+
+          {activeTab === 'prayers' && (
+            <>
+              <PrayerTimesList
+                prayers={prayer.prayers}
+                lat={activeLat}
+                lon={activeLon}
+                settings={settings}
+                prayerSummary={prayer}
+                cityName={activeCityName}
+                hijriFormatted={hijri.formatted}
+              />
+              <SunDetailView
+                lat={activeLat}
+                lon={activeLon}
+                cityName={activeCityName}
+                ephem={ephem}
+                language={settings.language}
+              />
+            </>
+          )}
+
+          {activeTab === 'weather' && (
+            <WeatherCard
+              weather={weather}
+              ephem={ephem}
+              scrollRef={mainScrollRef}
+              language={settings.language}
+              lat={activeLat}
+              lon={activeLon}
+              cityName={activeCityName}
+              hijriFormatted={hijri.formatted}
+            />
+          )}
+
+          {activeTab === 'moon' && (
+            <>
+              <CalendarCard
+                initialDate={now}
+                language={settings.language}
+                onSelectDate={() => { }}
+                style={{ marginTop: 0 }}
+              />
+              <MoonDetailView
+                lat={activeLat}
+                lon={activeLon}
+                cityName={activeCityName}
+                ephem={ephem}
+                prayer={prayer}
+                language={settings.language}
+                hijriAdjustment={settings.hijriAdjustment}
+              />
+            </>
+          )}
+
+          {activeTab === 'qibla' && (
+            <QiblaCompass
+              targetAngleDeg={prayer.qiblaAngleDeg}
+              latitude={activeLat}
+              longitude={activeLon}
+              language={settings.language}
+              onClose={dismissQibla}
+            />
+          )}
+        </ScrollView>
+
         {/* ── 1. Fondu haut de page (masque doucement le contenu qui défile derrière la pastille haute) ── */}
         <View
           pointerEvents="none"
@@ -789,168 +948,6 @@ function MainScreen({
             </TouchableOpacity>
           </View>
         </View>
-
-        {/* Tab content inside main scroll view */}
-        <ScrollView
-          ref={mainScrollRef}
-          style={styles.scrollView}
-          contentContainerStyle={[
-            styles.scrollContent,
-            {
-              paddingTop: 60,
-              paddingBottom: insets.bottom + 85,
-            },
-          ]}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={theme.emerald}
-            />
-          }
-        >
-          {/* Floating Quran Mini Player when active outside Quran modal */}
-          {!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
-            <View style={{ marginTop: 10, marginBottom: 2 }}>
-              <QuranMiniPlayer
-                surahNumber={quranAudio.surahNumber}
-                ayahNumber={quranAudio.ayahNumber}
-                reciterId={quranAudio.reciterId}
-                isPlaying={quranAudio.isPlaying}
-                isLoading={quranAudio.isLoading}
-                volume={quranAudio.volume}
-                isMuted={quranAudio.isMuted}
-                isRTL={isRTL}
-                language={settings.language}
-                onPlayPause={() => {
-                  if (quranAudio.isPlaying) {
-                    quranAudio.pauseQuranAudio();
-                  } else {
-                    quranAudio.resumeQuranAudio();
-                  }
-                }}
-                onNext={quranAudio.playNextAyah}
-                onPrevious={quranAudio.playPreviousAyah}
-                onNextSurah={quranAudio.playNextSurah}
-                onPreviousSurah={quranAudio.playPreviousSurah}
-                onStop={() => {
-                  try {
-                    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                  } catch { }
-                  setFloatingDismissed(true);
-                  quranAudio.stopQuranAudio();
-                }}
-                onOpenSurahPicker={() => setSurahPickerVisible(true)}
-                onOpenReciterPicker={() => {
-                  dismissQibla();
-                  setQuranModalVisible(true);
-                }}
-                onOpenQuran={() => {
-                  dismissQibla();
-                  setQuranModalVisible(true);
-                }}
-                onVolumeChange={quranAudio.setAudioVolume}
-                onToggleMute={quranAudio.toggleAudioMute}
-              />
-            </View>
-          )}
-
-          {activeTab === 'dashboard' && (
-            <>
-              <PrayerHeroCard
-                prayer={prayer}
-                hijriFormatted={hijri.formatted}
-                cityName={activeCityName}
-                language={settings.language}
-              />
-              <CalendarCard
-                initialDate={now}
-                language={settings.language}
-                onSelectDate={() => { }}
-                showWeekStrip={false}
-                style={{ marginTop: 10 }}
-              />
-              <WeatherSummaryCard
-                weather={weather}
-                onPressDetails={() => handleSelectTab('weather')}
-                language={settings.language}
-              />
-              <EphemerisSummaryCard
-                ephem={ephem}
-                lat={activeLat}
-                lon={activeLon}
-                cityName={activeCityName}
-                onPressSun={() => handleSelectTab('prayers')}
-                onPressMoon={() => handleSelectTab('moon')}
-                language={settings.language}
-              />
-            </>
-          )}
-
-          {activeTab === 'prayers' && (
-            <>
-              <PrayerTimesList
-                prayers={prayer.prayers}
-                lat={activeLat}
-                lon={activeLon}
-                settings={settings}
-                prayerSummary={prayer}
-                cityName={activeCityName}
-                hijriFormatted={hijri.formatted}
-              />
-              <SunDetailView
-                lat={activeLat}
-                lon={activeLon}
-                cityName={activeCityName}
-                ephem={ephem}
-                language={settings.language}
-              />
-            </>
-          )}
-
-          {activeTab === 'weather' && (
-            <WeatherCard
-              weather={weather}
-              ephem={ephem}
-              scrollRef={mainScrollRef}
-              language={settings.language}
-              lat={activeLat}
-              lon={activeLon}
-              cityName={activeCityName}
-              hijriFormatted={hijri.formatted}
-            />
-          )}
-
-          {activeTab === 'moon' && (
-            <>
-              <CalendarCard
-                initialDate={now}
-                language={settings.language}
-                onSelectDate={() => { }}
-                style={{ marginTop: 0 }}
-              />
-              <MoonDetailView
-                lat={activeLat}
-                lon={activeLon}
-                cityName={activeCityName}
-                ephem={ephem}
-                prayer={prayer}
-                language={settings.language}
-                hijriAdjustment={settings.hijriAdjustment}
-              />
-            </>
-          )}
-
-          {activeTab === 'qibla' && (
-            <QiblaCompass
-              targetAngleDeg={prayer.qiblaAngleDeg}
-              latitude={activeLat}
-              longitude={activeLon}
-              language={settings.language}
-              onClose={dismissQibla}
-            />
-          )}
-        </ScrollView>
       </View>
 
       {/* Settings Modal */}

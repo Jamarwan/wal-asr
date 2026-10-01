@@ -409,7 +409,7 @@ export function PrayerTimesList({
     : (mode === 'week' ? 'Hebdomadaire' : mode === 'month' ? 'Mensuel' : 'Annuel');
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+    <View style={styles.card}>
       {/* Top Header: Ville & Date Hégirienne */}
       {(cityName || hijriFormatted) && (
         <View style={[styles.topRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -865,17 +865,15 @@ export function PrayerTimesList({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 22,
-    padding: 16,
     marginHorizontal: 16,
     marginTop: 0,
-    borderWidth: 1,
+    marginBottom: 0,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
     gap: 8,
   },
   sectionTitle: {
@@ -946,15 +944,15 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   list: {
-    gap: 8,
+    gap: 10,
   },
   itemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 16,
     borderWidth: 1,
   },
   itemLeft: {
@@ -994,7 +992,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   cityPill: {
     flexDirection: 'row',
@@ -1248,14 +1246,14 @@ const styles = StyleSheet.create({
   },
   nightRow: {
     flexDirection: 'row',
-    gap: 8,
-    marginTop: 2,
+    gap: 10,
+    marginTop: 4,
   },
   nightSubCard: {
     flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 16,
     borderWidth: 1,
     gap: 4,
   },

@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, Dimensions, Platform, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Dimensions, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
 import { useCompassSensor } from '../lib/compass/useCompassSensor';
@@ -68,7 +67,7 @@ export function QiblaCompass({
   useEffect(() => {
     if (isAligned && !lastAlignedRef.current) {
       if (Platform.OS !== 'web') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => { });
       }
     }
     lastAlignedRef.current = isAligned;
@@ -80,7 +79,7 @@ export function QiblaCompass({
       if (Native?.openSystemCompass) {
         await Native.openSystemCompass();
       }
-    } catch (_) {}
+    } catch (_) { }
   };
 
   return (
@@ -95,24 +94,10 @@ export function QiblaCompass({
     >
       {/* Header with Title and Bearing */}
       <View style={styles.headerBox}>
-        <View style={[styles.titleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <View style={[styles.titleLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="compass-outline" size={18} color={theme.emerald} style={{ marginHorizontal: 6 }} />
-            <Text style={[styles.title, { color: theme.textSecondary }]}>
-              {t.qiblaCompassTitle}
-            </Text>
-          </View>
-          {onClose && (
-            <TouchableOpacity
-              onPress={onClose}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel="Fermer la boussole"
-              style={[styles.closeBtn, { backgroundColor: theme.cardAlt }]}
-            >
-              <Ionicons name="close" size={16} color={theme.textSecondary} />
-            </TouchableOpacity>
-          )}
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, { color: theme.textSecondary }]} numberOfLines={2}>
+            {t.qiblaCompassTitle}
+          </Text>
         </View>
 
         <View style={styles.bearingHero}>
@@ -171,25 +156,31 @@ export function QiblaCompass({
       {/* Footer Info: Live Heading, Dynamic Distance & Signal Quality */}
       <View style={[styles.footerRow, { borderTopColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={styles.footerItem}>
-          <Text style={[styles.footerLabel, { color: theme.textMuted }]}>{t.phoneHeading}</Text>
-          <Text style={[styles.footerVal, { color: theme.textPrimary }]}>
+          <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2}>
+            {t.phoneHeading}
+          </Text>
+          <Text style={[styles.footerVal, { color: theme.textPrimary }]} numberOfLines={1}>
             {isRTL ? toArabicDigits(Math.round(heading)) : Math.round(heading)}°
           </Text>
         </View>
 
-        <View style={styles.footerDivider} />
+        <View style={[styles.footerDivider, { backgroundColor: theme.cardBorder }]} />
 
         <View style={styles.footerItem}>
-          <Text style={[styles.footerLabel, { color: theme.textMuted }]}>{t.kaabaDistance}</Text>
-          <Text style={[styles.footerVal, { color: isAligned ? theme.emerald : theme.textPrimary }]}>
+          <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2}>
+            {t.kaabaDistance}
+          </Text>
+          <Text style={[styles.footerVal, { color: isAligned ? theme.emerald : theme.textPrimary }]} numberOfLines={1}>
             {isRTL ? toArabicDigits(formattedDistance) : formattedDistance} {isRTL ? 'كم' : 'km'}
           </Text>
         </View>
 
-        <View style={styles.footerDivider} />
+        <View style={[styles.footerDivider, { backgroundColor: theme.cardBorder }]} />
 
         <View style={styles.footerItem}>
-          <Text style={[styles.footerLabel, { color: theme.textMuted }]}>{t.hardwareAccuracy}</Text>
+          <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2}>
+            {t.hardwareAccuracy}
+          </Text>
           <View style={[styles.signalBadge, isRTL && { flexDirection: 'row-reverse' }]}>
             <View
               style={[
@@ -199,18 +190,21 @@ export function QiblaCompass({
                     signalQuality === 'good'
                       ? theme.emerald
                       : signalQuality === 'weak'
-                      ? '#E6A15C'
-                      : '#E05D52',
+                        ? '#E6A15C'
+                        : '#E05D52',
                 },
-                isRTL ? { marginLeft: 6 } : { marginRight: 6 },
+                isRTL ? { marginLeft: 5 } : { marginRight: 5 },
               ]}
             />
-            <Text style={[styles.footerVal, { color: theme.textPrimary }]}>
+            <Text
+              style={[styles.footerVal, styles.signalText, { color: theme.textPrimary }]}
+              numberOfLines={2}
+            >
               {signalQuality === 'good'
                 ? t.accuracyExcellent
                 : signalQuality === 'weak'
-                ? t.accuracyMedium
-                : t.accuracyLow}
+                  ? t.accuracyMedium
+                  : t.accuracyLow}
             </Text>
           </View>
         </View>
@@ -243,27 +237,17 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     width: '100%',
     marginBottom: 6,
     paddingHorizontal: 4,
-  },
-  titleLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  closeBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   title: {
     fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 1.5,
+    textAlign: 'center',
   },
   bearingHero: {
     alignItems: 'center',
@@ -319,37 +303,48 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     marginTop: 8,
     borderTopWidth: 1,
-    justifyContent: 'space-around',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
+  // Trois colonnes de largeur égale : le texte ne déborde plus
   footerItem: {
+    flex: 1,
     alignItems: 'center',
+    paddingHorizontal: 4,
   },
   footerDivider: {
     width: 1,
-    height: 28,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    height: 40,
+    alignSelf: 'center',
   },
   footerLabel: {
-    fontSize: 10,
+    fontSize: 9.5,
+    lineHeight: 12,
+    minHeight: 24, // réserve deux lignes pour aligner les valeurs
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    letterSpacing: 0.8,
+    letterSpacing: 0.4,
     marginBottom: 4,
+    textAlign: 'center',
   },
   footerVal: {
     fontSize: 14,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
+    textAlign: 'center',
   },
   signalBadge: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: '100%',
   },
   signalDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
-    marginRight: 6,
+  },
+  signalText: {
+    flexShrink: 1,
+    fontSize: 13,
   },
 });

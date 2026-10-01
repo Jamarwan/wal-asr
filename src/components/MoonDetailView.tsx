@@ -211,7 +211,7 @@ export const MoonDetailView: React.FC<Props> = ({
     <View style={styles.container}>
 
       {/* Main Celestial Card */}
-      <View style={[styles.mainCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+      <View style={styles.mainCard}>
         {/* Card Title: Lune */}
         <View style={[styles.cardHeader, isRTL && { alignItems: 'flex-end' }]}>
           <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary }]}>
@@ -712,13 +712,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   mainCard: {
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderWidth: 1,
-    alignItems: 'center',
-    marginTop: 8,
-    marginBottom: 14,
+    width: '100%',
+    alignItems: 'stretch',
+    marginTop: 26,
+    marginBottom: 0,
   },
   cardHeader: {
     width: '100%',
@@ -746,11 +743,13 @@ const styles = StyleSheet.create({
     marginVertical: 6,
   },
   stateBadge: {
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
     borderRadius: 20,
     borderWidth: 1,
     marginVertical: 8,

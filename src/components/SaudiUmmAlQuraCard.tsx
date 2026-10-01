@@ -15,6 +15,7 @@ import { Ionicons, Feather, MaterialCommunityIcons, FontAwesome5 } from '@expo/v
 import { SvgXml } from 'react-native-svg';
 import { MASDJID_SVG } from '../assets/masdjidSvg';
 import { useTheme } from '../theme/ThemeContext';
+import { KaabaObservatoryCard } from './KaabaObservatoryCard';
 import {
   getAstronomicalHijriDate,
   getHijriYearOverview,
@@ -50,12 +51,12 @@ const TEXTS = {
     cardBadge: 'تقويم أم القرى · KACST',
     cardTitle: 'CALCUL DU MOIS LUNAIRE · OUMM AL-QURA',
     cardSub: 'Algorithme officiel du Royaume d’Arabie Saoudite',
-    annualTitle: 'ANNÉE HÉGIRIENNE',
-    annualSub: 'Résultats des 12 mois lunaires · Passés, en cours & à venir',
+    annualTitle: 'Résultats des 12 mois lunaires',
+    annualSub: 'Passés, en cours et à venir',
     totalDaysLabel: 'Durée totale',
     daysUnit: 'jours',
     meccaDatum: 'Référence : Sainte Kaaba, La Mecque',
-    meccaCoords: '21°25\'21" N, 39°49\'34" E · Alt. 277 m · UTC+3',
+    meccaCoords: '21°25\'21" N, 39°49\'34" E · Alt. 277 m',
     activeHijriLabel: 'Date hégirienne active calculée',
     monthExamTitle: 'Examen astronomique du 29ᵉ jour',
     monthExamSub: 'Évaluation des 2 critères officiels au coucher du soleil',
@@ -135,12 +136,12 @@ const TEXTS = {
     cardBadge: 'تقويم أم القرى · KACST',
     cardTitle: 'حساب بداية الشهر القمري · تقويم أم القرى',
     cardSub: 'الخوارزمية الرسمية المعتمدة في المملكة العربية السعودية',
-    annualTitle: 'السنة الهجرية القمرية',
-    annualSub: 'نتائج شهور السنة الاثني عشر · المنقضية، الحالية والقادمة',
+    annualTitle: 'نتائج شهور السنة الاثني عشر',
+    annualSub: 'المنقضية، الحالية والقادمة',
     totalDaysLabel: 'المدة الإجمالية',
     daysUnit: 'يوماً',
     meccaDatum: 'المرجع الفلكي : الكعبة المشرفة، مكة المكرمة',
-    meccaCoords: '٢١° ٢٥\' ٢١" شمالاً، ٣٩° ٤٩\' ٣٤" شرقاً · ارتفاع ٢٧٧ م · UTC+3',
+    meccaCoords: '٢١° ٢٥\' ٢١" شمالاً، ٣٩° ٤٩\' ٣٤" شرقاً · ارتفاع ٢٧٧ م',
     activeHijriLabel: 'التاريخ الهجري المحسوب في الوقت الفعلي',
     monthExamTitle: 'فحص معيار ليلة التاسع والعشرين',
     monthExamSub: 'تقييم شرطي دخول الشهر القمري عند غروب الشمس',
@@ -220,12 +221,12 @@ const TEXTS = {
     cardBadge: 'Umm al-Qura · KACST',
     cardTitle: 'LUNAR MONTH CALCULATION · UMM AL-QURA',
     cardSub: 'Official algorithm of the Kingdom of Saudi Arabia',
-    annualTitle: 'HIJRI LUNAR YEAR',
-    annualSub: '12-Month Lunar Cycle · Past, Current & Upcoming months',
+    annualTitle: '12-Month Lunar Cycle',
+    annualSub: 'past, current and upcoming',
     totalDaysLabel: 'Total Length',
     daysUnit: 'days',
     meccaDatum: 'Astronomical Datum: Holy Kaaba, Makkah',
-    meccaCoords: '21°25\'21" N, 39°49\'34" E · Alt. 277 m · UTC+3',
+    meccaCoords: '21°25\'21" N, 39°49\'34" E · Alt. 277 m',
     activeHijriLabel: 'Real-time Computed Hijri Date',
     monthExamTitle: '29th Evening Astronomical Test',
     monthExamSub: 'Evaluation of the 2 official sunset criteria',
@@ -475,29 +476,36 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
   const lagAbsFormatted = language === 'ar' ? toArabicDigits(lagAbs.toFixed(1)) : lagAbs.toFixed(1);
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-      {/* ── 1. En-tête : Titre aligné sur le style LUNE + Drapeau devant le sous-titre ── */}
+    <View style={styles.container}>
+      {/* ── 1. En-tête : Titre avec Drapeau avant Oumm al-Qura ── */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <Text style={[styles.headerTitle, { color: theme.textSecondary }]}>
-          {t.cardTitle}
-        </Text>
-      </View>
-
-      <View style={[styles.subtitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <Image
-          source={require('../assets/flag_saudi.png')}
-          style={styles.flagIcon}
-          resizeMode="cover"
-        />
-        <Text style={[styles.subtitle, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-          {t.cardSub}
-        </Text>
+        <View style={[styles.titleWithFlagRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.headerTitle, { color: theme.textSecondary }]}>
+            {language === 'ar'
+              ? 'حساب بداية الشهر القمري ·'
+              : language === 'en'
+              ? 'LUNAR MONTH CALCULATION ·'
+              : 'CALCUL DU MOIS LUNAIRE ·'}
+          </Text>
+          <Image
+            source={require('../assets/flag_saudi.png')}
+            style={styles.flagIconTitle}
+            resizeMode="cover"
+          />
+          <Text style={[styles.headerTitle, { color: theme.textSecondary }]}>
+            {language === 'ar'
+              ? 'تقويم أم القرى'
+              : language === 'en'
+              ? 'UMM AL-QURA'
+              : 'OUMM AL-QURA'}
+          </Text>
+        </View>
       </View>
 
       {/* ── 2. Référence géodésique de La Mecque ── */}
-      <View style={[styles.meccaBanner, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.08)', borderColor: theme.emeraldLight }, isRTL && { flexDirection: 'row-reverse' }]}>
+      <View style={[styles.meccaRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={styles.meccaIconWrap}>
-          <SvgXml xml={MASDJID_SVG} width={40} height={40} />
+          <SvgXml xml={MASDJID_SVG} width={56} height={56} />
         </View>
         <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
           <Text style={[styles.meccaDatumTitle, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
@@ -509,24 +517,33 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
         </View>
       </View>
 
+      {/* ── Observatoire Céleste & Vue Terre/Terminateur fusionnés (Calculs exclusifs Sainte Kaaba) ── */}
+      <KaabaObservatoryCard language={language} />
+
       {/* ── 3. SÉLECTEUR DES 12 MOIS LUNAIRES & ANNÉE EN COURS ── */}
       <View style={styles.annualSectionHeader}>
-        <View style={[styles.annualTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="calendar-outline" size={15} color={theme.emerald} />
-            <Text style={[styles.annualTitleText, { color: theme.textPrimary }]}>
-              {language === 'ar' ? `السنة الهجرية ${toArabicDigits(yearOverview.year)} هـ` : language === 'en' ? `Hijri Year ${yearOverview.year} AH` : `Année hégirienne ${yearOverview.year} AH`}
-            </Text>
-          </View>
-          <View style={[styles.yearDaysBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
-            <Text style={[styles.yearDaysText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-              {language === 'ar' ? `${toArabicDigits(yearOverview.totalDays)} يوماً محسوبة` : `${yearOverview.totalDays} jours calculés`}
-            </Text>
-          </View>
-        </View>
+        <Text style={[styles.annualSectionTitle, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+          {t.annualTitle}
+        </Text>
         <Text style={[styles.annualSubText, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
           {t.annualSub}
         </Text>
+
+        <View style={[styles.annualTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.annualTitleText, { color: theme.textPrimary }]}>
+            {language === 'ar' ? 'السنة الهجرية النشطة :' : language === 'en' ? 'Active Hijri Year:' : 'Année hégirienne active :'}
+          </Text>
+
+          <View style={[styles.yearDaysBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
+            <Text style={[styles.yearDaysText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+              {language === 'ar'
+                ? `${toArabicDigits(yearOverview.year)} هـ · ${toArabicDigits(yearOverview.totalDays)} يوماً`
+                : language === 'en'
+                ? `${yearOverview.year} AH · ${yearOverview.totalDays} days`
+                : `${yearOverview.year} AH · ${yearOverview.totalDays} jours`}
+            </Text>
+          </View>
+        </View>
       </View>
 
       {/* Barre de défilement horizontal des 12 mois */}
@@ -1105,11 +1122,9 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    borderRadius: 24,
-    padding: 16,
-    borderWidth: 1,
-    gap: 10,
-    marginBottom: 0,
+    gap: 12,
+    marginTop: 26,
+    marginBottom: 24,
   },
   headerRow: {
     flexDirection: 'row',
@@ -1123,37 +1138,27 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.8,
   },
-  subtitleRow: {
+  titleWithFlagRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    marginTop: -2,
-    marginBottom: 4,
+    flexWrap: 'wrap',
+    gap: 6,
   },
-  flagIcon: {
-    width: 22,
-    height: 15,
+  flagIconTitle: {
+    width: 20,
+    height: 14,
     borderRadius: 3,
   },
-
-  subtitle: {
-    fontSize: 11,
-    fontFamily: 'Outfit_500Medium',
-    fontWeight: '500',
-    flexShrink: 1,
-  },
-  meccaBanner: {
+  meccaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginTop: 4,
+    marginTop: 6,
+    marginBottom: 4,
   },
   meccaIconWrap: {
-    width: 42,
-    height: 42,
+    width: 56,
+    height: 56,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1208,6 +1213,20 @@ const styles = StyleSheet.create({
     marginTop: 10,
     gap: 2,
   },
+  annualSectionTitle: {
+    fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  annualSubText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
+    marginTop: -1,
+    marginBottom: 6,
+  },
   annualTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1221,20 +1240,15 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   yearDaysBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
     borderWidth: 1,
   },
   yearDaysText: {
     fontSize: 10.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-  },
-  annualSubText: {
-    fontSize: 10.5,
-    fontFamily: 'Outfit_500Medium',
-    fontWeight: '500',
   },
   monthPillsScroll: {
     paddingVertical: 6,

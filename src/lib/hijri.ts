@@ -12,6 +12,7 @@ import {
   getHijriYearOverview,
   HIJRI_MONTHS,
   MECCA_COORDINATES,
+  YEAR_ANCHORS,
   AstronomicalHijriDate,
   UmmAlQuraCriterionResult,
   HijriYearOverview,
@@ -27,6 +28,7 @@ export {
   getHijriYearOverview,
   HIJRI_MONTHS,
   MECCA_COORDINATES,
+  YEAR_ANCHORS,
 };
 export type {
   AstronomicalHijriDate,

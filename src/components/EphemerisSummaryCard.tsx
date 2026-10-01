@@ -16,6 +16,7 @@ export interface EphemerisSummaryCardProps {
   onPressSun?: () => void;
   onPressMoon?: () => void;
   language?: SupportedLanguage;
+  showSkyConditions?: boolean;
 }
 
 export function EphemerisSummaryCard({
@@ -26,13 +27,14 @@ export function EphemerisSummaryCard({
   onPressSun,
   onPressMoon,
   language = 'fr',
+  showSkyConditions = true,
 }: EphemerisSummaryCardProps) {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
   const isRTL = t.isRTL;
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+    <View style={styles.card}>
       {/* Top Header Row */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={[styles.badge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -146,7 +148,7 @@ export function EphemerisSummaryCard({
       </View>
 
       {/* Barre de Conditions d'Observation Astronomique (Seeing, Réfraction atmosphérique Saemundsson / XEphem) */}
-      {ephem.skyConditions && (
+      {showSkyConditions && ephem.skyConditions && (
         <View style={[styles.skyConditionCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
           <View style={[styles.skyConditionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.skyConditionTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -229,12 +231,9 @@ export function EphemerisSummaryCard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 24,
-    padding: 18,
     marginHorizontal: 16,
-    marginTop: 10,
-    marginBottom: 0,
-    borderWidth: 1,
+    marginTop: 26,
+    marginBottom: 24,
   },
   headerRow: {
     flexDirection: 'row',
