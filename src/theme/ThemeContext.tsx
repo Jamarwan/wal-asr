@@ -20,6 +20,7 @@ export const ThemeProvider: React.FC<{
   children: React.ReactNode;
 }> = ({ themeMode, children }) => {
   const systemScheme = useColorScheme();
+
   const isDark =
     themeMode === 'auto'
       ? systemScheme !== 'light'
