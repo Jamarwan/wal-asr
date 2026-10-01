@@ -95,15 +95,15 @@ function QuarterProgressBar({
           styles.quarterProgressThumb,
           isRTL
             ? {
-                right: posInterpolated,
-                marginRight: -4,
-                backgroundColor: '#62B89A',
-              }
+              right: posInterpolated,
+              marginRight: -4,
+              backgroundColor: '#62B89A',
+            }
             : {
-                left: posInterpolated,
-                marginLeft: -4,
-                backgroundColor: '#62B89A',
-              },
+              left: posInterpolated,
+              marginLeft: -4,
+              backgroundColor: '#62B89A',
+            },
         ]}
       />
     </View>
@@ -188,14 +188,14 @@ export const MoonDetailView: React.FC<Props> = ({
       .then((val) => {
         setIsStatusConfirmed(val === 'true');
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [confirmationKey]);
 
   const handleConfirmStatus = async () => {
     setIsStatusConfirmed(true);
     try {
       await AsyncStorage.setItem(confirmationKey, 'true');
-    } catch (e) {}
+    } catch (e) { }
   };
 
   // Affichage strictement conditionnel : uniquement pendant la période d'observation (29e soir) et non confirmé
@@ -472,14 +472,14 @@ export const MoonDetailView: React.FC<Props> = ({
         {/* Librations Sélénographiques Réelles & Géométrie Apparente */}
         <View style={[styles.librationCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
           <View style={[styles.librationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.librationTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
               <Ionicons name="telescope-outline" size={15} color={theme.emerald} />
               <Text style={[styles.librationTitle, { color: theme.textSecondary }]}>
                 {isRTL ? 'الميسان السيلينوغرافي (ترنح القمر)' : language === 'en' ? 'SELENOGRAPHIC LIBRATIONS' : 'LIBRATIONS SÉLÉNOGRAPHIQUES'}
               </Text>
             </View>
             <View style={[styles.librationBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
-              <Text style={[styles.librationBadgeText, { color: theme.emerald }]}>
+              <Text style={[styles.librationBadgeText, { color: theme.emerald }]} numberOfLines={1}>
                 {isRTL ? '٥٩٪ مساحة مرئية' : language === 'en' ? '59% observable' : '59% observable'}
               </Text>
             </View>
@@ -556,6 +556,8 @@ export const MoonDetailView: React.FC<Props> = ({
                 return (
                   <View key={q.code + '_' + idx}>
                     {idx > 0 && <View style={[styles.quarterDivider, { backgroundColor: 'rgba(255, 255, 255, 0.10)' }]} />}
+
+                    {/* Ligne 1 : icône + nom + badge « Prochain » (à droite) + date */}
                     <View style={[styles.quarterRow, isRTL && { flexDirection: 'row-reverse' }]}>
                       {/* Photo NASA de la phase */}
                       <View style={styles.quarterIconWrap}>
@@ -564,13 +566,19 @@ export const MoonDetailView: React.FC<Props> = ({
 
                       {/* Libellé de la phase & Heure exacte */}
                       <View style={[styles.quarterInfo, isRTL && { alignItems: 'flex-end' }]}>
-                        <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={[styles.quarterName, { color: isNext ? '#FFFFFF' : 'rgba(255, 255, 255, 0.90)', fontWeight: isNext ? '800' : '600' }]}>
+                        <View style={[styles.quarterNameRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              styles.quarterName,
+                              { color: isNext ? '#FFFFFF' : 'rgba(255, 255, 255, 0.90)', fontWeight: isNext ? '800' : '600' },
+                            ]}
+                          >
                             {getMoonPhaseName(q.code, language)}
                           </Text>
                           {isNext && (
                             <View style={styles.nextBadge}>
-                              <Text style={styles.nextBadgeText}>
+                              <Text style={styles.nextBadgeText} numberOfLines={1}>
                                 {isRTL ? 'القادم' : language === 'en' ? 'Next' : 'Prochain'}
                               </Text>
                             </View>
@@ -581,22 +589,27 @@ export const MoonDetailView: React.FC<Props> = ({
                           {formatAstronomicalPeak(q.dateIso, language)}
                         </Text>
                       </View>
-
-                      {/* Barre de progression avec les % pour la phase attendue */}
-                      {isNext && (
-                        <View style={[styles.quarterProgressBlock, isRTL && { alignItems: 'flex-start' }]}>
-                          <View style={[styles.quarterProgressLabels, isRTL && { flexDirection: 'row-reverse' }]}>
-                            <Text style={[styles.quarterProgressCurrent, { color: '#FFFFFF' }]}>
-                              {isRTL ? `${toArabicDigits(currentFractionDisplay)}٪` : `${currentFractionDisplay}%`}
-                            </Text>
-                            <Text style={[styles.quarterProgressTarget, { color: '#62B89A' }]}>
-                              {isRTL ? `${toArabicDigits(targetPct)}٪` : `${targetPct}%`}
-                            </Text>
-                          </View>
-                          <QuarterProgressBar fraction={quarterProgress} isDark={true} isRTL={isRTL} />
-                        </View>
-                      )}
                     </View>
+
+                    {/* Ligne 2 (phase suivante uniquement) : barre de progression pleine largeur, alignée sur le texte */}
+                    {isNext && (
+                      <View
+                        style={[
+                          styles.quarterProgressBlock,
+                          isRTL ? { paddingRight: 46 } : { paddingLeft: 46 },
+                        ]}
+                      >
+                        <View style={[styles.quarterProgressLabels, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text style={[styles.quarterProgressCurrent, { color: '#FFFFFF' }]}>
+                            {isRTL ? `${toArabicDigits(currentFractionDisplay)}٪` : `${currentFractionDisplay}%`}
+                          </Text>
+                          <Text style={[styles.quarterProgressTarget, { color: '#62B89A' }]}>
+                            {isRTL ? `${toArabicDigits(targetPct)}٪` : `${targetPct}%`}
+                          </Text>
+                        </View>
+                        <QuarterProgressBar fraction={quarterProgress} isDark={true} isRTL={isRTL} />
+                      </View>
+                    )}
                   </View>
                 );
               })}
@@ -836,14 +849,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
+  },
+  librationTitleGroup: {
+    flex: 1,
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   librationTitle: {
+    flexShrink: 1,
     fontSize: 11,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   librationBadge: {
+    flexShrink: 0,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
@@ -927,9 +950,17 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
+  quarterNameRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
   quarterName: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 12,
+    flexShrink: 1,
   },
   quarterDateText: {
     fontSize: 11,
@@ -937,6 +968,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   nextBadge: {
+    flexShrink: 0,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 8,
@@ -952,8 +984,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   quarterProgressBlock: {
-    width: 95,
-    justifyContent: 'center',
+    width: '100%',
+    marginTop: 4,
+    paddingBottom: 4,
     gap: 4,
   },
   quarterProgressLabels: {

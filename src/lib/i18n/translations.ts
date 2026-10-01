@@ -40,7 +40,7 @@ export interface TranslationStrings {
   detectingGps: string;
   gpsDetected: string;
   orChooseCity: string;
-    stepMethodTitle: string;
+  stepMethodTitle: string;
   stepMethodDesc: string;
   stepJurisprudenceTitle: string;
   stepJurisprudenceDesc: string;
@@ -1258,7 +1258,7 @@ export function formatDmsString(dms: string | null | undefined, isRTL: boolean =
  */
 export function getMoonPhaseName(code?: string | null, lang: SupportedLanguage = 'fr'): string {
   if (!code) return lang === 'ar' ? 'أحدب متزايد' : lang === 'en' ? 'Waxing Gibbous' : 'Lune gibbeuse croissante';
-  
+
   if (lang === 'ar') {
     switch (code) {
       case 'NEW_MOON': return 'محاق';

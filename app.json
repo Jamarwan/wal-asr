@@ -4,7 +4,7 @@
     "slug": "wal-asr",
     "version": "1.0.1",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/walasr_splash.png",
       "resizeMode": "contain",

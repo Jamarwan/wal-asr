@@ -137,7 +137,7 @@ export function getPrayerTimesForLocation(
 ): PrayerSummary {
   const coordinates = new Coordinates(lat, lon);
   const params = getCalculationParameters(methodKey, madhabKey, offsets, highLatKey, polarKey);
-  
+
   const pt = new PrayerTimes(coordinates, date, params);
   const sunnah = new SunnahTimes(pt);
   const qiblaDeg = Math.round(Qibla(coordinates));
@@ -159,7 +159,7 @@ export function getPrayerTimesForLocation(
     nextDate = ptTomorrow.fajr;
     timeRemainingMs = Math.max(0, nextDate.getTime() - nowMs);
     nextKey = 'fajr';
-    nextPrayerName = 'Fajr (demain)';
+    nextPrayerName = 'Fajr';
     nextPrayerNameAr = 'الفجر';
   } else {
     timeRemainingMs = Math.max(0, nextDate.getTime() - nowMs);

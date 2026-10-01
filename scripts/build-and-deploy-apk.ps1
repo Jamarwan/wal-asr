@@ -14,7 +14,7 @@ $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 
 if (-not (Test-Path "$projectRoot\package.json")) {
-    $projectRoot = Get-Location
+    $projectRoot = (Get-Location).Path
 }
 
 Write-Host "==========================================================" -ForegroundColor Cyan
@@ -22,42 +22,64 @@ Write-Host "  WAL-ASR : BUILD RELEASE APK + DEPLOIEMENT ADB" -ForegroundColor Cy
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "Racine du projet : $projectRoot" -ForegroundColor Gray
 
-# Vérifications préalables
+# Verifications prealables
 if (-not (Test-Path "$projectRoot\android\gradlew.bat")) {
     throw "gradlew.bat introuvable : $projectRoot\android\gradlew.bat"
 }
 
-# 1. Nettoyage préalable des caches
+# Supprime un dossier s'il existe (sans erreur bloquante)
+function Remove-Dir($path) {
+    if (Test-Path $path) {
+        Write-Host "  - Suppression de $path" -ForegroundColor Gray
+        Remove-Item -Recurse -Force $path -ErrorAction SilentlyContinue
+    }
+}
+
+# 1. Nettoyage prealable des caches
 if (-not $SkipClean) {
 
-    Write-Host "`n[1/4] Nettoyage des caches (Metro, Expo, Gradle)..." -ForegroundColor Yellow
+    Write-Host "`n[1/4] Nettoyage des caches (Expo, CMake, builds natifs)..." -ForegroundColor Yellow
 
     # Cache Expo
-    if (Test-Path "$projectRoot\.expo") {
-        Write-Host "  - Suppression du cache .expo..." -ForegroundColor Gray
-        Remove-Item -Recurse -Force "$projectRoot\.expo" -ErrorAction SilentlyContinue
-    }
+    Remove-Dir "$projectRoot\.expo"
 
-    # Nettoyage Gradle
-    Write-Host "  - Nettoyage Gradle (gradlew clean)..." -ForegroundColor Gray
-
+    # Arreter les daemons Gradle pour liberer les fichiers verrouilles
     Push-Location "$projectRoot\android"
-
     try {
-        .\gradlew.bat clean
-
-        if ($LASTEXITCODE -ne 0) {
-            throw "gradlew clean a échoué."
-        }
+        .\gradlew.bat --stop | Out-Null
     }
     finally {
         Pop-Location
     }
 
-    Write-Host "  -> Caches nettoyés avec succès." -ForegroundColor Green
+    # Nettoyage manuel (remplace 'gradlew clean', qui echoue quand les
+    # dossiers codegen des librairies natives n'existent pas)
+    Remove-Dir "$projectRoot\android\.gradle"
+    Remove-Dir "$projectRoot\android\build"
+    Remove-Dir "$projectRoot\android\app\.cxx"
+    Remove-Dir "$projectRoot\android\app\build"
+
+    # Dossiers android/build des librairies natives (codegen regenere au build)
+    $nodeModules = "$projectRoot\node_modules"
+    if (Test-Path $nodeModules) {
+        Get-ChildItem $nodeModules -Directory | ForEach-Object {
+            if ($_.Name.StartsWith("@")) {
+                Get-ChildItem $_.FullName -Directory | ForEach-Object {
+                    Remove-Dir "$($_.FullName)\android\build"
+                    Remove-Dir "$($_.FullName)\android\.cxx"
+                }
+            }
+            else {
+                Remove-Dir "$($_.FullName)\android\build"
+                Remove-Dir "$($_.FullName)\android\.cxx"
+            }
+        }
+    }
+
+    Write-Host "  -> Caches nettoyes avec succes." -ForegroundColor Green
 }
 else {
-    Write-Host "`n[1/4] Nettoyage des caches ignoré (-SkipClean)." -ForegroundColor Yellow
+    Write-Host "`n[1/4] Nettoyage des caches ignore (-SkipClean)." -ForegroundColor Yellow
 }
 
 # 2. Construction APK Release
@@ -66,6 +88,10 @@ Write-Host "`n[2/4] Compilation Gradle (assembleRelease)..." -ForegroundColor Ye
 Push-Location "$projectRoot\android"
 try {
     .\gradlew.bat assembleRelease
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "gradlew assembleRelease a echoue (code $LASTEXITCODE)."
+    }
 }
 finally {
     Pop-Location
@@ -95,9 +121,9 @@ Copy-Item `
 
 $apkSizeMB = [math]::Round(((Get-Item $targetApk).Length / 1MB), 2)
 
-Write-Host "  -> APK généré : $targetApk ($apkSizeMB Mo)" -ForegroundColor Green
+Write-Host "  -> APK genere : $targetApk ($apkSizeMB Mo)" -ForegroundColor Green
 
-# SHA256 (utile pour vérification et archivage)
+# SHA256 (utile pour verification et archivage)
 $apkHash = Get-FileHash $targetApk -Algorithm SHA256
 
 Write-Host "  -> SHA256 : $($apkHash.Hash)" -ForegroundColor DarkGray
@@ -105,7 +131,7 @@ Write-Host "  -> SHA256 : $($apkHash.Hash)" -ForegroundColor DarkGray
 # 4. Installation ADB
 if (-not $SkipInstall) {
 
-    Write-Host "`n[4/4] Vérification et installation via ADB..." -ForegroundColor Yellow
+    Write-Host "`n[4/4] Verification et installation via ADB..." -ForegroundColor Yellow
 
     if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
         throw "ADB introuvable dans le PATH."
@@ -135,12 +161,12 @@ if (-not $SkipInstall) {
     else {
 
         Write-Host ""
-        Write-Host "  [!] Aucun appareil détecté via ADB." -ForegroundColor Yellow
+        Write-Host "  [!] Aucun appareil detecte via ADB." -ForegroundColor Yellow
         Write-Host "      APK disponible : $targetApk" -ForegroundColor Yellow
     }
 }
 else {
-    Write-Host "`n[4/4] Installation ADB ignorée (-SkipInstall)." -ForegroundColor Yellow
+    Write-Host "`n[4/4] Installation ADB ignoree (-SkipInstall)." -ForegroundColor Yellow
 }
 
 Write-Host ""
