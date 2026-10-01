@@ -25,7 +25,8 @@ import { inlineGradientHrefs } from '../assets/svgUtils';
 import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
 
 import DynamicBanner from './DynamicBanner';
-import { GoldBorderCard } from './GoldBorderCard';
+import { GoldBorderCard, WALASR_GOLD_PALETTE } from './GoldBorderCard';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
@@ -484,17 +485,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const isRTL = lang === 'ar';
   const i18n = SETTINGS_I18N[lang] || SETTINGS_I18N.fr;
   const styles = useMemo(() => getStyles(colors, isDark, isRTL), [colors, isDark, isRTL]);
-  const [activeTab, setActiveTab] = useState<TabType>('about');
+  const [activeTab, setActiveTab] = useState<TabType>('location');
   const tabsScrollRef = React.useRef<ScrollView>(null);
 
   const SETTINGS_TABS = useMemo<Array<{ key: TabType; icon: keyof typeof Ionicons.glyphMap; label: string }>>(() => [
-    { key: 'about', icon: 'information-circle-outline', label: t.settingsTabAbout },
     { key: 'location', icon: 'location-outline', label: t.settingsTabLocation },
     { key: 'prayer', icon: 'time-outline', label: t.settingsTabPrayers },
     { key: 'theme', icon: 'color-palette-outline', label: t.settingsTabTheme },
     { key: 'audio', icon: 'volume-high-outline', label: t.settingsTabAudio },
     { key: 'quran', icon: 'book-outline', label: t.settingsTabQuran },
     { key: 'widgets', icon: 'grid-outline', label: t.settingsTabWidgets },
+    { key: 'about', icon: 'information-circle-outline', label: t.settingsTabAbout },
   ], [t]);
 
   const handleTabPress = (tabKey: TabType, index: number) => {
@@ -564,14 +565,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     return getAutomatedPrayerProfile(localSettings.selectedCity.country, undefined, localSettings.selectedCity.latitude, localSettings.selectedCity.longitude);
   }, [localSettings.locationMode, localSettings.selectedCity, gpsDetails]);
 
-  // Sync with prop when opened or settings change
+  // Only reset active tab when the modal transitions from closed to open
+  const prevVisibleRef = React.useRef(visible);
   React.useEffect(() => {
-    setLocalSettings(sanitizedSettings);
-    if (visible) {
-      setActiveTab('about');
+    if (!prevVisibleRef.current && visible) {
+      setActiveTab('location');
       tabsScrollRef.current?.scrollTo({ x: 0, animated: false });
     }
-  }, [visible, sanitizedSettings]);
+    prevVisibleRef.current = visible;
+  }, [visible]);
+
+  // Sync draft settings without resetting the active tab
+  React.useEffect(() => {
+    setLocalSettings(sanitizedSettings);
+  }, [sanitizedSettings]);
 
   // Stop audio preview when modal is closed
   React.useEffect(() => {
@@ -941,7 +948,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onRequestClose={onClose}
     >
       <View style={[styles.modalOverlay, { backgroundColor: colors.modalOverlay }]}>
-        <View style={[styles.modalContainer, { backgroundColor: colors.bgSecondary, borderColor: colors.borderGold }]}>
+        <View style={[styles.modalContainer, { backgroundColor: colors.bgSecondary, borderTopWidth: 0 }]}>
+          {/* Ligne dorée métallique Thème Wal-Asr (identique aux pastilles) */}
+          <LinearGradient
+            colors={[...WALASR_GOLD_PALETTE.colors]}
+            locations={[...WALASR_GOLD_PALETTE.locations]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 2,
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              zIndex: 20,
+            }}
+          />
           {/* Header */}
           <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[{ flex: 1 }, isRTL ? { paddingLeft: 12, alignItems: 'flex-end' } : { paddingRight: 12, alignItems: 'flex-start' }]}>
@@ -975,9 +999,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         key={l}
                         style={[
                           styles.headerLangBtn,
-                          isActive && {
-                            backgroundColor: '#f2e7d2',
-                          },
+                          isActive && styles.headerLangBtnActive,
                         ]}
                         onPress={() => handleSelectLanguage(l)}
                         activeOpacity={0.8}
@@ -985,11 +1007,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <Text
                           style={[
                             styles.headerLangText,
-                            {
-                              color: isActive
-                                ? (isDark ? '#059669' : '#00798e')
-                                : '#f2e7d2',
-                            },
                             isActive && styles.headerLangTextActive,
                           ]}
                         >
@@ -2831,8 +2848,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* TAB 6: ABOUT / À PROPOS */}
             {activeTab === 'about' && (
               <View style={styles.tabContent}>
-                {/* Hero Card */}
-                <View style={styles.aboutHeroCard}>
+                {/* Hero Card avec bordure Thème Gold Wal-Asr (identique aux pastilles) */}
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={18}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? colors.bgCard : colors.card}
+                  style={{ marginBottom: 14 }}
+                  contentStyle={styles.aboutHeroCard}
+                >
                   <View style={styles.aboutLogoWrap}>
                     <SvgXml
                       xml={ABOUT_ICON_XML}
@@ -2860,31 +2884,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         ? 'مرصد فلكي ومواقيت صلاة إسلامية فائقة الدقة الفلكية والجغرافية.'
                         : 'Observatoire céleste & Heures de prière islamiques de très haute précision géodésique et astronomique.'}
                   </Text>
-                </View>
+                </GoldBorderCard>
 
-                {/* Carte Sourate Al-Asr */}
-                <View style={{
-                  backgroundColor: isDark ? colors.bgCard : '#0F4D44',
-                  borderRadius: 18,
-                  paddingHorizontal: 20,
-                  paddingTop: 20,
-                  paddingBottom: 18,
-                  marginBottom: 14,
-                  borderWidth: 1.5,
-                  borderColor: colors.borderGold,
-                }}>
+                {/* Carte Sourate Al-Asr avec bordure Thème Gold Wal-Asr (identique aux pastilles) */}
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={18}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? colors.bgCard : '#0F4D44'}
+                  style={{ marginBottom: 14 }}
+                  contentStyle={{
+                    paddingHorizontal: 20,
+                    paddingTop: 20,
+                    paddingBottom: 18,
+                  }}
+                >
                   {/* Badge sourate */}
                   <View style={{
                     alignSelf: isRTL ? 'flex-start' : 'flex-end',
                     backgroundColor: 'rgba(242, 231, 210, 0.1)',
                     borderWidth: 1,
-                    borderColor: colors.borderGold,
+                    borderColor: 'rgba(207, 174, 104, 0.35)',
                     borderRadius: 10,
                     paddingHorizontal: 10,
                     paddingVertical: 3,
                     marginBottom: 14,
                   }}>
-                    <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 10.5, fontWeight: '700', color: 'rgba(242, 231, 210, 0.65)', letterSpacing: 0.5 }}>
+                    <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 10.5, fontWeight: '700', color: '#CFAE68', letterSpacing: 0.5 }}>
                       {lang === 'ar' ? 'سورة العصر · ١٠٣' : lang === 'en' ? 'Surah Al-ʿAsr · 103' : 'Sourate Al-ʿAsr · 103'}
                     </Text>
                   </View>
@@ -2908,7 +2934,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       fontSize: 12.5,
                       fontFamily: 'Outfit_400Regular',
                       fontWeight: '400',
-                      color: 'rgba(242, 231, 210, 0.62)',
+                      color: 'rgba(242, 231, 210, 0.75)',
                       textAlign: 'left',
                       lineHeight: 19,
                       marginTop: 14,
@@ -2919,18 +2945,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         : "« Par le Temps ! L'homme est certes, en perdition, sauf ceux qui croient et accomplissent les bonnes œuvres, s'enjoignent mutuellement la vérité et s'enjoignent mutuellement l'endurance. »"}
                     </Text>
                   )}
-                </View>
+                </GoldBorderCard>
 
-                {/* Section 1: Moteurs de calcul scientifiques */}
-
-                <View style={styles.aboutSectionCard}>
+                {/* Section 1: Moteurs de calcul scientifiques avec bordure Thème Gold Wal-Asr */}
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={18}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? colors.bgCard : '#FFFFFF'}
+                  style={{ marginBottom: 14 }}
+                  contentStyle={styles.aboutSectionCard}
+                >
                   <Text style={styles.aboutSectionHeader}>
                     {lang === 'en' ? 'SCIENTIFIC ENGINES & GEODESY' : lang === 'ar' ? 'المحركات العلمية والفلكية' : 'MOTEURS SCIENTIFIQUES & GÉODÉSIE'}
                   </Text>
 
                   <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={styles.aboutFeatureIcon}>
-                      <Ionicons name="planet-outline" size={18} color={colors.emerald} />
+                      <Ionicons name="planet-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
                     </View>
                     <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
                       <Text style={styles.aboutFeatureTitle}>
@@ -2948,7 +2980,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={styles.aboutFeatureIcon}>
-                      <Ionicons name="time-outline" size={18} color={colors.emerald} />
+                      <Ionicons name="time-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
                     </View>
                     <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
                       <Text style={styles.aboutFeatureTitle}>
@@ -2966,7 +2998,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={styles.aboutFeatureIcon}>
-                      <Ionicons name="navigate-outline" size={18} color={colors.emerald} />
+                      <Ionicons name="navigate-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
                     </View>
                     <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
                       <Text style={styles.aboutFeatureTitle}>
@@ -2981,34 +3013,46 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </Text>
                     </View>
                   </View>
-                </View>
+                </GoldBorderCard>
 
 
 
-                {/* Section 3: Copyright Banner Card */}
-                <View style={styles.aboutFooterBanner}>
+                {/* Section 3: Copyright Banner Card (aligné sur les dimensions et le style de la bannière App.tsx) */}
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={14}
+                  angle="horizontal"
+                  glow={true}
+                  style={styles.aboutFooterBanner}
+                >
                   <DynamicBanner
                     lightXml={BANNER_BG2_SVG_LIGHT}
                     lat={localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.latitude : localSettings.selectedCity.latitude}
                     lon={localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.longitude : localSettings.selectedCity.longitude}
-                    style={StyleSheet.absoluteFillObject}
+                    style={{ width: '100%' }}
                   >
-                    {(isNight) => (
-                      <View style={styles.aboutBannerTextContainer}>
-                        <Text style={[styles.aboutBannerDevotionText, { color: isNight ? '#A7F3D0' : '#064E3B' }]}>
-                          {lang === 'en'
-                            ? 'Engineered with rigor and devotion for the Ummah.'
-                            : lang === 'ar'
-                              ? 'صُمم بإتقان وعناية للأمة الإسلامية.'
-                              : 'Conçu avec rigueur et dévotion pour la Ummah.'}
-                        </Text>
-                        <Text style={[styles.aboutBannerCopyrightText, { color: isNight ? colors.goldLight : colors.goldDeep }]}>
-                          © {isRTL ? '٢٠٢٦' : '2026'} Wal-asr. {lang === 'en' ? 'All rights reserved.' : lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}
-                        </Text>
-                      </View>
-                    )}
+                    {(isNight, cycle) => {
+                      const textPrimary = cycle?.textPrimary ?? (isNight ? '#F2E7D2' : '#0F4D44');
+                      const textSecondary = cycle?.textSecondary ?? (isNight ? '#CFAE68' : '#835E24');
+                      return (
+                        <View style={styles.aboutBannerInner}>
+                          <View style={styles.aboutBannerTextContainer}>
+                            <Text style={[styles.aboutBannerDevotionText, { color: textPrimary }]}>
+                              {lang === 'en'
+                                ? 'Engineered with rigor and devotion for the Ummah.'
+                                : lang === 'ar'
+                                  ? 'صُمم بإتقان وعناية للأمة الإسلامية.'
+                                  : 'Conçu avec rigueur et dévotion pour la Ummah.'}
+                            </Text>
+                            <Text style={[styles.aboutBannerCopyrightText, { color: textSecondary }]}>
+                              © {isRTL ? '٢٠٢٦' : '2026'} Wal-asr. {lang === 'en' ? 'All rights reserved.' : lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}
+                            </Text>
+                          </View>
+                        </View>
+                      );
+                    }}
                   </DynamicBanner>
-                </View>
+                </GoldBorderCard>
               </View>
             )}
 
@@ -3032,8 +3076,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderTopRightRadius: 24,
     height: '88%',
     paddingTop: 16,
-    borderTopWidth: 1,
-    borderColor: colors.borderGold,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
@@ -3078,15 +3121,18 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderColor: colors.border,
   },
   headerLangBtn: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 13,
   },
+  headerLangBtnActive: {
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.28)',
+  },
   headerLangText: {
     fontSize: 11,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
-    color: colors.textSecondary,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    color: 'rgba(242, 231, 210, 0.70)',
   },
   headerLangTextActive: {
     color: '#FFFFFF',
@@ -3107,13 +3153,28 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   aboutHeroCard: {
     alignItems: 'center',
-    backgroundColor: isDark ? '#F2E7D2' : 'rgba(31, 95, 74, 0.08)',
-    borderRadius: 18,
     padding: 20,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
-    marginBottom: 14,
     gap: 6,
+  },
+  aboutSourateCard: {
+    backgroundColor: isDark ? colors.bgCard : '#0F4D44',
+    borderRadius: 16,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 18,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+  },
+  aboutSourateBadge: {
+    alignSelf: isRTL ? 'flex-start' : 'flex-end',
+    backgroundColor: 'rgba(242, 231, 210, 0.1)',
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    marginBottom: 14,
   },
   aboutLogoWrap: {
     width: 94,
@@ -3128,20 +3189,20 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 22,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
-    color: isDark ? '#0F4D44' : '#0F172A',
+    color: colors.textPrimary,
     letterSpacing: 0.5,
   },
   aboutAppArabic: {
     fontSize: 14,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: isDark ? '#0F4D44' : '#1F5F4A',
+    color: colors.gold,
   },
   aboutVersionBadge: {
-    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.10)' : 'rgba(31, 95, 74, 0.10)',
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
     borderWidth: 1,
     borderColor: colors.borderGold,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,
     marginTop: 4,
@@ -3150,31 +3211,26 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: isDark ? '#0F4D44' : '#1E293B',
+    color: colors.borderGold,
   },
   aboutAppTagline: {
     fontSize: 12.5,
     fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
-    color: isDark ? '#1F3F37' : '#334155',
+    color: colors.textSecondary,
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 18,
   },
   aboutSectionCard: {
-    backgroundColor: isDark ? colors.bgCard : '#FFFFFF',
-    borderRadius: 16,
     padding: 16,
-    borderWidth: 1,
-    borderColor: isDark ? colors.border : 'rgba(0, 0, 0, 0.08)',
-    marginBottom: 14,
     gap: 12,
   },
   aboutSectionHeader: {
     fontSize: 11.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: isDark ? '#94A3B8' : '#1F5F4A',
+    color: isDark ? '#CFAE68' : '#1F5F4A',
     letterSpacing: 0.6,
   },
   aboutFeatureRow: {
@@ -3186,7 +3242,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: isDark ? 'rgba(70, 160, 129, 0.15)' : 'rgba(31, 95, 74, 0.1)',
+    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.12)' : 'rgba(31, 95, 74, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
@@ -3199,13 +3255,13 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 13.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: isDark ? '#FFFFFF' : '#0F172A',
+    color: isDark ? '#F2E7D2' : '#0F172A',
   },
   aboutFeatureDesc: {
     fontSize: 12,
     fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
-    color: isDark ? '#94A3B8' : '#475569',
+    color: isDark ? 'rgba(242, 231, 210, 0.75)' : '#475569',
     lineHeight: 17,
   },
   aboutFooter: {
@@ -3217,59 +3273,51 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
-    color: isDark ? '#94A3B8' : '#475569',
+    color: isDark ? 'rgba(242, 231, 210, 0.75)' : '#475569',
     textAlign: 'center',
   },
   aboutCopyrightText: {
     fontSize: 11,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: isDark ? '#64748B' : '#6B6660',
+    color: isDark ? 'rgba(242, 231, 210, 0.50)' : '#6B6660',
     textAlign: 'center',
   },
   aboutFooterBanner: {
     width: '100%',
-    height: 120,
-    borderRadius: 18,
+    minHeight: 150,
+    borderRadius: 14,
     overflow: 'hidden',
     position: 'relative',
     marginTop: 20,
     marginBottom: 8,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
-    backgroundColor: isDark ? '#0B131E' : '#fbd7b2',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
+  },
+  aboutBannerInner: {
+    minHeight: 150,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: isRTL ? 'flex-start' : 'flex-end',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 14,
   },
   aboutBannerTextContainer: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    bottom: 0,
-    width: '56%',
+    width: '58%',
     justifyContent: 'center',
-    alignItems: 'flex-end',
-    paddingRight: 16,
-    paddingLeft: 6,
-    paddingVertical: 12,
+    alignItems: isRTL ? 'flex-start' : 'flex-end',
   },
   aboutBannerDevotionText: {
     fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: isDark ? '#A7F3D0' : '#064E3B',
-    textAlign: 'right',
+    textAlign: isRTL ? 'left' : 'right',
     lineHeight: 16,
   },
   aboutBannerCopyrightText: {
     fontSize: 10.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
-    color: isDark ? colors.goldLight : colors.goldDeep,
-    textAlign: 'right',
+    textAlign: isRTL ? 'left' : 'right',
     marginTop: 6,
     lineHeight: 14,
   },

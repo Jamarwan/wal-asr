@@ -3,6 +3,15 @@ import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { SvgXml } from "react-native-svg";
 import * as Astronomy from "astronomy-engine";
 
+export type BannerCyclePhase = "day" | "twilight" | "night";
+
+export interface BannerCycleTheme {
+    phase: BannerCyclePhase;
+    textPrimary: string;
+    textSecondary: string;
+    isNight: boolean;
+}
+
 type Props = {
     lightXml: string;            // SVG de base (version claire : sable)
     darkXml?: string;            // ignoré (gardé pour compatibilité)
@@ -16,8 +25,8 @@ type Props = {
     // 'cover'           : ancien comportement, le SVG est agrandi / rogné.
     fit?: "bottom" | "cover";
     style?: StyleProp<ViewStyle>;
-    // Reçoit isNight = true quand le ciel est sombre (texte clair conseillé)
-    children?: React.ReactNode | ((isNight: boolean) => React.ReactNode);
+    // Reçoit isNight en 1er paramètre (rétrocompatible), et le thème du cycle jour/crépuscules/nuit en 2nd paramètre
+    children?: React.ReactNode | ((isNight: boolean, cycleTheme: BannerCycleTheme) => React.ReactNode);
 };
 
 // ───────────────────────── Utilitaires couleur ─────────────────────────
@@ -232,13 +241,43 @@ export default function DynamicBanner({
     // Pas de 0,25° : évite de recolorer le SVG pour rien
     const altKey = Math.round(altitude * 4) / 4;
 
-    const { xml, isNight, skyTop } = useMemo(() => {
+    const { xml, isNight, skyTop, cycleTheme } = useMemo(() => {
         const sky = getSkyPalette(altKey);
-        // Zone du texte : milieu du ciel
+        const darkMix = getDarkMix(altKey);
+        const night = luminance(sky.mid) < 0.45;
+
+        // Cycle jour / crépuscules / nuit basé sur la hauteur astronomique du soleil
+        let phase: BannerCyclePhase;
+        let textPrimary: string;
+        let textSecondary: string;
+
+        if (altKey >= 1) {
+            // JOUR : Ciel clair / sable désertique
+            phase = "day";
+            textPrimary = "#0F4D44"; // Vert impérial Wal-Asr (signature jour)
+            textSecondary = "#835E24"; // Or bronze profond Wal-Asr
+        } else if (altKey > -12) {
+            // CRÉPUSCULES : Teintes crépusculaires ambrées, orangées, pourpres
+            phase = "twilight";
+            textPrimary = "#FFF7ED"; // Blanc chaud / crème lumineux
+            textSecondary = "#F8E8AC"; // Or éclat zénithal Wal-Asr
+        } else {
+            // NUIT : Ciel sombre étoilé (#0B131E)
+            phase = "night";
+            textPrimary = "#F2E7D2"; // Crème officiel Wal-Asr (identique App.tsx)
+            textSecondary = "#CFAE68"; // Or rayonnant officiel Wal-Asr
+        }
+
         return {
-            xml: recolor(lightXml, sky, getDarkMix(altKey)),
-            isNight: luminance(sky.mid) < 0.45,
-            skyTop: sky.top, // couleur qui prolonge le ciel au-dessus du SVG
+            xml: recolor(lightXml, sky, darkMix),
+            isNight: night,
+            skyTop: sky.top,
+            cycleTheme: {
+                phase,
+                textPrimary,
+                textSecondary,
+                isNight: night,
+            },
         };
     }, [altKey, lightXml]);
 
@@ -261,7 +300,7 @@ export default function DynamicBanner({
                 />
             </View>
 
-            {typeof children === "function" ? children(isNight) : children}
+            {typeof children === "function" ? children(isNight, cycleTheme) : children}
         </View>
     );
 }
@@ -270,6 +309,5 @@ const styles = StyleSheet.create({
     container: {
         width: "100%",
         overflow: "hidden",
-        borderRadius: 24,
     },
 });

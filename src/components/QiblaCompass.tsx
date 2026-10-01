@@ -25,7 +25,7 @@ export function QiblaCompass({
   language = 'fr',
   onClose,
 }: Props) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const t = getTranslation(language);
   const isRTL = t.isRTL;
 
@@ -101,7 +101,7 @@ export function QiblaCompass({
         </View>
 
         <View style={styles.bearingHero}>
-          <Text style={[styles.bearingValue, { color: isAligned ? theme.emerald : theme.textPrimary }]}>
+          <Text style={[styles.bearingValue, { color: isDark ? (isAligned ? theme.emerald : theme.textPrimary) : '#00798e' }]}>
             {isRTL ? toArabicDigits(calculatedQiblaDeg) : calculatedQiblaDeg}°
           </Text>
           <Text style={[styles.bearingSub, { color: theme.textMuted }]}>
@@ -114,16 +114,22 @@ export function QiblaCompass({
             styles.alignmentBadge,
             {
               backgroundColor: isAligned
-                ? 'rgba(70, 160, 129, 0.16)'
-                : 'rgba(255, 255, 255, 0.05)',
-              borderColor: isAligned ? theme.borderGold : theme.cardBorder,
+                ? (isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.14)')
+                : (isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.10)'),
+              borderColor: isAligned
+                ? theme.borderGold
+                : (isDark ? theme.emerald : '#00798e'),
             },
           ]}
         >
           <Text
             style={[
               styles.alignmentText,
-              { color: isAligned ? theme.emerald : theme.textMuted },
+              {
+                color: isAligned
+                  ? (isDark ? theme.goldLight : theme.gold)
+                  : (isDark ? '#6EE7B7' : '#00798e'),
+              },
             ]}
           >
             {isAligned
@@ -159,7 +165,7 @@ export function QiblaCompass({
           <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2}>
             {t.phoneHeading}
           </Text>
-          <Text style={[styles.footerVal, { color: theme.textPrimary }]} numberOfLines={1}>
+          <Text style={[styles.footerVal, { color: isDark ? theme.textPrimary : '#00798e' }]} numberOfLines={1}>
             {isRTL ? toArabicDigits(Math.round(heading)) : Math.round(heading)}°
           </Text>
         </View>
@@ -170,7 +176,17 @@ export function QiblaCompass({
           <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2}>
             {t.kaabaDistance}
           </Text>
-          <Text style={[styles.footerVal, { color: isAligned ? theme.emerald : theme.textPrimary }]} numberOfLines={1}>
+          <Text
+            style={[
+              styles.footerVal,
+              {
+                color: isDark
+                  ? (isAligned ? theme.emerald : theme.textPrimary)
+                  : '#00798e',
+              },
+            ]}
+            numberOfLines={1}
+          >
             {isRTL ? toArabicDigits(formattedDistance) : formattedDistance} {isRTL ? 'كم' : 'km'}
           </Text>
         </View>
@@ -188,7 +204,7 @@ export function QiblaCompass({
                 {
                   backgroundColor:
                     signalQuality === 'good'
-                      ? theme.emerald
+                      ? (isDark ? theme.emerald : '#00798e')
                       : signalQuality === 'weak'
                         ? '#E6A15C'
                         : '#E05D52',
@@ -197,7 +213,18 @@ export function QiblaCompass({
               ]}
             />
             <Text
-              style={[styles.footerVal, styles.signalText, { color: theme.textPrimary }]}
+              style={[
+                styles.footerVal,
+                styles.signalText,
+                {
+                  color:
+                    signalQuality === 'good'
+                      ? (isDark ? theme.textPrimary : '#00798e')
+                      : signalQuality === 'weak'
+                        ? '#E6A15C'
+                        : '#E05D52',
+                },
+              ]}
               numberOfLines={2}
             >
               {signalQuality === 'good'

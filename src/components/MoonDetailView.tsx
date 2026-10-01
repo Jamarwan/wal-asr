@@ -40,6 +40,7 @@ interface Props {
 
 function QuarterProgressBar({
   fraction,
+  isDark = true,
   isRTL = false,
 }: {
   fraction: number;
@@ -87,7 +88,7 @@ function QuarterProgressBar({
           styles.quarterProgressFill,
           {
             width: widthInterpolated,
-            backgroundColor: '#46A081',
+            backgroundColor: isDark ? '#46A081' : '#0284C7',
           },
         ]}
       />
@@ -98,12 +99,12 @@ function QuarterProgressBar({
             ? {
               right: posInterpolated,
               marginRight: -4,
-              backgroundColor: '#62B89A',
+              backgroundColor: isDark ? '#62B89A' : '#38BDF8',
             }
             : {
               left: posInterpolated,
               marginLeft: -4,
-              backgroundColor: '#62B89A',
+              backgroundColor: isDark ? '#62B89A' : '#38BDF8',
             },
         ]}
       />
@@ -606,15 +607,29 @@ export const MoonDetailView: React.FC<Props> = ({
                             {getMoonPhaseName(q.code, language)}
                           </Text>
                           {isNext && (
-                            <View style={styles.nextBadge}>
-                              <Text style={styles.nextBadgeText} numberOfLines={1}>
+                            <View
+                              style={[
+                                styles.nextBadge,
+                                {
+                                  backgroundColor: isDark ? '#064E3B' : 'rgba(2, 132, 199, 0.22)',
+                                  borderColor: isDark ? '#46A081' : '#38BDF8',
+                                },
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.nextBadgeText,
+                                  { color: isDark ? '#6EE7B7' : '#38BDF8' },
+                                ]}
+                                numberOfLines={1}
+                              >
                                 {isRTL ? 'القادم' : language === 'en' ? 'Next' : 'Prochain'}
                               </Text>
                             </View>
                           )}
                         </View>
                         {/* Date et Heure précise de la phase */}
-                        <Text style={[styles.quarterDateText, { color: isNext ? '#62B89A' : 'rgba(255, 255, 255, 0.65)' }]}>
+                        <Text style={[styles.quarterDateText, { color: isNext ? (isDark ? '#62B89A' : '#38BDF8') : 'rgba(255, 255, 255, 0.65)' }]}>
                           {formatAstronomicalPeak(q.dateIso, language)}
                         </Text>
                       </View>
@@ -632,11 +647,11 @@ export const MoonDetailView: React.FC<Props> = ({
                           <Text style={[styles.quarterProgressCurrent, { color: '#FFFFFF' }]}>
                             {isRTL ? `${toArabicDigits(currentFractionDisplay)}٪` : `${currentFractionDisplay}%`}
                           </Text>
-                          <Text style={[styles.quarterProgressTarget, { color: '#62B89A' }]}>
+                          <Text style={[styles.quarterProgressTarget, { color: isDark ? '#62B89A' : '#38BDF8' }]}>
                             {isRTL ? `${toArabicDigits(targetPct)}٪` : `${targetPct}%`}
                           </Text>
                         </View>
-                        <QuarterProgressBar fraction={quarterProgress} isDark={true} isRTL={isRTL} />
+                        <QuarterProgressBar fraction={quarterProgress} isDark={isDark} isRTL={isRTL} />
                       </View>
                     )}
                   </View>
@@ -993,15 +1008,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 8,
-    backgroundColor: '#E2EEE9',
     borderWidth: 1,
-    borderColor: 'rgba(31, 95, 74, 0.35)',
   },
   nextBadgeText: {
     fontSize: 9.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: '#1F5F4A',
     letterSpacing: 0.2,
   },
   quarterProgressBlock: {
