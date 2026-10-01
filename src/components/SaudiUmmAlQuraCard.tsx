@@ -16,6 +16,7 @@ import { SvgXml } from 'react-native-svg';
 import { MASDJID_SVG } from '../assets/masdjidSvg';
 import { useTheme } from '../theme/ThemeContext';
 import { KaabaObservatoryCard } from './KaabaObservatoryCard';
+import { GoldBorderCard } from './GoldBorderCard';
 import {
   getAstronomicalHijriDate,
   getHijriYearOverview,
@@ -534,8 +535,17 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
             {language === 'ar' ? 'السنة الهجرية النشطة :' : language === 'en' ? 'Active Hijri Year:' : 'Année hégirienne active :'}
           </Text>
 
-          <View style={[styles.yearDaysBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
-            <Text style={[styles.yearDaysText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+          <View
+            style={[
+              styles.yearDaysBadge,
+              {
+                backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
+                borderColor: theme.emerald,
+                borderWidth: 1,
+              },
+            ]}
+          >
+            <Text style={[styles.yearDaysText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
               {language === 'ar'
                 ? `${toArabicDigits(yearOverview.year)} هـ · ${toArabicDigits(yearOverview.totalDays)} يوماً`
                 : language === 'en'
@@ -570,37 +580,39 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
           const numStr = language === 'ar' ? toArabicDigits(m.monthIndex) : String(m.monthIndex);
 
           return (
-            <TouchableOpacity
+            <GoldBorderCard
               key={m.monthIndex}
+              borderWidth={1.5}
+              borderRadius={16}
+              angle="diagonal"
+              innerBackgroundColor={
+                isSelected
+                  ? '#f2e7d2'
+                  : isCurrent
+                  ? (isDark ? '#0f4d44' : '#00798e')
+                  : (isDark ? '#1C1E22' : '#00798e')
+              }
               onLayout={(e) => handlePillLayout(m.monthIndex, e)}
-              onPress={() => handleSelectMonth(m.monthIndex)}
-              activeOpacity={0.75}
-              style={[
-                styles.monthPill,
-                {
-                  backgroundColor: isSelected
-                    ? theme.emerald
-                    : isCurrent
-                    ? theme.emeraldMuted
-                    : theme.card,
-                  borderColor: isSelected
-                    ? theme.emeraldLight
-                    : isCurrent
-                    ? theme.emerald
-                    : theme.cardBorder,
-                },
-                isRTL && { flexDirection: 'row-reverse' },
-              ]}
             >
+              <TouchableOpacity
+                onPress={() => handleSelectMonth(m.monthIndex)}
+                activeOpacity={0.75}
+                style={[
+                  styles.monthPill,
+                  {
+                    backgroundColor: 'transparent',
+                    borderWidth: 0,
+                  },
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
               <Text
                 style={[
                   styles.monthPillNum,
                   {
                     color: isSelected
-                      ? '#FFFFFF'
-                      : isCurrent
-                      ? theme.emerald
-                      : theme.textMuted,
+                      ? (isDark ? '#0f4d44' : '#00798e')
+                      : '#f2e7d2',
                   },
                 ]}
               >
@@ -612,10 +624,8 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
                   styles.monthPillName,
                   {
                     color: isSelected
-                      ? '#FFFFFF'
-                      : isCurrent
-                      ? theme.textPrimary
-                      : theme.textSecondary,
+                      ? (isDark ? '#0f4d44' : '#00798e')
+                      : '#f2e7d2',
                     fontWeight: isSelected || isCurrent ? '800' : '600',
                   },
                 ]}
@@ -625,23 +635,29 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
               </Text>
 
               {isCurrent ? (
-                <View style={styles.currentDot} />
+                <View
+                  style={[
+                    styles.currentDot,
+                    { backgroundColor: isSelected ? (isDark ? '#0f4d44' : '#00798e') : '#f2e7d2' },
+                  ]}
+                />
               ) : isPast ? (
                 <Ionicons
                   name="checkmark-circle"
                   size={12}
-                  color={isSelected ? '#FFFFFF' : '#10B981'}
+                  color={isSelected ? (isDark ? '#0f4d44' : '#00798e') : '#f2e7d2'}
                 />
               ) : m.authorityAudit.isReligiousObservationMonth ? (
                 <MaterialCommunityIcons
                   name="star-crescent"
                   size={11}
-                  color={isSelected ? '#FFFFFF' : theme.gold}
+                  color={isSelected ? (isDark ? '#0f4d44' : '#00798e') : '#f2e7d2'}
                 />
               ) : null}
             </TouchableOpacity>
-          );
-        })}
+          </GoldBorderCard>
+        );
+      })}
       </ScrollView>
 
       {/* ── 5. CARTE DU MOIS SÉLECTIONNÉ : Télémétrie astronomique ── */}
@@ -665,36 +681,22 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
           </View>
 
           {/* Badge de cycle : Écoulé / En cours / À venir */}
+          {/* Badge de cycle : Écoulé / En cours / À venir (pastille info harmonisée) */}
           <View
             style={[
               styles.cycleBadge,
               {
-                backgroundColor:
-                  selectedMonth.lifecycleStatus === 'current'
-                    ? theme.emeraldMuted
-                    : selectedMonth.lifecycleStatus === 'past'
-                    ? 'rgba(16, 185, 129, 0.12)'
-                    : 'rgba(59, 130, 246, 0.12)',
-                borderColor:
-                  selectedMonth.lifecycleStatus === 'current'
-                    ? theme.emerald
-                    : selectedMonth.lifecycleStatus === 'past'
-                    ? '#10B981'
-                    : '#3B82F6',
+                backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
+                borderColor: theme.emerald,
               },
             ]}
           >
             <Text
               style={{
                 fontSize: 10.5,
-                fontFamily: 'Outfit_700Bold',
-                fontWeight: '800',
-                color:
-                  selectedMonth.lifecycleStatus === 'current'
-                    ? theme.emerald
-                    : selectedMonth.lifecycleStatus === 'past'
-                    ? '#10B981'
-                    : '#3B82F6',
+                fontFamily: 'Outfit_600SemiBold',
+                fontWeight: '600',
+                color: isDark ? '#6EE7B7' : '#00798e',
               }}
             >
               {selectedMonth.lifecycleStatus === 'current'
@@ -824,7 +826,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
           styles.verdictCard,
           {
             backgroundColor: is29 ? 'rgba(16, 185, 129, 0.10)' : 'rgba(245, 158, 11, 0.10)',
-            borderColor: is29 ? theme.emerald : theme.gold,
+            borderColor: theme.borderGold,
           },
         ]}
       >
@@ -908,17 +910,25 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
       </View>
 
       {/* ── 9. TABLEAU RÉCAPITULATIF DES 12 MOIS DE L'ANNÉE (Dépliable) ── */}
-      <TouchableOpacity
-        style={[styles.tableToggleBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}
-        onPress={toggleTable}
-        activeOpacity={0.8}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={10}
+        angle="horizontal"
+        innerBackgroundColor={isDark ? theme.card : '#00798e'}
+        style={{ marginTop: 6 }}
       >
-        <Ionicons name="grid-outline" size={15} color={theme.emerald} />
-        <Text style={[styles.tableToggleText, { color: theme.emerald, textAlign: isRTL ? 'right' : 'left' }]}>
-          {isTableExpanded ? t.annualTableHide : t.annualTableToggle}
-        </Text>
-        <Feather name={isTableExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.emerald} />
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tableToggleBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
+          onPress={toggleTable}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="grid-outline" size={15} color={isDark ? theme.emerald : '#f2e7d2'} />
+          <Text style={[styles.tableToggleText, { color: isDark ? theme.emerald : '#f2e7d2', textAlign: isRTL ? 'right' : 'left' }]}>
+            {isTableExpanded ? t.annualTableHide : t.annualTableToggle}
+          </Text>
+          <Feather name={isTableExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={isDark ? theme.gold : '#f2e7d2'} />
+        </TouchableOpacity>
+      </GoldBorderCard>
 
       {isTableExpanded && (
         <View style={[styles.yearTableCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -1045,17 +1055,25 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
       )}
 
       {/* ── 10. ACCORDÉON EXPLICATIF DE L'ALGORITHME ── */}
-      <TouchableOpacity
-        style={[styles.accordionBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}
-        onPress={toggleAccordion}
-        activeOpacity={0.8}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={10}
+        angle="horizontal"
+        innerBackgroundColor={isDark ? theme.card : '#00798e'}
+        style={{ marginTop: 6 }}
       >
-        <Ionicons name="book-outline" size={16} color={theme.emerald} />
-        <Text style={[styles.accordionBtnText, { color: theme.emerald, textAlign: isRTL ? 'right' : 'left' }]}>
-          {isExplanationExpanded ? t.toggleCollapse : t.toggleLearnMore}
-        </Text>
-        <Feather name={isExplanationExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.emerald} />
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.accordionBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
+          onPress={toggleAccordion}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="book-outline" size={16} color={isDark ? theme.emerald : '#f2e7d2'} />
+          <Text style={[styles.accordionBtnText, { color: isDark ? theme.emerald : '#f2e7d2', textAlign: isRTL ? 'right' : 'left' }]}>
+            {isExplanationExpanded ? t.toggleCollapse : t.toggleLearnMore}
+          </Text>
+          <Feather name={isExplanationExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={isDark ? theme.gold : '#f2e7d2'} />
+        </TouchableOpacity>
+      </GoldBorderCard>
 
       {isExplanationExpanded && (
         <View style={[styles.explanationContainer, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -1069,7 +1087,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
             {t.explanationParagraph2}
           </Text>
 
-          <View style={[styles.expRuleBox, { backgroundColor: theme.cardAlt, borderColor: theme.emerald }]}>
+          <View style={[styles.expRuleBox, { backgroundColor: theme.cardAlt, borderColor: theme.borderGold }]}>
             <Text style={[styles.expRule, { color: theme.emerald, textAlign: isRTL ? 'right' : 'left' }]}>
               {t.explanationRule1}
             </Text>
@@ -1083,7 +1101,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
           </Text>
 
           {/* ── Section de clarification transparente : Cour Suprême vs Calcul KACST ── */}
-          <View style={[styles.courtClarificationCard, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.2)' : 'rgba(15, 77, 68, 0.06)', borderColor: theme.emerald }]}>
+          <View style={[styles.courtClarificationCard, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.2)' : 'rgba(15, 77, 68, 0.06)', borderColor: theme.borderGold }]}>
             <View style={[styles.courtClarificationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
               <MaterialCommunityIcons name="scale-balance" size={18} color={theme.emerald} />
               <Text style={[styles.courtClarificationTitle, { color: theme.emerald, textAlign: isRTL ? 'right' : 'left' }]}>
@@ -1240,15 +1258,15 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   yearDaysBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
     borderWidth: 1,
   },
   yearDaysText: {
     fontSize: 10.5,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '800',
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
   },
   monthPillsScroll: {
     paddingVertical: 6,
@@ -1309,9 +1327,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   cycleBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
     borderWidth: 1,
   },
   religiousNoticeBox: {
@@ -1564,6 +1582,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginTop: 6,
   },
+  tableToggleBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
   tableToggleText: {
     fontSize: 12,
     fontFamily: 'Outfit_700Bold',
@@ -1678,6 +1703,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     marginTop: 6,
+  },
+  accordionBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
   },
   accordionBtnText: {
     fontSize: 12,

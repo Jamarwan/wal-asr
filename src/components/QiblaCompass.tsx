@@ -88,7 +88,7 @@ export function QiblaCompass({
         styles.card,
         {
           backgroundColor: theme.card,
-          borderColor: isAligned ? theme.emerald : theme.cardBorder,
+          borderColor: isAligned ? theme.borderGold : theme.cardBorder,
         },
       ]}
     >
@@ -116,7 +116,7 @@ export function QiblaCompass({
               backgroundColor: isAligned
                 ? 'rgba(70, 160, 129, 0.16)'
                 : 'rgba(255, 255, 255, 0.05)',
-              borderColor: isAligned ? theme.emerald : theme.cardBorder,
+              borderColor: isAligned ? theme.borderGold : theme.cardBorder,
             },
           ]}
         >

@@ -6,6 +6,7 @@ import { Ionicons, Feather } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits, getWeatherConditionDesc } from '../lib/i18n/translations';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
+import { GoldBorderCard } from './GoldBorderCard';
 import { XEPHEM_WORLD_MAP_D } from '../assets/xephemWorldMapPath';
 import {
   MAP_W,
@@ -219,9 +220,27 @@ export function KaabaObservatoryCard({
           {isRTL ? 'رؤية الأرض والنهار/الليل' : language === 'en' ? 'EARTH VIEW & TERMINATOR' : 'VUE TERRE & TERMINATEUR'}
         </Text>
 
-        <View style={[styles.utcBadge, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <Feather name="clock" size={11} color={theme.gold} />
-          <Text style={[styles.utcText, { color: theme.textSecondary }]}>
+        {/* Pastille info horloge Makkah UTC+3 - Style info harmonisé */}
+        <View
+          style={[
+            styles.utcBadge,
+            {
+              backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
+              borderColor: theme.emerald,
+              borderWidth: 1,
+              borderRadius: 10,
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+            },
+          ]}
+        >
+          <Feather name="clock" size={11} color={isDark ? '#6EE7B7' : '#00798e'} />
+          <Text
+            style={[
+              styles.utcText,
+              { color: isDark ? '#6EE7B7' : '#00798e', fontWeight: '600' },
+            ]}
+          >
             {isRTL ? toArabicDigits(makkahTimeStr) : makkahTimeStr}
           </Text>
         </View>
@@ -366,39 +385,62 @@ export function KaabaObservatoryCard({
 
       {/* ── 3. Barre de Contrôles & Bascule Télémétrie ── */}
       <View style={[styles.controlsRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <TouchableOpacity
-          style={[styles.toggleBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
-          onPress={() => setShowDetails(!showDetails)}
-          activeOpacity={0.7}
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={10}
+          angle="diagonal"
+          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
         >
-          <Ionicons
-            name={showDetails ? 'chevron-up-outline' : 'chevron-down-outline'}
-            size={14}
-            color={theme.emerald}
-          />
-          <Text style={[styles.toggleBtnText, { color: theme.textSecondary }]}>
-            {showDetails
-              ? (isRTL ? 'إخفاء التلسكوب الفلكي' : language === 'en' ? 'Hide Telemetry' : 'Masquer la télémétrie')
-              : (isRTL ? 'عرض التلسكوب الفلكي' : language === 'en' ? 'Show Telemetry' : 'Télémétrie céleste')}
-          </Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.toggleBtnContent}
+            onPress={() => setShowDetails(!showDetails)}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={showDetails ? 'chevron-up-outline' : 'chevron-down-outline'}
+              size={14}
+              color="#f2e7d2"
+            />
+            <Text style={[styles.toggleBtnText, { color: '#f2e7d2' }]}>
+              {showDetails
+                ? (isRTL ? 'إخفاء التلسكوب الفلكي' : language === 'en' ? 'Hide Telemetry' : 'Masquer la télémétrie')
+                : (isRTL ? 'عرض التلسكوب الفلكي' : language === 'en' ? 'Show Telemetry' : 'Télémétrie céleste')}
+            </Text>
+          </TouchableOpacity>
+        </GoldBorderCard>
 
         <TouchableOpacity
           style={[
             styles.cloudPill,
             {
-              backgroundColor: showClouds ? (isDark ? '#064E3B' : '#ECFDF5') : theme.card,
+              backgroundColor: isDark
+                ? (showClouds ? '#064E3B' : theme.card)
+                : (showClouds ? 'rgba(0, 121, 142, 0.12)' : theme.card),
               borderColor: showClouds ? theme.emerald : theme.cardBorder,
+              borderWidth: 1,
             },
           ]}
           onPress={() => setShowClouds(!showClouds)}
           activeOpacity={0.7}
         >
-          <Feather name="cloud" size={12} color={showClouds ? theme.emerald : theme.textMuted} />
+          <Feather
+            name="cloud"
+            size={12}
+            color={
+              showClouds
+                ? (isDark ? '#6EE7B7' : '#00798e')
+                : theme.textMuted
+            }
+          />
           <Text
             style={[
               styles.cloudPillText,
-              { color: showClouds ? (isDark ? '#6EE7B7' : '#047857') : theme.textSecondary, fontWeight: '700' },
+              {
+                color: showClouds
+                  ? (isDark ? '#6EE7B7' : '#00798e')
+                  : theme.textSecondary,
+                fontWeight: '600',
+              },
             ]}
           >
             {kaabaWeather?.cloudCoverPct != null
@@ -482,8 +524,15 @@ export function KaabaObservatoryCard({
         </View>
       )}
 
-      {/* ── 5. Composant Fusionné : Météo Temps Réel & Conditions Célestes (Kaaba) ── */}
-      <View style={[styles.skyConditionCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+      {/* ── 5. Composant Fusionné : Météo Temps Réel & Conditions Célestes (Kaaba) avec Contour Or Métallique Wal-Asr ── */}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={16}
+        angle="diagonal"
+        innerBackgroundColor={theme.cardAlt}
+        style={{ marginTop: 10 }}
+        contentStyle={styles.skyConditionCardContent}
+      >
         {/* ── A. Météo en Temps Réel à la Sainte Kaaba (Reprise de la carte Météo Accueil) ── */}
         {kaabaWeather && (
           <>
@@ -638,7 +687,7 @@ export function KaabaObservatoryCard({
           </View>
         </>
       )}
-    </View>
+      </GoldBorderCard>
     </View>
   );
 }
@@ -700,14 +749,12 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingHorizontal: 2,
   },
-  toggleBtn: {
+  toggleBtnContent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
   },
   toggleBtnText: {
     fontSize: 11,
@@ -776,11 +823,8 @@ const styles = StyleSheet.create({
     height: 48,
     marginHorizontal: 6,
   },
-  skyConditionCard: {
-    borderRadius: 16,
+  skyConditionCardContent: {
     padding: 12,
-    borderWidth: 1,
-    marginTop: 10,
     gap: 8,
   },
   skyConditionHeader: {

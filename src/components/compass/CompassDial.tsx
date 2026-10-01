@@ -199,7 +199,7 @@ function CompassDialImpl({
                 y={C - R + 44 - KAABA + 4}
                 width={KAABA}
                 height={3}
-                fill="#D4AF37"
+                fill="#CFAE68"
               />
             </G>
 

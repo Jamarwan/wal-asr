@@ -5,6 +5,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { CurrentWeather } from '../lib/weatherService';
 import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
+import { GoldBorderCard } from './GoldBorderCard';
 import { SupportedLanguage, toArabicDigits, getTranslation, getWeatherConditionDesc } from '../lib/i18n/translations';
 
 export interface WeatherSummaryCardProps {
@@ -28,12 +29,28 @@ export function WeatherSummaryCard({
     <View style={styles.card}>
       {/* Top Header Row */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.badge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="partly-sunny-outline" size={13} color={theme.cyan} />
-          <Text style={[styles.badgeText, { color: theme.textSecondary }]}>
-            {isRTL ? 'الطقس الحالي' : language === 'en' ? 'CURRENT WEATHER' : 'MÉTÉO ACTUELLE'}
-          </Text>
-        </View>
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={12}
+          angle="diagonal"
+          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+        >
+          <View
+            style={[
+              styles.badge,
+              {
+                backgroundColor: 'transparent',
+                borderWidth: 0,
+              },
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+          >
+            <Ionicons name="partly-sunny-outline" size={13} color="#f2e7d2" />
+            <Text style={[styles.badgeText, { color: '#f2e7d2' }]}>
+              {isRTL ? 'الطقس الحالي' : language === 'en' ? 'CURRENT WEATHER' : 'MÉTÉO ACTUELLE'}
+            </Text>
+          </View>
+        </GoldBorderCard>
 
         {onPressDetails && (
           <TouchableOpacity
@@ -44,13 +61,19 @@ export function WeatherSummaryCard({
             <Text style={[styles.moreText, { color: theme.cyan }]}>
               {t.details24h}
             </Text>
-            <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={14} color={theme.cyan} />
+            <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={14} color={theme.gold} />
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Carte Unifiée Météo & Observation Céleste (Même design que dans Calendriers) */}
-      <View style={[styles.weatherTile, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+      {/* Carte Unifiée Météo & Observation Céleste avec Contour Or Wal-Asr */}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={18}
+        angle="diagonal"
+        innerBackgroundColor={theme.cardAlt}
+        contentStyle={styles.weatherTileContent}
+      >
         {/* ── A. Bloc Météo Temps Réel ── */}
         <View style={[styles.weatherHeroRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <View style={[styles.weatherHeroLeft, isRTL && { alignItems: 'flex-end' }]}>
@@ -200,7 +223,7 @@ export function WeatherSummaryCard({
             </View>
           </>
         )}
-      </View>
+      </GoldBorderCard>
     </View>
   );
 }
@@ -211,10 +234,8 @@ const styles = StyleSheet.create({
     marginTop: 26,
     marginBottom: 0,
   },
-  weatherTile: {
-    borderRadius: 18,
+  weatherTileContent: {
     padding: 16,
-    borderWidth: 1,
     gap: 4,
   },
   headerRow: {

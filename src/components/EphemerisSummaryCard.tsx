@@ -6,6 +6,7 @@ import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } fro
 import { MoonNasaImage } from './MoonNasaImage';
 import { SunSkyIcon } from './SunSkyIcon';
 import { CelestialMeridianSkyChart } from './CelestialMeridianSkyChart';
+import { GoldBorderCard } from './GoldBorderCard';
 import { SupportedLanguage, toArabicDigits, getTranslation, getMoonPhaseName } from '../lib/i18n/translations';
 
 export interface EphemerisSummaryCardProps {
@@ -37,114 +38,146 @@ export function EphemerisSummaryCard({
     <View style={styles.card}>
       {/* Top Header Row */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.badge, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="planet-outline" size={13} color={theme.emerald} />
-          <Text style={[styles.badgeText, { color: theme.textSecondary }]}>
-            {isRTL ? 'الأفلاك السماوية' : language === 'en' ? 'CELESTIAL EPHEMERIS' : 'ÉPHÉMÉRIDES CÉLESTES'}
-          </Text>
-        </View>
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={12}
+          angle="diagonal"
+          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+        >
+          <View
+            style={[
+              styles.badge,
+              {
+                backgroundColor: 'transparent',
+                borderWidth: 0,
+              },
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+          >
+            <Ionicons name="planet-outline" size={13} color="#f2e7d2" />
+            <Text style={[styles.badgeText, { color: '#f2e7d2' }]}>
+              {isRTL ? 'الأفلاك السماوية' : language === 'en' ? 'CELESTIAL EPHEMERIS' : 'ÉPHÉMÉRIDES CÉLESTES'}
+            </Text>
+          </View>
+        </GoldBorderCard>
       </View>
 
       {/* Dual Column Tiles: Soleil & Lune */}
       <View style={[styles.tilesRow, isRTL && { flexDirection: 'row-reverse' }]}>
         {/* Soleil Summary Tile */}
-        <TouchableOpacity
-          style={[styles.tile, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}
-          onPress={onPressSun}
-          activeOpacity={0.75}
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={16}
+          angle="diagonal"
+          innerBackgroundColor={theme.cardAlt}
+          style={{ flex: 1 }}
         >
-          <View style={[styles.tileHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.tileTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={styles.iconCircle}>
-                <SunSkyIcon size={24} />
+          <TouchableOpacity
+            style={styles.tileContent}
+            onPress={onPressSun}
+            activeOpacity={0.75}
+          >
+            <View style={[styles.tileHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.tileTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={styles.iconCircle}>
+                  <SunSkyIcon size={24} />
+                </View>
+                <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
+                  {isRTL ? 'الشمس' : language === 'en' ? 'Sun' : 'Soleil'}
+                </Text>
               </View>
-              <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
-                {isRTL ? 'الشمس' : language === 'en' ? 'Sun' : 'Soleil'}
+              <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={14} color={theme.gold} />
+            </View>
+
+            <View style={styles.tileDataBody}>
+              <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={[styles.timeItem, isRTL && { alignItems: 'flex-end' }]}>
+                  <Text style={[styles.timeLabel, { color: theme.textMuted }]}>
+                    {isRTL ? 'الشروق' : language === 'en' ? 'Rise' : 'Lever'}
+                  </Text>
+                  <Text style={[styles.timeValue, { color: theme.textPrimary }]}>
+                    {isRTL ? toArabicDigits(ephem.sunriseTime) : ephem.sunriseTime || '--:--'}
+                  </Text>
+                </View>
+
+                <View style={styles.timeDivider} />
+
+                <View style={[styles.timeItem, isRTL && { alignItems: 'flex-end' }]}>
+                  <Text style={[styles.timeLabel, { color: theme.textMuted }]}>
+                    {isRTL ? 'الغروب' : language === 'en' ? 'Set' : 'Coucher'}
+                  </Text>
+                  <Text style={[styles.timeValue, { color: theme.textPrimary }]}>
+                    {isRTL ? toArabicDigits(ephem.sunsetTime) : ephem.sunsetTime || '--:--'}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={[styles.tileFooter, isRTL && { alignItems: 'flex-start' }]}>
+              <Text style={[styles.footerLink, { color: theme.gold }]}>
+                {isRTL ? '← المسار والشفق' : language === 'en' ? 'Trajectory & Twilights →' : 'Trajectoire & Crépuscules →'}
               </Text>
             </View>
-            <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={14} color={theme.gold} />
-          </View>
-
-          <View style={styles.tileDataBody}>
-            <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.timeItem, isRTL && { alignItems: 'flex-end' }]}>
-                <Text style={[styles.timeLabel, { color: theme.textMuted }]}>
-                  {isRTL ? 'الشروق' : language === 'en' ? 'Rise' : 'Lever'}
-                </Text>
-                <Text style={[styles.timeValue, { color: theme.textPrimary }]}>
-                  {isRTL ? toArabicDigits(ephem.sunriseTime) : ephem.sunriseTime || '--:--'}
-                </Text>
-              </View>
-
-              <View style={styles.timeDivider} />
-
-              <View style={[styles.timeItem, isRTL && { alignItems: 'flex-end' }]}>
-                <Text style={[styles.timeLabel, { color: theme.textMuted }]}>
-                  {isRTL ? 'الغروب' : language === 'en' ? 'Set' : 'Coucher'}
-                </Text>
-                <Text style={[styles.timeValue, { color: theme.textPrimary }]}>
-                  {isRTL ? toArabicDigits(ephem.sunsetTime) : ephem.sunsetTime || '--:--'}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={[styles.tileFooter, isRTL && { alignItems: 'flex-start' }]}>
-            <Text style={[styles.footerLink, { color: theme.gold }]}>
-              {isRTL ? '← المسار والشفق' : language === 'en' ? 'Trajectory & Twilights →' : 'Trajectoire & Crépuscules →'}
-            </Text>
-          </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
+        </GoldBorderCard>
 
         {/* Lune Summary Tile */}
-        <TouchableOpacity
-          style={[styles.tile, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}
-          onPress={onPressMoon}
-          activeOpacity={0.75}
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={16}
+          angle="diagonal"
+          innerBackgroundColor={theme.cardAlt}
+          style={{ flex: 1 }}
         >
-          <View style={[styles.tileHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.tileTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.iconCircle, { backgroundColor: '#050D0A', overflow: 'hidden' }]}>
-                <MoonNasaImage
-                  code={ephem.moonPhaseCode}
-                  moonAgeDays={ephem.moonAgeDays}
-                  parallacticAngle={ephem.parallacticAngle}
-                  phaseAngle={ephem.phaseAngle}
-                  moonFraction={ephem.moonFraction}
-                  size={20}
-                  isDark={isDark}
-                />
+          <TouchableOpacity
+            style={styles.tileContent}
+            onPress={onPressMoon}
+            activeOpacity={0.75}
+          >
+            <View style={[styles.tileHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.tileTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={[styles.iconCircle, { backgroundColor: '#050D0A', overflow: 'hidden' }]}>
+                  <MoonNasaImage
+                    code={ephem.moonPhaseCode}
+                    moonAgeDays={ephem.moonAgeDays}
+                    parallacticAngle={ephem.parallacticAngle}
+                    phaseAngle={ephem.phaseAngle}
+                    moonFraction={ephem.moonFraction}
+                    size={20}
+                    isDark={isDark}
+                  />
+                </View>
+                <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
+                  {isRTL ? 'القمر' : language === 'en' ? 'Moon' : 'Lune'}
+                </Text>
               </View>
-              <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
-                {isRTL ? 'القمر' : language === 'en' ? 'Moon' : 'Lune'}
+              <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={14} color={theme.gold} />
+            </View>
+
+            <View style={[styles.tileDataBody, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.moonPhaseName, { color: theme.emeraldLight }]} numberOfLines={1}>
+                {getMoonPhaseName(ephem.moonPhaseCode, language)}
+              </Text>
+              {(() => {
+                const rawPct = ephem.moonFraction > 1 ? ephem.moonFraction : ephem.moonFraction * 100;
+                const formattedPct = rawPct >= 99.95 ? '100' : rawPct >= 99.0 || (rawPct > 0 && rawPct < 1.0) ? rawPct.toFixed(1) : Math.round(rawPct).toString();
+                return (
+                  <Text style={[styles.moonFractionText, { color: theme.textSecondary }]}>
+                    {isRTL
+                      ? `${toArabicDigits(formattedPct)}٪ مضاءة`
+                      : `${formattedPct}% illuminée`}
+                  </Text>
+                );
+              })()}
+            </View>
+
+            <View style={[styles.tileFooter, isRTL && { alignItems: 'flex-start' }]}>
+              <Text style={[styles.footerLink, { color: theme.gold }]}>
+                {isRTL ? '← الدورة والأطوار' : language === 'en' ? 'Cycle & Phases →' : 'Cycle & Éphémérides →'}
               </Text>
             </View>
-            <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={14} color={theme.emerald} />
-          </View>
-
-          <View style={[styles.tileDataBody, isRTL && { alignItems: 'flex-end' }]}>
-            <Text style={[styles.moonPhaseName, { color: theme.emeraldLight }]} numberOfLines={1}>
-              {getMoonPhaseName(ephem.moonPhaseCode, language)}
-            </Text>
-            {(() => {
-              const rawPct = ephem.moonFraction > 1 ? ephem.moonFraction : ephem.moonFraction * 100;
-              const formattedPct = rawPct >= 99.95 ? '100' : rawPct >= 99.0 || (rawPct > 0 && rawPct < 1.0) ? rawPct.toFixed(1) : Math.round(rawPct).toString();
-              return (
-                <Text style={[styles.moonFractionText, { color: theme.textSecondary }]}>
-                  {isRTL
-                    ? `${toArabicDigits(formattedPct)}٪ مضاءة`
-                    : `${formattedPct}% illuminée`}
-                </Text>
-              );
-            })()}
-          </View>
-
-          <View style={[styles.tileFooter, isRTL && { alignItems: 'flex-start' }]}>
-            <Text style={[styles.footerLink, { color: theme.emerald }]}>
-              {isRTL ? '← الدورة والأطوار' : language === 'en' ? 'Cycle & Phases →' : 'Cycle & Éphémérides →'}
-            </Text>
-          </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
+        </GoldBorderCard>
       </View>
 
       {/* Barre de Conditions d'Observation Astronomique (Seeing, Réfraction atmosphérique Saemundsson / XEphem) */}
@@ -260,11 +293,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
+  tileContent: {
+    padding: 12,
+    justifyContent: 'space-between',
+  },
   tile: {
     flex: 1,
     borderRadius: 16,
     padding: 12,
-    borderWidth: 1,
+    borderWidth: 1.5,
     justifyContent: 'space-between',
   },
   tileHeader: {

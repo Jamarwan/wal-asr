@@ -3,6 +3,7 @@ import { TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { GoldBorderCard } from './GoldBorderCard';
 
 export interface HeaderDatePillProps {
   currentDate?: Date;
@@ -62,7 +63,7 @@ export function HeaderDatePill({
   pillStyle,
   textStyle,
 }: HeaderDatePillProps) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
 
   // Le type de date par défaut est conditionné à la configuration langue :
@@ -90,31 +91,37 @@ export function HeaderDatePill({
   if (!displayText) return null;
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.75}
-      onPress={() => setCalendarMode((prev) => (prev === 'hijri' ? 'gregorian' : 'hijri'))}
-      style={[
-        styles.pill,
-        { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-        isRTL && { flexDirection: 'row-reverse' },
-        pillStyle,
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={`Date: ${displayText}. Appuyer pour basculer de calendrier.`}
+    <GoldBorderCard
+      borderWidth={1.5}
+      borderRadius={14}
+      angle="diagonal"
+      innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+      style={pillStyle}
     >
-      {isHijri ? (
-        <Feather name="moon" size={12} color={theme.emerald} />
-      ) : (
-        <Ionicons name="calendar-outline" size={12} color={theme.emerald} />
-      )}
-      <Text
-        style={[styles.text, { color: theme.textPrimary }, textStyle]}
-        numberOfLines={1}
-        ellipsizeMode="tail"
+      <TouchableOpacity
+        activeOpacity={0.75}
+        onPress={() => setCalendarMode((prev) => (prev === 'hijri' ? 'gregorian' : 'hijri'))}
+        style={[
+          styles.pill,
+          isRTL && { flexDirection: 'row-reverse' },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={`Date: ${displayText}. Appuyer pour basculer de calendrier.`}
       >
-        {displayText}
-      </Text>
-    </TouchableOpacity>
+        {isHijri ? (
+          <Feather name="moon" size={12} color={theme.sectionBadgeIcon} />
+        ) : (
+          <Ionicons name="calendar-outline" size={12} color={theme.sectionBadgeIcon} />
+        )}
+        <Text
+          style={[styles.text, { color: theme.sectionBadgeText }, textStyle]}
+          numberOfLines={1}
+          ellipsizeMode="tail"
+        >
+          {displayText}
+        </Text>
+      </TouchableOpacity>
+    </GoldBorderCard>
   );
 }
 
@@ -126,7 +133,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: 14,
-    borderWidth: 1,
     flexShrink: 1,
   },
   text: {

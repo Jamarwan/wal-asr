@@ -120,7 +120,7 @@ const JuzCardRow = React.memo<JuzCardRowProps>(
       activeOpacity={0.75}
     >
       <View style={styles.structureCardTop}>
-        <View style={[styles.structureBadge, { backgroundColor: theme.emerald + '15', borderColor: theme.emerald }]}>
+        <View style={[styles.structureBadge, { backgroundColor: theme.emerald + '15', borderColor: theme.borderGold }]}>
           <Text style={[styles.structureBadgeText, { color: theme.emerald }]}>
             Juz {item.juzNumber}
           </Text>
@@ -371,7 +371,7 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
               styles.readPill,
               {
                 backgroundColor: theme.emeraldMuted,
-                borderColor: theme.emerald,
+                borderColor: theme.borderGold,
                 borderWidth: 1,
                 borderRadius: 10,
               },
@@ -423,7 +423,7 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
       ]}
     >
       <View style={styles.structureCardTop}>
-        <View style={[styles.structureBadge, { backgroundColor: theme.emerald + '15', borderColor: theme.emerald }]}>
+        <View style={[styles.structureBadge, { backgroundColor: theme.emerald + '15', borderColor: theme.borderGold }]}>
           <Text style={[styles.structureBadgeText, { color: theme.emerald }]}>
             {item.surahName} {item.ayahNumber}
           </Text>
@@ -459,7 +459,7 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.favActionBtn, { backgroundColor: theme.emerald, borderColor: theme.emerald }]}
+          style={[styles.favActionBtn, { backgroundColor: theme.emerald, borderColor: theme.borderGold }]}
           onPress={() => onJumpToAyah(item.surahNumber, item.ayahNumber)}
         >
           <Text style={[styles.favActionBtnText, { color: '#FFFFFF' }]}>
@@ -1245,42 +1245,53 @@ export const QuranModal: React.FC<Props> = ({
         {/* 1. Header navigation bar */}
         <View style={[styles.navBar, { borderBottomColor: theme.border }, isRTL && { flexDirection: 'row-reverse' }]}>
           <TouchableOpacity
-            style={[styles.navBtn, { backgroundColor: theme.badgeBg }]}
+            style={[
+              styles.navBtn,
+              {
+                backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                borderColor: theme.borderGold,
+                borderWidth: 1.5,
+              },
+            ]}
             onPress={onClose}
             activeOpacity={0.7}
             accessibilityLabel="Fermer le Coran"
           >
-            <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={20} color={theme.textPrimary} />
+            <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={20} color="#f2e7d2" />
           </TouchableOpacity>
 
           {/* Surah Picker Trigger Pill */}
           <TouchableOpacity
             style={[
               styles.surahSelectorPill,
-              { backgroundColor: theme.badgeBg, borderColor: theme.border },
+              {
+                backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                borderColor: theme.borderGold,
+                borderWidth: 1.5,
+              },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
             onPress={() => setIsSurahPickerVisible(true)}
             activeOpacity={0.7}
           >
-            <Text style={[styles.surahSelectorNum, { color: theme.emerald }]}>
+            <Text style={[styles.surahSelectorNum, { color: '#f8e8ac' }]}>
               {isRTL ? `${toArabicDigits(surahMeta.number)}.` : `${surahMeta.number}.`}
             </Text>
             {isRTL ? (
-              <Text style={[styles.surahSelectorTitle, { color: theme.textPrimary, fontWeight: '800' }]} numberOfLines={1}>
+              <Text style={[styles.surahSelectorTitle, { color: '#f2e7d2', fontWeight: '800' }]} numberOfLines={1}>
                 {surahMeta.arabic}
               </Text>
             ) : (
               <>
-                <Text style={[styles.surahSelectorTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+                <Text style={[styles.surahSelectorTitle, { color: '#f2e7d2' }]} numberOfLines={1}>
                   {surahMeta.romanized}
                 </Text>
-                <Text style={[styles.surahSelectorArabic, { color: theme.textSecondary }]}>
+                <Text style={[styles.surahSelectorArabic, { color: 'rgba(242, 231, 210, 0.75)' }]}>
                   {surahMeta.arabic}
                 </Text>
               </>
             )}
-            <Ionicons name="chevron-down" size={14} color={theme.textSecondary} />
+            <Ionicons name="chevron-down" size={14} color="#f2e7d2" />
           </TouchableOpacity>
 
           {/* Right Action Buttons */}
@@ -1290,14 +1301,15 @@ export const QuranModal: React.FC<Props> = ({
               style={[
                 styles.langBtn,
                 {
-                  backgroundColor: theme.badgeBg,
-                  borderColor: theme.emerald,
+                  backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                  borderColor: theme.borderGold,
+                  borderWidth: 1.5,
                 },
               ]}
               onPress={toggleTranslationLang}
               activeOpacity={0.7}
             >
-              <Text style={[styles.langBtnText, { color: theme.emerald }]}>
+              <Text style={[styles.langBtnText, { color: '#f2e7d2' }]}>
                 {translationLang === 'fr'
                   ? 'FR'
                   : translationLang === 'en'
@@ -1307,13 +1319,23 @@ export const QuranModal: React.FC<Props> = ({
             </TouchableOpacity>
 
             {/* Font size stepper */}
-            <View style={[styles.fontStepper, { backgroundColor: theme.badgeBg, borderColor: theme.border }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View
+              style={[
+                styles.fontStepper,
+                {
+                  backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                  borderColor: theme.borderGold,
+                  borderWidth: 1.5,
+                },
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+            >
               <TouchableOpacity onPress={decreaseFontSize} style={styles.stepperSubBtn}>
-                <Text style={[styles.stepperText, { color: theme.textPrimary }]}>{isRTL ? 'أ-' : 'A-'}</Text>
+                <Text style={[styles.stepperText, { color: '#f2e7d2' }]}>{isRTL ? 'أ-' : 'A-'}</Text>
               </TouchableOpacity>
-              <View style={[styles.stepperDivider, { backgroundColor: theme.border }]} />
+              <View style={[styles.stepperDivider, { backgroundColor: 'rgba(242, 231, 210, 0.35)' }]} />
               <TouchableOpacity onPress={increaseFontSize} style={styles.stepperSubBtn}>
-                <Text style={[styles.stepperText, { color: theme.textPrimary }]}>{isRTL ? 'أ+' : 'A+'}</Text>
+                <Text style={[styles.stepperText, { color: '#f2e7d2' }]}>{isRTL ? 'أ+' : 'A+'}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1335,7 +1357,7 @@ export const QuranModal: React.FC<Props> = ({
                   style={[
                     styles.tabButton,
                     { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                    isActive && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
+                    isActive && { backgroundColor: theme.emeraldMuted, borderColor: theme.borderGold },
                   ]}
                   onPress={() => handleTabPress(tabItem.key)}
                   activeOpacity={0.75}
@@ -1362,7 +1384,7 @@ export const QuranModal: React.FC<Props> = ({
               styles.searchInner,
               {
                 backgroundColor: theme.card,
-                borderColor: currentTabQuery.length > 0 ? theme.emerald : theme.cardBorder,
+                borderColor: currentTabQuery.length > 0 ? theme.borderGold : theme.cardBorder,
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
@@ -1574,12 +1596,12 @@ export const QuranModal: React.FC<Props> = ({
                               style={[
                                 styles.heroTypeBadge,
                                 {
-                                  backgroundColor: theme.badgeBg,
-                                  borderColor: theme.border,
+                                  backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                                  borderColor: theme.borderGold,
                                 },
                               ]}
                             >
-                              <Text style={[styles.heroTypeBadgeText, { color: theme.textSecondary }]}>
+                              <Text style={[styles.heroTypeBadgeText, { color: '#f2e7d2' }]}>
                                 {isRTL
                                   ? `سورة ${toArabicDigits(surahMeta.number)}`
                                   : `Sourate ${surahMeta.number}`}
@@ -1593,12 +1615,12 @@ export const QuranModal: React.FC<Props> = ({
                               style={[
                                 styles.heroTypeBadge,
                                 {
-                                  backgroundColor: theme.emerald + '15',
-                                  borderColor: theme.emerald,
+                                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.40)' : 'rgba(0, 121, 142, 0.10)',
+                                  borderColor: theme.borderGold,
                                 },
                               ]}
                             >
-                              <Text style={[styles.heroTypeBadgeText, { color: theme.emerald }]}>
+                              <Text style={[styles.heroTypeBadgeText, { color: isDark ? '#f2e7d2' : '#00798e' }]}>
                                 {isRTL
                                   ? `${toArabicDigits(surahMeta.ayahCount)} آيات`
                                   : translationLang === 'en'
@@ -1612,12 +1634,12 @@ export const QuranModal: React.FC<Props> = ({
                               style={[
                                 styles.heroTypeBadge,
                                 {
-                                  backgroundColor: theme.badgeBg,
-                                  borderColor: theme.border,
+                                  backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                                  borderColor: theme.borderGold,
                                 },
                               ]}
                             >
-                              <Text style={[styles.heroTypeBadgeText, { color: theme.textSecondary }]}>
+                              <Text style={[styles.heroTypeBadgeText, { color: '#f2e7d2' }]}>
                                 {isRTL
                                   ? `الجزء ${toArabicDigits(surahDetail?.ayahs[0]?.juzNumber || surahMeta.juz || 1)}`
                                   : `Juz ${surahDetail?.ayahs[0]?.juzNumber || surahMeta.juz || 1}`}
@@ -1626,17 +1648,17 @@ export const QuranModal: React.FC<Props> = ({
                           </View>
                         </View>
 
-                        <Text style={[styles.heroArabicTitle, { color: theme.textPrimary }]}>
+                        <Text style={[styles.heroArabicTitle, { color: isDark ? '#f2e7d2' : theme.textPrimary }]}>
                           {surahMeta.arabic}
                         </Text>
 
                         {!isRTL && (
                           <>
-                            <Text style={[styles.heroFrenchTitle, { color: theme.emerald }]}>
+                            <Text style={[styles.heroFrenchTitle, { color: isDark ? '#f2e7d2' : '#00798e' }]}>
                               {translationLang === 'en' ? surahMeta.english : surahMeta.french}
                             </Text>
 
-                            <Text style={[styles.heroEnglishSub, { color: theme.textSecondary }]}>
+                            <Text style={[styles.heroEnglishSub, { color: isDark ? '#C5BEB3' : theme.textSecondary }]}>
                               {surahMeta.romanized}
                             </Text>
                           </>
@@ -1644,7 +1666,15 @@ export const QuranModal: React.FC<Props> = ({
 
                         {/* Button Play Surah */}
                         <TouchableOpacity
-                          style={[styles.playSurahBtn, { backgroundColor: theme.emerald }, isRTL && { flexDirection: 'row-reverse' }]}
+                          style={[
+                            styles.playSurahBtn,
+                            {
+                              backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                              borderColor: theme.borderGold,
+                              borderWidth: 1.5,
+                            },
+                            isRTL && { flexDirection: 'row-reverse' },
+                          ]}
                           onPress={handlePlayWholeSurah}
                           activeOpacity={0.8}
                         >
@@ -1655,10 +1685,10 @@ export const QuranModal: React.FC<Props> = ({
                                 : 'play'
                             }
                             size={18}
-                            color="#FFFFFF"
+                            color="#f2e7d2"
                             style={isRTL ? { marginLeft: 6 } : { marginRight: 6 }}
                           />
-                          <Text style={styles.playSurahBtnText}>
+                          <Text style={[styles.playSurahBtnText, { color: '#f2e7d2' }]}>
                             {audio.isPlaying && audio.surahNumber === currentSurahNumber
                               ? isRTL ? 'إيقاف التلاوة' : translationLang === 'en' ? 'Pause recitation' : 'Pause récitation'
                               : isRTL ? 'استمع إلى السورة' : translationLang === 'en' ? 'Listen to surah' : 'Écouter la sourate'}

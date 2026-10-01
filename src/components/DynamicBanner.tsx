@@ -11,6 +11,10 @@ type Props = {
     sunrise?: Date | null;       // utilisés seulement si lat/lon sont absents
     sunset?: Date | null;
     testAltitude?: number | null; // TEST : force la hauteur du soleil (en degrés)
+    // 'bottom' (défaut) : SVG à sa taille réelle collé en bas, le ciel est prolongé
+    //                     vers le haut si la bannière est plus haute (aucun zoom).
+    // 'cover'           : ancien comportement, le SVG est agrandi / rogné.
+    fit?: "bottom" | "cover";
     style?: StyleProp<ViewStyle>;
     // Reçoit isNight = true quand le ciel est sombre (texte clair conseillé)
     children?: React.ReactNode | ((isNight: boolean) => React.ReactNode);
@@ -208,6 +212,7 @@ export default function DynamicBanner({
     sunrise,
     sunset,
     testAltitude = null,
+    fit = "bottom",
     style,
     children,
 }: Props) {
@@ -227,23 +232,32 @@ export default function DynamicBanner({
     // Pas de 0,25° : évite de recolorer le SVG pour rien
     const altKey = Math.round(altitude * 4) / 4;
 
-    const { xml, isNight } = useMemo(() => {
+    const { xml, isNight, skyTop } = useMemo(() => {
         const sky = getSkyPalette(altKey);
         // Zone du texte : milieu du ciel
         return {
             xml: recolor(lightXml, sky, getDarkMix(altKey)),
             isNight: luminance(sky.mid) < 0.45,
+            skyTop: sky.top, // couleur qui prolonge le ciel au-dessus du SVG
         };
     }, [altKey, lightXml]);
 
     return (
-        <View style={[styles.container, style]}>
+        <View
+            style={[
+                styles.container,
+                // En mode 'bottom', la bande au-dessus du SVG prend la couleur du haut du ciel
+                fit === "bottom" && { backgroundColor: skyTop },
+                style,
+            ]}
+        >
             <View style={StyleSheet.absoluteFill}>
                 <SvgXml
                     xml={xml}
                     width="100%"
                     height="100%"
-                    preserveAspectRatio="xMidYMid slice"
+                    // meet + YMax : pas de zoom, SVG collé en bas, ciel prolongé vers le haut
+                    preserveAspectRatio={fit === "bottom" ? "xMidYMax meet" : "xMidYMid slice"}
                 />
             </View>
 

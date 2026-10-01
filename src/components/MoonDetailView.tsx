@@ -12,6 +12,7 @@ import { PrayerSummary } from '../lib/prayerService';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { MoonNasaImage } from './MoonNasaImage';        // photo NASA temps réel (lune actuelle et phases majeures)
 import { AstroLottie } from './AstroLottie';
+import { GoldBorderCard } from './GoldBorderCard';
 import { SaudiUmmAlQuraCard } from './SaudiUmmAlQuraCard';
 import {
   SupportedLanguage,
@@ -236,7 +237,7 @@ export const MoonDetailView: React.FC<Props> = ({
                     styles.crescentBadge,
                     {
                       backgroundColor: crescent.isVisible ? theme.emeraldMuted : (isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.10)'),
-                      borderColor: crescent.isVisible ? theme.emerald : '#EF4444',
+                      borderColor: crescent.isVisible ? theme.borderGold : '#EF4444',
                     },
                     isRTL && { flexDirection: 'row-reverse' },
                   ]}
@@ -317,7 +318,7 @@ export const MoonDetailView: React.FC<Props> = ({
 
             {/* Bouton de confirmation du statut */}
             <TouchableOpacity
-              style={[styles.confirmBtn, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}
+              style={[styles.confirmBtn, { backgroundColor: theme.emeraldMuted, borderColor: theme.borderGold }]}
               onPress={handleConfirmStatus}
               activeOpacity={0.7}
             >
@@ -395,31 +396,52 @@ export const MoonDetailView: React.FC<Props> = ({
         {/* 3 Quick Ephemeris Metrics Row with Animated Lotties (Lever, Culmination, Coucher) */}
         <View style={[styles.quickEphemerisRow, isRTL && { flexDirection: 'row-reverse' }]}>
           {/* Lever Lune */}
-          <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={14}
+            angle="diagonal"
+            innerBackgroundColor={theme.cardAlt}
+            style={{ flex: 1 }}
+            contentStyle={styles.quickMetricCardContent}
+          >
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الشروق' : language === 'en' ? 'Rise' : 'Lever'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(moon.riseStr) : moon.riseStr}</Text>
             {!!moon.riseSub && (
               <Text style={[styles.quickMetricSub, { color: theme.textMuted }]}>{formatRelativeDay(moon.riseSub, language)}</Text>
             )}
-          </View>
+          </GoldBorderCard>
 
           {/* Culmination / Transit */}
-          <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={14}
+            angle="diagonal"
+            innerBackgroundColor={theme.cardAlt}
+            style={{ flex: 1 }}
+            contentStyle={styles.quickMetricCardContent}
+          >
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الزوال' : language === 'en' ? 'Transit' : 'Transit'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(moon.transitStr) : moon.transitStr}</Text>
             {!!moon.transitSub && (
               <Text style={[styles.quickMetricSub, { color: theme.textMuted }]}>{formatRelativeDay(moon.transitSub, language)}</Text>
             )}
-          </View>
+          </GoldBorderCard>
 
           {/* Coucher Lune */}
-          <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={14}
+            angle="diagonal"
+            innerBackgroundColor={theme.cardAlt}
+            style={{ flex: 1 }}
+            contentStyle={styles.quickMetricCardContent}
+          >
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الغروب' : language === 'en' ? 'Set' : 'Coucher'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(moon.setStr) : moon.setStr}</Text>
             {!!moon.setSub && (
               <Text style={[styles.quickMetricSub, { color: theme.textMuted }]}>{formatRelativeDay(moon.setSub, language)}</Text>
             )}
-          </View>
+          </GoldBorderCard>
         </View>
 
         {/* 2-Column Astronomical Metrics Grid */}
@@ -470,7 +492,14 @@ export const MoonDetailView: React.FC<Props> = ({
         </View>
 
         {/* Librations Sélénographiques Réelles & Géométrie Apparente */}
-        <View style={[styles.librationCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={16}
+          angle="diagonal"
+          innerBackgroundColor={theme.cardAlt}
+          style={{ width: '100%', marginTop: 14 }}
+          contentStyle={styles.librationCardContent}
+        >
           <View style={[styles.librationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.librationTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
               <Ionicons name="telescope-outline" size={15} color={theme.emerald} />
@@ -478,8 +507,8 @@ export const MoonDetailView: React.FC<Props> = ({
                 {isRTL ? 'الميسان السيلينوغرافي (ترنح القمر)' : language === 'en' ? 'SELENOGRAPHIC LIBRATIONS' : 'LIBRATIONS SÉLÉNOGRAPHIQUES'}
               </Text>
             </View>
-            <View style={[styles.librationBadge, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
-              <Text style={[styles.librationBadgeText, { color: theme.emerald }]} numberOfLines={1}>
+            <View style={[styles.librationBadge, { backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)', borderColor: theme.emerald }]}>
+              <Text style={[styles.librationBadgeText, { color: isDark ? '#6EE7B7' : '#00798e' }]} numberOfLines={1}>
                 {isRTL ? '٥٩٪ مساحة مرئية' : language === 'en' ? '59% observable' : '59% observable'}
               </Text>
             </View>
@@ -530,7 +559,7 @@ export const MoonDetailView: React.FC<Props> = ({
               </Text>
             </View>
           </View>
-        </View>
+        </GoldBorderCard>
 
         {/* Calendrier des 4 prochaines phases majeures avec heures exactes (Fond noir spatial pur #000000 natif NASA) */}
         {upcomingQuarters.length > 0 && (
@@ -777,14 +806,11 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 12,
   },
-  quickMetricCard: {
-    flex: 1,
+  quickMetricCardContent: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
     paddingHorizontal: 6,
-    borderRadius: 14,
-    borderWidth: 1,
     gap: 4,
   },
   quickMetricLabel: {
@@ -836,12 +862,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  librationCard: {
-    width: '100%',
-    marginTop: 14,
-    borderRadius: 16,
+  librationCardContent: {
     padding: 14,
-    borderWidth: 1,
     gap: 10,
   },
   librationHeader: {
@@ -866,15 +888,15 @@ const styles = StyleSheet.create({
   },
   librationBadge: {
     flexShrink: 0,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
   },
   librationBadgeText: {
-    fontSize: 10,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
+    fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
   },
   librationMetricsRow: {
     flexDirection: 'row',

@@ -8,9 +8,9 @@ import { CurrentWeather, HourlyWeather, DailyWeather } from '../lib/weatherServi
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import { formatCoordinates } from '../lib/astronomyMetrics';
 import { calculateTides } from '../lib/tidesService';
-import { HeaderDatePill } from './HeaderDatePill';
 import { XEphemEarthTerminatorCard } from './XEphemEarthTerminatorCard';
 import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
+import { GoldBorderCard } from './GoldBorderCard';
 
 // ── Assets Lottie Meteocons pour les détails de pression ───────────────────────
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -333,31 +333,63 @@ export function WeatherCard({
 
   return (
     <View style={styles.container}>
-      {/* ── 1. Current conditions hero block (avec date, heure et localisation intégrées) ── */}
-      <View style={[styles.heroCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-        {/* Top 3 Aligned Pills: Localisation, Date, Heure (sans coordonnées) */}
+      {/* ── 1. Current conditions hero block (avec heure et localisation intégrées) ── */}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={24}
+        angle="diagonal"
+        glow={true}
+        innerBackgroundColor={theme.card}
+        style={styles.heroCardContainer}
+        contentStyle={styles.heroCardContent}
+      >
+        {/* Top Aligned Pills: Localisation, Heure */}
         <View style={[styles.heroPillsRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <View style={[styles.heroPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="location-sharp" size={12} color={theme.emerald} />
-            <Text style={[styles.heroPillText, { color: theme.textPrimary }]} numberOfLines={1} ellipsizeMode="tail">
-              {displayCity}
-            </Text>
-          </View>
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={14}
+            angle="diagonal"
+            innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+          >
+            <View
+              style={[
+                styles.heroPill,
+                {
+                  backgroundColor: 'transparent',
+                  borderWidth: 0,
+                },
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+            >
+              <Ionicons name="location-sharp" size={12} color="#f2e7d2" />
+              <Text style={[styles.heroPillText, { color: '#f2e7d2' }]} numberOfLines={1}>
+                {displayCity}
+              </Text>
+            </View>
+          </GoldBorderCard>
 
-          <HeaderDatePill
-            currentDate={now}
-            hijriFormatted={hijriFormatted}
-            language={language}
-            pillStyle={styles.heroPill}
-            textStyle={[styles.heroPillText, { color: theme.textSecondary }]}
-          />
-
-          <View style={[styles.heroPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="time-outline" size={11} color={theme.emerald} />
-            <Text style={[styles.heroPillText, styles.heroPillTime, { color: theme.emerald }]} numberOfLines={1}>
-              {isRTL ? toArabicDigits(timeStr) : timeStr}
-            </Text>
-          </View>
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={14}
+            angle="diagonal"
+            innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+          >
+            <View
+              style={[
+                styles.heroPill,
+                {
+                  backgroundColor: 'transparent',
+                  borderWidth: 0,
+                },
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+            >
+              <Ionicons name="time-outline" size={11} color="#f2e7d2" />
+              <Text style={[styles.heroPillText, styles.heroPillTime, { color: '#f2e7d2' }]} numberOfLines={1}>
+                {isRTL ? toArabicDigits(timeStr) : timeStr}
+              </Text>
+            </View>
+          </GoldBorderCard>
         </View>
 
         <View style={[styles.heroDivider, { backgroundColor: theme.cardBorder }]} />
@@ -394,7 +426,7 @@ export function WeatherCard({
             />
           </View>
         </View>
-      </View>
+      </GoldBorderCard>
 
       {/* ── 2. 24h Hourly Forecast (Modale YO style) ── */}
       {weather.hourly && weather.hourly.length > 0 && (
@@ -464,51 +496,78 @@ export function WeatherCard({
             style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
             contentContainerStyle={styles.dailyList}
           >
-            {weather.daily.map((item: DailyWeather, idx: number) => (
-              <View
-                key={`${item.date}-${idx}`}
-                style={[
-                  styles.dailyCard,
-                  {
-                    backgroundColor: theme.card,
-                    borderColor: idx === 0 ? theme.emerald : theme.cardBorder,
-                  },
-                  isRTL && { transform: [{ scaleX: -1 }] },
-                ]}
-              >
-                <Text
+            {weather.daily.map((item: DailyWeather, idx: number) => {
+              const isTodayCard = idx === 0;
+              const cardContent = (
+                <>
+                  <Text
+                    style={[
+                      styles.dailyDay,
+                      { color: isTodayCard ? theme.emerald : theme.textSecondary },
+                    ]}
+                  >
+                    {getWeatherDayLabel(item.dayLabel, language)}
+                  </Text>
+
+                  <View style={styles.dailyIconContainer}>
+                    <WeatherLottieIcon
+                      conditionCode={item.conditionCode}
+                      isDay={true}
+                      size={42}
+                      loop={true}
+                      autoPlay={true}
+                    />
+                  </View>
+
+                  <Text style={[styles.dailyTempRange, { color: theme.textPrimary }]}>
+                    {isRTL ? `\u200E${toArabicDigits(item.maxTempC)}° / \u200E${toArabicDigits(item.minTempC)}°` : `${item.maxTempC}° / ${item.minTempC}°`}
+                  </Text>
+
+                  {item.precipitationProbabilityPct > 0 ? (
+                    <View style={[styles.dailyRainRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <Feather name="droplet" size={10} color={theme.cyan} />
+                      <Text style={[styles.dailyRainText, { color: theme.cyan }]}>
+                        {isRTL ? `${toArabicDigits(item.precipitationProbabilityPct)}٪` : `${item.precipitationProbabilityPct}%`}
+                      </Text>
+                    </View>
+                  ) : (
+                    <View style={styles.dailyRainRowPlaceholder} />
+                  )}
+                </>
+              );
+
+              if (isTodayCard) {
+                return (
+                  <GoldBorderCard
+                    key={`${item.date}-${idx}`}
+                    borderWidth={1.5}
+                    borderRadius={20}
+                    angle="diagonal"
+                    innerBackgroundColor={theme.card}
+                    style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
+                    contentStyle={styles.dailyCardContent}
+                  >
+                    {cardContent}
+                  </GoldBorderCard>
+                );
+              }
+
+              return (
+                <View
+                  key={`${item.date}-${idx}`}
                   style={[
-                    styles.dailyDay,
-                    { color: idx === 0 ? theme.emerald : theme.textSecondary },
+                    styles.dailyCard,
+                    {
+                      backgroundColor: theme.card,
+                      borderColor: theme.cardBorder,
+                    },
+                    isRTL && { transform: [{ scaleX: -1 }] },
                   ]}
                 >
-                  {getWeatherDayLabel(item.dayLabel, language)}
-                </Text>
-
-                <View style={styles.dailyIconContainer}>
-                  <WeatherLottieIcon
-                    conditionCode={item.conditionCode}
-                    isDay={true}
-                    size={42}
-                    loop={true}
-                    autoPlay={true}
-                  />
+                  {cardContent}
                 </View>
-
-                <Text style={[styles.dailyTempRange, { color: theme.textPrimary }]}>
-                  {isRTL ? `\u200E${toArabicDigits(item.maxTempC)}° / \u200E${toArabicDigits(item.minTempC)}°` : `${item.maxTempC}° / ${item.minTempC}°`}
-                </Text>
-
-                {item.precipitationProbabilityPct > 0 && (
-                  <View style={[styles.dailyRainRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <Feather name="droplet" size={10} color={theme.cyan} />
-                    <Text style={[styles.dailyRainText, { color: theme.cyan }]}>
-                      {isRTL ? `${toArabicDigits(item.precipitationProbabilityPct)}٪` : `${item.precipitationProbabilityPct}%`}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            ))}
+              );
+            })}
           </ScrollView>
         </View>
       )}
@@ -525,8 +584,12 @@ export function WeatherCard({
       />
 
       {/* ── 4. Accordion 1: Précipitations (Auto-scroll YO) ── */}
-      <View
-        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={20}
+        angle="diagonal"
+        innerBackgroundColor={theme.card}
+        style={styles.accordionCard}
         onLayout={(e) => {
           precipYRef.current = e.nativeEvent.layout.y;
           if (shouldScrollToPrecipRef.current) {
@@ -542,14 +605,14 @@ export function WeatherCard({
           onPress={handleTogglePrecip}
         >
           <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
-              <Ionicons name="rainy-outline" size={18} color="#3B82F6" />
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : '#EFF6FF' }]}>
+              <Ionicons name="rainy-outline" size={18} color={isDark ? theme.gold : '#3B82F6'} />
             </View>
-            <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
+            <Text style={[styles.accordionTitle, { color: isDark ? '#f2e7d2' : theme.textPrimary }]}>
               {isRTL ? 'الأمطار والهطول' : language === 'en' ? 'Precipitation' : 'Précipitations'}
             </Text>
             {weather.precipitationProbabilityPct != null && (
-              <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
+              <Text style={[styles.accordionValue, { color: isDark ? '#C5BEB3' : theme.textSecondary }]}>
                 · {isRTL ? `${toArabicDigits(weather.precipitationProbabilityPct)}٪` : `${weather.precipitationProbabilityPct}%`}
               </Text>
             )}
@@ -606,11 +669,15 @@ export function WeatherCard({
             )}
           </View>
         )}
-      </View>
+      </GoldBorderCard>
 
       {/* ── 5. Accordion 2: Vent (Auto-scroll YO) ── */}
-      <View
-        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={20}
+        angle="diagonal"
+        innerBackgroundColor={theme.card}
+        style={styles.accordionCard}
         onLayout={(e) => {
           windYRef.current = e.nativeEvent.layout.y;
           if (shouldScrollToWindRef.current) {
@@ -626,13 +693,13 @@ export function WeatherCard({
           onPress={handleToggleWind}
         >
           <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
-              <Ionicons name="navigate-outline" size={18} color="#3B82F6" />
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : '#EFF6FF' }]}>
+              <Ionicons name="navigate-outline" size={18} color={isDark ? theme.gold : '#3B82F6'} />
             </View>
-            <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
+            <Text style={[styles.accordionTitle, { color: isDark ? '#f2e7d2' : theme.textPrimary }]}>
               {isRTL ? 'الرياح' : language === 'en' ? 'Wind' : 'Vent'}
             </Text>
-            <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
+            <Text style={[styles.accordionValue, { color: isDark ? '#C5BEB3' : theme.textSecondary }]}>
               · {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
             </Text>
           </View>
@@ -696,11 +763,15 @@ export function WeatherCard({
             )}
           </View>
         )}
-      </View>
+      </GoldBorderCard>
 
       {/* ── 6. Accordion 3: Humidité (Auto-scroll & Spline YO) ── */}
-      <View
-        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={20}
+        angle="diagonal"
+        innerBackgroundColor={theme.card}
+        style={styles.accordionCard}
         onLayout={(e) => {
           humidityYRef.current = e.nativeEvent.layout.y;
           if (shouldScrollToHumidityRef.current) {
@@ -716,13 +787,13 @@ export function WeatherCard({
           onPress={handleToggleHumidity}
         >
           <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
-              <Ionicons name="water-outline" size={18} color="#3B82F6" />
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : '#EFF6FF' }]}>
+              <Ionicons name="water-outline" size={18} color={isDark ? theme.gold : '#3B82F6'} />
             </View>
-            <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
+            <Text style={[styles.accordionTitle, { color: isDark ? '#f2e7d2' : theme.textPrimary }]}>
               {isRTL ? 'الرطوبة النسبية' : language === 'en' ? 'Humidity' : 'Humidité'}
             </Text>
-            <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
+            <Text style={[styles.accordionValue, { color: isDark ? '#C5BEB3' : theme.textSecondary }]}>
               · {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}%`}
             </Text>
           </View>
@@ -812,11 +883,15 @@ export function WeatherCard({
             )}
           </View>
         )}
-      </View>
+      </GoldBorderCard>
 
       {/* ── Accordion: Pression Barométrique & Atmosphère (Inspiré de XEphem) ── */}
-      <View
-        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={20}
+        angle="diagonal"
+        innerBackgroundColor={theme.card}
+        style={styles.accordionCard}
         onLayout={(e) => {
           pressureYRef.current = e.nativeEvent.layout.y;
           if (shouldScrollToPressureRef.current) {
@@ -832,14 +907,14 @@ export function WeatherCard({
           onPress={handleTogglePressure}
         >
           <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
-              <Ionicons name="speedometer-outline" size={18} color="#3B82F6" />
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : '#EFF6FF' }]}>
+              <Ionicons name="speedometer-outline" size={18} color={isDark ? theme.gold : '#3B82F6'} />
             </View>
-            <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
+            <Text style={[styles.accordionTitle, { color: isDark ? '#f2e7d2' : theme.textPrimary }]}>
               {isRTL ? 'الضغط الجوي' : language === 'en' ? 'Barometric pressure' : 'Pression atmosphérique'}
             </Text>
             {weather.surfacePressureHpa != null && (
-              <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
+              <Text style={[styles.accordionValue, { color: isDark ? '#C5BEB3' : theme.textSecondary }]}>
                 · {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
               </Text>
             )}
@@ -953,11 +1028,15 @@ export function WeatherCard({
             </View>
           </View>
         )}
-      </View>
+      </GoldBorderCard>
 
       {/* ── 7. Accordion 4: Marées (Inspiré de Falak) ── */}
-      <View
-        style={[styles.accordionCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={20}
+        angle="diagonal"
+        innerBackgroundColor={theme.card}
+        style={styles.accordionCard}
         onLayout={(e) => {
           tidesYRef.current = e.nativeEvent.layout.y;
           if (shouldScrollToTidesRef.current) {
@@ -973,13 +1052,13 @@ export function WeatherCard({
           onPress={handleToggleTides}
         >
           <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF' }]}>
-              <MaterialCommunityIcons name="waves" size={18} color="#3B82F6" />
+            <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : '#EFF6FF' }]}>
+              <MaterialCommunityIcons name="waves" size={18} color={isDark ? theme.gold : '#3B82F6'} />
             </View>
-            <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
+            <Text style={[styles.accordionTitle, { color: isDark ? '#f2e7d2' : theme.textPrimary }]}>
               {t.tidesTitle}
             </Text>
-            <Text style={[styles.accordionValue, { color: theme.textSecondary }]}>
+            <Text style={[styles.accordionValue, { color: isDark ? '#C5BEB3' : theme.textSecondary }]}>
               · {tides.stateLabel} · {t.tidalCoefficient} {isRTL ? toArabicDigits(tides.coefficient) : tides.coefficient}
             </Text>
           </View>
@@ -1312,7 +1391,7 @@ export function WeatherCard({
             </View>
           </View>
         )}
-      </View>
+      </GoldBorderCard>
     </View>
   );
 }
@@ -1356,6 +1435,16 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 0,
     borderWidth: 1,
+    gap: 12,
+  },
+  heroCardContainer: {
+    marginHorizontal: 16,
+    marginTop: 0,
+  },
+  heroCardContent: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 18,
     gap: 12,
   },
   heroDivider: {
@@ -1533,10 +1622,19 @@ const styles = StyleSheet.create({
   },
   dailyCard: {
     width: 90,
+    minHeight: 142,
     paddingVertical: 14,
     paddingHorizontal: 8,
     borderRadius: 20,
     borderWidth: 1,
+    alignItems: 'center',
+    gap: 6,
+  },
+  dailyCardContent: {
+    width: 90,
+    minHeight: 142,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
     alignItems: 'center',
     gap: 6,
   },
@@ -1559,6 +1657,7 @@ const styles = StyleSheet.create({
   dailyRainRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 16,
     gap: 3,
   },
   dailyRainText: {
@@ -1566,12 +1665,12 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
+  dailyRainRowPlaceholder: {
+    height: 16,
+  },
   accordionCard: {
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-    overflow: 'hidden',
   },
   accordionHeader: {
     flexDirection: 'row',

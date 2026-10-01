@@ -4,6 +4,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { getSunAstronomicalData, formatCoordinates } from '../lib/astronomyMetrics';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { AstroLottie } from './AstroLottie';
+import { GoldBorderCard } from './GoldBorderCard';
 import { VisibleCelestialBodiesCard } from './VisibleCelestialBodiesCard';
 import { EphemerisData } from '../lib/ephemeris';
 import {
@@ -110,22 +111,43 @@ export const SunDetailView: React.FC<Props> = ({
         {/* 3 Quick Ephemeris Metrics Row with Animated Lotties (Lever, Zénith, Coucher) */}
         <View style={[styles.quickEphemerisRow, isRTL && { flexDirection: 'row-reverse' }]}>
           {/* Lever */}
-          <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={14}
+            angle="diagonal"
+            innerBackgroundColor={theme.cardAlt}
+            style={{ flex: 1 }}
+            contentStyle={styles.quickMetricCardContent}
+          >
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الشروق' : language === 'en' ? 'Rise' : 'Lever'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(sun.riseStr) : sun.riseStr}</Text>
-          </View>
+          </GoldBorderCard>
 
           {/* Zénith (Midi Solaire) */}
-          <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={14}
+            angle="diagonal"
+            innerBackgroundColor={theme.cardAlt}
+            style={{ flex: 1 }}
+            contentStyle={styles.quickMetricCardContent}
+          >
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الزوال' : language === 'en' ? 'Zenith' : 'Zénith'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(sun.transitStr) : sun.transitStr}</Text>
-          </View>
+          </GoldBorderCard>
 
           {/* Coucher */}
-          <View style={[styles.quickMetricCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={14}
+            angle="diagonal"
+            innerBackgroundColor={theme.cardAlt}
+            style={{ flex: 1 }}
+            contentStyle={styles.quickMetricCardContent}
+          >
             <Text style={[styles.quickMetricLabel, { color: theme.textMuted }]}>{isRTL ? 'الغروب' : language === 'en' ? 'Set' : 'Coucher'}</Text>
             <Text style={[styles.quickMetricValue, { color: theme.textPrimary }]}>{isRTL ? toArabicDigits(sun.setStr) : sun.setStr}</Text>
-          </View>
+          </GoldBorderCard>
         </View>
 
         {/* 2-Column Astronomical Metrics Grid */}
@@ -178,7 +200,14 @@ export const SunDetailView: React.FC<Props> = ({
         </View>
 
         {/* Crépuscules Card: Civil, Nautique, Astronomique (Aube & Crépuscule du soir) */}
-        <View style={[styles.twilightCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={16}
+          angle="diagonal"
+          innerBackgroundColor={theme.cardAlt}
+          style={{ width: '100%', marginTop: 16 }}
+          contentStyle={styles.twilightCardContent}
+        >
           <View style={[styles.twilightHeader, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[{ flexDirection: 'row', alignItems: 'center' }, isRTL && { flexDirection: 'row-reverse' }]}>
               <Text style={[styles.twilightTitle, { color: theme.textSecondary }]}>
@@ -282,7 +311,7 @@ export const SunDetailView: React.FC<Props> = ({
               </View>
             </View>
           </View>
-        </View>
+        </GoldBorderCard>
       </View>
 
       {/* Section unifiée : Carte du ciel et astres visibles au-dessus de l'horizon */}
@@ -337,14 +366,11 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 12,
   },
-  quickMetricCard: {
-    flex: 1,
+  quickMetricCardContent: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
     paddingHorizontal: 6,
-    borderRadius: 14,
-    borderWidth: 1,
     gap: 4,
   },
   quickMetricLabel: {
@@ -390,12 +416,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  twilightCard: {
-    width: '100%',
-    marginTop: 16,
-    borderRadius: 16,
+  twilightCardContent: {
     padding: 14,
-    borderWidth: 1,
     gap: 12,
   },
   twilightHeader: {

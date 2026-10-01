@@ -25,6 +25,7 @@ import { inlineGradientHrefs } from '../assets/svgUtils';
 import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
 
 import DynamicBanner from './DynamicBanner';
+import { GoldBorderCard } from './GoldBorderCard';
 
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
@@ -940,49 +941,86 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onRequestClose={onClose}
     >
       <View style={[styles.modalOverlay, { backgroundColor: colors.modalOverlay }]}>
-        <View style={[styles.modalContainer, { backgroundColor: colors.bgSecondary, borderColor: colors.emerald }]}>
+        <View style={[styles.modalContainer, { backgroundColor: colors.bgSecondary, borderColor: colors.borderGold }]}>
           {/* Header */}
           <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[{ flex: 1 }, isRTL ? { paddingLeft: 12, alignItems: 'flex-end' } : { paddingRight: 12, alignItems: 'flex-start' }]}>
-              <Text style={[styles.headerTitle, { color: isDark ? '#FFFFFF' : '#0F172A', textAlign: isRTL ? 'right' : 'left' }]}>
+              <Text style={[styles.headerTitle, { color: isDark ? '#f2e7d2' : '#0F172A', textAlign: isRTL ? 'right' : 'left' }]}>
                 {t.settingsTitle}
               </Text>
-
             </View>
 
             {/* Quick Language Selector Pill + Close Button */}
             <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.headerLangSelector, isRTL && { flexDirection: 'row-reverse' }]}>
-                {(['fr', 'en', 'ar'] as const).map((l) => {
-                  const isActive = (localSettings.language || 'fr') === l;
-                  return (
-                    <TouchableOpacity
-                      key={l}
-                      style={[
-                        styles.headerLangBtn,
-                        isActive && {
-                          backgroundColor: colors.emerald,
-                        },
-                      ]}
-                      onPress={() => handleSelectLanguage(l)}
-                      activeOpacity={0.8}
-                    >
-                      <Text
+              <GoldBorderCard
+                borderWidth={1.5}
+                borderRadius={16}
+                angle="diagonal"
+                innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+              >
+                <View
+                  style={[
+                    styles.headerLangSelector,
+                    {
+                      backgroundColor: 'transparent',
+                      borderWidth: 0,
+                    },
+                    isRTL && { flexDirection: 'row-reverse' },
+                  ]}
+                >
+                  {(['fr', 'en', 'ar'] as const).map((l) => {
+                    const isActive = (localSettings.language || 'fr') === l;
+                    return (
+                      <TouchableOpacity
+                        key={l}
                         style={[
-                          styles.headerLangText,
-                          isActive && styles.headerLangTextActive,
+                          styles.headerLangBtn,
+                          isActive && {
+                            backgroundColor: '#f2e7d2',
+                          },
                         ]}
+                        onPress={() => handleSelectLanguage(l)}
+                        activeOpacity={0.8}
                       >
-                        {l.toUpperCase()}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                        <Text
+                          style={[
+                            styles.headerLangText,
+                            {
+                              color: isActive
+                                ? (isDark ? '#059669' : '#00798e')
+                                : '#f2e7d2',
+                            },
+                            isActive && styles.headerLangTextActive,
+                          ]}
+                        >
+                          {l.toUpperCase()}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </GoldBorderCard>
 
-              <TouchableOpacity style={styles.closeBtn} onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="close" size={20} color={isDark ? colors.textPrimary : colors.emerald} />
-              </TouchableOpacity>
+              <GoldBorderCard
+                borderWidth={1.5}
+                borderRadius={18}
+                angle="diagonal"
+                innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+              >
+                <TouchableOpacity
+                  style={[
+                    styles.closeBtn,
+                    {
+                      backgroundColor: 'transparent',
+                      borderWidth: 0,
+                    },
+                  ]}
+                  onPress={onClose}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Ionicons name="close" size={20} color="#f2e7d2" />
+                </TouchableOpacity>
+              </GoldBorderCard>
             </View>
           </View>
 
@@ -997,30 +1035,53 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {SETTINGS_TABS.map((tab, idx) => {
                 const isActive = activeTab === tab.key;
                 return (
-                  <TouchableOpacity
+                  <GoldBorderCard
                     key={tab.key}
-                    style={[
-                      styles.tabItem,
-                      isActive ? styles.tabItemActive : styles.tabItemInactive,
-                    ]}
-                    onPress={() => handleTabPress(tab.key, idx)}
-                    activeOpacity={0.75}
+                    borderWidth={1.5}
+                    borderRadius={20}
+                    angle="diagonal"
+                    innerBackgroundColor={
+                      isActive
+                        ? '#f2e7d2'
+                        : (isDark ? '#0f4d44' : '#00798e')
+                    }
                   >
-                    <Ionicons
-                      name={tab.icon}
-                      size={15}
-                      color={isActive ? colors.emerald : colors.textSecondary}
-                    />
-                    <Text
+                    <TouchableOpacity
                       style={[
-                        styles.tabLabel,
-                        isActive && styles.tabLabelActive,
+                        styles.tabItem,
+                        {
+                          backgroundColor: 'transparent',
+                          borderWidth: 0,
+                        },
                       ]}
-                      numberOfLines={1}
+                      onPress={() => handleTabPress(tab.key, idx)}
+                      activeOpacity={0.75}
                     >
-                      {tab.label}
-                    </Text>
-                  </TouchableOpacity>
+                      <Ionicons
+                        name={tab.icon}
+                        size={15}
+                        color={
+                          isActive
+                            ? (isDark ? '#059669' : '#00798e')
+                            : '#f2e7d2'
+                        }
+                      />
+                      <Text
+                        style={[
+                          styles.tabLabel,
+                          {
+                            color: isActive
+                              ? (isDark ? '#059669' : '#00798e')
+                              : '#f2e7d2',
+                          },
+                          isActive && styles.tabLabelActive,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {tab.label}
+                      </Text>
+                    </TouchableOpacity>
+                  </GoldBorderCard>
                 );
               })}
             </ScrollView>
@@ -1237,7 +1298,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     styles.autoRecommendBanner,
                     {
                       backgroundColor: colors.emeraldMuted,
-                      borderColor: colors.emerald,
+                      borderColor: colors.borderGold,
                     },
                     isRTL && { flexDirection: 'row-reverse' },
                   ]}
@@ -1277,7 +1338,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             backgroundColor: isSelected
                               ? colors.emeraldMuted
                               : (isDark ? '#182032' : '#F8FAFC'),
-                            borderColor: isSelected ? colors.emerald : colors.border,
+                            borderColor: isSelected ? colors.borderGold : colors.border,
                           },
                         ]}
                         onPress={() => handleSelectMethod(m.key)}
@@ -1286,7 +1347,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Text style={styles.methodLabel}>{methodInfo.label}</Text>
                             {isRecommended && (
-                              <View style={[styles.recommendedPill, { backgroundColor: colors.emeraldMuted, borderColor: colors.emerald }]}>
+                              <View style={[styles.recommendedPill, { backgroundColor: colors.emeraldMuted, borderColor: colors.borderGold }]}>
                                 <Text style={[styles.recommendedPillText, { color: colors.emerald }]}>
                                   {lang === 'ar' ? '★ موصى به' : lang === 'en' ? '★ Recommended' : '★ Recommandé'}
                                 </Text>
@@ -1361,7 +1422,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             backgroundColor: isSelected
                               ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
                               : (isDark ? '#182032' : '#F8FAFC'),
-                            borderColor: isSelected ? colors.emerald : (isDark ? '#1F293D' : '#E2E8F0'),
+                            borderColor: isSelected ? colors.borderGold : (isDark ? '#1F293D' : '#E2E8F0'),
                           },
                         ]}
                         onPress={() => handleSelectHighLat(r.key)}
@@ -1396,7 +1457,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             backgroundColor: isSelected
                               ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
                               : (isDark ? '#182032' : '#F8FAFC'),
-                            borderColor: isSelected ? colors.emerald : (isDark ? '#1F293D' : '#E2E8F0'),
+                            borderColor: isSelected ? colors.borderGold : (isDark ? '#1F293D' : '#E2E8F0'),
                           },
                         ]}
                         onPress={() => handleSelectPolar(p.key)}
@@ -1474,7 +1535,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           key={adj}
                           style={[
                             styles.hijriAdjustChip,
-                            isSelected && { backgroundColor: colors.emerald, borderColor: colors.emerald },
+                            isSelected && { backgroundColor: colors.emerald, borderColor: colors.borderGold },
                           ]}
                           onPress={() => selectHijriAdjustment(adj)}
                         >
@@ -1533,7 +1594,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             backgroundColor: isSelected
                               ? colors.emeraldMuted
                               : colors.bgCard,
-                            borderColor: isSelected ? colors.emerald : colors.border,
+                            borderColor: isSelected ? colors.borderGold : colors.border,
                           },
                         ]}
                         onPress={() => handleSelectTheme(t.key as any)}
@@ -1594,7 +1655,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             backgroundColor: isSelected
                               ? colors.emeraldMuted
                               : colors.bgCard,
-                            borderColor: isSelected ? colors.emerald : colors.border,
+                            borderColor: isSelected ? colors.borderGold : colors.border,
                           },
                         ]}
                         onPress={() => handleSelectLanguage(l.key as any)}
@@ -1664,7 +1725,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           styles.methodCard,
                           {
                             backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
-                            borderColor: isSelected ? colors.emerald : colors.border,
+                            borderColor: isSelected ? colors.borderGold : colors.border,
                           },
                         ]}
                         onPress={() => {
@@ -2185,7 +2246,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           styles.methodCard,
                           {
                             backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
-                            borderColor: isSelected ? colors.emerald : colors.border,
+                            borderColor: isSelected ? colors.borderGold : colors.border,
                           }
                         ]}
                         onPress={() => {
@@ -2224,7 +2285,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           styles.methodCard,
                           {
                             backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
-                            borderColor: isSelected ? colors.emerald : colors.border,
+                            borderColor: isSelected ? colors.borderGold : colors.border,
                           }
                         ]}
                         onPress={() => {
@@ -2262,7 +2323,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           styles.methodCard,
                           {
                             backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
-                            borderColor: isSelected ? colors.emerald : colors.border,
+                            borderColor: isSelected ? colors.borderGold : colors.border,
                           }
                         ]}
                         onPress={() => {
@@ -2809,17 +2870,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   paddingTop: 20,
                   paddingBottom: 18,
                   marginBottom: 14,
-                  borderWidth: 1,
-                  borderColor: 'rgba(242, 231, 210, 0.15)',
-                  borderTopWidth: 3,
-                  borderTopColor: 'rgba(242, 231, 210, 0.35)',
+                  borderWidth: 1.5,
+                  borderColor: colors.borderGold,
                 }}>
                   {/* Badge sourate */}
                   <View style={{
                     alignSelf: isRTL ? 'flex-start' : 'flex-end',
                     backgroundColor: 'rgba(242, 231, 210, 0.1)',
                     borderWidth: 1,
-                    borderColor: 'rgba(242, 231, 210, 0.2)',
+                    borderColor: colors.borderGold,
                     borderRadius: 10,
                     paddingHorizontal: 10,
                     paddingVertical: 3,
@@ -2943,7 +3002,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               ? 'صُمم بإتقان وعناية للأمة الإسلامية.'
                               : 'Conçu avec rigueur et dévotion pour la Ummah.'}
                         </Text>
-                        <Text style={[styles.aboutBannerCopyrightText, { color: isNight ? '#FBBF24' : '#78350F' }]}>
+                        <Text style={[styles.aboutBannerCopyrightText, { color: isNight ? colors.goldLight : colors.goldDeep }]}>
                           © {isRTL ? '٢٠٢٦' : '2026'} Wal-asr. {lang === 'en' ? 'All rights reserved.' : lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'Tous droits réservés.'}
                         </Text>
                       </View>
@@ -2974,7 +3033,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     height: '88%',
     paddingTop: 16,
     borderTopWidth: 1,
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
   },
   header: {
     flexDirection: 'row',
@@ -3049,10 +3108,10 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   aboutHeroCard: {
     alignItems: 'center',
     backgroundColor: isDark ? '#F2E7D2' : 'rgba(31, 95, 74, 0.08)',
-    borderRadius: 16,
+    borderRadius: 18,
     padding: 20,
-    borderWidth: 1,
-    borderColor: isDark ? 'rgba(15, 77, 68, 0.15)' : 'rgba(31, 95, 74, 0.22)',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     marginBottom: 14,
     gap: 6,
   },
@@ -3081,7 +3140,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   aboutVersionBadge: {
     backgroundColor: isDark ? 'rgba(15, 77, 68, 0.10)' : 'rgba(31, 95, 74, 0.10)',
     borderWidth: 1,
-    borderColor: isDark ? 'rgba(15, 77, 68, 0.22)' : 'rgba(31, 95, 74, 0.22)',
+    borderColor: colors.borderGold,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -3176,8 +3235,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     position: 'relative',
     marginTop: 20,
     marginBottom: 8,
-    borderWidth: 1,
-    borderColor: isDark ? 'rgba(70, 160, 129, 0.3)' : '#E2E8F0',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     backgroundColor: isDark ? '#0B131E' : '#fbd7b2',
     elevation: 3,
     shadowColor: '#000',
@@ -3209,7 +3268,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 10.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
-    color: isDark ? '#FBBF24' : '#78350F',
+    color: isDark ? colors.goldLight : colors.goldDeep,
     textAlign: 'right',
     marginTop: 6,
     lineHeight: 14,
@@ -3228,16 +3287,13 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingVertical: 7,
     paddingHorizontal: 14,
     borderRadius: 20,
-    borderWidth: 1,
     gap: 6,
   },
   tabItemInactive: {
-    backgroundColor: isDark ? '#161F30' : '#F8FAFC',
-    borderColor: isDark ? '#23324A' : '#E2E8F0',
+    backgroundColor: 'transparent',
   },
   tabItemActive: {
-    backgroundColor: colors.emeraldMuted,
-    borderColor: colors.emerald,
+    backgroundColor: 'transparent',
   },
   tabLabel: {
     fontSize: 12,
@@ -3285,7 +3341,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     width: '100%',
   },
   gpsCardActive: {
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
     backgroundColor: colors.emeraldMuted,
   },
   gpsLeft: {
@@ -3443,7 +3499,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderColor: colors.border,
   },
   methodCardSelected: {
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
     backgroundColor: colors.emeraldMuted,
   },
   methodHeader: {
@@ -3477,7 +3533,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
   },
   madhabBtnActive: {
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
     backgroundColor: colors.emeraldMuted,
   },
   madhabBtnText: {
@@ -3598,7 +3654,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
     marginBottom: 10,
   },
   fajrExplanationText: {
@@ -3645,7 +3701,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'space-between',
   },
   soundCardSelected: {
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
     backgroundColor: colors.emeraldMuted,
   },
   soundLeft: {
@@ -3679,12 +3735,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
     backgroundColor: colors.bgSecondary,
   },
   playStopBtnActive: {
     backgroundColor: colors.emerald,
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
   },
   playStopText: {
     fontSize: 11.5,
@@ -3761,7 +3817,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   soundSelectBtnActive: {
     backgroundColor: colors.emeraldMuted,
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
   },
   soundSelectText: {
     fontSize: 11,
@@ -3786,7 +3842,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderRadius: 10,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
     backgroundColor: colors.emeraldMuted,
   },
   uploadBtnText: {
@@ -4044,7 +4100,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     backgroundColor: colors.bgCard,
   },
   widgetPillActive: {
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
     backgroundColor: colors.emeraldMuted,
   },
   widgetPillText: {
@@ -4081,7 +4137,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 6,
     backgroundColor: colors.emeraldMuted,
     borderWidth: 1,
-    borderColor: colors.emerald,
+    borderColor: colors.borderGold,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,

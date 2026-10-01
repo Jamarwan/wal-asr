@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isSunUp } from './ephemeris';
 
 export interface HourlyWeather {
@@ -55,6 +56,72 @@ function wmoToOwm(wmo: number, isDay: boolean): { code: number; desc: string } {
 }
 
 const DAY_NAMES = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
+const WEATHER_CACHE_KEY = 'WALASR_WEATHER_CACHE';
+let memoryWeatherCache: CurrentWeather | null = null;
+
+async function fetchWithTimeout(url: string, timeoutMs: number = 7000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    return res;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function generateFallbackForecast(lat: number, lon: number, cityName: string): CurrentWeather {
+  const now = new Date();
+  const isDay = isSunUp(lat, lon, now);
+  const hourly: HourlyWeather[] = [];
+  for (let i = 0; i < 24; i++) {
+    const hDate = new Date(now.getTime() + i * 3600000);
+    const hIsDay = isSunUp(lat, lon, hDate);
+    const label = i === 0 ? 'Maint.' : `${String(hDate.getHours()).padStart(2, '0')}:00`;
+    hourly.push({
+      time: hDate.toISOString(),
+      label,
+      tempC: hIsDay ? 28 : 24,
+      conditionCode: 800,
+      precipitationProbabilityPct: 0,
+      precipitationMm: 0,
+      humidityPct: 70,
+      windSpeedKmh: 15,
+      windDirectionDeg: 90,
+      isDay: hIsDay,
+    });
+  }
+  const daily: DailyWeather[] = [];
+  for (let i = 0; i < 7; i++) {
+    const dDate = new Date(now.getTime() + i * 86400000);
+    const dayLabel = i === 0 ? 'Auj.' : DAY_NAMES[dDate.getDay()] || 'Jour';
+    daily.push({
+      date: dDate.toISOString().split('T')[0],
+      dayLabel,
+      conditionCode: 800,
+      maxTempC: 30,
+      minTempC: 23,
+      precipitationProbabilityPct: 0,
+    });
+  }
+  return {
+    tempC: isDay ? 28 : 25,
+    feelsLikeC: isDay ? 30 : 26,
+    description: isDay ? 'Ensoleillé' : 'Ciel dégagé',
+    conditionCode: 800,
+    humidity: 72,
+    windKph: 16,
+    windDirectionDeg: 90,
+    precipitationProbabilityPct: 0,
+    precipitationMm: 0,
+    surfacePressureHpa: 1013,
+    cloudCoverPct: 15,
+    isDay,
+    hourly,
+    daily,
+    cityName,
+  };
+}
 
 export async function fetchCurrentWeather(
   lat: number = 14.6937,
@@ -64,14 +131,26 @@ export async function fetchCurrentWeather(
   try {
     // Modèle ECMWF IFS (European Centre for Medium-Range Weather Forecasts) : référence mondiale n°1
     const ecmwfUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&models=ecmwf_ifs025&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
-    let res = await fetch(ecmwfUrl);
+    const fallbackUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
 
-    // Secours automatique si le modèle ECMWF haute résolution est indisponible
-    if (!res.ok) {
-      const fallbackUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
-      res = await fetch(fallbackUrl);
+    let res: Response | null = null;
+    try {
+      res = await fetchWithTimeout(ecmwfUrl, 7000);
+      if (!res.ok) {
+        res = await fetchWithTimeout(fallbackUrl, 7000);
+      }
+    } catch {
+      // Si ECMWF échoue ou timeout, essai direct du fallback standard
+      try {
+        res = await fetchWithTimeout(fallbackUrl, 7000);
+      } catch {
+        res = null;
+      }
     }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    if (!res || !res.ok) {
+      throw new Error(`Open-Meteo HTTP ${res?.status ?? 'Unreachable'}`);
+    }
     const data = await res.json();
 
     const now = new Date();
@@ -138,7 +217,7 @@ export async function fetchCurrentWeather(
       });
     }
 
-    return {
+    const result: CurrentWeather = {
       tempC: Math.round(data.current?.temperature_2m ?? 27),
       feelsLikeC: Math.round(data.current?.apparent_temperature ?? 29),
       description: desc,
@@ -155,24 +234,27 @@ export async function fetchCurrentWeather(
       daily,
       cityName,
     };
+
+    memoryWeatherCache = result;
+    AsyncStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(result)).catch(() => {});
+    return result;
   } catch (e) {
-    console.log('fetchCurrentWeather error:', e);
-    return {
-      tempC: 27,
-      feelsLikeC: 29,
-      description: 'Couvert',
-      conditionCode: 804,
-      humidity: 80,
-      windKph: 19,
-      windDirectionDeg: 99,
-      precipitationProbabilityPct: 10,
-      precipitationMm: 0,
-      surfacePressureHpa: 1013,
-      cloudCoverPct: 20,
-      isDay: true,
-      hourly: [],
-      daily: [],
-      cityName,
-    };
+    console.log('[weatherService] Network fetch failed, serving cache:', e);
+    if (memoryWeatherCache) {
+      memoryWeatherCache.isDay = isSunUp(lat, lon, new Date());
+      return memoryWeatherCache;
+    }
+    try {
+      const raw = await AsyncStorage.getItem(WEATHER_CACHE_KEY);
+      if (raw) {
+        const cached: CurrentWeather = JSON.parse(raw);
+        cached.isDay = isSunUp(lat, lon, new Date());
+        memoryWeatherCache = cached;
+        return cached;
+      }
+    } catch {
+      // Ignorer l'erreur de lecture du cache
+    }
+    return generateFallbackForecast(lat, lon, cityName);
   }
 }

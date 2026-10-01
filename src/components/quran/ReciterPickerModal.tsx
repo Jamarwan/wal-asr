@@ -74,7 +74,7 @@ export const ReciterPickerModal: React.FC<Props> = ({
                     styles.reciterItem,
                     {
                       backgroundColor: isSelected ? theme.emerald + '18' : theme.badgeBg,
-                      borderColor: isSelected ? theme.emerald : theme.border,
+                      borderColor: isSelected ? theme.borderGold : theme.border,
                     },
                     isRTL && { flexDirection: 'row-reverse' },
                   ]}

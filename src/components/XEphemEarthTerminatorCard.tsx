@@ -6,6 +6,7 @@ import { Ionicons, Feather } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { XEPHEM_WORLD_MAP_D } from '../assets/xephemWorldMapPath';
+import { GoldBorderCard } from './GoldBorderCard';
 
 const SUN_IMG = require('../assets/celestial/sun.png');
 const MOON_IMG = require('../assets/celestial/moon.png');
@@ -214,10 +215,19 @@ export function XEphemEarthTerminatorCard({
           {isRTL ? 'رؤية الأرض والنهار/الليل' : language === 'en' ? 'EARTH VIEW & TERMINATOR' : 'VUE TERRE & TERMINATEUR'}
         </Text>
 
-        {/* Badge heure UTC live */}
-        <View style={[styles.utcBadge, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          <Feather name="clock" size={11} color={theme.gold} />
-          <Text style={[styles.utcText, { color: theme.textSecondary }]}>
+        {/* Badge heure UTC live (pastille info harmonisée) */}
+        <View
+          style={[
+            styles.utcBadge,
+            {
+              backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
+              borderColor: theme.emerald,
+              borderWidth: 1,
+            },
+          ]}
+        >
+          <Feather name="clock" size={11} color={isDark ? '#6EE7B7' : '#00798e'} />
+          <Text style={[styles.utcText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
             {isRTL ? toArabicDigits(timeUtcStr) : timeUtcStr}
           </Text>
         </View>
@@ -445,35 +455,46 @@ export function XEphemEarthTerminatorCard({
 
       {/* ── 3. Barre de Contrôles & Bascule Télémétrie ── */}
       <View style={[styles.controlsRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <TouchableOpacity
-          style={[styles.toggleBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
-          onPress={() => setShowDetails(!showDetails)}
-          activeOpacity={0.7}
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={10}
+          angle="diagonal"
+          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
         >
-          <Ionicons name={showDetails ? 'chevron-up-outline' : 'chevron-down-outline'} size={14} color={theme.emerald} />
-          <Text style={[styles.toggleBtnText, { color: theme.textSecondary }]}>
-            {showDetails
-              ? (isRTL ? 'إخفاء التلسكوب الفلكي' : language === 'en' ? 'Hide Telemetry' : 'Masquer la télémétrie')
-              : (isRTL ? 'عرض التلسكوب الفلكي' : language === 'en' ? 'Show Telemetry' : 'Télémétrie céleste')}
-          </Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.toggleBtnContent}
+            onPress={() => setShowDetails(!showDetails)}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={showDetails ? 'chevron-up-outline' : 'chevron-down-outline'}
+              size={14}
+              color="#f2e7d2"
+            />
+            <Text style={[styles.toggleBtnText, { color: '#f2e7d2' }]}>
+              {showDetails
+                ? (isRTL ? 'إخفاء التلسكوب الفلكي' : language === 'en' ? 'Hide Telemetry' : 'Masquer la télémétrie')
+                : (isRTL ? 'عرض التلسكوب الفلكي' : language === 'en' ? 'Show Telemetry' : 'Télémétrie céleste')}
+            </Text>
+          </TouchableOpacity>
+        </GoldBorderCard>
 
         <TouchableOpacity
           style={[
             styles.cloudPill,
             {
-              backgroundColor: showClouds ? (isDark ? '#064E3B' : '#ECFDF5') : theme.card,
+              backgroundColor: showClouds ? (isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)') : theme.card,
               borderColor: showClouds ? theme.emerald : theme.cardBorder,
             },
           ]}
           onPress={() => setShowClouds(!showClouds)}
           activeOpacity={0.7}
         >
-          <Feather name="cloud" size={12} color={showClouds ? theme.emerald : theme.textMuted} />
+          <Feather name="cloud" size={12} color={showClouds ? (isDark ? theme.emerald : '#00798e') : theme.textMuted} />
           <Text
             style={[
               styles.cloudPillText,
-              { color: showClouds ? (isDark ? '#6EE7B7' : '#047857') : theme.textSecondary, fontWeight: '700' },
+              { color: showClouds ? (isDark ? '#6EE7B7' : '#00798e') : theme.textSecondary, fontWeight: '600' },
             ]}
           >
             {cloudCoverPct != null
@@ -609,14 +630,12 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingHorizontal: 2,
   },
-  toggleBtn: {
+  toggleBtnContent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
   },
   toggleBtnText: {
     fontSize: 11,

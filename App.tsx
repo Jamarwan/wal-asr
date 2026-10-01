@@ -58,6 +58,7 @@ import {
 
 // ▶ JOUR/NUIT : nouveaux imports
 import DynamicBanner from './src/components/DynamicBanner';
+import { GoldBorderCard } from './src/components/GoldBorderCard';
 
 import { getPrayerTimesForLocation } from './src/lib/prayerService';
 import { calculateEphemeris } from './src/lib/ephemeris';
@@ -86,6 +87,11 @@ if (
 }
 
 type Tab = 'dashboard' | 'prayers' | 'weather' | 'ephemeris' | 'moon' | 'qibla';
+
+// ▶ Hauteur de la bannière d'en-tête (ajuste cette valeur pour la agrandir / réduire)
+const HEADER_HEIGHT = 150;
+// ▶ Petit espace entre la barre d'état et la bannière
+const HEADER_TOP_GAP = 4;
 
 function calculateHaversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371;
@@ -254,8 +260,9 @@ function MainScreen({
   const [now, setNow] = useState(new Date());
 
   const androidStatusBarHeight = StatusBar.currentHeight ?? 0;
-  // Balanced top margin so header breathes comfortably below the notch / status bar
-  const topPadding = insets.top;
+  // Le SafeAreaView ne gère plus le haut (edges={['left','right']}) :
+  // on applique ici l'inset du notch / barre d'état + un petit espace.
+  const topPadding = insets.top + HEADER_TOP_GAP;
 
   // Global Keep Awake if set to 'always'
   useEffect(() => {
@@ -364,10 +371,13 @@ function MainScreen({
       ? settings.selectedCity.longitude
       : (gpsCoords?.lon ?? settings.selectedCity.longitude);
 
-  const activeCityName =
+  const fallbackLocationName =
+    settings.language === 'ar' ? 'الموقع الحالي' : settings.language === 'en' ? 'Current location' : 'Position actuelle';
+
+  const activeCityName: string =
     settings.locationMode === 'city'
-      ? getCityDisplayName(settings.selectedCity, settings.language)
-      : (gpsCoords?.cityName ?? getCityDisplayName(settings.selectedCity, settings.language));
+      ? (getCityDisplayName(settings.selectedCity, settings.language) || fallbackLocationName)
+      : (gpsCoords?.cityName || getCityDisplayName(settings.selectedCity, settings.language) || fallbackLocationName);
 
   const [weather, setWeather] = useState<CurrentWeather>({
     tempC: 28,
@@ -627,44 +637,57 @@ function MainScreen({
     onSaveSettings({ language: nextLang });
   }, [settings.language, onSaveSettings]);
 
-  const pillBg = isDark ? '#f2e7d2' : '#0f4d44';
-  const pillFg = isDark ? '#0f4d44' : '#f2e7d2';
-  const pillFgSoft = isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(242, 231, 210, 0.65)';
-  const pillSeparator = isDark ? 'rgba(15, 77, 68, 0.18)' : 'rgba(242, 231, 210, 0.25)';
+  const pillBg = isDark ? '#0f4d44' : '#00798e';
+  const pillFg = '#f2e7d2';
+  const pillFgSoft = 'rgba(242, 231, 210, 0.70)';
+  const pillSeparator = 'rgba(207, 174, 104, 0.35)';
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]}>
+    // edges={['left','right']} : le haut est géré manuellement via marginTop de la bannière
+    // (évite le double décalage insets.top qui créait un grand vide sous la barre d'état).
+    <SafeAreaView
+      edges={['left', 'right']}
+      style={[styles.container, { backgroundColor: theme.bg }]}
+    >
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={theme.bg}
         translucent={true}
       />
 
-      {/* ▶ JOUR/NUIT : bannière d'en-tête qui suit le lever / coucher du soleil (et non plus le thème) */}
-      <DynamicBanner
-        lightXml={BANNER_BG1_SVG_LIGHT}
-        lat={activeLat}
-        lon={activeLon}
+      {/* ▶ JOUR/NUIT : bannière d'en-tête avec contour or métallisé Wal-Asr */}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={14}
+        angle="horizontal"
+        glow={true}
         style={[styles.appHeaderWrapper, { marginTop: topPadding, width: 'auto', zIndex: 60 }]}
       >
-        {(isNight) => (
-          <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
-            <View>
-              {settings.language === 'ar' ? (
-                <Text style={[styles.brandTitle, { color: isNight ? '#F2E7D2' : '#0F4D44' }]}>
-                  {'العَصْر'}
-                </Text>
-              ) : (
-                <SvgXml
-                  xml={isNight ? WALASR_LOGO_DARK_SVG : WALASR_LOGO_LIGHT_SVG}
-                  width={110}
-                  height={22}
-                />
-              )}
+        <DynamicBanner
+          lightXml={BANNER_BG1_SVG_LIGHT}
+          lat={activeLat}
+          lon={activeLon}
+          style={{ width: '100%' }}
+        >
+          {(isNight) => (
+            <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
+              <View>
+                {settings.language === 'ar' ? (
+                  <Text style={[styles.brandTitle, { color: isNight ? '#F2E7D2' : '#0F4D44' }]}>
+                    {'العَصْر'}
+                  </Text>
+                ) : (
+                  <SvgXml
+                    xml={isNight ? WALASR_LOGO_DARK_SVG : WALASR_LOGO_LIGHT_SVG}
+                    width={110}
+                    height={22}
+                  />
+                )}
+              </View>
             </View>
-          </View>
-        )}
-      </DynamicBanner>
+          )}
+        </DynamicBanner>
+      </GoldBorderCard>
 
       {/* Conteneur principal avec Défilement Arrière-Plan et Menu Flottant Haut */}
       <View style={styles.mainScrollContainer}>
@@ -675,7 +698,7 @@ function MainScreen({
           contentContainerStyle={[
             styles.scrollContent,
             {
-              paddingTop: 74,
+              paddingTop: 81,
               paddingBottom: insets.bottom + 85,
             },
           ]}
@@ -855,98 +878,96 @@ function MainScreen({
           pointerEvents="box-none"
           style={styles.floatingTopNavWrapper}
         >
-          <View
-            style={[
-              styles.floatingNavCapsule,
-              {
-                backgroundColor: pillBg,
-                borderColor: isDark
-                  ? 'rgba(15, 77, 68, 0.20)'
-                  : 'rgba(242, 231, 210, 0.25)',
-                borderTopColor: isDark
-                  ? 'rgba(255, 255, 255, 0.60)'
-                  : 'rgba(242, 231, 210, 0.40)',
-                borderBottomColor: isDark
-                  ? 'rgba(15, 77, 68, 0.25)'
-                  : 'rgba(0, 0, 0, 0.30)',
-                shadowColor: isDark ? '#000000' : '#0f4d44',
-                shadowOpacity: isDark ? 0.35 : 0.30,
-              },
-              isRTL && { flexDirection: 'row-reverse' },
-            ]}
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={23}
+            angle="diagonal"
+            innerBackgroundColor={pillBg}
+            glow={true}
+            style={{ marginHorizontal: 16 }}
           >
-            <View style={[styles.tabsInnerGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-              {tabs.map((tabItem) => {
-                const isActive = activeTab === tabItem.key;
-                return (
-                  <React.Fragment key={tabItem.key}>
-                    <TouchableOpacity
-                      style={styles.floatingTabItem}
-                      onPress={() => handleSelectTab(tabItem.key)}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: isActive }}
-                      activeOpacity={0.72}
-                      focusable={false}
-                    >
-                      <Text
+            <View
+              style={[
+                styles.floatingNavCapsule,
+                {
+                  backgroundColor: 'transparent',
+                  borderWidth: 0,
+                  shadowOpacity: 0,
+                  elevation: 0,
+                  marginHorizontal: 0,
+                },
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+            >
+              <View style={[styles.tabsInnerGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                {tabs.map((tabItem) => {
+                  const isActive = activeTab === tabItem.key;
+                  return (
+                    <React.Fragment key={tabItem.key}>
+                      <TouchableOpacity
                         style={[
-                          styles.floatingTabText,
-                          {
-                            color: isActive ? pillFg : pillFgSoft,
-                            fontFamily: isActive ? 'Outfit_700Bold' : 'Outfit_500Medium',
-                            fontWeight: isActive ? '700' : '500',
+                          styles.floatingTabItem,
+                          isActive && {
+                            backgroundColor: '#f2e7d2',
+                            borderRadius: 19,
                           },
                         ]}
-                        numberOfLines={1}
+                        onPress={() => handleSelectTab(tabItem.key)}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: isActive }}
+                        activeOpacity={0.72}
+                        focusable={false}
                       >
-                        {tabItem.label}
-                      </Text>
-                      {isActive && (
-                        <View
-                          style={{
-                            position: 'absolute',
-                            bottom: 5,
-                            width: 18,
-                            height: 2.5,
-                            borderRadius: 2,
-                            backgroundColor: pillFg,
-                          }}
-                        />
-                      )}
-                    </TouchableOpacity>
+                        <Text
+                          style={[
+                            styles.floatingTabText,
+                            {
+                              color: isActive
+                                ? (isDark ? '#059669' : '#00798e')
+                                : pillFg,
+                              fontFamily: isActive ? 'Outfit_700Bold' : 'Outfit_500Medium',
+                              fontWeight: isActive ? '700' : '500',
+                            },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {tabItem.label}
+                        </Text>
+                      </TouchableOpacity>
 
-                    <View style={[styles.floatingNavDivider, { backgroundColor: pillSeparator }]} />
-                  </React.Fragment>
-                );
-              })}
-            </View>
+                      <View style={[styles.floatingNavDivider, { backgroundColor: pillSeparator }]} />
+                    </React.Fragment>
+                  );
+                })}
+              </View>
 
-            <TouchableOpacity
-              style={styles.floatingLangBtn}
-              onPress={cycleLanguage}
-              activeOpacity={0.72}
-              focusable={false}
-              accessibilityRole="button"
-              accessibilityLabel={
-                settings.language === 'fr'
-                  ? 'Langue : Français (toucher pour changer)'
-                  : settings.language === 'ar'
-                    ? 'اللغة: العربية (المس للتغيير)'
-                    : 'Language: English (tap to change)'
-              }
-            >
-              <Ionicons name="globe-outline" size={14} color={pillFg} />
-              <Text
-                style={[
-                  styles.floatingLangText,
-                  { color: pillFg, fontFamily: 'Outfit_700Bold' },
-                  isRTL ? { marginRight: 2 } : { marginLeft: 2 },
-                ]}
+              <TouchableOpacity
+                style={styles.floatingLangBtn}
+                onPress={cycleLanguage}
+                activeOpacity={0.72}
+                focusable={false}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  settings.language === 'fr'
+                    ? 'Langue : Français (toucher pour changer)'
+                    : settings.language === 'ar'
+                      ? 'اللغة: العربية (المس للتغيير)'
+                      : 'Language: English (tap to change)'
+                }
               >
-                {settings.language === 'ar' ? 'ع' : settings.language.toUpperCase()}
-              </Text>
-            </TouchableOpacity>
-          </View>
+                <Ionicons name="globe-outline" size={14} color={pillFg} />
+                <Text
+                  style={[
+                    styles.floatingLangText,
+                    { color: pillFg, fontFamily: 'Outfit_700Bold' },
+                    isRTL ? { marginRight: 2 } : { marginLeft: 2 },
+                  ]}
+                >
+                  {settings.language === 'ar' ? 'ع' : settings.language.toUpperCase()}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </GoldBorderCard>
         </View>
       </View>
 
@@ -1160,7 +1181,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     marginHorizontal: 12,
     borderRadius: 14,
-    minHeight: 90,
+    minHeight: HEADER_HEIGHT,
   },
   appHeader: {
     flexDirection: 'row',
@@ -1169,7 +1190,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 14,
-    minHeight: 120,
+    minHeight: HEADER_HEIGHT,
   },
   brandTitle: {
     fontFamily: 'Outfit_900Black',
@@ -1196,14 +1217,14 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: 0,
-    height: 64,
+    height: 81,
     zIndex: 35,
   },
   floatingTopNavWrapper: {
     position: 'absolute',
     left: 0,
     right: 0,
-    top: 8,
+    top: 16,
     zIndex: 50,
   },
   floatingNavCapsule: {

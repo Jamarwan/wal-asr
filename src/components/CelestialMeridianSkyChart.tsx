@@ -674,7 +674,7 @@ export function CelestialMeridianSkyChart({
           onPress={() => setShowNames(!showNames)}
           activeOpacity={0.7}
         >
-          <View style={[styles.checkboxBox, { borderColor: theme.emerald }, showNames && { backgroundColor: theme.emerald }]}>
+          <View style={[styles.checkboxBox, { borderColor: theme.borderGold }, showNames && { backgroundColor: theme.emerald }]}>
             {showNames && <Feather name="check" size={13} color="#FFFFFF" />}
           </View>
           <Text style={[styles.checkboxLabel, { color: theme.textPrimary }]}>
@@ -687,7 +687,7 @@ export function CelestialMeridianSkyChart({
           onPress={() => setShowPath(!showPath)}
           activeOpacity={0.7}
         >
-          <View style={[styles.checkboxBox, { borderColor: theme.emerald }, showPath && { backgroundColor: theme.emerald }]}>
+          <View style={[styles.checkboxBox, { borderColor: theme.borderGold }, showPath && { backgroundColor: theme.emerald }]}>
             {showPath && <Feather name="check" size={13} color="#FFFFFF" />}
           </View>
           <Text style={[styles.checkboxLabel, { color: theme.textPrimary }]}>

@@ -19,6 +19,7 @@ import { AppSettings } from '../lib/settingsService';
 import { getTranslation, toArabicDigits } from '../lib/i18n/translations';
 import { AstroLottie } from './AstroLottie';
 import { HeaderDatePill } from './HeaderDatePill';
+import { GoldBorderCard } from './GoldBorderCard';
 
 export type PrayerScheduleMode = 'day' | 'week' | 'month' | 'year';
 
@@ -303,7 +304,7 @@ export function PrayerTimesList({
               </Text>
             </View>
             <View style={[styles.legendItem, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.legendDot, { backgroundColor: '#D4AF37' }]} />
+              <View style={[styles.legendDot, { backgroundColor: theme.gold }]} />
               <Text style={[styles.legendText, { color: theme.textMuted }]}>
                 {isRTL ? 'الجمعة / البيض' : lang === 'en' ? "Jumu'ah / White Days" : "Jumu'ah / Blanc"}
               </Text>
@@ -318,7 +319,7 @@ export function PrayerTimesList({
               <Text style={[styles.thCell, { width: 110, textAlign: isRTL ? 'right' : 'left', paddingHorizontal: 10, color: theme.textSecondary }]}>
                 {t.tableDateCol}
               </Text>
-              <Text style={[styles.thCell, { width: 95, textAlign: isRTL ? 'right' : 'left', color: '#D4AF37' }]}>
+              <Text style={[styles.thCell, { width: 95, textAlign: isRTL ? 'right' : 'left', color: theme.gold }]}>
                 {t.tableHijriCol}
               </Text>
               <Text style={[styles.thCell, { color: theme.textSecondary }]}>{isRTL ? 'الفجر' : 'Fajr'}</Text>
@@ -356,7 +357,7 @@ export function PrayerTimesList({
                           : (isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)'),
                         borderBottomColor: theme.cardBorder,
                       },
-                      isRowToday && (isRTL ? { borderRightWidth: 3, borderRightColor: theme.emerald } : { borderLeftWidth: 3, borderLeftColor: theme.emerald }),
+                      isRowToday && (isRTL ? { borderRightWidth: 3, borderRightColor: theme.borderGold } : { borderLeftWidth: 3, borderLeftColor: theme.borderGold }),
                     ]}
                   >
                     <View style={[styles.tdCellBox, { width: 110, paddingHorizontal: 10, alignItems: isRTL ? 'flex-end' : 'flex-start' }]}>
@@ -364,7 +365,7 @@ export function PrayerTimesList({
                         style={[
                           styles.tdDayName,
                           { color: isRowToday ? theme.emerald : theme.textPrimary },
-                          isRowFriday && { color: '#D4AF37', fontWeight: '800' },
+                          isRowFriday && { color: theme.gold, fontWeight: '800' },
                         ]}
                       >
                         {row.dayName} {isRTL ? toArabicDigits(row.dayNum) : row.dayNum}
@@ -378,7 +379,7 @@ export function PrayerTimesList({
                       <Text
                         style={[
                           styles.tdHijri,
-                          { color: row.isWhiteDay ? '#D4AF37' : theme.textSecondary },
+                          { color: row.isWhiteDay ? theme.gold : theme.textSecondary },
                           row.isWhiteDay && { fontWeight: '700' },
                         ]}
                       >
@@ -408,25 +409,38 @@ export function PrayerTimesList({
     ? (mode === 'week' ? 'Weekly' : mode === 'month' ? 'Monthly' : 'Annual')
     : (mode === 'week' ? 'Hebdomadaire' : mode === 'month' ? 'Mensuel' : 'Annuel');
 
+  const displayCity = cityName || (lang === 'ar' ? 'الموقع الحالي' : lang === 'en' ? 'Current location' : 'Position actuelle');
+
   return (
     <View style={styles.card}>
       {/* Top Header: Ville & Date Hégirienne */}
-      {(cityName || hijriFormatted) && (
-        <View style={[styles.topRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          {cityName ? (
-            <View style={[styles.cityPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Ionicons name="location-sharp" size={13} color={theme.emerald} />
-              <Text style={[styles.cityText, { color: theme.textPrimary }]} numberOfLines={1} ellipsizeMode="tail">
-                {cityName}
-              </Text>
-            </View>
-          ) : null}
-          <HeaderDatePill
-            hijriFormatted={hijriFormatted}
-            language={lang}
-          />
-        </View>
-      )}
+      <View style={[styles.topRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={14}
+          angle="diagonal"
+          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+        >
+          <View
+            style={[
+              styles.cityPill,
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+          >
+            <Ionicons name="location-sharp" size={13} color="#f2e7d2" />
+            <Text
+              style={[styles.cityText, { color: '#f2e7d2' }]}
+              numberOfLines={1}
+            >
+              {displayCity}
+            </Text>
+          </View>
+        </GoldBorderCard>
+        <HeaderDatePill
+          hijriFormatted={hijriFormatted}
+          language={lang}
+        />
+      </View>
 
       {/* Header with Title and Mode Switcher */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -444,7 +458,19 @@ export function PrayerTimesList({
         </View>
 
         {/* View Mode Segmented Controls */}
-        <View style={[styles.modeSwitcher, isRTL && { flexDirection: 'row-reverse' }, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={14}
+          angle="diagonal"
+          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+        >
+          <View
+            style={[
+              styles.modeSwitcher,
+              isRTL && { flexDirection: 'row-reverse' },
+              { backgroundColor: 'transparent', borderWidth: 0 },
+            ]}
+          >
           {[
             { key: 'day', label: t.viewDay },
             { key: 'week', label: t.viewWeek },
@@ -458,7 +484,7 @@ export function PrayerTimesList({
                 style={[
                   styles.modeBtn,
                   isActive && {
-                    backgroundColor: theme.emerald,
+                    backgroundColor: '#f2e7d2',
                   },
                 ]}
                 onPress={() => setMode(m.key as PrayerScheduleMode)}
@@ -467,7 +493,11 @@ export function PrayerTimesList({
                 <Text
                   style={[
                     styles.modeBtnText,
-                    { color: isActive ? '#FFFFFF' : theme.textSecondary },
+                    {
+                      color: isActive
+                        ? (isDark ? '#0f4d44' : '#00798e')
+                        : '#f2e7d2',
+                    },
                     isActive && { fontWeight: '800' },
                   ]}
                 >
@@ -477,7 +507,8 @@ export function PrayerTimesList({
             );
           })}
         </View>
-      </View>
+      </GoldBorderCard>
+    </View>
 
       {/* Auto Orientation Hint & Landscape Button */}
       {mode !== 'day' && (
@@ -507,13 +538,13 @@ export function PrayerTimesList({
             style={[
               styles.landscapeBtn,
               isRTL && { flexDirection: 'row-reverse' },
-              { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
+              { backgroundColor: theme.cardAlt, borderColor: theme.borderGold },
             ]}
             onPress={toggleForceLandscape}
             activeOpacity={0.8}
           >
-            <MaterialCommunityIcons name="arrow-expand-all" size={13} color={isDark ? theme.emeraldLight : theme.emerald} />
-            <Text style={[styles.landscapeBtnText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+            <MaterialCommunityIcons name="arrow-expand-all" size={13} color={theme.gold} />
+            <Text style={[styles.landscapeBtnText, { color: theme.gold }]}>
               {t.landscapeTableBtn}
             </Text>
           </TouchableOpacity>
@@ -528,16 +559,8 @@ export function PrayerTimesList({
             const isPassed = p.passed;
             const remainingText = formattedRemaining || getRemainingForPrayer(p.date);
 
-            return (
-              <View
-                key={p.id}
-                style={[
-                  styles.itemRow,
-                  isRTL && { flexDirection: 'row-reverse' },
-                  { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-                  isNext && { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald },
-                ]}
-              >
+            const rowInner = (
+              <View style={[styles.itemRowInner, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={[styles.itemLeft, isRTL && { flexDirection: 'row-reverse' }]}>
                   <View
                     style={[
@@ -578,18 +601,36 @@ export function PrayerTimesList({
                 {/* Badge du temps restant au milieu pour la prière à venir */}
                 <View style={[styles.itemCenter, isRTL && { flexDirection: 'row-reverse' }]}>
                   {isNext && (
-                    <View
-                      style={[
-                        styles.remainingBadge,
-                        { backgroundColor: theme.emerald },
-                        isRTL && { flexDirection: 'row-reverse' },
-                      ]}
+                    <GoldBorderCard
+                      borderWidth={1.5}
+                      borderRadius={999}
+                      angle="diagonal"
+                      innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
                     >
-                      <Ionicons name="time-outline" size={12} color="#FFFFFF" />
-                      <Text style={styles.remainingBadgeText}>
-                        {remainingText}
-                      </Text>
-                    </View>
+                      <View
+                        style={[
+                          styles.remainingBadge,
+                          isRTL && { flexDirection: 'row-reverse' },
+                        ]}
+                      >
+                        <Ionicons
+                          name="time-outline"
+                          size={12}
+                          color="#f2e7d2"
+                        />
+                        <Text
+                          style={[
+                            styles.remainingBadgeText,
+                            {
+                              color: '#f2e7d2',
+                              fontWeight: '800',
+                            },
+                          ]}
+                        >
+                          {remainingText}
+                        </Text>
+                      </View>
+                    </GoldBorderCard>
                   )}
                 </View>
 
@@ -612,9 +653,39 @@ export function PrayerTimesList({
                 </View>
               </View>
             );
+
+            if (isNext) {
+              return (
+                <GoldBorderCard
+                  key={p.id}
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={theme.cardAlt}
+                >
+                  {rowInner}
+                </GoldBorderCard>
+              );
+            }
+
+            return (
+              <View
+                key={p.id}
+                style={[
+                  styles.itemRow,
+                  {
+                    backgroundColor: theme.cardAlt,
+                    borderColor: theme.cardBorder,
+                    borderWidth: 1,
+                  },
+                ]}
+              >
+                {rowInner}
+              </View>
+            );
           })}
 
-          {/* Repères nocturnes : 2 sous-cartes côte à côte */}
+          {/* Repères nocturnes : 2 sous-cartes avec contours or Wal-Asr */}
           {prayerSummary?.middleOfTheNight && prayerSummary?.lastThirdOfTheNight && (
             <View style={[styles.nightRow, isRTL && { flexDirection: 'row-reverse' }]}>
               {/* Sous-carte 1 : Milieu de la nuit */}
@@ -627,7 +698,11 @@ export function PrayerTimesList({
               >
                 <View style={[styles.nightCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                   <Ionicons name="moon-outline" size={13} color={theme.textMuted} />
-                  <Text style={[styles.nightCardTitle, { color: theme.textMuted }]}>
+                  <Text
+                    style={[styles.nightCardTitle, { color: theme.textMuted }]}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
                     {isRTL ? 'منتصف الليل' : lang === 'en' ? 'Midnight' : 'Milieu de la nuit'}
                   </Text>
                 </View>
@@ -637,23 +712,34 @@ export function PrayerTimesList({
               </View>
 
               {/* Sous-carte 2 : Dernier 1/3 (Tahajjud) */}
-              <View
-                style={[
-                  styles.nightSubCard,
-                  { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-                  isRTL && { alignItems: 'flex-end' },
-                ]}
+              <GoldBorderCard
+                borderWidth={1.5}
+                borderRadius={16}
+                angle="diagonal"
+                innerBackgroundColor={theme.cardAlt}
+                style={{ flex: 1, minWidth: 0 }}
               >
-                <View style={[styles.nightCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <Ionicons name="sparkles-outline" size={13} color={isDark ? theme.emeraldLight : theme.emerald} />
-                  <Text style={[styles.nightCardTitle, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                    {isRTL ? 'الثلث الأخير (التهجد)' : lang === 'en' ? 'Last 1/3 (Tahajjud)' : 'Dernier 1/3 (Tahajjud)'}
+                <View
+                  style={[
+                    styles.nightSubCardContent,
+                    isRTL && { alignItems: 'flex-end' },
+                  ]}
+                >
+                  <View style={[styles.nightCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Ionicons name="sparkles-outline" size={13} color={isDark ? theme.emeraldLight : theme.emerald} />
+                    <Text
+                      style={[styles.nightCardTitle, { color: isDark ? theme.emeraldLight : theme.emerald }]}
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                    >
+                      {isRTL ? 'الثلث الأخير (التهجد)' : lang === 'en' ? 'Last 1/3 (Tahajjud)' : 'Dernier 1/3 (Tahajjud)'}
+                    </Text>
+                  </View>
+                  <Text style={[styles.nightCardTime, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                    {isRTL ? toArabicDigits(prayerSummary.lastThirdOfTheNight) : prayerSummary.lastThirdOfTheNight}
                   </Text>
                 </View>
-                <Text style={[styles.nightCardTime, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                  {isRTL ? toArabicDigits(prayerSummary.lastThirdOfTheNight) : prayerSummary.lastThirdOfTheNight}
-                </Text>
-              </View>
+              </GoldBorderCard>
             </View>
           )}
         </View>
@@ -664,9 +750,16 @@ export function PrayerTimesList({
         <View style={styles.scheduleContainer}>
           {/* Week Navigator */}
           <View style={[styles.navBar, isRTL && { flexDirection: 'row-reverse' }]}>
-            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftWeek(isRTL ? 1 : -1)}>
-              <Feather name={isRTL ? "chevron-right" : "chevron-left"} size={18} color={theme.textPrimary} />
-            </TouchableOpacity>
+            <GoldBorderCard
+              borderWidth={1.5}
+              borderRadius={10}
+              angle="diagonal"
+              innerBackgroundColor={theme.cardAlt}
+            >
+              <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftWeek(isRTL ? 1 : -1)}>
+                <Feather name={isRTL ? "chevron-right" : "chevron-left"} size={16} color={theme.gold} />
+              </TouchableOpacity>
+            </GoldBorderCard>
             <View style={styles.navLabelBox}>
               <Text style={[styles.navTitle, { color: theme.textPrimary }]}>
                 {isRTL
@@ -677,9 +770,16 @@ export function PrayerTimesList({
                 {isRTL ? toArabicDigits(selectedDate.getFullYear()) : selectedDate.getFullYear()} · {isRTL ? '٧ أيام شرعية' : '7 jours canoniques'}
               </Text>
             </View>
-            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftWeek(isRTL ? -1 : 1)}>
-              <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={18} color={theme.textPrimary} />
-            </TouchableOpacity>
+            <GoldBorderCard
+              borderWidth={1.5}
+              borderRadius={10}
+              angle="diagonal"
+              innerBackgroundColor={theme.cardAlt}
+            >
+              <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftWeek(isRTL ? -1 : 1)}>
+                <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={16} color={theme.gold} />
+              </TouchableOpacity>
+            </GoldBorderCard>
           </View>
 
           {renderTableView(
@@ -697,9 +797,16 @@ export function PrayerTimesList({
         <View style={styles.scheduleContainer}>
           {/* Month Navigator */}
           <View style={[styles.navBar, isRTL && { flexDirection: 'row-reverse' }]}>
-            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftMonth(isRTL ? 1 : -1)}>
-              <Feather name={isRTL ? "chevron-right" : "chevron-left"} size={18} color={theme.textPrimary} />
-            </TouchableOpacity>
+            <GoldBorderCard
+              borderWidth={1.5}
+              borderRadius={10}
+              angle="diagonal"
+              innerBackgroundColor={theme.cardAlt}
+            >
+              <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftMonth(isRTL ? 1 : -1)}>
+                <Feather name={isRTL ? "chevron-right" : "chevron-left"} size={16} color={theme.gold} />
+              </TouchableOpacity>
+            </GoldBorderCard>
             <View style={styles.navLabelBox}>
               <Text style={[styles.navTitle, { color: theme.textPrimary }]}>
                 {monthsFull[selectedDate.getMonth()]} {isRTL ? toArabicDigits(selectedDate.getFullYear()) : selectedDate.getFullYear()}
@@ -708,9 +815,16 @@ export function PrayerTimesList({
                 {isRTL ? `${toArabicDigits(monthData.length)} يوماً · تقويم أم القرى` : `${monthData.length} jours · Concordance Oumm al-Qura`}
               </Text>
             </View>
-            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftMonth(isRTL ? -1 : 1)}>
-              <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={18} color={theme.textPrimary} />
-            </TouchableOpacity>
+            <GoldBorderCard
+              borderWidth={1.5}
+              borderRadius={10}
+              angle="diagonal"
+              innerBackgroundColor={theme.cardAlt}
+            >
+              <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftMonth(isRTL ? -1 : 1)}>
+                <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={16} color={theme.gold} />
+              </TouchableOpacity>
+            </GoldBorderCard>
           </View>
 
           {renderTableView(
@@ -726,9 +840,16 @@ export function PrayerTimesList({
         <View style={styles.scheduleContainer}>
           {/* Year Navigator */}
           <View style={[styles.navBar, isRTL && { flexDirection: 'row-reverse' }]}>
-            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftYear(isRTL ? 1 : -1)}>
-              <Feather name={isRTL ? "chevron-right" : "chevron-left"} size={18} color={theme.textPrimary} />
-            </TouchableOpacity>
+            <GoldBorderCard
+              borderWidth={1.5}
+              borderRadius={10}
+              angle="diagonal"
+              innerBackgroundColor={theme.cardAlt}
+            >
+              <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftYear(isRTL ? 1 : -1)}>
+                <Feather name={isRTL ? "chevron-right" : "chevron-left"} size={16} color={theme.gold} />
+              </TouchableOpacity>
+            </GoldBorderCard>
             <View style={styles.navLabelBox}>
               <Text style={[styles.navTitle, { color: theme.textPrimary }]}>
                 {isRTL ? `عام ${toArabicDigits(selectedDate.getFullYear())}` : `Année ${selectedDate.getFullYear()}`}
@@ -737,9 +858,16 @@ export function PrayerTimesList({
                 {isRTL ? 'إمساكية الـ ١٢ شهراً الفلكية والشرعية' : 'Tableau des 12 mois astronomiques & islamiques'}
               </Text>
             </View>
-            <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftYear(isRTL ? -1 : 1)}>
-              <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={18} color={theme.textPrimary} />
-            </TouchableOpacity>
+            <GoldBorderCard
+              borderWidth={1.5}
+              borderRadius={10}
+              angle="diagonal"
+              innerBackgroundColor={theme.cardAlt}
+            >
+              <TouchableOpacity style={styles.arrowBtn} onPress={() => shiftYear(isRTL ? -1 : 1)}>
+                <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={16} color={theme.gold} />
+              </TouchableOpacity>
+            </GoldBorderCard>
           </View>
 
           {/* 12 Months Grid */}
@@ -751,7 +879,8 @@ export function PrayerTimesList({
                   styles.yearCard,
                   { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
                   selectedDate.getMonth() === m.monthIndex && {
-                    borderColor: theme.emerald,
+                    borderColor: theme.borderGold,
+                    borderWidth: 1.5,
                   },
                 ]}
                 onPress={() => {
@@ -766,7 +895,7 @@ export function PrayerTimesList({
                   <Text style={[styles.yearMonthName, { color: theme.textPrimary }]}>
                     {m.name}
                   </Text>
-                  <Text style={[styles.yearHijriBadge, { color: '#D4AF37' }]}>
+                  <Text style={[styles.yearHijriBadge, { color: theme.gold }]}>
                     {m.hijriMonth.slice(0, 10)}
                   </Text>
                 </View>
@@ -946,14 +1075,17 @@ const styles = StyleSheet.create({
   list: {
     gap: 10,
   },
-  itemRow: {
+  itemRowInner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
+  },
+  itemRow: {
     borderRadius: 16,
     borderWidth: 1,
+    overflow: 'hidden',
   },
   itemLeft: {
     flexDirection: 'row',
@@ -1001,14 +1133,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: 14,
-    borderWidth: 1,
-    maxWidth: '52%',
   },
   cityText: {
     fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    flexShrink: 1,
   },
   hijriPill: {
     flexDirection: 'row',
@@ -1249,8 +1378,14 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 4,
   },
+  nightSubCardContent: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 4,
+  },
   nightSubCard: {
     flex: 1,
+    minWidth: 0,
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 16,
@@ -1267,6 +1402,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     letterSpacing: 0.2,
+    flexShrink: 1,
   },
   nightCardTime: {
     fontSize: 15,

@@ -41,7 +41,7 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
           styles.surahItem,
           {
             backgroundColor: isSelected ? theme.emerald + '15' : theme.badgeBg,
-            borderColor: isSelected ? theme.emerald : theme.border,
+            borderColor: isSelected ? theme.borderGold : theme.border,
           },
           isRTL && { flexDirection: 'row-reverse' },
         ]}
@@ -242,7 +242,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                 styles.filterChip,
                 {
                   backgroundColor: filterType === 'all' ? theme.emerald : theme.badgeBg,
-                  borderColor: filterType === 'all' ? theme.emerald : theme.border,
+                  borderColor: filterType === 'all' ? theme.borderGold : theme.border,
                 },
               ]}
               onPress={() => setFilterType('all')}
@@ -262,7 +262,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                 styles.filterChip,
                 {
                   backgroundColor: filterType === 'meccan' ? theme.emerald : theme.badgeBg,
-                  borderColor: filterType === 'meccan' ? theme.emerald : theme.border,
+                  borderColor: filterType === 'meccan' ? theme.borderGold : theme.border,
                 },
               ]}
               onPress={() => setFilterType('meccan')}
@@ -282,7 +282,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                 styles.filterChip,
                 {
                   backgroundColor: filterType === 'medinan' ? theme.emerald : theme.badgeBg,
-                  borderColor: filterType === 'medinan' ? theme.emerald : theme.border,
+                  borderColor: filterType === 'medinan' ? theme.borderGold : theme.border,
                 },
               ]}
               onPress={() => setFilterType('medinan')}

@@ -32,7 +32,7 @@ const AyahCardComponent: React.FC<Props> = ({
   juzNumberStart,
   hizbNumberStart,
 }) => {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
 
   const translationText =
     translationLang === 'fr'
@@ -41,13 +41,15 @@ const AyahCardComponent: React.FC<Props> = ({
       ? ayah.translationEn
       : null;
 
+  const pastilleBg = isDark ? '#0f4d44' : '#00798e';
+
   return (
     <View
       style={[
         styles.card,
         {
-          backgroundColor: isPlaying ? theme.emerald + '14' : theme.card,
-          borderColor: isPlaying ? theme.emerald : theme.border,
+          backgroundColor: isPlaying ? (isDark ? 'rgba(70, 160, 129, 0.14)' : 'rgba(0, 121, 142, 0.08)') : theme.card,
+          borderColor: isPlaying ? theme.borderGold : theme.border,
         },
       ]}
     >
@@ -58,15 +60,16 @@ const AyahCardComponent: React.FC<Props> = ({
             style={[
               styles.ayahBadge,
               {
-                backgroundColor: isPlaying ? theme.emerald : theme.badgeBg,
-                borderColor: isPlaying ? theme.emeraldLight : theme.border,
+                backgroundColor: isPlaying ? theme.gold : pastilleBg,
+                borderColor: theme.borderGold,
+                borderWidth: 1,
               },
             ]}
           >
             <Text
               style={[
                 styles.ayahBadgeText,
-                { color: isPlaying ? '#FFFFFF' : theme.emerald },
+                { color: isPlaying ? (isDark ? '#0f4d44' : '#00798e') : '#f2e7d2' },
               ]}
             >
               {translationLang === 'ar_only' ? toArabicDigits(ayah.ayahNumber) : ayah.ayahNumber}
@@ -77,10 +80,14 @@ const AyahCardComponent: React.FC<Props> = ({
             <View
               style={[
                 styles.juzBadge,
-                { backgroundColor: theme.emerald + '15', borderColor: theme.emerald },
+                {
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.40)' : 'rgba(0, 121, 142, 0.10)',
+                  borderColor: theme.borderGold,
+                  borderWidth: 1,
+                },
               ]}
             >
-              <Text style={[styles.juzText, { color: theme.emerald }]}>
+              <Text style={[styles.juzText, { color: isDark ? '#f2e7d2' : '#00798e' }]}>
                 {translationLang === 'ar_only' ? `الجزء ${toArabicDigits(juzNumberStart)}` : `Juz ${juzNumberStart}`}
               </Text>
             </View>
@@ -89,11 +96,15 @@ const AyahCardComponent: React.FC<Props> = ({
           {hizbNumberStart && (
             <View
               style={[
-                styles.juzBadge, // Using the same style as Juz badge for consistency
-                { backgroundColor: theme.emerald + '15', borderColor: theme.emerald },
+                styles.juzBadge,
+                {
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.40)' : 'rgba(0, 121, 142, 0.10)',
+                  borderColor: theme.borderGold,
+                  borderWidth: 1,
+                },
               ]}
             >
-              <Text style={[styles.juzText, { color: theme.emerald }]}>
+              <Text style={[styles.juzText, { color: isDark ? '#f2e7d2' : '#00798e' }]}>
                 {translationLang === 'ar_only' ? `الحزب ${toArabicDigits(hizbNumberStart)}` : `Hizb ${hizbNumberStart}`}
               </Text>
             </View>
@@ -103,7 +114,7 @@ const AyahCardComponent: React.FC<Props> = ({
             <View
               style={[
                 styles.sajdaBadge,
-                { backgroundColor: theme.gold + '20', borderColor: theme.gold },
+                { backgroundColor: theme.gold + '20', borderColor: theme.borderGold },
               ]}
             >
               <Text style={[styles.sajdaText, { color: theme.gold }]}>
@@ -119,8 +130,9 @@ const AyahCardComponent: React.FC<Props> = ({
               style={[
                 styles.actionBtn,
                 {
-                  backgroundColor: isFavorite ? theme.gold + '25' : theme.badgeBg,
-                  borderColor: isFavorite ? theme.gold : theme.border,
+                  backgroundColor: isFavorite ? 'rgba(207, 174, 104, 0.25)' : pastilleBg,
+                  borderColor: theme.borderGold,
+                  borderWidth: 1,
                 },
               ]}
               onPress={onToggleFavorite}
@@ -130,7 +142,7 @@ const AyahCardComponent: React.FC<Props> = ({
               <Ionicons
                 name={isFavorite ? 'bookmark' : 'bookmark-outline'}
                 size={16}
-                color={isFavorite ? theme.gold : theme.textSecondary}
+                color={isFavorite ? theme.gold : '#f2e7d2'}
               />
             </TouchableOpacity>
           )}
@@ -139,8 +151,9 @@ const AyahCardComponent: React.FC<Props> = ({
             style={[
               styles.actionBtn,
               {
-                backgroundColor: isPlaying ? theme.emerald : theme.badgeBg,
-                borderColor: isPlaying ? theme.emeraldLight : theme.border,
+                backgroundColor: isPlaying ? theme.gold : pastilleBg,
+                borderColor: theme.borderGold,
+                borderWidth: 1,
               },
             ]}
             onPress={onPlayPress}
@@ -148,11 +161,11 @@ const AyahCardComponent: React.FC<Props> = ({
             accessibilityLabel={isPlaying ? 'Pause' : 'Écouter ce verset'}
           >
             {isLoading ? (
-              <Ionicons name="reload" size={16} color={isPlaying ? '#FFFFFF' : theme.emerald} />
+              <Ionicons name="reload" size={16} color={isPlaying ? (isDark ? '#0f4d44' : '#00798e') : '#f2e7d2'} />
             ) : isPlaying ? (
-              <Ionicons name="pause" size={16} color="#FFFFFF" />
+              <Ionicons name="pause" size={16} color={isDark ? '#0f4d44' : '#00798e'} />
             ) : (
-              <Ionicons name="play" size={16} color={theme.emerald} />
+              <Ionicons name="play" size={16} color="#f2e7d2" />
             )}
           </TouchableOpacity>
         </View>

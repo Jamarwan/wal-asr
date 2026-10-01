@@ -24,6 +24,7 @@ import {
   R_HORIZON,
 } from '../lib/celestialService';
 import { StarAstroIcon } from './StarAstroIcon';
+import { GoldBorderCard } from './GoldBorderCard';
 import { getMoonPhaseImage } from '../lib/moonFrameMap';
 
 const CELESTIAL_PHOTOS: Record<string, any> = {
@@ -401,83 +402,83 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
       {/* ── 3. Filtres & Tri (Chips) ── */}
       <View style={[styles.controlsRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={[styles.filterGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-          <TouchableOpacity
-            style={[
-              styles.filterChip,
-              { backgroundColor: activeFilter === 'all' ? theme.emerald : theme.cardAlt, borderColor: theme.cardBorder },
-            ]}
-            onPress={() => setActiveFilter('all')}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={[
-                styles.filterChipText,
-                { color: activeFilter === 'all' ? '#FFFFFF' : theme.textSecondary },
-                activeFilter === 'all' && { fontWeight: '800' },
-              ]}
-            >
-              {t.filterAll} ({celestialData.countTotal})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.filterChip,
-              { backgroundColor: activeFilter === 'planetsMoon' ? theme.emerald : theme.cardAlt, borderColor: theme.cardBorder },
-            ]}
-            onPress={() => setActiveFilter('planetsMoon')}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={[
-                styles.filterChipText,
-                { color: activeFilter === 'planetsMoon' ? '#FFFFFF' : theme.textSecondary },
-                activeFilter === 'planetsMoon' && { fontWeight: '800' },
-              ]}
-            >
-              {t.filterPlanetsMoon} ({celestialData.planetsAndMoon.length})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.filterChip,
-              { backgroundColor: activeFilter === 'stars' ? theme.emerald : theme.cardAlt, borderColor: theme.cardBorder },
-            ]}
-            onPress={() => setActiveFilter('stars')}
-            activeOpacity={0.7}
-          >
-            <Text
-              style={[
-                styles.filterChipText,
-                { color: activeFilter === 'stars' ? '#FFFFFF' : theme.textSecondary },
-                activeFilter === 'stars' && { fontWeight: '800' },
-              ]}
-            >
-              {t.filterStars} ({celestialData.stars.length})
-            </Text>
-          </TouchableOpacity>
+          {[
+            { key: 'all' as const, label: `${t.filterAll} (${celestialData.countTotal})` },
+            { key: 'planetsMoon' as const, label: `${t.filterPlanetsMoon} (${celestialData.planetsAndMoon.length})` },
+            { key: 'stars' as const, label: `${t.filterStars} (${celestialData.stars.length})` },
+          ].map((item) => {
+            const isSelected = activeFilter === item.key;
+            return (
+              <GoldBorderCard
+                key={item.key}
+                borderWidth={1.5}
+                borderRadius={14}
+                angle="diagonal"
+                innerBackgroundColor={
+                  isDark
+                    ? (isSelected ? theme.emerald : theme.cardAlt)
+                    : (isSelected ? '#f2e7d2' : '#00798e')
+                }
+              >
+                <TouchableOpacity
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: 'transparent',
+                      borderWidth: 0,
+                    },
+                  ]}
+                  onPress={() => setActiveFilter(item.key)}
+                  activeOpacity={0.7}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      {
+                        color: isDark
+                          ? (isSelected ? '#FFFFFF' : theme.textSecondary)
+                          : (isSelected ? '#00798e' : '#f2e7d2'),
+                      },
+                      isSelected && { fontWeight: '800' },
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              </GoldBorderCard>
+            );
+          })}
         </View>
 
         {/* Bouton de bascule de Tri (Alt vs Mag) */}
-        <TouchableOpacity
-          style={[
-            styles.sortBtn,
-            { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-            isRTL && { flexDirection: 'row-reverse' },
-          ]}
-          onPress={() => setSortBy((prev) => (prev === 'alt' ? 'mag' : 'alt'))}
-          activeOpacity={0.7}
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={14}
+          angle="diagonal"
+          innerBackgroundColor={isDark ? theme.cardAlt : '#00798e'}
         >
-          <Ionicons
-            name={sortBy === 'alt' ? 'arrow-up-circle-outline' : 'sparkles'}
-            size={13}
-            color={theme.emerald}
-          />
-          <Text style={[styles.sortBtnText, { color: theme.textSecondary }]}>
-            {sortBy === 'alt' ? t.altitudeLabel : t.magnitudeLabel}
-          </Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.sortBtn,
+              {
+                backgroundColor: 'transparent',
+                borderWidth: 0,
+              },
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+            onPress={() => setSortBy((prev) => (prev === 'alt' ? 'mag' : 'alt'))}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={sortBy === 'alt' ? 'arrow-up-circle-outline' : 'sparkles'}
+              size={13}
+              color={isDark ? theme.emerald : '#f2e7d2'}
+            />
+            <Text style={[styles.sortBtnText, { color: isDark ? theme.textSecondary : '#f2e7d2' }]}>
+              {sortBy === 'alt' ? t.altitudeLabel : t.magnitudeLabel}
+            </Text>
+          </TouchableOpacity>
+        </GoldBorderCard>
       </View>
 
       {/* ── 4. Liste des astres visibles ── */}
@@ -528,7 +529,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
 
                 {/* Métriques à droite : Altitude et Magnitude/Éclat */}
                 <View style={[styles.itemRight, isRTL && { alignItems: 'flex-start' }]}>
-                  <View style={[styles.altPill, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
+                  <View style={[styles.altPill, { backgroundColor: theme.emeraldMuted, borderColor: theme.borderGold }]}>
                     <Ionicons name="arrow-up" size={11} color={theme.emerald} />
                     <Text style={[styles.altText, { color: theme.emerald }]}>
                       {item.altitudeFormatted}

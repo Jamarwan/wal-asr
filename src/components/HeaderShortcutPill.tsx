@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { GoldBorderCard } from './GoldBorderCard';
 
 /**
  * HeaderShortcutPill
@@ -53,43 +54,38 @@ export function HeaderShortcutPill({
   if (!items.length) return null;
 
   return (
-    <View
-      style={[
-        styles.pill,
-        {
-          height: PILL_HEIGHT,
-          paddingHorizontal: PILL_PADDING_H,
-          borderRadius: PILL_HEIGHT / 2,
-          // ── Glassmorphism ──────────────────────────────────────────────────
-          backgroundColor: isDark
-            ? '#f2e7d2'
-            : '#0f4d44',
-          borderColor: isDark
-            ? 'rgba(15, 77, 68, 0.20)'
-            : 'rgba(242, 231, 210, 0.25)',
-          borderTopColor: isDark
-            ? 'rgba(255, 255, 255, 0.60)'
-            : 'rgba(242, 231, 210, 0.40)',
-          borderBottomColor: isDark
-            ? 'rgba(15, 77, 68, 0.25)'
-            : 'rgba(0, 0, 0, 0.30)',
-          // Ombre colorée signature
-          shadowColor: isDark ? '#000000' : '#0f4d44',
-          shadowOpacity: isDark ? 0.35 : 0.30,
-        },
-      ]}
+    <GoldBorderCard
+      borderWidth={1.5}
+      borderRadius={PILL_HEIGHT / 2}
+      angle="diagonal"
+      innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+      glow={true}
     >
+      <View
+        style={[
+          styles.pill,
+          {
+            height: PILL_HEIGHT,
+            paddingHorizontal: PILL_PADDING_H,
+            borderRadius: PILL_HEIGHT / 2,
+            backgroundColor: 'transparent',
+            borderWidth: 0,
+            shadowOpacity: 0,
+            elevation: 0,
+          },
+        ]}
+      >
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
         const isIconOnly = item.label === '';
 
         const iconColor = isDark
-          ? '#0f4d44'
-          : '#f2e7d2';
+          ? (item.active ? '#059669' : '#f2e7d2')
+          : (item.active ? '#00798e' : '#f2e7d2');
 
         const labelColor = isDark
-          ? '#0f4d44'
-          : '#f2e7d2';
+          ? (item.active ? '#059669' : '#f2e7d2')
+          : (item.active ? '#00798e' : '#f2e7d2');
 
         return (
           <React.Fragment key={item.id}>
@@ -103,13 +99,7 @@ export function HeaderShortcutPill({
                 styles.btn,
                 isIconOnly && styles.btnIconOnly,
                 item.active && {
-                  backgroundColor: isDark
-                    ? 'rgba(15, 77, 68, 0.12)'
-                    : 'rgba(242, 231, 210, 0.18)',
-                  borderColor: isDark
-                    ? 'rgba(15, 77, 68, 0.30)'
-                    : 'rgba(242, 231, 210, 0.40)',
-                  borderWidth: 1,
+                  backgroundColor: '#f2e7d2',
                   borderRadius: PILL_HEIGHT / 2 - 4,
                 },
                 pressed && { opacity: 0.72 },
@@ -143,9 +133,7 @@ export function HeaderShortcutPill({
                 style={[
                   styles.separator,
                   {
-                    backgroundColor: isDark
-                      ? 'rgba(15, 77, 68, 0.18)'
-                      : 'rgba(242, 231, 210, 0.25)',
+                    backgroundColor: 'rgba(207, 174, 104, 0.35)',
                   },
                 ]}
               />
@@ -153,7 +141,8 @@ export function HeaderShortcutPill({
           </React.Fragment>
         );
       })}
-    </View>
+      </View>
+    </GoldBorderCard>
   );
 }
 
@@ -161,11 +150,6 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1.5,
-    // Ombre
-    shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 8,
-    elevation: 5,
   },
   btn: {
     flexDirection: 'row',

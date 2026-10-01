@@ -123,7 +123,7 @@ export function MoonCard({
               styles.fractionBadge,
               {
                 backgroundColor: theme.emeraldMuted,
-                borderColor: theme.emerald,
+                borderColor: theme.borderGold,
               },
             ]}
           >
@@ -182,7 +182,7 @@ export function MoonCard({
             <Text style={[styles.infoVal, { color: theme.textPrimary }]}>{prayer.middleOfTheNight}</Text>
           </View>
 
-          <View style={[styles.infoRowHighlight, { backgroundColor: theme.emeraldMuted, borderColor: theme.emerald }]}>
+          <View style={[styles.infoRowHighlight, { backgroundColor: theme.emeraldMuted, borderColor: theme.borderGold }]}>
             <Text style={[styles.infoLabelGold, { color: isDark ? theme.emeraldLight : theme.emerald }]}>Dernier 1/3 (Tahajjud)</Text>
             <Text style={[styles.infoValGold, { color: isDark ? theme.emeraldLight : theme.emerald }]}>{prayer.lastThirdOfTheNight}</Text>
           </View>
@@ -196,7 +196,7 @@ export function MoonCard({
             styles.nextPhaseCard,
             {
               backgroundColor: isDark ? 'rgba(70, 160, 129, 0.10)' : 'rgba(31, 95, 74, 0.08)',
-              borderColor: isDark ? 'rgba(70, 160, 129, 0.25)' : 'rgba(31, 95, 74, 0.20)',
+              borderColor: theme.borderGold,
             },
           ]}
         >
@@ -232,7 +232,7 @@ export function MoonCard({
                 styles.nextPhaseCountdownBadge,
                 {
                   backgroundColor: theme.emeraldMuted,
-                  borderColor: theme.emerald,
+                  borderColor: theme.borderGold,
                 },
               ]}
             >

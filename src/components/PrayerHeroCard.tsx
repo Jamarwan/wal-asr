@@ -4,6 +4,7 @@ import { Ionicons, Feather } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { PrayerSummary } from '../lib/prayerService';
 import { getTranslation, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { GoldBorderCard } from './GoldBorderCard';
 
 export function PrayerHeroCard({
   prayer,
@@ -43,30 +44,69 @@ export function PrayerHeroCard({
 
   const nextTime = prayer.nextPrayerTime || prayer.prayers?.find((p) => p.isNext)?.time || '';
 
+  const displayCity = cityName || (language === 'ar' ? 'الموقع الحالي' : language === 'en' ? 'Current location' : 'Position actuelle');
+
   return (
-    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+    <GoldBorderCard
+      borderWidth={1.5}
+      borderRadius={24}
+      angle="diagonal"
+      glow={true}
+      innerBackgroundColor={theme.card}
+      style={styles.cardContainer}
+      contentStyle={styles.cardContent}
+    >
       {/* Top Header: Ville & Durée restante */}
       <View style={[styles.topRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.cityPill, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="location-sharp" size={13} color={theme.emerald} />
-          <Text style={[styles.cityText, { color: theme.textPrimary }]} numberOfLines={1} ellipsizeMode="tail">
-            {cityName}
-          </Text>
-        </View>
-
-        {formattedRemaining ? (
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={14}
+          angle="diagonal"
+          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+        >
           <View
             style={[
-              styles.remainingPill,
-              { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+              styles.cityPill,
+              {
+                backgroundColor: 'transparent',
+                borderWidth: 0,
+              },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
           >
-            <Feather name="clock" size={12} color={theme.emerald} />
-            <Text style={[styles.remainingText, { color: theme.textPrimary }]}>
-              {formattedRemaining}
+            <Ionicons name="location-sharp" size={13} color="#f2e7d2" />
+            <Text
+              style={[styles.cityText, { color: '#f2e7d2' }]}
+              numberOfLines={1}
+            >
+              {displayCity}
             </Text>
           </View>
+        </GoldBorderCard>
+
+        {formattedRemaining ? (
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={14}
+            angle="diagonal"
+            innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+          >
+            <View
+              style={[
+                styles.remainingPill,
+                {
+                  backgroundColor: 'transparent',
+                  borderWidth: 0,
+                },
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+            >
+              <Feather name="clock" size={12} color="#f2e7d2" />
+              <Text style={[styles.remainingText, { color: '#f2e7d2' }]}>
+                {formattedRemaining}
+              </Text>
+            </View>
+          </GoldBorderCard>
         ) : null}
       </View>
 
@@ -128,18 +168,18 @@ export function PrayerHeroCard({
           </Text>
         </View>
       </View>
-    </View>
+    </GoldBorderCard>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 24,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
+  cardContainer: {
     marginHorizontal: 16,
     marginTop: 0,
-    borderWidth: 1,
+  },
+  cardContent: {
+    paddingHorizontal: 18,
+    paddingVertical: 16,
   },
   topRow: {
     flexDirection: 'row',
@@ -154,14 +194,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: 14,
-    borderWidth: 1,
-    maxWidth: '52%',
   },
   cityText: {
     fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    flexShrink: 1,
   },
   remainingPill: {
     flexDirection: 'row',
