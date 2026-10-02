@@ -12,6 +12,7 @@ interface Props {
   language?: SupportedLanguage;
   style?: any;
   showWeekStrip?: boolean;
+  showConcordance?: boolean;
 }
 
 const DAYS_SHORT_FR = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
@@ -54,7 +55,14 @@ const MONTHS_SHORT_AR = [
   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
 ];
 
-export function CalendarCard({ initialDate = new Date(), onSelectDate, language = 'fr', style, showWeekStrip = true }: Props) {
+export function CalendarCard({
+  initialDate = new Date(),
+  onSelectDate,
+  language = 'fr',
+  style,
+  showWeekStrip = true,
+  showConcordance = true,
+}: Props) {
   const { theme, isDark } = useTheme();
   const [selectedDate, setSelectedDate] = useState<Date>(initialDate);
   const [concordanceMode, setConcordanceMode] = useState<'month' | 'year'>('month');
@@ -174,7 +182,9 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
   // Navigate by step (day, month, year depending on mode)
   const handleShiftStep = (direction: -1 | 1) => {
     const next = new Date(selectedDate);
-    if (concordanceMode === 'month') {
+    if (!showConcordance) {
+      next.setDate(next.getDate() + direction);
+    } else if (concordanceMode === 'month') {
       next.setMonth(next.getMonth() + direction);
     } else if (concordanceMode === 'year') {
       next.setFullYear(next.getFullYear() + direction);
@@ -291,7 +301,13 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
               ]}
             >
               <Text style={[styles.stepIndicatorText, { color: '#f2e7d2' }]}>
-                {concordanceMode === 'month' ? (language === 'ar' ? '±شهر' : '±1m') : concordanceMode === 'year' ? (language === 'ar' ? '±سنة' : '±1an') : (language === 'ar' ? '±يوم' : '±1j')}
+                {!showConcordance
+                  ? (language === 'ar' ? '±يوم' : language === 'en' ? '±1d' : '±1j')
+                  : concordanceMode === 'month'
+                  ? (language === 'ar' ? '±شهر' : '±1m')
+                  : concordanceMode === 'year'
+                  ? (language === 'ar' ? '±سنة' : '±1an')
+                  : (language === 'ar' ? '±يوم' : '±1j')}
               </Text>
             </View>
           </GoldBorderCard>
@@ -512,7 +528,8 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
             )}
 
             {/* ── Section Concordance Optimisée : Mois par Mois & Année par Année ── */}
-            <View style={styles.concordanceSection}>
+            {showConcordance && (
+              <View style={styles.concordanceSection}>
               <View style={[styles.concordanceHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Text style={[styles.concordanceTitleText, { color: theme.textSecondary }]}>
                   {concordanceMode === 'month'
@@ -763,6 +780,7 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
                 </ScrollView>
               )}
             </View>
+            )}
           </>
         );
       })()}

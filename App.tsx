@@ -769,6 +769,7 @@ function MainScreen({
                 language={settings.language}
                 onSelectDate={() => { }}
                 showWeekStrip={false}
+                showConcordance={false}
                 style={{ marginTop: 26 }}
               />
               <WeatherSummaryCard
