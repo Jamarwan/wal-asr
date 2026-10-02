@@ -11,7 +11,8 @@ import {
   LayoutChangeEvent,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { GoldBorderCard } from './GoldBorderCard';
+import { GoldBorderCard, WALASR_GOLD_PALETTE } from './GoldBorderCard';
+import { DarkColors } from '../theme/colors';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
 
 interface WalAsrLocationMapProps {
@@ -401,7 +402,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: 'rgba(15, 77, 68, 0.45)',
     borderWidth: 1.5,
-    borderColor: '#CFAE68',
+    borderColor: DarkColors.borderGold,
   },
   accuracyRing: {
     position: 'absolute',
@@ -418,7 +419,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     backgroundColor: '#0F4D44',
     borderWidth: 2,
-    borderColor: '#CFAE68',
+    borderColor: DarkColors.borderGold,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -495,7 +496,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: '#0F4D44',
     borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderColor: DarkColors.borderGold,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -512,7 +513,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F4D44',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderColor: DarkColors.borderGold,
     overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },

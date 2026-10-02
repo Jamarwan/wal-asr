@@ -165,7 +165,7 @@ const SETTINGS_I18N = {
     langEnSub: 'Full English interface with standard Islamic terminology and English metrics',
     langArSub: 'واجهة كاملة باللغة العربية مع دعم الخط العربي الأصيل والمصطلحات الشرعية',
 
-    audioTitle: "Sonneries de l'Adhan & Notifications",
+    audioTitle: 'Adhan & Notifications',
     audioFajrLabel: 'Adhan du Fajr',
     audioFajrSub: "Avertissement de l'aube · Formule spécifique avec Tathwib",
     audioSunriseLabel: 'Notification du Chourouq',
@@ -178,22 +178,22 @@ const SETTINGS_I18N = {
     audioMaghribSub: 'Coucher du soleil',
     audioIshaLabel: "Adhan de l'Icha",
     audioIshaSub: 'Nuit',
-    audioFajrSpecificTitle: "Spécificité de l'Adhan du Fajr",
+    audioFajrSpecificTitle: 'Adhan du Fajr',
     audioFajrSpecificHelp: "L'Adhan de l'aube (Fajr) se distingue par l'adjonction de la formule sacrée du Tathwib : « الصلاة خير من النوم » (La prière est meilleure que le sommeil). Vous pouvez choisir une voix dédiée spécialement au Fajr.",
     audioFajrSpecificToggleTitle: 'Adhan spécifique pour le Fajr',
     audioFajrSpecificToggleSub: 'Activer une voix avec formule du Tathwib pour le matin',
-    audioMuadhinTitle: 'Voix du Muadhin (Prières standard : Dhouhr, Asr, Maghrib, Icha)',
-    audioDeviceTitle: "Notifications & Sonneries de l'Appareil",
-    audioDeviceDefaultLabel: "Notification par défaut de l'appareil",
+    audioMuadhinTitle: "Voix de l'Adhan",
+    audioDeviceTitle: 'Notifications',
+    audioDeviceDefaultLabel: "Notification par défaut",
     audioDeviceDefaultSub: 'Utilise la sonnerie système configurée sur votre téléphone Android',
     audioBeepLabel: 'Bip discret / Réunion',
     audioBeepSub: 'Sonnerie discrète pour le bureau ou réunions',
     audioOpenDeviceSettingsTitle: "Ouvrir les sons de l'appareil",
     audioOpenDeviceSettingsSub: 'Gérer les tonalités et volumes de notifications dans les paramètres Android',
-    audioCustomTitle: 'Fichier Audio Personnalisé (Téléversement)',
+    audioCustomTitle: 'Audio personnalisé',
     audioCustomImported: 'Audio personnalisé importé',
-    audioCustomReplace: 'Remplacer le fichier audio (MP3, WAV, M4A)',
-    audioCustomUpload: 'Téléverser un fichier audio (Adhan personnel)',
+    audioCustomReplace: 'Remplacer le fichier audio',
+    audioCustomUpload: 'Téléverser un fichier audio',
     audioCustomSelected: 'Sélectionné',
     audioCustomChoose: 'Choisir',
   },
@@ -261,7 +261,7 @@ const SETTINGS_I18N = {
     langEnSub: 'Full English interface with standard Islamic terminology and English metrics',
     langArSub: 'واجهة كاملة باللغة العربية مع دعم الخط العربي الأصيل والمصطلحات الشرعية',
 
-    audioTitle: 'Adhan Audio & Notifications',
+    audioTitle: 'Adhan & Notifications',
     audioFajrLabel: 'Fajr Adhan',
     audioFajrSub: 'Dawn notification · Specific formula with Tathweeb',
     audioSunriseLabel: 'Sunrise Notification',
@@ -274,22 +274,22 @@ const SETTINGS_I18N = {
     audioMaghribSub: 'Sunset and breaking fast',
     audioIshaLabel: 'Isha Adhan',
     audioIshaSub: 'Night',
-    audioFajrSpecificTitle: 'Fajr Adhan Specification',
+    audioFajrSpecificTitle: 'Fajr Adhan',
     audioFajrSpecificHelp: "The dawn Adhan includes the sacred Tathweeb formula: « الصلاة خير من النوم » (Prayer is better than sleep). You can choose a specific voice dedicated to Fajr.",
     audioFajrSpecificToggleTitle: 'Specific Fajr Adhan',
     audioFajrSpecificToggleSub: 'Enable a voice with Tathweeb formula for the morning',
-    audioMuadhinTitle: 'Muadhin Voice (Standard Prayers: Dhuhr, Asr, Maghrib, Isha)',
-    audioDeviceTitle: 'Device Notifications & Ringtones',
+    audioMuadhinTitle: 'Adhan Voice',
+    audioDeviceTitle: 'Notifications',
     audioDeviceDefaultLabel: 'System Default Notification',
     audioDeviceDefaultSub: 'Uses the system notification ringtone configured on your Android device',
     audioBeepLabel: 'Discreet Beep / Meeting',
     audioBeepSub: 'Subtle sound suitable for office or meetings',
     audioOpenDeviceSettingsTitle: 'Open Device Sounds',
     audioOpenDeviceSettingsSub: 'Manage notification tones and volume in Android settings',
-    audioCustomTitle: 'Custom Audio File (Upload)',
+    audioCustomTitle: 'Custom Audio',
     audioCustomImported: 'Imported custom audio',
-    audioCustomReplace: 'Replace audio file (MP3, WAV, M4A)',
-    audioCustomUpload: 'Upload audio file (Personal Adhan)',
+    audioCustomReplace: 'Replace audio file',
+    audioCustomUpload: 'Upload audio file',
     audioCustomSelected: 'Selected',
     audioCustomChoose: 'Choose',
   },
@@ -357,7 +357,7 @@ const SETTINGS_I18N = {
     langEnSub: 'Full English interface with standard Islamic terminology and English metrics',
     langArSub: 'واجهة كاملة باللغة العربية مع دعم الخط العربي الأصيل والمصطلحات الشرعية',
 
-    audioTitle: 'أصوات الأذان والتنبيهات',
+    audioTitle: 'الأذان والإشعارات',
     audioFajrLabel: 'أذان الفجر',
     audioFajrSub: 'نداء الصباح المبارك · صيغة خاصة مع التثويب',
     audioSunriseLabel: 'تنبيه الشروق',
@@ -370,22 +370,22 @@ const SETTINGS_I18N = {
     audioMaghribSub: 'غروب الشمس وموعد الإفطار',
     audioIshaLabel: 'أذان العشاء',
     audioIshaSub: 'دخول وقت صلاة العشاء وبداية الليل',
-    audioFajrSpecificTitle: 'خصوصية أذان الفجر (التثويب)',
+    audioFajrSpecificTitle: 'أذان الفجر',
     audioFajrSpecificHelp: 'يتميز أذان الفجر بإضافة جملة التثويب النبوية: «الصلاة خير من النوم». يمكنك اختيار صوت مخصص لأذان الفجر.',
     audioFajrSpecificToggleTitle: 'تخصيص أذان مستقل للفجر',
     audioFajrSpecificToggleSub: 'تفعيل مؤذن بصوت التثويب لصلاة الفجر',
-    audioMuadhinTitle: 'أصوات المؤذنين (الظهر، العصر، المغرب، العشاء)',
-    audioDeviceTitle: 'نغمات وإشعارات الجهاز',
+    audioMuadhinTitle: 'صوت الأذان',
+    audioDeviceTitle: 'الإشعارات',
     audioDeviceDefaultLabel: 'نغمة الإشعار الافتراضية للجهاز',
     audioDeviceDefaultSub: 'استخدام صوت الإشعارات المضبوط في هاتفك الأندرويد',
     audioBeepLabel: 'نغمة تنبيه خافتة / للاجتماعات',
     audioBeepSub: 'رنين هادئ وخفيف مناسب لأوقات العمل والاجتماعات',
     audioOpenDeviceSettingsTitle: 'فتح إعدادات أصوات الجهاز',
     audioOpenDeviceSettingsSub: 'إدارة نغمات ومستويات صوت الإشعارات في إعدادات أندرويد',
-    audioCustomTitle: 'ملف أذان مخصص (من هاتفك)',
+    audioCustomTitle: 'صوت مخصص',
     audioCustomImported: 'تم استيراد الصوت المخصص بنجاح',
-    audioCustomReplace: 'استبدال الملف الصوتي (MP3, WAV, M4A)',
-    audioCustomUpload: 'تحميل ملف صوتي (أذان شخصي من جهازك)',
+    audioCustomReplace: 'استبدال الملف الصوتي',
+    audioCustomUpload: 'تحميل ملف صوتي',
     audioCustomSelected: 'مُفعّل',
     audioCustomChoose: 'اختيار',
   },
@@ -1492,7 +1492,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </View>
                   )}
                   {manualCoordsFeedback && (
-                    <View style={[styles.manualFeedbackBox, { backgroundColor: 'rgba(15, 77, 68, 0.25)', borderColor: '#CFAE68' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={[styles.manualFeedbackBox, { backgroundColor: 'rgba(15, 77, 68, 0.25)', borderColor: colors.borderGold }, isRTL && { flexDirection: 'row-reverse' }]}>
                       <Ionicons name="checkmark-circle" size={15} color="#34D399" />
                       <Text style={[styles.manualFeedbackText, { color: '#F2E7D2' }, isRTL && { textAlign: 'right' }]}>{manualCoordsFeedback}</Text>
                     </View>
@@ -2119,14 +2119,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             onPress={() => setFajrSoundType(s.key)}
                             activeOpacity={0.8}
                           >
+                            <Ionicons
+                              name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                              size={20}
+                              color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
+                            />
                             <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
-                              <View style={[styles.soundHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                                <Text style={styles.soundLabel}>{voiceInfo.label}</Text>
-                                {isSelected && (
-                                  <Ionicons name="checkmark-circle" size={18} color={colors.emerald} />
-                                )}
-                              </View>
-                              <Text style={styles.soundSub}>{voiceInfo.sub}</Text>
+                              <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{voiceInfo.label}</Text>
+                              <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{voiceInfo.sub}</Text>
                             </View>
 
                             <TouchableOpacity
@@ -2141,12 +2141,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               <Ionicons
                                 name={isPlaying ? 'stop' : 'play'}
                                 size={14}
-                                color={isPlaying ? '#FFFFFF' : colors.emerald}
+                                color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
                               />
                               <Text
                                 style={[
                                   styles.playStopText,
                                   isPlaying && styles.playStopTextActive,
+                                  isSelected && !isPlaying && { color: '#F2E7D2' },
                                 ]}
                               >
                                 {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
@@ -2210,14 +2211,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onPress={() => setSoundType(s.key)}
                         activeOpacity={0.8}
                       >
+                        <Ionicons
+                          name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                          size={20}
+                          color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
+                        />
                         <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
-                          <View style={[styles.soundHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                            <Text style={styles.soundLabel}>{stdInfo.label}</Text>
-                            {isSelected && (
-                              <Ionicons name="checkmark-circle" size={18} color={colors.emerald} />
-                            )}
-                          </View>
-                          <Text style={styles.soundSub}>{stdInfo.sub}</Text>
+                          <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{stdInfo.label}</Text>
+                          <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{stdInfo.sub}</Text>
                         </View>
 
                         <TouchableOpacity
@@ -2232,12 +2233,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <Ionicons
                             name={isPlaying ? 'stop' : 'play'}
                             size={14}
-                            color={isPlaying ? '#FFFFFF' : colors.emerald}
+                            color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
                           />
                           <Text
                             style={[
                               styles.playStopText,
                               isPlaying && styles.playStopTextActive,
+                              isSelected && !isPlaying && { color: '#F2E7D2' },
                             ]}
                           >
                             {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
@@ -2278,14 +2280,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onPress={() => setSoundType(s.key)}
                         activeOpacity={0.8}
                       >
+                        <Ionicons
+                          name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                          size={20}
+                          color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
+                        />
                         <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
-                          <View style={[styles.soundHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                            <Text style={styles.soundLabel}>{s.label}</Text>
-                            {isSelected && (
-                              <Ionicons name="checkmark-circle" size={18} color={colors.emerald} />
-                            )}
-                          </View>
-                          <Text style={styles.soundSub}>{s.sub}</Text>
+                          <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{s.label}</Text>
+                          <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{s.sub}</Text>
                         </View>
 
                         <TouchableOpacity
@@ -2300,12 +2302,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <Ionicons
                             name={isPlaying ? 'stop' : 'play'}
                             size={14}
-                            color={isPlaying ? '#FFFFFF' : colors.emerald}
+                            color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
                           />
                           <Text
                             style={[
                               styles.playStopText,
                               isPlaying && styles.playStopTextActive,
+                              isSelected && !isPlaying && { color: '#F2E7D2' },
                             ]}
                           >
                             {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
@@ -2430,15 +2433,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* 6. TEST DE L'APPEL À LA PRIÈRE EN DIRECT */}
                 <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
-                  {lang === 'ar' ? 'اختبار تنبيه الأذان' : lang === 'en' ? 'Test Prayer Call Notification' : "Test de l'Appel à la Prière"}
+                  {lang === 'ar' ? 'اختبار الأذان' : lang === 'en' ? 'Test Adhan' : "Test de l'Adhan"}
                 </Text>
                 <View style={[styles.customAudioCard, { padding: 16, alignItems: 'center' }]}>
                   <Text style={[styles.soundSub, { textAlign: 'center', marginBottom: 12 }]}>
                     {lang === 'ar'
-                      ? 'اضغط لاختبار إشعار الأذان فوراً بصوت المؤذن المحدد لتأكيد عمل التنبيهات'
+                      ? 'اضغط لاختبار إشعار وصوت الأذان المحدد فوراً'
                       : lang === 'en'
-                        ? 'Tap to test the real Adhan notification immediately with the selected muadhin sound'
-                        : "Appuyez pour tester immédiatement la notification d'appel à la prière avec le son du muezzin sélectionné"}
+                        ? 'Tap to test the notification and selected Adhan sound'
+                        : "Appuyez pour tester la notification et le son de l'Adhan sélectionné"}
                   </Text>
                   <TouchableOpacity
                     style={[
@@ -2457,10 +2460,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <Ionicons name="notifications" size={18} color="#FFFFFF" />
                     <Text style={[styles.uploadBtnText, { color: '#FFFFFF' }]}>
                       {lang === 'ar'
-                        ? 'إطلاق إشعار الأذان الآن'
+                        ? 'تجربة نداء الأذان'
                         : lang === 'en'
-                          ? 'Trigger Test Adhan Notification'
-                          : "Déclencher l'Adhan de test maintenant"}
+                          ? 'Test Adhan Notification'
+                          : "Tester l'Adhan"}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -2486,10 +2489,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         key={opt.key}
                         style={[
                           styles.methodCard,
-                          {
-                            backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
-                            borderColor: isSelected ? colors.borderGold : colors.border,
-                          }
+                          isSelected && styles.methodCardSelected,
                         ]}
                         onPress={() => {
                           const updated = {
@@ -2501,8 +2501,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                       >
                         <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>{opt.label}</Text>
-                          {isSelected && <Ionicons name="radio-button-on" size={18} color={colors.emerald} />}
+                          <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label}</Text>
+                          {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
                         </View>
                       </TouchableOpacity>
                     );
@@ -2525,10 +2525,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         key={opt.key}
                         style={[
                           styles.methodCard,
-                          {
-                            backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
-                            borderColor: isSelected ? colors.borderGold : colors.border,
-                          }
+                          isSelected && styles.methodCardSelected,
                         ]}
                         onPress={() => {
                           const updated = {
@@ -2540,8 +2537,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                       >
                         <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>{opt.label} {sizeLabel}</Text>
-                          {isSelected && <Ionicons name="radio-button-on" size={18} color={colors.emerald} />}
+                          <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label} {sizeLabel}</Text>
+                          {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
                         </View>
                       </TouchableOpacity>
                     );
@@ -2563,10 +2560,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         key={opt.key}
                         style={[
                           styles.methodCard,
-                          {
-                            backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
-                            borderColor: isSelected ? colors.borderGold : colors.border,
-                          }
+                          isSelected && styles.methodCardSelected,
                         ]}
                         onPress={() => {
                           const updated = {
@@ -2578,8 +2572,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                       >
                         <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>{opt.label}</Text>
-                          {isSelected && <Ionicons name="radio-button-on" size={18} color={colors.emerald} />}
+                          <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label}</Text>
+                          {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
                         </View>
                       </TouchableOpacity>
                     );
@@ -3608,16 +3602,17 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   gpsCard: {
     flexDirection: 'column',
     alignItems: 'stretch',
-    backgroundColor: colors.bgCard,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     padding: 14,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     width: '100%',
   },
   gpsCardActive: {
     borderColor: colors.borderGold,
-    backgroundColor: colors.emeraldMuted,
+    borderWidth: 1.5,
+    backgroundColor: isDark ? '#0F4D44' : colors.emeraldMuted,
   },
   gpsLeft: {
     flexDirection: 'row',
@@ -3649,8 +3644,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   activeBadge: {
     backgroundColor: '#0F4D44',
-    borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 8,
@@ -3666,13 +3661,13 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.bgCard,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 12,
     paddingHorizontal: 12,
     height: 44,
     gap: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
   },
   searchInput: {
     flex: 1,
@@ -3682,11 +3677,11 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   citiesContainer: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 14,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     marginBottom: 20,
   },
   cityRow: {
@@ -3696,7 +3691,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: isDark ? 'rgba(207, 174, 104, 0.15)' : colors.border,
   },
   cityRowSelected: {
     backgroundColor: colors.emeraldMuted,
@@ -3738,15 +3733,16 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 10,
   },
   methodCard: {
-    backgroundColor: colors.bgCard,
-    borderRadius: 12,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
+    borderRadius: 14,
     padding: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
   },
   methodCardSelected: {
     borderColor: colors.borderGold,
-    backgroundColor: colors.emeraldMuted,
+    borderWidth: 1.5,
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
   },
   methodHeader: {
     flexDirection: 'row',
@@ -3771,15 +3767,15 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 10,
   },
   madhabBtn: {
-    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(255, 255, 255, 0.85)',
+    backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.85)',
     padding: 14,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(15, 77, 68, 0.2)',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     alignItems: 'center',
   },
   madhabBtnActive: {
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
     borderWidth: 1.5,
     backgroundColor: isDark ? 'rgba(15, 77, 68, 0.45)' : 'rgba(15, 77, 68, 0.12)',
   },
@@ -3828,7 +3824,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderRadius: 10,
     backgroundColor: '#0F4D44',
     borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3841,12 +3837,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: 'center',
   },
   adhanTogglesCard: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
   },
   adhanRow: {
     flexDirection: 'row',
@@ -3854,7 +3850,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: isDark ? 'rgba(207, 174, 104, 0.15)' : colors.border,
   },
   adhanLabel: {
     fontSize: 14,
@@ -3870,7 +3866,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   fajrTathwibBadge: {
-    backgroundColor: colors.emerald,
+    backgroundColor: '#0F4D44',
+    borderWidth: 1,
+    borderColor: colors.borderGold,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -3879,7 +3877,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 9.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#F2E7D2',
   },
   fajrSectionHeader: {
     flexDirection: 'row',
@@ -3895,10 +3893,10 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   fajrExplanationCard: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 14,
     padding: 14,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.borderGold,
     marginBottom: 10,
   },
@@ -3916,7 +3914,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'space-between',
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: isDark ? 'rgba(207, 174, 104, 0.15)' : colors.border,
   },
   fajrToggleTitle: {
     fontSize: 13,
@@ -3936,18 +3934,20 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 10,
   },
   soundCard: {
-    backgroundColor: colors.bgCard,
-    borderRadius: 12,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
+    borderRadius: 14,
     padding: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   soundCardSelected: {
     borderColor: colors.borderGold,
-    backgroundColor: colors.emeraldMuted,
+    borderWidth: 1.5,
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
   },
   soundLeft: {
     flex: 1,
@@ -4000,11 +4000,11 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.bgCard,
-    borderRadius: 12,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
+    borderRadius: 14,
     padding: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     marginTop: 4,
   },
   openDeviceSettingsTitle: {
@@ -4022,11 +4022,11 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   customAudioCard: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 14,
     padding: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     gap: 10,
   },
   customAudioActiveRow: {
@@ -4088,7 +4088,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: colors.borderGold,
-    backgroundColor: colors.emeraldMuted,
+    backgroundColor: isDark ? '#1C1E22' : colors.emeraldMuted,
   },
   uploadBtnText: {
     fontSize: 13,
@@ -4107,7 +4107,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   saveBtn: {
     backgroundColor: '#0F4D44',
     borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
     height: 48,
     borderRadius: 14,
     alignItems: 'center',
@@ -4196,10 +4196,10 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   gpsTelemetryCell: {
     width: '48%',
-    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)',
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(70, 160, 129, 0.25)',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     paddingVertical: 7,
     paddingHorizontal: 10,
     gap: 3,
@@ -4242,8 +4242,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
     gap: 6,
     backgroundColor: isDark ? 'rgba(70, 160, 129, 0.15)' : 'rgba(70, 160, 129, 0.12)',
-    borderWidth: 1,
-    borderColor: isDark ? 'rgba(70, 160, 129, 0.25)' : 'rgba(70, 160, 129, 0.22)',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 8,
@@ -4262,8 +4262,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     gap: 6,
     backgroundColor: '#0F4D44',
-    borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     paddingVertical: 10,
     borderRadius: 10,
     marginTop: 4,
@@ -4286,16 +4286,16 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingVertical: 10,
     paddingHorizontal: 2,
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(15, 77, 68, 0.2)',
-    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(255, 255, 255, 0.85)',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
+    backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.85)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   hijriAdjustChipSelected: {
     backgroundColor: '#0F4D44',
     borderWidth: 1.5,
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
   },
   hijriAdjustChipText: {
     fontSize: 12,
@@ -4322,14 +4322,14 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingHorizontal: 4,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(15, 77, 68, 0.2)',
-    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(255, 255, 255, 0.85)',
+    borderColor: colors.borderGold,
+    backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.85)',
     gap: 8,
   },
   horizontalTileSelected: {
     backgroundColor: '#0F4D44',
     borderWidth: 1.5,
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
   },
   horizontalTileLabel: {
     fontSize: 12,
@@ -4360,9 +4360,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   widgetCard: {
     padding: 16,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bgCard,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     marginBottom: 14,
   },
   widgetHeaderRow: {
@@ -4404,13 +4404,14 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bgCard,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
   },
   widgetPillActive: {
     borderColor: colors.borderGold,
-    backgroundColor: colors.emeraldMuted,
+    borderWidth: 1.5,
+    backgroundColor: '#0F4D44',
   },
   widgetPillText: {
     fontSize: 12,
@@ -4419,7 +4420,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: colors.textSecondary,
   },
   widgetPillTextActive: {
-    color: isDark ? colors.emeraldLight : colors.emerald,
+    color: '#F2E7D2',
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
@@ -4429,8 +4430,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     gap: 8,
     backgroundColor: '#0F4D44',
-    borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     paddingVertical: 12,
     borderRadius: 12,
     marginTop: 4,
@@ -4447,7 +4448,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     gap: 6,
     backgroundColor: colors.emeraldMuted,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.borderGold,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -4463,9 +4464,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   widgetGuideCard: {
     padding: 16,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bgCard,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
+    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     marginTop: 8,
     marginBottom: 20,
   },
@@ -4514,9 +4515,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontWeight: '600',
   },
   manualTextInput: {
-    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 255, 255, 0.95)',
-    borderWidth: 1,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(15, 77, 68, 0.25)',
+    backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -4527,7 +4528,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   manualFeedbackBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -4544,8 +4546,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     gap: 6,
     backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.12)',
-    borderWidth: 1,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(15, 77, 68, 0.35)',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     paddingVertical: 8,
     borderRadius: 8,
     marginBottom: 2,
@@ -4562,8 +4564,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     gap: 6,
     backgroundColor: '#0F4D44',
-    borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderWidth: 1.5,
+    borderColor: colors.borderGold,
     paddingVertical: 11,
     borderRadius: 10,
     marginTop: 4,
