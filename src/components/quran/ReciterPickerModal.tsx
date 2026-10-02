@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { RECITERS_CATALOG } from '../../quran/recitersCatalog';
 import { Reciter } from '../../quran/types';
-
+import { GoldBorderCard } from '../GoldBorderCard';
 import { SupportedLanguage } from '../../lib/i18n/translations';
 
 interface Props {
@@ -41,9 +41,15 @@ export const ReciterPickerModal: React.FC<Props> = ({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <View style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.borderGold, borderWidth: 1.5 }]}>
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={26}
+          innerBackgroundColor={theme.card}
+          style={{ maxHeight: '75%', width: '100%' }}
+          contentStyle={{ paddingBottom: 24 }}
+        >
           {/* Header */}
-          <View style={[styles.header, { borderBottomColor: 'rgba(207, 174, 104, 0.35)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.header, { borderBottomColor: theme.borderGold, borderBottomWidth: 1.5 }, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={isRTL ? { alignItems: 'flex-end' } : undefined}>
               <Text style={[styles.title, { color: theme.textPrimary }]}>
                 {isRTL ? 'قراء القرآن الكريم' : language === 'en' ? 'Quran Reciters' : 'Récitateurs du Coran'}
@@ -52,13 +58,19 @@ export const ReciterPickerModal: React.FC<Props> = ({
                 {isRTL ? 'اختر القارئ للاستماع' : language === 'en' ? 'Choose a reciter for audio playback' : "Choisissez la voix pour l'écoute"}
               </Text>
             </View>
-            <TouchableOpacity
-              onPress={onClose}
-              style={[styles.closeBtn, { backgroundColor: theme.card, borderColor: theme.borderGold, borderWidth: 1 }]}
-              accessibilityLabel={isRTL ? 'إغلاق' : 'Fermer'}
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={18}
+              innerBackgroundColor={theme.card}
             >
-              <Ionicons name="close" size={20} color={theme.borderGold} />
-            </TouchableOpacity>
+              <TouchableOpacity
+                onPress={onClose}
+                style={styles.closeBtnInner}
+                accessibilityLabel={isRTL ? 'إغلاق' : 'Fermer'}
+              >
+                <Ionicons name="close" size={20} color={theme.borderGold} />
+              </TouchableOpacity>
+            </GoldBorderCard>
           </View>
 
           {/* List */}
@@ -69,56 +81,68 @@ export const ReciterPickerModal: React.FC<Props> = ({
             renderItem={({ item }) => {
               const isSelected = item.id === selectedReciterId;
               return (
-                <TouchableOpacity
-                  style={[
-                    styles.reciterItem,
-                    {
-                      backgroundColor: isSelected
-                        ? (theme.isDark ? 'rgba(70, 160, 129, 0.16)' : 'rgba(0, 121, 142, 0.10)')
-                        : theme.card,
-                      borderColor: isSelected ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(207, 174, 104, 0.35)'),
-                    },
-                    isRTL && { flexDirection: 'row-reverse' },
-                  ]}
-                  onPress={() => {
-                    onSelect(item);
-                    onClose();
-                  }}
-                  activeOpacity={0.7}
+                <GoldBorderCard
+                  borderWidth={isSelected ? 1.5 : 1}
+                  borderRadius={14}
+                  glow={isSelected}
+                  innerBackgroundColor={
+                    isSelected
+                      ? (theme.isDark ? '#13382C' : '#D9F0EA')
+                      : theme.card
+                  }
+                  style={{ marginBottom: 8 }}
                 >
-                  <View style={[styles.reciterInfo, isRTL ? { paddingRight: 0, paddingLeft: 10, alignItems: 'flex-end' } : undefined]}>
-                    <View style={[styles.nameRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                      <Text style={[styles.reciterName, { color: isSelected ? theme.gold : theme.textPrimary }]}>
-                        {isRTL ? item.arabicName : item.name}
+                  <TouchableOpacity
+                    style={[
+                      styles.reciterItemInner,
+                      isRTL && { flexDirection: 'row-reverse' },
+                    ]}
+                    onPress={() => {
+                      onSelect(item);
+                      onClose();
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <View style={[styles.reciterInfo, isRTL ? { paddingRight: 0, paddingLeft: 10, alignItems: 'flex-end' } : undefined]}>
+                      <View style={[styles.nameRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <Text style={[styles.reciterName, { color: isSelected ? theme.gold : theme.textPrimary }]}>
+                          {isRTL ? item.arabicName : item.name}
+                        </Text>
+                        {item.riwayah === 'warsh' && (
+                          <GoldBorderCard
+                            borderWidth={1}
+                            borderRadius={6}
+                            innerBackgroundColor={theme.isDark ? '#2b2416' : '#fdf8ee'}
+                          >
+                            <View style={styles.warshBadgeInner}>
+                              <Text style={[styles.warshText, { color: theme.isDark ? theme.goldLight : '#835E24' }]}>
+                                {isRTL ? 'ورش عن نافع' : 'Warsh'}
+                              </Text>
+                            </View>
+                          </GoldBorderCard>
+                        )}
+                      </View>
+                      <Text style={[styles.reciterSub, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                        {isRTL ? (item.riwayah === 'warsh' ? 'برواية ورش عن نافع' : 'برواية حفص عن عاصم') : item.sub}
                       </Text>
-                      {item.riwayah === 'warsh' && (
-                        <View style={[styles.warshBadge, { backgroundColor: theme.isDark ? 'rgba(207, 174, 104, 0.18)' : 'rgba(207, 174, 104, 0.14)', borderColor: theme.borderGold, borderWidth: 1 }]}>
-                          <Text style={[styles.warshText, { color: theme.isDark ? theme.goldLight : '#835E24' }]}>
-                            {isRTL ? 'ورش عن نافع' : 'Warsh'}
-                          </Text>
-                        </View>
+                      {!isRTL && (
+                        <Text style={[styles.arabicName, { color: theme.textSecondary }]}>
+                          {item.arabicName}
+                        </Text>
                       )}
                     </View>
-                    <Text style={[styles.reciterSub, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
-                      {isRTL ? (item.riwayah === 'warsh' ? 'برواية ورش عن نافع' : 'برواية حفص عن عاصم') : item.sub}
-                    </Text>
-                    {!isRTL && (
-                      <Text style={[styles.arabicName, { color: theme.textSecondary }]}>
-                        {item.arabicName}
-                      </Text>
-                    )}
-                  </View>
 
-                  {isSelected ? (
-                    <Ionicons name="checkmark-circle" size={24} color={theme.gold} />
-                  ) : (
-                    <Ionicons name="radio-button-off" size={22} color={theme.textSecondary} />
-                  )}
-                </TouchableOpacity>
+                    {isSelected ? (
+                      <Ionicons name="checkmark-circle" size={24} color={theme.gold} />
+                    ) : (
+                      <Ionicons name="radio-button-off" size={22} color={theme.textSecondary} />
+                    )}
+                  </TouchableOpacity>
+                </GoldBorderCard>
               );
             }}
           />
-        </View>
+        </GoldBorderCard>
       </View>
     </Modal>
   );
@@ -156,10 +180,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
-  closeBtn: {
+  closeBtnInner: {
     width: 36,
     height: 36,
-    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -167,13 +190,11 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10,
   },
-  reciterItem: {
+  reciterItemInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
   },
   reciterInfo: {
     flex: 1,
@@ -189,11 +210,11 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
-  warshBadge: {
+  warshBadgeInner: {
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   warshText: {
     fontSize: 10,

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
+import { GoldBorderCard } from '../GoldBorderCard';
 import { SURAHS_CATALOG } from '../../quran/surahsCatalog';
 import { SurahMeta } from '../../quran/types';
 import { searchSurahs } from '../../quran/quranService';
@@ -36,42 +37,43 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
   ({ item, isSelected, theme, onSelect, language = 'fr' }) => {
     const isRTL = language === 'ar';
     return (
-      <TouchableOpacity
-        style={[
-          styles.surahItem,
-          {
-            backgroundColor: isSelected
-              ? (theme.isDark ? 'rgba(70, 160, 129, 0.16)' : 'rgba(0, 121, 142, 0.10)')
-              : theme.card,
-            borderColor: isSelected ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(207, 174, 104, 0.35)'),
-          },
-          isRTL && { flexDirection: 'row-reverse' },
-        ]}
-        onPress={() => onSelect(item)}
-        activeOpacity={0.7}
+      <GoldBorderCard
+        borderWidth={isSelected ? 1.5 : 1}
+        borderRadius={14}
+        glow={isSelected}
+        innerBackgroundColor={
+          isSelected
+            ? (theme.isDark ? '#13382C' : '#D9F0EA')
+            : theme.card
+        }
+        style={{ marginBottom: 8 }}
       >
-        {/* Surah Number Badge */}
-        <View
-          style={[
-            styles.numberBadge,
-            {
-              backgroundColor: isSelected
-                ? theme.gold
-                : (theme.isDark ? 'rgba(207, 174, 104, 0.14)' : 'rgba(207, 174, 104, 0.10)'),
-              borderColor: theme.borderGold,
-              borderWidth: 1,
-            },
-          ]}
+        <TouchableOpacity
+          style={[styles.surahItemInner, isRTL && { flexDirection: 'row-reverse' }]}
+          onPress={() => onSelect(item)}
+          activeOpacity={0.7}
         >
-          <Text
-            style={[
-              styles.numberText,
-              { color: isSelected ? '#081c15' : theme.gold },
-            ]}
-          >
-            {isRTL ? toArabicDigits(item.number) : item.number}
-          </Text>
-        </View>
+        {/* Surah Number Badge */}
+        <GoldBorderCard
+          borderWidth={1}
+          borderRadius={12}
+          innerBackgroundColor={
+            isSelected
+              ? theme.gold
+              : (theme.isDark ? '#2b2416' : '#fef7e6')
+          }
+        >
+          <View style={styles.numberBadgeInner}>
+            <Text
+              style={[
+                styles.numberText,
+                { color: isSelected ? '#081c15' : (theme.isDark ? '#f8e8ac' : '#835e24') },
+              ]}
+            >
+              {isRTL ? toArabicDigits(item.number) : item.number}
+            </Text>
+          </View>
+        </GoldBorderCard>
 
         {/* Name & Translation */}
         <View style={[styles.surahInfo, isRTL && { alignItems: 'flex-end', marginHorizontal: 8 }]}>
@@ -79,35 +81,33 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
             <Text style={[styles.surahRomanized, { color: theme.textPrimary }]}>
               {isRTL ? item.arabic : item.romanized}
             </Text>
-            <View
-              style={[
-                styles.typeBadge,
-                {
-                  backgroundColor:
-                    item.type === 'meccan'
-                      ? (theme.isDark ? 'rgba(207, 174, 104, 0.18)' : 'rgba(207, 174, 104, 0.14)')
-                      : (theme.isDark ? 'rgba(70, 160, 129, 0.16)' : 'rgba(0, 121, 142, 0.12)'),
-                  borderColor: theme.borderGold,
-                  borderWidth: 1,
-                },
-              ]}
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={6}
+              innerBackgroundColor={
+                item.type === 'meccan'
+                  ? (theme.isDark ? '#2b2416' : '#fdf8ee')
+                  : (theme.isDark ? '#14382c' : '#e0f2ee')
+              }
             >
-              <Text
-                style={[
-                  styles.typeBadgeText,
-                  {
-                    color:
-                      item.type === 'meccan' ? (theme.isDark ? theme.goldLight : '#835E24') : (theme.isDark ? '#6EE7B7' : '#00798e'),
-                  },
-                ]}
-              >
-                {isRTL
-                  ? item.type === 'meccan' ? 'مكية' : 'مدنية'
-                  : language === 'en'
-                  ? item.type === 'meccan' ? 'Meccan' : 'Medinan'
-                  : item.type === 'meccan' ? 'Mecquoise' : 'Médinoise'}
-              </Text>
-            </View>
+              <View style={styles.typeBadgeInner}>
+                <Text
+                  style={[
+                    styles.typeBadgeText,
+                    {
+                      color:
+                        item.type === 'meccan' ? (theme.isDark ? theme.goldLight : '#835E24') : (theme.isDark ? '#6EE7B7' : '#00798e'),
+                    },
+                  ]}
+                >
+                  {isRTL
+                    ? item.type === 'meccan' ? 'مكية' : 'مدنية'
+                    : language === 'en'
+                    ? item.type === 'meccan' ? 'Meccan' : 'Medinan'
+                    : item.type === 'meccan' ? 'Mecquoise' : 'Médinoise'}
+                </Text>
+              </View>
+            </GoldBorderCard>
           </View>
 
           {!isRTL && (
@@ -131,7 +131,8 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
             {item.arabic}
           </Text>
         )}
-      </TouchableOpacity>
+        </TouchableOpacity>
+      </GoldBorderCard>
     );
   },
   (prev, next) =>
@@ -191,9 +192,15 @@ export const SurahPickerModal: React.FC<Props> = ({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <View style={[styles.modalContainer, { backgroundColor: theme.card, borderColor: theme.borderGold, borderWidth: 1.5 }]}>
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={26}
+          innerBackgroundColor={theme.card}
+          style={{ height: '88%', width: '100%' }}
+          contentStyle={{ height: '100%' }}
+        >
           {/* Header */}
-          <View style={[styles.header, { borderBottomColor: 'rgba(207, 174, 104, 0.35)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.header, { borderBottomColor: theme.borderGold, borderBottomWidth: 1.5 }, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={isRTL ? { alignItems: 'flex-end' } : undefined}>
               <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
                 {isRTL ? 'سور القرآن الكريم' : language === 'en' ? 'Surahs of the Holy Quran' : 'Sourates du Saint Coran'}
@@ -202,110 +209,121 @@ export const SurahPickerModal: React.FC<Props> = ({
                 {isRTL ? '١١٤ سورة · الرسم العثماني' : language === 'en' ? '114 Surahs · Tanzil Uthmani' : '114 Sourates · Tanzil Uthmani'}
               </Text>
             </View>
-            <TouchableOpacity
-              onPress={onClose}
-              style={[styles.closeBtn, { backgroundColor: theme.card, borderColor: theme.borderGold, borderWidth: 1 }]}
-              accessibilityLabel="Fermer"
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={18}
+              innerBackgroundColor={theme.card}
             >
-              <Ionicons name="close" size={20} color={theme.borderGold} />
-            </TouchableOpacity>
+              <TouchableOpacity
+                onPress={onClose}
+                style={styles.closeBtnInner}
+                accessibilityLabel="Fermer"
+              >
+                <Ionicons name="close" size={20} color={theme.borderGold} />
+              </TouchableOpacity>
+            </GoldBorderCard>
           </View>
 
           {/* Search bar */}
           <View style={styles.searchContainer}>
-            <View
-              style={[
-                styles.searchBar,
-                {
-                  backgroundColor: theme.card,
-                  borderColor: searchQuery.length > 0 ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(207, 174, 104, 0.40)'),
-                  borderWidth: 1,
-                },
-                isRTL && { flexDirection: 'row-reverse' },
-              ]}
+            <GoldBorderCard
+              borderWidth={1.5}
+              borderRadius={14}
+              innerBackgroundColor={theme.card}
+              style={{ width: '100%' }}
             >
-              <Ionicons name="search" size={18} color={theme.gold} />
-              <TextInput
-                style={[styles.searchInput, { color: theme.textPrimary }, isRTL && { textAlign: 'right' }]}
-                placeholder={isRTL ? 'ابحث عن سورة بالاسم أو الرقم...' : language === 'en' ? 'Search by name, number...' : 'Rechercher par nom, numéro (ex: 1, Fatiha)...'}
-                placeholderTextColor={theme.textSecondary}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                clearButtonMode="while-editing"
-                autoCorrect={false}
-              />
-              {searchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => setSearchQuery('')}>
-                  <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
-                </TouchableOpacity>
-              )}
-            </View>
+              <View
+                style={[
+                  styles.searchBarInner,
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                <Ionicons name="search" size={18} color={theme.gold} />
+                <TextInput
+                  style={[styles.searchInput, { color: theme.textPrimary }, isRTL && { textAlign: 'right' }]}
+                  placeholder={isRTL ? 'ابحث عن سورة بالاسم أو الرقم...' : language === 'en' ? 'Search by name, number...' : 'Rechercher par nom, numéro (ex: 1, Fatiha)...'}
+                  placeholderTextColor={theme.textSecondary}
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  clearButtonMode="while-editing"
+                  autoCorrect={false}
+                />
+                {searchQuery.length > 0 && (
+                  <TouchableOpacity onPress={() => setSearchQuery('')}>
+                    <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            </GoldBorderCard>
           </View>
 
           {/* Filter Pills */}
           <View style={[styles.filterRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <TouchableOpacity
-              style={[
-                styles.filterChip,
-                {
-                  backgroundColor: filterType === 'all' ? theme.emerald : theme.card,
-                  borderColor: filterType === 'all' ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(207, 174, 104, 0.40)'),
-                  borderWidth: 1,
-                },
-              ]}
-              onPress={() => setFilterType('all')}
+            <GoldBorderCard
+              borderWidth={filterType === 'all' ? 1.5 : 1}
+              borderRadius={16}
+              glow={filterType === 'all'}
+              innerBackgroundColor={filterType === 'all' ? (theme.isDark ? '#13382C' : '#D9F0EA') : theme.card}
             >
-              <Text
-                style={[
-                  styles.filterChipText,
-                  { color: filterType === 'all' ? '#FFFFFF' : theme.textPrimary },
-                ]}
+              <TouchableOpacity
+                style={styles.filterChipInner}
+                onPress={() => setFilterType('all')}
               >
-                {isRTL ? 'الكل (١١٤)' : language === 'en' ? 'All (114)' : 'Toutes (114)'}
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    { color: filterType === 'all' ? (theme.isDark ? '#6EE7B7' : '#00798E') : theme.textPrimary },
+                    filterType === 'all' && { fontWeight: '800' },
+                  ]}
+                >
+                  {isRTL ? 'الكل (١١٤)' : language === 'en' ? 'All (114)' : 'Toutes (114)'}
+                </Text>
+              </TouchableOpacity>
+            </GoldBorderCard>
 
-            <TouchableOpacity
-              style={[
-                styles.filterChip,
-                {
-                  backgroundColor: filterType === 'meccan' ? theme.emerald : theme.card,
-                  borderColor: filterType === 'meccan' ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(207, 174, 104, 0.40)'),
-                  borderWidth: 1,
-                },
-              ]}
-              onPress={() => setFilterType('meccan')}
+            <GoldBorderCard
+              borderWidth={filterType === 'meccan' ? 1.5 : 1}
+              borderRadius={16}
+              glow={filterType === 'meccan'}
+              innerBackgroundColor={filterType === 'meccan' ? (theme.isDark ? '#13382C' : '#D9F0EA') : theme.card}
             >
-              <Text
-                style={[
-                  styles.filterChipText,
-                  { color: filterType === 'meccan' ? '#FFFFFF' : theme.textPrimary },
-                ]}
+              <TouchableOpacity
+                style={styles.filterChipInner}
+                onPress={() => setFilterType('meccan')}
               >
-                {isRTL ? 'مكية (٨٦)' : language === 'en' ? 'Meccan (86)' : 'Mecquoises (86)'}
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    { color: filterType === 'meccan' ? (theme.isDark ? '#6EE7B7' : '#00798E') : theme.textPrimary },
+                    filterType === 'meccan' && { fontWeight: '800' },
+                  ]}
+                >
+                  {isRTL ? 'مكية (٨٦)' : language === 'en' ? 'Meccan (86)' : 'Mecquoises (86)'}
+                </Text>
+              </TouchableOpacity>
+            </GoldBorderCard>
 
-            <TouchableOpacity
-              style={[
-                styles.filterChip,
-                {
-                  backgroundColor: filterType === 'medinan' ? theme.emerald : theme.card,
-                  borderColor: filterType === 'medinan' ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(207, 174, 104, 0.40)'),
-                  borderWidth: 1,
-                },
-              ]}
-              onPress={() => setFilterType('medinan')}
+            <GoldBorderCard
+              borderWidth={filterType === 'medinan' ? 1.5 : 1}
+              borderRadius={16}
+              glow={filterType === 'medinan'}
+              innerBackgroundColor={filterType === 'medinan' ? (theme.isDark ? '#13382C' : '#D9F0EA') : theme.card}
             >
-              <Text
-                style={[
-                  styles.filterChipText,
-                  { color: filterType === 'medinan' ? '#FFFFFF' : theme.textPrimary },
-                ]}
+              <TouchableOpacity
+                style={styles.filterChipInner}
+                onPress={() => setFilterType('medinan')}
               >
-                {isRTL ? 'مدنية (٢٨)' : language === 'en' ? 'Medinan (28)' : 'Médinoises (28)'}
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    { color: filterType === 'medinan' ? (theme.isDark ? '#6EE7B7' : '#00798E') : theme.textPrimary },
+                    filterType === 'medinan' && { fontWeight: '800' },
+                  ]}
+                >
+                  {isRTL ? 'مدنية (٢٨)' : language === 'en' ? 'Medinan (28)' : 'Médinoises (28)'}
+                </Text>
+              </TouchableOpacity>
+            </GoldBorderCard>
           </View>
 
           {/* Surah List */}
@@ -320,7 +338,7 @@ export const SurahPickerModal: React.FC<Props> = ({
             windowSize={5}
             renderItem={renderSurahItem}
           />
-        </View>
+        </GoldBorderCard>
       </View>
     </Modal>
   );
@@ -361,10 +379,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 2,
   },
-  closeBtn: {
+  closeBtnInner: {
     width: 36,
     height: 36,
-    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -373,13 +390,11 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 6,
   },
-  searchBar: {
+  searchBarInner: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: 1,
     gap: 10,
   },
   searchInput: {
@@ -395,11 +410,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     gap: 8,
   },
-  filterChip: {
+  filterChipInner: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   filterChipText: {
     fontSize: 12,
@@ -412,18 +427,15 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     gap: 8,
   },
-  surahItem: {
+  surahItemInner: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
     gap: 12,
   },
-  numberBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+  numberBadgeInner: {
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -445,11 +457,11 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
-  typeBadge: {
+  typeBadgeInner: {
     paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 6,
-    borderWidth: 1,
+    paddingVertical: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   typeBadgeText: {
     fontSize: 9.5,

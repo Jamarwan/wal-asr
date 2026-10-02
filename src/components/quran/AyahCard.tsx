@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { AyahData, QuranTranslationLang } from '../../quran/types';
 import { toArabicDigits } from '../../lib/i18n/translations';
+import { GoldBorderCard } from '../GoldBorderCard';
 
 interface Props {
   ayah: AyahData;
@@ -44,135 +45,124 @@ const AyahCardComponent: React.FC<Props> = ({
   const goldTintBg = isDark ? 'rgba(207, 174, 104, 0.14)' : 'rgba(207, 174, 104, 0.10)';
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: isPlaying
-            ? (isDark ? 'rgba(70, 160, 129, 0.15)' : 'rgba(0, 121, 142, 0.08)')
-            : theme.card,
-          borderColor: isPlaying
-            ? theme.borderGold
-            : (isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(207, 174, 104, 0.35)'),
-          borderWidth: isPlaying ? 1.5 : 1,
-        },
-      ]}
+    <GoldBorderCard
+      borderWidth={isPlaying ? 2 : 1.5}
+      borderRadius={16}
+      glow={isPlaying}
+      angle="diagonal"
+      innerBackgroundColor={
+        isPlaying
+          ? (isDark ? '#14382C' : '#E0F2EE')
+          : theme.card
+      }
+      style={{ marginBottom: 12 }}
+      contentStyle={{ padding: 16 }}
     >
       {/* Top action row: Ayah index, Juz badge, Sajda badge, Favorite & Audio play button */}
       <View style={styles.topRow}>
         <View style={styles.leftMeta}>
-          <View
-            style={[
-              styles.ayahBadge,
-              {
-                backgroundColor: isPlaying ? theme.gold : goldTintBg,
-                borderColor: theme.borderGold,
-                borderWidth: 1,
-              },
-            ]}
+          <GoldBorderCard
+            borderWidth={1}
+            borderRadius={10}
+            innerBackgroundColor={isPlaying ? theme.gold : (isDark ? '#2b2416' : '#fef7e6')}
           >
-            <Text
-              style={[
-                styles.ayahBadgeText,
-                { color: isPlaying ? '#081c15' : theme.gold },
-              ]}
-            >
-              {translationLang === 'ar_only' ? toArabicDigits(ayah.ayahNumber) : ayah.ayahNumber}
-            </Text>
-          </View>
-
-          {juzNumberStart && (
-            <View
-              style={[
-                styles.juzBadge,
-                {
-                  backgroundColor: goldTintBg,
-                  borderColor: theme.borderGold,
-                  borderWidth: 1,
-                },
-              ]}
-            >
-              <Text style={[styles.juzText, { color: theme.gold }]}>
-                {translationLang === 'ar_only' ? `الجزء ${toArabicDigits(juzNumberStart)}` : `Juz ${juzNumberStart}`}
+            <View style={styles.ayahBadgeInner}>
+              <Text
+                style={[
+                  styles.ayahBadgeText,
+                  { color: isPlaying ? '#081c15' : (isDark ? '#f8e8ac' : '#835e24') },
+                ]}
+              >
+                {translationLang === 'ar_only' ? toArabicDigits(ayah.ayahNumber) : ayah.ayahNumber}
               </Text>
             </View>
+          </GoldBorderCard>
+
+          {juzNumberStart && (
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={8}
+              innerBackgroundColor={isDark ? '#14382C' : '#E0F2EE'}
+            >
+              <View style={styles.juzBadgeInner}>
+                <Text style={[styles.juzText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
+                  {translationLang === 'ar_only' ? `الجزء ${toArabicDigits(juzNumberStart)}` : `Juz ${juzNumberStart}`}
+                </Text>
+              </View>
+            </GoldBorderCard>
           )}
 
           {hizbNumberStart && (
-            <View
-              style={[
-                styles.juzBadge,
-                {
-                  backgroundColor: goldTintBg,
-                  borderColor: theme.borderGold,
-                  borderWidth: 1,
-                },
-              ]}
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={8}
+              innerBackgroundColor={isDark ? '#14382C' : '#E0F2EE'}
             >
-              <Text style={[styles.juzText, { color: theme.gold }]}>
-                {translationLang === 'ar_only' ? `الحزب ${toArabicDigits(hizbNumberStart)}` : `Hizb ${hizbNumberStart}`}
-              </Text>
-            </View>
+              <View style={styles.juzBadgeInner}>
+                <Text style={[styles.juzText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
+                  {translationLang === 'ar_only' ? `الحزب ${toArabicDigits(hizbNumberStart)}` : `Hizb ${hizbNumberStart}`}
+                </Text>
+              </View>
+            </GoldBorderCard>
           )}
 
           {ayah.isSajda && (
-            <View
-              style={[
-                styles.sajdaBadge,
-                { backgroundColor: theme.gold + '20', borderColor: theme.borderGold },
-              ]}
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={8}
+              innerBackgroundColor={isDark ? '#2b2416' : '#fef7e6'}
             >
-              <Text style={[styles.sajdaText, { color: theme.gold }]}>
-                ۩ سجدة
-              </Text>
-            </View>
+              <View style={styles.sajdaBadgeInner}>
+                <Text style={[styles.sajdaText, { color: isDark ? '#f8e8ac' : '#835e24' }]}>
+                  ۩ سجدة
+                </Text>
+              </View>
+            </GoldBorderCard>
           )}
         </View>
 
         <View style={styles.rightActions}>
           {onToggleFavorite && (
-            <TouchableOpacity
-              style={[
-                styles.actionBtn,
-                {
-                  backgroundColor: isFavorite ? 'rgba(207, 174, 104, 0.28)' : goldTintBg,
-                  borderColor: theme.borderGold,
-                  borderWidth: 1,
-                },
-              ]}
-              onPress={onToggleFavorite}
-              activeOpacity={0.7}
-              accessibilityLabel={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={16}
+              innerBackgroundColor={isFavorite ? (isDark ? '#2b2416' : '#fef7e6') : (isDark ? '#14382C' : '#e0f2ee')}
             >
-              <Ionicons
-                name={isFavorite ? 'bookmark' : 'bookmark-outline'}
-                size={16}
-                color={theme.gold}
-              />
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.actionBtnInner}
+                onPress={onToggleFavorite}
+                activeOpacity={0.7}
+                accessibilityLabel={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+              >
+                <Ionicons
+                  name={isFavorite ? 'bookmark' : 'bookmark-outline'}
+                  size={16}
+                  color={isFavorite ? '#f8e8ac' : (isDark ? '#6ee7b7' : '#00798e')}
+                />
+              </TouchableOpacity>
+            </GoldBorderCard>
           )}
 
-          <TouchableOpacity
-            style={[
-              styles.actionBtn,
-              {
-                backgroundColor: isPlaying ? theme.gold : goldTintBg,
-                borderColor: theme.borderGold,
-                borderWidth: 1,
-              },
-            ]}
-            onPress={onPlayPress}
-            activeOpacity={0.7}
-            accessibilityLabel={isPlaying ? 'Pause' : 'Écouter ce verset'}
+          <GoldBorderCard
+            borderWidth={1}
+            borderRadius={16}
+            innerBackgroundColor={isPlaying ? (isDark ? '#059669' : '#10b981') : (isDark ? '#0f4d44' : '#00798e')}
           >
-            {isLoading ? (
-              <Ionicons name="reload" size={16} color={isPlaying ? '#081c15' : theme.gold} />
-            ) : isPlaying ? (
-              <Ionicons name="pause" size={16} color="#081c15" />
-            ) : (
-              <Ionicons name="play" size={16} color={theme.gold} style={{ marginLeft: 1 }} />
-            )}
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.actionBtnInner}
+              onPress={onPlayPress}
+              activeOpacity={0.7}
+              accessibilityLabel={isPlaying ? 'Pause' : 'Écouter ce verset'}
+            >
+              {isLoading ? (
+                <Ionicons name="reload" size={16} color="#f2e7d2" />
+              ) : isPlaying ? (
+                <Ionicons name="pause" size={16} color="#FFFFFF" />
+              ) : (
+                <Ionicons name="play" size={16} color="#f2e7d2" style={{ marginLeft: 1 }} />
+              )}
+            </TouchableOpacity>
+          </GoldBorderCard>
         </View>
       </View>
 
@@ -201,7 +191,7 @@ const AyahCardComponent: React.FC<Props> = ({
           style={[
             styles.translationContainer,
             {
-              borderTopColor: isDark ? 'rgba(207, 174, 104, 0.16)' : 'rgba(207, 174, 104, 0.25)',
+              borderTopColor: theme.borderGold,
             },
           ]}
         >
@@ -219,7 +209,7 @@ const AyahCardComponent: React.FC<Props> = ({
           </Text>
         </View>
       )}
-    </View>
+    </GoldBorderCard>
   );
 };
 
@@ -254,28 +244,36 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 10,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ayahBadgeInner: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   ayahBadgeText: {
     fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
-  juzBadge: {
+  juzBadgeInner: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
-    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   juzText: {
     fontSize: 11,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
-  sajdaBadge: {
+  sajdaBadgeInner: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
-    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sajdaText: {
     fontSize: 11,
@@ -287,13 +285,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  actionBtn: {
+  actionBtnInner: {
     width: 32,
     height: 32,
-    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
   },
   arabicContainer: {
     marginBottom: 12,
