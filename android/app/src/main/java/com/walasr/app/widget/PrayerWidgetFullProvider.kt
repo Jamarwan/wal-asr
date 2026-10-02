@@ -88,7 +88,10 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 applyTheme(views, isDark, opacityVal)
                 views.setTextViewText(R.id.widget_full_location, "Wal-Asr")
                 views.setTextViewText(R.id.widget_full_dates, "")
-                views.setImageViewResource(R.id.widget_full_weather_icon, R.drawable.ic_weather_clear_day)
+                val initialWeatherBmp = LottieWidgetHelper.renderLottieBitmap(context, "clear-day", 120)
+                if (initialWeatherBmp != null) {
+                    views.setImageViewBitmap(R.id.widget_full_weather_icon, initialWeatherBmp)
+                }
                 views.setTextViewText(R.id.widget_full_temp, "--°")
                 views.setTextViewText(R.id.widget_full_condition, "Wal-Asr")
                 views.setTextViewText(R.id.widget_full_feels_like, "")
@@ -138,10 +141,9 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 val isDay = json.optBoolean("isDay", true)
                 val lottieWeatherName = LottieWidgetHelper.resolveWeatherLottieName(weatherCode, isDay)
                 val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieWeatherName, 120)
+                    ?: LottieWidgetHelper.renderLottieBitmap(context, if (isDay) "clear-day" else "clear-night", 120)
                 if (weatherBmp != null) {
                     views.setImageViewBitmap(R.id.widget_full_weather_icon, weatherBmp)
-                } else {
-                    views.setImageViewResource(R.id.widget_full_weather_icon, getWeatherIconRes(json.optString("weatherIcon", "clear_day")))
                 }
 
                 views.setTextViewText(R.id.widget_full_temp, weatherTemp)
@@ -202,22 +204,6 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun getWeatherIconRes(iconKey: String?): Int {
-            return when (iconKey) {
-                "clear_day" -> R.drawable.ic_weather_clear_day
-                "clear_night" -> R.drawable.ic_weather_clear_night
-                "partly_cloudy_day" -> R.drawable.ic_weather_partly_cloudy_day
-                "partly_cloudy_night" -> R.drawable.ic_weather_partly_cloudy_night
-                "overcast", "cloudy" -> R.drawable.ic_weather_overcast
-                "rain" -> R.drawable.ic_weather_rain
-                "drizzle" -> R.drawable.ic_weather_drizzle
-                "thunderstorm" -> R.drawable.ic_weather_thunderstorm
-                "fog" -> R.drawable.ic_weather_fog
-                "dust" -> R.drawable.ic_weather_dust
-                "snow" -> R.drawable.ic_weather_snow
-                else -> R.drawable.ic_weather_clear_day
-            }
-        }
 
         private fun resolveIsDark(context: Context, themePref: String): Boolean {
             return when (themePref.lowercase()) {
