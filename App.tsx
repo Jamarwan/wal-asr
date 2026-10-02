@@ -711,12 +711,12 @@ function MainScreen({
             <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
               <View>
                 {settings.language === 'ar' ? (
-                  <Text style={[styles.brandTitle, { color: isNight ? '#F2E7D2' : '#00798e' }]}>
+                  <Text style={[styles.brandTitle, { color: '#F2E7D2' }]}>
                     {'العَصْر'}
                   </Text>
                 ) : (
                   <SvgXml
-                    xml={isNight ? WALASR_LOGO_DARK_SVG : WALASR_LOGO_LIGHT_SVG}
+                    xml={WALASR_LOGO_DARK_SVG}
                     width={110}
                     height={22}
                   />

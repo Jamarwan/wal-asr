@@ -56,7 +56,7 @@ const TEXTS = {
     annualSub: 'Passés, en cours et à venir',
     totalDaysLabel: 'Durée totale',
     daysUnit: 'jours',
-    meccaDatum: 'Référence : Sainte Kaaba, La Mecque',
+    meccaDatum: 'Réf : Sainte Kaaba, La Mecque',
     meccaCoords: '21°25\'21" N, 39°49\'34" E · Alt. 277 m',
     activeHijriLabel: 'Date hégirienne active calculée',
     monthExamTitle: 'Examen astronomique du 29ᵉ jour',
@@ -226,7 +226,7 @@ const TEXTS = {
     annualSub: 'past, current and upcoming',
     totalDaysLabel: 'Total Length',
     daysUnit: 'days',
-    meccaDatum: 'Astronomical Datum: Holy Kaaba, Makkah',
+    meccaDatum: 'Ref: Holy Kaaba, Makkah',
     meccaCoords: '21°25\'21" N, 39°49\'34" E · Alt. 277 m',
     activeHijriLabel: 'Real-time Computed Hijri Date',
     monthExamTitle: '29th Evening Astronomical Test',
@@ -508,7 +508,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
       {/* ── 2. Référence géodésique de La Mecque ── */}
       <View style={[styles.meccaRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={styles.meccaIconWrap}>
-          <SvgXml xml={MASDJID_SVG} width={56} height={56} />
+          <SvgXml xml={MASDJID_SVG} width={70} height={70} />
         </View>
         <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
           <Text style={[styles.meccaDatumTitle, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
@@ -1162,36 +1162,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 7,
   },
   flagIconTitle: {
-    width: 20,
-    height: 14,
-    borderRadius: 3,
+    width: 28,
+    height: 18,
+    borderRadius: 3.5,
   },
   meccaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 6,
-    marginBottom: 4,
+    gap: 12,
+    marginTop: 8,
+    marginBottom: 6,
   },
   meccaIconWrap: {
-    width: 56,
-    height: 56,
+    width: 70,
+    height: 70,
     alignItems: 'center',
     justifyContent: 'center',
   },
   meccaDatumTitle: {
-    fontSize: 12,
+    fontSize: 14,
+    lineHeight: 18,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
   meccaCoordsText: {
-    fontFamily: 'Outfit_400Regular',
-    fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 12,
+    lineHeight: 16,
     fontVariant: ['tabular-nums'],
-    marginTop: 1,
+    marginTop: 3,
   },
   activeDateCard: {
     padding: 12,

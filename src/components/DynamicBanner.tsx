@@ -244,7 +244,7 @@ export default function DynamicBanner({
     const { xml, isNight, skyTop, cycleTheme } = useMemo(() => {
         const sky = getSkyPalette(altKey);
         const darkMix = getDarkMix(altKey);
-        const night = luminance(sky.mid) < 0.45;
+        const night = altKey <= -6;
 
         // Cycle jour / crépuscules / nuit basé sur la hauteur astronomique du soleil
         let phase: BannerCyclePhase;
@@ -252,10 +252,10 @@ export default function DynamicBanner({
         let textSecondary: string;
 
         if (altKey >= 1) {
-            // JOUR : Ciel clair / sable désertique
+            // JOUR : Ciel azur / dunes ensoleillées (textes clairs pour contraste maximal sur fond bleu)
             phase = "day";
-            textPrimary = "#0F4D44"; // Vert impérial Wal-Asr (signature jour)
-            textSecondary = "#835E24"; // Or bronze profond Wal-Asr
+            textPrimary = "#F2E7D2"; // Crème officiel Wal-Asr (contraste et lisibilité parfaits sur ciel bleu azur)
+            textSecondary = "#F8E8AC"; // Or éclat zénithal Wal-Asr
         } else if (altKey > -12) {
             // CRÉPUSCULES : Teintes crépusculaires ambrées, orangées, pourpres
             phase = "twilight";

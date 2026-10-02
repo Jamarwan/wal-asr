@@ -3477,8 +3477,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     style={{ width: '100%' }}
                   >
                     {(isNight, cycle) => {
-                      const textPrimary = cycle?.textPrimary ?? (isNight ? '#F2E7D2' : '#00798e');
-                      const textSecondary = cycle?.textSecondary ?? (isNight ? '#CFAE68' : '#835E24');
+                      const textPrimary = cycle?.textPrimary ?? '#F2E7D2';
+                      const textSecondary = cycle?.textSecondary ?? '#F8E8AC';
                       return (
                         <View style={styles.aboutBannerInner}>
                           <View style={styles.aboutBannerTextContainer}>
@@ -3751,6 +3751,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontWeight: '700',
     textAlign: isRTL ? 'left' : 'right',
     lineHeight: 16,
+    textShadowColor: 'rgba(0, 0, 0, 0.60)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   aboutBannerCopyrightText: {
     fontSize: 10.5,
@@ -3759,6 +3762,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'left' : 'right',
     marginTop: 6,
     lineHeight: 14,
+    textShadowColor: 'rgba(0, 0, 0, 0.60)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   tabBar: {
     flexDirection: 'row',
