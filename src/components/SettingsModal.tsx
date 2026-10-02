@@ -151,7 +151,7 @@ const SETTINGS_I18N = {
     maghrib: 'Maghrib',
     isha: 'Icha',
 
-    themeTitle: 'Apparence & Thème Visuel',
+    themeTitle: 'Apparence',
     themeHelp: "Choisissez entre le mode sombre céleste, le mode clair haute visibilité, ou laissez l'application s'adapter automatiquement à votre système.",
     themeAutoLabel: 'Automatique (Système)',
     themeAutoSub: 'Bascule automatiquement selon le réglage de votre téléphone Android',
@@ -159,7 +159,7 @@ const SETTINGS_I18N = {
     themeDarkSub: 'Noir profond, tons or et indigo, idéal pour la nuit et préserver la batterie',
     themeLightLabel: 'Mode Clair (Journée)',
     themeLightSub: 'Fond épuré, contraste élevé, idéal pour la lecture sous le soleil',
-    themeLangTitle: "Langue de l'Application",
+    themeLangTitle: 'Langue',
     themeLangHelp: "Choisissez la langue d'affichage globale pour tous les écrans, calculs et notifications.",
     langFrSub: 'Interface intégrale en français, termes islamiques et transcriptions phonétiques',
     langEnSub: 'Full English interface with standard Islamic terminology and English metrics',
@@ -247,7 +247,7 @@ const SETTINGS_I18N = {
     maghrib: 'Maghrib',
     isha: 'Isha',
 
-    themeTitle: 'Appearance & Visual Theme',
+    themeTitle: 'Appearance',
     themeHelp: 'Choose between celestial dark mode, high-visibility light mode, or let the app adapt automatically to your system.',
     themeAutoLabel: 'Automatic (System)',
     themeAutoSub: 'Switches automatically based on your Android device settings',
@@ -255,7 +255,7 @@ const SETTINGS_I18N = {
     themeDarkSub: 'Deep black, gold & indigo tones, ideal for night and battery saving',
     themeLightLabel: 'Light Mode (Daylight)',
     themeLightSub: 'Crisp background, high contrast, ideal for reading under daylight',
-    themeLangTitle: 'Application Language',
+    themeLangTitle: 'Language',
     themeLangHelp: 'Choose the global display language for all screens, calculations, and notifications.',
     langFrSub: 'Interface intégrale en français, termes islamiques et transcriptions phonétiques',
     langEnSub: 'Full English interface with standard Islamic terminology and English metrics',
@@ -343,7 +343,7 @@ const SETTINGS_I18N = {
     maghrib: 'المغرب',
     isha: 'العشاء',
 
-    themeTitle: 'المظهر والسمات البصرية',
+    themeTitle: 'المظهر',
     themeHelp: 'اختر بين الوضع الداكن الفلكي، الوضع الفاتح عالي التباين، أو الضبط التلقائي حسب نظام هاتفك.',
     themeAutoLabel: 'تلقائي (حسب النظام)',
     themeAutoSub: 'يتغير تلقائياً حسب إعدادات المظهر في هاتفك الأندرويد',
@@ -351,7 +351,7 @@ const SETTINGS_I18N = {
     themeDarkSub: 'سواد عميق مع لمسات ذهبية وليليّة مريح للعين وموفر للبطارية',
     themeLightLabel: 'الوضع الفاتح (نهاري)',
     themeLightSub: 'خلفية نقية بتباين عالي مثالية للقراءة في وضح النهار',
-    themeLangTitle: 'لغة التطبيق',
+    themeLangTitle: 'اللغة',
     themeLangHelp: 'اختر لغة العرض العامة لكافة الشاشات، الحسابات والإشعارات.',
     langFrSub: 'Interface intégrale en français, termes islamiques et transcriptions phonétiques',
     langEnSub: 'Full English interface with standard Islamic terminology and English metrics',
@@ -1528,76 +1528,106 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={m.key}
-                        style={[
-                          styles.methodCard,
-                          {
-                            backgroundColor: isSelected
-                              ? colors.emeraldMuted
-                              : (isDark ? '#182032' : '#F8FAFC'),
-                            borderColor: isSelected ? colors.borderGold : colors.border,
-                          },
-                        ]}
                         onPress={() => handleSelectMethod(m.key)}
+                        activeOpacity={0.8}
                       >
-                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, flexWrap: 'wrap' }, isRTL && { flexDirection: 'row-reverse' }]}>
-                            <Text style={styles.methodLabel}>{methodInfo.label}</Text>
-                            {isRecommended && (
-                              <View style={[styles.recommendedPill, { backgroundColor: colors.emeraldMuted, borderColor: colors.borderGold }]}>
-                                <Text style={[styles.recommendedPillText, { color: colors.emerald }]}>
-                                  {lang === 'ar' ? '★ موصى به' : lang === 'en' ? '★ Recommended' : '★ Recommandé'}
-                                </Text>
-                              </View>
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={14}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                          }
+                          contentStyle={styles.goldCardInnerPadding}
+                        >
+                          <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, flexWrap: 'wrap' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                              <Text style={[styles.methodLabel, isSelected ? { color: '#F2E7D2', fontFamily: 'Outfit_700Bold' } : { color: isDark ? '#FFFFFF' : '#0F172A' }]}>{methodInfo.label}</Text>
+                              {isRecommended && (
+                                <View style={[styles.recommendedPill, { backgroundColor: isSelected ? 'rgba(242, 231, 210, 0.2)' : colors.emeraldMuted, borderColor: colors.borderGold }]}>
+                                  <Text style={[styles.recommendedPillText, { color: isSelected ? '#F2E7D2' : colors.emerald }]}>
+                                    {lang === 'ar' ? '★ موصى به' : lang === 'en' ? '★ Recommended' : '★ Recommandé'}
+                                  </Text>
+                                </View>
+                              )}
+                            </View>
+                            {isSelected && (
+                              <Ionicons name="radio-button-on" size={18} color="#CFAE68" />
                             )}
                           </View>
-                          {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
-                          )}
-                        </View>
-                        <Text style={styles.methodDesc}>{methodInfo.desc}</Text>
+                          <Text style={[styles.methodDesc, isSelected ? { color: 'rgba(242, 231, 210, 0.85)' } : { color: colors.textMuted }]}>{methodInfo.desc}</Text>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
 
-                {/* Asr Madhab */}
-                <Text style={styles.sectionTitle}>{i18n.prayerMadhabTitle}</Text>
-                <View style={[styles.madhabToggleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <TouchableOpacity
-                    style={[
-                      styles.madhabBtn,
-                      localSettings.madhab === 'shafi' && styles.madhabBtnActive,
-                    ]}
-                    onPress={() => handleSelectMadhab('shafi')}
-                  >
-                    <Text
-                      style={[
-                        styles.madhabBtnText,
-                        localSettings.madhab === 'shafi' && styles.madhabBtnTextActive,
-                      ]}
-                    >
-                      {i18n.prayerMadhabShafi}
-                    </Text>
-                    <Text style={styles.madhabSubtext}>{i18n.prayerMadhabShafiSub}</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[
-                      styles.madhabBtn,
-                      localSettings.madhab === 'hanafi' && styles.madhabBtnActive,
-                    ]}
-                    onPress={() => handleSelectMadhab('hanafi')}
-                  >
-                    <Text
-                      style={[
-                        styles.madhabBtnText,
-                        localSettings.madhab === 'hanafi' && styles.madhabBtnTextActive,
-                      ]}
-                    >
-                      {i18n.prayerMadhabHanafi}
-                    </Text>
-                    <Text style={styles.madhabSubtext}>{i18n.prayerMadhabHanafiSub}</Text>
-                  </TouchableOpacity>
+                {/* Asr Madhab - 2 Tuiles horizontales Wal-Asr */}
+                <Text style={[styles.sectionTitle, { marginTop: 14 }]}>{i18n.prayerMadhabTitle}</Text>
+                <View style={[styles.horizontalTilesRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  {[
+                    {
+                      key: 'shafi',
+                      shortLabel: lang === 'ar' ? 'الجمهور' : 'Standard',
+                      sub: lang === 'ar' ? 'ظل المثل · ١x' : 'Ombre = 1x',
+                      icon: 'scale-outline',
+                    },
+                    {
+                      key: 'hanafi',
+                      shortLabel: lang === 'ar' ? 'حنفي' : 'Hanafite',
+                      sub: lang === 'ar' ? 'ظل المثلين · ٢x' : 'Ombre = 2x',
+                      icon: 'layers-outline',
+                    },
+                  ].map((mOpt) => {
+                    const isSelected = localSettings.madhab === mOpt.key;
+                    return (
+                      <TouchableOpacity
+                        key={mOpt.key}
+                        style={{ flex: 1 }}
+                        onPress={() => handleSelectMadhab(mOpt.key as any)}
+                        activeOpacity={0.8}
+                      >
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={14}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                          }
+                          contentStyle={styles.horizontalTileContent}
+                        >
+                          <Ionicons
+                            name={mOpt.icon as any}
+                            size={22}
+                            color={isSelected ? '#F2E7D2' : (isDark ? '#CFAE68' : '#835E24')}
+                          />
+                          <Text
+                            style={[
+                              styles.madhabBtnText,
+                              isSelected ? styles.horizontalTileLabelSelected : (isDark ? { color: 'rgba(242, 231, 210, 0.75)' } : { color: '#475569' }),
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {mOpt.shortLabel}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.madhabSubtext,
+                              isSelected ? { color: 'rgba(242, 231, 210, 0.85)' } : { color: colors.textMuted },
+                            ]}
+                          >
+                            {mOpt.sub}
+                          </Text>
+                        </GoldBorderCard>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
 
                 {/* High Latitude Rule */}
@@ -1612,25 +1642,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={r.key}
-                        style={[
-                          styles.methodCard,
-                          {
-                            backgroundColor: isSelected
-                              ? (isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(15, 77, 68, 0.10)')
-                              : (isDark ? '#182032' : '#F8FAFC'),
-                            borderColor: isSelected ? '#CFAE68' : (isDark ? '#1F293D' : '#E2E8F0'),
-                            borderWidth: isSelected ? 1.5 : 1,
-                          },
-                        ]}
                         onPress={() => handleSelectHighLat(r.key)}
+                        activeOpacity={0.8}
                       >
-                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={[styles.methodLabel, isSelected && { color: isDark ? '#F2E7D2' : '#0F4D44', fontFamily: 'Outfit_700Bold' }]}>{highLatInfo.label}</Text>
-                          {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color="#CFAE68" />
-                          )}
-                        </View>
-                        <Text style={styles.methodDesc}>{highLatInfo.desc}</Text>
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={14}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                          }
+                          contentStyle={styles.goldCardInnerPadding}
+                        >
+                          <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={[styles.methodLabel, isSelected ? { color: '#F2E7D2', fontFamily: 'Outfit_700Bold' } : { color: isDark ? '#FFFFFF' : '#0F172A' }]}>{highLatInfo.label}</Text>
+                            {isSelected && (
+                              <Ionicons name="radio-button-on" size={18} color="#CFAE68" />
+                            )}
+                          </View>
+                          <Text style={[styles.methodDesc, isSelected ? { color: 'rgba(242, 231, 210, 0.85)' } : { color: colors.textMuted }]}>{highLatInfo.desc}</Text>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
@@ -1648,25 +1682,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={p.key}
-                        style={[
-                          styles.methodCard,
-                          {
-                            backgroundColor: isSelected
-                              ? (isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(15, 77, 68, 0.10)')
-                              : (isDark ? '#182032' : '#F8FAFC'),
-                            borderColor: isSelected ? '#CFAE68' : (isDark ? '#1F293D' : '#E2E8F0'),
-                            borderWidth: isSelected ? 1.5 : 1,
-                          },
-                        ]}
                         onPress={() => handleSelectPolar(p.key)}
+                        activeOpacity={0.8}
                       >
-                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={[styles.methodLabel, isSelected && { color: isDark ? '#F2E7D2' : '#0F4D44', fontFamily: 'Outfit_700Bold' }]}>{polarInfo.label}</Text>
-                          {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color="#CFAE68" />
-                          )}
-                        </View>
-                        <Text style={styles.methodDesc}>{polarInfo.desc}</Text>
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={14}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                          }
+                          contentStyle={styles.goldCardInnerPadding}
+                        >
+                          <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={[styles.methodLabel, isSelected ? { color: '#F2E7D2', fontFamily: 'Outfit_700Bold' } : { color: isDark ? '#FFFFFF' : '#0F172A' }]}>{polarInfo.label}</Text>
+                            {isSelected && (
+                              <Ionicons name="radio-button-on" size={18} color="#CFAE68" />
+                            )}
+                          </View>
+                          <Text style={[styles.methodDesc, isSelected ? { color: 'rgba(242, 231, 210, 0.85)' } : { color: colors.textMuted }]}>{polarInfo.desc}</Text>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
@@ -1739,21 +1777,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       return (
                         <TouchableOpacity
                           key={adj}
-                          style={[
-                            styles.hijriAdjustChip,
-                            isSelected && styles.hijriAdjustChipSelected,
-                          ]}
+                          style={{ flex: 1 }}
                           onPress={() => selectHijriAdjustment(adj)}
+                          activeOpacity={0.8}
                         >
-                          <Text
-                            style={[
-                              styles.hijriAdjustChipText,
-                              isSelected && styles.hijriAdjustChipTextSelected,
-                            ]}
-                            numberOfLines={1}
+                          <GoldBorderCard
+                            borderWidth={isSelected ? 1.8 : 1}
+                            borderRadius={12}
+                            angle="diagonal"
+                            glow={isSelected}
+                            innerBackgroundColor={
+                              isSelected
+                                ? (isDark ? '#0F4D44' : '#00798e')
+                                : (isDark ? '#1C1E22' : '#F8FAFC')
+                            }
+                            contentStyle={{ paddingVertical: 10, alignItems: 'center', justifyContent: 'center' }}
                           >
-                            {label}
-                          </Text>
+                            <Text
+                              style={[
+                                styles.hijriAdjustChipText,
+                                isSelected ? { color: '#F2E7D2', fontFamily: 'Outfit_700Bold' } : { color: isDark ? 'rgba(242, 231, 210, 0.75)' : '#475569' },
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {label}
+                            </Text>
+                          </GoldBorderCard>
                         </TouchableOpacity>
                       );
                     })}
@@ -1792,27 +1841,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={tOpt.key}
-                        style={[
-                          styles.horizontalTile,
-                          isSelected && styles.horizontalTileSelected,
-                        ]}
+                        style={{ flex: 1 }}
                         onPress={() => handleSelectTheme(tOpt.key as any)}
                         activeOpacity={0.8}
                       >
-                        <Ionicons
-                          name={(isSelected ? tOpt.activeIcon : tOpt.icon) as any}
-                          size={24}
-                          color={isSelected ? '#CFAE68' : (isDark ? '#94A3B8' : '#64748B')}
-                        />
-                        <Text
-                          style={[
-                            styles.horizontalTileLabel,
-                            isSelected && styles.horizontalTileLabelSelected,
-                          ]}
-                          numberOfLines={1}
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={16}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F3EFEA')
+                          }
+                          contentStyle={styles.horizontalTileContent}
                         >
-                          {tOpt.label}
-                        </Text>
+                          <Ionicons
+                            name={(isSelected ? tOpt.activeIcon : tOpt.icon) as any}
+                            size={24}
+                            color={isSelected ? '#F2E7D2' : (isDark ? '#CFAE68' : '#835E24')}
+                          />
+                          <Text
+                            style={[
+                              styles.horizontalTileLabel,
+                              isSelected ? styles.horizontalTileLabelSelected : (isDark ? { color: 'rgba(242, 231, 210, 0.75)' } : { color: '#475569' }),
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {tOpt.label}
+                          </Text>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
@@ -1842,23 +1901,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={lOpt.key}
-                        style={[
-                          styles.horizontalTile,
-                          isSelected && styles.horizontalTileSelected,
-                        ]}
+                        style={{ flex: 1 }}
                         onPress={() => handleSelectLanguage(lOpt.key as any)}
                         activeOpacity={0.8}
                       >
-                        <Text style={styles.horizontalTileFlag}>{lOpt.flag}</Text>
-                        <Text
-                          style={[
-                            styles.horizontalTileLabel,
-                            isSelected && styles.horizontalTileLabelSelected,
-                          ]}
-                          numberOfLines={1}
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={16}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F3EFEA')
+                          }
+                          contentStyle={styles.horizontalTileContent}
                         >
-                          {lOpt.label}
-                        </Text>
+                          <Text style={styles.horizontalTileFlag}>{lOpt.flag}</Text>
+                          <Text
+                            style={[
+                              styles.horizontalTileLabel,
+                              isSelected ? styles.horizontalTileLabelSelected : (isDark ? { color: 'rgba(242, 231, 210, 0.75)' } : { color: '#475569' }),
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {lOpt.label}
+                          </Text>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
@@ -1891,10 +1960,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={item.key}
-                        style={[
-                          styles.horizontalTile,
-                          isSelected && styles.horizontalTileSelected,
-                        ]}
+                        style={{ flex: 1 }}
                         onPress={() => {
                           const updated: AppSettings = {
                             ...localSettings,
@@ -1905,20 +1971,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                         activeOpacity={0.8}
                       >
-                        <Ionicons
-                          name={(isSelected ? item.activeIcon : item.icon) as any}
-                          size={24}
-                          color={isSelected ? '#CFAE68' : (isDark ? '#94A3B8' : '#64748B')}
-                        />
-                        <Text
-                          style={[
-                            styles.horizontalTileLabel,
-                            isSelected && styles.horizontalTileLabelSelected,
-                          ]}
-                          numberOfLines={1}
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={16}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F3EFEA')
+                          }
+                          contentStyle={styles.horizontalTileContent}
                         >
-                          {item.label}
-                        </Text>
+                          <Ionicons
+                            name={(isSelected ? item.activeIcon : item.icon) as any}
+                            size={24}
+                            color={isSelected ? '#F2E7D2' : (isDark ? '#CFAE68' : '#835E24')}
+                          />
+                          <Text
+                            style={[
+                              styles.horizontalTileLabel,
+                              isSelected ? styles.horizontalTileLabelSelected : (isDark ? { color: 'rgba(242, 231, 210, 0.75)' } : { color: '#475569' }),
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {item.label}
+                          </Text>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
@@ -4267,6 +4346,16 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   horizontalTileFlag: {
     fontSize: 26,
     lineHeight: 30,
+  },
+  goldCardInnerPadding: {
+    padding: 14,
+  },
+  horizontalTileContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 4,
+    gap: 8,
   },
   widgetCard: {
     padding: 16,

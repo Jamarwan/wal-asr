@@ -498,7 +498,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tabQibla: 'Qibla',
     tabQuran: 'St Coran',
 
-    keepAwakeTitle: "Maintien de l'écran allumé",
+    keepAwakeTitle: 'Écran allumé',
     keepAwakeDesc: "Empêche l'écran de se mettre en veille pendant l'utilisation du Coran.",
     keepAwakeReadingListening: "Pendant l'écoute et la lecture",
     keepAwakeAlways: 'Toujours allumé',
@@ -799,7 +799,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tabQibla: 'Qibla',
     tabQuran: 'Holy Quran',
 
-    keepAwakeTitle: 'Keep Screen Awake',
+    keepAwakeTitle: 'Screen Awake',
     keepAwakeDesc: 'Prevents the screen from sleeping during Quran usage.',
     keepAwakeReadingListening: 'During reading & listening',
     keepAwakeAlways: 'Always awake',
@@ -1100,7 +1100,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tabQibla: 'القبلة',
     tabQuran: 'القرآن الكريم',
 
-    keepAwakeTitle: 'إبقاء الشاشة مضاءة',
+    keepAwakeTitle: 'الشاشة',
     keepAwakeDesc: 'منع قفل الشاشة أثناء تصفح أو الاستماع للقرآن الكريم.',
     keepAwakeReadingListening: 'أثناء القراءة والاستماع',
     keepAwakeAlways: 'دائماً مضاءة',
