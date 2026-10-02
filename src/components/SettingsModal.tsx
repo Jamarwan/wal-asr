@@ -1197,11 +1197,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === 'location' && (
               <View style={styles.tabContent}>
                 {/* GPS Auto & High-Precision Telemetry Card */}
-                <View
-                  style={[
-                    styles.gpsCard,
-                    localSettings.locationMode === 'gps' && styles.gpsCardActive,
-                  ]}
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                  style={{ marginBottom: 14 }}
+                  contentStyle={styles.gpsCardInner}
                 >
                   <TouchableOpacity
                     style={[styles.gpsCardHeader, isRTL && { flexDirection: 'row-reverse' }]}
@@ -1322,7 +1324,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </TouchableOpacity>
                     </View>
                   )}
-                </View>
+                </GoldBorderCard>
 
                 {/* Dynamic Map displaying the mobile/active location */}
                 <Text style={styles.sectionTitle}>{i18n.locationMapTitle}</Text>
@@ -2010,59 +2012,82 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <View style={styles.tabContent}>
                 {/* 1. ACTIVATION PAR PRIÈRE & CHOUROUQ */}
                 <Text style={styles.sectionTitle}>{i18n.audioTitle}</Text>
-                <View style={styles.adhanTogglesCard}>
-                  {[
-                    {
-                      key: 'fajr',
-                      label: i18n.audioFajrLabel,
-                      sub: i18n.audioFajrSub,
-                      badge: 'الصلاة خير من النوم',
-                    },
-                    {
-                      key: 'sunrise',
-                      label: i18n.audioSunriseLabel,
-                      sub: i18n.audioSunriseSub,
-                    },
-                    { key: 'dhuhr', label: i18n.audioDhuhrLabel, sub: i18n.audioDhuhrSub },
-                    { key: 'asr', label: i18n.audioAsrLabel, sub: i18n.audioAsrSub },
-                    { key: 'maghrib', label: i18n.audioMaghribLabel, sub: i18n.audioMaghribSub },
-                    { key: 'isha', label: i18n.audioIshaLabel, sub: i18n.audioIshaSub },
-                  ].map((p) => {
-                    const enabled =
-                      localSettings.adhanAudio[p.key as keyof AppSettings['adhanAudio']];
-                    return (
-                      <View key={p.key} style={[styles.adhanRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                        <View style={[{ flex: 1 }, isRTL ? { paddingLeft: 10, alignItems: 'flex-end' } : { paddingRight: 10 }]}>
-                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                            <Text style={styles.adhanLabel}>{p.label}</Text>
-                            {p.badge && (
-                              <View style={styles.fajrTathwibBadge}>
-                                <Text style={styles.fajrTathwibBadgeText}>{p.badge}</Text>
-                              </View>
-                            )}
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? colors.bgCard : '#FFFFFF'}
+                  style={{ marginBottom: 16 }}
+                >
+                  <View style={styles.adhanTogglesContent}>
+                    {[
+                      {
+                        key: 'fajr',
+                        label: i18n.audioFajrLabel,
+                        sub: i18n.audioFajrSub,
+                        badge: 'الصلاة خير من النوم',
+                      },
+                      {
+                        key: 'sunrise',
+                        label: i18n.audioSunriseLabel,
+                        sub: i18n.audioSunriseSub,
+                      },
+                      { key: 'dhuhr', label: i18n.audioDhuhrLabel, sub: i18n.audioDhuhrSub },
+                      { key: 'asr', label: i18n.audioAsrLabel, sub: i18n.audioAsrSub },
+                      { key: 'maghrib', label: i18n.audioMaghribLabel, sub: i18n.audioMaghribSub },
+                      { key: 'isha', label: i18n.audioIshaLabel, sub: i18n.audioIshaSub },
+                    ].map((p, idx, arr) => {
+                      const enabled =
+                        localSettings.adhanAudio[p.key as keyof AppSettings['adhanAudio']];
+                      const isLast = idx === arr.length - 1;
+                      return (
+                        <View
+                          key={p.key}
+                          style={[
+                            styles.adhanRow,
+                            isLast && { borderBottomWidth: 0 },
+                            isRTL && { flexDirection: 'row-reverse' },
+                          ]}
+                        >
+                          <View style={[{ flex: 1 }, isRTL ? { paddingLeft: 10, alignItems: 'flex-end' } : { paddingRight: 10 }]}>
+                            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                              <Text style={styles.adhanLabel}>{p.label}</Text>
+                              {p.badge && (
+                                <View style={styles.fajrTathwibBadge}>
+                                  <Text style={styles.fajrTathwibBadgeText}>{p.badge}</Text>
+                                </View>
+                              )}
+                            </View>
+                            <Text style={styles.adhanSub}>{p.sub}</Text>
                           </View>
-                          <Text style={styles.adhanSub}>{p.sub}</Text>
+                          <Switch
+                            value={!!enabled}
+                            onValueChange={() =>
+                              toggleAdhanPrayer(p.key as keyof AppSettings['adhanAudio'])
+                            }
+                            trackColor={{ false: colors.bgCard, true: colors.emerald }}
+                            thumbColor={colors.textPrimary}
+                          />
                         </View>
-                        <Switch
-                          value={!!enabled}
-                          onValueChange={() =>
-                            toggleAdhanPrayer(p.key as keyof AppSettings['adhanAudio'])
-                          }
-                          trackColor={{ false: colors.bgCard, true: colors.emerald }}
-                          thumbColor={colors.textPrimary}
-                        />
-                      </View>
-                    );
-                  })}
-                </View>
+                      );
+                    })}
+                  </View>
+                </GoldBorderCard>
 
                 {/* 2. SPÉCIFICITÉ DU FAJR (TATHWIB) */}
-                <View style={{ marginTop: 20 }}>
+                <View style={{ marginTop: 8 }}>
                   <View style={[styles.fajrSectionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Ionicons name="moon" size={18} color={colors.emerald} />
                     <Text style={styles.sectionTitleWithoutMargin}>{i18n.audioFajrSpecificTitle}</Text>
                   </View>
-                  <View style={styles.fajrExplanationCard}>
+                  <GoldBorderCard
+                    borderWidth={1.5}
+                    borderRadius={14}
+                    angle="diagonal"
+                    innerBackgroundColor={isDark ? colors.bgCard : '#FFFFFF'}
+                    style={{ marginBottom: 10 }}
+                    contentStyle={styles.fajrExplanationContent}
+                  >
                     <Text style={styles.fajrExplanationText}>
                       {i18n.audioFajrSpecificHelp}
                     </Text>
@@ -2079,7 +2104,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         thumbColor={colors.textPrimary}
                       />
                     </View>
-                  </View>
+                  </GoldBorderCard>
 
                   {localSettings.adhanAudio.useSpecificFajrSound && (
                     <View style={[styles.soundTypesContainer, { marginTop: 10 }]}>
@@ -2111,48 +2136,56 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         return (
                           <TouchableOpacity
                             key={s.key}
-                            style={[
-                              styles.soundCard,
-                              isSelected && styles.soundCardSelected,
-                              isRTL && { flexDirection: 'row-reverse' },
-                            ]}
                             onPress={() => setFajrSoundType(s.key)}
                             activeOpacity={0.8}
                           >
-                            <Ionicons
-                              name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                              size={20}
-                              color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
-                            />
-                            <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
-                              <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{voiceInfo.label}</Text>
-                              <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{voiceInfo.sub}</Text>
-                            </View>
-
-                            <TouchableOpacity
-                              style={[
-                                styles.playStopBtn,
-                                isPlaying && styles.playStopBtnActive,
-                                isRTL && { flexDirection: 'row-reverse' },
-                              ]}
-                              onPress={() => toggleAudioPreview(s.key)}
-                              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                            <GoldBorderCard
+                              borderWidth={isSelected ? 1.8 : 1}
+                              borderRadius={14}
+                              angle="diagonal"
+                              glow={isSelected}
+                              innerBackgroundColor={
+                                isSelected
+                                  ? (isDark ? '#0F4D44' : '#00798e')
+                                  : (isDark ? '#1C1E22' : '#F8FAFC')
+                              }
+                              contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
                             >
                               <Ionicons
-                                name={isPlaying ? 'stop' : 'play'}
-                                size={14}
-                                color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
+                                name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                                size={20}
+                                color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
                               />
-                              <Text
+                              <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
+                                <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{voiceInfo.label}</Text>
+                                <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{voiceInfo.sub}</Text>
+                              </View>
+
+                              <TouchableOpacity
                                 style={[
-                                  styles.playStopText,
-                                  isPlaying && styles.playStopTextActive,
-                                  isSelected && !isPlaying && { color: '#F2E7D2' },
+                                  styles.playStopBtn,
+                                  isPlaying && styles.playStopBtnActive,
+                                  isRTL && { flexDirection: 'row-reverse' },
                                 ]}
+                                onPress={() => toggleAudioPreview(s.key)}
+                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                               >
-                                {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
-                              </Text>
-                            </TouchableOpacity>
+                                <Ionicons
+                                  name={isPlaying ? 'stop' : 'play'}
+                                  size={14}
+                                  color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
+                                />
+                                <Text
+                                  style={[
+                                    styles.playStopText,
+                                    isPlaying && styles.playStopTextActive,
+                                    isSelected && !isPlaying && { color: '#F2E7D2' },
+                                  ]}
+                                >
+                                  {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
+                                </Text>
+                              </TouchableOpacity>
+                            </GoldBorderCard>
                           </TouchableOpacity>
                         );
                       })}
@@ -2203,48 +2236,56 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={s.key}
-                        style={[
-                          styles.soundCard,
-                          isSelected && styles.soundCardSelected,
-                          isRTL && { flexDirection: 'row-reverse' },
-                        ]}
                         onPress={() => setSoundType(s.key)}
                         activeOpacity={0.8}
                       >
-                        <Ionicons
-                          name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                          size={20}
-                          color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
-                        />
-                        <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
-                          <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{stdInfo.label}</Text>
-                          <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{stdInfo.sub}</Text>
-                        </View>
-
-                        <TouchableOpacity
-                          style={[
-                            styles.playStopBtn,
-                            isPlaying && styles.playStopBtnActive,
-                            isRTL && { flexDirection: 'row-reverse' },
-                          ]}
-                          onPress={() => toggleAudioPreview(s.key)}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={14}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                          }
+                          contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
                         >
                           <Ionicons
-                            name={isPlaying ? 'stop' : 'play'}
-                            size={14}
-                            color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
+                            name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                            size={20}
+                            color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
                           />
-                          <Text
+                          <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
+                            <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{stdInfo.label}</Text>
+                            <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{stdInfo.sub}</Text>
+                          </View>
+
+                          <TouchableOpacity
                             style={[
-                              styles.playStopText,
-                              isPlaying && styles.playStopTextActive,
-                              isSelected && !isPlaying && { color: '#F2E7D2' },
+                              styles.playStopBtn,
+                              isPlaying && styles.playStopBtnActive,
+                              isRTL && { flexDirection: 'row-reverse' },
                             ]}
+                            onPress={() => toggleAudioPreview(s.key)}
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           >
-                            {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
-                          </Text>
-                        </TouchableOpacity>
+                            <Ionicons
+                              name={isPlaying ? 'stop' : 'play'}
+                              size={14}
+                              color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
+                            />
+                            <Text
+                              style={[
+                                styles.playStopText,
+                                isPlaying && styles.playStopTextActive,
+                                isSelected && !isPlaying && { color: '#F2E7D2' },
+                              ]}
+                            >
+                              {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
+                            </Text>
+                          </TouchableOpacity>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
@@ -2272,66 +2313,82 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={s.key}
-                        style={[
-                          styles.soundCard,
-                          isSelected && styles.soundCardSelected,
-                          isRTL && { flexDirection: 'row-reverse' },
-                        ]}
                         onPress={() => setSoundType(s.key)}
                         activeOpacity={0.8}
                       >
-                        <Ionicons
-                          name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                          size={20}
-                          color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
-                        />
-                        <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
-                          <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{s.label}</Text>
-                          <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{s.sub}</Text>
-                        </View>
-
-                        <TouchableOpacity
-                          style={[
-                            styles.playStopBtn,
-                            isPlaying && styles.playStopBtnActive,
-                            isRTL && { flexDirection: 'row-reverse' },
-                          ]}
-                          onPress={() => toggleAudioPreview(s.key)}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={14}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                          }
+                          contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
                         >
                           <Ionicons
-                            name={isPlaying ? 'stop' : 'play'}
-                            size={14}
-                            color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
+                            name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                            size={20}
+                            color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
                           />
-                          <Text
+                          <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
+                            <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{s.label}</Text>
+                            <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{s.sub}</Text>
+                          </View>
+
+                          <TouchableOpacity
                             style={[
-                              styles.playStopText,
-                              isPlaying && styles.playStopTextActive,
-                              isSelected && !isPlaying && { color: '#F2E7D2' },
+                              styles.playStopBtn,
+                              isPlaying && styles.playStopBtnActive,
+                              isRTL && { flexDirection: 'row-reverse' },
                             ]}
+                            onPress={() => toggleAudioPreview(s.key)}
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           >
-                            {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
-                          </Text>
-                        </TouchableOpacity>
+                            <Ionicons
+                              name={isPlaying ? 'stop' : 'play'}
+                              size={14}
+                              color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
+                            />
+                            <Text
+                              style={[
+                                styles.playStopText,
+                                isPlaying && styles.playStopTextActive,
+                                isSelected && !isPlaying && { color: '#F2E7D2' },
+                              ]}
+                            >
+                              {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
+                            </Text>
+                          </TouchableOpacity>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
 
                   {/* Bouton pour ouvrir les paramètres système Android */}
                   <TouchableOpacity
-                    style={[styles.openDeviceSettingsBtn, isRTL && { flexDirection: 'row-reverse' }]}
                     onPress={() => Linking.openSettings()}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="settings-outline" size={18} color={colors.emerald} />
-                    <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
-                      <Text style={styles.openDeviceSettingsTitle}>{i18n.audioOpenDeviceSettingsTitle}</Text>
-                      <Text style={styles.openDeviceSettingsSub}>
-                        {i18n.audioOpenDeviceSettingsSub}
-                      </Text>
-                    </View>
-                    <Ionicons name={isRTL ? "arrow-back-outline" : "open-outline"} size={16} color={colors.textSecondary} />
+                    <GoldBorderCard
+                      borderWidth={1.5}
+                      borderRadius={14}
+                      angle="diagonal"
+                      innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                      contentStyle={[styles.openDeviceSettingsContent, isRTL && { flexDirection: 'row-reverse' }]}
+                      style={{ marginTop: 4 }}
+                    >
+                      <Ionicons name="settings-outline" size={18} color={colors.emerald} />
+                      <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
+                        <Text style={styles.openDeviceSettingsTitle}>{i18n.audioOpenDeviceSettingsTitle}</Text>
+                        <Text style={styles.openDeviceSettingsSub}>
+                          {i18n.audioOpenDeviceSettingsSub}
+                        </Text>
+                      </View>
+                      <Ionicons name={isRTL ? "arrow-back-outline" : "open-outline"} size={16} color={colors.textSecondary} />
+                    </GoldBorderCard>
                   </TouchableOpacity>
                 </View>
 
@@ -2339,7 +2396,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
                   {i18n.audioCustomTitle}
                 </Text>
-                <View style={styles.customAudioCard}>
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={14}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                  contentStyle={styles.customAudioCardContent}
+                >
                   {localSettings.adhanAudio.customAudio ? (
                     <View style={[styles.customAudioActiveRow, isRTL && { flexDirection: 'row-reverse' }]}>
                       <View style={[{ flex: 1 }, isRTL ? { marginLeft: 8, alignItems: 'flex-end' } : { marginRight: 8 }]}>
@@ -2411,31 +2474,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   ) : null}
 
                   <TouchableOpacity
-                    style={[styles.uploadBtn, isRTL && { flexDirection: 'row-reverse' }]}
                     onPress={handlePickCustomAudio}
                     disabled={isUploadingAudio}
                     activeOpacity={0.8}
                   >
-                    {isUploadingAudio ? (
-                      <ActivityIndicator size="small" color={colors.emerald} />
-                    ) : (
-                      <>
-                        <Ionicons name="cloud-upload-outline" size={20} color={colors.emerald} />
-                        <Text style={styles.uploadBtnText}>
-                          {localSettings.adhanAudio.customAudio
-                            ? i18n.audioCustomReplace
-                            : i18n.audioCustomUpload}
-                        </Text>
-                      </>
-                    )}
+                    <GoldBorderCard
+                      borderWidth={1.5}
+                      borderRadius={10}
+                      angle="diagonal"
+                      innerBackgroundColor={isDark ? '#1C1E22' : colors.emeraldMuted}
+                      contentStyle={[styles.uploadBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
+                    >
+                      {isUploadingAudio ? (
+                        <ActivityIndicator size="small" color={colors.emerald} />
+                      ) : (
+                        <>
+                          <Ionicons name="cloud-upload-outline" size={20} color={colors.emerald} />
+                          <Text style={styles.uploadBtnText}>
+                            {localSettings.adhanAudio.customAudio
+                              ? i18n.audioCustomReplace
+                              : i18n.audioCustomUpload}
+                          </Text>
+                        </>
+                      )}
+                    </GoldBorderCard>
                   </TouchableOpacity>
-                </View>
+                </GoldBorderCard>
 
                 {/* 6. TEST DE L'APPEL À LA PRIÈRE EN DIRECT */}
                 <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
                   {lang === 'ar' ? 'اختبار الأذان' : lang === 'en' ? 'Test Adhan' : "Test de l'Adhan"}
                 </Text>
-                <View style={[styles.customAudioCard, { padding: 16, alignItems: 'center' }]}>
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={14}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                  contentStyle={{ padding: 16, alignItems: 'center' }}
+                >
                   <Text style={[styles.soundSub, { textAlign: 'center', marginBottom: 12 }]}>
                     {lang === 'ar'
                       ? 'اضغط لاختبار إشعار وصوت الأذان المحدد فوراً'
@@ -2444,10 +2520,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         : "Appuyez pour tester la notification et le son de l'Adhan sélectionné"}
                   </Text>
                   <TouchableOpacity
-                    style={[
-                      styles.uploadBtn,
-                      { backgroundColor: colors.emerald, width: '100%', justifyContent: 'center', gap: 8 },
-                    ]}
+                    style={{ width: '100%' }}
                     onPress={async () => {
                       try {
                         await triggerTestAdhanNotification(localSettings, lang);
@@ -2457,16 +2530,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     }}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="notifications" size={18} color="#FFFFFF" />
-                    <Text style={[styles.uploadBtnText, { color: '#FFFFFF' }]}>
-                      {lang === 'ar'
-                        ? 'تجربة نداء الأذان'
-                        : lang === 'en'
-                          ? 'Test Adhan Notification'
-                          : "Tester l'Adhan"}
-                    </Text>
+                    <GoldBorderCard
+                      borderWidth={1.5}
+                      borderRadius={12}
+                      angle="diagonal"
+                      innerBackgroundColor="#0F4D44"
+                      contentStyle={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                        paddingVertical: 12,
+                      }}
+                    >
+                      <Ionicons name="notifications" size={18} color="#FFFFFF" />
+                      <Text style={[styles.uploadBtnText, { color: '#FFFFFF' }]}>
+                        {lang === 'ar'
+                          ? 'تجربة نداء الأذان'
+                          : lang === 'en'
+                            ? 'Test Adhan Notification'
+                            : "Tester l'Adhan"}
+                      </Text>
+                    </GoldBorderCard>
                   </TouchableOpacity>
-                </View>
+                </GoldBorderCard>
               </View>
             )}
 
@@ -2487,10 +2574,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={opt.key}
-                        style={[
-                          styles.methodCard,
-                          isSelected && styles.methodCardSelected,
-                        ]}
                         onPress={() => {
                           const updated = {
                             ...localSettings,
@@ -2499,11 +2582,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           setLocalSettings(updated);
                           onSaveSettings(updated);
                         }}
+                        activeOpacity={0.8}
                       >
-                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label}</Text>
-                          {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
-                        </View>
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={14}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                          }
+                          contentStyle={styles.goldCardInnerPadding}
+                        >
+                          <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label}</Text>
+                            {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
+                          </View>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
@@ -2523,10 +2620,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={opt.key}
-                        style={[
-                          styles.methodCard,
-                          isSelected && styles.methodCardSelected,
-                        ]}
                         onPress={() => {
                           const updated = {
                             ...localSettings,
@@ -2535,11 +2628,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           setLocalSettings(updated);
                           onSaveSettings(updated);
                         }}
+                        activeOpacity={0.8}
                       >
-                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label} {sizeLabel}</Text>
-                          {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
-                        </View>
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={14}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                          }
+                          contentStyle={styles.goldCardInnerPadding}
+                        >
+                          <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label} {sizeLabel}</Text>
+                            {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
+                          </View>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
@@ -2558,10 +2665,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <TouchableOpacity
                         key={opt.key}
-                        style={[
-                          styles.methodCard,
-                          isSelected && styles.methodCardSelected,
-                        ]}
                         onPress={() => {
                           const updated = {
                             ...localSettings,
@@ -2570,11 +2673,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           setLocalSettings(updated);
                           onSaveSettings(updated);
                         }}
+                        activeOpacity={0.8}
                       >
-                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label}</Text>
-                          {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
-                        </View>
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={14}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                          }
+                          contentStyle={styles.goldCardInnerPadding}
+                        >
+                          <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label}</Text>
+                            {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
+                          </View>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
@@ -2597,7 +2714,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </Text>
 
                 {/* Synchronisation Manuelle Rapide */}
-                <View style={styles.widgetCard}>
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                  style={{ marginBottom: 14 }}
+                  contentStyle={{ padding: 16 }}
+                >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Text style={styles.widgetTitle}>
                       {lang === 'ar' ? 'تحديث الويدجت فورياً' : lang === 'en' ? 'Sync Widgets Now' : 'Synchroniser maintenant'}
@@ -2642,10 +2766,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </Text>
                     </View>
                   )}
-                </View>
+                </GoldBorderCard>
 
                 {/* Grand Widget (4x2) */}
-                <View style={styles.widgetCard}>
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                  style={{ marginBottom: 14 }}
+                  contentStyle={{ padding: 16 }}
+                >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Text style={styles.widgetTitle}>
                       {lang === 'ar' ? 'الويدجت الكامل (٤×٢)' : lang === 'en' ? 'Full Schedule Widget (4x2)' : 'Widget Horaires Complets (4x2)'}
@@ -2735,10 +2866,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       })}
                     </View>
                   </View>
-                </View>
+                </GoldBorderCard>
 
                 {/* Petit Widget (2x2) */}
-                <View style={styles.widgetCard}>
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                  style={{ marginBottom: 14 }}
+                  contentStyle={{ padding: 16 }}
+                >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Text style={styles.widgetTitle}>
                       {lang === 'ar' ? 'الويدجت المصغر (٢×٢)' : lang === 'en' ? 'Next Prayer Widget (2x2)' : 'Widget Prochaine Prière (2x2)'}
@@ -2827,10 +2965,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       })}
                     </View>
                   </View>
-                </View>
+                </GoldBorderCard>
 
                 {/* Widget Hijri Square (2x2) */}
-                <View style={styles.widgetCard}>
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                  style={{ marginBottom: 14 }}
+                  contentStyle={{ padding: 16 }}
+                >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Text style={styles.widgetTitle}>
                       {lang === 'ar' ? 'ويدجت التقويم الهجري المربع (٢×٢)' : lang === 'en' ? 'Hijri Date Square Widget (2x2)' : 'Widget Date Hégirienne (2x2)'}
@@ -2919,10 +3064,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       })}
                     </View>
                   </View>
-                </View>
+                </GoldBorderCard>
 
                 {/* Widget Hijri Banner (4x1) */}
-                <View style={styles.widgetCard}>
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                  style={{ marginBottom: 14 }}
+                  contentStyle={{ padding: 16 }}
+                >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Text style={styles.widgetTitle}>
                       {lang === 'ar' ? 'ويدجت التقويم الهجري (٤×١)' : lang === 'en' ? 'Hijri Date Widget (4x1)' : 'Widget Date Hégirienne (4x1)'}
@@ -3011,10 +3163,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       })}
                     </View>
                   </View>
-                </View>
+                </GoldBorderCard>
 
                 {/* Guide d'installation sur Android */}
-                <View style={styles.widgetGuideCard}>
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                  style={{ marginTop: 8, marginBottom: 20 }}
+                  contentStyle={{ padding: 16 }}
+                >
                   <Text style={[styles.widgetTitle, { marginBottom: 12 }, isRTL && { textAlign: 'right' }]}>
                     {lang === 'ar' ? 'كيفية إضافة الويدجت لشاشة هاتفك' : lang === 'en' ? 'How to Add Widgets to Android' : "Comment ajouter un widget sur Android"}
                   </Text>
@@ -3060,7 +3219,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <Text style={[styles.widgetStepText, isRTL && { textAlign: 'right' }]}>{st.text}</Text>
                     </View>
                   ))}
-                </View>
+                </GoldBorderCard>
               </View>
             )}
 
@@ -3599,19 +3758,16 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     marginTop: -8,
     textAlign: isRTL ? 'right' : 'left',
   },
+  gpsCardInner: {
+    padding: 14,
+    width: '100%',
+  },
   gpsCard: {
     flexDirection: 'column',
     alignItems: 'stretch',
-    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     width: '100%',
   },
   gpsCardActive: {
-    borderColor: colors.borderGold,
-    borderWidth: 1.5,
     backgroundColor: isDark ? '#0F4D44' : colors.emeraldMuted,
   },
   gpsLeft: {
@@ -3836,13 +3992,15 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     minWidth: 55,
     textAlign: 'center',
   },
+  adhanTogglesContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
   adhanTogglesCard: {
     backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
   },
   adhanRow: {
     flexDirection: 'row',
@@ -3892,12 +4050,13 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: colors.textPrimary,
     textAlign: isRTL ? 'right' : 'left',
   },
+  fajrExplanationContent: {
+    padding: 14,
+  },
   fajrExplanationCard: {
     backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 14,
     padding: 14,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     marginBottom: 10,
   },
   fajrExplanationText: {
@@ -3933,20 +4092,23 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   soundTypesContainer: {
     gap: 10,
   },
+  soundCardContent: {
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   soundCard: {
     backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 14,
     padding: 12,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
   soundCardSelected: {
-    borderColor: colors.borderGold,
-    borderWidth: 1.5,
     backgroundColor: isDark ? '#0F4D44' : '#00798e',
   },
   soundLeft: {
@@ -3996,6 +4158,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   playStopTextActive: {
     color: '#FFFFFF',
   },
+  openDeviceSettingsContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+  },
   openDeviceSettingsBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -4003,8 +4171,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 14,
     padding: 12,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     marginTop: 4,
   },
   openDeviceSettingsTitle: {
@@ -4021,12 +4187,14 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     marginTop: 1,
     textAlign: isRTL ? 'right' : 'left',
   },
+  customAudioCardContent: {
+    padding: 12,
+    gap: 10,
+  },
   customAudioCard: {
     backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 14,
     padding: 12,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     gap: 10,
   },
   customAudioActiveRow: {
@@ -4078,6 +4246,13 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderRadius: 6,
     backgroundColor: '#FEE2E2',
   },
+  uploadBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+  },
   uploadBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -4085,9 +4260,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 8,
     paddingVertical: 12,
     borderRadius: 10,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: colors.borderGold,
     backgroundColor: isDark ? '#1C1E22' : colors.emeraldMuted,
   },
   uploadBtnText: {
@@ -4359,10 +4531,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   widgetCard: {
     padding: 16,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
-    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     marginBottom: 14,
   },
   widgetHeaderRow: {
@@ -4463,10 +4631,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   widgetGuideCard: {
     padding: 16,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
-    backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     marginTop: 8,
     marginBottom: 20,
   },

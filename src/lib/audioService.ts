@@ -204,8 +204,7 @@ export async function toggleAudioPreview(key: string, customUri?: string) {
           staysActiveInBackground: true,
           shouldDuckAndroid: false,
           playThroughEarpieceAndroid: false,
-          interruptionModeAndroid: audioMod.INTERRUPTION_MODE_ANDROID_DO_NOT_MIX ?? 1,
-          interruptionModeIOS: audioMod.INTERRUPTION_MODE_IOS_DO_NOT_MIX ?? 1,
+          interruptionMode: 'doNotMix',
           allowsRecordingIOS: false,
           playsInSilentModeIOS: true,
         });
