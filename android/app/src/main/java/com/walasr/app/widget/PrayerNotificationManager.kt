@@ -84,12 +84,12 @@ object PrayerNotificationManager {
         val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         val isDark = nightMask == Configuration.UI_MODE_NIGHT_YES
 
-        val subColor = if (isDark) Color.parseColor("#A1A7B4") else Color.parseColor("#475569")
-        val goldColor = if (isDark) Color.parseColor("#F59E0B") else Color.parseColor("#D97706")
+        val subColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
+        val goldColor = Color.parseColor("#CFAE68") // WALASR_GOLD_PALETTE.radiant in BOTH modes
         val heroBgRes = if (isDark) R.drawable.widget_badge_emerald_dark else R.drawable.widget_badge_emerald_light
-        val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else Color.parseColor("#1F5F4A")
-        val heroNameColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#1A1814")
-        val heroCountdownColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#1F5F4A")
+        val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else Color.parseColor("#00798E")
+        val heroNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+        val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#00798E")
 
         // 1. Collapsed RemoteViews: City + Hijri Date + Next Prayer Hero Strip
         val collapsedViews = RemoteViews(context.packageName, R.layout.notification_prayer_collapsed)
@@ -145,8 +145,8 @@ object PrayerNotificationManager {
 
         val inactiveBg = if (isDark) R.drawable.widget_badge_anthracite_dark else R.drawable.widget_badge_anthracite_light
         val activeBg = if (isDark) R.drawable.widget_row_highlight_dark else R.drawable.widget_row_highlight_light
-        val inactiveNameColor = if (isDark) Color.parseColor("#A1A7B4") else Color.parseColor("#475569")
-        val inactiveTimeColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#1A1814")
+        val inactiveNameColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
+        val inactiveTimeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
 
         for ((key, triple) in cells) {
             val (cellId, nameId, timeId) = triple

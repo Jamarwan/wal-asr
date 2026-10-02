@@ -111,10 +111,10 @@ class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_hijri_square_card, "setImageAlpha", alpha255)
 
-            val goldColor = if (isDark) Color.parseColor("#F59E0B") else Color.parseColor("#D97706")
-            val emeraldColor = if (isDark) Color.parseColor("#46A081") else Color.parseColor("#1F5F4A")
-            val primaryTextColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#1A1814")
-            val secondaryTextColor = if (isDark) Color.parseColor("#A1A7B4") else Color.parseColor("#475569")
+            val goldColor = Color.parseColor("#CFAE68") // WALASR_GOLD_PALETTE.radiant in BOTH modes
+            val emeraldColor = if (isDark) Color.parseColor("#46A081") else Color.parseColor("#00798E")
+            val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+            val secondaryTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
 
             views.setTextColor(R.id.hijri_widget_square_badge, goldColor)
             views.setTextColor(R.id.hijri_widget_square_day, emeraldColor)

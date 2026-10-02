@@ -4,7 +4,7 @@
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
             <corners android:radius="4dp" />
-            <solid android:color="#2A2E35" />
+            <solid android:color="#2E323B" />
         </shape>
     </item>
     <!-- Progress fill in Wal-Asr Emerald -->
@@ -12,7 +12,7 @@
         <clip>
             <shape android:shape="rectangle">
                 <corners android:radius="4dp" />
-                <solid android:color="#0F4D44" />
+                <solid android:color="#46A081" />
             </shape>
         </clip>
     </item>

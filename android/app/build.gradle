@@ -179,6 +179,8 @@ dependencies {
     } else {
         implementation jscFlavor
     }
+
+    implementation("com.airbnb.android:lottie:6.5.2")
 }
 
 // Déploiement automatique de l'APK vers C:/Users/AI_SSE/YO/builds/walasr.apk à chaque compilation

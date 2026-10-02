@@ -94,17 +94,57 @@ export async function syncPrayerWidget(params: {
     ? `💧 ${language === 'ar' ? toArabicDigits(Math.round(weather.humidity)) : Math.round(weather.humidity)}%  •  💨 ${language === 'ar' ? toArabicDigits(Math.round(weather.windKph)) : Math.round(weather.windKph)} km/h  •  ${visStr}`
     : undefined;
 
+  // Weather icon mapping
+  let weatherIcon = 'clear_day';
+  if (weather) {
+    const c = weather.conditionCode ?? 800;
+    const isDay = weather.isDay ?? true;
+    if (c >= 200 && c < 300) weatherIcon = 'thunderstorm';
+    else if (c >= 300 && c < 400) weatherIcon = 'drizzle';
+    else if (c >= 500 && c < 600) weatherIcon = 'rain';
+    else if (c >= 600 && c < 700) weatherIcon = 'snow';
+    else if (c === 741 || c === 701 || c === 711) weatherIcon = 'fog';
+    else if (c === 751 || c === 761 || (weather.dustUgM3 ?? 0) > 60) weatherIcon = 'dust';
+    else if (c === 800) weatherIcon = isDay ? 'clear_day' : 'clear_night';
+    else if (c === 801 || c === 802) weatherIcon = isDay ? 'partly_cloudy_day' : 'partly_cloudy_night';
+    else if (c >= 803) weatherIcon = 'overcast';
+    else weatherIcon = isDay ? 'clear_day' : 'clear_night';
+  }
+
+  // Combined Gregorian + Hijri Dates for widget header
+  const gregShort = now.toLocaleDateString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+  const hijriShort = language === 'ar'
+    ? `${toArabicDigits(hijri.day)} ${hijri.monthNameAr} ${toArabicDigits(hijri.year)}`
+    : `${hijri.day} ${hijri.monthName} ${hijri.year}`;
+  const widgetDates = language === 'ar'
+    ? `${hijriShort}  •  ${gregShort}`
+    : `${gregShort}  •  ${hijriShort}`;
+
   // Ephemeris strings
-  const ephemSun = ephemeris?.sunriseTime && ephemeris?.sunsetTime
-    ? `☀️ ${ephemeris.sunriseTime}  •  ${ephemeris.sunsetTime}`
-    : `☀️ ${prayer.sunrise}  •  ${prayer.maghrib}`;
-  const moonPct = ephemeris ? Math.round(ephemeris.moonFraction * 100) : null;
-  const ephemMoon = moonPct !== null
+  const sunTimes = ephemeris?.sunriseTime && ephemeris?.sunsetTime
+    ? `${ephemeris.sunriseTime}  •  ${ephemeris.sunsetTime}`
+    : `${prayer.sunrise}  •  ${prayer.maghrib}`;
+  const ephemSun = `☀️ ${sunTimes}`;
+  const ephemSunClean = sunTimes;
+
+  // ephemeris.moonFraction is already in percent (0..100)
+  const moonPct = ephemeris ? Math.round(ephemeris.moonFraction) : null;
+  const moonClean = moonPct !== null
     ? language === 'ar'
-      ? `🌙 ${toArabicDigits(moonPct)}% مضاء`
+      ? `${toArabicDigits(moonPct)}% مضاء`
       : language === 'en'
-      ? `🌙 ${moonPct}% illuminated`
-      : `🌙 ${moonPct}% illuminée`
+      ? `${moonPct}% illuminated`
+      : `${moonPct}% illuminée`
+    : undefined;
+  const ephemMoon = moonClean ? `🌙 ${moonClean}` : undefined;
+  const ephemMoonClean = moonClean;
+
+  const ephemSky = ephemeris?.skyConditions
+    ? `${ephemeris.skyConditions.label} (${ephemeris.horizonRefractionArcmin.toFixed(0)}')`
     : undefined;
 
   // Bilingual next prayer
@@ -140,6 +180,7 @@ export async function syncPrayerWidget(params: {
         ? `${hijri.monthNameAr} ${toArabicDigits(hijri.year)}`
         : `${hijri.monthName} ${hijri.year}`,
     gregorianDate: gregorianStr,
+    widgetDates,
     nextPrayerKey,
     nextPrayerName,
     nextPrayerCountdown,
@@ -151,8 +192,14 @@ export async function syncPrayerWidget(params: {
     weatherCondition,
     weatherFeelsLike,
     weatherMetrics,
+    weatherIcon,
+    weatherCode: weather?.conditionCode ?? 800,
+    isDay: weather?.isDay ?? true,
     ephemSun,
+    ephemSunClean,
     ephemMoon,
+    ephemMoonClean,
+    ephemSky,
     ongoingNotification,
     times: {
       fajr: prayer.fajr,

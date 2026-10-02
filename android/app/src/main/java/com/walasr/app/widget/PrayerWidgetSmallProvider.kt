@@ -117,12 +117,12 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_small_card, "setImageAlpha", alpha255)
 
-            val locationColor = if (isDark) Color.parseColor("#A1A7B4") else Color.parseColor("#475569")
-            val nameColor = if (isDark) Color.parseColor("#46A081") else Color.parseColor("#1F5F4A")
-            val timeColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#1A1814")
+            val locationColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
+            val nameColor = if (isDark) Color.parseColor("#46A081") else Color.parseColor("#00798E")
+            val timeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
             val countdownBgRes = if (isDark) R.drawable.widget_badge_emerald_dark else R.drawable.widget_badge_emerald_light
-            val countdownTextColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#1A1814")
-            val hijriColor = if (isDark) Color.parseColor("#F59E0B") else Color.parseColor("#D97706")
+            val countdownTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#00798E")
+            val hijriColor = Color.parseColor("#CFAE68") // WALASR_GOLD_PALETTE.radiant in BOTH modes
 
             views.setTextColor(R.id.small_widget_location, locationColor)
             views.setTextColor(R.id.small_widget_name, nameColor)
