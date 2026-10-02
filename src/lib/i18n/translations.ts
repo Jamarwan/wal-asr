@@ -516,7 +516,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     todayLabel: "Aujourd'hui",
     solarGregorian: 'SOLAIRE / GRÉGORIEN',
     lunarHijri: 'LUNAIRE / HÉGIRIEN',
-    weekSchedule: 'SEMAINE EN COURS · CONCORDANCE JOUR PAR JOUR',
+    weekSchedule: 'SEMAINE EN COURS',
 
     prayerListTitle: 'HEURES DE PRIÈRE',
     dailyViewSub: 'Temps réel canonique',
@@ -817,7 +817,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     todayLabel: 'Today',
     solarGregorian: 'SOLAR / GREGORIAN',
     lunarHijri: 'LUNAR / HIJRI',
-    weekSchedule: 'CURRENT WEEK · DAY-BY-DAY CONCORDANCE',
+    weekSchedule: 'CURRENT WEEK',
 
     prayerListTitle: 'PRAYER TIMES',
     dailyViewSub: 'Real-time canonical schedule',
@@ -1118,7 +1118,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     todayLabel: 'اليوم',
     solarGregorian: 'شمسي / ميلادي',
     lunarHijri: 'قمري / هجري',
-    weekSchedule: 'أيام الأسبوع الحالي · التوافق اليومي الشامل',
+    weekSchedule: 'أيام الأسبوع الحالي',
 
     prayerListTitle: 'مواقيت الصلاة',
     dailyViewSub: 'المواقيت الشرعية اللحظية',

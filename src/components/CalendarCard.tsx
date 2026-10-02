@@ -383,6 +383,105 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
               </GoldBorderCard>
             </View>
 
+            {/* 7-Day Interactive Concordance Strip */}
+            {showWeekStrip && (
+              <View style={styles.stripSection}>
+                <Text style={[styles.stripTitle, { color: theme.textMuted }, isRTL && { textAlign: 'right' }]}>
+                  {t.weekSchedule}
+                </Text>
+                <View style={[styles.stripRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  {weekDays.map((item, idx) => {
+                    const hasGoldHighlight = item.isSelected || item.isToday;
+                    const pillContent = (
+                      <>
+                        <Text
+                          style={[
+                            styles.stripDayName,
+                            { color: item.isSelected ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textMuted },
+                            item.isFriday && { color: theme.emerald, fontWeight: '800' },
+                          ]}
+                        >
+                          {item.gregorianDayName}
+                        </Text>
+
+                        <Text
+                          style={[
+                            styles.stripGregNum,
+                            { color: item.isSelected ? theme.textPrimary : theme.textSecondary },
+                            item.isSelected && { fontWeight: '800' },
+                          ]}
+                        >
+                          {isRTL ? toArabicDigits(item.gregorianDay) : item.gregorianDay}
+                        </Text>
+
+                        <View
+                          style={[
+                            styles.stripHijriBadge,
+                            item.isWhiteDay && { backgroundColor: theme.goldMuted },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.stripHijriNum,
+                              { color: item.isWhiteDay ? theme.gold : theme.textMuted },
+                            ]}
+                          >
+                            {isRTL ? toArabicDigits(item.hijriDay) : item.hijriDay}
+                          </Text>
+                        </View>
+
+                        {item.isToday && (
+                          <View style={[styles.todayDot, { backgroundColor: theme.gold }]} />
+                        )}
+                      </>
+                    );
+
+                    if (hasGoldHighlight) {
+                      return (
+                        <GoldBorderCard
+                          key={idx}
+                          borderWidth={1.5}
+                          borderRadius={12}
+                          angle="diagonal"
+                          innerBackgroundColor={theme.cardAlt}
+                          style={styles.stripPillGoldWrapper}
+                          contentStyle={styles.stripPillGoldContent}
+                        >
+                          <TouchableOpacity
+                            style={styles.stripPillInner}
+                            onPress={() => {
+                              setSelectedDate(item.date);
+                              onSelectDate?.(item.date);
+                            }}
+                            activeOpacity={0.7}
+                          >
+                            {pillContent}
+                          </TouchableOpacity>
+                        </GoldBorderCard>
+                      );
+                    }
+
+                    return (
+                      <TouchableOpacity
+                        key={idx}
+                        style={[
+                          styles.stripPill,
+                          { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                        ]}
+                        onPress={() => {
+                          setSelectedDate(item.date);
+                          onSelectDate?.(item.date);
+                        }}
+                        activeOpacity={0.7}
+                      >
+                        {pillContent}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
             {/* Special Event / Virtue Banner avec Contour Or Wal-Asr */}
             {hasSpecialEvent && (
               <GoldBorderCard
@@ -667,105 +766,6 @@ export function CalendarCard({ initialDate = new Date(), onSelectDate, language 
           </>
         );
       })()}
-
-      {/* 7-Day Interactive Concordance Strip */}
-      {showWeekStrip && (
-        <View style={styles.stripSection}>
-          <Text style={[styles.stripTitle, { color: theme.textMuted }, isRTL && { textAlign: 'right' }]}>
-            {t.weekSchedule}
-          </Text>
-          <View style={[styles.stripRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            {weekDays.map((item, idx) => {
-              const hasGoldHighlight = item.isSelected || item.isToday;
-              const pillContent = (
-                <>
-                  <Text
-                    style={[
-                      styles.stripDayName,
-                      { color: item.isSelected ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textMuted },
-                      item.isFriday && { color: theme.emerald, fontWeight: '800' },
-                    ]}
-                  >
-                    {item.gregorianDayName}
-                  </Text>
-
-                  <Text
-                    style={[
-                      styles.stripGregNum,
-                      { color: item.isSelected ? theme.textPrimary : theme.textSecondary },
-                      item.isSelected && { fontWeight: '800' },
-                    ]}
-                  >
-                    {isRTL ? toArabicDigits(item.gregorianDay) : item.gregorianDay}
-                  </Text>
-
-                  <View
-                    style={[
-                      styles.stripHijriBadge,
-                      item.isWhiteDay && { backgroundColor: theme.goldMuted },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.stripHijriNum,
-                        { color: item.isWhiteDay ? theme.gold : theme.textMuted },
-                      ]}
-                    >
-                      {isRTL ? toArabicDigits(item.hijriDay) : item.hijriDay}
-                    </Text>
-                  </View>
-
-                  {item.isToday && (
-                    <View style={[styles.todayDot, { backgroundColor: theme.gold }]} />
-                  )}
-                </>
-              );
-
-              if (hasGoldHighlight) {
-                return (
-                  <GoldBorderCard
-                    key={idx}
-                    borderWidth={1.5}
-                    borderRadius={12}
-                    angle="diagonal"
-                    innerBackgroundColor={theme.cardAlt}
-                    style={styles.stripPillGoldWrapper}
-                    contentStyle={styles.stripPillGoldContent}
-                  >
-                    <TouchableOpacity
-                      style={styles.stripPillInner}
-                      onPress={() => {
-                        setSelectedDate(item.date);
-                        onSelectDate?.(item.date);
-                      }}
-                      activeOpacity={0.7}
-                    >
-                      {pillContent}
-                    </TouchableOpacity>
-                  </GoldBorderCard>
-                );
-              }
-
-              return (
-                <TouchableOpacity
-                  key={idx}
-                  style={[
-                    styles.stripPill,
-                    { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-                  ]}
-                  onPress={() => {
-                    setSelectedDate(item.date);
-                    onSelectDate?.(item.date);
-                  }}
-                  activeOpacity={0.7}
-                >
-                  {pillContent}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-      )}
     </View>
   );
 }
@@ -917,6 +917,7 @@ const styles = StyleSheet.create({
   },
   stripSection: {
     marginTop: 4,
+    marginBottom: 10,
   },
   stripTitle: {
     fontSize: 9.5,
