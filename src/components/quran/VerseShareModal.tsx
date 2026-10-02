@@ -170,16 +170,16 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
               })}
             </View>
 
-            {/* Card Preview */}
+            {/* Card Preview avec le contour or métallique authentique Wal-Asr */}
             <ScrollView style={styles.cardPreviewScroll} showsVerticalScrollIndicator={false}>
-              <View
-                style={[
-                  styles.cardPreview,
-                  {
-                    backgroundColor: themeColors.cardBg,
-                    borderColor: themeColors.border,
-                  },
-                ]}
+              <GoldBorderCard
+                borderWidth={1.5}
+                borderRadius={18}
+                angle="diagonal"
+                glow={true}
+                innerBackgroundColor={themeColors.cardBg}
+                style={styles.cardPreviewOuter}
+                contentStyle={styles.cardPreviewInner}
               >
                 {/* Ornamental Top Seal */}
                 <View style={styles.ornamentTop}>
@@ -224,16 +224,22 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                       { backgroundColor: themeColors.badgeBg },
                     ]}
                   >
-                    <Text style={[styles.surahTagText, { color: themeColors.badgeText }]}>
-                      {surahMeta?.french} ({surahMeta?.romanized}) · {surahNumber}:{ayahNumber}
+                    <Text
+                      style={[styles.surahTagText, { color: themeColors.badgeText }]}
+                      numberOfLines={1}
+                    >
+                      Sourate {surahMeta?.romanized || ''} · {surahNumber}:{ayahNumber}
                     </Text>
                   </View>
 
-                  <Text style={[styles.watermarkText, { color: themeColors.subText }]}>
+                  <Text
+                    style={[styles.watermarkText, { color: themeColors.subText }]}
+                    numberOfLines={1}
+                  >
                     WAL-ASR · وَالعَصْر
                   </Text>
                 </View>
-              </View>
+              </GoldBorderCard>
             </ScrollView>
 
             {/* Actions */}
@@ -316,11 +322,12 @@ const styles = StyleSheet.create({
   cardPreviewScroll: {
     maxHeight: 380,
   },
-  cardPreview: {
-    borderRadius: 18,
-    borderWidth: 1.5,
-    padding: 18,
+  cardPreviewOuter: {
     marginVertical: 4,
+    borderRadius: 18,
+  },
+  cardPreviewInner: {
+    padding: 18,
   },
   ornamentTop: {
     alignItems: 'center',
@@ -354,11 +361,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 6,
+    marginTop: 8,
+    gap: 8,
   },
   surahTag: {
+    flexShrink: 1,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 4.5,
     borderRadius: 10,
   },
   surahTagText: {
@@ -368,7 +377,8 @@ const styles = StyleSheet.create({
   watermarkText: {
     fontFamily: 'Outfit_600SemiBold',
     fontSize: 10,
-    letterSpacing: 1,
+    letterSpacing: 0.8,
+    flexShrink: 0,
   },
   actionsFooter: {
     marginTop: 14,

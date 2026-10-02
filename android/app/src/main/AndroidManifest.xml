@@ -149,5 +149,18 @@
       </intent-filter>
     </service>
 
+    <!--
+      AdhanPlayerService - plays adhan on STREAM_ALARM via a Foreground Service.
+      This makes the adhan immune to:
+        - Ringer/vibrate mode (STREAM_ALARM is never silenced)
+        - Notification shade expansion (MIUI, HyperOS, Samsung)
+        - Other notification sound interruptions
+      foregroundServiceType="mediaPlayback" is required on Android 14+ (API 34+).
+    -->
+    <service
+      android:name=".adhan.AdhanPlayerService"
+      android:exported="false"
+      android:foregroundServiceType="mediaPlayback"/>
+
   </application>
 </manifest>

@@ -16,6 +16,7 @@ import { AppSettings } from '../lib/settingsService';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { HijriDateInfo, formatHijriUmmAlQura } from '../lib/hijri';
 import { toggleAudioPreview, stopAudioPreview } from '../lib/audioService';
+import { AdhanPlayer } from '../lib/adhanPlayer';
 
 const CHANNEL_DEFAULT = 'wal_asr_prayer_default';
 const CHANNEL_REMINDER = 'wal_asr_prayer_reminder';
@@ -393,12 +394,21 @@ export async function schedulePrayerNotifications(params: {
     };
 
     try {
+      // Embed soundKey in notification data so the DELIVERED handler can
+      // launch AdhanPlayerService with the right audio file.
+      const customAudioUri = audioCfg.customAudio?.uri ?? null;
+      const notifData: Record<string, string> = {
+        soundKey: chosenSound,
+        ...(customAudioUri ? { customAudioUri } : {}),
+      };
+
       await notifee.createTriggerNotification(
         {
           id: `wal_asr_prayer_${p.id}_${prayerMs}`,
           title,
           subtitle,
           body,
+          data: notifData,
           android: {
             channelId,
             ...(isSunrise ? { sound: 'default' } : {}),
@@ -515,10 +525,22 @@ export async function triggerTestAdhanNotification(
 
   // 1. Stop any existing audio preview or test notification to avoid simultaneous audio
   await stopAudioPreview();
+  await AdhanPlayer.stop();
   await stopTestAdhanNotification();
 
-  // 2. Play Adhan audio through expo-audio via audioService (ensures continuous background playback without cut-off when pulling notification bar)
-  await toggleAudioPreview(chosenSound, customUri);
+  // 2. Play Adhan audio:
+  //    Android: AdhanPlayerService (Foreground Service on STREAM_ALARM) — immune to
+  //             notification shade expansion and ringer/vibrate mode.
+  //    Other:   expo-audio (existing behaviour)
+  if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
+    if (chosenSound === 'custom' && customUri) {
+      await AdhanPlayer.playUri(customUri, 'Test Adhan');
+    } else {
+      await AdhanPlayer.play(chosenSound, 'Test Adhan');
+    }
+  } else {
+    await toggleAudioPreview(chosenSound, customUri);
+  }
 
   const notifDate = formatNotificationDate(new Date(), language, settings.hijriAdjustment);
 
@@ -591,12 +613,15 @@ export async function stopTestAdhanNotification(notifId?: string): Promise<void>
 export async function handleNotifeeBackgroundEvent({ type, detail }: Event): Promise<void> {
   if (type === EventType.ACTION_PRESS) {
     if (detail.pressAction?.id === 'stop_adhan') {
+      // Stop both expo-audio (test/preview) and the AdhanPlayerService (real adhan)
       await stopAudioPreview().catch(() => {});
+      await AdhanPlayer.stop().catch(() => {});
       if (detail.notification?.id) {
         await notifee.cancelNotification(detail.notification.id).catch(() => {});
       }
     } else if (detail.pressAction?.id === 'snooze_adhan') {
       await stopAudioPreview().catch(() => {});
+      await AdhanPlayer.stop().catch(() => {});
       if (detail.notification?.id) {
         await notifee.cancelNotification(detail.notification.id).catch(() => {});
         // Snooze for 10 minutes
@@ -629,8 +654,26 @@ export async function handleNotifeeBackgroundEvent({ type, detail }: Event): Pro
       }
     }
   } else if (type === EventType.DISMISSED) {
-    if (detail.notification?.id?.startsWith('wal_asr_test_adhan')) {
-      await stopAudioPreview().catch(() => {});
+    // Dismissed from the shade — stop audio too
+    await stopAudioPreview().catch(() => {});
+    await AdhanPlayer.stop().catch(() => {});
+  } else if (type === EventType.DELIVERED && Platform.OS === 'android') {
+    // A prayer notification just fired — start the AdhanPlayerService so the
+    // adhan plays on STREAM_ALARM, independent of the notification shade.
+    const notifId = detail.notification?.id ?? '';
+    const data = detail.notification?.data ?? {};
+    if (
+      (notifId.startsWith('wal_asr_prayer_') || notifId.startsWith('wal_asr_snooze_')) &&
+      AdhanPlayer.isSupported() &&
+      data.soundKey
+    ) {
+      const soundKey = String(data.soundKey);
+      const prayerName = String(detail.notification?.title ?? '');
+      if (data.customAudioUri) {
+        await AdhanPlayer.playUri(String(data.customAudioUri), prayerName).catch(() => {});
+      } else {
+        await AdhanPlayer.play(soundKey, prayerName).catch(() => {});
+      }
     }
   }
 }
