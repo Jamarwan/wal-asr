@@ -41,7 +41,7 @@ export const DarkColors = {
 
 export const LightColors = {
   bg: '#FAF7F2',
-  card: '#FFFFFF',
+  card: '#F3EFEA',
   cardBorder: '#E5E0D8',
   cardAlt: '#F3EFEA',
   emerald: '#00798e',
@@ -71,7 +71,7 @@ export const LightColors = {
   border: '#E5E0D8',
   borderGold: WALASR_GOLD_PALETTE.radiant,
   bgPrimary: '#FAF7F2',
-  bgSecondary: '#FFFFFF',
+  bgSecondary: '#F3EFEA',
   bgCard: '#F3EFEA',
   modalOverlay: 'rgba(26, 24, 20, 0.45)',
   isDark: false,

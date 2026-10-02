@@ -52,7 +52,7 @@ export function PrayerHeroCard({
       borderRadius={24}
       angle="diagonal"
       glow={true}
-      innerBackgroundColor={theme.card}
+      innerBackgroundColor={theme.cardAlt}
       style={styles.cardContainer}
       contentStyle={styles.cardContent}
     >
@@ -142,9 +142,8 @@ export function PrayerHeroCard({
                 styles.prayerTimeText,
                 { color: isDark ? theme.emeraldLight : theme.emerald },
               ]}
-              numberOfLines={1}
             >
-              {isRTL ? toArabicDigits(nextTime) : nextTime}
+              {isRTL ? `${toArabicDigits(nextTime)}\u00A0` : `${nextTime}\u00A0`}
             </Text>
           </View>
         ) : null}
@@ -225,7 +224,7 @@ const styles = StyleSheet.create({
   mainRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'baseline',
+    alignItems: 'center',
     marginTop: 2,
     marginBottom: 12,
   },
@@ -271,16 +270,17 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
     paddingLeft: 4,
-    paddingRight: 6,
+    paddingRight: 8,
+    minWidth: 84,
   },
   prayerTimeText: {
     fontSize: 28,
     fontFamily: 'Outfit_700Bold',
-    fontWeight: '900',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
     letterSpacing: 0,
-    includeFontPadding: false,
-    paddingRight: 4,
+    includeFontPadding: true,
+    paddingRight: 6,
   },
   progressSection: {
     marginTop: 4,

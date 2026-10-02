@@ -92,8 +92,8 @@ Fichier source : [`src/theme/colors.ts` -> `LightColors`](file:///c:/Users/AI_SS
 | Jeton de thème | Valeur HEX | Description / Usage |
 | :--- | :--- | :--- |
 | `theme.bg` | `#FAF7F2` | **Arrière-plan global de l'app** (blanc ivoire clair minéral) |
-| `theme.card` | `#FFFFFF` | Fond blanc pur éclatant des cartes principales |
-| `theme.cardAlt` | `#F3EFEA` | Fond blanc pierre doux pour sous-cartes et concordances |
+| `theme.card` | `#F3EFEA` | **Fond unifié de toutes les cartes** (pierre de sable douce, harmonie totale) |
+| `theme.cardAlt` | `#F3EFEA` | Fond pierre doux pour sous-cartes et concordances |
 | `theme.cardBorder` | `#E5E0D8` | Ligne de démarcation subtile interne |
 | `theme.textPrimary` | `#1A1814` | Texte principal fort (anthracite chaud) |
 | `theme.textSecondary`| `#475569` | Texte secondaire et labels |
