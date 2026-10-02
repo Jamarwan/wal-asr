@@ -1212,20 +1212,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
                     contentStyle={[styles.gpsCardHeader, isRTL && { flexDirection: 'row-reverse' }]}
                   >
-                    <View style={[styles.gpsLeft, isRTL && { flexDirection: 'row-reverse', marginRight: 0, marginLeft: 8 }]}>
-                      <View style={styles.gpsIconCircle}>
-                        <Ionicons name="navigate" size={20} color={colors.emerald} />
-                      </View>
-                      <View style={[{ flex: 1, flexShrink: 1 }, isRTL && { alignItems: 'flex-end' }]}>
-                        <Text style={styles.gpsTitle} numberOfLines={1}>{i18n.locationGpsTitle}</Text>
+                    <View style={[styles.gpsLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <Ionicons name="navigate" size={18} color={colors.emerald} />
+                      <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
+                        <View style={[styles.gpsTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text style={styles.gpsTitle} numberOfLines={1}>{i18n.locationGpsTitle}</Text>
+                          {localSettings.locationMode === 'gps' && (
+                            <View style={styles.activeBadge}>
+                              <Text style={styles.activeBadgeText}>{i18n.locationGpsActive}</Text>
+                            </View>
+                          )}
+                        </View>
                         <Text style={styles.gpsSubtitle}>{i18n.locationGpsSub}</Text>
                       </View>
                     </View>
-                    {localSettings.locationMode === 'gps' && (
-                      <View style={styles.activeBadge}>
-                        <Text style={styles.activeBadgeText}>{i18n.locationGpsActive}</Text>
-                      </View>
-                    )}
                   </GoldBorderCard>
                 </TouchableOpacity>
 
@@ -1453,26 +1453,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Text style={styles.sectionHelp}>{i18n.locationManualSub}</Text>
 
                 <View style={styles.manualCoordsContainer}>
-                  {/* Quick copy GPS button if GPS active */}
-                  {gpsDetails && (
-                    <TouchableOpacity
-                      style={{ width: '100%', marginBottom: 2 }}
-                      onPress={handleCopyGpsToManual}
-                      activeOpacity={0.7}
-                    >
-                      <GoldBorderCard
-                        borderWidth={1.2}
-                        borderRadius={12}
-                        angle="diagonal"
-                        innerBackgroundColor={isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.12)'}
-                        contentStyle={[styles.manualCopyBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
-                      >
-                        <Ionicons name="copy-outline" size={14} color={isDark ? '#F2E7D2' : '#0F4D44'} />
-                        <Text style={styles.manualCopyBtnText}>{i18n.locationManualCopyGpsBtn}</Text>
-                      </GoldBorderCard>
-                    </TouchableOpacity>
-                  )}
-
                   {/* Lat / Lng inputs row */}
                   <View style={[styles.manualInputsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={styles.manualInputCol}>
@@ -3824,17 +3804,13 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   gpsLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     flex: 1,
-    marginRight: 8,
   },
-  gpsIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.emeraldMuted,
+  gpsTitleRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 8,
   },
   gpsTitle: {
     fontSize: 14,
@@ -3848,17 +3824,18 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 12,
     color: colors.textMuted,
     textAlign: isRTL ? 'right' : 'left',
+    marginTop: 1,
   },
   activeBadge: {
     backgroundColor: '#0F4D44',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 6,
     flexShrink: 0,
     alignSelf: 'center',
   },
   activeBadgeText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: '#F2E7D2',
@@ -4363,6 +4340,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
     justifyContent: 'space-between',
     width: '100%',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 52,
   },
   gpsDetailsContainer: {
     width: '100%',

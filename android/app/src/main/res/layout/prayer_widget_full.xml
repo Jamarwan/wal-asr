@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_full_shell"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="@dimen/widget_card_inset">
+
+    <!-- Card Background (Wal-Asr Dark #1C1E22 / Light #FAF7F2) -->
+    <ImageView
+        android:id="@+id/widget_full_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_card"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/widget_full_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="11dp"
+        android:weightSum="2">
+
+        <!-- ============================================== -->
+        <!-- SECTION 1 : MÉTÉO & ÉPHÉMÉRIDES COURTS       -->
+        <!-- ============================================== -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingBottom="4dp">
+
+            <!-- Left Column: Météo actuelle -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.15"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/widget_full_temp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="26°"
+                        android:textColor="#F2E7D2"
+                        android:textSize="22sp"
+                        android:fontFamily="sans-serif-black"
+                        android:paddingEnd="6dp" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/widget_full_condition"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Nuit dégagée"
+                            android:textColor="#46A081"
+                            android:textSize="10.5sp"
+                            android:fontFamily="sans-serif-bold"
+                            android:maxLines="1"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/widget_full_feels_like"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Ressenti 33°"
+                            android:textColor="#A1A7B4"
+                            android:textSize="9.5sp"
+                            android:fontFamily="sans-serif" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/widget_full_weather_metrics"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="💧 96%  •  💨 3 km/h"
+                    android:textColor="#C5BEB3"
+                    android:textSize="9sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+
+            <!-- Right Column: Localisation & Éphémérides courts -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.95"
+                android:orientation="vertical"
+                android:gravity="end">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/widget_full_location"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Grand Yoff"
+                        android:textColor="#CFAE68"
+                        android:textSize="10.5sp"
+                        android:fontFamily="sans-serif-bold"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
+
+                    <TextView
+                        android:id="@+id/widget_full_refresh_btn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=" ↻"
+                        android:textColor="#A1A7B4"
+                        android:textSize="12sp"
+                        android:paddingStart="4dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/widget_full_sun"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="☀️ 06:59  •  18:58"
+                    android:textColor="#F2E7D2"
+                    android:textSize="9.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:layout_marginTop="2dp" />
+
+                <TextView
+                    android:id="@+id/widget_full_moon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🌙 67% illuminée"
+                    android:textColor="#C5BEB3"
+                    android:textSize="9sp"
+                    android:fontFamily="sans-serif"
+                    android:layout_marginTop="1dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Subtle horizontal separator -->
+        <View
+            android:id="@+id/widget_full_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#1E232B"
+            android:layout_marginVertical="2dp" />
+
+        <!-- ============================================== -->
+        <!-- SECTION 2 : PROCHAINE PRIÈRE AVEC CURSEUR    -->
+        <!-- ============================================== -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:paddingTop="2dp">
+
+            <!-- Next Prayer Label & Countdown -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/widget_full_next_label"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="PROCHAINE PRIÈRE"
+                    android:textColor="#46A081"
+                    android:textSize="9sp"
+                    android:fontFamily="sans-serif-bold"
+                    android:letterSpacing="0.06" />
+
+                <TextView
+                    android:id="@+id/widget_full_countdown"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="dans 3h 11m"
+                    android:textColor="#CFAE68"
+                    android:textSize="9.5sp"
+                    android:fontFamily="sans-serif-bold" />
+            </LinearLayout>
+
+            <!-- Prayer Name (Bilingual) and Prayer Time -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="1dp">
+
+                <TextView
+                    android:id="@+id/widget_full_next_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Fajr  الفجر"
+                    android:textColor="#F2E7D2"
+                    android:textSize="17sp"
+                    android:fontFamily="sans-serif-black" />
+
+                <TextView
+                    android:id="@+id/widget_full_next_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="05:48"
+                    android:textColor="#46A081"
+                    android:textSize="18sp"
+                    android:fontFamily="sans-serif-black" />
+            </LinearLayout>
+
+            <!-- Dynamic Horizontal Progress Bar (Curseur) -->
+            <ProgressBar
+                android:id="@+id/widget_full_progress_bar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="5dp"
+                android:max="100"
+                android:progress="67"
+                android:progressDrawable="@drawable/widget_progress_bar"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="3dp" />
+
+            <!-- Previous Prayer and Elapsed Percentage -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/widget_full_prev_prayer"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Icha · 20:06"
+                    android:textColor="#A1A7B4"
+                    android:textSize="8.5sp"
+                    android:fontFamily="sans-serif" />
+
+                <TextView
+                    android:id="@+id/widget_full_progress_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="67% écoulé"
+                    android:textColor="#A1A7B4"
+                    android:textSize="8.5sp"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

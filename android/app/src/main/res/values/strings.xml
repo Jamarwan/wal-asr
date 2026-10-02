@@ -9,4 +9,6 @@
   <string name="widget_desc_hijri_square">Date hégirienne carrée (KACST) et date grégorienne.</string>
   <string name="widget_name_hijri">Wal-Asr · Date Hégirienne (4x1)</string>
   <string name="widget_desc_hijri">Bandeau horizontal hégirien (KACST) et date grégorienne.</string>
+  <string name="widget_name_full">Wal-Asr · Météo, Éphémérides &amp; Prière (4x2)</string>
+  <string name="widget_desc_full">Widget complet : Météo en direct, éphémérides et prochaine prière avec curseur de progression.</string>
 </resources>
