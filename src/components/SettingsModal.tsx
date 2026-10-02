@@ -2692,46 +2692,59 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Reciter */}
                 <Text style={[styles.sectionTitle, { marginTop: 24, fontSize: 14 }]}>{lang === 'ar' ? 'القارئ الصوتي' : lang === 'en' ? 'Reciter' : 'Récitateur (Audio)'}</Text>
                 <View style={styles.methodsContainer}>
-                  {[
-                    { key: '7', label: lang === 'ar' ? 'مشاري بن راشد العفاسي' : 'Mishary Rashid Alafasy' },
-                    { key: '2', label: lang === 'ar' ? 'عبد الباسط عبد الصمد' : 'AbdulBaset AbdulSamad' },
-                    { key: '9', label: lang === 'ar' ? 'محمود خليل الحصري' : 'Mahmoud Khalil Al-Husary' },
-                    { key: '3', label: lang === 'ar' ? 'عبد الرحمن السديس' : 'Abdur-Rahman as-Sudais' }
-                  ].map((opt) => {
-                    const isSelected = (localSettings.quranSettings?.reciterId || '7') === opt.key;
-                    return (
-                      <TouchableOpacity
-                        key={opt.key}
-                        onPress={() => {
-                          const updated = {
-                            ...localSettings,
-                            quranSettings: { ...localSettings.quranSettings, reciterId: opt.key as any }
-                          };
-                          setLocalSettings(updated);
-                          onSaveSettings(updated);
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <GoldBorderCard
-                          borderWidth={isSelected ? 1.8 : 1}
-                          borderRadius={14}
-                          angle="diagonal"
-                          glow={isSelected}
-                          innerBackgroundColor={
-                            isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F8FAFC')
-                          }
-                          contentStyle={styles.goldCardInnerPadding}
+                  {(() => {
+                    const rawReciterId = localSettings.quranSettings?.reciterId;
+                    const normalizedReciterId =
+                      rawReciterId === '7' ? 'mishary' :
+                      rawReciterId === '2' ? 'abdul_basit' :
+                      rawReciterId === '9' ? 'husary' :
+                      rawReciterId === '3' ? 'shuraim' :
+                      rawReciterId || 'mishary';
+
+                    return [
+                      { key: 'mishary', label: lang === 'ar' ? 'مشاري بن راشد العفاسي' : 'Mishary Rashid Alafasy' },
+                      { key: 'abdul_basit', label: lang === 'ar' ? 'عبد الباسط عبد الصمد' : 'AbdulBaset AbdulSamad' },
+                      { key: 'husary', label: lang === 'ar' ? 'محمود خليل الحصري' : 'Mahmoud Khalil Al-Husary' },
+                      { key: 'minshawi', label: lang === 'ar' ? 'محمد صديق المنشاوي' : 'Mohamed Siddiq El-Minshawi' },
+                      { key: 'ghamdi', label: lang === 'ar' ? 'سعد الغامدي' : 'Saad Al-Ghamdi' },
+                      { key: 'muaiqly', label: lang === 'ar' ? 'ماهر المعيقلي' : 'Maher Al-Muaiqly' },
+                      { key: 'shuraim', label: lang === 'ar' ? 'سعود الشريم' : 'Saud Al-Shuraim' },
+                    ].map((opt) => {
+                      const isSelected = normalizedReciterId === opt.key;
+                      return (
+                        <TouchableOpacity
+                          key={opt.key}
+                          onPress={() => {
+                            const updated = {
+                              ...localSettings,
+                              quranSettings: { ...localSettings.quranSettings, reciterId: opt.key as any }
+                            };
+                            setLocalSettings(updated);
+                            onSaveSettings(updated);
+                          }}
+                          activeOpacity={0.8}
                         >
-                          <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                            <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label}</Text>
-                            {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
-                          </View>
-                        </GoldBorderCard>
-                      </TouchableOpacity>
-                    );
-                  })}
+                          <GoldBorderCard
+                            borderWidth={isSelected ? 1.8 : 1}
+                            borderRadius={14}
+                            angle="diagonal"
+                            glow={isSelected}
+                            innerBackgroundColor={
+                              isSelected
+                                ? (isDark ? '#0F4D44' : '#00798e')
+                                : (isDark ? '#1C1E22' : '#F8FAFC')
+                            }
+                            contentStyle={styles.goldCardInnerPadding}
+                          >
+                            <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                              <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label}</Text>
+                              {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
+                            </View>
+                          </GoldBorderCard>
+                        </TouchableOpacity>
+                      );
+                    });
+                  })()}
                 </View>
               </View>
             )}

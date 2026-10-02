@@ -15,10 +15,12 @@ import { getPrayerTimesForLocation, PrayerItem, PrayerSummary } from '../lib/pra
 import { AppSettings } from '../lib/settingsService';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { HijriDateInfo, formatHijriUmmAlQura } from '../lib/hijri';
+import { toggleAudioPreview, stopAudioPreview } from '../lib/audioService';
 
 const CHANNEL_DEFAULT = 'wal_asr_prayer_default';
 const CHANNEL_REMINDER = 'wal_asr_prayer_reminder';
 export const CHANNEL_ONGOING = 'wal_asr_ongoing_prayer';
+export const CHANNEL_TEST = 'wal_asr_adhan_test_preview';
 export const ONGOING_NOTIFICATION_ID = 'wal_asr_ongoing_prayer';
 
 /**
@@ -213,6 +215,15 @@ export async function ensurePrayerNotificationChannels(language: SupportedLangua
     visibility: AndroidVisibility.PUBLIC,
     vibration: false,
   });
+
+  // 5. Test Adhan channel (silent notification banner, audio handled by audioService with background focus)
+  await notifee.createChannel({
+    id: CHANNEL_TEST,
+    name: 'Wal-Asr · Test Appel à la Prière',
+    importance: AndroidImportance.HIGH,
+    visibility: AndroidVisibility.PUBLIC,
+    vibration: true,
+  });
 }
 
 /**
@@ -390,7 +401,7 @@ export async function schedulePrayerNotifications(params: {
           body,
           android: {
             channelId,
-            sound: isSunrise ? 'default' : (rawSound || 'default'),
+            ...(isSunrise ? { sound: 'default' } : {}),
             category: AndroidCategory.ALARM,
             importance: AndroidImportance.HIGH,
             visibility: AndroidVisibility.PUBLIC,
@@ -500,8 +511,14 @@ export async function triggerTestAdhanNotification(
   await ensurePrayerNotificationChannels(language);
   const audioCfg = settings.adhanAudio;
   const chosenSound = audioCfg.soundType || 'makkah';
-  const channelId = getChannelIdForSound(chosenSound);
-  const rawSound = getRawSoundNameForConfig(chosenSound);
+  const customUri = audioCfg.customAudio?.uri;
+
+  // 1. Stop any existing audio preview or test notification to avoid simultaneous audio
+  await stopAudioPreview();
+  await stopTestAdhanNotification();
+
+  // 2. Play Adhan audio through expo-audio via audioService (ensures continuous background playback without cut-off when pulling notification bar)
+  await toggleAudioPreview(chosenSound, customUri);
 
   const notifDate = formatNotificationDate(new Date(), language, settings.hijriAdjustment);
 
@@ -528,8 +545,7 @@ export async function triggerTestAdhanNotification(
     subtitle: notifDate,
     body,
     android: {
-      channelId,
-      sound: rawSound,
+      channelId: CHANNEL_TEST,
       category: AndroidCategory.ALARM,
       importance: AndroidImportance.HIGH,
       color: '#46A081',
@@ -554,6 +570,7 @@ export async function triggerTestAdhanNotification(
 
 export async function stopTestAdhanNotification(notifId?: string): Promise<void> {
   try {
+    await stopAudioPreview().catch(() => {});
     if (notifId) {
       await notifee.cancelNotification(notifId).catch(() => {});
     }
@@ -569,15 +586,17 @@ export async function stopTestAdhanNotification(notifId?: string): Promise<void>
 }
 
 /**
- * Global background event handler (dismiss / stop action)
+ * Global background/foreground event handler (dismiss / stop action)
  */
 export async function handleNotifeeBackgroundEvent({ type, detail }: Event): Promise<void> {
   if (type === EventType.ACTION_PRESS) {
     if (detail.pressAction?.id === 'stop_adhan') {
+      await stopAudioPreview().catch(() => {});
       if (detail.notification?.id) {
         await notifee.cancelNotification(detail.notification.id).catch(() => {});
       }
     } else if (detail.pressAction?.id === 'snooze_adhan') {
+      await stopAudioPreview().catch(() => {});
       if (detail.notification?.id) {
         await notifee.cancelNotification(detail.notification.id).catch(() => {});
         // Snooze for 10 minutes
@@ -608,6 +627,10 @@ export async function handleNotifeeBackgroundEvent({ type, detail }: Event): Pro
           )
           .catch(() => {});
       }
+    }
+  } else if (type === EventType.DISMISSED) {
+    if (detail.notification?.id?.startsWith('wal_asr_test_adhan')) {
+      await stopAudioPreview().catch(() => {});
     }
   }
 }

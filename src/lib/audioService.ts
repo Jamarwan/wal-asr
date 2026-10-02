@@ -201,12 +201,11 @@ export async function toggleAudioPreview(key: string, customUri?: string) {
     try {
       if (audioMod.setAudioModeAsync) {
         await audioMod.setAudioModeAsync({
-          staysActiveInBackground: true,
-          shouldDuckAndroid: false,
-          playThroughEarpieceAndroid: false,
+          playsInSilentMode: true,
           interruptionMode: 'doNotMix',
-          allowsRecordingIOS: false,
-          playsInSilentModeIOS: true,
+          shouldPlayInBackground: true,
+          shouldRouteThroughEarpiece: false,
+          allowsRecording: false,
         });
       }
     } catch (modeErr) {
