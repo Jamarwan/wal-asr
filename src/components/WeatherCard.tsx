@@ -420,7 +420,7 @@ export function WeatherCard({
             <WeatherLottieIcon
               conditionCode={weather.conditionCode}
               isDay={weather.isDay}
-              size={84}
+              size={116}
               loop={true}
               autoPlay={true}
             />
@@ -1567,8 +1567,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   heroIconContainer: {
-    width: 84,
-    height: 84,
+    width: 116,
+    height: 116,
     alignItems: 'center',
     justifyContent: 'center',
   },

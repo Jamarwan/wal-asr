@@ -89,8 +89,8 @@ export function WeatherSummaryCard({
                   {isRTL
                     ? `المحسوسة ${toArabicDigits(weather.feelsLikeC)}°\u200E`
                     : language === 'en'
-                    ? `Feels like ${weather.feelsLikeC}°`
-                    : `Ressenti ${weather.feelsLikeC}°`}
+                      ? `Feels like ${weather.feelsLikeC}°`
+                      : `Ressenti ${weather.feelsLikeC}°`}
                 </Text>
               </View>
             </View>
@@ -100,7 +100,7 @@ export function WeatherSummaryCard({
             <WeatherLottieIcon
               conditionCode={weather.conditionCode}
               isDay={weather.isDay}
-              size={76}
+              size={108}
               loop={true}
               autoPlay={true}
             />
@@ -167,10 +167,10 @@ export function WeatherSummaryCard({
             rating === 'excellent'
               ? '#10B981'
               : rating === 'good'
-              ? '#06B6D4'
-              : rating === 'fair'
-              ? '#F59E0B'
-              : '#EF4444';
+                ? '#06B6D4'
+                : rating === 'fair'
+                  ? '#F59E0B'
+                  : '#EF4444';
 
           const isMoonVisible = ephem.moonAirmass != null && ephem.moonAirmass < 35;
 
@@ -187,8 +187,8 @@ export function WeatherSummaryCard({
                       {isRTL
                         ? 'الرصد الفلكي'
                         : language === 'en'
-                        ? 'Sky observation'
-                        : 'Observation céleste'}
+                          ? 'Sky observation'
+                          : 'Observation céleste'}
                     </Text>
                   </View>
                   <Text style={[styles.skySummaryText, { color: theme.textSecondary }]}>
@@ -345,8 +345,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   weatherHeroIconContainer: {
-    width: 76,
-    height: 76,
+    width: 108,
+    height: 108,
     alignItems: 'center',
     justifyContent: 'center',
   },

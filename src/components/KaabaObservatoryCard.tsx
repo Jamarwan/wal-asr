@@ -564,7 +564,7 @@ export function KaabaObservatoryCard({
                 <WeatherLottieIcon
                   conditionCode={kaabaWeather.conditionCode}
                   isDay={kaabaWeather.isDay}
-                  size={76}
+                  size={108}
                   loop={true}
                   autoPlay={true}
                 />
@@ -983,8 +983,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   weatherHeroIconContainer: {
-    width: 76,
-    height: 76,
+    width: 108,
+    height: 108,
     alignItems: 'center',
     justifyContent: 'center',
   },
