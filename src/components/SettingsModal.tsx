@@ -87,6 +87,8 @@ export interface GpsDetails {
   timestamp: number;
 }
 
+import { CurrentWeather } from '../lib/weatherService';
+
 interface SettingsModalProps {
   visible: boolean;
   onClose: () => void;
@@ -96,6 +98,7 @@ interface SettingsModalProps {
   gpsDetails?: GpsDetails | null;
   isLocating?: boolean;
   gpsError?: string | null;
+  weather?: CurrentWeather | null;
 }
 
 type TabType = 'location' | 'prayer' | 'audio' | 'theme' | 'quran' | 'widgets' | 'about';
@@ -504,6 +507,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   gpsDetails,
   isLocating = false,
   gpsError = null,
+  weather = null,
 }) => {
   const { theme: colors, isDark } = useTheme();
 
@@ -3474,6 +3478,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     lightXml={BANNER_BG2_SVG_LIGHT}
                     lat={localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.latitude : localSettings.selectedCity.latitude}
                     lon={localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.longitude : localSettings.selectedCity.longitude}
+                    weather={weather}
                     style={{ width: '100%' }}
                   >
                     {(isNight, cycle) => {

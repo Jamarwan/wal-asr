@@ -1,7 +1,7 @@
 import { getPrayerWidgetModule } from '../native/PrayerWidget';
 import { PrayerSummary } from '../lib/prayerService';
 import { HijriDateInfo } from '../lib/hijri';
-import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { SupportedLanguage, toArabicDigits, getWeatherConditionDesc } from '../lib/i18n/translations';
 import { AppSettings } from '../lib/settingsService';
 import { CurrentWeather } from '../lib/weatherService';
 import { EphemerisData } from '../lib/ephemeris';
@@ -73,7 +73,9 @@ export async function syncPrayerWidget(params: {
 
   // Weather strings
   const weatherTemp = weather ? `${Math.round(weather.tempC)}°` : undefined;
-  const weatherCondition = weather ? weather.description : undefined;
+  const weatherCondition = weather
+    ? getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)
+    : undefined;
   const weatherFeelsLike = weather
     ? language === 'ar'
       ? `المحسوسة ${toArabicDigits(Math.round(weather.feelsLikeC))}°`

@@ -1,4 +1,9 @@
 import * as Astronomy from 'astronomy-engine';
+import {
+  calculateOpticalAirmass,
+  getAtmosphericRefraction,
+  calculateMoonLimbOrientation,
+} from './astronomyPhysics';
 
 export type MoonPhaseCode =
   | 'NEW_MOON'
@@ -79,32 +84,21 @@ export interface SkyObservationConditions {
 }
 
 /**
- * Réfraction atmosphérique standard et dynamique (modèle Saemundsson / Bennett tel qu'implémenté dans XEphem libastro/refract.c).
- * Retourne la réfraction atmosphérique en minutes d'arc.
+ * Réfraction atmosphérique en minutes d'arc (Bennett 1982 / USNO).
  */
 export function atmosphericRefractionArcmin(
   apparentAltDeg: number,
   pressureHpa: number = 1013.25,
-  tempC: number = 15
+  tempC: number = 25
 ): number {
-  const p = Math.max(800, Math.min(1100, pressureHpa));
-  const t = Math.max(-40, Math.min(60, tempC));
-  const altClamped = Math.max(-0.5, apparentAltDeg);
-  const r0 = 1.02 / Math.tan(((altClamped + 10.3 / (altClamped + 5.11)) * Math.PI) / 180);
-  const factor = (p / 1010.0) * (283.15 / (273.15 + t));
-  return Math.max(0, r0 * factor);
+  return Number(getAtmosphericRefraction(apparentAltDeg, pressureHpa, tempC).toFixed(1));
 }
 
 /**
- * Masse d'air optique X (R.H. Hardie 1962, Photoelectric Reductions, implémenté dans XEphem libastro/airmass.c).
- * 1.0 au zénith, ~38-40 à l'horizon.
+ * Masse d'air optique relative (Kasten & Young 1989).
  */
 export function opticalAirmass(apparentAltDeg: number): number {
-  if (apparentAltDeg < 2.0) return 38.0;
-  const altRad = (apparentAltDeg * Math.PI) / 180.0;
-  const sm1 = 1.0 / Math.sin(altRad) - 1.0;
-  const x = 1.0 + sm1 * (0.9981833 - sm1 * (0.002875 + 0.0008083 * sm1));
-  return Math.max(1.0, Math.min(38.0, x));
+  return calculateOpticalAirmass(apparentAltDeg);
 }
 
 /**
@@ -120,7 +114,7 @@ export function computeSkyObservationConditions(
   const humidity = context?.humidityPct ?? 65;
   const aod = context?.aerosolOpticalDepth ?? 0.15;
   const vis = context?.visibilityM ?? 25000;
-  const dust = context?.dustUgM3 ?? 0;
+  const dust = context?.dustUgM3 ?? 20;
 
   let score = 100;
   score -= cloud * 0.75;
@@ -364,78 +358,57 @@ export function calculateEphemeris(
   const MEAN_SYNODIC_MONTH = 29.5305882; // jours
   const moonAgeDays = (phaseAngle / 360) * MEAN_SYNODIC_MONTH;
 
-  // Angle parallactique q — même algorithme que moon-phases-main/moonOrientation.ts
-  let parallacticAngle = 0;
+  // Angle parallactique de la Lune calculé via calculateMoonLimbOrientation (temps sidéral et coordonnées ofdate)
+  const limbInfo = calculateMoonLimbOrientation(date, lat, lon);
+  const parallacticAngle = limbInfo.parallacticAngleDeg;
+
+  // Météo dynamique & réfraction à l'horizon (modèle Bennett / USNO)
+  const pressure = weatherContext?.pressureHpa ?? 1013.25;
+  const temp = weatherContext?.tempC ?? 25;
+  const horizonRefractionArcmin = Number(getAtmosphericRefraction(0, pressure, temp).toFixed(1));
+
+  let moonAirmass = 1.0;
+  let isMoonUpNow = false;
   try {
-    const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, date, obs, false, true);
-    const raDeg = moonEqu.ra * 15; // heures → degrés
-    const decDeg = moonEqu.dec;
-    // GMST en heures → degrés, puis LST
-    const gmstH = Astronomy.SiderealTime(date);
-    let lstDeg = ((gmstH + lon / 15) * 15 + 3600) % 360;
-    let ha = lstDeg - raDeg;
-    if (ha > 180) ha -= 360;
-    if (ha < -180) ha += 360;
-    const latR = (lat * Math.PI) / 180;
-    const decR = (decDeg * Math.PI) / 180;
-    const haR  = (ha * Math.PI) / 180;
-    const q = Math.atan2(
-      Math.sin(haR),
-      Math.tan(latR) * Math.cos(decR) - Math.sin(decR) * Math.cos(haR)
-    );
-    let qDeg = (q * 180) / Math.PI;
-    parallacticAngle = ((qDeg % 360) + 360) % 360;
-  } catch (_) {
-    // Fallback : 0° (aucune rotation)
-  }
+    const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
+    const moonHor = Astronomy.Horizon(date, obs, moonEqu.ra, moonEqu.dec, 'normal');
+    isMoonUpNow = moonHor.altitude > 0;
+    moonAirmass = Number(calculateOpticalAirmass(Math.max(0, moonHor.altitude)).toFixed(1));
+  } catch { }
 
-    // Météo dynamique & réfraction (modèle XEphem libastro)
-    const pressure = weatherContext?.pressureHpa ?? 1013.25;
-    const temp = weatherContext?.tempC ?? 15;
-    const horizonRefractionArcmin = Number(atmosphericRefractionArcmin(0, pressure, temp).toFixed(1));
+  const skyConditions = computeSkyObservationConditions(
+    weatherContext,
+    moonFraction,
+    isMoonUpNow
+  );
 
-    let moonAirmass = 1.0;
-    let isMoonUpNow = false;
-    try {
-      const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
-      const moonHor = Astronomy.Horizon(date, obs, moonEqu.ra, moonEqu.dec, 'normal');
-      isMoonUpNow = moonHor.altitude > 0;
-      moonAirmass = Number(opticalAirmass(Math.max(0, moonHor.altitude)).toFixed(1));
-    } catch { }
-
-    const skyConditions = computeSkyObservationConditions(
-      weatherContext,
-      moonFraction,
-      isMoonUpNow
-    );
-
-    return {
-      sunriseTime: formatTime(sunriseDate),
-      sunsetTime: formatTime(sunsetDate),
-      solarNoonTime: formatTime(solarNoonDate),
-      dayLength,
-      dayLengthMinutes,
-      astronomicalDawn: formatTime(astroDawn?.date),
-      nauticalDawn: formatTime(nautDawn?.date),
-      civilDawn: formatTime(civilDawn?.date),
-      civilDusk: formatTime(civilDusk?.date),
-      nauticalDusk: formatTime(nautDusk?.date),
-      astronomicalDusk: formatTime(astroDusk?.date),
-      moonriseTime: formatTime(moonriseEvent?.date),
-      moonsetTime: formatTime(moonsetEvent?.date),
-      moonPhase: MOON_PHASE_FR[phaseCode].label,
-      moonPhaseCode: phaseCode,
-      phaseAngle,
-      moonFraction,
-      nextMajorPhase,
-      followingMajorPhase,
-      moonAgeDays,
-      parallacticAngle,
-      horizonRefractionArcmin,
-      moonAirmass,
-      skyConditions,
-    };
-  }
+  return {
+    sunriseTime: formatTime(sunriseDate),
+    sunsetTime: formatTime(sunsetDate),
+    solarNoonTime: formatTime(solarNoonDate),
+    dayLength,
+    dayLengthMinutes,
+    astronomicalDawn: formatTime(astroDawn?.date),
+    nauticalDawn: formatTime(nautDawn?.date),
+    civilDawn: formatTime(civilDawn?.date),
+    civilDusk: formatTime(civilDusk?.date),
+    nauticalDusk: formatTime(nautDusk?.date),
+    astronomicalDusk: formatTime(astroDusk?.date),
+    moonriseTime: formatTime(moonriseEvent?.date),
+    moonsetTime: formatTime(moonsetEvent?.date),
+    moonPhase: MOON_PHASE_FR[phaseCode].label,
+    moonPhaseCode: phaseCode,
+    phaseAngle,
+    moonFraction,
+    nextMajorPhase,
+    followingMajorPhase,
+    moonAgeDays,
+    parallacticAngle,
+    horizonRefractionArcmin,
+    moonAirmass,
+    skyConditions,
+  };
+}
 
 export function isSunUp(
   lat: number = 14.6937,
@@ -445,7 +418,8 @@ export function isSunUp(
   try {
     const obs = new Astronomy.Observer(lat, lon, 10);
     const equ = Astronomy.Equator(Astronomy.Body.Sun, date, obs, true, true);
-    const hor = Astronomy.Horizon(date, obs, equ.ra, equ.dec, 'normal');
+    // Hauteur géométrique unrefracted comparée au seuil géométrique standard de -0.833°
+    const hor = Astronomy.Horizon(date, obs, equ.ra, equ.dec);
     return hor.altitude > -0.833;
   } catch {
     const h = date.getHours() + date.getMinutes() / 60;

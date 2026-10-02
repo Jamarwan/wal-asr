@@ -20,8 +20,10 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="13dp"
-        android:weightSum="2">
+        android:paddingStart="11dp"
+        android:paddingEnd="11dp"
+        android:paddingTop="7dp"
+        android:paddingBottom="7dp">
 
         <!-- ============================================== -->
         <!-- SECTION 1 : MÉTÉO & ÉPHÉMÉRIDES COURTS       -->
@@ -32,7 +34,7 @@
             android:layout_weight="1"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingBottom="4dp">
+            android:paddingBottom="2dp">
 
             <!-- Left Column: Météo actuelle -->
             <LinearLayout
@@ -53,9 +55,9 @@
                         android:layout_height="wrap_content"
                         android:text="26°"
                         android:textColor="#F2E7D2"
-                        android:textSize="28sp"
+                        android:textSize="24sp"
                         android:fontFamily="sans-serif-black"
-                        android:paddingEnd="8dp" />
+                        android:paddingEnd="6dp" />
 
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -66,9 +68,9 @@
                             android:id="@+id/widget_full_condition"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Nuit dégagée"
+                            android:text="Couvert"
                             android:textColor="#46A081"
-                            android:textSize="12sp"
+                            android:textSize="11.5sp"
                             android:fontFamily="sans-serif-bold"
                             android:maxLines="1"
                             android:ellipsize="end" />
@@ -77,10 +79,11 @@
                             android:id="@+id/widget_full_feels_like"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ressenti 33°"
+                            android:text="Ressenti 38°"
                             android:textColor="#A1A7B4"
-                            android:textSize="10.5sp"
-                            android:fontFamily="sans-serif" />
+                            android:textSize="9.5sp"
+                            android:fontFamily="sans-serif"
+                            android:maxLines="1" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -88,11 +91,13 @@
                     android:id="@+id/widget_full_weather_metrics"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="💧 96%  •  💨 3 km/h"
+                    android:text="💧 71%  •  💨 9 km/h  •  👁️ 14 km"
                     android:textColor="#C5BEB3"
-                    android:textSize="10sp"
+                    android:textSize="9.5sp"
                     android:fontFamily="sans-serif-medium"
-                    android:layout_marginTop="3dp" />
+                    android:layout_marginTop="2dp"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
             </LinearLayout>
 
             <!-- Right Column: Localisation & Éphémérides courts -->
@@ -113,9 +118,9 @@
                         android:id="@+id/widget_full_location"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Grand Yoff"
+                        android:text="Dakar"
                         android:textColor="#CFAE68"
-                        android:textSize="12.5sp"
+                        android:textSize="12sp"
                         android:fontFamily="sans-serif-bold"
                         android:maxLines="1"
                         android:ellipsize="end" />
@@ -126,7 +131,7 @@
                         android:layout_height="wrap_content"
                         android:text=" ↻"
                         android:textColor="#A1A7B4"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:paddingStart="4dp" />
                 </LinearLayout>
 
@@ -136,9 +141,10 @@
                     android:layout_height="wrap_content"
                     android:text="☀️ 06:59  •  18:58"
                     android:textColor="#F2E7D2"
-                    android:textSize="10.5sp"
+                    android:textSize="10sp"
                     android:fontFamily="sans-serif-medium"
-                    android:layout_marginTop="3dp" />
+                    android:layout_marginTop="2dp"
+                    android:maxLines="1" />
 
                 <TextView
                     android:id="@+id/widget_full_moon"
@@ -146,9 +152,10 @@
                     android:layout_height="wrap_content"
                     android:text="🌙 67% illuminée"
                     android:textColor="#C5BEB3"
-                    android:textSize="10sp"
+                    android:textSize="9.5sp"
                     android:fontFamily="sans-serif"
-                    android:layout_marginTop="2dp" />
+                    android:layout_marginTop="1dp"
+                    android:maxLines="1" />
             </LinearLayout>
         </LinearLayout>
 
@@ -159,8 +166,8 @@
             android:layout_height="1dp"
             android:scaleType="fitXY"
             android:src="@drawable/widget_divider"
-            android:layout_marginTop="5dp"
-            android:layout_marginBottom="5dp"
+            android:layout_marginTop="3dp"
+            android:layout_marginBottom="3dp"
             android:contentDescription="@null"
             android:importantForAccessibility="no" />
 
@@ -173,7 +180,7 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:gravity="center_vertical"
-            android:paddingTop="3dp">
+            android:paddingTop="2dp">
 
             <!-- Next Prayer Label & Countdown -->
             <LinearLayout
@@ -189,16 +196,16 @@
                     android:layout_weight="1"
                     android:text="PROCHAINE PRIÈRE"
                     android:textColor="#46A081"
-                    android:textSize="10.5sp"
+                    android:textSize="10sp"
                     android:fontFamily="sans-serif-bold" />
 
                 <TextView
                     android:id="@+id/widget_full_countdown"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="dans 3h 11m"
+                    android:text="dans 1h 45m"
                     android:textColor="#CFAE68"
-                    android:textSize="11.5sp"
+                    android:textSize="11sp"
                     android:fontFamily="sans-serif-bold" />
             </LinearLayout>
 
@@ -208,25 +215,27 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:layout_marginTop="2dp">
+                android:layout_marginTop="1dp">
 
                 <TextView
                     android:id="@+id/widget_full_next_name"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Fajr  الفجر"
+                    android:text="Asr  العصر"
                     android:textColor="#F2E7D2"
-                    android:textSize="19sp"
-                    android:fontFamily="sans-serif-black" />
+                    android:textSize="17sp"
+                    android:fontFamily="sans-serif-black"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
 
                 <TextView
                     android:id="@+id/widget_full_next_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="05:48"
+                    android:text="16:22"
                     android:textColor="#46A081"
-                    android:textSize="21sp"
+                    android:textSize="19sp"
                     android:fontFamily="sans-serif-black" />
             </LinearLayout>
 
@@ -235,12 +244,12 @@
                 android:id="@+id/widget_full_progress_bar"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="7dp"
+                android:layout_height="5dp"
                 android:max="100"
                 android:progress="67"
                 android:progressDrawable="@drawable/widget_progress_bar"
-                android:layout_marginTop="5dp"
-                android:layout_marginBottom="4dp" />
+                android:layout_marginTop="3dp"
+                android:layout_marginBottom="3dp" />
 
             <!-- Previous Prayer and Elapsed Percentage -->
             <LinearLayout
@@ -254,10 +263,12 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Icha · 20:06"
+                    android:text="Dhouhr · 13:00"
                     android:textColor="#A1A7B4"
-                    android:textSize="10sp"
-                    android:fontFamily="sans-serif" />
+                    android:textSize="9.5sp"
+                    android:fontFamily="sans-serif"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
 
                 <TextView
                     android:id="@+id/widget_full_progress_text"
@@ -265,7 +276,7 @@
                     android:layout_height="wrap_content"
                     android:text="67% écoulé"
                     android:textColor="#A1A7B4"
-                    android:textSize="10sp"
+                    android:textSize="9.5sp"
                     android:fontFamily="sans-serif" />
             </LinearLayout>
         </LinearLayout>

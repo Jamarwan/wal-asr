@@ -14,7 +14,8 @@ data class DynamicPrayerState(
     val activeTime: String,
     val countdownText: String,
     val millisUntilNext: Long,
-    val activeHeader: String = "PROCHAINE PRIÈRE"
+    val activeHeader: String = "PROCHAINE PRIÈRE",
+    val activeNameBilingual: String = ""
 )
 
 object PrayerWidgetUpdater {
@@ -160,13 +161,29 @@ object PrayerWidgetUpdater {
             }
         }
 
+        val arabicNames = mapOf(
+            "fajr" to "الفجر",
+            "sunrise" to "الشروق",
+            "dhuhr" to "الظهر",
+            "asr" to "العصر",
+            "maghrib" to "المغرب",
+            "isha" to "العشاء"
+        )
+        val arName = arabicNames[nextKey] ?: ""
+        val activeNameBilingual = if (language != "ar" && arName.isNotEmpty()) {
+            "$prayerName  $arName"
+        } else {
+            prayerName
+        }
+
         return DynamicPrayerState(
             activeKey = nextKey,
             activeName = prayerName,
             activeTime = prayerTime,
             countdownText = countdown,
             millisUntilNext = millisUntilNext,
-            activeHeader = activeHeader
+            activeHeader = activeHeader,
+            activeNameBilingual = activeNameBilingual
         )
     }
 

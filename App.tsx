@@ -482,10 +482,12 @@ function MainScreen({
     cityName: activeCityName,
   });
 
+  const lastWeatherFetchTimeRef = useRef<number>(Date.now());
   const loadWeather = useCallback(async (lat: number, lon: number, cityName: string) => {
     try {
       const data = await fetchCurrentWeather(lat, lon, cityName);
       setWeather(data);
+      lastWeatherFetchTimeRef.current = Date.now();
     } catch (e) {
       console.log('Weather fetch error:', e);
     }
@@ -527,6 +529,14 @@ function MainScreen({
     }
   }, [activeLat, activeLon, activeCityName, loadWeather]);
 
+  // Rafraîchissement automatique de la météo en direct toutes les 15 minutes
+  useEffect(() => {
+    const interval = setInterval(() => {
+      loadWeather(activeLat, activeLon, activeCityName);
+    }, 15 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [activeLat, activeLon, activeCityName, loadWeather]);
+
   // Live clock tick
   useEffect(() => {
     const interval = setInterval(() => {
@@ -562,6 +572,9 @@ function MainScreen({
     tempC: weather.tempC,
     cloudCoverPct: weather.cloudCoverPct,
     humidityPct: weather.humidity,
+    visibilityM: weather.visibilityM,
+    aerosolOpticalDepth: weather.aerosolOpticalDepth,
+    dustUgM3: weather.dustUgM3,
   });
   const hijri = formatHijriUmmAlQura(now, settings.language, settings.hijriAdjustment);
 
@@ -611,15 +624,18 @@ function MainScreen({
     syncWidgetsAndNotifications();
   }, [syncWidgetsAndNotifications]);
 
-  // Re-sync widgets when the app is brought back to the foreground
+  // Re-sync widgets & live weather when the app is brought back to the foreground
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         syncWidgetsAndNotifications();
+        if (Date.now() - lastWeatherFetchTimeRef.current > 10 * 60 * 1000) {
+          loadWeather(activeLat, activeLon, activeCityName);
+        }
       }
     });
     return () => sub.remove();
-  }, [syncWidgetsAndNotifications]);
+  }, [syncWidgetsAndNotifications, activeLat, activeLon, activeCityName, loadWeather]);
 
   const topNavItems = [
     {
@@ -1004,6 +1020,7 @@ function MainScreen({
         gpsDetails={gpsDetails}
         isLocating={isLocating}
         gpsError={gpsError}
+        weather={weather}
       />
 
       {/* Saint Coran - Module de Lecture et d'Écoute */}

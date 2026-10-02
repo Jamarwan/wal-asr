@@ -38,8 +38,6 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_REFRESH = "com.walasr.app.widget.ACTION_REFRESH_FULL"
-        private const val PREFS_NAME = "PrayerWidgetPrefs"
-        private const val PREFS_KEY_PAYLOAD = "widget_data_payload"
 
         fun requestUpdate(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
@@ -55,8 +53,8 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
 
         fun buildViews(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.prayer_widget_full)
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val rawJson = prefs.getString(PREFS_KEY_PAYLOAD, null)
+            val prefs = context.getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
+            val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null)
 
             // Click to launch the application
             val launchIntent = Intent(context, MainActivity::class.java).apply {
@@ -89,9 +87,19 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 val isDark = resolveIsDark(context, themePref)
                 applyTheme(views, isDark, opacityVal)
                 views.setTextViewText(R.id.widget_full_location, "Wal-Asr")
+                views.setTextViewText(R.id.widget_full_temp, "--°")
+                views.setTextViewText(R.id.widget_full_condition, "Wal-Asr")
+                views.setTextViewText(R.id.widget_full_feels_like, "")
+                views.setTextViewText(R.id.widget_full_weather_metrics, "")
+                views.setTextViewText(R.id.widget_full_sun, "")
+                views.setTextViewText(R.id.widget_full_moon, "")
+                views.setTextViewText(R.id.widget_full_next_label, "PROCHAINE PRIÈRE")
                 views.setTextViewText(R.id.widget_full_next_name, "Wal-Asr")
+                views.setTextViewText(R.id.widget_full_next_time, "--:--")
                 views.setTextViewText(R.id.widget_full_countdown, "Ouvrir l'application")
-                views.setProgressBar(R.id.widget_full_progress_bar, 100, 50, false)
+                views.setTextViewText(R.id.widget_full_prev_prayer, "")
+                views.setTextViewText(R.id.widget_full_progress_text, "")
+                views.setProgressBar(R.id.widget_full_progress_bar, 100, 0, false)
                 return views
             }
 
@@ -137,8 +145,8 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 val nextPrayerHeader = dynamicState.activeHeader
                 views.setTextViewText(R.id.widget_full_next_label, nextPrayerHeader)
 
-                // Bilingual prayer name
-                val nextPrayerName = json.optString("nextPrayerNameBilingual", dynamicState.activeName)
+                // Bilingual prayer name (dynamically computed in sync with dynamicState)
+                val nextPrayerName = dynamicState.activeNameBilingual.ifEmpty { dynamicState.activeName }
                 views.setTextViewText(R.id.widget_full_next_name, nextPrayerName)
                 views.setTextViewText(R.id.widget_full_next_time, dynamicState.activeTime)
                 views.setTextViewText(R.id.widget_full_countdown, dynamicState.countdownText)

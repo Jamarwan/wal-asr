@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isSunUp } from './ephemeris';
+import { calculatePhysicalVisibilityMeters } from './astronomyPhysics';
 
 export interface HourlyWeather {
   time: string;
@@ -113,6 +114,9 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
       precipitationProbabilityPct: 0,
     });
   }
+
+  const fallbackVisibility = calculatePhysicalVisibilityMeters(null, 0.15, 20, 72, 800);
+
   return {
     tempC: isDay ? 28 : 25,
     feelsLikeC: isDay ? 30 : 26,
@@ -128,7 +132,7 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
     cloudCoverLowPct: 10,
     cloudCoverMidPct: 5,
     cloudCoverHighPct: 5,
-    visibilityM: 25000,
+    visibilityM: fallbackVisibility,
     directNormalIrradianceWm2: isDay ? 600 : 0,
     diffuseRadiationWm2: isDay ? 100 : 0,
     aerosolOpticalDepth: 0.15,
@@ -147,25 +151,15 @@ export async function fetchCurrentWeather(
   cityName: string = 'Dakar',
 ): Promise<CurrentWeather> {
   try {
-    // Modèle ECMWF IFS (European Centre for Medium-Range Weather Forecasts) : référence mondiale n°1
     const atmosphericFields =
       'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,direct_normal_irradiance,diffuse_radiation';
-    const ecmwfUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&models=ecmwf_ifs025&${atmosphericFields}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
-    const fallbackUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${atmosphericFields}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
+    const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${atmosphericFields}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
 
     let res: Response | null = null;
     try {
-      res = await fetchWithTimeout(ecmwfUrl, 7000);
-      if (!res.ok) {
-        res = await fetchWithTimeout(fallbackUrl, 7000);
-      }
+      res = await fetchWithTimeout(forecastUrl, 7000);
     } catch {
-      // Si ECMWF échoue ou timeout, essai direct du fallback standard
-      try {
-        res = await fetchWithTimeout(fallbackUrl, 7000);
-      } catch {
-        res = null;
-      }
+      res = null;
     }
 
     if (!res || !res.ok) {
@@ -256,12 +250,22 @@ export async function fetchCurrentWeather(
       });
     }
 
+    const humidityVal = Math.round(data.current?.relative_humidity_2m ?? 75);
+    const rawVis = data.current?.visibility;
+    const physicalVisibilityM = calculatePhysicalVisibilityMeters(
+      rawVis,
+      aod,
+      dust,
+      humidityVal,
+      code
+    );
+
     const result: CurrentWeather = {
       tempC: Math.round(data.current?.temperature_2m ?? 27),
       feelsLikeC: Math.round(data.current?.apparent_temperature ?? 29),
       description: desc,
       conditionCode: code,
-      humidity: Math.round(data.current?.relative_humidity_2m ?? 75),
+      humidity: humidityVal,
       windKph: Math.round(data.current?.wind_speed_10m ?? 18),
       windDirectionDeg: Math.round(data.current?.wind_direction_10m ?? 90),
       precipitationProbabilityPct: Math.round(pops[startIdx] ?? 0),
@@ -271,7 +275,7 @@ export async function fetchCurrentWeather(
       cloudCoverLowPct: Math.round(data.current?.cloud_cover_low ?? 0),
       cloudCoverMidPct: Math.round(data.current?.cloud_cover_mid ?? 0),
       cloudCoverHighPct: Math.round(data.current?.cloud_cover_high ?? 0),
-      visibilityM: Math.round(data.current?.visibility ?? 25000),
+      visibilityM: physicalVisibilityM,
       directNormalIrradianceWm2: Math.round(data.current?.direct_normal_irradiance ?? (isDay ? 500 : 0)),
       diffuseRadiationWm2: Math.round(data.current?.diffuse_radiation ?? (isDay ? 100 : 0)),
       aerosolOpticalDepth: aod,

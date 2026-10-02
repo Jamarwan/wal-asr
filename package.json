@@ -35,6 +35,7 @@
     "expo-sensors": "~55.0.15",
     "expo-status-bar": "~55.0.6",
     "expo-system-ui": "~55.0.22",
+    "geomagnetism": "^0.2.0",
     "lottie-react-native": "^7.3.4",
     "react": "19.2.0",
     "react-native": "0.83.10",
