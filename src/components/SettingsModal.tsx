@@ -1516,35 +1516,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* Method selector */}
                 <Text style={styles.sectionTitle}>{i18n.prayerCalcMethodTitle}</Text>
 
-                {/* Bannière de recommandation automatique selon la localisation */}
-                <TouchableOpacity
-                  style={[
-                    styles.autoRecommendBanner,
-                    {
-                      backgroundColor: colors.emeraldMuted,
-                      borderColor: colors.borderGold,
-                    },
-                    isRTL && { flexDirection: 'row-reverse' },
-                  ]}
-                  onPress={() => handleSelectMethod(autoProfile.method)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="sparkles" size={16} color={colors.emerald} />
-                  <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
-                    <Text style={[styles.autoBannerTitle, { color: colors.emerald }]}>
-                      {lang === 'ar' ? `موصى به تلقائياً : ${autoProfile.regionNameAr}` : lang === 'en' ? `Auto-recommended: ${autoProfile.regionNameEn}` : `Recommandé pour votre lieu : ${autoProfile.regionNameFr}`}
-                    </Text>
-                    <Text style={[styles.autoBannerDesc, { color: colors.textSecondary }]}>
-                      {lang === 'ar' ? autoProfile.reasonAr : lang === 'en' ? autoProfile.reasonEn : autoProfile.reasonFr}
-                    </Text>
-                  </View>
-                  {localSettings.calculationMethod === autoProfile.method && (
-                    <View style={[styles.activePill, { backgroundColor: colors.emerald }]}>
-                      <Text style={styles.activePillText}>{lang === 'ar' ? 'نشط' : lang === 'en' ? 'Active' : 'Actif'}</Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
-
                 <View style={styles.methodsContainer}>
                   {CALCULATION_METHODS.map((m) => {
                     const isSelected = localSettings.calculationMethod === m.key;
@@ -1568,7 +1539,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onPress={() => handleSelectMethod(m.key)}
                       >
                         <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, flexWrap: 'wrap' }, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Text style={styles.methodLabel}>{methodInfo.label}</Text>
                             {isRecommended && (
                               <View style={[styles.recommendedPill, { backgroundColor: colors.emeraldMuted, borderColor: colors.borderGold }]}>
@@ -3702,37 +3673,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11,
     color: colors.textMuted,
     textAlign: isRTL ? 'right' : 'left',
-  },
-  autoRecommendBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginBottom: 12,
-  },
-  autoBannerTitle: {
-    fontSize: 12.5,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
-    marginBottom: 2,
-  },
-  autoBannerDesc: {
-    fontFamily: 'Outfit_400Regular',
-    fontSize: 11,
-    lineHeight: 15,
-  },
-  activePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  activePillText: {
-    fontSize: 10,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '800',
-    color: '#FFFFFF',
   },
   recommendedPill: {
     paddingHorizontal: 6,
