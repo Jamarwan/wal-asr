@@ -2589,13 +2589,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
                   {lang === 'ar' ? 'اختبار الأذان' : lang === 'en' ? 'Test Adhan' : "Test de l'Adhan"}
                 </Text>
-                <Text style={styles.sectionHelp}>
-                  {lang === 'ar'
-                    ? 'اضغط لاختبار إشعار وصوت الأذان المحدد فوراً'
-                    : lang === 'en'
-                      ? 'Tap to test the notification and selected Adhan sound'
-                      : "Appuyez pour tester la notification et le son de l'Adhan sélectionné"}
-                </Text>
                 <TouchableOpacity
                   style={{ width: '100%', marginTop: 8 }}
                   onPress={async () => {
