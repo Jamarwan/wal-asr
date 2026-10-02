@@ -40,8 +40,10 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
         style={[
           styles.surahItem,
           {
-            backgroundColor: isSelected ? theme.emerald + '15' : theme.badgeBg,
-            borderColor: isSelected ? theme.borderGold : theme.border,
+            backgroundColor: isSelected
+              ? (theme.isDark ? 'rgba(70, 160, 129, 0.16)' : 'rgba(0, 121, 142, 0.10)')
+              : theme.card,
+            borderColor: isSelected ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(207, 174, 104, 0.35)'),
           },
           isRTL && { flexDirection: 'row-reverse' },
         ]}
@@ -53,14 +55,18 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
           style={[
             styles.numberBadge,
             {
-              backgroundColor: isSelected ? theme.emerald : theme.cardBorder,
+              backgroundColor: isSelected
+                ? theme.gold
+                : (theme.isDark ? 'rgba(207, 174, 104, 0.14)' : 'rgba(207, 174, 104, 0.10)'),
+              borderColor: theme.borderGold,
+              borderWidth: 1,
             },
           ]}
         >
           <Text
             style={[
               styles.numberText,
-              { color: isSelected ? '#FFFFFF' : theme.emerald },
+              { color: isSelected ? '#081c15' : theme.gold },
             ]}
           >
             {isRTL ? toArabicDigits(item.number) : item.number}
@@ -79,10 +85,10 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
                 {
                   backgroundColor:
                     item.type === 'meccan'
-                      ? theme.gold + '20'
-                      : theme.emerald + '20',
-                  borderColor:
-                    item.type === 'meccan' ? theme.gold : theme.emerald,
+                      ? (theme.isDark ? 'rgba(207, 174, 104, 0.18)' : 'rgba(207, 174, 104, 0.14)')
+                      : (theme.isDark ? 'rgba(70, 160, 129, 0.16)' : 'rgba(0, 121, 142, 0.12)'),
+                  borderColor: theme.borderGold,
+                  borderWidth: 1,
                 },
               ]}
             >
@@ -91,7 +97,7 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
                   styles.typeBadgeText,
                   {
                     color:
-                      item.type === 'meccan' ? theme.gold : theme.emerald,
+                      item.type === 'meccan' ? (theme.isDark ? theme.goldLight : '#835E24') : (theme.isDark ? '#6EE7B7' : '#00798e'),
                   },
                 ]}
               >
@@ -185,9 +191,9 @@ export const SurahPickerModal: React.FC<Props> = ({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <View style={[styles.modalContainer, { backgroundColor: theme.card, borderColor: theme.border }]}>
+        <View style={[styles.modalContainer, { backgroundColor: theme.card, borderColor: theme.borderGold, borderWidth: 1.5 }]}>
           {/* Header */}
-          <View style={[styles.header, { borderBottomColor: theme.border }, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.header, { borderBottomColor: 'rgba(207, 174, 104, 0.35)' }, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={isRTL ? { alignItems: 'flex-end' } : undefined}>
               <Text style={[styles.headerTitle, { color: theme.textPrimary }]}>
                 {isRTL ? 'سور القرآن الكريم' : language === 'en' ? 'Surahs of the Holy Quran' : 'Sourates du Saint Coran'}
@@ -198,10 +204,10 @@ export const SurahPickerModal: React.FC<Props> = ({
             </View>
             <TouchableOpacity
               onPress={onClose}
-              style={[styles.closeBtn, { backgroundColor: theme.badgeBg }]}
+              style={[styles.closeBtn, { backgroundColor: theme.card, borderColor: theme.borderGold, borderWidth: 1 }]}
               accessibilityLabel="Fermer"
             >
-              <Ionicons name="close" size={20} color={theme.textPrimary} />
+              <Ionicons name="close" size={20} color={theme.borderGold} />
             </TouchableOpacity>
           </View>
 
@@ -211,13 +217,14 @@ export const SurahPickerModal: React.FC<Props> = ({
               style={[
                 styles.searchBar,
                 {
-                  backgroundColor: theme.badgeBg,
-                  borderColor: theme.border,
+                  backgroundColor: theme.card,
+                  borderColor: searchQuery.length > 0 ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(207, 174, 104, 0.40)'),
+                  borderWidth: 1,
                 },
                 isRTL && { flexDirection: 'row-reverse' },
               ]}
             >
-              <Ionicons name="search" size={18} color={theme.emerald} />
+              <Ionicons name="search" size={18} color={theme.gold} />
               <TextInput
                 style={[styles.searchInput, { color: theme.textPrimary }, isRTL && { textAlign: 'right' }]}
                 placeholder={isRTL ? 'ابحث عن سورة بالاسم أو الرقم...' : language === 'en' ? 'Search by name, number...' : 'Rechercher par nom, numéro (ex: 1, Fatiha)...'}
@@ -241,8 +248,9 @@ export const SurahPickerModal: React.FC<Props> = ({
               style={[
                 styles.filterChip,
                 {
-                  backgroundColor: filterType === 'all' ? theme.emerald : theme.badgeBg,
-                  borderColor: filterType === 'all' ? theme.borderGold : theme.border,
+                  backgroundColor: filterType === 'all' ? theme.emerald : theme.card,
+                  borderColor: filterType === 'all' ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(207, 174, 104, 0.40)'),
+                  borderWidth: 1,
                 },
               ]}
               onPress={() => setFilterType('all')}
@@ -261,8 +269,9 @@ export const SurahPickerModal: React.FC<Props> = ({
               style={[
                 styles.filterChip,
                 {
-                  backgroundColor: filterType === 'meccan' ? theme.emerald : theme.badgeBg,
-                  borderColor: filterType === 'meccan' ? theme.borderGold : theme.border,
+                  backgroundColor: filterType === 'meccan' ? theme.emerald : theme.card,
+                  borderColor: filterType === 'meccan' ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(207, 174, 104, 0.40)'),
+                  borderWidth: 1,
                 },
               ]}
               onPress={() => setFilterType('meccan')}
@@ -281,8 +290,9 @@ export const SurahPickerModal: React.FC<Props> = ({
               style={[
                 styles.filterChip,
                 {
-                  backgroundColor: filterType === 'medinan' ? theme.emerald : theme.badgeBg,
-                  borderColor: filterType === 'medinan' ? theme.borderGold : theme.border,
+                  backgroundColor: filterType === 'medinan' ? theme.emerald : theme.card,
+                  borderColor: filterType === 'medinan' ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(207, 174, 104, 0.40)'),
+                  borderWidth: 1,
                 },
               ]}
               onPress={() => setFilterType('medinan')}

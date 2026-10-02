@@ -200,7 +200,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_full_sun, primaryTextColor)
             views.setTextColor(R.id.widget_full_moon, mutedTextColor)
 
-            views.setInt(R.id.widget_full_divider, "setBackgroundColor", dividerColor)
+            views.setInt(R.id.widget_full_divider, "setColorFilter", dividerColor)
 
             // Bottom section colors
             views.setTextColor(R.id.widget_full_next_label, emeraldColor)

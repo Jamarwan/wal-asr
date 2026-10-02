@@ -201,7 +201,8 @@ export function CelestialMeridianSkyChart({
     nextTransit,
     trajectoryPathD,
     currentMoonPhoto,
-    moonParallacticAngle,
+    moonRotationDeg = 0,
+    moonParallacticAngle = 0,
     moonItem,
     sunAltitude,
   } = useMemo(() => {
@@ -361,33 +362,22 @@ export function CelestialMeridianSkyChart({
     const moonPhaseAngle = Astronomy.MoonPhase(now);
     const currentMoonPhoto = getMoonPhaseImage(moonPhaseAngle);
 
-    // Calcul astronomique exact de l'angle parallactique (orientation réelle dans le ciel)
-    let moonParallacticAngle = 0;
-    try {
-      const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, now, obs, false, true);
-      const raDeg = moonEqu.ra * 15;
-      const decDeg = moonEqu.dec;
-      const gmstH = Astronomy.SiderealTime(now);
-      let lstDeg = ((gmstH + lon / 15) * 15 + 3600) % 360;
-      let ha = lstDeg - raDeg;
-      if (ha > 180) ha -= 360;
-      if (ha < -180) ha += 360;
-      const latR = (lat * Math.PI) / 180;
-      const decR = (decDeg * Math.PI) / 180;
-      const haR = (ha * Math.PI) / 180;
-      const q = Math.atan2(
-        Math.sin(haR),
-        Math.tan(latR) * Math.cos(decR) - Math.sin(decR) * Math.cos(haR)
-      );
-      let qDeg = (q * 180) / Math.PI;
-      moonParallacticAngle = ((qDeg % 360) + 360) % 360;
-    } catch {
-      moonParallacticAngle = 0;
-    }
-
-    // Altitude solaire pour la teinte dynamique du ciel
-    const sunEntry = list.find(b => b.key === 'sun');
+    // Altitude et position solaire pour orienter fidèlement le limbe lunaire vers le Soleil
+    const sunEntry = list.find((b) => b.key === 'sun');
     const sunAltitude = sunEntry ? sunEntry.alt : -90;
+
+    // Calcul de l'orientation exacte du limbe éclairé sur la sphère céleste
+    let moonRotationDeg = 0;
+    if (moonVisibleItem && sunEntry) {
+      const dx = sunEntry.x - moonVisibleItem.x;
+      const dy = sunEntry.y - moonVisibleItem.y;
+      const angleToSunDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      // Cliché NASA SVS 4310 :
+      // - Phase croissante (0..180°) : limbe éclairé vers la droite (0°)
+      // - Phase décroissante (180..360°) : limbe éclairé vers la gauche (180°)
+      const baseLimbAngle = moonPhaseAngle < 180 ? 0 : 180;
+      moonRotationDeg = ((angleToSunDeg - baseLimbAngle + 540) % 360) - 180;
+    }
 
     return {
       visibleBodies: visible,
@@ -395,7 +385,8 @@ export function CelestialMeridianSkyChart({
       nextTransit: nearestTransit,
       trajectoryPathD: pathDPoints.join(' '),
       currentMoonPhoto,
-      moonParallacticAngle,
+      moonRotationDeg: moonRotationDeg ?? 0,
+      moonParallacticAngle: moonRotationDeg ?? 0,
       moonItem: moonVisibleItem,
       sunAltitude,
     };
@@ -590,7 +581,7 @@ export function CelestialMeridianSkyChart({
                     {/* Cliché NASA ultra-réaliste de la phase actuelle orientée dans le ciel */}
                     {moonItem ? (
                       <G clipPath="url(#moonDiscClip)">
-                        <G transform={`rotate(${moonParallacticAngle.toFixed(1)} ${item.x} ${item.y})`}>
+                        <G transform={`rotate(${((moonRotationDeg ?? moonParallacticAngle ?? 0)).toFixed(1)} ${item.x} ${item.y})`}>
                           <SvgImage
                             href={photo}
                             x={item.x - item.w / 2}

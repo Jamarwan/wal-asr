@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useTheme } from '../../theme/ThemeContext';
+import { GoldBorderCard } from '../GoldBorderCard';
 import { AyahCard } from './AyahCard';
 import { QuranMiniPlayer } from './QuranMiniPlayer';
 import { ReciterPickerModal } from './ReciterPickerModal';
@@ -114,7 +115,10 @@ const JuzCardRow = React.memo<JuzCardRowProps>(
     <TouchableOpacity
       style={[
         styles.structureCard,
-        { backgroundColor: theme.card, borderColor: theme.border },
+        {
+          backgroundColor: theme.card,
+          borderColor: theme.isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(207, 174, 104, 0.35)',
+        },
       ]}
       onPress={() => onPress(item.start.surah, item.start.ayah)}
       activeOpacity={0.75}
@@ -164,14 +168,17 @@ const HizbCardRow = React.memo<HizbCardRowProps>(
     <TouchableOpacity
       style={[
         styles.structureCard,
-        { backgroundColor: theme.card, borderColor: theme.border },
+        {
+          backgroundColor: theme.card,
+          borderColor: theme.isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(207, 174, 104, 0.35)',
+        },
       ]}
       onPress={() => onPress(item.start.surah, item.start.ayah)}
       activeOpacity={0.75}
     >
       <View style={styles.structureCardTop}>
-        <View style={[styles.structureBadge, { backgroundColor: theme.badgeBg, borderColor: theme.border }]}>
-          <Text style={[styles.structureBadgeText, { color: theme.textPrimary }]}>
+        <View style={[styles.structureBadge, { backgroundColor: theme.emerald + '15', borderColor: theme.borderGold }]}>
+          <Text style={[styles.structureBadgeText, { color: theme.emerald }]}>
             Hizb {item.hizbNumber}
           </Text>
         </View>
@@ -225,7 +232,10 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
       <View
         style={[
           styles.sajdaCard,
-          { backgroundColor: theme.card, borderColor: theme.border },
+          {
+            backgroundColor: theme.card,
+            borderColor: theme.isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(207, 174, 104, 0.35)',
+          },
         ]}
       >
         <View style={styles.structureCardTop}>
@@ -419,7 +429,10 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
     <View
       style={[
         styles.structureCard,
-        { backgroundColor: theme.card, borderColor: theme.border },
+        {
+          backgroundColor: theme.card,
+          borderColor: theme.isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(207, 174, 104, 0.35)',
+        },
       ]}
     >
       <View style={styles.structureCardTop}>
@@ -431,9 +444,9 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
         <TouchableOpacity
           onPress={() => onRemove(item.surahNumber, item.ayahNumber)}
           activeOpacity={0.7}
-          style={[styles.removeFavBtn, { backgroundColor: theme.badgeBg }]}
+          style={[styles.removeFavBtn, { backgroundColor: theme.isDark ? '#0f4d44' : '#00798e', borderColor: theme.borderGold, borderWidth: 1 }]}
         >
-          <Ionicons name="trash-outline" size={16} color={theme.textSecondary} />
+          <Ionicons name="trash-outline" size={15} color="#f2e7d2" />
         </TouchableOpacity>
       </View>
 
@@ -1243,12 +1256,12 @@ export const QuranModal: React.FC<Props> = ({
         />
 
         {/* 1. Header navigation bar */}
-        <View style={[styles.navBar, { borderBottomColor: theme.border }, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[styles.navBar, { borderBottomColor: isDark ? 'rgba(207, 174, 104, 0.18)' : 'rgba(207, 174, 104, 0.28)' }, isRTL && { flexDirection: 'row-reverse' }]}>
           <TouchableOpacity
             style={[
               styles.navBtn,
               {
-                backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                backgroundColor: theme.card,
                 borderColor: theme.borderGold,
                 borderWidth: 1.5,
               },
@@ -1257,7 +1270,7 @@ export const QuranModal: React.FC<Props> = ({
             activeOpacity={0.7}
             accessibilityLabel="Fermer le Coran"
           >
-            <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={20} color="#f2e7d2" />
+            <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={20} color={theme.borderGold} />
           </TouchableOpacity>
 
           {/* Surah Picker Trigger Pill */}
@@ -1265,7 +1278,7 @@ export const QuranModal: React.FC<Props> = ({
             style={[
               styles.surahSelectorPill,
               {
-                backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                backgroundColor: theme.card,
                 borderColor: theme.borderGold,
                 borderWidth: 1.5,
               },
@@ -1274,24 +1287,24 @@ export const QuranModal: React.FC<Props> = ({
             onPress={() => setIsSurahPickerVisible(true)}
             activeOpacity={0.7}
           >
-            <Text style={[styles.surahSelectorNum, { color: '#f8e8ac' }]}>
+            <Text style={[styles.surahSelectorNum, { color: theme.gold }]}>
               {isRTL ? `${toArabicDigits(surahMeta.number)}.` : `${surahMeta.number}.`}
             </Text>
             {isRTL ? (
-              <Text style={[styles.surahSelectorTitle, { color: '#f2e7d2', fontWeight: '800' }]} numberOfLines={1}>
+              <Text style={[styles.surahSelectorTitle, { color: theme.textPrimary, fontWeight: '800' }]} numberOfLines={1}>
                 {surahMeta.arabic}
               </Text>
             ) : (
               <>
-                <Text style={[styles.surahSelectorTitle, { color: '#f2e7d2' }]} numberOfLines={1}>
+                <Text style={[styles.surahSelectorTitle, { color: theme.textPrimary }]} numberOfLines={1}>
                   {surahMeta.romanized}
                 </Text>
-                <Text style={[styles.surahSelectorArabic, { color: 'rgba(242, 231, 210, 0.75)' }]}>
+                <Text style={[styles.surahSelectorArabic, { color: theme.gold }]}>
                   {surahMeta.arabic}
                 </Text>
               </>
             )}
-            <Ionicons name="chevron-down" size={14} color="#f2e7d2" />
+            <Ionicons name="chevron-down" size={14} color={theme.borderGold} />
           </TouchableOpacity>
 
           {/* Right Action Buttons */}
@@ -1301,7 +1314,7 @@ export const QuranModal: React.FC<Props> = ({
               style={[
                 styles.langBtn,
                 {
-                  backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                  backgroundColor: theme.card,
                   borderColor: theme.borderGold,
                   borderWidth: 1.5,
                 },
@@ -1309,7 +1322,7 @@ export const QuranModal: React.FC<Props> = ({
               onPress={toggleTranslationLang}
               activeOpacity={0.7}
             >
-              <Text style={[styles.langBtnText, { color: '#f2e7d2' }]}>
+              <Text style={[styles.langBtnText, { color: theme.gold }]}>
                 {translationLang === 'fr'
                   ? 'FR'
                   : translationLang === 'en'
@@ -1323,7 +1336,7 @@ export const QuranModal: React.FC<Props> = ({
               style={[
                 styles.fontStepper,
                 {
-                  backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                  backgroundColor: theme.card,
                   borderColor: theme.borderGold,
                   borderWidth: 1.5,
                 },
@@ -1331,18 +1344,18 @@ export const QuranModal: React.FC<Props> = ({
               ]}
             >
               <TouchableOpacity onPress={decreaseFontSize} style={styles.stepperSubBtn}>
-                <Text style={[styles.stepperText, { color: '#f2e7d2' }]}>{isRTL ? 'أ-' : 'A-'}</Text>
+                <Text style={[styles.stepperText, { color: theme.gold }]}>{isRTL ? 'أ-' : 'A-'}</Text>
               </TouchableOpacity>
-              <View style={[styles.stepperDivider, { backgroundColor: 'rgba(242, 231, 210, 0.35)' }]} />
+              <View style={[styles.stepperDivider, { backgroundColor: theme.borderGold + '55' }]} />
               <TouchableOpacity onPress={increaseFontSize} style={styles.stepperSubBtn}>
-                <Text style={[styles.stepperText, { color: '#f2e7d2' }]}>{isRTL ? 'أ+' : 'A+'}</Text>
+                <Text style={[styles.stepperText, { color: theme.gold }]}>{isRTL ? 'أ+' : 'A+'}</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
 
         {/* 2. Horizontal Pill Tab Bar (identique à Wal-asr Dashboard) */}
-        <View style={[styles.tabBarWrapper, { borderBottomColor: theme.border }]}>
+        <View style={[styles.tabBarWrapper, { borderBottomColor: isDark ? 'rgba(207, 174, 104, 0.18)' : 'rgba(207, 174, 104, 0.28)' }]}>
           <ScrollView
             ref={topTabsScrollRef}
             horizontal
@@ -1356,8 +1369,16 @@ export const QuranModal: React.FC<Props> = ({
                   key={tabItem.key}
                   style={[
                     styles.tabButton,
-                    { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                    isActive && { backgroundColor: theme.emeraldMuted, borderColor: theme.borderGold },
+                    {
+                      backgroundColor: theme.card,
+                      borderColor: isActive
+                        ? theme.borderGold
+                        : (isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(207, 174, 104, 0.35)'),
+                    },
+                    isActive && {
+                      backgroundColor: isDark ? 'rgba(70, 160, 129, 0.16)' : 'rgba(0, 121, 142, 0.12)',
+                      borderColor: theme.borderGold,
+                    },
                   ]}
                   onPress={() => handleTabPress(tabItem.key)}
                   activeOpacity={0.75}
@@ -1384,7 +1405,9 @@ export const QuranModal: React.FC<Props> = ({
               styles.searchInner,
               {
                 backgroundColor: theme.card,
-                borderColor: currentTabQuery.length > 0 ? theme.borderGold : theme.cardBorder,
+                borderColor: currentTabQuery.length > 0
+                  ? theme.borderGold
+                  : (isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(207, 174, 104, 0.35)'),
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
@@ -1544,14 +1567,12 @@ export const QuranModal: React.FC<Props> = ({
                 ListHeaderComponent={
                   currentTabQuery.trim().length === 0 && windowStart === 0 ? (
                     <View style={styles.surahHeroContainer}>
-                      <View
-                        style={[
-                          styles.heroCard,
-                          {
-                            backgroundColor: theme.card,
-                            borderColor: theme.border,
-                          },
-                        ]}
+                      <GoldBorderCard
+                        borderRadius={22}
+                        borderWidth={1.5}
+                        innerBackgroundColor={theme.card}
+                        style={{ width: '100%', marginBottom: 16 }}
+                        contentStyle={styles.heroCardInner}
                       >
                         {/* Top meta row with symmetrical badges */}
                         <View style={[styles.heroBadgeRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -1561,14 +1582,9 @@ export const QuranModal: React.FC<Props> = ({
                               style={[
                                 styles.heroTypeBadge,
                                 {
-                                  backgroundColor:
-                                    surahMeta.type === 'meccan'
-                                      ? theme.gold + '20'
-                                      : theme.emerald + '20',
-                                  borderColor:
-                                    surahMeta.type === 'meccan'
-                                      ? theme.gold
-                                      : theme.emerald,
+                                  backgroundColor: isDark ? 'rgba(207, 174, 104, 0.18)' : 'rgba(207, 174, 104, 0.14)',
+                                  borderColor: theme.borderGold,
+                                  borderWidth: 1,
                                 },
                               ]}
                             >
@@ -1576,10 +1592,7 @@ export const QuranModal: React.FC<Props> = ({
                                 style={[
                                   styles.heroTypeBadgeText,
                                   {
-                                    color:
-                                      surahMeta.type === 'meccan'
-                                        ? theme.gold
-                                        : theme.emerald,
+                                    color: isDark ? theme.goldLight : '#835E24',
                                   },
                                 ]}
                               >
@@ -1598,6 +1611,7 @@ export const QuranModal: React.FC<Props> = ({
                                 {
                                   backgroundColor: isDark ? '#0f4d44' : '#00798e',
                                   borderColor: theme.borderGold,
+                                  borderWidth: 1,
                                 },
                               ]}
                             >
@@ -1615,12 +1629,13 @@ export const QuranModal: React.FC<Props> = ({
                               style={[
                                 styles.heroTypeBadge,
                                 {
-                                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.40)' : 'rgba(0, 121, 142, 0.10)',
+                                  backgroundColor: isDark ? 'rgba(70, 160, 129, 0.16)' : 'rgba(0, 121, 142, 0.12)',
                                   borderColor: theme.borderGold,
+                                  borderWidth: 1,
                                 },
                               ]}
                             >
-                              <Text style={[styles.heroTypeBadgeText, { color: isDark ? '#f2e7d2' : '#00798e' }]}>
+                              <Text style={[styles.heroTypeBadgeText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
                                 {isRTL
                                   ? `${toArabicDigits(surahMeta.ayahCount)} آيات`
                                   : translationLang === 'en'
@@ -1636,6 +1651,7 @@ export const QuranModal: React.FC<Props> = ({
                                 {
                                   backgroundColor: isDark ? '#0f4d44' : '#00798e',
                                   borderColor: theme.borderGold,
+                                  borderWidth: 1,
                                 },
                               ]}
                             >
@@ -1685,7 +1701,7 @@ export const QuranModal: React.FC<Props> = ({
                                 : 'play'
                             }
                             size={18}
-                            color="#f2e7d2"
+                            color={theme.borderGold}
                             style={isRTL ? { marginLeft: 6 } : { marginRight: 6 }}
                           />
                           <Text style={[styles.playSurahBtnText, { color: '#f2e7d2' }]}>
@@ -1694,7 +1710,7 @@ export const QuranModal: React.FC<Props> = ({
                               : isRTL ? 'استمع إلى السورة' : translationLang === 'en' ? 'Listen to surah' : 'Écouter la sourate'}
                           </Text>
                         </TouchableOpacity>
-                      </View>
+                      </GoldBorderCard>
 
                       {/* Basmalah for all surahs except At-Tawbah (9) and Al-Fatihah (1 has it as verse 1) */}
                       {currentSurahNumber !== 9 && currentSurahNumber !== 1 && (
@@ -2106,6 +2122,11 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: 'center',
     marginBottom: 16,
+  },
+  heroCardInner: {
+    width: '100%',
+    padding: 20,
+    alignItems: 'center',
   },
   heroBadgeRow: {
     flexDirection: 'row',

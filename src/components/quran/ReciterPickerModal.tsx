@@ -41,9 +41,9 @@ export const ReciterPickerModal: React.FC<Props> = ({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <View style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.border }]}>
+        <View style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.borderGold, borderWidth: 1.5 }]}>
           {/* Header */}
-          <View style={[styles.header, { borderBottomColor: theme.border }, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.header, { borderBottomColor: 'rgba(207, 174, 104, 0.35)' }, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={isRTL ? { alignItems: 'flex-end' } : undefined}>
               <Text style={[styles.title, { color: theme.textPrimary }]}>
                 {isRTL ? 'قراء القرآن الكريم' : language === 'en' ? 'Quran Reciters' : 'Récitateurs du Coran'}
@@ -54,10 +54,10 @@ export const ReciterPickerModal: React.FC<Props> = ({
             </View>
             <TouchableOpacity
               onPress={onClose}
-              style={[styles.closeBtn, { backgroundColor: theme.badgeBg }]}
+              style={[styles.closeBtn, { backgroundColor: theme.card, borderColor: theme.borderGold, borderWidth: 1 }]}
               accessibilityLabel={isRTL ? 'إغلاق' : 'Fermer'}
             >
-              <Ionicons name="close" size={20} color={theme.textPrimary} />
+              <Ionicons name="close" size={20} color={theme.borderGold} />
             </TouchableOpacity>
           </View>
 
@@ -73,8 +73,10 @@ export const ReciterPickerModal: React.FC<Props> = ({
                   style={[
                     styles.reciterItem,
                     {
-                      backgroundColor: isSelected ? theme.emerald + '18' : theme.badgeBg,
-                      borderColor: isSelected ? theme.borderGold : theme.border,
+                      backgroundColor: isSelected
+                        ? (theme.isDark ? 'rgba(70, 160, 129, 0.16)' : 'rgba(0, 121, 142, 0.10)')
+                        : theme.card,
+                      borderColor: isSelected ? theme.borderGold : (theme.isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(207, 174, 104, 0.35)'),
                     },
                     isRTL && { flexDirection: 'row-reverse' },
                   ]}
@@ -86,12 +88,12 @@ export const ReciterPickerModal: React.FC<Props> = ({
                 >
                   <View style={[styles.reciterInfo, isRTL ? { paddingRight: 0, paddingLeft: 10, alignItems: 'flex-end' } : undefined]}>
                     <View style={[styles.nameRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                      <Text style={[styles.reciterName, { color: isSelected ? theme.emerald : theme.textPrimary }]}>
+                      <Text style={[styles.reciterName, { color: isSelected ? theme.gold : theme.textPrimary }]}>
                         {isRTL ? item.arabicName : item.name}
                       </Text>
                       {item.riwayah === 'warsh' && (
-                        <View style={[styles.warshBadge, { backgroundColor: theme.gold + '25', borderColor: theme.gold }]}>
-                          <Text style={[styles.warshText, { color: theme.gold }]}>
+                        <View style={[styles.warshBadge, { backgroundColor: theme.isDark ? 'rgba(207, 174, 104, 0.18)' : 'rgba(207, 174, 104, 0.14)', borderColor: theme.borderGold, borderWidth: 1 }]}>
+                          <Text style={[styles.warshText, { color: theme.isDark ? theme.goldLight : '#835E24' }]}>
                             {isRTL ? 'ورش عن نافع' : 'Warsh'}
                           </Text>
                         </View>
@@ -108,7 +110,7 @@ export const ReciterPickerModal: React.FC<Props> = ({
                   </View>
 
                   {isSelected ? (
-                    <Ionicons name="checkmark-circle" size={24} color={theme.emerald} />
+                    <Ionicons name="checkmark-circle" size={24} color={theme.gold} />
                   ) : (
                     <Ionicons name="radio-button-off" size={22} color={theme.textSecondary} />
                   )}

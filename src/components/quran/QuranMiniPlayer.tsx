@@ -193,8 +193,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           style={[
             styles.reciterBtn,
             {
-              backgroundColor: isDark ? 'rgba(242, 231, 210, 0.12)' : 'rgba(0, 121, 142, 0.08)',
-              borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(0, 121, 142, 0.20)',
+              backgroundColor: isDark ? 'rgba(207, 174, 104, 0.14)' : 'rgba(207, 174, 104, 0.10)',
+              borderColor: theme.borderGold,
+              borderWidth: 1,
             },
             isRTL && { flexDirection: 'row-reverse' },
             { marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 },
@@ -203,7 +204,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           activeOpacity={0.7}
           hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         >
-          <Ionicons name="list-outline" size={14} color={isDark ? '#f2e7d2' : '#00798e'} />
+          <Ionicons name="list-outline" size={14} color={theme.borderGold} />
           <Text style={[styles.reciterName, { color: isDark ? '#f2e7d2' : theme.textPrimary }]} numberOfLines={1}>
             {language === 'ar'
               ? 'اختيار السورة'
@@ -211,21 +212,25 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               ? 'Select Surah'
               : 'Choisir la sourate'}
           </Text>
-          <Ionicons name="chevron-down" size={13} color={isDark ? 'rgba(242, 231, 210, 0.70)' : theme.textSecondary} />
+          <Ionicons name="chevron-down" size={13} color={theme.borderGold} />
         </TouchableOpacity>
 
         {/* Croix fermeture */}
         <TouchableOpacity
           style={[
             styles.closeCornerBtn,
-            { backgroundColor: isDark ? 'rgba(242, 231, 210, 0.15)' : 'rgba(0, 121, 142, 0.10)' },
+            {
+              backgroundColor: isDark ? 'rgba(207, 174, 104, 0.14)' : 'rgba(207, 174, 104, 0.10)',
+              borderColor: theme.borderGold,
+              borderWidth: 1,
+            },
           ]}
           onPress={onStop}
           activeOpacity={0.65}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           accessibilityLabel="Arrêter et fermer le lecteur audio"
         >
-          <Ionicons name="close" size={16} color={isDark ? '#f2e7d2' : '#00798e'} />
+          <Ionicons name="close" size={16} color={theme.borderGold} />
         </TouchableOpacity>
       </View>
 
@@ -235,13 +240,13 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           style={[
             styles.ayahPill,
             {
-              backgroundColor: isDark ? 'rgba(242, 231, 210, 0.15)' : 'rgba(0, 121, 142, 0.10)',
+              backgroundColor: isDark ? 'rgba(207, 174, 104, 0.14)' : 'rgba(207, 174, 104, 0.10)',
               borderColor: theme.borderGold,
               borderWidth: 1,
             },
           ]}
         >
-          <Text style={[styles.ayahPillText, { color: isDark ? '#f2e7d2' : '#00798e' }]}>
+          <Text style={[styles.ayahPillText, { color: theme.gold }]}>
             {isRTL
               ? `آية ${toArabicDigits(ayahNumber)}/${toArabicDigits(surahMeta?.ayahCount || 0)}`
               : `v. ${ayahNumber}/${surahMeta?.ayahCount || '-'}`}
@@ -257,8 +262,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             style={[
               styles.eyeCenterBtn,
               {
-                backgroundColor: isDark ? 'rgba(242, 231, 210, 0.15)' : 'rgba(0, 121, 142, 0.12)',
-                borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(0, 121, 142, 0.25)',
+                backgroundColor: isDark ? 'rgba(207, 174, 104, 0.14)' : 'rgba(207, 174, 104, 0.10)',
+                borderColor: theme.borderGold,
+                borderWidth: 1,
               },
             ]}
             onPress={handleOpenTarget}
@@ -276,7 +282,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             <Ionicons
               name="eye-outline"
               size={18}
-              color={isDark ? '#f2e7d2' : '#00798e'}
+              color={theme.borderGold}
             />
           </TouchableOpacity>
         )}
@@ -287,8 +293,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             style={[
               styles.eyeCenterBtn,
               {
-                backgroundColor: isDark ? 'rgba(242, 231, 210, 0.15)' : 'rgba(0, 121, 142, 0.12)',
-                borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(0, 121, 142, 0.25)',
+                backgroundColor: isDark ? 'rgba(207, 174, 104, 0.14)' : 'rgba(207, 174, 104, 0.10)',
+                borderColor: theme.borderGold,
+                borderWidth: 1,
               },
             ]}
             onPress={onCloseQuran}
@@ -306,7 +313,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             <Ionicons
               name="eye-off-outline"
               size={18}
-              color={isDark ? '#f2e7d2' : '#00798e'}
+              color={theme.borderGold}
             />
           </TouchableOpacity>
         )}
@@ -314,7 +321,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         <TouchableOpacity
           style={[
             styles.smallBtn,
-            { backgroundColor: isDark ? 'rgba(242, 231, 210, 0.15)' : 'rgba(0, 121, 142, 0.10)' },
+            {
+              backgroundColor: isDark ? 'rgba(207, 174, 104, 0.14)' : 'rgba(207, 174, 104, 0.10)',
+              borderColor: theme.borderGold,
+              borderWidth: 1,
+            },
           ]}
           onPress={isRTL ? onNext : onPrevious}
           onLongPress={isRTL ? onNextSurah : onPreviousSurah}
@@ -322,31 +333,39 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           activeOpacity={0.7}
           accessibilityLabel="Verset précédent (Appui long: sourate précédente)"
         >
-          <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={15} color={isDark ? '#f2e7d2' : '#00798e'} />
+          <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={15} color={theme.borderGold} />
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[
             styles.playBtn,
-            { backgroundColor: isDark ? '#f2e7d2' : '#00798e' },
+            {
+              backgroundColor: theme.gold,
+              borderColor: theme.borderGold,
+              borderWidth: 1.5,
+            },
           ]}
           onPress={onPlayPause}
           activeOpacity={0.7}
           accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
         >
           {isLoading ? (
-            <Ionicons name="reload" size={18} color={isDark ? '#0f4d44' : '#f2e7d2'} />
+            <Ionicons name="reload" size={18} color="#081c15" />
           ) : isPlaying ? (
-            <Ionicons name="pause" size={18} color={isDark ? '#0f4d44' : '#f2e7d2'} />
+            <Ionicons name="pause" size={18} color="#081c15" />
           ) : (
-            <Ionicons name="play" size={18} color={isDark ? '#0f4d44' : '#f2e7d2'} style={{ marginLeft: 2 }} />
+            <Ionicons name="play" size={18} color="#081c15" style={{ marginLeft: 2 }} />
           )}
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[
             styles.smallBtn,
-            { backgroundColor: isDark ? 'rgba(242, 231, 210, 0.15)' : 'rgba(0, 121, 142, 0.10)' },
+            {
+              backgroundColor: isDark ? 'rgba(207, 174, 104, 0.14)' : 'rgba(207, 174, 104, 0.10)',
+              borderColor: theme.borderGold,
+              borderWidth: 1,
+            },
           ]}
           onPress={isRTL ? onPrevious : onNext}
           onLongPress={isRTL ? onPreviousSurah : onNextSurah}
@@ -354,7 +373,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           activeOpacity={0.7}
           accessibilityLabel="Verset suivant (Appui long: sourate suivante)"
         >
-          <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={15} color={isDark ? '#f2e7d2' : '#00798e'} />
+          <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={15} color={theme.borderGold} />
         </TouchableOpacity>
       </View>
 
@@ -377,7 +396,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                   : 'volume-high'
               }
               size={15}
-              color={displayMuted ? '#EF4444' : (isDark ? '#f2e7d2' : '#00798e')}
+              color={displayMuted ? '#EF4444' : theme.borderGold}
             />
           </TouchableOpacity>
 
@@ -400,7 +419,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                   styles.sliderTrackFill,
                   {
                     width: `${displayVol * 100}%`,
-                    backgroundColor: displayMuted ? theme.textMuted : (isDark ? '#f2e7d2' : '#00798e'),
+                    backgroundColor: displayMuted ? theme.textMuted : theme.gold,
                   },
                 ]}
               />
@@ -411,7 +430,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                 styles.sliderThumb,
                 {
                   left: `${displayVol * 100}%`,
-                  backgroundColor: displayMuted ? theme.textMuted : (isDark ? '#f2e7d2' : '#00798e'),
+                  backgroundColor: displayMuted ? theme.textMuted : theme.gold,
                   borderColor: isDark ? '#0f4d44' : theme.card,
                   transform: [{ scale: isDragging ? 1.25 : 1.0 }],
                 },
