@@ -1021,10 +1021,90 @@ export function WeatherCard({
                     {isRTL ? `${toArabicDigits(ephem.horizonRefractionArcmin.toFixed(1))}'` : `${ephem.horizonRefractionArcmin.toFixed(1)}'`}
                   </Text>
                   <Text style={[styles.miniCardSub, { color: theme.textMuted }]}>
-                    Saemundsson
+                    Bennett 1982
                   </Text>
                 </View>
               )}
+            </View>
+
+            {/* Row 2: Télémétrie CAMS & Rayonnement Solaire Direct */}
+            <View style={[styles.pressureCardsGrid, { marginTop: 8 }]}>
+              {/* Card A: AOD & Poussières CAMS */}
+              <View style={[styles.pressureMiniCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+                <Ionicons name="filter-outline" size={26} color={isDark ? theme.gold : '#8A5700'} style={{ marginVertical: 8 }} />
+                <Text style={[styles.miniCardLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'الأيروسول والغبار' : language === 'en' ? 'Aerosols & Dust' : 'Aérosols & CAMS'}
+                </Text>
+                <Text style={[styles.miniCardVal, { color: isDark ? theme.gold : '#8A5700' }]}>
+                  AOD {(weather.aerosolOpticalDepth ?? 0.15).toFixed(2)}
+                </Text>
+                <Text style={[styles.miniCardSub, { color: theme.textMuted }]} numberOfLines={1}>
+                  {weather.dustUgM3 > 0 ? `${Math.round(weather.dustUgM3)} µg/m³ CAMS` : 'Atmosphère limpide'}
+                </Text>
+              </View>
+
+              {/* Card B: Visibilité Horizontale */}
+              <View style={[styles.pressureMiniCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+                <Ionicons name="eye-outline" size={26} color={theme.cyan} style={{ marginVertical: 8 }} />
+                <Text style={[styles.miniCardLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'الرؤية الأفقية' : language === 'en' ? 'Visibility' : 'Visibilité'}
+                </Text>
+                <Text style={[styles.miniCardVal, { color: theme.cyan }]}>
+                  {((weather.visibilityM ?? 25000) / 1000).toFixed(0)} km
+                </Text>
+                <Text style={[styles.miniCardSub, { color: theme.textMuted }]}>
+                  {(weather.visibilityM ?? 25000) >= 20000 ? (isRTL ? 'ممتازة' : 'Excellente') : (weather.visibilityM ?? 25000) >= 10000 ? (isRTL ? 'جيدة' : 'Bonne') : (isRTL ? 'ضبابي' : 'Brume')}
+                </Text>
+              </View>
+
+              {/* Card C: Rayonnement Solaire Direct (DNI) */}
+              <View style={[styles.pressureMiniCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+                <Ionicons name="sunny-outline" size={26} color={theme.emerald} style={{ marginVertical: 8 }} />
+                <Text style={[styles.miniCardLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'الإشعاع المباشر' : language === 'en' ? 'Direct Radiation' : 'Rayonnement (DNI)'}
+                </Text>
+                <Text style={[styles.miniCardVal, { color: theme.emerald }]}>
+                  {weather.directNormalIrradianceWm2 > 0 ? `${Math.round(weather.directNormalIrradianceWm2)} W/m²` : (isRTL ? '٠ و/م²' : '0 W/m²')}
+                </Text>
+                <Text style={[styles.miniCardSub, { color: theme.textMuted }]} numberOfLines={1}>
+                  Diffus: {Math.round(weather.diffuseRadiationWm2 ?? 0)} W/m²
+                </Text>
+              </View>
+            </View>
+
+            {/* Row 3: Strates Nuageuses par Altitude (ECMWF IFS) */}
+            <View style={[styles.cloudLayersCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+              <Text style={[styles.cloudLayersTitle, { color: theme.textSecondary }]}>
+                {isRTL ? 'طبقات الغيوم حسب الارتفاع (ECMWF IFS)' : language === 'en' ? 'CLOUD LAYERS BY ALTITUDE (ECMWF IFS)' : 'COUVERTURE NUAGEUSE PAR ÉTAGE (ECMWF IFS)'}
+              </Text>
+              <View style={[styles.cloudLayersRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={styles.cloudLayerItem}>
+                  <Text style={[styles.cloudLayerLabel, { color: theme.textMuted }]}>
+                    {isRTL ? 'منخفضة (Stratus)' : 'Bas (Stratus)'}
+                  </Text>
+                  <Text style={[styles.cloudLayerVal, { color: theme.textPrimary }]}>
+                    {isRTL ? `${toArabicDigits(weather.cloudCoverLowPct ?? 0)}٪` : `${weather.cloudCoverLowPct ?? 0}%`}
+                  </Text>
+                </View>
+                <View style={[styles.cloudLayerDivider, { backgroundColor: theme.cardBorder }]} />
+                <View style={styles.cloudLayerItem}>
+                  <Text style={[styles.cloudLayerLabel, { color: theme.textMuted }]}>
+                    {isRTL ? 'متوسطة (Altocumulus)' : 'Moyens (Altocumulus)'}
+                  </Text>
+                  <Text style={[styles.cloudLayerVal, { color: theme.textPrimary }]}>
+                    {isRTL ? `${toArabicDigits(weather.cloudCoverMidPct ?? 0)}٪` : `${weather.cloudCoverMidPct ?? 0}%`}
+                  </Text>
+                </View>
+                <View style={[styles.cloudLayerDivider, { backgroundColor: theme.cardBorder }]} />
+                <View style={styles.cloudLayerItem}>
+                  <Text style={[styles.cloudLayerLabel, { color: theme.textMuted }]}>
+                    {isRTL ? 'عالية (Cirrus)' : 'Hauts (Cirrus)'}
+                  </Text>
+                  <Text style={[styles.cloudLayerVal, { color: theme.textPrimary }]}>
+                    {isRTL ? `${toArabicDigits(weather.cloudCoverHighPct ?? 0)}٪` : `${weather.cloudCoverHighPct ?? 0}%`}
+                  </Text>
+                </View>
+              </View>
             </View>
           </View>
         )}
@@ -1564,6 +1644,43 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     textAlign: 'center',
+  },
+  cloudLayersCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 12,
+    marginTop: 10,
+    gap: 8,
+  },
+  cloudLayersTitle: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  cloudLayersRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cloudLayerItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  cloudLayerDivider: {
+    width: 1,
+    height: 24,
+  },
+  cloudLayerLabel: {
+    fontSize: 10,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
+  },
+  cloudLayerVal: {
+    fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
   },
   sectionWrap: {
     marginTop: 16,

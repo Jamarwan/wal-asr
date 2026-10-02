@@ -35,6 +35,15 @@ export interface CurrentWeather {
   precipitationMm: number;
   surfacePressureHpa: number;
   cloudCoverPct: number;
+  cloudCoverLowPct: number;
+  cloudCoverMidPct: number;
+  cloudCoverHighPct: number;
+  visibilityM: number;
+  directNormalIrradianceWm2: number;
+  diffuseRadiationWm2: number;
+  aerosolOpticalDepth: number;
+  dustUgM3: number;
+  elevationM: number;
   isDay: boolean;
   cityName: string;
   hourly: HourlyWeather[];
@@ -116,6 +125,15 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
     precipitationMm: 0,
     surfacePressureHpa: 1013,
     cloudCoverPct: 15,
+    cloudCoverLowPct: 10,
+    cloudCoverMidPct: 5,
+    cloudCoverHighPct: 5,
+    visibilityM: 25000,
+    directNormalIrradianceWm2: isDay ? 600 : 0,
+    diffuseRadiationWm2: isDay ? 100 : 0,
+    aerosolOpticalDepth: 0.15,
+    dustUgM3: 20,
+    elevationM: 15,
     isDay,
     hourly,
     daily,
@@ -130,8 +148,10 @@ export async function fetchCurrentWeather(
 ): Promise<CurrentWeather> {
   try {
     // Modèle ECMWF IFS (European Centre for Medium-Range Weather Forecasts) : référence mondiale n°1
-    const ecmwfUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&models=ecmwf_ifs025&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
-    const fallbackUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
+    const atmosphericFields =
+      'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,direct_normal_irradiance,diffuse_radiation';
+    const ecmwfUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&models=ecmwf_ifs025&${atmosphericFields}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
+    const fallbackUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${atmosphericFields}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
 
     let res: Response | null = null;
     try {
@@ -152,6 +172,25 @@ export async function fetchCurrentWeather(
       throw new Error(`Open-Meteo HTTP ${res?.status ?? 'Unreachable'}`);
     }
     const data = await res.json();
+
+    // Récupération asynchrone tolérante de la qualité de l'air (AOD & poussières désertiques CAMS)
+    let aod = 0.15;
+    let dust = 20;
+    try {
+      const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,dust,aerosol_optical_depth&timezone=auto`;
+      const aqRes = await fetchWithTimeout(aqUrl, 3500);
+      if (aqRes && aqRes.ok) {
+        const aqData = await aqRes.json();
+        if (aqData.current?.aerosol_optical_depth !== undefined && aqData.current?.aerosol_optical_depth !== null) {
+          aod = Number(aqData.current.aerosol_optical_depth);
+        }
+        if (aqData.current?.dust !== undefined && aqData.current?.dust !== null) {
+          dust = Number(aqData.current.dust);
+        }
+      }
+    } catch {
+      // Poursuivre avec les valeurs de repli sans bloquer
+    }
 
     const now = new Date();
     const isDay = isSunUp(lat, lon, now);
@@ -229,6 +268,15 @@ export async function fetchCurrentWeather(
       precipitationMm: Number((data.current?.precipitation ?? 0).toFixed(1)),
       surfacePressureHpa: Math.round(data.current?.surface_pressure ?? 1013),
       cloudCoverPct: Math.round(data.current?.cloud_cover ?? 0),
+      cloudCoverLowPct: Math.round(data.current?.cloud_cover_low ?? 0),
+      cloudCoverMidPct: Math.round(data.current?.cloud_cover_mid ?? 0),
+      cloudCoverHighPct: Math.round(data.current?.cloud_cover_high ?? 0),
+      visibilityM: Math.round(data.current?.visibility ?? 25000),
+      directNormalIrradianceWm2: Math.round(data.current?.direct_normal_irradiance ?? (isDay ? 500 : 0)),
+      diffuseRadiationWm2: Math.round(data.current?.diffuse_radiation ?? (isDay ? 100 : 0)),
+      aerosolOpticalDepth: aod,
+      dustUgM3: dust,
+      elevationM: Math.round(data.elevation ?? 10),
       isDay,
       hourly,
       daily,

@@ -64,6 +64,9 @@ export interface WeatherAtmosphericContext {
   tempC?: number;
   cloudCoverPct?: number;
   humidityPct?: number;
+  visibilityM?: number;
+  aerosolOpticalDepth?: number;
+  dustUgM3?: number;
 }
 
 export interface SkyObservationConditions {
@@ -115,10 +118,16 @@ export function computeSkyObservationConditions(
 ): SkyObservationConditions {
   const cloud = context?.cloudCoverPct ?? 20;
   const humidity = context?.humidityPct ?? 65;
+  const aod = context?.aerosolOpticalDepth ?? 0.15;
+  const vis = context?.visibilityM ?? 25000;
+  const dust = context?.dustUgM3 ?? 0;
 
   let score = 100;
   score -= cloud * 0.75;
   if (humidity > 70) score -= (humidity - 70) * 0.5;
+  if (aod > 0.25) score -= Math.min(25, (aod - 0.25) * 40);
+  if (dust > 40) score -= Math.min(20, (dust - 40) / 5);
+  if (vis < 15000) score -= Math.min(20, (15000 - vis) / 600);
   if (isMoonUp && moonFraction > 50) {
     score -= (moonFraction - 50) * 0.25;
   }
@@ -142,18 +151,18 @@ export function computeSkyObservationConditions(
   } else if (score >= 40) {
     rating = 'fair';
     label = 'Moyenne';
-    summary = 'Voile nuageux ou brume';
+    summary = aod > 0.45 || dust > 50 ? 'Brume de poussière en suspension' : 'Voile nuageux ou brume';
     seeingArcsec = 1.8;
   }
 
   const transparency =
-    cloud < 15 && humidity < 60
+    cloud < 15 && humidity < 60 && aod < 0.25 && dust < 40
       ? 'Très haute'
-      : cloud < 40
+      : cloud < 35 && aod < 0.4
       ? 'Bonne'
-      : cloud < 75
+      : cloud < 70 && aod < 0.6
       ? 'Atténuée'
-      : 'Bouchée';
+      : 'Bouchée / Brume de sable';
 
   return {
     rating,

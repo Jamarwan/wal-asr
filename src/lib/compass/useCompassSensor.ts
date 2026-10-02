@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { CompassService, CompassHeadingEvent } from './CompassModule';
-import { normalizeHeadingDeg } from './qiblaMath';
+import { normalizeHeadingDeg, calculateMagneticDeclination } from './qiblaMath';
 import {
   combineSignal,
   shortestAngleDiff,
@@ -25,6 +25,7 @@ export type CompassSensorReading = {
   signalStrength: number; // 0-100
   signalQuality: SignalQuality;
   stability: number;
+  magneticDeclinationDeg: number;
 };
 
 export function useCompassSensor(
@@ -121,11 +122,14 @@ export function useCompassSensor(
     };
   }, [enabled, latitude, longitude]);
 
+  const magneticDeclinationDeg = calculateMagneticDeclination(latitude, longitude);
+
   return {
     heading,
     mode,
     signalStrength,
     signalQuality,
     stability,
+    magneticDeclinationDeg,
   };
 }

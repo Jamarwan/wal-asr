@@ -107,48 +107,57 @@ export function WeatherSummaryCard({
           </View>
         </View>
 
-        {/* Badges météo accueil : Humidité, Vent, Pression, Nuages & Précipitations */}
+        {/* Badges météo accueil : Répartition propre et équilibrée à 100% de la largeur */}
         <View style={[styles.weatherMetricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
             <Feather name="droplet" size={11} color={theme.cyan} />
-            <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]}>
-              {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}% hum.`}
+            <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}%`}
             </Text>
           </View>
 
           <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
             <Feather name="wind" size={11} color={theme.emerald} />
-            <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]}>
+            <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`}
             </Text>
           </View>
 
+          {((weather.visibilityM != null ? weather.visibilityM : 25000) > 0) && (
+            <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Feather name="eye" size={11} color={theme.emeraldLight ?? theme.cyan} />
+              <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {isRTL
+                  ? `${toArabicDigits(Math.round((weather.visibilityM || 25000) / 1000))} كم`
+                  : `${Math.round((weather.visibilityM || 25000) / 1000)} km`}
+              </Text>
+            </View>
+          )}
+
           {weather.surfacePressureHpa != null && (
             <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
               <Ionicons name="speedometer-outline" size={11} color={theme.gold} />
-              <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]}>
+              <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                 {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
               </Text>
             </View>
           )}
 
-          {weather.cloudCoverPct != null && (
-            <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
-              <Ionicons name="cloud-outline" size={11} color={theme.textMuted} />
-              <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]}>
-                {isRTL ? `${toArabicDigits(weather.cloudCoverPct)}٪` : `${weather.cloudCoverPct}%`}
-              </Text>
-            </View>
-          )}
-
-          {weather.precipitationProbabilityPct != null && weather.precipitationProbabilityPct > 0 && (
+          {weather.precipitationProbabilityPct != null && weather.precipitationProbabilityPct > 0 ? (
             <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
               <Ionicons name="umbrella-outline" size={11} color={theme.cyan} />
-              <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]}>
+              <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                 {isRTL ? `${toArabicDigits(weather.precipitationProbabilityPct)}٪` : `${weather.precipitationProbabilityPct}%`}
               </Text>
             </View>
-          )}
+          ) : weather.cloudCoverPct != null ? (
+            <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="cloud-outline" size={11} color={theme.textMuted} />
+              <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {isRTL ? `${toArabicDigits(weather.cloudCoverPct)}٪` : `${weather.cloudCoverPct}%`}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         {/* ── B. Observation Céleste & Qualité Astronomique (Intégré avec séparateur) ── */}
@@ -313,19 +322,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   weatherMetricsRow: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 5,
-    marginTop: 2,
+    justifyContent: 'space-between',
+    gap: 4,
+    marginTop: 8,
     marginBottom: 4,
   },
   weatherMetricPill: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3.5,
-    paddingHorizontal: 7,
-    paddingVertical: 3.5,
+    justifyContent: 'center',
+    gap: 3,
+    paddingHorizontal: 2,
+    paddingVertical: 5,
     borderRadius: 8,
   },
   weatherMetricText: {

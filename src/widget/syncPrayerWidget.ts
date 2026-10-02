@@ -3,6 +3,8 @@ import { PrayerSummary } from '../lib/prayerService';
 import { HijriDateInfo } from '../lib/hijri';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { AppSettings } from '../lib/settingsService';
+import { CurrentWeather } from '../lib/weatherService';
+import { EphemerisData } from '../lib/ephemeris';
 
 export async function syncPrayerWidget(params: {
   prayer: PrayerSummary;
@@ -11,11 +13,22 @@ export async function syncPrayerWidget(params: {
   language?: SupportedLanguage;
   widgetSettings?: AppSettings['widgetSettings'];
   ongoingNotification?: boolean;
+  weather?: CurrentWeather | null;
+  ephemeris?: EphemerisData | null;
 }): Promise<void> {
   const mod = getPrayerWidgetModule();
   if (!mod) return;
 
-  const { prayer, cityName, hijri, language = 'fr', widgetSettings, ongoingNotification = true } = params;
+  const {
+    prayer,
+    cityName,
+    hijri,
+    language = 'fr',
+    widgetSettings,
+    ongoingNotification = true,
+    weather,
+    ephemeris,
+  } = params;
 
   const nextPrayerKey = prayer.nextPrayer || 'dhuhr';
   const nextPrayerName = language === 'ar' ? prayer.nextPrayerNameAr : prayer.nextPrayerName;
@@ -58,6 +71,60 @@ export async function syncPrayerWidget(params: {
     isha: language === 'ar' ? 'العشاء' : language === 'en' ? 'Isha' : 'Icha',
   };
 
+  // Weather strings
+  const weatherTemp = weather ? `${Math.round(weather.tempC)}°` : undefined;
+  const weatherCondition = weather ? weather.description : undefined;
+  const weatherFeelsLike = weather
+    ? language === 'ar'
+      ? `المحسوسة ${toArabicDigits(Math.round(weather.feelsLikeC))}°`
+      : language === 'en'
+      ? `Feels like ${Math.round(weather.feelsLikeC)}°`
+      : `Ressenti ${Math.round(weather.feelsLikeC)}°`
+    : undefined;
+  const visKm = weather?.visibilityM != null
+    ? Math.round(weather.visibilityM / 1000)
+    : 25;
+  const visStr = language === 'ar'
+    ? `👁️ ${toArabicDigits(visKm)} كم`
+    : `👁️ ${visKm} km`;
+
+  const weatherMetrics = weather
+    ? `💧 ${language === 'ar' ? toArabicDigits(Math.round(weather.humidity)) : Math.round(weather.humidity)}%  •  💨 ${language === 'ar' ? toArabicDigits(Math.round(weather.windKph)) : Math.round(weather.windKph)} km/h  •  ${visStr}`
+    : undefined;
+
+  // Ephemeris strings
+  const ephemSun = ephemeris?.sunriseTime && ephemeris?.sunsetTime
+    ? `☀️ ${ephemeris.sunriseTime}  •  ${ephemeris.sunsetTime}`
+    : `☀️ ${prayer.sunrise}  •  ${prayer.maghrib}`;
+  const moonPct = ephemeris ? Math.round(ephemeris.moonFraction * 100) : null;
+  const ephemMoon = moonPct !== null
+    ? language === 'ar'
+      ? `🌙 ${toArabicDigits(moonPct)}% مضاء`
+      : language === 'en'
+      ? `🌙 ${moonPct}% illuminated`
+      : `🌙 ${moonPct}% illuminée`
+    : undefined;
+
+  // Bilingual next prayer
+  const nextPrayerNameBilingual = prayer.nextPrayerNameAr && language !== 'ar'
+    ? `${prayer.nextPrayerName}  ${prayer.nextPrayerNameAr}`
+    : prayer.nextPrayerName;
+
+  // Previous prayer & progress
+  const prevPrayerName = language === 'ar'
+    ? (prayer.previousPrayerNameAr || 'العشاء')
+    : (prayer.previousPrayerName || 'Icha');
+  const prevPrayerSummary = prayer.previousPrayerTime
+    ? `${prevPrayerName} · ${prayer.previousPrayerTime}`
+    : prevPrayerName;
+
+  const progressPercent = typeof prayer.progressPercent === 'number' ? prayer.progressPercent : 50;
+  const progressPercentText = language === 'ar'
+    ? `${toArabicDigits(progressPercent)}% منقضٍ`
+    : language === 'en'
+    ? `${progressPercent}% elapsed`
+    : `${progressPercent}% écoulé`;
+
   const payload = {
     language,
     cityName,
@@ -74,6 +141,16 @@ export async function syncPrayerWidget(params: {
     nextPrayerKey,
     nextPrayerName,
     nextPrayerCountdown,
+    nextPrayerNameBilingual,
+    previousPrayerSummary: prevPrayerSummary,
+    progressPercent,
+    progressPercentText,
+    weatherTemp,
+    weatherCondition,
+    weatherFeelsLike,
+    weatherMetrics,
+    ephemSun,
+    ephemMoon,
     ongoingNotification,
     times: {
       fajr: prayer.fajr,
@@ -88,6 +165,7 @@ export async function syncPrayerWidget(params: {
       prayerWidgetSmall: { theme: 'auto', opacity: 100 },
       prayerWidgetHijriSquare: { theme: 'auto', opacity: 100 },
       prayerWidgetHijri: { theme: 'auto', opacity: 100 },
+      prayerWidgetFull: { theme: 'auto', opacity: 100 },
     },
   };
 

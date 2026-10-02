@@ -86,6 +86,9 @@ export function KaabaObservatoryCard({
       tempC: kaabaWeather?.tempC ?? 32,
       humidityPct: kaabaWeather?.humidity ?? 35,
       pressureHpa: kaabaWeather?.surfacePressureHpa ?? 982,
+      visibilityM: kaabaWeather?.visibilityM ?? 25000,
+      aerosolOpticalDepth: kaabaWeather?.aerosolOpticalDepth ?? 0.15,
+      dustUgM3: kaabaWeather?.dustUgM3 ?? 20,
     };
     return calculateEphemeris(
       KAABA_COORDINATES.latitude,

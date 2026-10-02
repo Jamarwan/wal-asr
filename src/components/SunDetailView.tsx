@@ -18,6 +18,14 @@ import {
   formatArcLabel,
   formatArcCenterStatus,
 } from '../lib/i18n/translations';
+import {
+  getApparentAltitude,
+  getAtmosphericRefraction,
+  calculateOpticalAirmass,
+  calculateAtmosphericExtinction,
+} from '../lib/astronomyPhysics';
+import { CurrentWeather } from '../lib/weatherService';
+import { formatDMS } from '../lib/astronomyMetrics';
 
 const SUN_IMAGE = require('../assets/sun_real.png');
 
@@ -27,6 +35,7 @@ interface Props {
   cityName?: string;
   ephem?: EphemerisData;
   language?: SupportedLanguage;
+  weather?: CurrentWeather;
 }
 
 export const SunDetailView: React.FC<Props> = ({
@@ -35,6 +44,7 @@ export const SunDetailView: React.FC<Props> = ({
   cityName = 'Position actuelle',
   ephem,
   language = 'fr',
+  weather,
 }) => {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
@@ -49,6 +59,27 @@ export const SunDetailView: React.FC<Props> = ({
 
   const sun = getSunAstronomicalData(lat, lon, now);
   const coordStr = formatCoordinates(lat, lon);
+
+  // Optique et physique atmosphérique de précision (Bennett 1982, Hardie 1962, CAMS)
+  const apparentAlt = getApparentAltitude(
+    sun.altitudeDeg,
+    weather?.surfacePressureHpa,
+    weather?.tempC
+  );
+  const refractionArcmin = getAtmosphericRefraction(
+    sun.altitudeDeg,
+    weather?.surfacePressureHpa,
+    weather?.tempC
+  ) ?? 0;
+  const airmass = calculateOpticalAirmass(Math.max(0.1, apparentAlt)) ?? 1.0;
+  const aod = weather?.aerosolOpticalDepth ?? 0.15;
+  const extinction = calculateAtmosphericExtinction(
+    Math.max(0.1, apparentAlt),
+    aod
+  );
+  const extinctionMag = extinction?.totalExtinctionMag ?? 0.2;
+  const refractionDms = `+${Math.floor(refractionArcmin)}'${String(Math.round((refractionArcmin % 1) * 60)).padStart(2, '0')}"`;
+  const apparentAltDms = formatDMS(apparentAlt);
 
   return (
     <View style={styles.container}>
@@ -199,6 +230,80 @@ export const SunDetailView: React.FC<Props> = ({
           </View>
         </View>
 
+        {/* Physique & Optique Atmosphérique Card (Bennett 1982, Hardie 1962, CAMS) */}
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={16}
+          angle="diagonal"
+          innerBackgroundColor={theme.cardAlt}
+          style={{ width: '100%', marginTop: 14 }}
+          contentStyle={{ padding: 14 }}
+        >
+          <View style={[styles.cardHeaderSmall, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Text style={[styles.twilightTitle, { color: theme.textSecondary }]}>
+              {isRTL ? 'الفيزياء والبصريات الجوية' : language === 'en' ? 'ATMOSPHERIC OPTICS & PHYSICS' : 'PHYSIQUE & OPTIQUE ATMOSPHÉRIQUE'}
+            </Text>
+          </View>
+
+          <View style={styles.metricsGrid}>
+            {/* Row 1: Altitude Apparente (Réfractée) & Masse d'air */}
+            <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.metricCell, { backgroundColor: isDark ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.04)' }, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                  {isRTL ? 'الارتفاع الظاهري (انكسار)' : language === 'en' ? 'Apparent Alt. (Refracted)' : 'Altitude Apparente'}
+                </Text>
+                <Text style={[styles.metricVal, { color: theme.cyan }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {isRTL ? formatDmsString(apparentAltDms, true) : apparentAltDms}
+                </Text>
+                <Text style={[styles.metricSub, { color: isDark ? theme.emeraldLight : '#006272' }]}>
+                  {isRTL ? `انكسار : ${toArabicDigits(refractionDms)}` : `Réfraction : ${refractionDms}`}
+                </Text>
+              </View>
+
+              <View style={[styles.metricCell, { backgroundColor: isDark ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.04)' }, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                  {isRTL ? 'الكتلة الهوائية (Hardie)' : language === 'en' ? 'Optical Airmass (X)' : "Masse d'air optique"}
+                </Text>
+                <Text style={[styles.metricVal, { color: theme.emerald }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {isRTL ? toArabicDigits((airmass ?? 1).toFixed(2)) : `${(airmass ?? 1).toFixed(2)} X`}
+                </Text>
+                <Text style={[styles.metricSub, { color: theme.textMuted }]}>
+                  {sun.altitudeDeg > 30 ? (isRTL ? 'سمك جوي مثالي' : 'Zénith direct') : (isRTL ? 'سمك جوي مائل' : 'Horizon épais')}
+                </Text>
+              </View>
+            </View>
+
+            {/* Row 2: Extinction CAMS / Rayleigh & Rayonnement direct */}
+            <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.metricCell, { backgroundColor: isDark ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.04)' }, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                  {isRTL ? 'الخفوت الجوي (CAMS)' : language === 'en' ? 'Atm. Extinction' : 'Extinction CAMS'}
+                </Text>
+                <Text style={[styles.metricVal, { color: isDark ? theme.gold : '#8A5700' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {isRTL ? `${toArabicDigits((extinctionMag ?? 0.2).toFixed(2))} قدر` : `${(extinctionMag ?? 0.2).toFixed(2)} mag`}
+                </Text>
+                <Text style={[styles.metricSub, { color: theme.textMuted }]}>
+                  AOD 550: {isRTL ? toArabicDigits((aod ?? 0.15).toFixed(2)) : (aod ?? 0.15).toFixed(2)}
+                </Text>
+              </View>
+
+              <View style={[styles.metricCell, { backgroundColor: isDark ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.04)' }, isRTL && { alignItems: 'flex-end' }]}>
+                <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                  {isRTL ? 'الإشعاع المباشر' : language === 'en' ? 'Direct Solar Irradiance' : 'Irradiance Directe'}
+                </Text>
+                <Text style={[styles.metricVal, { color: theme.emeraldLight }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {weather?.directNormalIrradianceWm2 != null && weather.directNormalIrradianceWm2 > 0
+                    ? (isRTL ? `${toArabicDigits(Math.round(weather.directNormalIrradianceWm2))} و/م²` : `${Math.round(weather.directNormalIrradianceWm2)} W/m²`)
+                    : (isRTL ? '٠ و/م² (ليل)' : '0 W/m² (Nuit)')}
+                </Text>
+                <Text style={[styles.metricSub, { color: theme.textMuted }]}>
+                  {weather?.surfacePressureHpa != null ? `${Math.round(weather.surfacePressureHpa)} hPa · ${Math.round(weather.tempC)}°C` : '1013 hPa'}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </GoldBorderCard>
+
         {/* Crépuscules Card: Civil, Nautique, Astronomique (Aube & Crépuscule du soir) */}
         <GoldBorderCard
           borderWidth={1.5}
@@ -221,7 +326,7 @@ export const SunDetailView: React.FC<Props> = ({
             {/* Colonne Matin */}
             <View style={styles.twilightCol}>
               <View style={[styles.twilightColHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Text style={[styles.twilightColTitle, { color: theme.gold }]}>
+                <Text style={[styles.twilightColTitle, { color: isDark ? theme.gold : '#8A5700' }]}>
                   {isRTL ? 'الفجر (صباحاً)' : language === 'en' ? 'Dawn (Morning)' : 'Aube (Matin)'}
                 </Text>
               </View>
@@ -253,11 +358,21 @@ export const SunDetailView: React.FC<Props> = ({
                 </Text>
               </View>
 
-              <View style={[styles.twilightRowHighlight, { backgroundColor: 'rgba(0,0,0,0.18)' }, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Text style={[styles.twilightRowLabelHighlight, { color: theme.emerald }]}>
+              <View
+                style={[
+                  styles.twilightRowHighlight,
+                  {
+                    backgroundColor: isDark ? 'rgba(70, 160, 129, 0.16)' : 'rgba(0, 121, 142, 0.10)',
+                    borderWidth: 1,
+                    borderColor: isDark ? 'rgba(70, 160, 129, 0.35)' : 'rgba(0, 121, 142, 0.22)',
+                  },
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                <Text style={[styles.twilightRowLabelHighlight, { color: isDark ? theme.emeraldLight : '#006272' }]}>
                   {isRTL ? 'شروق (٠°)' : language === 'en' ? 'Rise (0°)' : 'Lever (0°)'}
                 </Text>
-                <Text style={[styles.twilightRowValueHighlight, { color: theme.emerald }]}>
+                <Text style={[styles.twilightRowValueHighlight, { color: isDark ? theme.emeraldLight : '#006272' }]}>
                   {isRTL ? toArabicDigits(sun.twilights.morning.sunrise) : sun.twilights.morning.sunrise}
                 </Text>
               </View>
@@ -274,11 +389,21 @@ export const SunDetailView: React.FC<Props> = ({
                 </Text>
               </View>
 
-              <View style={[styles.twilightRowHighlight, { backgroundColor: 'rgba(0,0,0,0.18)' }, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Text style={[styles.twilightRowLabelHighlight, { color: theme.gold }]}>
+              <View
+                style={[
+                  styles.twilightRowHighlight,
+                  {
+                    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.16)' : 'rgba(207, 174, 104, 0.15)',
+                    borderWidth: 1,
+                    borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(180, 130, 40, 0.30)',
+                  },
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                <Text style={[styles.twilightRowLabelHighlight, { color: isDark ? theme.gold : '#8A5700' }]}>
                   {isRTL ? 'غروب (٠°)' : language === 'en' ? 'Set (0°)' : 'Coucher (0°)'}
                 </Text>
-                <Text style={[styles.twilightRowValueHighlight, { color: theme.gold }]}>
+                <Text style={[styles.twilightRowValueHighlight, { color: isDark ? theme.gold : '#8A5700' }]}>
                   {isRTL ? toArabicDigits(sun.twilights.evening.sunset) : sun.twilights.evening.sunset}
                 </Text>
               </View>
@@ -501,5 +626,13 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
+  },
+  cardHeaderSmall: {
+    marginBottom: 8,
+  },
+  metricSub: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
+    marginTop: 2,
   },
 });

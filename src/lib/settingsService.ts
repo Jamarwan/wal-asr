@@ -118,6 +118,7 @@ export interface WidgetSettings {
   prayerWidgetSmall: WidgetConfig;
   prayerWidgetHijriSquare: WidgetConfig;
   prayerWidgetHijri: WidgetConfig;
+  prayerWidgetFull?: WidgetConfig;
 }
 
 export interface AppSettings {
@@ -713,6 +714,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     prayerWidgetSmall: { theme: 'auto', opacity: 100 },
     prayerWidgetHijriSquare: { theme: 'auto', opacity: 100 },
     prayerWidgetHijri: { theme: 'auto', opacity: 100 },
+    prayerWidgetFull: { theme: 'auto', opacity: 100 },
   },
 };
 

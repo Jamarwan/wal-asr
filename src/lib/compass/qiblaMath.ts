@@ -57,3 +57,6 @@ export function distanceToKaabaKm(latitude: number, longitude: number): number {
   return Math.round(R * c);
 }
 
+export { calculateMagneticDeclination, magneticToTrueHeading } from '../astronomyPhysics';
+
+

@@ -203,10 +203,28 @@ export const MoonDetailView: React.FC<Props> = ({
   // Affichage strictement conditionnel : uniquement pendant la période d'observation (29e soir) et non confirmé
   const showCrescentNotification = isObservationPeriod && !isStatusConfirmed;
 
-  // Calcul en direct des données de visibilité du nouveau croissant (Odeh / Yallop)
+  const [weatherCache, setWeatherCache] = useState<any>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem('WALASR_WEATHER_CACHE')
+      .then((raw) => {
+        if (raw) {
+          try {
+            setWeatherCache(JSON.parse(raw));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Calcul en direct des données de visibilité du nouveau croissant (Odeh / Yallop + XEphem moon.c)
   const crescent = useMemo(() => {
-    return calculateCrescentVisibility(lat, lon, now, language);
-  }, [lat, lon, now, language]);
+    return calculateCrescentVisibility(lat, lon, now, language, {
+      aod550: weatherCache?.aerosolOpticalDepth,
+      dustUgM3: weatherCache?.dustUgM3,
+      visibilityM: weatherCache?.visibilityM,
+    });
+  }, [lat, lon, now, language, weatherCache]);
 
 
   return (
@@ -315,6 +333,34 @@ export const MoonDetailView: React.FC<Props> = ({
                   {crescent.criterionText}
                 </Text>
               </View>
+
+              {/* 5. Inclinaison des cornes (Limbe zénithal chi - XEphem moon.c) */}
+              {crescent.crescentTiltStr ? (
+                <>
+                  <View style={[styles.crescentDivider, { backgroundColor: theme.cardBorder }]} />
+                  <View style={[styles.crescentDataRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={[styles.crescentDataLabel, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+                      {isRTL ? 'ميلان قرني الهلال' : language === 'en' ? 'Crescent tilt' : 'Inclinaison des cornes'}
+                    </Text>
+                    <Text style={[styles.crescentDataVal, { color: theme.textPrimary }]}>
+                      {isRTL ? `${toArabicDigits(crescent.crescentTiltDeg)}°` : crescent.crescentTiltStr}
+                    </Text>
+                  </View>
+                </>
+              ) : null}
+
+              {/* Note atmosphérique si brume / poussières en suspension */}
+              {crescent.atmosphericExtinctionNote ? (
+                <>
+                  <View style={[styles.crescentDivider, { backgroundColor: theme.cardBorder }]} />
+                  <View style={[{ paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Ionicons name="information-circle-outline" size={13} color={theme.gold} />
+                    <Text style={{ fontSize: 11, color: theme.gold, flex: 1, textAlign: isRTL ? 'right' : 'left' }}>
+                      {crescent.atmosphericExtinctionNote}
+                    </Text>
+                  </View>
+                </>
+              ) : null}
             </View>
 
             {/* Bouton de confirmation du statut */}

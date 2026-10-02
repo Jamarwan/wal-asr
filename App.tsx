@@ -467,6 +467,15 @@ function MainScreen({
     precipitationMm: 0,
     surfacePressureHpa: 1013,
     cloudCoverPct: 20,
+    cloudCoverLowPct: 10,
+    cloudCoverMidPct: 5,
+    cloudCoverHighPct: 5,
+    visibilityM: 25000,
+    directNormalIrradianceWm2: 600,
+    diffuseRadiationWm2: 100,
+    aerosolOpticalDepth: 0.15,
+    dustUgM3: 20,
+    elevationM: 15,
     isDay: true,
     hourly: [],
     daily: [],
@@ -569,6 +578,8 @@ function MainScreen({
       hijri,
       language: settings.language,
       widgetSettings: settings.widgetSettings,
+      weather,
+      ephemeris: ephem,
     });
     schedulePrayerNotifications({
       prayers: prayer.prayers,
@@ -592,6 +603,8 @@ function MainScreen({
     settings,
     activeLat,
     activeLon,
+    weather,
+    ephem,
   ]);
 
   useEffect(() => {
@@ -705,6 +718,7 @@ function MainScreen({
           lightXml={BANNER_BG1_SVG_LIGHT}
           lat={activeLat}
           lon={activeLon}
+          weather={weather}
           style={{ width: '100%' }}
         >
           {(isNight) => (
@@ -846,6 +860,7 @@ function MainScreen({
                 cityName={activeCityName}
                 ephem={ephem}
                 language={settings.language}
+                weather={weather}
               />
             </>
           )}

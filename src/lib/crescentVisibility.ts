@@ -1,4 +1,5 @@
 import * as Astronomy from 'astronomy-engine';
+import { calculateMoonLimbOrientation } from './astronomyPhysics';
 
 export interface CrescentVisibilityResult {
   title: string;
@@ -12,13 +13,17 @@ export interface CrescentVisibilityResult {
   lagMinutesStr: string;
   criterionText: string;
   isCrescentWindow: boolean;
+  crescentTiltDeg: number;
+  crescentTiltStr: string;
+  atmosphericExtinctionNote?: string;
 }
 
 export function calculateCrescentVisibility(
   lat: number,
   lon: number,
   date: Date = new Date(),
-  lang: string = 'fr'
+  lang: string = 'fr',
+  atmosphericContext?: { aod550?: number; visibilityM?: number; dustUgM3?: number }
 ): CrescentVisibilityResult {
   const obs = new Astronomy.Observer(lat, lon, 10);
   const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
@@ -62,7 +67,18 @@ export function calculateCrescentVisibility(
   const arcl = Astronomy.AngleBetween(sunEqu.vec, moonEqu.vec);
   const elongationDeg = Math.round(arcl);
 
-  // 5. Critère Odeh (2004) & Visibilité
+  // 5. Orientation du limbe et inclinaison des cornes (Meeus / XEphem moon.c)
+  const limb = calculateMoonLimbOrientation(bestTime, lat, lon);
+  const crescentTiltDeg = Math.round(limb.zenithLimbAngleDeg);
+  const crescentTiltStr = `${crescentTiltDeg}°`;
+
+  // 6. Impact de l'atmosphère réelle en ligne (CAMS AOD, poussières sahariennes, visibilité)
+  let atmosphericExtinctionNote: string | undefined = undefined;
+  const aod = atmosphericContext?.aod550 ?? 0.15;
+  const dust = atmosphericContext?.dustUgM3 ?? 0;
+  const vis = atmosphericContext?.visibilityM ?? 25000;
+
+  // 7. Critère Odeh (2004) & Visibilité
   let isVisible = false;
   let criterionKey = 'not_new_crescent';
 
@@ -79,13 +95,27 @@ export function calculateCrescentVisibility(
     const w = sdArcmin * (1 - Math.cos((arcl * Math.PI) / 180));
     const v = arcv - (7.1651 - 6.3226 * w + 0.7319 * Math.pow(w, 2) - 0.1018 * Math.pow(w, 3));
 
-    if (moonHor.altitude <= 0 || v < -0.96) {
+    let vPenalty = 0;
+    if (aod > 0.35 || dust > 50 || vis < 10000) {
+      vPenalty = (aod > 0.35 ? (aod - 0.35) * 2.2 : 0) + (dust > 50 ? (dust - 50) / 75 : 0);
+      if (lang === 'ar') {
+        atmosphericExtinctionNote = 'عوالق جوية أو غبار صحراوي قد يعيق الرصد بالعين المجردة';
+      } else if (lang === 'en') {
+        atmosphericExtinctionNote = 'Atmospheric haze or Saharan dust may impede horizon sighting';
+      } else {
+        atmosphericExtinctionNote = 'Brume sèche / poussières en suspension : visibilité à l’horizon atténuée';
+      }
+    }
+
+    const effectiveV = v - vPenalty;
+
+    if (moonHor.altitude <= 0 || effectiveV < -0.96) {
       criterionKey = 'odeh_d';
       isVisible = false;
-    } else if (v < 2.0) {
+    } else if (effectiveV < 2.0) {
       criterionKey = 'odeh_c';
       isVisible = false;
-    } else if (v < 5.65) {
+    } else if (effectiveV < 5.65) {
       criterionKey = 'odeh_b';
       isVisible = true;
     } else {
@@ -147,5 +177,8 @@ export function calculateCrescentVisibility(
     lagMinutesStr: `${lagMinutes} min`,
     criterionText: criteriaMap[currentLang][criterionKey] || criteriaMap[currentLang].not_new_crescent,
     isCrescentWindow,
+    crescentTiltDeg,
+    crescentTiltStr,
+    atmosphericExtinctionNote,
   };
 }
