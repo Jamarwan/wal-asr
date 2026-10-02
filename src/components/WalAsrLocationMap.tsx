@@ -264,7 +264,7 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
           {/* Static Satellite Accuracy Glow */}
           <View style={styles.accuracyRing} />
           {/* Core Target Pin */}
-          <View style={styles.pinOuter}>
+          <View style={[styles.pinOuter, { backgroundColor: isDark ? '#0F4D44' : '#00798e' }]}>
             <View style={styles.pinInner} />
           </View>
         </View>
@@ -308,7 +308,7 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
               borderWidth={1.2}
               borderRadius={10}
               angle="diagonal"
-              innerBackgroundColor="#0F4D44"
+              innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
               contentStyle={styles.floatingSquareBtnContent}
             >
               <Ionicons
@@ -328,7 +328,7 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
               borderWidth={1.2}
               borderRadius={10}
               angle="diagonal"
-              innerBackgroundColor={hasPanned ? 'rgba(15, 77, 68, 0.95)' : '#0F4D44'}
+              innerBackgroundColor={hasPanned ? (isDark ? 'rgba(15, 77, 68, 0.95)' : 'rgba(0, 121, 142, 0.95)') : (isDark ? '#0F4D44' : '#00798e')}
               contentStyle={styles.floatingSquareBtnContent}
             >
               <Ionicons
@@ -344,7 +344,7 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
             borderWidth={1.2}
             borderRadius={10}
             angle="diagonal"
-            innerBackgroundColor="#0F4D44"
+            innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
           >
             <TouchableOpacity
               style={styles.zoomBtn}

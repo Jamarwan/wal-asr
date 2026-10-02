@@ -14,13 +14,13 @@ import { LinearGradient } from 'expo-linear-gradient';
  */
 export const WALASR_GOLD_PALETTE = {
   colors: [
-    '#CFAE68',
-    '#F8E8AC',
-    '#D4B672',
-    '#B18336',
-    '#CFAE68',
-    '#F8E8AC',
-    '#CFAE68',
+    '#835e24',
+    '#b18336',
+    '#cfae68',
+    '#f8e8ac',
+    '#d4b672',
+    '#bb8b39',
+    '#835e24',
   ] as const,
   locations: [0, 0.16, 0.34, 0.51, 0.69, 0.84, 1.0] as const,
   // Couleurs unies complémentaires dérivées du logo

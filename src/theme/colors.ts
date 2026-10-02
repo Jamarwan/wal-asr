@@ -1,3 +1,6 @@
+import { WALASR_GOLD_PALETTE } from '../components/GoldBorderCard';
+export { WALASR_GOLD_PALETTE };
+
 export const DarkColors = {
   bg: '#121316',
   card: '#1C1E22',
@@ -7,12 +10,13 @@ export const DarkColors = {
   emeraldLight: '#62B89A',
   emeraldMuted: 'rgba(70, 160, 129, 0.15)',
   emeraldTint: '#13382C',
-  gold: '#CFAE68', // Or rayonnant Wal-Asr (03_walasr-logo-gold.svg)
-  goldLight: '#F8E8AC', // Éclat or blanc zénithal
+  gold: WALASR_GOLD_PALETTE.radiant, // Or rayonnant Wal-Asr (03_walasr-logo-gold.svg)
+  goldLight: WALASR_GOLD_PALETTE.specular, // Éclat or blanc zénithal
   goldMuted: 'rgba(207, 174, 104, 0.16)',
-  goldText: '#F8E8AC',
-  goldWarm: '#B18336',
-  goldDeep: '#835E24',
+  goldText: WALASR_GOLD_PALETTE.specular,
+  goldWarm: WALASR_GOLD_PALETTE.warm,
+  goldDeep: WALASR_GOLD_PALETTE.deep,
+  goldPalette: WALASR_GOLD_PALETTE, // Dégradé or métallique complet (7 stops)
   cyan: '#38BDF8',
   cyanMuted: 'rgba(56, 189, 248, 0.15)',
   indigo: '#818CF8',
@@ -23,11 +27,11 @@ export const DarkColors = {
   line: '#2E323B',
   badgeBg: '#0f4d44',
   sectionBadgeBg: '#0f4d44',
-  sectionBadgeBorder: '#CFAE68',
+  sectionBadgeBorder: WALASR_GOLD_PALETTE.radiant,
   sectionBadgeText: '#f2e7d2',
   sectionBadgeIcon: '#f2e7d2',
   border: '#2E323B',
-  borderGold: '#CFAE68',
+  borderGold: WALASR_GOLD_PALETTE.radiant,
   bgPrimary: '#121316',
   bgSecondary: '#1C1E22',
   bgCard: '#25282F',
@@ -44,12 +48,13 @@ export const LightColors = {
   emeraldLight: '#0097b2',
   emeraldMuted: 'rgba(0, 121, 142, 0.14)',
   emeraldTint: 'rgba(0, 121, 142, 0.08)',
-  gold: '#CFAE68', // Or rayonnant officiel Wal-Asr (identique en mode clair et sombre)
-  goldLight: '#F8E8AC', // Éclat or blanc zénithal
+  gold: WALASR_GOLD_PALETTE.radiant, // Or rayonnant officiel Wal-Asr (identique en mode clair et sombre)
+  goldLight: WALASR_GOLD_PALETTE.specular, // Éclat or blanc zénithal
   goldMuted: 'rgba(207, 174, 104, 0.16)',
-  goldText: '#CFAE68',
-  goldWarm: '#B18336',
-  goldDeep: '#835E24',
+  goldText: WALASR_GOLD_PALETTE.radiant,
+  goldWarm: WALASR_GOLD_PALETTE.warm,
+  goldDeep: WALASR_GOLD_PALETTE.deep,
+  goldPalette: WALASR_GOLD_PALETTE, // Dégradé or métallique complet (7 stops)
   cyan: '#0284C7',
   cyanMuted: 'rgba(2, 132, 199, 0.12)',
   indigo: '#4F46E5',
@@ -60,11 +65,11 @@ export const LightColors = {
   line: '#EDE8DF',
   badgeBg: '#00798e',
   sectionBadgeBg: '#00798e',
-  sectionBadgeBorder: '#CFAE68',
+  sectionBadgeBorder: WALASR_GOLD_PALETTE.radiant,
   sectionBadgeText: '#f2e7d2',
   sectionBadgeIcon: '#f2e7d2',
   border: '#E5E0D8',
-  borderGold: '#CFAE68',
+  borderGold: WALASR_GOLD_PALETTE.radiant,
   bgPrimary: '#FAF7F2',
   bgSecondary: '#FFFFFF',
   bgCard: '#F3EFEA',

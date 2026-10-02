@@ -20,7 +20,9 @@ export interface ShortcutItem {
   /** Icône Ionicons */
   icon: keyof typeof Ionicons.glyphMap;
   /** Libellé affiché à côté de l'icône (chaîne vide = icône seule) */
-  label: string;
+  label?: string;
+  /** Badge texte éventuel (ex: 'FR', 'ع', 'EN') */
+  badge?: string;
   /** Si true, la pastille s'affiche dans son état « actif » (fond émeraude) */
   active?: boolean;
   /** Callback au tap */
@@ -36,12 +38,14 @@ export interface HeaderShortcutPillProps {
   accentColor?: string;
   /** Couleur claire de l'accent (bordure active) */
   accentLight?: string;
+  /** Style personnalisé pour le conteneur GoldBorderCard */
+  style?: any;
 }
 
 /** Hauteur de la capsule */
-const PILL_HEIGHT = 46;
+const PILL_HEIGHT = 52;
 /** Marge interne horizontale */
-const PILL_PADDING_H = 8;
+const PILL_PADDING_H = 4;
 /** Séparateur entre boutons */
 const SEPARATOR_W = 1;
 
@@ -50,6 +54,7 @@ export function HeaderShortcutPill({
   isDark = false,
   accentColor = '#1B6B52',
   accentLight = '#4ADE80',
+  style,
 }: HeaderShortcutPillProps) {
   if (!items.length) return null;
 
@@ -60,6 +65,7 @@ export function HeaderShortcutPill({
       angle="diagonal"
       innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
       glow={true}
+      style={style}
     >
       <View
         style={[
@@ -75,72 +81,99 @@ export function HeaderShortcutPill({
           },
         ]}
       >
-      {items.map((item, index) => {
-        const isLast = index === items.length - 1;
-        const isIconOnly = item.label === '';
+        {items.map((item, index) => {
+          const isLast = index === items.length - 1;
+          const isIconOnly = !item.label || item.label === '';
 
-        const iconColor = isDark
-          ? (item.active ? '#059669' : '#f2e7d2')
-          : (item.active ? '#00798e' : '#f2e7d2');
+          const iconColor = isDark
+            ? (item.active ? '#059669' : '#f2e7d2')
+            : (item.active ? '#00798e' : '#f2e7d2');
 
-        const labelColor = isDark
-          ? (item.active ? '#059669' : '#f2e7d2')
-          : (item.active ? '#00798e' : '#f2e7d2');
+          const labelColor = isDark
+            ? (item.active ? '#059669' : '#f2e7d2')
+            : (item.active ? '#00798e' : '#f2e7d2');
 
-        return (
-          <React.Fragment key={item.id}>
-            <Pressable
-              onPress={item.onPress}
-              hitSlop={6}
-              focusable={false}
-              accessibilityLabel={item.accessibilityLabel ?? item.label}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.btn,
-                isIconOnly && styles.btnIconOnly,
-                item.active && {
-                  backgroundColor: '#f2e7d2',
-                  borderRadius: PILL_HEIGHT / 2 - 4,
-                },
-                pressed && { opacity: 0.72 },
-              ]}
-            >
-              <Ionicons
-                name={item.icon}
-                size={19}
-                color={iconColor}
-              />
-              {!isIconOnly && (
-                <Text
+          return (
+            <React.Fragment key={item.id}>
+              <Pressable
+                onPress={item.onPress}
+                hitSlop={6}
+                focusable={false}
+                accessibilityLabel={item.accessibilityLabel ?? item.label}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.btn,
+                  isIconOnly && styles.btnIconOnly,
+                  item.active && {
+                    backgroundColor: '#f2e7d2',
+                    borderRadius: PILL_HEIGHT / 2 - 4,
+                  },
+                  pressed && { opacity: 0.72 },
+                ]}
+              >
+                <View style={styles.iconWithBadge}>
+                  <Ionicons
+                    name={item.icon}
+                    size={24}
+                    color={iconColor}
+                  />
+                  {Boolean(item.badge) && (
+                    <View
+                      style={[
+                        styles.badge,
+                        {
+                          backgroundColor: item.active
+                            ? (isDark ? 'rgba(5, 150, 105, 0.18)' : 'rgba(0, 121, 142, 0.18)')
+                            : 'rgba(242, 231, 210, 0.18)',
+                          borderColor: item.active
+                            ? (isDark ? '#059669' : '#00798e')
+                            : 'rgba(212, 175, 55, 0.45)',
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.badgeText,
+                          { color: iconColor },
+                        ]}
+                      >
+                        {item.badge}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                {!isIconOnly && (
+                  <Text
+                    style={[
+                      styles.label,
+                      {
+                        color: labelColor,
+                        fontFamily: item.active ? 'Outfit_700Bold' : 'Outfit_600SemiBold',
+                        fontWeight: item.active ? '800' : '700',
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {item.label}
+                  </Text>
+                )}
+              </Pressable>
+
+              {/* Séparateur vertical fin entre les boutons (sauf après le dernier) */}
+              {!isLast && (
+                <View
                   style={[
-                    styles.label,
+                    styles.separator,
                     {
-                      color: labelColor,
-                      fontFamily: item.active ? 'Outfit_700Bold' : 'Outfit_600SemiBold',
-                      fontWeight: item.active ? '800' : '700',
+                      backgroundColor: 'rgba(207, 174, 104, 0.35)',
                     },
                   ]}
-                  numberOfLines={1}
-                >
-                  {item.label}
-                </Text>
+                />
               )}
-            </Pressable>
-
-            {/* Séparateur vertical fin entre les boutons (sauf après le dernier) */}
-            {!isLast && (
-              <View
-                style={[
-                  styles.separator,
-                  {
-                    backgroundColor: 'rgba(207, 174, 104, 0.35)',
-                  },
-                ]}
-              />
-            )}
-          </React.Fragment>
-        );
-      })}
+            </React.Fragment>
+          );
+        })}
       </View>
     </GoldBorderCard>
   );
@@ -150,24 +183,46 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
+    width: '100%',
   },
   btn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    minHeight: 34,
   },
   btnIconOnly: {
-    paddingHorizontal: 11,
+    flex: 1,
+    paddingHorizontal: 4,
+  },
+  iconWithBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+  },
+  badge: {
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: 5,
+    borderWidth: 1,
+  },
+  badgeText: {
+    fontFamily: 'Outfit_700Bold',
+    fontSize: 9.5,
+    fontWeight: '800',
   },
   label: {
     fontFamily: 'Outfit_600SemiBold',
-    fontSize: 14.5,
+    fontSize: 13,
   },
   separator: {
     width: SEPARATOR_W,
-    height: 22,
+    height: 18,
     borderRadius: 1,
   },
 });

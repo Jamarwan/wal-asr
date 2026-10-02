@@ -1180,8 +1180,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               ? '#F2E7D2'
                               : (isDark ? 'rgba(242, 231, 210, 0.65)' : '#64748B'),
                             fontFamily: isActive ? 'Outfit_700Bold' : 'Outfit_600SemiBold',
+                            fontWeight: isActive ? '800' : '600',
                           },
-                          isActive && styles.tabLabelActive,
                         ]}
                         numberOfLines={1}
                       >
@@ -1346,7 +1346,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         borderWidth={1.5}
                         borderRadius={12}
                         angle="diagonal"
-                        innerBackgroundColor="#0F4D44"
+                        innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
                         contentStyle={[styles.gpsRefreshBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
                       >
                         <Ionicons
@@ -1406,7 +1406,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <View style={styles.citiesContainer}>
                     {isSearchingOnline && (
                       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14 }}>
-                        <ActivityIndicator size="small" color="#0F4D44" />
+                        <ActivityIndicator size="small" color={isDark ? '#0F4D44' : '#00798e'} />
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 12.5, color: '#CFAE68', fontWeight: '600' }}>
                           {isRTL ? 'جاري البحث في مدن العالم...' : lang === 'en' ? 'Searching worldwide cities...' : 'Recherche mondiale en cours...'}
                         </Text>
@@ -1433,7 +1433,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             </View>
                           </View>
                           {isSelected && (
-                            <Ionicons name="checkmark-circle" size={22} color="#0F4D44" />
+                            <Ionicons name="checkmark-circle" size={22} color={isDark ? '#0F4D44' : '#00798e'} />
                           )}
                         </TouchableOpacity>
                       );
@@ -1562,7 +1562,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       borderWidth={1.5}
                       borderRadius={12}
                       angle="diagonal"
-                      innerBackgroundColor="#0F4D44"
+                      innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
                       contentStyle={[styles.manualApplyBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
                     >
                       <Ionicons name="checkmark" size={16} color="#F2E7D2" />
@@ -1601,7 +1601,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           innerBackgroundColor={
                             isSelected
                               ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                              : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.goldCardInnerPadding}
                         >
@@ -1660,7 +1660,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           innerBackgroundColor={
                             isSelected
                               ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                              : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.horizontalTileContent}
                         >
@@ -1715,7 +1715,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           innerBackgroundColor={
                             isSelected
                               ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                              : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.goldCardInnerPadding}
                         >
@@ -1755,7 +1755,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           innerBackgroundColor={
                             isSelected
                               ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                              : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.goldCardInnerPadding}
                         >
@@ -1784,7 +1784,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderWidth={1.5}
                   borderRadius={18}
                   angle="diagonal"
-                  innerBackgroundColor={isDark ? colors.bgCard : '#FFFFFF'}
+                  innerBackgroundColor={colors.card}
                   style={{ marginBottom: 16 }}
                 >
                   <View style={styles.offsetsContainer}>
@@ -1851,7 +1851,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             innerBackgroundColor={
                               isSelected
                                 ? (isDark ? '#0F4D44' : '#00798e')
-                                : (isDark ? '#1C1E22' : '#F8FAFC')
+                                : (isDark ? '#1C1E22' : colors.card)
                             }
                             contentStyle={{ paddingVertical: 10, alignItems: 'center', justifyContent: 'center' }}
                           >
@@ -2076,7 +2076,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderWidth={1.5}
                   borderRadius={16}
                   angle="diagonal"
-                  innerBackgroundColor={isDark ? colors.bgCard : '#FFFFFF'}
+                  innerBackgroundColor={colors.card}
                   style={{ marginBottom: 16 }}
                 >
                   <View style={styles.adhanTogglesContent}>
@@ -2181,7 +2181,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               innerBackgroundColor={
                                 isSelected
                                   ? (isDark ? '#0F4D44' : '#00798e')
-                                  : (isDark ? '#1C1E22' : '#F8FAFC')
+                                  : (isDark ? '#1C1E22' : colors.card)
                               }
                               contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
                             >
@@ -2280,7 +2280,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           innerBackgroundColor={
                             isSelected
                               ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                              : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
                         >
@@ -2357,7 +2357,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           innerBackgroundColor={
                             isSelected
                               ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                              : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
                         >
@@ -2576,7 +2576,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     borderWidth={1.5}
                     borderRadius={14}
                     angle="diagonal"
-                    innerBackgroundColor={isTestingAdhan ? '#881337' : '#0F4D44'}
+                    innerBackgroundColor={isTestingAdhan ? '#881337' : (isDark ? '#0F4D44' : '#00798e')}
                     contentStyle={{
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -2629,7 +2629,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           innerBackgroundColor={
                             isSelected
                               ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                              : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.goldCardInnerPadding}
                         >
@@ -2675,7 +2675,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           innerBackgroundColor={
                             isSelected
                               ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F8FAFC')
+                              : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.goldCardInnerPadding}
                         >
@@ -2732,7 +2732,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             innerBackgroundColor={
                               isSelected
                                 ? (isDark ? '#0F4D44' : '#00798e')
-                                : (isDark ? '#1C1E22' : '#F8FAFC')
+                                : (isDark ? '#1C1E22' : colors.card)
                             }
                             contentStyle={styles.goldCardInnerPadding}
                           >
@@ -2793,9 +2793,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     activeOpacity={0.8}
                   >
                     {isSyncingWidget ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
+                      <ActivityIndicator size="small" color="#F2E7D2" />
                     ) : (
-                      <Ionicons name="sync-outline" size={18} color="#FFFFFF" />
+                      <Ionicons name="sync-outline" size={18} color="#F2E7D2" />
                     )}
                     <Text style={styles.widgetSyncBtnText}>
                       {isSyncingWidget
@@ -3319,7 +3319,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderWidth={1.5}
                   borderRadius={18}
                   angle="diagonal"
-                  innerBackgroundColor={isDark ? colors.bgCard : '#0F4D44'}
+                  innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
                   style={{ marginBottom: 14 }}
                   contentStyle={{
                     paddingHorizontal: 20,
@@ -3380,8 +3380,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderWidth={1.5}
                   borderRadius={18}
                   angle="diagonal"
-                  innerBackgroundColor={isDark ? colors.bgCard : '#FFFFFF'}
-                  style={{ marginBottom: 14 }}
+                  innerBackgroundColor={colors.card}
                   contentStyle={styles.aboutSectionCard}
                 >
                   <Text style={styles.aboutSectionHeader}>
@@ -3426,6 +3425,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={styles.aboutFeatureIcon}>
+                      <Ionicons name="moon-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
+                    </View>
+                    <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
+                      <Text style={styles.aboutFeatureTitle}>
+                        {lang === 'en' ? 'Umm Al-Qura Lunar Calendar (KACST)' : lang === 'ar' ? 'تقويم أم القرى الفلكي المعتمد' : "Calendrier Lunaire Umm Al-Qura (KACST)"}
+                      </Text>
+                      <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
+                        {lang === 'en'
+                          ? "Official Kingdom of Saudi Arabia astronomical engine (KACST) in direct alignment with the Holy Kaaba in Mecca, featuring dynamic verification and 12-month lunar cycle tracking."
+                          : lang === 'ar'
+                            ? 'الحساب الفلكي والجيوديسي المعتمد بالمملكة العربية السعودية (مدينة الملك عبدالعزيز KACST) والمرتبط بإحداثيات مكة المكرمة مع التحقق والمطابقة اللحظية.'
+                            : "Algorithme officiel du Royaume d'Arabie Saoudite (Cité du Roi Abdulaziz KACST) en droite ligne avec la Sainte Kaaba à La Mecque, avec vérification dynamique et suivi des 12 cycles lunaires."}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={styles.aboutFeatureIcon}>
                       <Ionicons name="navigate-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
                     </View>
                     <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
@@ -3460,7 +3477,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     style={{ width: '100%' }}
                   >
                     {(isNight, cycle) => {
-                      const textPrimary = cycle?.textPrimary ?? (isNight ? '#F2E7D2' : '#0F4D44');
+                      const textPrimary = cycle?.textPrimary ?? (isNight ? '#F2E7D2' : '#00798e');
                       const textSecondary = cycle?.textSecondary ?? (isNight ? '#CFAE68' : '#835E24');
                       return (
                         <View style={styles.aboutBannerInner}>
@@ -3542,11 +3559,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   headerLangSelector: {
     flexDirection: 'row',
-    backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
+    backgroundColor: 'transparent',
     borderRadius: 16,
     padding: 2,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   headerLangBtn: {
     paddingHorizontal: 9,
@@ -3554,18 +3569,20 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderRadius: 13,
   },
   headerLangBtnActive: {
-    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.28)',
+    backgroundColor: '#F2E7D2',
   },
   headerLangText: {
     fontSize: 11,
-    fontFamily: 'Outfit_600SemiBold',
-    fontWeight: '600',
-    color: 'rgba(242, 231, 210, 0.70)',
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: '#F2E7D2',
+    opacity: 0.85,
   },
   headerLangTextActive: {
-    color: '#FFFFFF',
+    color: isDark ? '#0F4D44' : '#00798e',
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
+    opacity: 1,
   },
   tabBarWrapper: {
     borderBottomWidth: 1,
@@ -3585,7 +3602,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 6,
   },
   aboutSourateCard: {
-    backgroundColor: isDark ? colors.bgCard : '#0F4D44',
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
     borderRadius: 16,
     paddingHorizontal: 20,
     paddingTop: 20,
@@ -3711,7 +3728,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderRadius: 14,
     overflow: 'hidden',
     position: 'relative',
-    marginTop: 20,
+    marginTop: 0,
     marginBottom: 8,
   },
   aboutBannerInner: {
@@ -3840,7 +3857,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     marginTop: 1,
   },
   activeBadge: {
-    backgroundColor: '#0F4D44',
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
     paddingHorizontal: 8,
     paddingVertical: 2.5,
     borderRadius: 6,
@@ -4005,7 +4022,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: '#0F4D44',
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -4013,7 +4030,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 13,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: isDark ? '#F2E7D2' : '#0F4D44',
+    color: isDark ? '#F2E7D2' : '#00798e',
     minWidth: 55,
     textAlign: 'center',
   },
@@ -4049,7 +4066,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   fajrTathwibBadge: {
-    backgroundColor: '#0F4D44',
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -4164,10 +4181,18 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: colors.bgSecondary,
+    backgroundColor: isDark ? '#25282F' : 'rgba(0, 121, 142, 0.08)',
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(0, 121, 142, 0.15)',
+  },
+  playStopBtnSelected: {
+    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.22)',
+    borderWidth: 1,
+    borderColor: '#CFAE68',
   },
   playStopBtnActive: {
-    backgroundColor: colors.emerald,
+    backgroundColor: '#881337',
+    borderColor: '#F43F5E',
   },
   playStopText: {
     fontSize: 11.5,
@@ -4176,7 +4201,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: colors.emerald,
   },
   playStopTextActive: {
-    color: '#FFFFFF',
+    color: '#F2E7D2',
   },
   openDeviceSettingsContent: {
     flexDirection: 'row',
@@ -4296,7 +4321,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     backgroundColor: colors.bgSecondary,
   },
   saveBtn: {
-    backgroundColor: '#0F4D44',
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
     height: 48,
     borderRadius: 14,
     alignItems: 'center',
@@ -4449,7 +4474,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#0F4D44',
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
     paddingVertical: 10,
     borderRadius: 10,
     marginTop: 4,
@@ -4472,12 +4497,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingVertical: 10,
     paddingHorizontal: 2,
     borderRadius: 10,
-    backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.85)',
+    backgroundColor: isDark ? '#1C1E22' : colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
   hijriAdjustChipSelected: {
-    backgroundColor: '#0F4D44',
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
   },
   hijriAdjustChipText: {
     fontSize: 12,
@@ -4503,11 +4528,11 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingVertical: 14,
     paddingHorizontal: 4,
     borderRadius: 14,
-    backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.85)',
+    backgroundColor: isDark ? '#1C1E22' : colors.card,
     gap: 8,
   },
   horizontalTileSelected: {
-    backgroundColor: '#0F4D44',
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
   },
   horizontalTileLabel: {
     fontSize: 12,
@@ -4581,7 +4606,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
   },
   widgetPillActive: {
-    backgroundColor: '#0F4D44',
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
   },
   widgetPillText: {
     fontSize: 12,
@@ -4599,7 +4624,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0F4D44',
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
     paddingVertical: 12,
     borderRadius: 12,
     marginTop: 4,
@@ -4678,7 +4703,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontWeight: '600',
   },
   manualTextInput: {
-    backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: isDark ? '#1C1E22' : colors.card,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -4704,7 +4729,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.12)',
+    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.12)',
     paddingVertical: 8,
     borderRadius: 8,
     marginBottom: 2,
@@ -4713,14 +4738,14 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
-    color: isDark ? '#F2E7D2' : '#0F4D44',
+    color: isDark ? '#F2E7D2' : '#00798e',
   },
   manualApplyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#0F4D44',
+    backgroundColor: isDark ? '#0F4D44' : '#00798e',
     paddingVertical: 11,
     borderRadius: 10,
     marginTop: 4,

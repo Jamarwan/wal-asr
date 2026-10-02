@@ -12,6 +12,7 @@ import {
   StyleSheet,
   View,
   Text,
+  Image,
   ScrollView,
   StatusBar,
   TouchableOpacity,
@@ -27,6 +28,7 @@ import { SvgXml } from 'react-native-svg';
 import { BANNER_BG1_SVG_LIGHT } from './src/assets/bannerBg1Svg';
 import { WALASR_LOGO_DARK_SVG, WALASR_LOGO_LIGHT_SVG } from './src/assets/walasrLogoSvg';
 import * as Location from 'expo-location';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
@@ -107,6 +109,19 @@ function calculateHaversineDistanceKm(lat1: number, lon1: number, lat2: number, 
   return R * c;
 }
 
+async function safeTimeoutFetch(url: string, timeoutMs = 3500): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    return res;
+  } catch (err) {
+    clearTimeout(timer);
+    throw err;
+  }
+}
+
 async function resolveLocationTelemetry(
   coords: {
     latitude: number;
@@ -131,9 +146,9 @@ async function resolveLocationTelemetry(
   // 1. Primary: Multilingual online reverse-geocode via BigDataCloud client API
   // Fully localized into Arabic (دكار، السنغال), French, English with zero API keys
   try {
-    const res = await fetch(
+    const res = await safeTimeoutFetch(
       `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${lang}`,
-      { signal: AbortSignal.timeout(3500) }
+      3500
     );
     if (res.ok) {
       const data = await res.json();
@@ -154,9 +169,9 @@ async function resolveLocationTelemetry(
   // 2. Secondary fallback: Photon Komoot (OpenStreetMap)
   if (!detectedCity && !district) {
     try {
-      const photonRes = await fetch(
+      const photonRes = await safeTimeoutFetch(
         `https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`,
-        { signal: AbortSignal.timeout(3000) }
+        3000
       );
       if (photonRes.ok) {
         const photonJson = await photonRes.json();
@@ -295,6 +310,25 @@ function MainScreen({
     settingsLanguageRef.current = settings.language;
   }, [settings.language]);
 
+  // Restore cached GPS details on launch so coordinates are visible in 0ms
+  useEffect(() => {
+    AsyncStorage.getItem('wal_asr_cached_gps_details').then((val) => {
+      if (val) {
+        try {
+          const cached: GpsDetails = JSON.parse(val);
+          if (cached && typeof cached.latitude === 'number' && typeof cached.longitude === 'number') {
+            setGpsDetails((prev) => prev || cached);
+            setGpsCoords((prev) => prev || {
+              lat: cached.latitude,
+              lon: cached.longitude,
+              cityName: cached.cityName || 'Position actuelle',
+            });
+          }
+        } catch { }
+      }
+    }).catch(() => { });
+  }, []);
+
   const requestGpsLocation = useCallback(async () => {
     try {
       setIsLocating(true);
@@ -320,46 +354,88 @@ function MainScreen({
         } catch { }
       }
 
-      // 1. Instant fix from last known hardware position
+      const fallbackName = settingsLanguageRef.current === 'ar' ? 'الموقع الحالي' : settingsLanguageRef.current === 'en' ? 'Current location' : 'Position actuelle';
+
+      // 1. Instant fix from last known hardware position (<50ms)
       try {
         const lastKnown = await Location.getLastKnownPositionAsync();
         if (lastKnown && lastKnown.coords) {
           lastLocRef.current = lastKnown;
-          setGpsCoords((prev) => prev || {
-            lat: lastKnown.coords.latitude,
-            lon: lastKnown.coords.longitude,
-            cityName: settings.language === 'ar' ? 'الموقع الحالي' : settings.language === 'en' ? 'Current location' : 'Position actuelle',
+          setGpsCoords((prev) => {
+            if (prev) return prev;
+            return {
+              lat: lastKnown.coords.latitude,
+              lon: lastKnown.coords.longitude,
+              cityName: fallbackName,
+            };
+          });
+          setGpsDetails((prev) => {
+            if (prev) return prev;
+            return {
+              latitude: lastKnown.coords.latitude,
+              longitude: lastKnown.coords.longitude,
+              altitude: lastKnown.coords.altitude != null ? Math.round(lastKnown.coords.altitude) : null,
+              accuracy: lastKnown.coords.accuracy != null ? Number(lastKnown.coords.accuracy.toFixed(1)) : null,
+              heading: lastKnown.coords.heading != null ? Math.round(lastKnown.coords.heading) : null,
+              speed: lastKnown.coords.speed != null ? Number(lastKnown.coords.speed.toFixed(1)) : null,
+              cityName: fallbackName,
+              formattedAddress: fallbackName,
+              timestamp: lastKnown.timestamp,
+            };
           });
         }
       } catch { }
 
-      // 2. High precision fresh GPS fix directly from hardware GNSS satellites
-      const loc = await Promise.race([
-        Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Highest,
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Délai expiré pour la localisation GPS')), 10000)
-        )
-      ]);
+      // 2. Fresh location with fast balanced accuracy (Play Services fused provider, works indoors & outdoors)
+      let loc: Location.LocationObject | null = null;
+      try {
+        loc = await Promise.race([
+          Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error('Délai expiré')), 4000)
+          ),
+        ]);
+      } catch (e) {
+        if (!lastLocRef.current) {
+          try {
+            loc = await Promise.race([
+              Location.getCurrentPositionAsync({
+                accuracy: Location.Accuracy.High,
+              }),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('Délai expiré pour la localisation GPS')), 6000)
+              ),
+            ]);
+          } catch { }
+        }
+      }
 
-      lastLocRef.current = loc;
-      lastGeocodedCoordsRef.current = { lat: loc.coords.latitude, lon: loc.coords.longitude };
+      if (loc && loc.coords) {
+        lastLocRef.current = loc;
+        lastGeocodedCoordsRef.current = { lat: loc.coords.latitude, lon: loc.coords.longitude };
 
-      const details = await resolveLocationTelemetry(loc.coords, settingsLanguageRef.current, loc.timestamp);
-      setGpsDetails(details);
-      setGpsCoords({
-        lat: loc.coords.latitude,
-        lon: loc.coords.longitude,
-        cityName: details.cityName,
-      });
+        const details = await resolveLocationTelemetry(loc.coords, settingsLanguageRef.current, loc.timestamp);
+        setGpsDetails(details);
+        setGpsCoords({
+          lat: loc.coords.latitude,
+          lon: loc.coords.longitude,
+          cityName: details.cityName,
+        });
+        AsyncStorage.setItem('wal_asr_cached_gps_details', JSON.stringify(details)).catch(() => { });
+      } else if (!lastLocRef.current && !gpsDetails) {
+        setGpsError('Position satellite non disponible');
+      }
     } catch (e: any) {
       console.log('GPS Error:', e);
-      setGpsError(e?.message || 'Erreur acquisition satellite');
+      if (!lastLocRef.current && !gpsDetails) {
+        setGpsError(e?.message || 'Erreur acquisition satellite');
+      }
     } finally {
       setIsLocating(false);
     }
-  }, [settings.language]);
+  }, [gpsDetails]);
 
   const activeLat =
     settings.locationMode === 'city'
@@ -406,86 +482,11 @@ function MainScreen({
     }
   }, []);
 
-  // Real-time GPS movement watcher
+  // Single-shot GPS acquisition on launch / mode change (avoids draining battery and keeps GPS off)
   useEffect(() => {
-    let subscription: Location.LocationSubscription | null = null;
-    let isMounted = true;
-
-    if (settings.locationMode !== 'gps') {
-      return;
+    if (settings.locationMode === 'gps') {
+      requestGpsLocation();
     }
-
-    requestGpsLocation();
-
-    Location.watchPositionAsync(
-      {
-        accuracy: Location.Accuracy.Highest,
-        timeInterval: 4000,
-        distanceInterval: 5,
-      },
-      async (freshLoc) => {
-        if (!isMounted) return;
-        lastLocRef.current = freshLoc;
-
-        const newLat = freshLoc.coords.latitude;
-        const newLon = freshLoc.coords.longitude;
-
-        // A. Instant hardware telemetry stream (coordinates, speed, heading, altitude)
-        setGpsCoords((prev) => ({
-          lat: newLat,
-          lon: newLon,
-          cityName: prev?.cityName || (settingsLanguageRef.current === 'ar' ? 'الموقع الحالي' : settingsLanguageRef.current === 'en' ? 'Current location' : 'Position actuelle'),
-        }));
-
-        setGpsDetails((prev) => ({
-          latitude: newLat,
-          longitude: newLon,
-          altitude: freshLoc.coords.altitude != null ? Math.round(freshLoc.coords.altitude) : (prev?.altitude ?? null),
-          accuracy: freshLoc.coords.accuracy != null ? Number(freshLoc.coords.accuracy.toFixed(1)) : (prev?.accuracy ?? null),
-          heading: freshLoc.coords.heading != null ? Math.round(freshLoc.coords.heading) : (prev?.heading ?? null),
-          speed: freshLoc.coords.speed != null ? Number(freshLoc.coords.speed.toFixed(1)) : (prev?.speed ?? null),
-          cityName: prev?.cityName || 'Position actuelle',
-          district: prev?.district,
-          region: prev?.region,
-          country: prev?.country,
-          formattedAddress: prev?.formattedAddress,
-          timestamp: freshLoc.timestamp,
-        }));
-
-        // B. Dynamic reverse geocoding if moved >= 300 meters from last reverse-geocoded location
-        const lastGeo = lastGeocodedCoordsRef.current;
-        const distFromLastGeo = lastGeo
-          ? calculateHaversineDistanceKm(lastGeo.lat, lastGeo.lon, newLat, newLon)
-          : Infinity;
-
-        if (distFromLastGeo >= 0.3 && !isGeocodingRef.current) {
-          isGeocodingRef.current = true;
-          try {
-            const details = await resolveLocationTelemetry(freshLoc.coords, settingsLanguageRef.current, freshLoc.timestamp);
-            if (isMounted) {
-              lastGeocodedCoordsRef.current = { lat: newLat, lon: newLon };
-              setGpsDetails(details);
-              setGpsCoords({
-                lat: newLat,
-                lon: newLon,
-                cityName: details.cityName,
-              });
-            }
-          } catch (e) {
-            console.log('Error resolving telemetry on movement:', e);
-          } finally {
-            isGeocodingRef.current = false;
-          }
-        }
-      }
-    ).then((sub) => {
-      subscription = sub;
-    }).catch(() => { });
-
-    return () => {
-      isMounted = false;
-      if (subscription) subscription.remove();
-    };
   }, [requestGpsLocation, settings.locationMode]);
 
   // Sync localized address and city when user changes language
@@ -607,14 +608,51 @@ function MainScreen({
     return () => sub.remove();
   }, [syncWidgetsAndNotifications]);
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'dashboard', label: t.tabDashboard },
-    { key: 'prayers', label: t.tabPrayers },
-    { key: 'moon', label: t.tabMoon },
-    { key: 'weather', label: t.tabWeather },
+  const topNavItems = [
+    {
+      key: 'dashboard' as const,
+      label: t.tabDashboard,
+      image: require('./assets/icones-menus/home_cream.png'),
+      isActive: activeTab === 'dashboard' && !quranModalVisible,
+      onPress: () => handleSelectTab('dashboard'),
+    },
+    {
+      key: 'prayers' as const,
+      label: t.tabPrayers,
+      image: require('./assets/icones-menus/prayer_rug_cream.png'),
+      isActive: activeTab === 'prayers' && !quranModalVisible,
+      onPress: () => handleSelectTab('prayers'),
+    },
+    {
+      key: 'moon' as const,
+      label: t.tabMoon,
+      image: require('./assets/icones-menus/calendar_cream.png'),
+      isActive: activeTab === 'moon' && !quranModalVisible,
+      onPress: () => handleSelectTab('moon'),
+    },
+    {
+      key: 'weather' as const,
+      label: t.tabWeather,
+      image: require('./assets/icones-menus/weather_cream.png'),
+      isActive: activeTab === 'weather' && !quranModalVisible,
+      onPress: () => handleSelectTab('weather'),
+    },
+    {
+      key: 'quran' as const,
+      label: t.tabQuran,
+      image: require('./assets/icones-menus/quran_cream.png'),
+      isActive: quranModalVisible,
+      onPress: () => {
+        dismissQibla();
+        setQuranModalVisible(true);
+      },
+    },
   ];
 
   const handleSelectTab = (tabKey: Tab) => {
+    if (quranModalVisible) {
+      setQuranModalVisible(false);
+    }
     if (tabKey === 'qibla') {
       if (activeTab !== 'qibla') {
         previousTabRef.current = activeTab;
@@ -673,7 +711,7 @@ function MainScreen({
             <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
               <View>
                 {settings.language === 'ar' ? (
-                  <Text style={[styles.brandTitle, { color: isNight ? '#F2E7D2' : '#0F4D44' }]}>
+                  <Text style={[styles.brandTitle, { color: isNight ? '#F2E7D2' : '#00798e' }]}>
                     {'العَصْر'}
                   </Text>
                 ) : (
@@ -698,8 +736,8 @@ function MainScreen({
           contentContainerStyle={[
             styles.scrollContent,
             {
-              paddingTop: 78,
-              paddingBottom: insets.bottom + 85,
+              paddingTop: 94,
+              paddingBottom: insets.bottom + 95,
             },
           ]}
           refreshControl={
@@ -881,11 +919,11 @@ function MainScreen({
         >
           <GoldBorderCard
             borderWidth={1.5}
-            borderRadius={23}
+            borderRadius={34}
             angle="diagonal"
             innerBackgroundColor={pillBg}
             glow={true}
-            style={{ marginHorizontal: 16 }}
+            style={{ marginHorizontal: 12 }}
           >
             <View
               style={[
@@ -901,72 +939,41 @@ function MainScreen({
               ]}
             >
               <View style={[styles.tabsInnerGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-                {tabs.map((tabItem) => {
-                  const isActive = activeTab === tabItem.key;
+                {topNavItems.map((item, idx) => {
+                  const isLast = idx === topNavItems.length - 1;
                   return (
-                    <React.Fragment key={tabItem.key}>
+                    <React.Fragment key={item.key}>
                       <TouchableOpacity
                         style={[
                           styles.floatingTabItem,
-                          isActive && {
-                            backgroundColor: '#f2e7d2',
-                            borderRadius: 19,
-                          },
+                          item.isActive && styles.floatingTabItemActive,
                         ]}
-                        onPress={() => handleSelectTab(tabItem.key)}
+                        onPress={item.onPress}
                         accessibilityRole="tab"
-                        accessibilityState={{ selected: isActive }}
+                        accessibilityState={{ selected: item.isActive }}
+                        accessibilityLabel={item.label}
                         activeOpacity={0.72}
                         focusable={false}
                       >
-                        <Text
+                        <Image
+                          source={item.image}
                           style={[
-                            styles.floatingTabText,
-                            {
-                              color: isActive
-                                ? (isDark ? '#059669' : '#00798e')
-                                : pillFg,
-                              fontFamily: isActive ? 'Outfit_700Bold' : 'Outfit_500Medium',
-                              fontWeight: isActive ? '700' : '500',
-                            },
+                            styles.floatingTab3DIcon,
+                            item.isActive && styles.floatingTab3DIconActive,
                           ]}
-                          numberOfLines={1}
-                        >
-                          {tabItem.label}
-                        </Text>
+                        />
+                        {item.isActive && (
+                          <View style={styles.activeTabIndicatorLine} />
+                        )}
                       </TouchableOpacity>
 
-                      <View style={[styles.floatingNavDivider, { backgroundColor: pillSeparator }]} />
+                      {!isLast && (
+                        <View style={[styles.floatingNavDivider, { backgroundColor: pillSeparator }]} />
+                      )}
                     </React.Fragment>
                   );
                 })}
               </View>
-
-              <TouchableOpacity
-                style={styles.floatingLangBtn}
-                onPress={cycleLanguage}
-                activeOpacity={0.72}
-                focusable={false}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  settings.language === 'fr'
-                    ? 'Langue : Français (toucher pour changer)'
-                    : settings.language === 'ar'
-                      ? 'اللغة: العربية (المس للتغيير)'
-                      : 'Language: English (tap to change)'
-                }
-              >
-                <Ionicons name="globe-outline" size={14} color={pillFg} />
-                <Text
-                  style={[
-                    styles.floatingLangText,
-                    { color: pillFg, fontFamily: 'Outfit_700Bold' },
-                    isRTL ? { marginRight: 2 } : { marginLeft: 2 },
-                  ]}
-                >
-                  {settings.language === 'ar' ? 'ع' : settings.language.toUpperCase()}
-                </Text>
-              </TouchableOpacity>
             </View>
           </GoldBorderCard>
         </View>
@@ -1018,7 +1025,7 @@ function MainScreen({
           position: 'absolute',
           left: 0,
           right: 0,
-          bottom: insets.bottom + 16,
+          bottom: insets.bottom + 14,
           alignItems: 'center',
           zIndex: 50,
         }}
@@ -1027,24 +1034,23 @@ function MainScreen({
           isDark={isDark}
           accentColor={theme.emerald}
           accentLight={theme.emeraldLight}
+          style={{ width: '76%', maxWidth: 290 }}
           items={[
             {
               id: 'qibla',
               icon: 'compass-outline',
-              label: t.tabQibla,
+              label: '',
               active: activeTab === 'qibla' && !quranModalVisible,
+              accessibilityLabel: t.tabQibla,
               onPress: () => handleSelectTab(activeTab === 'qibla' ? (previousTabRef.current || 'dashboard') : 'qibla'),
             },
             {
-              id: 'quran',
-              icon: 'book-outline',
-              label: t.tabQuran,
-              active: quranModalVisible,
-              accessibilityLabel: 'Saint Coran - Lecture et Écoute',
-              onPress: () => {
-                dismissQibla();
-                setQuranModalVisible(true);
-              },
+              id: 'language',
+              icon: 'globe-outline',
+              label: '',
+              badge: settings.language === 'ar' ? 'ع' : settings.language.toUpperCase(),
+              accessibilityLabel: 'Changer de langue',
+              onPress: cycleLanguage,
             },
             {
               id: 'theme',
@@ -1218,27 +1224,27 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: 0,
-    height: 70,
+    height: 85,
     zIndex: 35,
   },
   floatingTopNavWrapper: {
     position: 'absolute',
     left: 0,
     right: 0,
-    top: 16,
+    top: 10,
     zIndex: 50,
   },
   floatingNavCapsule: {
-    height: 46,
+    height: 68,
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 16,
-    paddingHorizontal: 8,
-    borderRadius: 23,
+    marginHorizontal: 12,
+    paddingHorizontal: 6,
+    borderRadius: 34,
     borderWidth: 1.5,
-    shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 8,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 10,
+    elevation: 6,
   },
   tabsInnerGroup: {
     flex: 1,
@@ -1247,35 +1253,41 @@ const styles = StyleSheet.create({
   },
   floatingTabItem: {
     flex: 1,
-    height: 38,
+    height: 56,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
   },
-  floatingTabText: {
-    fontSize: 13.5,
-    fontFamily: 'Outfit_500Medium',
+  floatingTabItemActive: {},
+  floatingTab3DIcon: {
+    width: 44,
+    height: 44,
+    resizeMode: 'contain',
+    opacity: 1,
+    marginBottom: 4,
+  },
+  floatingTab3DIconActive: {
+    transform: [{ scale: 1.10 }],
+    opacity: 1,
+    marginBottom: 4,
+  },
+  activeTabIndicatorLine: {
+    position: 'absolute',
+    bottom: 3,
+    width: 22,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: '#f2e7d2',
   },
   floatingNavDivider: {
-    width: 1,
-    height: 20,
-    marginHorizontal: 3,
-  },
-  floatingLangBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: 38,
-    paddingHorizontal: 8,
-  },
-  floatingLangText: {
-    fontFamily: 'Outfit_700Bold',
-    fontSize: 13,
-    fontWeight: '800',
+    width: 1.5,
+    height: 30,
+    marginHorizontal: 1,
   },
   floatingQuranWrap: {
     zIndex: 10,
   },
   scrollContent: {
-    paddingBottom: 90,
+    paddingBottom: 110,
   },
 });

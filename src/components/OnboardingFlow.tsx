@@ -10,17 +10,19 @@ import {
   Modal,
   TextInput,
   Dimensions,
+  useColorScheme,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Rect, G } from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';
-import { WALASR_SVG_INLINED } from '../assets/walasrSvg';
-import { WALASR_LOGO_DARK_SVG } from '../assets/walasrLogoSvg';
+import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
+import { WALASR_LOGO_LIGHT_SVG, WALASR_LOGO_DARK_SVG } from '../assets/walasrLogoSvg';
 import { inlineGradientHrefs } from '../assets/svgUtils';
 import * as Location from 'expo-location';
 import { AstroLottie } from './AstroLottie';
 import { toggleAudioPreview, stopAudioPreview, subscribeAudioState } from '../lib/audioService';
+import WalAsrLocationMap from './WalAsrLocationMap';
 
 import {
   AppSettings,
@@ -41,30 +43,41 @@ import { TRANSLATIONS, SupportedLanguage, toArabicDigits } from '../lib/i18n/tra
 import { requestNotificationPermission } from '../notifications/prayerNotifications';
 import { getPrayerTimesForLocation } from '../lib/prayerService';
 
-// Charte Graphique Officielle
-const BRAND = {
-  bg: '#0F4D44', // Vert émeraude profond officiel (01_walasr)
-  cream: '#F2E7D2', // Beige crème pierre du Mihrab
-  creamMuted: 'rgba(242, 231, 210, 0.72)',
-  creamSubtle: 'rgba(242, 231, 210, 0.1)',
-  border: 'rgba(242, 231, 210, 0.22)',
-  gold: '#F2E7D2',       // Crème Mihrab (charte officielle)
-  goldMuted: 'rgba(242, 231, 210, 0.18)',
-};
+// Palette dynamique selon le mode (Light = Bleu pétrole #00798e & Crème #F3EFEA, Dark = Émeraude #0F4D44 & Obsidian #0A1312)
+export const getBrandColors = (isDark: boolean) => ({
+  isDark,
+  bg: isDark ? '#0A1312' : '#FAF7F2',
+  card: isDark ? '#11221F' : '#F3EFEA',
+  cardInner: isDark ? '#172E2A' : '#FAF7F2',
+  blue: isDark ? '#0F4D44' : '#00798e',              // Dark = Wal-Asr Emerald Green, Light = Wal-Asr Petrol Blue
+  blueSubtle: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.08)',
+  blueMuted: isDark ? 'rgba(15, 77, 68, 0.40)' : 'rgba(0, 121, 142, 0.16)',
+  cream: '#F2E7D2',                                 // Beige crème pierre du Mihrab
+  gold: '#CFAE68',                                  // Or rayonnant officiel Wal-Asr
+  borderGold: '#CFAE68',                            // Bordure dorée pleine
+  border: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(207, 174, 104, 0.45)', // Bordure dorée douce
+  goldMuted: isDark ? 'rgba(207, 174, 104, 0.15)' : 'rgba(207, 174, 104, 0.18)',
+  textPrimary: isDark ? '#F2E7D2' : '#1A1814',
+  textSecondary: isDark ? '#BDB4A4' : '#5A5243',
+  textMuted: isDark ? '#7E8F87' : '#7A7263',
+  inputBg: isDark ? '#172E2A' : '#FAF7F2',
+  inputBorder: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(207, 174, 104, 0.45)',
+  modalOverlay: isDark ? 'rgba(0, 0, 0, 0.80)' : 'rgba(26, 24, 20, 0.50)',
+});
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-// Icône : le badge occupe ~92 % de la boîte après recadrage du viewBox
-const HERO_ICON_SIZE = Math.min(Math.round(SCREEN_WIDTH * 0.45), 200);
+// Icône : médaillon circulaire centré
+const HERO_ICON_SIZE = Math.min(Math.round(SCREEN_WIDTH * 0.32), 125);
 
 // Logo Wal-Asr, indépendant de l'icône
-const LOGO_WIDTH = Math.min(Math.round(SCREEN_WIDTH * 0.62), 260);
+const LOGO_WIDTH = Math.min(Math.round(SCREEN_WIDTH * 0.52), 210);
 const LOGO_HEIGHT = LOGO_WIDTH / 5.1;
 
-// Recopie les stops des dégradés (xlink:href non supporté), puis recadre sur le badge
-const HERO_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED).replace(
+// Recopie les stops des dégradés (xlink:href non supporté), puis recadre sur le médaillon sans le fond vert
+const HERO_ICON_XML = inlineGradientHrefs(WALASR_FOREGROUND_SVG_INLINED).replace(
   'viewBox="0 0 1024 1024"',
-  'viewBox="159 159 706 706"'
+  'viewBox="360 360 304 304"'
 );
 
 async function safeFetch(url: string, timeoutMs = 5000): Promise<Response> {
@@ -109,6 +122,7 @@ interface OnboardingFlowProps {
 }
 
 export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowProps) {
+  const systemScheme = useColorScheme();
   const [step, setStep] = useState<number>(1);
   const [lang, setLang] = useState<SupportedLanguage>(initialSettings.language || 'fr');
   const [langModalVisible, setLangModalVisible] = useState(false);
@@ -126,7 +140,19 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
   const [madhab, setMadhab] = useState<MadhabKey>(() => autoProfile.madhab || initialSettings.madhab);
   const [isCustomMethodExpanded, setIsCustomMethodExpanded] = useState<boolean>(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(true);
-  const [themeMode, setThemeMode] = useState<'auto' | 'dark' | 'light'>(initialSettings.themeMode || 'auto');
+
+  // Détection automatique du mode du téléphone dès l'ouverture
+  const [themeMode, setThemeMode] = useState<'auto' | 'dark' | 'light'>(() => {
+    if (initialSettings.themeMode === 'dark' || initialSettings.themeMode === 'light') {
+      return initialSettings.themeMode;
+    }
+    return systemScheme === 'dark' ? 'dark' : 'light';
+  });
+
+  const isDark = themeMode === 'auto' ? systemScheme === 'dark' : themeMode === 'dark';
+  const BRAND = useMemo(() => getBrandColors(isDark), [isDark]);
+  const styles = useMemo(() => createStyles(BRAND), [BRAND]);
+
   const [keepAwakeMode, setKeepAwakeMode] = useState<KeepAwakeMode>(initialSettings.keepAwakeMode || 'reading_and_listening');
   const [adhanSoundType, setAdhanSoundType] = useState<string>(initialSettings.adhanAudio?.soundType || 'makkah');
   const [preReminderMinutes, setPreReminderMinutes] = useState<number>(initialSettings.adhanAudio?.preReminderMinutes ?? 0);
@@ -464,13 +490,13 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: BRAND.bg }]}>
-      <StatusBar barStyle="light-content" backgroundColor={BRAND.bg} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={BRAND.bg} />
 
-      {/* Top Bar with Language Selector and Navigation */}
+      {/* Top Bar with Navigation and Centered Step Dots */}
       <View style={styles.topBar}>
         {step > 1 ? (
           <TouchableOpacity style={styles.navBtn} onPress={() => setStep(step - 1)}>
-            <Ionicons name="arrow-back" size={22} color={BRAND.cream} />
+            <Ionicons name="arrow-back" size={22} color={BRAND.blue} />
           </TouchableOpacity>
         ) : (
           <View style={styles.navPlaceholder} />
@@ -484,7 +510,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               style={[
                 styles.dot,
                 {
-                  backgroundColor: step === i ? BRAND.gold : 'rgba(242, 231, 210, 0.25)',
+                  backgroundColor: step === i ? BRAND.blue : BRAND.blueMuted,
                   width: step === i ? 22 : 6,
                 },
               ]}
@@ -492,15 +518,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           ))}
         </View>
 
-        {/* Language Pill Selector */}
-        <TouchableOpacity
-          style={styles.langPill}
-          onPress={() => setLangModalVisible(true)}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="globe-outline" size={15} color={BRAND.gold} style={{ marginRight: 6 }} />
-          <Text style={styles.langPillText}>{t.languageName}</Text>
-        </TouchableOpacity>
+        <View style={styles.navPlaceholder} />
       </View>
 
       <ScrollView
@@ -513,17 +531,17 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       >
         {step === 1 && (
           <View style={styles.step1Container}>
-            {/* Icône officielle de l'application (Mihrab Vector SVG) */}
+            {/* Icône officielle de l'application (Médaillon Circulaire Foreground SVG) */}
             <View style={styles.heroIconBox}>
               <SvgXml xml={HERO_ICON_XML} width={HERO_ICON_SIZE} height={HERO_ICON_SIZE} />
             </View>
 
-            {/* Logo SVG wordmark Wal-asr */}
+            {/* Logo SVG wordmark Wal-asr (Bleu en Light, Crème en Dark) */}
             <SvgXml
-              xml={WALASR_LOGO_DARK_SVG}
+              xml={isDark ? WALASR_LOGO_DARK_SVG : WALASR_LOGO_LIGHT_SVG}
               width={LOGO_WIDTH}
               height={LOGO_HEIGHT}
-              style={{ marginBottom: 12 }}
+              style={{ marginBottom: 10 }}
             />
 
             <Text
@@ -541,6 +559,114 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             {/* Welcome Title & Subtitle */}
             <Text style={styles.welcomeTitle}>{t.welcomeTitle}</Text>
             <Text style={styles.welcomeSubtitle}>{t.welcomeSubtitle}</Text>
+
+            {/* Deux premiers choix : Langue et Mode d'affichage */}
+            <View style={styles.firstChoicesCard}>
+              {/* Choix 1 : Langue */}
+              <View style={styles.choiceSection}>
+                <View style={[styles.choiceHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <View style={styles.choiceHeaderLeft}>
+                    <Ionicons name="globe-outline" size={13.5} color={BRAND.gold} />
+                    <Text style={styles.choiceSectionTitle}>
+                      {lang === 'ar' ? 'اللغة' : lang === 'en' ? 'Language' : 'Langue'}
+                    </Text>
+                  </View>
+                </View>
+                <View style={[styles.choicePillsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  {[
+                    { code: 'fr', label: 'Français' },
+                    { code: 'en', label: 'English' },
+                    { code: 'ar', label: 'العربية' },
+                  ].map((item) => {
+                    const isSel = lang === item.code;
+                    return (
+                      <TouchableOpacity
+                        key={item.code}
+                        style={[styles.choicePill, isSel && styles.choicePillSelected]}
+                        onPress={() => setLang(item.code as SupportedLanguage)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.choicePillText, isSel && styles.choicePillTextSelected]}>
+                          {item.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.choiceDivider} />
+
+              {/* Choix 2 : Mode d'affichage (Auto / Clair / Sombre) avec indication du mobile */}
+              <View style={styles.choiceSection}>
+                <View style={[styles.choiceHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <View style={styles.choiceHeaderLeft}>
+                    <Ionicons name="contrast-outline" size={13.5} color={BRAND.gold} />
+                    <Text style={styles.choiceSectionTitle}>
+                      {lang === 'ar' ? 'المظهر' : lang === 'en' ? 'Theme' : 'Thème'}
+                    </Text>
+                  </View>
+                  {/* Badge indiquant le mode actuel du mobile */}
+                  <View style={[styles.systemBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Ionicons
+                      name="phone-portrait-outline"
+                      size={10.5}
+                      color={BRAND.gold}
+                      style={{ marginRight: isRTL ? 0 : 4, marginLeft: isRTL ? 4 : 0 }}
+                    />
+                    <Text style={styles.systemBadgeText}>
+                      {lang === 'ar'
+                        ? (systemScheme === 'dark' ? 'الهاتف : داكن' : 'الهاتف : فاتح')
+                        : lang === 'en'
+                          ? (systemScheme === 'dark' ? 'Device: Dark' : 'Device: Light')
+                          : (systemScheme === 'dark' ? 'Mobile : Sombre' : 'Mobile : Clair')}
+                    </Text>
+                  </View>
+                </View>
+                <View style={[styles.choicePillsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  {[
+                    {
+                      key: 'auto',
+                      label: lang === 'ar' ? 'تلقائي' : lang === 'en' ? 'Auto' : 'Auto',
+                      icon: 'phone-portrait-outline',
+                      activeIcon: 'phone-portrait',
+                    },
+                    {
+                      key: 'light',
+                      label: lang === 'ar' ? 'فاتح' : lang === 'en' ? 'Light' : 'Clair',
+                      icon: 'sunny-outline',
+                      activeIcon: 'sunny',
+                    },
+                    {
+                      key: 'dark',
+                      label: lang === 'ar' ? 'داكن' : lang === 'en' ? 'Dark' : 'Sombre',
+                      icon: 'moon-outline',
+                      activeIcon: 'moon',
+                    },
+                  ].map((item) => {
+                    const isSel = themeMode === item.key;
+                    return (
+                      <TouchableOpacity
+                        key={item.key}
+                        style={[styles.choicePill, isSel && styles.choicePillSelected]}
+                        onPress={() => setThemeMode(item.key as 'auto' | 'light' | 'dark')}
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons
+                          name={(isSel ? item.activeIcon : item.icon) as any}
+                          size={13.5}
+                          color={isSel ? BRAND.cream : BRAND.textSecondary}
+                          style={{ marginRight: isRTL ? 0 : 4, marginLeft: isRTL ? 4 : 0 }}
+                        />
+                        <Text style={[styles.choicePillText, isSel && styles.choicePillTextSelected]}>
+                          {item.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            </View>
           </View>
         )}
 
@@ -549,7 +675,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={styles.stepIconBoxSmall}>
-                <Ionicons name="location-sharp" size={20} color={BRAND.gold} />
+                <Ionicons name="location-sharp" size={20} color={BRAND.blue} />
               </View>
               <Text style={[styles.stepTitle, isRTL && { textAlign: 'right' }]}>{t.whereAreYouTitle}</Text>
             </View>
@@ -567,26 +693,43 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             >
               <View style={styles.btnIconWrap}>
                 {detectingGps ? (
-                  <ActivityIndicator size="small" color={BRAND.gold} />
+                  <ActivityIndicator size="small" color={locationMode === 'gps' ? BRAND.cream : BRAND.blue} />
                 ) : (
-                  <Ionicons name="navigate-circle" size={28} color={BRAND.gold} />
+                  <Ionicons name="navigate-circle" size={28} color={locationMode === 'gps' ? BRAND.cream : BRAND.blue} />
                 )}
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.gpsBtnTitle}>
+                <Text style={[styles.gpsBtnTitle, locationMode === 'gps' && styles.gpsBtnTitleSelected]}>
                   {detectingGps
                     ? t.detectingGps
                     : detectedCityName
                       ? `${t.gpsDetected} (${detectedCityName})`
                       : t.useGpsBtn}
                 </Text>
-                <Text style={styles.gpsBtnSub}>
+                <Text style={[styles.gpsBtnSub, locationMode === 'gps' && styles.gpsBtnSubSelected]}>
                   {locationMode === 'gps'
                     ? (isRTL ? '✓ تم تفعيل التحديد عبر GPS' : '✓ Mode GPS sélectionné')
                     : (isRTL ? 'تحديد عبر الأقمار الصناعية' : 'Position haute précision')}
                 </Text>
               </View>
             </TouchableOpacity>
+
+            {/* Carte Satellite / Plan Interactive (identique à celle des Réglages) */}
+            <View style={styles.mapSectionWrapper}>
+              <WalAsrLocationMap
+                latitude={selectedCity.latitude}
+                longitude={selectedCity.longitude}
+                accuracy={locationMode === 'gps' ? 10 : null}
+                altitude={null}
+                locationName={detectedCityName || getCityDisplayName(selectedCity, lang)}
+                isDark={isDark}
+                height={230}
+                isRTL={isRTL}
+                onCoordinatesChange={(lat, lng) => {
+                  applyManualCoordinates(lat.toFixed(4), lng.toFixed(4));
+                }}
+              />
+            </View>
 
             {/* Séparateur élégant */}
             <View style={styles.orDividerContainer}>
@@ -597,13 +740,13 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               <View style={styles.orDividerBar} />
             </View>
 
-            {/* Option 2 : Carte Localisation Manuelle (Exactement comme la référence) */}
+            {/* Option 2 : Carte Localisation Manuelle */}
             <View style={styles.manualCard}>
               <View style={[styles.manualHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Ionicons
                   name="search"
                   size={20}
-                  color={BRAND.gold}
+                  color={BRAND.blue}
                   style={isRTL ? { marginLeft: 8 } : { marginRight: 8 }}
                 />
                 <Text style={styles.manualTitle}>{t.manualLocationTitle}</Text>
@@ -620,7 +763,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                 <Ionicons
                   name="search-outline"
                   size={18}
-                  color={BRAND.creamMuted}
+                  color={BRAND.textMuted}
                   style={isRTL ? { marginLeft: 8 } : { marginRight: 8 }}
                 />
                 <TextInput
@@ -630,16 +773,16 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     setCoordError(null);
                   }}
                   placeholder={t.searchCityPlaceholder}
-                  placeholderTextColor="rgba(242, 231, 210, 0.4)"
+                  placeholderTextColor={BRAND.textMuted}
                   style={[styles.searchInput, isRTL && { textAlign: 'right' }]}
                   autoCorrect={false}
                   autoCapitalize="words"
                 />
                 {isSearching ? (
-                  <ActivityIndicator size="small" color={BRAND.gold} style={{ marginLeft: 6 }} />
+                  <ActivityIndicator size="small" color={BRAND.blue} style={{ marginLeft: 6 }} />
                 ) : searchQuery.length > 0 ? (
                   <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={10}>
-                    <Ionicons name="close-circle" size={18} color={BRAND.creamMuted} />
+                    <Ionicons name="close-circle" size={18} color={BRAND.textMuted} />
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -666,7 +809,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                             <Text
                               style={[
                                 styles.resultName,
-                                isSelected && { color: BRAND.gold, fontWeight: '800' },
+                                isSelected && { color: BRAND.blue, fontWeight: '800' },
                                 isRTL && { textAlign: 'right' },
                               ]}
                             >
@@ -680,12 +823,12 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                             </Text>
                           </View>
                           {isSelected ? (
-                            <Ionicons name="checkmark-circle" size={20} color={BRAND.gold} />
+                            <Ionicons name="checkmark-circle" size={20} color={BRAND.blue} />
                           ) : (
                             <Ionicons
                               name={isRTL ? 'chevron-back' : 'chevron-forward'}
                               size={16}
-                              color={BRAND.creamMuted}
+                              color={BRAND.textMuted}
                             />
                           )}
                         </TouchableOpacity>
@@ -718,7 +861,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   }}
                   keyboardType="numbers-and-punctuation"
                   placeholder={t.latitudePlaceholder}
-                  placeholderTextColor="rgba(242, 231, 210, 0.4)"
+                  placeholderTextColor={BRAND.textMuted}
                   style={[styles.coordInput, isRTL && { textAlign: 'right' }]}
                 />
                 <TextInput
@@ -734,14 +877,14 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   }}
                   keyboardType="numbers-and-punctuation"
                   placeholder={t.longitudePlaceholder}
-                  placeholderTextColor="rgba(242, 231, 210, 0.4)"
+                  placeholderTextColor={BRAND.textMuted}
                   style={[styles.coordInput, isRTL && { textAlign: 'right' }]}
                 />
               </View>
 
               {coordError && (
                 <View style={[styles.errorRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <Ionicons name="alert-circle" size={16} color="#FF6B6B" />
+                  <Ionicons name="alert-circle" size={16} color="#DC2626" />
                   <Text style={styles.errorText}>{coordError}</Text>
                 </View>
               )}
@@ -749,7 +892,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               {/* Badge indicatif si un lieu ou des coordonnées manuelles sont sélectionnées */}
               {locationMode === 'city' && selectedCity && (
                 <View style={[styles.selectedCityBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <Ionicons name="checkmark-circle" size={18} color={BRAND.gold} />
+                  <Ionicons name="checkmark-circle" size={18} color={BRAND.blue} />
                   <Text style={styles.selectedCityText} numberOfLines={1}>
                     {t.selectedLocationLabel} : {selectedCity.flag} {selectedCity.name} ({selectedCity.latitude.toFixed(3)}°, {selectedCity.longitude.toFixed(3)}°)
                   </Text>
@@ -764,7 +907,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={styles.stepIconBoxSmall}>
-                <Ionicons name="book-outline" size={20} color={BRAND.gold} />
+                <Ionicons name="book-outline" size={20} color={BRAND.blue} />
               </View>
               <Text style={[styles.stepTitle, isRTL && { textAlign: 'right' }]}>
                 {t.stepJurisprudenceTitle}
@@ -777,7 +920,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             {/* 1. SECTION MADHAB AU PREMIER PLAN */}
             <View style={{ width: '100%', marginBottom: 20 }}>
               <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="school-outline" size={16} color={BRAND.gold} />
+                <Ionicons name="school-outline" size={16} color={BRAND.blue} />
                 <Text style={styles.sectionHeaderTitle}>{t.madhabTitle}</Text>
               </View>
               <Text style={[styles.sectionHeaderSub, isRTL && { textAlign: 'right' }]}>
@@ -793,7 +936,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   <Text style={[styles.madhabName, madhab === 'shafi' && styles.madhabNameSelected, isRTL && { textAlign: 'right' }]}>
                     {t.madhabStandard}
                   </Text>
-                  <Text style={[styles.madhabDesc, isRTL && { textAlign: 'right' }]}>{t.madhabStandardDesc}</Text>
+                  <Text style={[styles.madhabDesc, madhab === 'shafi' && styles.madhabDescSelected, isRTL && { textAlign: 'right' }]}>{t.madhabStandardDesc}</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -804,7 +947,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   <Text style={[styles.madhabName, madhab === 'hanafi' && styles.madhabNameSelected, isRTL && { textAlign: 'right' }]}>
                     {t.madhabHanafi}
                   </Text>
-                  <Text style={[styles.madhabDesc, isRTL && { textAlign: 'right' }]}>{t.madhabHanafiDesc}</Text>
+                  <Text style={[styles.madhabDesc, madhab === 'hanafi' && styles.madhabDescSelected, isRTL && { textAlign: 'right' }]}>{t.madhabHanafiDesc}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -812,14 +955,14 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             {/* 2. SECTION METHODE DE CALCUL AUTOMATISÉE */}
             <View style={{ width: '100%', marginBottom: 12 }}>
               <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="sparkles" size={16} color={BRAND.gold} />
+                <Ionicons name="sparkles" size={16} color={BRAND.blue} />
                 <Text style={styles.sectionHeaderTitle}>{t.stepMethodTitle}</Text>
               </View>
 
               {/* Carte de la méthode automatique recommandée */}
               <View style={styles.autoMethodCard}>
                 <View style={[styles.autoBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <Ionicons name="checkmark-done" size={15} color={BRAND.gold} />
+                  <Ionicons name="checkmark-done" size={15} color={BRAND.blue} />
                   <Text style={styles.autoBadgeText}>
                     {`${t.autoMethodRecommendedPrefix} : ${lang === 'ar' ? autoProfile.regionNameAr : lang === 'en' ? autoProfile.regionNameEn : autoProfile.regionNameFr}`}
                   </Text>
@@ -846,7 +989,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   <Ionicons
                     name={isCustomMethodExpanded ? 'chevron-up' : 'settings-outline'}
                     size={14}
-                    color={BRAND.creamMuted}
+                    color={BRAND.blue}
                   />
                   <Text style={styles.customMethodToggleText}>
                     {isCustomMethodExpanded
@@ -875,7 +1018,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                           <Text style={[styles.optionTitle, isSelected && styles.optionTitleSelected, isRTL && { textAlign: 'right' }]}>
                             {getMethodDisplayName(m.key, lang)}
                           </Text>
-                          <Text style={[styles.optionDesc, isRTL && { textAlign: 'right' }]}>
+                          <Text style={[styles.optionDesc, isSelected && styles.optionDescSelected, isRTL && { textAlign: 'right' }]}>
                             {getMethodDescription(m, lang)}
                           </Text>
                         </View>
@@ -893,7 +1036,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={styles.stepIconBoxSmall}>
-                <Ionicons name="notifications-outline" size={20} color={BRAND.gold} />
+                <Ionicons name="notifications-outline" size={20} color={BRAND.blue} />
               </View>
               <Text style={[styles.stepTitle, isRTL && { textAlign: 'right' }]}>{t.notifPromptTitle}</Text>
             </View>
@@ -911,7 +1054,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   </Text>
                 </View>
                 <View style={[styles.prayerPreviewBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <Ionicons name="time-outline" size={13} color={BRAND.gold} />
+                  <Ionicons name="time-outline" size={13} color={BRAND.blue} />
                   <Text style={styles.prayerPreviewBadgeText}>
                     {t.recapTodayTimes}
                   </Text>
@@ -941,7 +1084,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                       <AstroLottie
                         name={getPrayerLottieName(item.key)}
                         size={28}
-                        isDark={true}
+                        isDark={isDark}
                       />
                       <Text style={[styles.prayerGridName, isNext && styles.prayerGridNameNext]}>
                         {item.name}
@@ -962,7 +1105,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={styles.stepIconBoxSmall}>
-                <Ionicons name="volume-high-outline" size={20} color={BRAND.gold} />
+                <Ionicons name="volume-high-outline" size={20} color={BRAND.blue} />
               </View>
               <Text style={[styles.stepTitle, isRTL && { textAlign: 'right' }]}>
                 {t.stepAdhanTitle}
@@ -975,7 +1118,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             {/* Section 1 : Choix de la Voix de l'Adhan */}
             <View style={{ width: '100%', marginBottom: 20 }}>
               <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="mic-outline" size={16} color={BRAND.gold} />
+                <Ionicons name="mic-outline" size={16} color={BRAND.blue} />
                 <Text style={styles.sectionHeaderTitle}>
                   {t.adhanVoiceSectionTitle}
                 </Text>
@@ -1012,7 +1155,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                         <Text style={[styles.optionTitle, isSel && styles.optionTitleSelected, isRTL && { textAlign: 'right' }]}>
                           {item.title}
                         </Text>
-                        <Text style={[styles.optionDesc, isRTL && { textAlign: 'right' }]}>
+                        <Text style={[styles.optionDesc, isSel && styles.optionDescSelected, isRTL && { textAlign: 'right' }]}>
                           {item.sub}
                         </Text>
                       </View>
@@ -1020,6 +1163,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                       <TouchableOpacity
                         style={[
                           styles.previewPlayBtn,
+                          isSel && styles.previewPlayBtnSelected,
                           isPlaying && styles.previewPlayBtnActive,
                           isRTL && { flexDirection: 'row-reverse' },
                         ]}
@@ -1029,11 +1173,12 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                         <Ionicons
                           name={isPlaying ? 'stop' : 'play'}
                           size={13}
-                          color={isPlaying ? '#FFFFFF' : BRAND.gold}
+                          color={isPlaying ? '#FFFFFF' : (isSel ? BRAND.cream : BRAND.blue)}
                         />
                         <Text
                           style={[
                             styles.previewPlayBtnText,
+                            isSel && styles.previewPlayBtnTextSelected,
                             isPlaying && styles.previewPlayBtnTextActive,
                           ]}
                         >
@@ -1049,7 +1194,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             {/* Section 2 : Rappel avant la prière */}
             <View style={{ width: '100%', marginBottom: 20 }}>
               <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="time-outline" size={16} color={BRAND.gold} />
+                <Ionicons name="time-outline" size={16} color={BRAND.blue} />
                 <Text style={styles.sectionHeaderTitle}>
                   {t.preReminderSectionTitle}
                 </Text>
@@ -1084,7 +1229,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             {/* Section 3 : Notification permanente dans la barre d'état */}
             <View style={{ width: '100%', marginBottom: 10 }}>
               <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="phone-portrait-outline" size={16} color={BRAND.gold} />
+                <Ionicons name="phone-portrait-outline" size={16} color={BRAND.blue} />
                 <Text style={styles.sectionHeaderTitle}>
                   {t.statusBarSectionTitle}
                 </Text>
@@ -1109,120 +1254,63 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   <Text style={[styles.optionTitle, ongoingNotification && styles.optionTitleSelected, isRTL && { textAlign: 'right' }]}>
                     {t.statusBarEnableTitle}
                   </Text>
-                  <Text style={[styles.optionDesc, isRTL && { textAlign: 'right' }]}>
+                  <Text style={[styles.optionDesc, ongoingNotification && styles.optionDescSelected, isRTL && { textAlign: 'right' }]}>
                     {t.statusBarEnableDesc}
                   </Text>
                 </View>
                 <Ionicons
                   name={ongoingNotification ? 'checkbox' : 'square-outline'}
                   size={22}
-                  color={ongoingNotification ? BRAND.gold : BRAND.creamMuted}
+                  color={ongoingNotification ? BRAND.gold : BRAND.textMuted}
                 />
               </TouchableOpacity>
             </View>
           </View>
         )}
 
-        {/* STEP 6 : APPARENCE & MAINTIEN DE L'ÉCRAN ALLUMÉ */}
+        {/* STEP 6 : MAINTIEN DE L'ÉCRAN ALLUMÉ */}
         {step === 6 && (
           <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={styles.stepIconBoxSmall}>
-                <Ionicons name="color-palette-outline" size={20} color={BRAND.gold} />
+                <Ionicons name="eye-outline" size={20} color={BRAND.blue} />
               </View>
               <Text style={[styles.stepTitle, isRTL && { textAlign: 'right' }]}>
-                {t.stepAppearanceTitle}
+                {t.screenSectionTitle}
               </Text>
             </View>
             <Text style={[styles.stepDesc, isRTL && { textAlign: 'right' }]}>
-              {t.stepAppearanceDesc}
+              {t.screenSectionSub}
             </Text>
 
-            {/* Section 1: Thème Visuel */}
-            <View style={{ width: '100%', marginBottom: 20 }}>
-              <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="contrast-outline" size={16} color={BRAND.gold} />
-                <Text style={styles.sectionHeaderTitle}>
-                  {t.themeSectionTitle}
-                </Text>
-              </View>
-              <Text style={[styles.sectionHeaderSub, isRTL && { textAlign: 'right' }]}>
-                {t.themeSectionSub}
-              </Text>
-
-              <View style={styles.optionsList}>
-                {[
-                  { key: 'auto', title: t.themeAutoTitle, desc: t.themeAutoDesc, icon: 'phone-portrait-outline' },
-                  { key: 'dark', title: t.themeDarkTitle, desc: t.themeDarkDesc, icon: 'moon-outline' },
-                  { key: 'light', title: t.themeLightTitle, desc: t.themeLightDesc, icon: 'sunny-outline' },
-                ].map((opt) => {
-                  const isSel = themeMode === opt.key;
-                  return (
-                    <TouchableOpacity
-                      key={opt.key}
-                      style={[styles.optionCard, isSel && styles.optionCardSelected, isRTL && { flexDirection: 'row-reverse' }]}
-                      onPress={() => setThemeMode(opt.key as any)}
-                      activeOpacity={0.8}
-                    >
-                      <View style={[styles.optionRadio, isRTL ? { marginRight: 0, marginLeft: 12 } : { marginRight: 12 }]}>
-                        {isSel && <View style={styles.optionRadioInner} />}
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.optionTitle, isSel && styles.optionTitleSelected, isRTL && { textAlign: 'right' }]}>
-                          {opt.title}
-                        </Text>
-                        <Text style={[styles.optionDesc, isRTL && { textAlign: 'right' }]}>
-                          {opt.desc}
-                        </Text>
-                      </View>
-                      <Ionicons name={opt.icon as any} size={20} color={isSel ? BRAND.gold : BRAND.creamMuted} />
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Section 2: Maintien de l'écran allumé */}
-            <View style={{ width: '100%', marginBottom: 10 }}>
-              <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="eye-outline" size={16} color={BRAND.gold} />
-                <Text style={styles.sectionHeaderTitle}>
-                  {t.screenSectionTitle}
-                </Text>
-              </View>
-              <Text style={[styles.sectionHeaderSub, isRTL && { textAlign: 'right' }]}>
-                {t.screenSectionSub}
-              </Text>
-
-              <View style={styles.optionsList}>
-                {[
-                  { key: 'reading_and_listening', title: t.screenReadingTitle, desc: t.screenReadingDesc },
-                  { key: 'always', title: t.screenAlwaysTitle, desc: t.screenAlwaysDesc },
-                  { key: 'never', title: t.screenNeverTitle, desc: t.screenNeverDesc },
-                ].map((opt) => {
-                  const isSel = keepAwakeMode === opt.key;
-                  return (
-                    <TouchableOpacity
-                      key={opt.key}
-                      style={[styles.optionCard, isSel && styles.optionCardSelected, isRTL && { flexDirection: 'row-reverse' }]}
-                      onPress={() => setKeepAwakeMode(opt.key as any)}
-                      activeOpacity={0.8}
-                    >
-                      <View style={[styles.optionRadio, isRTL ? { marginRight: 0, marginLeft: 12 } : { marginRight: 12 }]}>
-                        {isSel && <View style={styles.optionRadioInner} />}
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.optionTitle, isSel && styles.optionTitleSelected, isRTL && { textAlign: 'right' }]}>
-                          {opt.title}
-                        </Text>
-                        <Text style={[styles.optionDesc, isRTL && { textAlign: 'right' }]}>
-                          {opt.desc}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+            <View style={[styles.optionsList, { width: '100%', marginTop: 8 }]}>
+              {[
+                { key: 'reading_and_listening', title: t.screenReadingTitle, desc: t.screenReadingDesc },
+                { key: 'always', title: t.screenAlwaysTitle, desc: t.screenAlwaysDesc },
+                { key: 'never', title: t.screenNeverTitle, desc: t.screenNeverDesc },
+              ].map((opt) => {
+                const isSel = keepAwakeMode === opt.key;
+                return (
+                  <TouchableOpacity
+                    key={opt.key}
+                    style={[styles.optionCard, isSel && styles.optionCardSelected, isRTL && { flexDirection: 'row-reverse' }]}
+                    onPress={() => setKeepAwakeMode(opt.key as any)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={[styles.optionRadio, isRTL ? { marginRight: 0, marginLeft: 12 } : { marginRight: 12 }]}>
+                      {isSel && <View style={styles.optionRadioInner} />}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.optionTitle, isSel && styles.optionTitleSelected, isRTL && { textAlign: 'right' }]}>
+                        {opt.title}
+                      </Text>
+                      <Text style={[styles.optionDesc, isSel && styles.optionDescSelected, isRTL && { textAlign: 'right' }]}>
+                        {opt.desc}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
         )}
@@ -1232,7 +1320,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={styles.stepIconBoxSmall}>
-                <Ionicons name="book-outline" size={20} color={BRAND.gold} />
+                <Ionicons name="book-outline" size={20} color={BRAND.blue} />
               </View>
               <Text style={[styles.stepTitle, isRTL && { textAlign: 'right' }]}>
                 {t.stepQuranTitle}
@@ -1245,7 +1333,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             {/* Section 1 : Récitateur favori */}
             <View style={{ width: '100%', marginBottom: 20 }}>
               <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="musical-notes-outline" size={16} color={BRAND.gold} />
+                <Ionicons name="musical-notes-outline" size={16} color={BRAND.blue} />
                 <Text style={styles.sectionHeaderTitle}>
                   {t.reciterSectionTitle}
                 </Text>
@@ -1306,7 +1394,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                         <Text style={[styles.optionTitle, isSel && styles.optionTitleSelected, isRTL && { textAlign: 'right' }]}>
                           {rec.name}
                         </Text>
-                        <Text style={[styles.optionDesc, isRTL && { textAlign: 'right' }]}>
+                        <Text style={[styles.optionDesc, isSel && styles.optionDescSelected, isRTL && { textAlign: 'right' }]}>
                           {rec.sub}
                         </Text>
                       </View>
@@ -1319,7 +1407,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             {/* Section 2 : Affichage de la traduction */}
             <View style={{ width: '100%', marginBottom: 10 }}>
               <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="language-outline" size={16} color={BRAND.gold} />
+                <Ionicons name="language-outline" size={16} color={BRAND.blue} />
                 <Text style={styles.sectionHeaderTitle}>
                   {t.translationSectionTitle}
                 </Text>
@@ -1368,11 +1456,11 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                         <Text style={[styles.optionTitle, isSel && styles.optionTitleSelected, isRTL && { textAlign: 'right' }]}>
                           {opt.title}
                         </Text>
-                        <Text style={[styles.optionDesc, isRTL && { textAlign: 'right' }]}>
+                        <Text style={[styles.optionDesc, isSel && styles.optionDescSelected, isRTL && { textAlign: 'right' }]}>
                           {opt.desc}
                         </Text>
                       </View>
-                      <Ionicons name={opt.icon as any} size={20} color={isSel ? BRAND.gold : BRAND.creamMuted} />
+                      <Ionicons name={opt.icon as any} size={20} color={isSel ? BRAND.gold : BRAND.textMuted} />
                     </TouchableOpacity>
                   );
                 })}
@@ -1386,7 +1474,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={styles.stepIconBoxSmall}>
-                <Ionicons name="checkmark-done-circle" size={22} color={BRAND.gold} />
+                <Ionicons name="checkmark-done-circle" size={22} color={BRAND.blue} />
               </View>
               <Text style={[styles.stepTitle, isRTL && { textAlign: 'right' }]}>{t.stepReadyTitle}</Text>
             </View>
@@ -1396,7 +1484,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             <View style={styles.recapCard}>
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.recapIconWrap}>
-                  <Ionicons name="location" size={18} color={BRAND.gold} />
+                  <Ionicons name="location" size={18} color={BRAND.blue} />
                 </View>
                 <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
                   <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>{t.stepLocationTitle}</Text>
@@ -1412,7 +1500,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.recapIconWrap}>
-                  <Ionicons name="school" size={18} color={BRAND.gold} />
+                  <Ionicons name="school" size={18} color={BRAND.blue} />
                 </View>
                 <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
                   <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>{t.madhabTitle}</Text>
@@ -1426,7 +1514,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.recapIconWrap}>
-                  <Ionicons name="time" size={18} color={BRAND.gold} />
+                  <Ionicons name="time" size={18} color={BRAND.blue} />
                 </View>
                 <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
                   <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>{t.stepMethodTitle}</Text>
@@ -1440,7 +1528,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.recapIconWrap}>
-                  <Ionicons name="notifications" size={18} color={BRAND.gold} />
+                  <Ionicons name="notifications" size={18} color={BRAND.blue} />
                 </View>
                 <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
                   <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>
@@ -1458,7 +1546,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.recapIconWrap}>
-                  <Ionicons name="volume-high" size={18} color={BRAND.gold} />
+                  <Ionicons name="volume-high" size={18} color={BRAND.blue} />
                 </View>
                 <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
                   <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>
@@ -1486,7 +1574,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.recapIconWrap}>
-                  <Ionicons name="phone-portrait" size={18} color={BRAND.gold} />
+                  <Ionicons name="phone-portrait" size={18} color={BRAND.blue} />
                 </View>
                 <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
                   <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>
@@ -1504,7 +1592,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.recapIconWrap}>
-                  <Ionicons name="color-palette" size={18} color={BRAND.gold} />
+                  <Ionicons name="color-palette" size={18} color={BRAND.blue} />
                 </View>
                 <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
                   <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>
@@ -1524,7 +1612,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.recapIconWrap}>
-                  <Ionicons name="eye" size={18} color={BRAND.gold} />
+                  <Ionicons name="eye" size={18} color={BRAND.blue} />
                 </View>
                 <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
                   <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>
@@ -1544,7 +1632,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.recapIconWrap}>
-                  <Ionicons name="book" size={18} color={BRAND.gold} />
+                  <Ionicons name="book" size={18} color={BRAND.blue} />
                 </View>
                 <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
                   <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>
@@ -1576,7 +1664,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               <View style={[styles.recapRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.recapIconWrap}>
-                  <Ionicons name="compass" size={18} color={BRAND.gold} />
+                  <Ionicons name="compass" size={18} color={BRAND.blue} />
                 </View>
                 <View style={[styles.recapTextWrap, isRTL ? { marginRight: 12 } : { marginLeft: 12 }]}>
                   <Text style={[styles.recapLabel, isRTL && { textAlign: 'right' }]}>
@@ -1653,7 +1741,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             <Ionicons
               name={isRTL ? 'arrow-back' : 'arrow-forward'}
               size={18}
-              color={BRAND.bg}
+              color={BRAND.cream}
               style={{ marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 }}
             />
           </TouchableOpacity>
@@ -1703,9 +1791,10 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: BRAND.bg,
   },
   topBar: {
     flexDirection: 'row',
@@ -1718,7 +1807,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.card,
+    borderWidth: 1,
+    borderColor: BRAND.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1737,12 +1828,12 @@ const styles = StyleSheet.create({
   langPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.blue,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: BRAND.border,
+    borderColor: BRAND.gold,
   },
   langPillText: {
     fontSize: 13,
@@ -1775,18 +1866,18 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.blueSubtle,
     borderWidth: 1,
-    borderColor: BRAND.border,
+    borderColor: BRAND.gold,
     alignItems: 'center',
     justifyContent: 'center',
   },
   greetingCard: {
     width: '100%',
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.card,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: BRAND.border,
+    borderColor: BRAND.gold,
     padding: 20,
     marginTop: 8,
     alignItems: 'flex-start',
@@ -1794,68 +1885,160 @@ const styles = StyleSheet.create({
   step1Container: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
+    paddingVertical: 8,
   },
   heroIconBox: {
-    marginBottom: 18,
+    marginBottom: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   greetingHeader: {
-    fontSize: 27,
+    fontSize: 22,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: BRAND.cream,
+    color: BRAND.blue,
     textAlign: 'center',
-    lineHeight: 38,
-    marginBottom: 8,
+    lineHeight: 30,
+    marginBottom: 3,
     letterSpacing: 0.3,
     width: '100%',
   },
   arabicGreeting: {
-    fontSize: 25,
+    fontSize: 22,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: BRAND.cream,
+    color: BRAND.blue,
     textAlign: 'center',
-    lineHeight: 40,
-    marginBottom: 8,
+    lineHeight: 32,
+    marginBottom: 3,
     letterSpacing: 0.2,
     width: '100%',
   },
   greetingTranslation: {
     fontFamily: 'Outfit_400Regular',
-    fontSize: 18.5,
+    fontSize: 14.5,
     fontStyle: 'italic',
-    color: 'rgba(242, 231, 210, 0.95)',
+    color: BRAND.textSecondary,
     textAlign: 'center',
-    lineHeight: 28,
-    marginBottom: 32,
-    paddingHorizontal: 12,
+    lineHeight: 21,
+    marginBottom: 10,
+    paddingHorizontal: 16,
   },
   welcomeTitle: {
-    fontSize: 30,
+    fontSize: 24,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: BRAND.textPrimary,
     textAlign: 'center',
-    marginBottom: 12,
+    marginBottom: 3,
     letterSpacing: -0.3,
   },
   welcomeSubtitle: {
     fontFamily: 'Outfit_400Regular',
-    fontSize: 17,
-    color: 'rgba(242, 231, 210, 0.92)',
+    fontSize: 13.5,
+    color: BRAND.textSecondary,
     textAlign: 'center',
-    lineHeight: 26,
-    paddingHorizontal: 8,
-    maxWidth: 380,
+    lineHeight: 19,
+    paddingHorizontal: 16,
+    maxWidth: 420,
+    marginBottom: 2,
+  },
+  firstChoicesCard: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: BRAND.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    padding: 12,
+    marginTop: 10,
+    gap: 10,
+  },
+  choiceSection: {
+    width: '100%',
+  },
+  choiceHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 7,
+    paddingHorizontal: 2,
+  },
+  choiceHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  choiceSectionTitle: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: BRAND.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  systemBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: BRAND.cardInner,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+  },
+  systemBadgeText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    color: BRAND.gold,
+  },
+  choicePillsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    width: '100%',
+  },
+  choicePill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BRAND.cardInner,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+  },
+  choicePillSelected: {
+    backgroundColor: BRAND.blue,
+    borderColor: BRAND.borderGold,
+  },
+  choicePillText: {
+    fontSize: 12.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    color: BRAND.textSecondary,
+  },
+  choicePillTextSelected: {
+    color: BRAND.cream,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+  },
+  choiceDivider: {
+    height: 1,
+    backgroundColor: BRAND.border,
+    opacity: 0.5,
+    width: '100%',
   },
   stepIconBox: {
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.blueSubtle,
+    borderWidth: 1,
+    borderColor: BRAND.gold,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 18,
@@ -1867,23 +2050,23 @@ const styles = StyleSheet.create({
   },
   reminderChip: {
     flex: 1,
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.card,
     borderRadius: 14,
     paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
+    borderWidth: 1.2,
     borderColor: BRAND.border,
   },
   reminderChipSelected: {
     borderColor: BRAND.gold,
-    backgroundColor: BRAND.goldMuted,
+    backgroundColor: BRAND.blue,
   },
   reminderChipText: {
     fontSize: 13.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
   },
   reminderChipTextSelected: {
     color: BRAND.cream,
@@ -1893,10 +2076,10 @@ const styles = StyleSheet.create({
   soundCardOnboarding: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.card,
     borderRadius: 16,
     padding: 14,
-    borderWidth: 1.5,
+    borderWidth: 1.2,
     borderColor: BRAND.border,
     marginBottom: 10,
     width: '100%',
@@ -1904,14 +2087,18 @@ const styles = StyleSheet.create({
   previewPlayBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(242, 231, 210, 0.12)',
+    backgroundColor: BRAND.blueSubtle,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BRAND.border,
+    borderColor: BRAND.gold,
     gap: 4,
     marginLeft: 8,
+  },
+  previewPlayBtnSelected: {
+    backgroundColor: 'rgba(0, 0, 0, 0.22)',
+    borderColor: BRAND.gold,
   },
   previewPlayBtnActive: {
     backgroundColor: '#C53030',
@@ -1921,7 +2108,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.gold,
+    color: BRAND.blue,
+  },
+  previewPlayBtnTextSelected: {
+    color: BRAND.cream,
   },
   previewPlayBtnTextActive: {
     color: '#FFFFFF',
@@ -1930,7 +2120,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
     textAlign: 'left',
     flex: 1,
     lineHeight: 26,
@@ -1938,7 +2128,7 @@ const styles = StyleSheet.create({
   stepDesc: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 13.5,
-    color: BRAND.creamMuted,
+    color: BRAND.textSecondary,
     textAlign: 'left',
     lineHeight: 20,
     marginBottom: 20,
@@ -1947,17 +2137,21 @@ const styles = StyleSheet.create({
   gpsActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.card,
     padding: 16,
     borderRadius: 18,
     borderWidth: 1.5,
     borderColor: BRAND.border,
     width: '100%',
-    marginBottom: 18,
+    marginBottom: 12,
+  },
+  mapSectionWrapper: {
+    width: '100%',
+    marginBottom: 4,
   },
   selectedActionBtn: {
     borderColor: BRAND.gold,
-    backgroundColor: BRAND.goldMuted,
+    backgroundColor: BRAND.blue,
   },
   btnIconWrap: {
     marginRight: 14,
@@ -1966,13 +2160,19 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
+    color: BRAND.textPrimary,
+  },
+  gpsBtnTitleSelected: {
     color: BRAND.cream,
   },
   gpsBtnSub: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 12,
-    color: BRAND.gold,
+    color: BRAND.textSecondary,
     marginTop: 2,
+  },
+  gpsBtnSubSelected: {
+    color: BRAND.gold,
   },
   orDividerContainer: {
     flexDirection: 'row',
@@ -1983,11 +2183,11 @@ const styles = StyleSheet.create({
   orDividerBar: {
     flex: 1,
     height: 1,
-    backgroundColor: 'rgba(242, 231, 210, 0.15)',
+    backgroundColor: 'rgba(207, 174, 104, 0.35)',
   },
   orDividerText: {
     fontSize: 11.5,
-    color: 'rgba(242, 231, 210, 0.5)',
+    color: BRAND.textMuted,
     marginHorizontal: 12,
     letterSpacing: 1,
     fontFamily: 'Outfit_700Bold',
@@ -1995,10 +2195,10 @@ const styles = StyleSheet.create({
   },
   manualCard: {
     width: '100%',
-    backgroundColor: 'rgba(11, 59, 52, 0.65)',
+    backgroundColor: BRAND.card,
     borderRadius: 18,
-    borderWidth: 1,
-    borderColor: BRAND.border,
+    borderWidth: 1.2,
+    borderColor: BRAND.gold,
     padding: 16,
     marginBottom: 16,
   },
@@ -2011,12 +2211,12 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
   },
   manualSubtitle: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 13.5,
-    color: BRAND.creamMuted,
+    color: BRAND.textSecondary,
     lineHeight: 19,
     marginBottom: 16,
   },
@@ -2024,13 +2224,13 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
     marginBottom: 8,
   },
   searchInputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: BRAND.bg,
     borderWidth: 1,
     borderColor: BRAND.border,
     borderRadius: 12,
@@ -2039,7 +2239,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
     fontFamily: 'Outfit_400Regular',
     fontSize: 14.5,
     paddingVertical: 8,
@@ -2047,14 +2247,14 @@ const styles = StyleSheet.create({
   inputCaption: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 12,
-    color: 'rgba(242, 231, 210, 0.45)',
+    color: BRAND.textMuted,
     marginTop: 6,
     lineHeight: 16,
   },
   searchResultsContainer: {
-    backgroundColor: '#093630',
-    borderWidth: 1,
-    borderColor: BRAND.border,
+    backgroundColor: BRAND.card,
+    borderWidth: 1.2,
+    borderColor: BRAND.gold,
     borderRadius: 14,
     marginTop: 10,
     overflow: 'hidden',
@@ -2065,10 +2265,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(242, 231, 210, 0.08)',
+    borderBottomColor: 'rgba(207, 174, 104, 0.2)',
   },
   searchResultItemSelected: {
-    backgroundColor: 'rgba(212, 175, 55, 0.15)',
+    backgroundColor: BRAND.blueSubtle,
   },
   resultFlag: {
     fontFamily: 'Outfit_400Regular',
@@ -2078,12 +2278,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
   },
   resultCountry: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 12,
-    color: BRAND.creamMuted,
+    color: BRAND.textSecondary,
     marginTop: 2,
   },
   noResultBox: {
@@ -2093,20 +2293,20 @@ const styles = StyleSheet.create({
   noResultText: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 13,
-    color: BRAND.creamMuted,
+    color: BRAND.textSecondary,
   },
   coordInputsContainer: {
     flexDirection: 'column',
     gap: 10,
   },
   coordInput: {
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    backgroundColor: BRAND.bg,
     borderWidth: 1,
     borderColor: BRAND.border,
     borderRadius: 12,
     paddingHorizontal: 14,
     height: 48,
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
     fontFamily: 'Outfit_400Regular',
     fontSize: 14.5,
   },
@@ -2118,7 +2318,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 12.5,
-    color: '#FF6B6B',
+    color: '#DC2626',
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
@@ -2126,7 +2326,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(212, 175, 55, 0.15)',
+    backgroundColor: BRAND.blueSubtle,
     borderWidth: 1,
     borderColor: BRAND.gold,
     borderRadius: 12,
@@ -2136,7 +2336,7 @@ const styles = StyleSheet.create({
   },
   selectedCityText: {
     fontSize: 13,
-    color: BRAND.cream,
+    color: BRAND.blue,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     flex: 1,
@@ -2148,15 +2348,15 @@ const styles = StyleSheet.create({
   optionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.card,
     padding: 14,
     borderRadius: 16,
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: BRAND.border,
   },
   optionCardSelected: {
     borderColor: BRAND.gold,
-    backgroundColor: BRAND.goldMuted,
+    backgroundColor: BRAND.blue,
   },
   optionRadio: {
     width: 20,
@@ -2172,22 +2372,25 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: BRAND.gold,
+    backgroundColor: BRAND.cream,
   },
   optionTitle: {
     fontSize: 14.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
     marginBottom: 2,
   },
   optionTitleSelected: {
-    color: BRAND.gold,
+    color: BRAND.cream,
   },
   optionDesc: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 12,
-    color: BRAND.creamMuted,
+    color: BRAND.textSecondary,
+  },
+  optionDescSelected: {
+    color: 'rgba(242, 231, 210, 0.85)',
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -2199,12 +2402,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
   },
   sectionHeaderSub: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 12,
-    color: BRAND.creamMuted,
+    color: BRAND.textSecondary,
     marginBottom: 10,
     lineHeight: 17,
   },
@@ -2216,7 +2419,7 @@ const styles = StyleSheet.create({
   },
   autoMethodCard: {
     width: '100%',
-    backgroundColor: 'rgba(212, 175, 55, 0.12)',
+    backgroundColor: BRAND.card,
     borderRadius: 18,
     borderWidth: 1.5,
     borderColor: BRAND.gold,
@@ -2227,24 +2430,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginBottom: 4,
+    marginBottom: 6,
+    backgroundColor: BRAND.blueSubtle,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    borderWidth: 1,
+    borderColor: BRAND.gold,
   },
   autoBadgeText: {
-    fontSize: 11.5,
+    fontSize: 11,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.gold,
+    color: BRAND.blue,
+    flexShrink: 1,
+    lineHeight: 16,
   },
   autoMethodTitle: {
     fontSize: 15.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
   },
   autoMethodSub: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 12,
-    color: BRAND.creamMuted,
+    color: BRAND.textSecondary,
     lineHeight: 17,
   },
   customMethodToggleBtn: {
@@ -2257,14 +2470,14 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: BRAND.border,
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.bg,
     marginTop: 8,
   },
   customMethodToggleText: {
     fontSize: 11.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
-    color: BRAND.creamMuted,
+    color: BRAND.blue,
   },
   madhabRow: {
     flexDirection: 'row',
@@ -2273,41 +2486,44 @@ const styles = StyleSheet.create({
   },
   madhabCard: {
     flex: 1,
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.card,
     padding: 14,
     borderRadius: 16,
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: BRAND.border,
   },
   madhabCardSelected: {
     borderColor: BRAND.gold,
-    backgroundColor: BRAND.goldMuted,
+    backgroundColor: BRAND.blue,
   },
   madhabName: {
     fontSize: 14,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
     marginBottom: 6,
     lineHeight: 19,
   },
   madhabNameSelected: {
-    color: BRAND.gold,
+    color: BRAND.cream,
   },
   madhabDesc: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 11.5,
-    color: BRAND.creamMuted,
+    color: BRAND.textSecondary,
     lineHeight: 16,
+  },
+  madhabDescSelected: {
+    color: 'rgba(242, 231, 210, 0.85)',
   },
   recapCard: {
     width: '100%',
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.card,
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: BRAND.border,
+    borderWidth: 1.2,
+    borderColor: BRAND.gold,
     marginTop: 14,
   },
   recapRow: {
@@ -2319,7 +2535,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: 'rgba(212, 175, 55, 0.12)',
+    backgroundColor: BRAND.blueSubtle,
+    borderWidth: 1,
+    borderColor: BRAND.gold,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2330,7 +2548,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
-    color: BRAND.creamMuted,
+    color: BRAND.textSecondary,
     marginBottom: 2,
     letterSpacing: 0.2,
   },
@@ -2338,12 +2556,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
     lineHeight: 19,
   },
   recapDivider: {
     height: 1,
-    backgroundColor: 'rgba(242, 231, 210, 0.1)',
+    backgroundColor: 'rgba(207, 174, 104, 0.3)',
   },
   bottomBar: {
     paddingHorizontal: 24,
@@ -2355,12 +2573,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: BRAND.cream,
+    backgroundColor: BRAND.blue,
     paddingVertical: 16,
     borderRadius: 22,
-    shadowColor: BRAND.cream,
+    borderWidth: 1.2,
+    borderColor: BRAND.gold,
+    shadowColor: BRAND.blue,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.2,
     shadowRadius: 10,
     elevation: 4,
   },
@@ -2368,7 +2588,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: BRAND.bg,
+    color: BRAND.cream,
     letterSpacing: 0.5,
   },
   notifContentBox: {
@@ -2381,7 +2601,7 @@ const styles = StyleSheet.create({
     fontSize: 27,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: BRAND.textPrimary,
     textAlign: 'center',
     marginBottom: 20,
     lineHeight: 36,
@@ -2391,7 +2611,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'Outfit_400Regular',
     fontWeight: '400',
-    color: 'rgba(242, 231, 210, 0.75)',
+    color: BRAND.textSecondary,
     textAlign: 'center',
     lineHeight: 25,
     paddingHorizontal: 10,
@@ -2407,12 +2627,14 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 56,
     borderRadius: 28,
-    backgroundColor: BRAND.cream,
+    backgroundColor: BRAND.blue,
+    borderWidth: 1.2,
+    borderColor: BRAND.gold,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: BRAND.cream,
+    shadowColor: BRAND.blue,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 4,
   },
@@ -2420,7 +2642,7 @@ const styles = StyleSheet.create({
     fontSize: 16.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.bg,
+    color: BRAND.cream,
     letterSpacing: 0.2,
   },
   notifSkipBtn: {
@@ -2434,28 +2656,28 @@ const styles = StyleSheet.create({
     fontSize: 15.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
-    color: 'rgba(242, 231, 210, 0.65)',
+    color: BRAND.textSecondary,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.75)',
+    backgroundColor: 'rgba(26, 24, 20, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
   modalCard: {
     width: '100%',
-    backgroundColor: BRAND.bg,
+    backgroundColor: BRAND.card,
     borderRadius: 24,
     padding: 20,
-    borderWidth: 1,
-    borderColor: BRAND.border,
+    borderWidth: 1.5,
+    borderColor: BRAND.gold,
   },
   modalTitle: {
     fontSize: 16,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
     textAlign: 'center',
     marginBottom: 16,
   },
@@ -2466,22 +2688,24 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 14,
-    backgroundColor: BRAND.creamSubtle,
+    backgroundColor: BRAND.bg,
+    borderWidth: 1,
+    borderColor: BRAND.border,
     marginBottom: 8,
   },
   langOptionActive: {
-    backgroundColor: BRAND.goldMuted,
-    borderWidth: 1,
+    backgroundColor: BRAND.blue,
+    borderWidth: 1.2,
     borderColor: BRAND.gold,
   },
   langOptionName: {
     fontSize: 15,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
   },
   langOptionNameActive: {
-    color: BRAND.gold,
+    color: BRAND.cream,
   },
   modalCloseBtn: {
     marginTop: 10,
@@ -2489,16 +2713,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalCloseText: {
-    fontFamily: 'Outfit_400Regular',
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
     fontSize: 14,
-    color: BRAND.creamMuted,
+    color: BRAND.blue,
   },
   prayerPreviewCard: {
     width: '100%',
-    backgroundColor: 'rgba(242, 231, 210, 0.08)',
+    backgroundColor: BRAND.card,
     borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: BRAND.border,
+    borderColor: BRAND.gold,
     padding: 16,
     marginBottom: 8,
   },
@@ -2515,19 +2740,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
     marginBottom: 2,
   },
   prayerPreviewSub: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 11.5,
-    color: BRAND.creamMuted,
+    color: BRAND.textSecondary,
   },
   prayerPreviewBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: BRAND.goldMuted,
+    backgroundColor: BRAND.blueSubtle,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
@@ -2538,7 +2763,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: BRAND.gold,
+    color: BRAND.blue,
   },
   prayerGrid: {
     flexDirection: 'row',
@@ -2548,27 +2773,27 @@ const styles = StyleSheet.create({
   },
   prayerGridItem: {
     width: '31%',
-    backgroundColor: 'rgba(242, 231, 210, 0.06)',
+    backgroundColor: BRAND.bg,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(242, 231, 210, 0.15)',
+    borderColor: 'rgba(207, 174, 104, 0.35)',
     paddingVertical: 10,
     paddingHorizontal: 6,
     alignItems: 'center',
     gap: 4,
   },
   prayerGridItemNext: {
-    backgroundColor: BRAND.goldMuted,
+    backgroundColor: BRAND.blue,
     borderColor: BRAND.gold,
   },
   prayerGridName: {
     fontSize: 12,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
-    color: BRAND.creamMuted,
+    color: BRAND.textSecondary,
   },
   prayerGridNameNext: {
-    color: BRAND.gold,
+    color: BRAND.cream,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
@@ -2576,10 +2801,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: BRAND.cream,
+    color: BRAND.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   prayerGridTimeNext: {
-    color: '#FFFFFF',
+    color: BRAND.cream,
   },
 });
