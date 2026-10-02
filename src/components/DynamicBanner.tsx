@@ -258,18 +258,52 @@ function buildAtmosphericSvgLayers(
             `<rect x="0" y="220" width="1470" height="280" fill="url(#wa-haze)"/>`;
     }
 
-    // 5. Micro-effet de pluie légère ou averse
-    if (precip > 0.2) {
+    // 5. Micro-effet de pluie, bruine ou orage en temps réel
+    const isRain =
+        precip > 0.05 ||
+        (weather.conditionCode >= 200 && weather.conditionCode < 600) ||
+        (weather.precipitationProbabilityPct >= 75 && low > 50);
+
+    if (isRain) {
+        const intensity = Math.min(1.0, Math.max(0.25, precip > 0 ? precip / 2.5 : 0.35));
+        const rainColor = isNight ? "#94a3b8" : "#e2e8f0";
+        const mistColor = isNight ? "#0f172a" : "#94a3b8";
+        const windTilt = Math.min(22, Math.max(8, (weather.windKph ?? 15) * 0.6));
+        const rainOp = (0.22 + intensity * 0.25).toFixed(2);
+
+        // Voile de brume pluvieuse à l'horizon
         elements +=
-            `<g stroke="#94a3b8" stroke-width="1.2" opacity="0.32" stroke-linecap="round">` +
-            `<line x1="120" y1="80" x2="105" y2="130"/>` +
-            `<line x1="280" y1="120" x2="265" y2="170"/>` +
-            `<line x1="480" y1="70" x2="465" y2="120"/>` +
-            `<line x1="680" y1="140" x2="665" y2="190"/>` +
-            `<line x1="880" y1="90" x2="865" y2="140"/>` +
-            `<line x1="1080" y1="130" x2="1065" y2="180"/>` +
-            `<line x1="1280" y1="80" x2="1265" y2="130"/>` +
-            `<line x1="1400" y1="110" x2="1385" y2="160"/>` +
+            `<defs><linearGradient id="wa-rain-mist" x1="0" y1="0" x2="0" y2="1">` +
+            `<stop offset="0" stop-color="${mistColor}" stop-opacity="0"/>` +
+            `<stop offset="0.6" stop-color="${mistColor}" stop-opacity="${(0.12 + intensity * 0.18).toFixed(2)}"/>` +
+            `<stop offset="1" stop-color="${mistColor}" stop-opacity="${(0.20 + intensity * 0.22).toFixed(2)}"/>` +
+            `</linearGradient></defs>` +
+            `<rect x="0" y="200" width="1470" height="280" fill="url(#wa-rain-mist)"/>`;
+
+        // Rideau de pluie (traits inclinés selon la dynamique du vent)
+        // Répartition harmonieuse sur toute la largeur (1470px)
+        const drops = [
+            [40, 50, 45], [95, 110, 55], [160, 60, 48], [220, 130, 52], [285, 80, 50],
+            [350, 140, 58], [420, 70, 46], [485, 120, 54], [550, 65, 50], [615, 145, 56],
+            [680, 75, 48], [745, 115, 52], [810, 60, 45], [875, 135, 55], [940, 80, 50],
+            [1005, 125, 54], [1070, 70, 46], [1135, 140, 58], [1200, 85, 50], [1265, 110, 52],
+            [1330, 65, 48], [1395, 130, 56], [1440, 75, 50],
+            // Couche secondaire
+            [70, 160, 38], [190, 190, 42], [320, 175, 40], [450, 200, 44], [580, 180, 38],
+            [710, 210, 46], [840, 170, 40], [970, 195, 42], [1100, 180, 38], [1230, 205, 44],
+            [1360, 175, 40]
+        ];
+
+        let rainPaths = "";
+        for (const [x, y, len] of drops) {
+            const x2 = x - windTilt;
+            const y2 = y + len;
+            rainPaths += `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}"/>`;
+        }
+
+        elements +=
+            `<g stroke="${rainColor}" stroke-width="${intensity > 0.6 ? '1.5' : '1.2'}" opacity="${rainOp}" stroke-linecap="round">` +
+            rainPaths +
             `</g>`;
     }
 
