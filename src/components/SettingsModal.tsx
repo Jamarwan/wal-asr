@@ -1765,122 +1765,99 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* TAB 4: THEME / APPEARANCE */}
             {activeTab === 'theme' && (
               <View style={styles.tabContent}>
+                {/* 1. THÈME */}
                 <Text style={styles.sectionTitle}>{i18n.themeTitle}</Text>
-                <Text style={styles.sectionHelp}>
-                  {i18n.themeHelp}
-                </Text>
-
-                <View style={styles.methodsContainer}>
+                <View style={[styles.horizontalTilesRow, isRTL && { flexDirection: 'row-reverse' }]}>
                   {[
                     {
                       key: 'auto',
                       icon: 'contrast-outline',
-                      label: i18n.themeAutoLabel,
-                      sub: i18n.themeAutoSub,
+                      activeIcon: 'contrast',
+                      label: lang === 'ar' ? 'تلقائي' : lang === 'en' ? 'System' : 'Système',
                     },
                     {
                       key: 'dark',
                       icon: 'moon-outline',
-                      label: i18n.themeDarkLabel,
-                      sub: i18n.themeDarkSub,
+                      activeIcon: 'moon',
+                      label: lang === 'ar' ? 'داكن' : lang === 'en' ? 'Dark' : 'Sombre',
                     },
                     {
                       key: 'light',
                       icon: 'sunny-outline',
-                      label: i18n.themeLightLabel,
-                      sub: i18n.themeLightSub,
+                      activeIcon: 'sunny',
+                      label: lang === 'ar' ? 'فاتح' : lang === 'en' ? 'Light' : 'Clair',
                     },
-                  ].map((t) => {
-                    const isSelected = localSettings.themeMode === t.key;
+                  ].map((tOpt) => {
+                    const isSelected = localSettings.themeMode === tOpt.key;
                     return (
                       <TouchableOpacity
-                        key={t.key}
+                        key={tOpt.key}
                         style={[
-                          styles.methodCard,
-                          {
-                            backgroundColor: isSelected
-                              ? colors.emeraldMuted
-                              : colors.bgCard,
-                            borderColor: isSelected ? colors.borderGold : colors.border,
-                          },
+                          styles.horizontalTile,
+                          isSelected && styles.horizontalTileSelected,
                         ]}
-                        onPress={() => handleSelectTheme(t.key as any)}
+                        onPress={() => handleSelectTheme(tOpt.key as any)}
+                        activeOpacity={0.8}
                       >
-                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                            <Ionicons
-                              name={t.icon as any}
-                              size={20}
-                              color={isSelected ? colors.emerald : colors.textSecondary}
-                            />
-                            <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>{t.label}</Text>
-                          </View>
-                          {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
-                          )}
-                        </View>
-                        <Text style={[styles.methodDesc, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textSecondary }]}>{t.sub}</Text>
+                        <Ionicons
+                          name={(isSelected ? tOpt.activeIcon : tOpt.icon) as any}
+                          size={24}
+                          color={isSelected ? '#CFAE68' : (isDark ? '#94A3B8' : '#64748B')}
+                        />
+                        <Text
+                          style={[
+                            styles.horizontalTileLabel,
+                            isSelected && styles.horizontalTileLabelSelected,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {tOpt.label}
+                        </Text>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
 
                 {/* 2. LANGUE DE L'APPLICATION */}
-                <Text style={[styles.sectionTitle, { marginTop: 24 }]}>{i18n.themeLangTitle}</Text>
-                <Text style={styles.sectionHelp}>
-                  {i18n.themeLangHelp}
-                </Text>
-
-                <View style={styles.methodsContainer}>
+                <Text style={[styles.sectionTitle, { marginTop: 14 }]}>{i18n.themeLangTitle}</Text>
+                <View style={[styles.horizontalTilesRow, isRTL && { flexDirection: 'row-reverse' }]}>
                   {[
                     {
                       key: 'fr',
                       flag: '🇫🇷',
                       label: 'Français',
-                      sub: i18n.langFrSub,
                     },
                     {
                       key: 'en',
                       flag: '🇬🇧',
                       label: 'English',
-                      sub: i18n.langEnSub,
                     },
                     {
                       key: 'ar',
                       flag: '🇸🇦',
                       label: 'العربية',
-                      sub: i18n.langArSub,
                     },
-                  ].map((l) => {
-                    const isSelected = (localSettings.language || 'fr') === l.key;
+                  ].map((lOpt) => {
+                    const isSelected = (localSettings.language || 'fr') === lOpt.key;
                     return (
                       <TouchableOpacity
-                        key={l.key}
+                        key={lOpt.key}
                         style={[
-                          styles.methodCard,
-                          {
-                            backgroundColor: isSelected
-                              ? colors.emeraldMuted
-                              : colors.bgCard,
-                            borderColor: isSelected ? colors.borderGold : colors.border,
-                          },
+                          styles.horizontalTile,
+                          isSelected && styles.horizontalTileSelected,
                         ]}
-                        onPress={() => handleSelectLanguage(l.key as any)}
+                        onPress={() => handleSelectLanguage(lOpt.key as any)}
                         activeOpacity={0.8}
                       >
-                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                            <Text style={{ fontSize: 20 }}>{l.flag}</Text>
-                            <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>
-                              {l.label}
-                            </Text>
-                          </View>
-                          {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
-                          )}
-                        </View>
-                        <Text style={[styles.methodDesc, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textSecondary }]}>
-                          {l.sub}
+                        <Text style={styles.horizontalTileFlag}>{lOpt.flag}</Text>
+                        <Text
+                          style={[
+                            styles.horizontalTileLabel,
+                            isSelected && styles.horizontalTileLabelSelected,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {lOpt.label}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -1888,40 +1865,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </View>
 
                 {/* 3. MAINTIEN DE L'ÉCRAN ALLUMÉ */}
-                <Text style={[styles.sectionTitle, { marginTop: 24 }]}>{t.keepAwakeTitle}</Text>
-                <Text style={styles.sectionHelp}>{t.keepAwakeDesc}</Text>
-
-                <View style={styles.methodsContainer}>
+                <Text style={[styles.sectionTitle, { marginTop: 14 }]}>{t.keepAwakeTitle}</Text>
+                <View style={[styles.horizontalTilesRow, isRTL && { flexDirection: 'row-reverse' }]}>
                   {[
                     {
                       key: 'reading_and_listening',
                       icon: 'book-outline',
-                      label: t.keepAwakeReadingListening,
-                      sub: isRTL
-                        ? 'إبقاء الشاشة نشطة أثناء تصفح السور أو الاستماع للتلاوة'
-                        : lang === 'en'
-                          ? 'Keep screen active while reading surahs or listening to recitation'
-                          : "Garde l'écran allumé pendant la lecture des sourates ou l'écoute audio",
+                      activeIcon: 'book',
+                      label: lang === 'ar' ? 'القرآن والصوت' : lang === 'en' ? 'Quran & Audio' : 'Coran & Audio',
                     },
                     {
                       key: 'always',
                       icon: 'sunny-outline',
-                      label: t.keepAwakeAlways,
-                      sub: isRTL
-                        ? 'الشاشة تظل مضاءة دائماً طالما التطبيق مفتوح'
-                        : lang === 'en'
-                          ? 'Screen never turns off while Wal-asr is open'
-                          : "L'écran ne s'éteint jamais tant que Wal-asr est ouvert",
+                      activeIcon: 'sunny',
+                      label: lang === 'ar' ? 'دائماً' : lang === 'en' ? 'Always' : 'Toujours',
                     },
                     {
                       key: 'never',
-                      icon: 'moon-outline',
-                      label: t.keepAwakeNever,
-                      sub: isRTL
-                        ? 'اتباع إعدادات قفل الشاشة القياسية للنظام'
-                        : lang === 'en'
-                          ? 'Follows normal device screen timeout'
-                          : 'Respecte le délai de mise en veille standard du téléphone',
+                      icon: 'timer-outline',
+                      activeIcon: 'timer',
+                      label: lang === 'ar' ? 'قياسي' : lang === 'en' ? 'Standard' : 'Standard',
                     },
                   ].map((item) => {
                     const isSelected = (localSettings.keepAwakeMode || 'reading_and_listening') === item.key;
@@ -1929,11 +1892,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <TouchableOpacity
                         key={item.key}
                         style={[
-                          styles.methodCard,
-                          {
-                            backgroundColor: isSelected ? colors.emeraldMuted : colors.bgCard,
-                            borderColor: isSelected ? colors.borderGold : colors.border,
-                          },
+                          styles.horizontalTile,
+                          isSelected && styles.horizontalTileSelected,
                         ]}
                         onPress={() => {
                           const updated: AppSettings = {
@@ -1945,23 +1905,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                         activeOpacity={0.8}
                       >
-                        <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                            <Ionicons
-                              name={item.icon as any}
-                              size={20}
-                              color={isSelected ? colors.emerald : colors.textSecondary}
-                            />
-                            <Text style={[styles.methodLabel, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textPrimary }]}>
-                              {item.label}
-                            </Text>
-                          </View>
-                          {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
-                          )}
-                        </View>
-                        <Text style={[styles.methodDesc, { color: isSelected ? (isDark ? colors.emeraldLight : colors.emerald) : colors.textSecondary }]}>
-                          {item.sub}
+                        <Ionicons
+                          name={(isSelected ? item.activeIcon : item.icon) as any}
+                          size={24}
+                          color={isSelected ? '#CFAE68' : (isDark ? '#94A3B8' : '#64748B')}
+                        />
+                        <Text
+                          style={[
+                            styles.horizontalTileLabel,
+                            isSelected && styles.horizontalTileLabelSelected,
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {item.label}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -4272,6 +4228,45 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: '#F2E7D2',
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
+  },
+  horizontalTilesRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 10,
+    marginTop: 6,
+  },
+  horizontalTile: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 4,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(15, 77, 68, 0.2)',
+    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(255, 255, 255, 0.85)',
+    gap: 8,
+  },
+  horizontalTileSelected: {
+    backgroundColor: '#0F4D44',
+    borderWidth: 1.5,
+    borderColor: '#CFAE68',
+  },
+  horizontalTileLabel: {
+    fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    color: isDark ? '#94A3B8' : '#64748B',
+    textAlign: 'center',
+  },
+  horizontalTileLabelSelected: {
+    color: '#F2E7D2',
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+  },
+  horizontalTileFlag: {
+    fontSize: 26,
+    lineHeight: 30,
   },
   widgetCard: {
     padding: 16,
