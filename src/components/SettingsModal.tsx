@@ -1256,23 +1256,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           {/* 2-Column Telemetry Grid with REAL hardware values */}
                           <View style={styles.gpsTelemetryGrid}>
                             {/* Latitude */}
-                            <View style={styles.gpsTelemetryCell}>
+                            <GoldBorderCard
+                              borderWidth={1.2}
+                              borderRadius={8}
+                              angle="diagonal"
+                              innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
+                              style={{ width: '48%' }}
+                              contentStyle={[styles.gpsTelemetryCellContent, isRTL && { alignItems: 'flex-end' }]}
+                            >
                               <Text style={styles.gpsTelemetryLabel}>{i18n.locationLat}</Text>
                               <Text style={styles.gpsTelemetryValue}>
                                 {formatDigits(gpsDetails.latitude.toFixed(6), isRTL)}°
                               </Text>
-                            </View>
+                            </GoldBorderCard>
 
                             {/* Longitude */}
-                            <View style={styles.gpsTelemetryCell}>
+                            <GoldBorderCard
+                              borderWidth={1.2}
+                              borderRadius={8}
+                              angle="diagonal"
+                              innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
+                              style={{ width: '48%' }}
+                              contentStyle={[styles.gpsTelemetryCellContent, isRTL && { alignItems: 'flex-end' }]}
+                            >
                               <Text style={styles.gpsTelemetryLabel}>{i18n.locationLng}</Text>
                               <Text style={styles.gpsTelemetryValue}>
                                 {formatDigits(gpsDetails.longitude.toFixed(6), isRTL)}°
                               </Text>
-                            </View>
+                            </GoldBorderCard>
 
                             {/* Précision Satellite */}
-                            <View style={styles.gpsTelemetryCell}>
+                            <GoldBorderCard
+                              borderWidth={1.2}
+                              borderRadius={8}
+                              angle="diagonal"
+                              innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
+                              style={{ width: '48%' }}
+                              contentStyle={[styles.gpsTelemetryCellContent, isRTL && { alignItems: 'flex-end' }]}
+                            >
                               <Text style={styles.gpsTelemetryLabel}>{i18n.locationAccuracy}</Text>
                               <View style={[styles.gpsAccuracyRow, isRTL && { flexDirection: 'row-reverse' }]}>
                                 <View style={[styles.gpsAccuracyDot, { backgroundColor: gpsDetails.accuracy && gpsDetails.accuracy <= 10 ? '#34D399' : '#FBBF24' }]} />
@@ -1280,24 +1301,38 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   {gpsDetails.accuracy != null ? `±${formatDigits(gpsDetails.accuracy, isRTL)} ${isRTL ? 'متر' : 'm'}` : i18n.locationSatelliteActive}
                                 </Text>
                               </View>
-                            </View>
+                            </GoldBorderCard>
 
                             {/* Altitude */}
-                            <View style={styles.gpsTelemetryCell}>
+                            <GoldBorderCard
+                              borderWidth={1.2}
+                              borderRadius={8}
+                              angle="diagonal"
+                              innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
+                              style={{ width: '48%' }}
+                              contentStyle={[styles.gpsTelemetryCellContent, isRTL && { alignItems: 'flex-end' }]}
+                            >
                               <Text style={styles.gpsTelemetryLabel}>{i18n.locationAltitude}</Text>
                               <Text style={styles.gpsTelemetryValue}>
                                 {gpsDetails.altitude != null ? `${formatDigits(gpsDetails.altitude, isRTL)} ${isRTL ? 'متر' : 'm'}` : i18n.locationCalculating}
                               </Text>
-                            </View>
+                            </GoldBorderCard>
                           </View>
 
                           {/* DMS Coordinates */}
-                          <View style={[styles.gpsDmsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <GoldBorderCard
+                            borderWidth={1.2}
+                            borderRadius={8}
+                            angle="diagonal"
+                            innerBackgroundColor={isDark ? 'rgba(70, 160, 129, 0.15)' : 'rgba(70, 160, 129, 0.12)'}
+                            contentStyle={[styles.gpsDmsContent, isRTL && { flexDirection: 'row-reverse' }]}
+                            style={{ marginTop: 2 }}
+                          >
                             <Ionicons name="compass-outline" size={13} color={colors.emerald} />
                             <Text style={styles.gpsDmsText}>
                               {formatDigits(formatHighPrecisionCoordinates(gpsDetails.latitude, gpsDetails.longitude), isRTL)}
                             </Text>
-                          </View>
+                          </GoldBorderCard>
                         </>
                       ) : (
                         <View style={styles.gpsPendingBox}>
@@ -1309,18 +1344,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                       {/* Refresh Position Button */}
                       <TouchableOpacity
-                        style={[styles.gpsRefreshBtn, isLocating && { opacity: 0.7 }, isRTL && { flexDirection: 'row-reverse' }]}
+                        style={[isLocating && { opacity: 0.7 }, { marginTop: 4 }]}
                         onPress={onRequestGpsLocation}
                         disabled={isLocating}
+                        activeOpacity={0.8}
                       >
-                        <Ionicons
-                          name="refresh"
-                          size={15}
-                          color="#FFFFFF"
-                        />
-                        <Text style={styles.gpsRefreshText}>
-                          {isLocating ? i18n.locationUpdatingBtn : i18n.locationUpdateBtn}
-                        </Text>
+                        <GoldBorderCard
+                          borderWidth={1.5}
+                          borderRadius={10}
+                          angle="diagonal"
+                          innerBackgroundColor="#0F4D44"
+                          contentStyle={[styles.gpsRefreshBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
+                        >
+                          <Ionicons
+                            name="refresh"
+                            size={15}
+                            color="#FFFFFF"
+                          />
+                          <Text style={styles.gpsRefreshText}>
+                            {isLocating ? i18n.locationUpdatingBtn : i18n.locationUpdateBtn}
+                          </Text>
+                        </GoldBorderCard>
                       </TouchableOpacity>
                     </View>
                   )}
@@ -1342,7 +1386,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Text style={styles.sectionTitle}>{i18n.locationCityTitle}</Text>
 
                 {/* City Search Bar */}
-                <View style={[styles.searchBar, isRTL && { flexDirection: 'row-reverse' }]}>
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={12}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
+                  contentStyle={[styles.searchBarContent, isRTL && { flexDirection: 'row-reverse' }]}
+                  style={{ marginBottom: 8 }}
+                >
                   <Ionicons name="search" size={18} color={colors.textMuted} />
                   <TextInput
                     style={styles.searchInput}
@@ -1356,7 +1407,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <Ionicons name="close-circle" size={18} color={colors.textMuted} />
                     </TouchableOpacity>
                   )}
-                </View>
+                </GoldBorderCard>
 
                 {/* Cities List (only rendered when user is actively searching) */}
                 {(isSearchingOnline || searchQuery.trim().length >= 2) && (
@@ -1420,12 +1471,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {/* Quick copy GPS button if GPS active */}
                   {gpsDetails && (
                     <TouchableOpacity
-                      style={[styles.manualCopyBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                      style={{ marginBottom: 2 }}
                       onPress={handleCopyGpsToManual}
                       activeOpacity={0.7}
                     >
-                      <Ionicons name="copy-outline" size={14} color={isDark ? '#F2E7D2' : '#0F4D44'} />
-                      <Text style={styles.manualCopyBtnText}>{i18n.locationManualCopyGpsBtn}</Text>
+                      <GoldBorderCard
+                        borderWidth={1.2}
+                        borderRadius={8}
+                        angle="diagonal"
+                        innerBackgroundColor={isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.12)'}
+                        contentStyle={[styles.manualCopyBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
+                      >
+                        <Ionicons name="copy-outline" size={14} color={isDark ? '#F2E7D2' : '#0F4D44'} />
+                        <Text style={styles.manualCopyBtnText}>{i18n.locationManualCopyGpsBtn}</Text>
+                      </GoldBorderCard>
                     </TouchableOpacity>
                   )}
 
@@ -1433,31 +1492,45 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <View style={[styles.manualInputsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={styles.manualInputCol}>
                       <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualLat}</Text>
-                      <TextInput
-                        style={[styles.manualTextInput, isRTL && { textAlign: 'right' }]}
-                        placeholder="ex: 14.739001"
-                        placeholderTextColor={colors.textMuted}
-                        keyboardType="numeric"
-                        value={manualLat}
-                        onChangeText={(v) => {
-                          setManualLat(v);
-                          setManualCoordsError(null);
-                        }}
-                      />
+                      <GoldBorderCard
+                        borderWidth={1.2}
+                        borderRadius={10}
+                        angle="diagonal"
+                        innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
+                      >
+                        <TextInput
+                          style={[styles.manualTextInputInner, isRTL && { textAlign: 'right' }]}
+                          placeholder="ex: 14.739001"
+                          placeholderTextColor={colors.textMuted}
+                          keyboardType="numeric"
+                          value={manualLat}
+                          onChangeText={(v) => {
+                            setManualLat(v);
+                            setManualCoordsError(null);
+                          }}
+                        />
+                      </GoldBorderCard>
                     </View>
                     <View style={styles.manualInputCol}>
                       <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualLng}</Text>
-                      <TextInput
-                        style={[styles.manualTextInput, isRTL && { textAlign: 'right' }]}
-                        placeholder="ex: -17.440221"
-                        placeholderTextColor={colors.textMuted}
-                        keyboardType="numeric"
-                        value={manualLng}
-                        onChangeText={(v) => {
-                          setManualLng(v);
-                          setManualCoordsError(null);
-                        }}
-                      />
+                      <GoldBorderCard
+                        borderWidth={1.2}
+                        borderRadius={10}
+                        angle="diagonal"
+                        innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
+                      >
+                        <TextInput
+                          style={[styles.manualTextInputInner, isRTL && { textAlign: 'right' }]}
+                          placeholder="ex: -17.440221"
+                          placeholderTextColor={colors.textMuted}
+                          keyboardType="numeric"
+                          value={manualLng}
+                          onChangeText={(v) => {
+                            setManualLng(v);
+                            setManualCoordsError(null);
+                          }}
+                        />
+                      </GoldBorderCard>
                     </View>
                   </View>
 
@@ -1465,24 +1538,38 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <View style={[styles.manualInputsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={[styles.manualInputCol, { flex: 0.8 }]}>
                       <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualAlt}</Text>
-                      <TextInput
-                        style={[styles.manualTextInput, isRTL && { textAlign: 'right' }]}
-                        placeholder="ex: 48"
-                        placeholderTextColor={colors.textMuted}
-                        keyboardType="numeric"
-                        value={manualAlt}
-                        onChangeText={setManualAlt}
-                      />
+                      <GoldBorderCard
+                        borderWidth={1.2}
+                        borderRadius={10}
+                        angle="diagonal"
+                        innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
+                      >
+                        <TextInput
+                          style={[styles.manualTextInputInner, isRTL && { textAlign: 'right' }]}
+                          placeholder="ex: 48"
+                          placeholderTextColor={colors.textMuted}
+                          keyboardType="numeric"
+                          value={manualAlt}
+                          onChangeText={setManualAlt}
+                        />
+                      </GoldBorderCard>
                     </View>
                     <View style={[styles.manualInputCol, { flex: 1.2 }]}>
                       <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualName}</Text>
-                      <TextInput
-                        style={[styles.manualTextInput, isRTL && { textAlign: 'right' }]}
-                        placeholder="ex: Mon Observatoire"
-                        placeholderTextColor={colors.textMuted}
-                        value={manualName}
-                        onChangeText={setManualName}
-                      />
+                      <GoldBorderCard
+                        borderWidth={1.2}
+                        borderRadius={10}
+                        angle="diagonal"
+                        innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
+                      >
+                        <TextInput
+                          style={[styles.manualTextInputInner, isRTL && { textAlign: 'right' }]}
+                          placeholder="ex: Mon Observatoire"
+                          placeholderTextColor={colors.textMuted}
+                          value={manualName}
+                          onChangeText={setManualName}
+                        />
+                      </GoldBorderCard>
                     </View>
                   </View>
 
@@ -1494,7 +1581,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </View>
                   )}
                   {manualCoordsFeedback && (
-                    <View style={[styles.manualFeedbackBox, { backgroundColor: 'rgba(15, 77, 68, 0.25)', borderColor: colors.borderGold }, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={[styles.manualFeedbackBox, { backgroundColor: 'rgba(15, 77, 68, 0.25)' }, isRTL && { flexDirection: 'row-reverse' }]}>
                       <Ionicons name="checkmark-circle" size={15} color="#34D399" />
                       <Text style={[styles.manualFeedbackText, { color: '#F2E7D2' }, isRTL && { textAlign: 'right' }]}>{manualCoordsFeedback}</Text>
                     </View>
@@ -1502,12 +1589,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   {/* CTA Button in Vert Wal-Asr (#0F4D44) */}
                   <TouchableOpacity
-                    style={[styles.manualApplyBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                    style={{ marginTop: 4 }}
                     onPress={handleApplyManualCoords}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="checkmark" size={16} color="#F2E7D2" />
-                    <Text style={styles.manualApplyBtnText}>{i18n.locationManualApplyBtn}</Text>
+                    <GoldBorderCard
+                      borderWidth={1.5}
+                      borderRadius={10}
+                      angle="diagonal"
+                      innerBackgroundColor="#0F4D44"
+                      contentStyle={[styles.manualApplyBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
+                    >
+                      <Ionicons name="checkmark" size={16} color="#F2E7D2" />
+                      <Text style={styles.manualApplyBtnText}>{i18n.locationManualApplyBtn}</Text>
+                    </GoldBorderCard>
                   </TouchableOpacity>
                 </GoldBorderCard>
               </View>
@@ -1549,7 +1644,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, flexWrap: 'wrap' }, isRTL && { flexDirection: 'row-reverse' }]}>
                               <Text style={[styles.methodLabel, isSelected ? { color: '#F2E7D2', fontFamily: 'Outfit_700Bold' } : { color: isDark ? '#FFFFFF' : '#0F172A' }]}>{methodInfo.label}</Text>
                               {isRecommended && (
-                                <View style={[styles.recommendedPill, { backgroundColor: isSelected ? 'rgba(242, 231, 210, 0.2)' : colors.emeraldMuted, borderColor: colors.borderGold }]}>
+                                <View style={[styles.recommendedPill, { backgroundColor: isSelected ? 'rgba(242, 231, 210, 0.2)' : colors.emeraldMuted, borderWidth: 0 }]}>
                                   <Text style={[styles.recommendedPillText, { color: isSelected ? '#F2E7D2' : colors.emerald }]}>
                                     {lang === 'ar' ? '★ موصى به' : lang === 'en' ? '★ Recommended' : '★ Recommandé'}
                                   </Text>
@@ -3514,14 +3609,10 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingTop: 20,
     paddingBottom: 18,
     marginBottom: 14,
-    borderWidth: 1,
-    borderColor: colors.borderGold,
   },
   aboutSourateBadge: {
     alignSelf: isRTL ? 'flex-start' : 'flex-end',
     backgroundColor: 'rgba(242, 231, 210, 0.1)',
-    borderWidth: 1,
-    borderColor: colors.borderGold,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 3,
@@ -3551,8 +3642,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   aboutVersionBadge: {
     backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-    borderWidth: 1,
-    borderColor: colors.borderGold,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,
@@ -3562,7 +3651,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: colors.borderGold,
+    color: '#CFAE68',
   },
   aboutAppTagline: {
     fontSize: 12.5,
@@ -3773,8 +3862,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   activeBadge: {
     backgroundColor: '#0F4D44',
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 8,
@@ -3795,8 +3882,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingHorizontal: 12,
     height: 44,
     gap: 8,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
   },
   searchInput: {
     flex: 1,
@@ -3809,8 +3894,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 14,
     overflow: 'hidden',
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     marginBottom: 20,
   },
   cityRow: {
@@ -3865,12 +3948,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
     borderRadius: 14,
     padding: 14,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
   },
   methodCardSelected: {
-    borderColor: colors.borderGold,
-    borderWidth: 1.5,
     backgroundColor: isDark ? '#0F4D44' : '#00798e',
   },
   methodHeader: {
@@ -3899,13 +3978,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.85)',
     padding: 14,
     borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     alignItems: 'center',
   },
   madhabBtnActive: {
-    borderColor: colors.borderGold,
-    borderWidth: 1.5,
     backgroundColor: isDark ? 'rgba(15, 77, 68, 0.45)' : 'rgba(15, 77, 68, 0.12)',
   },
   madhabBtnText: {
@@ -3952,8 +4027,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     height: 34,
     borderRadius: 10,
     backgroundColor: '#0F4D44',
-    borderWidth: 1,
-    borderColor: colors.borderGold,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3998,8 +4071,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   fajrTathwibBadge: {
     backgroundColor: '#0F4D44',
-    borderWidth: 1,
-    borderColor: colors.borderGold,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -4114,13 +4185,10 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.borderGold,
     backgroundColor: colors.bgSecondary,
   },
   playStopBtnActive: {
     backgroundColor: colors.emerald,
-    borderColor: colors.borderGold,
   },
   playStopText: {
     fontSize: 11.5,
@@ -4203,7 +4271,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   soundSelectBtnActive: {
     backgroundColor: colors.emeraldMuted,
-    borderColor: colors.borderGold,
   },
   soundSelectText: {
     fontSize: 11,
@@ -4251,8 +4318,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   saveBtn: {
     backgroundColor: '#0F4D44',
-    borderWidth: 1,
-    borderColor: colors.borderGold,
     height: 48,
     borderRadius: 14,
     alignItems: 'center',
@@ -4343,8 +4408,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     width: '48%',
     backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)',
     borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     paddingVertical: 7,
     paddingHorizontal: 10,
     gap: 3,
@@ -4387,8 +4450,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
     gap: 6,
     backgroundColor: isDark ? 'rgba(70, 160, 129, 0.15)' : 'rgba(70, 160, 129, 0.12)',
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 8,
@@ -4407,8 +4468,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     gap: 6,
     backgroundColor: '#0F4D44',
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     paddingVertical: 10,
     borderRadius: 10,
     marginTop: 4,
@@ -4431,16 +4490,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingVertical: 10,
     paddingHorizontal: 2,
     borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.85)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   hijriAdjustChipSelected: {
     backgroundColor: '#0F4D44',
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
   },
   hijriAdjustChipText: {
     fontSize: 12,
@@ -4466,15 +4521,11 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingVertical: 14,
     paddingHorizontal: 4,
     borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.85)',
     gap: 8,
   },
   horizontalTileSelected: {
     backgroundColor: '#0F4D44',
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
   },
   horizontalTileLabel: {
     fontSize: 12,
@@ -4545,13 +4596,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
   },
   widgetPillActive: {
-    borderColor: colors.borderGold,
-    borderWidth: 1.5,
     backgroundColor: '#0F4D44',
   },
   widgetPillText: {
@@ -4571,8 +4618,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     gap: 8,
     backgroundColor: '#0F4D44',
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     paddingVertical: 12,
     borderRadius: 12,
     marginTop: 4,
@@ -4589,8 +4634,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     gap: 6,
     backgroundColor: colors.emeraldMuted,
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,
@@ -4653,8 +4696,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   manualTextInput: {
     backgroundColor: isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)',
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -4665,8 +4706,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   manualFeedbackBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -4683,8 +4722,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     gap: 6,
     backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.12)',
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     paddingVertical: 8,
     borderRadius: 8,
     marginBottom: 2,
@@ -4701,8 +4738,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     gap: 6,
     backgroundColor: '#0F4D44',
-    borderWidth: 1.5,
-    borderColor: colors.borderGold,
     paddingVertical: 11,
     borderRadius: 10,
     marginTop: 4,
@@ -4712,5 +4747,52 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: '#F2E7D2',
+  },
+  searchBarContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    height: 44,
+    gap: 8,
+  },
+  gpsTelemetryCellContent: {
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    gap: 3,
+  },
+  gpsDmsContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  gpsRefreshBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+  },
+  manualCopyBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+  },
+  manualTextInputInner: {
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  manualApplyBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
   },
 });

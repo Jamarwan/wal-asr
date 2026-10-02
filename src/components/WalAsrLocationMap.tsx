@@ -292,6 +292,7 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
         </View>
 
         {/* Right Floating Control Palette */}
+        {/* Right Floating Control Palette */}
         <View
           style={[
             styles.rightControlsStack,
@@ -300,35 +301,51 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
         >
           {/* Layer Switcher (Satellite / Rues) */}
           <TouchableOpacity
-            style={styles.floatingSquareBtn}
             onPress={() => setMapMode((m) => (m === 'satellite' ? 'streets' : 'satellite'))}
             activeOpacity={0.75}
           >
-            <Ionicons
-              name={mapMode === 'satellite' ? 'map-outline' : 'earth'}
-              size={18}
-              color="#F2E7D2"
-            />
+            <GoldBorderCard
+              borderWidth={1.2}
+              borderRadius={10}
+              angle="diagonal"
+              innerBackgroundColor="#0F4D44"
+              contentStyle={styles.floatingSquareBtnContent}
+            >
+              <Ionicons
+                name={mapMode === 'satellite' ? 'map-outline' : 'earth'}
+                size={18}
+                color="#F2E7D2"
+              />
+            </GoldBorderCard>
           </TouchableOpacity>
 
           {/* Recenter Button on Device GPS */}
           <TouchableOpacity
-            style={[
-              styles.floatingSquareBtn,
-              hasPanned && styles.floatingSquareBtnActive,
-            ]}
             onPress={handleRecenter}
             activeOpacity={0.75}
           >
-            <Ionicons
-              name={hasPanned ? 'locate' : 'locate-outline'}
-              size={18}
-              color={hasPanned ? '#CFAE68' : '#F2E7D2'}
-            />
+            <GoldBorderCard
+              borderWidth={1.2}
+              borderRadius={10}
+              angle="diagonal"
+              innerBackgroundColor={hasPanned ? 'rgba(15, 77, 68, 0.95)' : '#0F4D44'}
+              contentStyle={styles.floatingSquareBtnContent}
+            >
+              <Ionicons
+                name={hasPanned ? 'locate' : 'locate-outline'}
+                size={18}
+                color={hasPanned ? '#F8E8AC' : '#F2E7D2'}
+              />
+            </GoldBorderCard>
           </TouchableOpacity>
 
           {/* Zoom Controls (+ / -) */}
-          <View style={styles.zoomCapsule}>
+          <GoldBorderCard
+            borderWidth={1.2}
+            borderRadius={10}
+            angle="diagonal"
+            innerBackgroundColor="#0F4D44"
+          >
             <TouchableOpacity
               style={styles.zoomBtn}
               onPress={handleZoomIn}
@@ -346,7 +363,7 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
             >
               <Ionicons name="remove" size={17} color="#F2E7D2" />
             </TouchableOpacity>
-          </View>
+          </GoldBorderCard>
         </View>
 
         {/* Bottom Metadata & Geodesy Status */}
@@ -381,6 +398,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
     backgroundColor: '#0D1117',
+    borderRadius: 16.5,
   },
   tile: {
     position: 'absolute',
@@ -402,7 +420,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: 'rgba(15, 77, 68, 0.45)',
     borderWidth: 1.5,
-    borderColor: DarkColors.borderGold,
+    borderColor: '#CFAE68',
   },
   accuracyRing: {
     position: 'absolute',
@@ -411,15 +429,15 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: 'rgba(70, 160, 129, 0.25)',
     borderWidth: 1,
-    borderColor: 'rgba(207, 174, 104, 0.6)',
+    borderColor: 'rgba(248, 232, 172, 0.6)',
   },
   pinOuter: {
     width: 14,
     height: 14,
     borderRadius: 7,
     backgroundColor: '#0F4D44',
-    borderWidth: 2,
-    borderColor: DarkColors.borderGold,
+    borderWidth: 1.5,
+    borderColor: '#F8E8AC',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -448,9 +466,7 @@ const styles = StyleSheet.create({
   badgeInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 77, 68, 0.88)',
-    borderWidth: 1,
-    borderColor: 'rgba(207, 174, 104, 0.45)',
+    backgroundColor: 'rgba(15, 77, 68, 0.92)',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
@@ -470,9 +486,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   badgeCoords: {
-    backgroundColor: 'rgba(18, 19, 22, 0.85)',
-    borderWidth: 1,
-    borderColor: 'rgba(207, 174, 104, 0.35)',
+    backgroundColor: 'rgba(18, 19, 22, 0.88)',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
@@ -490,36 +504,11 @@ const styles = StyleSheet.create({
     gap: 7,
     zIndex: 25,
   },
-  floatingSquareBtn: {
+  floatingSquareBtnContent: {
     width: 36,
     height: 36,
-    borderRadius: 10,
-    backgroundColor: '#0F4D44',
-    borderWidth: 1,
-    borderColor: DarkColors.borderGold,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 4,
-  },
-  floatingSquareBtnActive: {
-    borderColor: '#F8E8AC',
-    backgroundColor: 'rgba(15, 77, 68, 0.95)',
-  },
-  zoomCapsule: {
-    backgroundColor: '#0F4D44',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: DarkColors.borderGold,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 4,
   },
   zoomBtn: {
     width: 36,
@@ -542,9 +531,7 @@ const styles = StyleSheet.create({
   geodesyBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(18, 19, 22, 0.88)',
-    borderWidth: 1,
-    borderColor: 'rgba(207, 174, 104, 0.35)',
+    backgroundColor: 'rgba(18, 19, 22, 0.92)',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
