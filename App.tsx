@@ -698,7 +698,7 @@ function MainScreen({
           contentContainerStyle={[
             styles.scrollContent,
             {
-              paddingTop: 81,
+              paddingTop: 78,
               paddingBottom: insets.bottom + 85,
             },
           ]}
@@ -712,7 +712,7 @@ function MainScreen({
         >
           {/* Floating Quran Mini Player when active outside Quran modal */}
           {!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
-            <View style={{ marginTop: 10, marginBottom: 2 }}>
+            <View style={{ marginTop: 2, marginBottom: 4 }}>
               <QuranMiniPlayer
                 surahNumber={quranAudio.surahNumber}
                 ayahNumber={quranAudio.ayahNumber}
@@ -1217,7 +1217,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: 0,
-    height: 81,
+    height: 70,
     zIndex: 35,
   },
   floatingTopNavWrapper: {

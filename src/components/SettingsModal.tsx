@@ -26,6 +26,7 @@ import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
 
 import DynamicBanner from './DynamicBanner';
 import { GoldBorderCard, WALASR_GOLD_PALETTE } from './GoldBorderCard';
+import WalAsrLocationMap from './WalAsrLocationMap';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { useTheme } from '../theme/ThemeContext';
@@ -101,7 +102,7 @@ type TabType = 'location' | 'prayer' | 'audio' | 'theme' | 'quran' | 'widgets' |
 
 const SETTINGS_I18N = {
   fr: {
-    locationGpsTitle: 'Localisation GPS ultra-précise',
+    locationGpsTitle: 'Localisation GPS',
     locationGpsSub: 'Capteurs GNSS & satellites actifs',
     locationGpsActive: 'Actif',
     locationGpsAcquiring: 'Acquisition des signaux satellites GNSS en cours...',
@@ -112,10 +113,21 @@ const SETTINGS_I18N = {
     locationSatelliteActive: 'Satellite actif',
     locationCalculating: 'Calcul en cours',
     locationTapGps: 'Appuyez ci-dessous pour capturer vos coordonnées satellites précises.',
-    locationUpdateBtn: 'Actualiser ma position précise',
+    locationUpdateBtn: 'Actualiser ma position',
     locationUpdatingBtn: 'Acquisition satellite...',
-    locationCityTitle: 'Ou choisir une ville dans le monde',
+    locationMapTitle: 'Carte satellite',
+    locationCityTitle: 'Rechercher une ville',
     locationSearchPlaceholder: 'Rechercher une ville, un pays...',
+    locationManualTitle: 'Coordonnées manuelles',
+    locationManualSub: 'Saisissez la latitude et la longitude pour configurer votre position.',
+    locationManualLat: 'Latitude (°)',
+    locationManualLng: 'Longitude (°)',
+    locationManualAlt: 'Altitude (m)',
+    locationManualName: 'Nom du lieu',
+    locationManualApplyBtn: 'Appliquer les coordonnées',
+    locationManualCopyGpsBtn: 'Copier la position GPS',
+    locationManualApplied: 'Coordonnées appliquées avec succès !',
+    locationManualError: 'Veuillez saisir une latitude (-90 à +90) et une longitude (-180 à +180) valides.',
 
     prayerCalcMethodTitle: 'Méthode de calcul astronomique',
     prayerMadhabTitle: 'Jurisprudence du Asr (Madhab)',
@@ -197,10 +209,21 @@ const SETTINGS_I18N = {
     locationSatelliteActive: 'Active satellite',
     locationCalculating: 'Calculating...',
     locationTapGps: 'Tap below to acquire your precise satellite coordinates.',
-    locationUpdateBtn: 'Update my precise location',
+    locationUpdateBtn: 'Update my location',
     locationUpdatingBtn: 'Acquiring satellite...',
-    locationCityTitle: 'Or choose a city worldwide',
+    locationMapTitle: 'Satellite Map',
+    locationCityTitle: 'Search City',
     locationSearchPlaceholder: 'Search a city, country...',
+    locationManualTitle: 'Manual Coordinates',
+    locationManualSub: 'Enter latitude and longitude to configure your position.',
+    locationManualLat: 'Latitude (°)',
+    locationManualLng: 'Longitude (°)',
+    locationManualAlt: 'Altitude (m)',
+    locationManualName: 'Location Name',
+    locationManualApplyBtn: 'Apply Coordinates',
+    locationManualCopyGpsBtn: 'Copy Current GPS',
+    locationManualApplied: 'Coordinates applied successfully!',
+    locationManualError: 'Please enter a valid latitude (-90 to +90) and longitude (-180 to +180).',
 
     prayerCalcMethodTitle: 'Astronomical Calculation Method',
     prayerMadhabTitle: 'Asr Jurisprudence (Madhab)',
@@ -282,10 +305,21 @@ const SETTINGS_I18N = {
     locationSatelliteActive: 'قمر صناعي متصل',
     locationCalculating: 'جاري الحساب...',
     locationTapGps: 'اضغط بالأسفل لجلب إحداثيات موقعك الدقيقة عبر الأقمار الصناعية.',
-    locationUpdateBtn: 'تحديث موقعي الدقيق',
+    locationUpdateBtn: 'تحديث موقعي',
     locationUpdatingBtn: 'جاري الاتصال بالأقمار...',
-    locationCityTitle: 'أو اختر مدينة من العالم',
+    locationMapTitle: 'الخريطة الفضائية',
+    locationCityTitle: 'البحث عن مدينة',
     locationSearchPlaceholder: 'ابحث عن مدينة أو دولة...',
+    locationManualTitle: 'إحداثيات يدوية',
+    locationManualSub: 'أدخل خطي العرض والطول لضبط موقعك.',
+    locationManualLat: 'خط العرض (°)',
+    locationManualLng: 'خط الطول (°)',
+    locationManualAlt: 'الارتفاع (م)',
+    locationManualName: 'اسم الموقع',
+    locationManualApplyBtn: 'تطبيق الإحداثيات',
+    locationManualCopyGpsBtn: 'نسخ إحداثيات GPS',
+    locationManualApplied: 'تم تطبيق الإحداثيات بنجاح!',
+    locationManualError: 'يرجى إدخال خط عرض (-90 إلى 90) وخط طول (-180 إلى 180) صحيحين.',
 
     prayerCalcMethodTitle: 'طريقة الحساب الفلكي للمواقيت',
     prayerMadhabTitle: 'المذهب الفقهي لصلاة العصر',
@@ -506,6 +540,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     });
   };
   const [searchQuery, setSearchQuery] = useState('');
+  const [manualLat, setManualLat] = useState('');
+  const [manualLng, setManualLng] = useState('');
+  const [manualAlt, setManualAlt] = useState('');
+  const [manualName, setManualName] = useState('');
+  const [manualCoordsFeedback, setManualCoordsFeedback] = useState<string | null>(null);
+  const [manualCoordsError, setManualCoordsError] = useState<string | null>(null);
   const [currentlyPlayingKey, setCurrentlyPlayingKey] = useState<string | null>(null);
   const [isUploadingAudio, setIsUploadingAudio] = useState(false);
   const [isSyncingWidget, setIsSyncingWidget] = useState(false);
@@ -708,7 +748,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const displayedCities = useMemo(() => {
     const q = searchQuery.trim();
-    if (!q) return PREDEFINED_CITIES;
+    if (!q) return []; // Liste de villes prédéterminées supprimée à la demande de l'utilisateur
 
     // Merge local matches with online results, prioritizing local and deduplicating
     if (onlineResults.length > 0) {
@@ -758,6 +798,52 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setLocalSettings(updated);
     onSaveSettings(updated);
   };
+
+  const handleCopyGpsToManual = useCallback(() => {
+    if (gpsDetails) {
+      setManualLat(gpsDetails.latitude.toFixed(6));
+      setManualLng(gpsDetails.longitude.toFixed(6));
+      if (gpsDetails.altitude != null) {
+        setManualAlt(Math.round(gpsDetails.altitude).toString());
+      }
+      if (gpsDetails.formattedAddress || gpsDetails.cityName) {
+        setManualName(gpsDetails.formattedAddress || gpsDetails.cityName);
+      }
+      setManualCoordsError(null);
+    }
+  }, [gpsDetails]);
+
+  const handleApplyManualCoords = useCallback(() => {
+    const latStr = manualLat.trim().replace(',', '.');
+    const lngStr = manualLng.trim().replace(',', '.');
+    const lat = parseFloat(latStr);
+    const lng = parseFloat(lngStr);
+
+    if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      setManualCoordsError(i18n.locationManualError);
+      setManualCoordsFeedback(null);
+      return;
+    }
+
+    setManualCoordsError(null);
+    const name = manualName.trim() || `${lat.toFixed(4)}°, ${lng.toFixed(4)}°`;
+
+    const customCity: CityConfig = {
+      id: `manual_${Date.now()}`,
+      name,
+      country: `WGS 84 (${lat.toFixed(4)}°, ${lng.toFixed(4)}°)`,
+      countryAr: `WGS 84 (${lat.toFixed(4)}°, ${lng.toFixed(4)}°)`,
+      countryEn: `WGS 84 (${lat.toFixed(4)}°, ${lng.toFixed(4)}°)`,
+      flag: '📍',
+      latitude: lat,
+      longitude: lng,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    };
+
+    handleSelectCity(customCity);
+    setManualCoordsFeedback(i18n.locationManualApplied);
+    setTimeout(() => setManualCoordsFeedback(null), 3000);
+  }, [manualLat, manualLng, manualName, i18n, handleSelectCity]);
 
   const handleToggleGps = () => {
     let autoMethod = localSettings.calculationMethod;
@@ -1237,6 +1323,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   )}
                 </View>
 
+                {/* Dynamic Map displaying the mobile/active location */}
+                <Text style={styles.sectionTitle}>{i18n.locationMapTitle}</Text>
+                <WalAsrLocationMap
+                  latitude={localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.latitude : localSettings.selectedCity.latitude}
+                  longitude={localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.longitude : localSettings.selectedCity.longitude}
+                  accuracy={localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.accuracy : null}
+                  altitude={localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.altitude : null}
+                  locationName={localSettings.locationMode === 'gps' && gpsDetails ? (gpsDetails.formattedAddress || gpsDetails.cityName) : getCityDisplayName(localSettings.selectedCity, lang)}
+                  isDark={isDark}
+                  height={290}
+                  isRTL={isRTL}
+                />
+
                 <Text style={styles.sectionTitle}>{i18n.locationCityTitle}</Text>
 
                 {/* City Search Bar */}
@@ -1256,50 +1355,158 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   )}
                 </View>
 
-                {/* Cities List */}
-                <View style={styles.citiesContainer}>
-                  {isSearchingOnline && (
-                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14 }}>
-                      <ActivityIndicator size="small" color={colors.emerald} />
-                      <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 12.5, color: colors.emerald, fontWeight: '600' }}>
-                        {isRTL ? 'جاري البحث في مدن العالم...' : lang === 'en' ? 'Searching worldwide cities...' : 'Recherche mondiale en cours...'}
-                      </Text>
-                    </View>
-                  )}
-                  {displayedCities.map((city) => {
-                    const isSelected =
-                      localSettings.locationMode === 'city' &&
-                      localSettings.selectedCity.id === city.id;
-                    const displayName = getCityDisplayName(city, lang);
-                    const displayCountry = getCityDisplayCountry(city, lang);
+                {/* Cities List (only rendered when user is actively searching) */}
+                {(isSearchingOnline || searchQuery.trim().length >= 2) && (
+                  <View style={styles.citiesContainer}>
+                    {isSearchingOnline && (
+                      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14 }}>
+                        <ActivityIndicator size="small" color="#0F4D44" />
+                        <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 12.5, color: '#CFAE68', fontWeight: '600' }}>
+                          {isRTL ? 'جاري البحث في مدن العالم...' : lang === 'en' ? 'Searching worldwide cities...' : 'Recherche mondiale en cours...'}
+                        </Text>
+                      </View>
+                    )}
+                    {displayedCities.map((city) => {
+                      const isSelected =
+                        localSettings.locationMode === 'city' &&
+                        localSettings.selectedCity.id === city.id;
+                      const displayName = getCityDisplayName(city, lang);
+                      const displayCountry = getCityDisplayCountry(city, lang);
 
-                    return (
-                      <TouchableOpacity
-                        key={city.id}
-                        style={[styles.cityRow, isSelected && styles.cityRowSelected, isRTL && { flexDirection: 'row-reverse' }]}
-                        onPress={() => handleSelectCity({ ...city, name: displayName, country: displayCountry })}
-                      >
-                        <View style={[styles.cityLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={styles.cityFlag}>{city.flag}</Text>
-                          <View style={isRTL && { alignItems: 'flex-end' }}>
-                            <Text style={styles.cityName}>{displayName}</Text>
-                            <Text style={styles.cityCountry}>{displayCountry}</Text>
+                      return (
+                        <TouchableOpacity
+                          key={city.id}
+                          style={[styles.cityRow, isSelected && styles.cityRowSelected, isRTL && { flexDirection: 'row-reverse' }]}
+                          onPress={() => handleSelectCity({ ...city, name: displayName, country: displayCountry })}
+                        >
+                          <View style={[styles.cityLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={styles.cityFlag}>{city.flag}</Text>
+                            <View style={isRTL && { alignItems: 'flex-end' }}>
+                              <Text style={styles.cityName}>{displayName}</Text>
+                              <Text style={styles.cityCountry}>{displayCountry}</Text>
+                            </View>
                           </View>
-                        </View>
-                        {isSelected && (
-                          <Ionicons name="checkmark-circle" size={22} color={colors.emerald} />
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                  {!isSearchingOnline && searchQuery.trim().length >= 2 && displayedCities.length === 0 && (
-                    <View style={{ paddingVertical: 24, alignItems: 'center' }}>
-                      <Text style={{ fontFamily: 'Outfit_500Medium', fontSize: 13, color: colors.textMuted }}>
-                        {isRTL ? 'لم يتم العثور على أي مدينة' : lang === 'en' ? 'No cities found' : 'Aucune ville trouvée'}
-                      </Text>
+                          {isSelected && (
+                            <Ionicons name="checkmark-circle" size={22} color="#0F4D44" />
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
+                    {!isSearchingOnline && searchQuery.trim().length >= 2 && displayedCities.length === 0 && (
+                      <View style={{ paddingVertical: 24, alignItems: 'center' }}>
+                        <Text style={{ fontFamily: 'Outfit_500Medium', fontSize: 13, color: colors.textMuted }}>
+                          {isRTL ? 'لم يتم العثور على أي مدينة' : lang === 'en' ? 'No cities found' : 'Aucune ville trouvée'}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                )}
+
+                {/* Saisie manuelle des coordonnées (WGS 84) */}
+                <Text style={styles.sectionTitle}>{i18n.locationManualTitle}</Text>
+                <Text style={styles.sectionHelp}>{i18n.locationManualSub}</Text>
+
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={18}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? colors.bgCard : '#FFFFFF'}
+                  style={{ marginBottom: 16 }}
+                  contentStyle={styles.manualCoordsCard}
+                >
+                  {/* Quick copy GPS button if GPS active */}
+                  {gpsDetails && (
+                    <TouchableOpacity
+                      style={[styles.manualCopyBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                      onPress={handleCopyGpsToManual}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons name="copy-outline" size={14} color={isDark ? '#F2E7D2' : '#0F4D44'} />
+                      <Text style={styles.manualCopyBtnText}>{i18n.locationManualCopyGpsBtn}</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {/* Lat / Lng inputs row */}
+                  <View style={[styles.manualInputsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={styles.manualInputCol}>
+                      <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualLat}</Text>
+                      <TextInput
+                        style={[styles.manualTextInput, isRTL && { textAlign: 'right' }]}
+                        placeholder="ex: 14.739001"
+                        placeholderTextColor={colors.textMuted}
+                        keyboardType="numeric"
+                        value={manualLat}
+                        onChangeText={(v) => {
+                          setManualLat(v);
+                          setManualCoordsError(null);
+                        }}
+                      />
+                    </View>
+                    <View style={styles.manualInputCol}>
+                      <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualLng}</Text>
+                      <TextInput
+                        style={[styles.manualTextInput, isRTL && { textAlign: 'right' }]}
+                        placeholder="ex: -17.440221"
+                        placeholderTextColor={colors.textMuted}
+                        keyboardType="numeric"
+                        value={manualLng}
+                        onChangeText={(v) => {
+                          setManualLng(v);
+                          setManualCoordsError(null);
+                        }}
+                      />
+                    </View>
+                  </View>
+
+                  {/* Optional Altitude & Location Name */}
+                  <View style={[styles.manualInputsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={[styles.manualInputCol, { flex: 0.8 }]}>
+                      <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualAlt}</Text>
+                      <TextInput
+                        style={[styles.manualTextInput, isRTL && { textAlign: 'right' }]}
+                        placeholder="ex: 48"
+                        placeholderTextColor={colors.textMuted}
+                        keyboardType="numeric"
+                        value={manualAlt}
+                        onChangeText={setManualAlt}
+                      />
+                    </View>
+                    <View style={[styles.manualInputCol, { flex: 1.2 }]}>
+                      <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualName}</Text>
+                      <TextInput
+                        style={[styles.manualTextInput, isRTL && { textAlign: 'right' }]}
+                        placeholder="ex: Mon Observatoire"
+                        placeholderTextColor={colors.textMuted}
+                        value={manualName}
+                        onChangeText={setManualName}
+                      />
+                    </View>
+                  </View>
+
+                  {/* Feedback or error message */}
+                  {manualCoordsError && (
+                    <View style={[styles.manualFeedbackBox, { backgroundColor: 'rgba(239, 68, 68, 0.15)', borderColor: '#EF4444' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <Ionicons name="alert-circle" size={15} color="#EF4444" />
+                      <Text style={[styles.manualFeedbackText, { color: '#EF4444' }, isRTL && { textAlign: 'right' }]}>{manualCoordsError}</Text>
                     </View>
                   )}
-                </View>
+                  {manualCoordsFeedback && (
+                    <View style={[styles.manualFeedbackBox, { backgroundColor: 'rgba(15, 77, 68, 0.25)', borderColor: '#CFAE68' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <Ionicons name="checkmark-circle" size={15} color="#34D399" />
+                      <Text style={[styles.manualFeedbackText, { color: '#F2E7D2' }, isRTL && { textAlign: 'right' }]}>{manualCoordsFeedback}</Text>
+                    </View>
+                  )}
+
+                  {/* CTA Button in Vert Wal-Asr (#0F4D44) */}
+                  <TouchableOpacity
+                    style={[styles.manualApplyBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                    onPress={handleApplyManualCoords}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="checkmark" size={16} color="#F2E7D2" />
+                    <Text style={styles.manualApplyBtnText}>{i18n.locationManualApplyBtn}</Text>
+                  </TouchableOpacity>
+                </GoldBorderCard>
               </View>
             )}
 
@@ -3421,7 +3628,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   activeBadge: {
-    backgroundColor: colors.emerald,
+    backgroundColor: '#0F4D44',
+    borderWidth: 1,
+    borderColor: '#CFAE68',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 8,
@@ -3432,7 +3641,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#F2E7D2',
   },
   searchBar: {
     flexDirection: 'row',
@@ -3908,7 +4117,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     backgroundColor: colors.bgSecondary,
   },
   saveBtn: {
-    backgroundColor: colors.emerald,
+    backgroundColor: '#0F4D44',
+    borderWidth: 1,
+    borderColor: '#CFAE68',
     height: 48,
     borderRadius: 14,
     alignItems: 'center',
@@ -3918,7 +4129,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 15,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#F2E7D2',
   },
   gpsLoadingBox: {
     flexDirection: 'row',
@@ -4062,7 +4273,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.emerald,
+    backgroundColor: '#0F4D44',
+    borderWidth: 1,
+    borderColor: '#CFAE68',
     paddingVertical: 10,
     borderRadius: 10,
     marginTop: 4,
@@ -4071,7 +4284,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 12.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#F2E7D2',
   },
   hijriAdjustRow: {
     flexDirection: 'row',
@@ -4167,7 +4380,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: colors.emerald,
+    backgroundColor: '#0F4D44',
+    borderWidth: 1,
+    borderColor: '#CFAE68',
     paddingVertical: 12,
     borderRadius: 12,
     marginTop: 4,
@@ -4176,7 +4391,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 14,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#F2E7D2',
   },
   widgetSuccessBadge: {
     flexDirection: 'row',
@@ -4231,5 +4446,84 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 13,
     color: colors.textPrimary,
     flex: 1,
+  },
+  manualCoordsCard: {
+    padding: 16,
+    gap: 12,
+  },
+  manualInputsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  manualInputCol: {
+    flex: 1,
+    gap: 4,
+  },
+  manualInputLabel: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 11,
+    color: isDark ? 'rgba(242, 231, 210, 0.85)' : '#475569',
+    fontWeight: '600',
+  },
+  manualTextInput: {
+    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 255, 255, 0.95)',
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(15, 77, 68, 0.25)',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  manualFeedbackBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    gap: 6,
+  },
+  manualFeedbackText: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 11.5,
+    flex: 1,
+  },
+  manualCopyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.12)',
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(15, 77, 68, 0.35)',
+    paddingVertical: 8,
+    borderRadius: 8,
+    marginBottom: 2,
+  },
+  manualCopyBtnText: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    color: isDark ? '#F2E7D2' : '#0F4D44',
+  },
+  manualApplyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#0F4D44',
+    borderWidth: 1,
+    borderColor: '#CFAE68',
+    paddingVertical: 11,
+    borderRadius: 10,
+    marginTop: 4,
+  },
+  manualApplyBtnText: {
+    fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: '#F2E7D2',
   },
 });
