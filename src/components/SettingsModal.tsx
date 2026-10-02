@@ -40,7 +40,7 @@ import {
   SoundOptionItem,
 } from '../lib/audioService';
 
-import { triggerTestAdhanNotification } from '../notifications/prayerNotifications';
+import { triggerTestAdhanNotification, stopTestAdhanNotification } from '../notifications/prayerNotifications';
 
 import {
   AppSettings,
@@ -182,7 +182,7 @@ const SETTINGS_I18N = {
     audioFajrSpecificHelp: "L'Adhan de l'aube (Fajr) se distingue par l'adjonction de la formule sacrée du Tathwib : « الصلاة خير من النوم » (La prière est meilleure que le sommeil). Vous pouvez choisir une voix dédiée spécialement au Fajr.",
     audioFajrSpecificToggleTitle: 'Adhan spécifique pour le Fajr',
     audioFajrSpecificToggleSub: 'Activer une voix avec formule du Tathwib pour le matin',
-    audioMuadhinTitle: "Voix de l'Adhan",
+    audioMuadhinTitle: "Voix de l'Adhan (Dhohr, Asr, Maghrib, Icha)",
     audioDeviceTitle: 'Notifications',
     audioDeviceDefaultLabel: "Notification par défaut",
     audioDeviceDefaultSub: 'Utilise la sonnerie système configurée sur votre téléphone Android',
@@ -547,6 +547,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [manualCoordsFeedback, setManualCoordsFeedback] = useState<string | null>(null);
   const [manualCoordsError, setManualCoordsError] = useState<string | null>(null);
   const [currentlyPlayingKey, setCurrentlyPlayingKey] = useState<string | null>(null);
+  const [isTestingAdhan, setIsTestingAdhan] = useState(false);
   const [isUploadingAudio, setIsUploadingAudio] = useState(false);
   const [isSyncingWidget, setIsSyncingWidget] = useState(false);
   const [widgetSyncSuccess, setWidgetSyncSuccess] = useState(false);
@@ -620,10 +621,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setLocalSettings(sanitizedSettings);
   }, [sanitizedSettings]);
 
-  // Stop audio preview when modal is closed
+  // Stop audio preview and adhan test when modal is closed
   React.useEffect(() => {
     if (!visible) {
       stopAudioPreview();
+      stopTestAdhanNotification();
+      setIsTestingAdhan(false);
     }
   }, [visible]);
 
@@ -1460,24 +1463,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Text style={styles.sectionTitle}>{i18n.locationManualTitle}</Text>
                 <Text style={styles.sectionHelp}>{i18n.locationManualSub}</Text>
 
-                <GoldBorderCard
-                  borderWidth={1.5}
-                  borderRadius={18}
-                  angle="diagonal"
-                  innerBackgroundColor={isDark ? colors.bgCard : '#FFFFFF'}
-                  style={{ marginBottom: 16 }}
-                  contentStyle={styles.manualCoordsCard}
-                >
+                <View style={styles.manualCoordsContainer}>
                   {/* Quick copy GPS button if GPS active */}
                   {gpsDetails && (
                     <TouchableOpacity
-                      style={{ marginBottom: 2 }}
+                      style={{ width: '100%', marginBottom: 2 }}
                       onPress={handleCopyGpsToManual}
                       activeOpacity={0.7}
                     >
                       <GoldBorderCard
                         borderWidth={1.2}
-                        borderRadius={8}
+                        borderRadius={12}
                         angle="diagonal"
                         innerBackgroundColor={isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.12)'}
                         contentStyle={[styles.manualCopyBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
@@ -1494,7 +1490,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualLat}</Text>
                       <GoldBorderCard
                         borderWidth={1.2}
-                        borderRadius={10}
+                        borderRadius={12}
                         angle="diagonal"
                         innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
                       >
@@ -1515,7 +1511,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualLng}</Text>
                       <GoldBorderCard
                         borderWidth={1.2}
-                        borderRadius={10}
+                        borderRadius={12}
                         angle="diagonal"
                         innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
                       >
@@ -1540,7 +1536,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualAlt}</Text>
                       <GoldBorderCard
                         borderWidth={1.2}
-                        borderRadius={10}
+                        borderRadius={12}
                         angle="diagonal"
                         innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
                       >
@@ -1558,7 +1554,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <Text style={[styles.manualInputLabel, isRTL && { textAlign: 'right' }]}>{i18n.locationManualName}</Text>
                       <GoldBorderCard
                         borderWidth={1.2}
-                        borderRadius={10}
+                        borderRadius={12}
                         angle="diagonal"
                         innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
                       >
@@ -1589,13 +1585,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   {/* CTA Button in Vert Wal-Asr (#0F4D44) */}
                   <TouchableOpacity
-                    style={{ marginTop: 4 }}
+                    style={{ width: '100%', marginTop: 4 }}
                     onPress={handleApplyManualCoords}
                     activeOpacity={0.8}
                   >
                     <GoldBorderCard
                       borderWidth={1.5}
-                      borderRadius={10}
+                      borderRadius={12}
                       angle="diagonal"
                       innerBackgroundColor="#0F4D44"
                       contentStyle={[styles.manualApplyBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
@@ -1604,7 +1600,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <Text style={styles.manualApplyBtnText}>{i18n.locationManualApplyBtn}</Text>
                     </GoldBorderCard>
                   </TouchableOpacity>
-                </GoldBorderCard>
+                </View>
               </View>
             )}
 
@@ -2593,7 +2589,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   style={{ width: '100%', marginTop: 8 }}
                   onPress={async () => {
                     try {
-                      await triggerTestAdhanNotification(localSettings, lang);
+                      if (isTestingAdhan) {
+                        setIsTestingAdhan(false);
+                        await stopTestAdhanNotification();
+                        await stopAudioPreview();
+                      } else {
+                        setIsTestingAdhan(true);
+                        await triggerTestAdhanNotification(localSettings, lang);
+                      }
                     } catch (e) {
                       console.warn('Error triggering test adhan:', e);
                     }
@@ -2604,7 +2607,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     borderWidth={1.5}
                     borderRadius={14}
                     angle="diagonal"
-                    innerBackgroundColor="#0F4D44"
+                    innerBackgroundColor={isTestingAdhan ? '#881337' : '#0F4D44'}
                     contentStyle={{
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -2613,13 +2616,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       paddingVertical: 13,
                     }}
                   >
-                    <Ionicons name="notifications" size={18} color="#FFFFFF" />
-                    <Text style={[styles.uploadBtnText, { color: '#FFFFFF' }]}>
-                      {lang === 'ar'
-                        ? 'تجربة نداء الأذان'
-                        : lang === 'en'
-                          ? 'Test Adhan Notification'
-                          : "Tester l'Adhan"}
+                    <Ionicons name={isTestingAdhan ? 'stop-circle' : 'notifications'} size={18} color="#F2E7D2" />
+                    <Text style={[styles.uploadBtnText, { color: '#F2E7D2' }]}>
+                      {isTestingAdhan
+                        ? (lang === 'ar' ? 'إيقاف تجربة الأذان' : lang === 'en' ? 'Stop Adhan' : "Arrêter l'Adhan")
+                        : (lang === 'ar' ? 'تجربة نداء الأذان' : lang === 'en' ? 'Test Adhan Notification' : "Tester l'Adhan")}
                     </Text>
                   </GoldBorderCard>
                 </TouchableOpacity>
@@ -2629,10 +2630,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* TAB 5: QURAN */}
             {activeTab === 'quran' && (
               <View style={styles.tabContent}>
-                <Text style={styles.sectionTitle}>{lang === 'ar' ? 'إعدادات القرآن الكريم' : lang === 'en' ? 'Quran Settings' : 'Paramètres du St Coran'}</Text>
-
                 {/* Traduction */}
-                <Text style={[styles.sectionTitle, { marginTop: 24, fontSize: 14 }]}>{lang === 'ar' ? 'لغة الترجمة' : lang === 'en' ? 'Translation Language' : 'Langue de traduction'}</Text>
+                <Text style={styles.sectionTitle}>{lang === 'ar' ? 'لغة الترجمة' : lang === 'en' ? 'Translation Language' : 'Langue de traduction'}</Text>
                 <View style={styles.methodsContainer}>
                   {[
                     { key: 'ar_only', label: lang === 'ar' ? 'بدون ترجمة (العربية فقط)' : lang === 'en' ? 'Arabic Only' : 'Sans traduction (Arabe uniquement)' },
@@ -4677,9 +4676,10 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: colors.textPrimary,
     flex: 1,
   },
-  manualCoordsCard: {
-    padding: 16,
+  manualCoordsContainer: {
     gap: 12,
+    marginBottom: 16,
+    width: '100%',
   },
   manualInputsRow: {
     flexDirection: 'row',

@@ -496,7 +496,7 @@ export async function schedulePrayerNotifications(params: {
 export async function triggerTestAdhanNotification(
   settings: AppSettings,
   language: SupportedLanguage = 'fr'
-): Promise<void> {
+): Promise<string> {
   await ensurePrayerNotificationChannels(language);
   const audioCfg = settings.adhanAudio;
   const chosenSound = audioCfg.soundType || 'makkah';
@@ -520,9 +520,10 @@ export async function triggerTestAdhanNotification(
       : "L'appel à la prière a été déclenché avec succès avec le son de l'Adhan";
 
   const stopLabel = language === 'ar' ? 'إيقاف' : language === 'en' ? 'Dismiss' : 'Arrêter';
+  const testNotifId = `wal_asr_test_adhan_${Date.now()}`;
 
   await notifee.displayNotification({
-    id: `wal_asr_test_adhan_${Date.now()}`,
+    id: testNotifId,
     title,
     subtitle: notifDate,
     body,
@@ -547,6 +548,24 @@ export async function triggerTestAdhanNotification(
       categoryId: 'prayer_category',
     },
   });
+
+  return testNotifId;
+}
+
+export async function stopTestAdhanNotification(notifId?: string): Promise<void> {
+  try {
+    if (notifId) {
+      await notifee.cancelNotification(notifId).catch(() => {});
+    }
+    const displayed = await notifee.getDisplayedNotifications().catch(() => []);
+    for (const d of displayed) {
+      if (d.notification?.id && d.notification.id.startsWith('wal_asr_test_adhan')) {
+        await notifee.cancelNotification(d.notification.id).catch(() => {});
+      }
+    }
+  } catch (e) {
+    console.warn('Error stopping test adhan notification:', e);
+  }
 }
 
 /**
