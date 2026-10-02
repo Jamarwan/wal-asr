@@ -2464,14 +2464,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
                   {i18n.audioCustomTitle}
                 </Text>
-                <GoldBorderCard
-                  borderWidth={1.5}
-                  borderRadius={14}
-                  angle="diagonal"
-                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  contentStyle={styles.customAudioCardContent}
-                >
-                  {localSettings.adhanAudio.customAudio ? (
+                {localSettings.adhanAudio.customAudio ? (
+                  <GoldBorderCard
+                    borderWidth={1.5}
+                    borderRadius={14}
+                    angle="diagonal"
+                    innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                    contentStyle={styles.customAudioCardContent}
+                  >
                     <View style={[styles.customAudioActiveRow, isRTL && { flexDirection: 'row-reverse' }]}>
                       <View style={[{ flex: 1 }, isRTL ? { marginLeft: 8, alignItems: 'flex-end' } : { marginRight: 8 }]}>
                         <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -2539,8 +2539,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </TouchableOpacity>
                       </View>
                     </View>
-                  ) : null}
 
+                    <TouchableOpacity
+                      style={styles.uploadBtn}
+                      onPress={handlePickCustomAudio}
+                      disabled={isUploadingAudio}
+                      activeOpacity={0.8}
+                    >
+                      {isUploadingAudio ? (
+                        <ActivityIndicator size="small" color={colors.emerald} />
+                      ) : (
+                        <>
+                          <Ionicons name="cloud-upload-outline" size={18} color={colors.emerald} />
+                          <Text style={styles.uploadBtnText}>
+                            {i18n.audioCustomReplace}
+                          </Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  </GoldBorderCard>
+                ) : (
                   <TouchableOpacity
                     onPress={handlePickCustomAudio}
                     disabled={isUploadingAudio}
@@ -2548,9 +2566,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     <GoldBorderCard
                       borderWidth={1.5}
-                      borderRadius={10}
+                      borderRadius={14}
                       angle="diagonal"
-                      innerBackgroundColor={isDark ? '#1C1E22' : colors.emeraldMuted}
+                      innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
                       contentStyle={[styles.uploadBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
                     >
                       {isUploadingAudio ? (
@@ -2559,69 +2577,59 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <>
                           <Ionicons name="cloud-upload-outline" size={20} color={colors.emerald} />
                           <Text style={styles.uploadBtnText}>
-                            {localSettings.adhanAudio.customAudio
-                              ? i18n.audioCustomReplace
-                              : i18n.audioCustomUpload}
+                            {i18n.audioCustomUpload}
                           </Text>
                         </>
                       )}
                     </GoldBorderCard>
                   </TouchableOpacity>
-                </GoldBorderCard>
+                )}
 
                 {/* 6. TEST DE L'APPEL À LA PRIÈRE EN DIRECT */}
                 <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
                   {lang === 'ar' ? 'اختبار الأذان' : lang === 'en' ? 'Test Adhan' : "Test de l'Adhan"}
                 </Text>
-                <GoldBorderCard
-                  borderWidth={1.5}
-                  borderRadius={14}
-                  angle="diagonal"
-                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  contentStyle={{ padding: 16, alignItems: 'center' }}
+                <Text style={styles.sectionHelp}>
+                  {lang === 'ar'
+                    ? 'اضغط لاختبار إشعار وصوت الأذان المحدد فوراً'
+                    : lang === 'en'
+                      ? 'Tap to test the notification and selected Adhan sound'
+                      : "Appuyez pour tester la notification et le son de l'Adhan sélectionné"}
+                </Text>
+                <TouchableOpacity
+                  style={{ width: '100%', marginTop: 8 }}
+                  onPress={async () => {
+                    try {
+                      await triggerTestAdhanNotification(localSettings, lang);
+                    } catch (e) {
+                      console.warn('Error triggering test adhan:', e);
+                    }
+                  }}
+                  activeOpacity={0.8}
                 >
-                  <Text style={[styles.soundSub, { textAlign: 'center', marginBottom: 12 }]}>
-                    {lang === 'ar'
-                      ? 'اضغط لاختبار إشعار وصوت الأذان المحدد فوراً'
-                      : lang === 'en'
-                        ? 'Tap to test the notification and selected Adhan sound'
-                        : "Appuyez pour tester la notification et le son de l'Adhan sélectionné"}
-                  </Text>
-                  <TouchableOpacity
-                    style={{ width: '100%' }}
-                    onPress={async () => {
-                      try {
-                        await triggerTestAdhanNotification(localSettings, lang);
-                      } catch (e) {
-                        console.warn('Error triggering test adhan:', e);
-                      }
+                  <GoldBorderCard
+                    borderWidth={1.5}
+                    borderRadius={14}
+                    angle="diagonal"
+                    innerBackgroundColor="#0F4D44"
+                    contentStyle={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8,
+                      paddingVertical: 13,
                     }}
-                    activeOpacity={0.8}
                   >
-                    <GoldBorderCard
-                      borderWidth={1.5}
-                      borderRadius={12}
-                      angle="diagonal"
-                      innerBackgroundColor="#0F4D44"
-                      contentStyle={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8,
-                        paddingVertical: 12,
-                      }}
-                    >
-                      <Ionicons name="notifications" size={18} color="#FFFFFF" />
-                      <Text style={[styles.uploadBtnText, { color: '#FFFFFF' }]}>
-                        {lang === 'ar'
-                          ? 'تجربة نداء الأذان'
-                          : lang === 'en'
-                            ? 'Test Adhan Notification'
-                            : "Tester l'Adhan"}
-                      </Text>
-                    </GoldBorderCard>
-                  </TouchableOpacity>
-                </GoldBorderCard>
+                    <Ionicons name="notifications" size={18} color="#FFFFFF" />
+                    <Text style={[styles.uploadBtnText, { color: '#FFFFFF' }]}>
+                      {lang === 'ar'
+                        ? 'تجربة نداء الأذان'
+                        : lang === 'en'
+                          ? 'Test Adhan Notification'
+                          : "Tester l'Adhan"}
+                    </Text>
+                  </GoldBorderCard>
+                </TouchableOpacity>
               </View>
             )}
 
