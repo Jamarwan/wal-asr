@@ -1199,19 +1199,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* TAB 1: LOCATION */}
             {activeTab === 'location' && (
               <View style={styles.tabContent}>
-                {/* GPS Auto & High-Precision Telemetry Card */}
-                <GoldBorderCard
-                  borderWidth={1.5}
-                  borderRadius={16}
-                  angle="diagonal"
-                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  style={{ marginBottom: 14 }}
-                  contentStyle={styles.gpsCardInner}
+                {/* GPS Auto Toggle Card */}
+                <TouchableOpacity
+                  style={{ width: '100%', marginBottom: localSettings.locationMode === 'gps' ? 10 : 16 }}
+                  onPress={handleToggleGps}
+                  activeOpacity={0.8}
                 >
-                  <TouchableOpacity
-                    style={[styles.gpsCardHeader, isRTL && { flexDirection: 'row-reverse' }]}
-                    onPress={handleToggleGps}
-                    activeOpacity={0.8}
+                  <GoldBorderCard
+                    borderWidth={1.5}
+                    borderRadius={12}
+                    angle="diagonal"
+                    innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                    contentStyle={[styles.gpsCardHeader, isRTL && { flexDirection: 'row-reverse' }]}
                   >
                     <View style={[styles.gpsLeft, isRTL && { flexDirection: 'row-reverse', marginRight: 0, marginLeft: 8 }]}>
                       <View style={styles.gpsIconCircle}>
@@ -1227,12 +1226,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <Text style={styles.activeBadgeText}>{i18n.locationGpsActive}</Text>
                       </View>
                     )}
-                  </TouchableOpacity>
+                  </GoldBorderCard>
+                </TouchableOpacity>
 
-                  {/* High Precision Telemetry Details when GPS is active */}
-                  {localSettings.locationMode === 'gps' && (
-                    <View style={styles.gpsDetailsContainer}>
-                      <View style={styles.gpsDivider} />
+                {/* High Precision Telemetry Details when GPS is active */}
+                {localSettings.locationMode === 'gps' && (
+                  <View style={[styles.gpsDetailsContainer, { marginBottom: 16 }]}>
 
                       {isLocating && !gpsDetails ? (
                         <View style={[styles.gpsLoadingBox, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -1256,15 +1255,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             </Text>
                           </View>
 
-                          {/* 2-Column Telemetry Grid with REAL hardware values */}
-                          <View style={styles.gpsTelemetryGrid}>
-                            {/* Latitude */}
+                        {/* 2-Column Telemetry Grid full width with manualInputsRow */}
+                        <View style={[styles.manualInputsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                          {/* Latitude */}
+                          <View style={styles.manualInputCol}>
                             <GoldBorderCard
                               borderWidth={1.2}
-                              borderRadius={8}
+                              borderRadius={12}
                               angle="diagonal"
                               innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
-                              style={{ width: '48%' }}
                               contentStyle={[styles.gpsTelemetryCellContent, isRTL && { alignItems: 'flex-end' }]}
                             >
                               <Text style={styles.gpsTelemetryLabel}>{i18n.locationLat}</Text>
@@ -1272,14 +1271,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 {formatDigits(gpsDetails.latitude.toFixed(6), isRTL)}°
                               </Text>
                             </GoldBorderCard>
+                          </View>
 
-                            {/* Longitude */}
+                          {/* Longitude */}
+                          <View style={styles.manualInputCol}>
                             <GoldBorderCard
                               borderWidth={1.2}
-                              borderRadius={8}
+                              borderRadius={12}
                               angle="diagonal"
                               innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
-                              style={{ width: '48%' }}
                               contentStyle={[styles.gpsTelemetryCellContent, isRTL && { alignItems: 'flex-end' }]}
                             >
                               <Text style={styles.gpsTelemetryLabel}>{i18n.locationLng}</Text>
@@ -1287,14 +1287,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 {formatDigits(gpsDetails.longitude.toFixed(6), isRTL)}°
                               </Text>
                             </GoldBorderCard>
+                          </View>
+                        </View>
 
-                            {/* Précision Satellite */}
+                        <View style={[styles.manualInputsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                          {/* Précision Satellite */}
+                          <View style={styles.manualInputCol}>
                             <GoldBorderCard
                               borderWidth={1.2}
-                              borderRadius={8}
+                              borderRadius={12}
                               angle="diagonal"
                               innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
-                              style={{ width: '48%' }}
                               contentStyle={[styles.gpsTelemetryCellContent, isRTL && { alignItems: 'flex-end' }]}
                             >
                               <Text style={styles.gpsTelemetryLabel}>{i18n.locationAccuracy}</Text>
@@ -1305,14 +1308,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 </Text>
                               </View>
                             </GoldBorderCard>
+                          </View>
 
-                            {/* Altitude */}
+                          {/* Altitude */}
+                          <View style={styles.manualInputCol}>
                             <GoldBorderCard
                               borderWidth={1.2}
-                              borderRadius={8}
+                              borderRadius={12}
                               angle="diagonal"
                               innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
-                              style={{ width: '48%' }}
                               contentStyle={[styles.gpsTelemetryCellContent, isRTL && { alignItems: 'flex-end' }]}
                             >
                               <Text style={styles.gpsTelemetryLabel}>{i18n.locationAltitude}</Text>
@@ -1321,57 +1325,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               </Text>
                             </GoldBorderCard>
                           </View>
-
-                          {/* DMS Coordinates */}
-                          <GoldBorderCard
-                            borderWidth={1.2}
-                            borderRadius={8}
-                            angle="diagonal"
-                            innerBackgroundColor={isDark ? 'rgba(70, 160, 129, 0.15)' : 'rgba(70, 160, 129, 0.12)'}
-                            contentStyle={[styles.gpsDmsContent, isRTL && { flexDirection: 'row-reverse' }]}
-                            style={{ marginTop: 2 }}
-                          >
-                            <Ionicons name="compass-outline" size={13} color={colors.emerald} />
-                            <Text style={styles.gpsDmsText}>
-                              {formatDigits(formatHighPrecisionCoordinates(gpsDetails.latitude, gpsDetails.longitude), isRTL)}
-                            </Text>
-                          </GoldBorderCard>
-                        </>
-                      ) : (
-                        <View style={styles.gpsPendingBox}>
-                          <Text style={styles.gpsPendingText}>
-                            {i18n.locationTapGps}
-                          </Text>
                         </View>
-                      )}
+                      </>
+                    ) : (
+                      <View style={styles.gpsPendingBox}>
+                        <Text style={styles.gpsPendingText}>
+                          {i18n.locationTapGps}
+                        </Text>
+                      </View>
+                    )}
 
-                      {/* Refresh Position Button */}
-                      <TouchableOpacity
-                        style={[isLocating && { opacity: 0.7 }, { marginTop: 4 }]}
-                        onPress={onRequestGpsLocation}
-                        disabled={isLocating}
-                        activeOpacity={0.8}
+                    {/* Refresh Position Button */}
+                    <TouchableOpacity
+                      style={[{ width: '100%', marginTop: 4 }, isLocating && { opacity: 0.7 }]}
+                      onPress={onRequestGpsLocation}
+                      disabled={isLocating}
+                      activeOpacity={0.8}
+                    >
+                      <GoldBorderCard
+                        borderWidth={1.5}
+                        borderRadius={12}
+                        angle="diagonal"
+                        innerBackgroundColor="#0F4D44"
+                        contentStyle={[styles.gpsRefreshBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
                       >
-                        <GoldBorderCard
-                          borderWidth={1.5}
-                          borderRadius={10}
-                          angle="diagonal"
-                          innerBackgroundColor="#0F4D44"
-                          contentStyle={[styles.gpsRefreshBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
-                        >
-                          <Ionicons
-                            name="refresh"
-                            size={15}
-                            color="#FFFFFF"
-                          />
-                          <Text style={styles.gpsRefreshText}>
-                            {isLocating ? i18n.locationUpdatingBtn : i18n.locationUpdateBtn}
-                          </Text>
-                        </GoldBorderCard>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </GoldBorderCard>
+                        <Ionicons
+                          name="refresh"
+                          size={15}
+                          color="#F2E7D2"
+                        />
+                        <Text style={[styles.gpsRefreshText, { color: '#F2E7D2' }]}>
+                          {isLocating ? i18n.locationUpdatingBtn : i18n.locationUpdateBtn}
+                        </Text>
+                      </GoldBorderCard>
+                    </TouchableOpacity>
+                  </View>
+                )}
 
                 {/* Dynamic Map displaying the mobile/active location */}
                 <Text style={styles.sectionTitle}>{i18n.locationMapTitle}</Text>
