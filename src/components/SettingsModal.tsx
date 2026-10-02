@@ -2074,40 +2074,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </View>
                 </GoldBorderCard>
 
-                {/* 2. SPÉCIFICITÉ DU FAJR (TATHWIB) */}
-                <View style={{ marginTop: 8 }}>
+                {/* 2. ADHAN DU FAJR (VOIX AVEC TATHWIB) */}
+                <View style={{ marginTop: 14 }}>
                   <View style={[styles.fajrSectionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Ionicons name="moon" size={18} color={colors.emerald} />
                     <Text style={styles.sectionTitleWithoutMargin}>{i18n.audioFajrSpecificTitle}</Text>
                   </View>
-                  <GoldBorderCard
-                    borderWidth={1.5}
-                    borderRadius={14}
-                    angle="diagonal"
-                    innerBackgroundColor={isDark ? colors.bgCard : '#FFFFFF'}
-                    style={{ marginBottom: 10 }}
-                    contentStyle={styles.fajrExplanationContent}
-                  >
-                    <Text style={styles.fajrExplanationText}>
-                      {i18n.audioFajrSpecificHelp}
-                    </Text>
 
-                    <View style={[styles.fajrToggleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                      <View style={[{ flex: 1 }, isRTL ? { paddingLeft: 8, alignItems: 'flex-end' } : { paddingRight: 8 }]}>
-                        <Text style={styles.fajrToggleTitle}>{i18n.audioFajrSpecificToggleTitle}</Text>
-                        <Text style={styles.fajrToggleSub}>{i18n.audioFajrSpecificToggleSub}</Text>
-                      </View>
-                      <Switch
-                        value={!!localSettings.adhanAudio.useSpecificFajrSound}
-                        onValueChange={toggleUseSpecificFajrSound}
-                        trackColor={{ false: colors.bgCard, true: colors.emerald }}
-                        thumbColor={colors.textPrimary}
-                      />
-                    </View>
-                  </GoldBorderCard>
-
-                  {localSettings.adhanAudio.useSpecificFajrSound && (
-                    <View style={[styles.soundTypesContainer, { marginTop: 10 }]}>
+                  <View style={styles.soundTypesContainer}>
                       {[
                         {
                           key: 'fajr_makkah',
@@ -2190,7 +2164,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         );
                       })}
                     </View>
-                  )}
                 </View>
 
                 {/* 3. ADHANS STANDARDS (Dhouhr, Asr, Maghrib, Icha) */}

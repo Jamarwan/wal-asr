@@ -311,8 +311,8 @@ export async function schedulePrayerNotifications(params: {
     // Determine sound & channel
     const isFajr = prayerKey === 'fajr';
     const chosenSound =
-      isFajr && audioCfg.useSpecificFajrSound
-        ? audioCfg.fajrSoundType
+      isFajr
+        ? (audioCfg.fajrSoundType || 'fajr_makkah')
         : audioCfg.soundType;
 
     const isSunrise = prayerKey === 'sunrise';
