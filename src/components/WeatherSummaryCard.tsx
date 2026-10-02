@@ -171,22 +171,6 @@ export function WeatherSummaryCard({
               : rating === 'fair'
               ? '#F59E0B'
               : '#EF4444';
-          const ratingBg =
-            rating === 'excellent'
-              ? (isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.10)')
-              : rating === 'good'
-              ? (isDark ? 'rgba(6, 182, 212, 0.15)' : 'rgba(6, 182, 212, 0.10)')
-              : rating === 'fair'
-              ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.10)')
-              : (isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.10)');
-          const ratingBorder =
-            rating === 'excellent'
-              ? (isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.25)')
-              : rating === 'good'
-              ? (isDark ? 'rgba(6, 182, 212, 0.35)' : 'rgba(6, 182, 212, 0.25)')
-              : rating === 'fair'
-              ? (isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.25)')
-              : (isDark ? 'rgba(239, 68, 68, 0.35)' : 'rgba(239, 68, 68, 0.25)');
 
           const isMoonVisible = ephem.moonAirmass != null && ephem.moonAirmass < 35;
 
@@ -212,8 +196,18 @@ export function WeatherSummaryCard({
                   </Text>
                 </View>
 
-                <View style={[styles.ratingBadge, { backgroundColor: ratingBg, borderColor: ratingBorder }]}>
-                  <Text style={[styles.ratingBadgeText, { color: ratingColor }]}>
+                {/* Badge pastille info harmonisée selon le mode clair / sombre */}
+                <View
+                  style={[
+                    styles.ratingBadge,
+                    {
+                      backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
+                      borderColor: theme.emerald,
+                    },
+                    isRTL && { flexDirection: 'row-reverse' },
+                  ]}
+                >
+                  <Text style={[styles.ratingBadgeText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
                     {getSkyConditionRatingLabel(rating, language)}
                   </Text>
                 </View>
@@ -419,15 +413,15 @@ const styles = StyleSheet.create({
     marginLeft: 13,
   },
   ratingBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3.5,
+    borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ratingBadgeText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
