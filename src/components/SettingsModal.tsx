@@ -141,9 +141,9 @@ const SETTINGS_I18N = {
     prayerPolarHelp: 'Gestion du soleil de minuit et de la nuit polaire au-delà de 65°N/S.',
     prayerOffsetsTitle: 'Calibrage des minutes (Mosquée locale)',
     prayerOffsetsHelp: "Ajustez les horaires (+/- minutes) pour concorder avec l'horloge de votre mosquée.",
-    hijriAdjustTitle: 'Ajustement Calendrier Hégirien (Décrets Cour Suprême)',
-    hijriAdjustHelp: "Conforme à la règle astronomique d'Oumm al-Qura. En cas de décret religieux de la Cour Suprême saoudienne (Ramadan, Aïd), vous pouvez ajuster manuellement de ±1 ou ±2 jours.",
-    hijriAdjustAuto: 'Auto (0 j)',
+    hijriAdjustTitle: 'Ajustement hégirien',
+    hijriAdjustHelp: "Ajustez de ±1 ou ±2 jours selon l'annonce officielle ou l'observation locale.",
+    hijriAdjustAuto: '0 j',
     fajr: 'Fajr',
     sunrise: 'Chourouq',
     dhuhr: 'Dhouhr',
@@ -237,9 +237,9 @@ const SETTINGS_I18N = {
     prayerPolarHelp: 'Handling midnight sun and polar night beyond 65°N/S.',
     prayerOffsetsTitle: 'Minute Adjustments (Local Mosque)',
     prayerOffsetsHelp: 'Adjust prayer times (+/- minutes) to match your local mosque timetable.',
-    hijriAdjustTitle: 'Hijri Calendar Adjustment (Supreme Court Decrees)',
-    hijriAdjustHelp: 'In accordance with the official Umm al-Qura astronomical standard. In case of a religious decree by the Saudi Supreme Court (Ramadan, Eid), you can manually adjust by ±1 or ±2 days.',
-    hijriAdjustAuto: 'Auto (0 d)',
+    hijriAdjustTitle: 'Hijri Adjustment',
+    hijriAdjustHelp: 'Adjust ±1 or ±2 days according to official announcements.',
+    hijriAdjustAuto: '0 d',
     fajr: 'Fajr',
     sunrise: 'Sunrise',
     dhuhr: 'Dhuhr',
@@ -333,9 +333,9 @@ const SETTINGS_I18N = {
     prayerPolarHelp: 'معالجة ظاهرة شمس منتصف الليل والليل القطبي للمناطق وراء خط ٦٥°.',
     prayerOffsetsTitle: 'ضبط الدقائق (حسب مسجد حيك)',
     prayerOffsetsHelp: 'تعديل أوقات الصلاة بالزيادة أو النقصان لمطابقة توقيت مسجدك المحلي.',
-    hijriAdjustTitle: 'تعديل التقويم الهجري (قرارات المحكمة العليا)',
-    hijriAdjustHelp: 'مطابق لخوارزمية تقويم أم القرى الفلكية المعتمدة. في حال صدور قرار شرعي من المحكمة العليا السعودية (رمضان، الأعياد)، يمكنك تعديل اليوم بـ ±١ أو ±٢ يوم يدوياً.',
-    hijriAdjustAuto: 'تلقائي (٠ ي)',
+    hijriAdjustTitle: 'تعديل التاريخ الهجري',
+    hijriAdjustHelp: 'تعديل بـ ±١ أو ±٢ يوم حسب الإعلان الشرعي الرسمي.',
+    hijriAdjustAuto: '٠ ي',
     fajr: 'الفجر',
     sunrise: 'الشروق',
     dhuhr: 'الظهر',
@@ -1140,13 +1140,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 return (
                   <GoldBorderCard
                     key={tab.key}
-                    borderWidth={1.5}
+                    borderWidth={isActive ? 1.5 : 1}
                     borderRadius={20}
                     angle="diagonal"
                     innerBackgroundColor={
                       isActive
-                        ? '#f2e7d2'
-                        : (isDark ? '#0f4d44' : '#00798e')
+                        ? (isDark ? '#0F4D44' : '#00798e')
+                        : (isDark ? '#1C1E22' : '#F3EFEA')
                     }
                   >
                     <TouchableOpacity
@@ -1165,8 +1165,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         size={15}
                         color={
                           isActive
-                            ? (isDark ? '#059669' : '#00798e')
-                            : '#f2e7d2'
+                            ? '#F2E7D2'
+                            : (isDark ? 'rgba(242, 231, 210, 0.65)' : '#64748B')
                         }
                       />
                       <Text
@@ -1174,8 +1174,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           styles.tabLabel,
                           {
                             color: isActive
-                              ? (isDark ? '#059669' : '#00798e')
-                              : '#f2e7d2',
+                              ? '#F2E7D2'
+                              : (isDark ? 'rgba(242, 231, 210, 0.65)' : '#64748B'),
+                            fontFamily: isActive ? 'Outfit_700Bold' : 'Outfit_600SemiBold',
                           },
                           isActive && styles.tabLabelActive,
                         ]}
@@ -1615,17 +1616,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           styles.methodCard,
                           {
                             backgroundColor: isSelected
-                              ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
+                              ? (isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(15, 77, 68, 0.10)')
                               : (isDark ? '#182032' : '#F8FAFC'),
-                            borderColor: isSelected ? colors.borderGold : (isDark ? '#1F293D' : '#E2E8F0'),
+                            borderColor: isSelected ? '#CFAE68' : (isDark ? '#1F293D' : '#E2E8F0'),
+                            borderWidth: isSelected ? 1.5 : 1,
                           },
                         ]}
                         onPress={() => handleSelectHighLat(r.key)}
                       >
                         <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={styles.methodLabel}>{highLatInfo.label}</Text>
+                          <Text style={[styles.methodLabel, isSelected && { color: isDark ? '#F2E7D2' : '#0F4D44', fontFamily: 'Outfit_700Bold' }]}>{highLatInfo.label}</Text>
                           {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
+                            <Ionicons name="radio-button-on" size={18} color="#CFAE68" />
                           )}
                         </View>
                         <Text style={styles.methodDesc}>{highLatInfo.desc}</Text>
@@ -1650,17 +1652,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           styles.methodCard,
                           {
                             backgroundColor: isSelected
-                              ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)')
+                              ? (isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(15, 77, 68, 0.10)')
                               : (isDark ? '#182032' : '#F8FAFC'),
-                            borderColor: isSelected ? colors.borderGold : (isDark ? '#1F293D' : '#E2E8F0'),
+                            borderColor: isSelected ? '#CFAE68' : (isDark ? '#1F293D' : '#E2E8F0'),
+                            borderWidth: isSelected ? 1.5 : 1,
                           },
                         ]}
                         onPress={() => handleSelectPolar(p.key)}
                       >
                         <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text style={styles.methodLabel}>{polarInfo.label}</Text>
+                          <Text style={[styles.methodLabel, isSelected && { color: isDark ? '#F2E7D2' : '#0F4D44', fontFamily: 'Outfit_700Bold' }]}>{polarInfo.label}</Text>
                           {isSelected && (
-                            <Ionicons name="radio-button-on" size={18} color={colors.emerald} />
+                            <Ionicons name="radio-button-on" size={18} color="#CFAE68" />
                           )}
                         </View>
                         <Text style={styles.methodDesc}>{polarInfo.desc}</Text>
@@ -1677,50 +1680,58 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {i18n.prayerOffsetsHelp}
                 </Text>
 
-                <View style={styles.offsetsContainer}>
-                  {[
-                    { key: 'fajr', label: i18n.fajr },
-                    { key: 'sunrise', label: i18n.sunrise },
-                    { key: 'dhuhr', label: i18n.dhuhr },
-                    { key: 'asr', label: i18n.asr },
-                    { key: 'maghrib', label: i18n.maghrib },
-                    { key: 'isha', label: i18n.isha },
-                  ].map((p) => {
-                    const offsetVal =
-                      localSettings.offsets[p.key as keyof AppSettings['offsets']] || 0;
-                    return (
-                      <View key={p.key} style={[styles.offsetRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                        <Text style={styles.offsetLabel}>{p.label}</Text>
-                        <View style={[styles.offsetControls, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <TouchableOpacity
-                            style={styles.offsetBtn}
-                            onPress={() =>
-                              adjustOffset(p.key as keyof AppSettings['offsets'], -1)
-                            }
-                          >
-                            <Ionicons name="remove" size={16} color={colors.textPrimary} />
-                          </TouchableOpacity>
-                          <Text style={styles.offsetValue}>
-                            {offsetVal > 0 ? `+${formatDigits(offsetVal, isRTL)}` : formatDigits(offsetVal, isRTL)} {isRTL ? 'د' : 'min'}
-                          </Text>
-                          <TouchableOpacity
-                            style={styles.offsetBtn}
-                            onPress={() =>
-                              adjustOffset(p.key as keyof AppSettings['offsets'], 1)
-                            }
-                          >
-                            <Ionicons name="add" size={16} color={colors.textPrimary} />
-                          </TouchableOpacity>
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={18}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? colors.bgCard : '#FFFFFF'}
+                  style={{ marginBottom: 16 }}
+                >
+                  <View style={styles.offsetsContainer}>
+                    {[
+                      { key: 'fajr', label: i18n.fajr },
+                      { key: 'sunrise', label: i18n.sunrise },
+                      { key: 'dhuhr', label: i18n.dhuhr },
+                      { key: 'asr', label: i18n.asr },
+                      { key: 'maghrib', label: i18n.maghrib },
+                      { key: 'isha', label: i18n.isha },
+                    ].map((p) => {
+                      const offsetVal =
+                        localSettings.offsets[p.key as keyof AppSettings['offsets']] || 0;
+                      return (
+                        <View key={p.key} style={[styles.offsetRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text style={styles.offsetLabel}>{p.label}</Text>
+                          <View style={[styles.offsetControls, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <TouchableOpacity
+                              style={styles.offsetBtn}
+                              onPress={() =>
+                                adjustOffset(p.key as keyof AppSettings['offsets'], -1)
+                              }
+                            >
+                              <Ionicons name="remove" size={16} color="#F2E7D2" />
+                            </TouchableOpacity>
+                            <Text style={styles.offsetValue}>
+                              {offsetVal > 0 ? `+${formatDigits(offsetVal, isRTL)}` : formatDigits(offsetVal, isRTL)} {isRTL ? 'د' : 'min'}
+                            </Text>
+                            <TouchableOpacity
+                              style={styles.offsetBtn}
+                              onPress={() =>
+                                adjustOffset(p.key as keyof AppSettings['offsets'], 1)
+                              }
+                            >
+                              <Ionicons name="add" size={16} color="#F2E7D2" />
+                            </TouchableOpacity>
+                          </View>
                         </View>
-                      </View>
-                    );
-                  })}
-                </View>
+                      );
+                    })}
+                  </View>
+                </GoldBorderCard>
 
                 {/* HIJRI ADJUSTMENT (OUMM AL-QURA / SAUDI SUPREME COURT) */}
-                <View style={{ marginTop: 24, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.border }}>
+                <View style={{ marginTop: 20, paddingTop: 14, borderTopWidth: 1, borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.border }}>
                   <Text style={styles.sectionTitle}>{i18n.hijriAdjustTitle}</Text>
-                  <Text style={styles.sectionHelp}>{i18n.hijriAdjustHelp}</Text>
+                  <Text style={[styles.sectionHelp, { marginTop: 4 }]}>{i18n.hijriAdjustHelp}</Text>
                   <View style={[styles.hijriAdjustRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     {[-2, -1, 0, 1, 2].map((adj) => {
                       const isSelected = (localSettings.hijriAdjustment ?? 0) === adj;
@@ -1730,15 +1741,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           key={adj}
                           style={[
                             styles.hijriAdjustChip,
-                            isSelected && { backgroundColor: colors.emerald, borderColor: colors.borderGold },
+                            isSelected && styles.hijriAdjustChipSelected,
                           ]}
                           onPress={() => selectHijriAdjustment(adj)}
                         >
                           <Text
                             style={[
                               styles.hijriAdjustChipText,
-                              isSelected ? { color: '#FFFFFF', fontWeight: '800' } : { color: colors.textPrimary },
+                              isSelected && styles.hijriAdjustChipTextSelected,
                             ]}
+                            numberOfLines={1}
                           >
                             {label}
                           </Text>
@@ -3546,12 +3558,14 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontWeight: '700',
     color: colors.textPrimary,
     marginTop: 8,
+    marginBottom: 2,
     letterSpacing: 0.3,
     textAlign: isRTL ? 'right' : 'left',
   },
   sectionHelp: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 12,
+    lineHeight: 18,
     color: colors.textMuted,
     marginTop: -8,
     textAlign: isRTL ? 'right' : 'left',
@@ -3722,16 +3736,17 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 10,
   },
   madhabBtn: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(255, 255, 255, 0.85)',
     padding: 14,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(15, 77, 68, 0.2)',
     alignItems: 'center',
   },
   madhabBtnActive: {
-    borderColor: colors.borderGold,
-    backgroundColor: colors.emeraldMuted,
+    borderColor: '#CFAE68',
+    borderWidth: 1.5,
+    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.45)' : 'rgba(15, 77, 68, 0.12)',
   },
   madhabBtnText: {
     fontSize: 13,
@@ -3740,21 +3755,19 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: colors.textSecondary,
   },
   madhabBtnTextActive: {
-    color: colors.emerald,
+    color: '#F2E7D2',
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
   },
   madhabSubtext: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 11,
     color: colors.textMuted,
-    marginTop: 2,
+    marginTop: 3,
   },
   offsetsContainer: {
-    backgroundColor: colors.bgCard,
-    borderRadius: 14,
-    padding: 12,
-    gap: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
+    padding: 14,
+    gap: 8,
   },
   offsetRow: {
     flexDirection: 'row',
@@ -3775,12 +3788,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 12,
   },
   offsetBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.bgSecondary,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#0F4D44',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#CFAE68',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3788,7 +3801,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 13,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: colors.emerald,
+    color: isDark ? '#F2E7D2' : '#0F4D44',
     minWidth: 55,
     textAlign: 'center',
   },
@@ -4236,18 +4249,29 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   hijriAdjustChip: {
     flex: 1,
     paddingVertical: 10,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bgCard,
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(15, 77, 68, 0.2)',
+    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(255, 255, 255, 0.85)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  hijriAdjustChipSelected: {
+    backgroundColor: '#0F4D44',
+    borderWidth: 1.5,
+    borderColor: '#CFAE68',
   },
   hijriAdjustChipText: {
     fontSize: 12,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
+    color: isDark ? '#94A3B8' : '#64748B',
+  },
+  hijriAdjustChipTextSelected: {
+    color: '#F2E7D2',
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
   },
   widgetCard: {
     padding: 16,
