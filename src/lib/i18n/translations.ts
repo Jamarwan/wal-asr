@@ -195,6 +195,7 @@ export interface TranslationStrings {
 
   // Hero Card
   nextPrayerLabel: string;
+  sunriseEventLabel: string;
   previousPrayerLabel: string;
   elapsedLabel: string;
   inTimePrefix: string;
@@ -505,6 +506,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     keepAwakeNever: 'Désactivé (veille normale)',
 
     nextPrayerLabel: 'PROCHAINE PRIÈRE',
+    sunriseEventLabel: 'LEVER DU SOLEIL',
     previousPrayerLabel: 'Prière précédente',
     elapsedLabel: 'écoulé',
     inTimePrefix: 'dans',
@@ -806,6 +808,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     keepAwakeNever: 'Disabled (standard sleep)',
 
     nextPrayerLabel: 'NEXT PRAYER',
+    sunriseEventLabel: 'SUNRISE',
     previousPrayerLabel: 'Previous prayer',
     elapsedLabel: 'elapsed',
     inTimePrefix: 'in',
@@ -1107,6 +1110,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     keepAwakeNever: 'معطل (إغلاق قياسي)',
 
     nextPrayerLabel: 'الصلاة القادمة',
+    sunriseEventLabel: 'شروق الشمس',
     previousPrayerLabel: 'الصلاة السابقة',
     elapsedLabel: 'مضى',
     inTimePrefix: 'خلال',

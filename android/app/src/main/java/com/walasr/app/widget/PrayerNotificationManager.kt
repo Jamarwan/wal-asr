@@ -79,7 +79,7 @@ object PrayerNotificationManager {
         val labelMaghrib = labels?.optString("maghrib", "Maghrib") ?: "Maghrib"
         val labelIsha = labels?.optString("isha", "Icha") ?: "Icha"
 
-        val nextPrayerHeader = json.optString("nextPrayerHeader", "PROCHAINE PRIÈRE")
+        val nextPrayerHeader = dynamicState.activeHeader
 
         val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         val isDark = nightMask == Configuration.UI_MODE_NIGHT_YES

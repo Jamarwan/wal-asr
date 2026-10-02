@@ -73,7 +73,6 @@ async function fetchWithMirrorFailover(path: string): Promise<Response> {
       if (res.ok) return res;
     } catch (err) {
       lastError = err;
-      console.log(`[hijriSync] Mirror ${base} failed, trying next…`);
     }
   }
   throw lastError ?? new Error('[hijriSync] All mirrors failed');
@@ -169,16 +168,42 @@ async function fetchNextHoliday(
  * avec failover automatique sur 3 miroirs.
  * Persiste : date officielle, offsetFromAstro, holidays du jour, prochaine fête.
  */
+let lastFailedAttemptTimestamp = 0;
+const SYNC_FAILURE_COOLDOWN_MS = 15 * 60 * 1000; // 15 min cooldown if mirrors unreachable
+const CACHE_FRESHNESS_TTL_MS = 6 * 3600 * 1000;  // 6 hours cache freshness
+
 export async function fetchOnlineUmmAlQuraVerification(
   targetDate: Date = new Date()
 ): Promise<HijriOnlineVerification> {
+  // Calcul astronomique local de référence (KACST)
+  const localAstro = getAstronomicalHijriDate(targetDate);
+
+  // 1. Check local cache freshness first (offline-first)
+  const cached = await getCachedHijriVerification();
+  if (cached && (Date.now() - cached.lastSyncTimestamp) < CACHE_FRESHNESS_TTL_MS) {
+    return cached;
+  }
+
+  // 2. Throttling if recent failure happened (don't spam unreachable servers)
+  if (Date.now() - lastFailedAttemptTimestamp < SYNC_FAILURE_COOLDOWN_MS) {
+    if (cached) return cached;
+    return {
+      lastSyncTimestamp: Date.now(),
+      onlineDateStr: `${localAstro.day}-${localAstro.month}-${localAstro.year}`,
+      onlineDay: localAstro.day,
+      onlineMonth: localAstro.month,
+      onlineYear: localAstro.year,
+      offsetFromAstro: 0,
+      method: 'UAQ (Calcul local KACST)',
+      status: 'offline_fallback',
+      sourceName: 'Mécanique céleste KACST (Local autonome)',
+    };
+  }
+
   const dd = String(targetDate.getDate()).padStart(2, '0');
   const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
   const yyyy = targetDate.getFullYear();
   const dateParam = `${dd}-${mm}-${yyyy}`;
-
-  // Calcul astronomique local de référence (KACST)
-  const localAstro = getAstronomicalHijriDate(targetDate);
 
   try {
     const res = await fetchWithMirrorFailover(`/v1/gToH/${dateParam}?calendarMethod=UAQ`);
@@ -235,11 +260,10 @@ export async function fetchOnlineUmmAlQuraVerification(
       }
     }
   } catch (err) {
-    console.log('[hijriSync] All mirrors failed or timeout, using cache or local fallback');
+    lastFailedAttemptTimestamp = Date.now();
   }
 
   // Fallback sur le cache existant si disponible
-  const cached = await getCachedHijriVerification();
   if (cached) {
     return cached;
   }

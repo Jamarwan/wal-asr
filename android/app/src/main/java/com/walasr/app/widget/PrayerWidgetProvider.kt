@@ -138,6 +138,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
 
                 views.setTextViewText(R.id.widget_location, cityName)
                 views.setTextViewText(R.id.widget_hijri, hijriDate)
+                views.setTextViewText(R.id.widget_next_label, dynamicState.activeHeader)
                 views.setTextViewText(R.id.widget_next_name, nextName)
                 views.setTextViewText(R.id.widget_next_countdown, nextCountdown)
 

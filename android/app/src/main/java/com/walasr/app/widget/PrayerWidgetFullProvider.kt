@@ -134,8 +134,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 // 3. Next Prayer State & Dynamic Progress
                 val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
 
-                val nextPrayerHeader = json.optString("nextPrayerHeader",
-                    if (language == "ar") "الصلاة القادمة" else if (language == "en") "NEXT PRAYER" else "PROCHAINE PRIÈRE")
+                val nextPrayerHeader = dynamicState.activeHeader
                 views.setTextViewText(R.id.widget_full_next_label, nextPrayerHeader)
 
                 // Bilingual prayer name

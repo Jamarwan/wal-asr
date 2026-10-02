@@ -44,8 +44,10 @@ export async function syncPrayerWidget(params: {
       ? 'Umm Al-Qura · KACST'
       : 'Oumm al-Qura · KACST';
 
-  const nextPrayerHeader =
-    language === 'ar' ? 'الصلاة القادمة' : language === 'en' ? 'NEXT PRAYER' : 'PROCHAINE PRIÈRE';
+  const isSunrise = nextPrayerKey === 'sunrise';
+  const nextPrayerHeader = isSunrise
+    ? (language === 'ar' ? 'شروق الشمس' : language === 'en' ? 'SUNRISE' : 'LEVER DU SOLEIL')
+    : (language === 'ar' ? 'الصلاة القادمة' : language === 'en' ? 'NEXT PRAYER' : 'PROCHAINE PRIÈRE');
 
   const prayerLabels = {
     fajr: language === 'ar' ? 'الفجر' : language === 'en' ? 'Fajr' : 'Fajr',

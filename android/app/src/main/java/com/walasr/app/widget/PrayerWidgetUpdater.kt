@@ -13,7 +13,8 @@ data class DynamicPrayerState(
     val activeName: String,
     val activeTime: String,
     val countdownText: String,
-    val millisUntilNext: Long
+    val millisUntilNext: Long,
+    val activeHeader: String = "PROCHAINE PRIÈRE"
 )
 
 object PrayerWidgetUpdater {
@@ -44,13 +45,24 @@ object PrayerWidgetUpdater {
         val labelsObj = json.optJSONObject("prayerLabels")
         val language = json.optString("language", "fr").lowercase()
 
+        val fallbackHeader = if (fallbackKey == "sunrise") {
+            when (language) {
+                "ar" -> "شروق الشمس"
+                "en" -> "SUNRISE"
+                else -> "LEVER DU SOLEIL"
+            }
+        } else {
+            json.optString("nextPrayerHeader", if (language == "ar") "الصلاة القادمة" else if (language == "en") "NEXT PRAYER" else "PROCHAINE PRIÈRE")
+        }
+
         if (timesObj == null) {
             return DynamicPrayerState(
                 activeKey = fallbackKey,
                 activeName = fallbackName,
                 activeTime = "",
                 countdownText = fallbackCountdown,
-                millisUntilNext = 60000L
+                millisUntilNext = 60000L,
+                activeHeader = fallbackHeader
             )
         }
 
@@ -134,12 +146,27 @@ object PrayerWidgetUpdater {
             }
         }
 
+        val activeHeader = if (nextKey == "sunrise") {
+            when (language) {
+                "ar" -> "شروق الشمس"
+                "en" -> "SUNRISE"
+                else -> "LEVER DU SOLEIL"
+            }
+        } else {
+            when (language) {
+                "ar" -> "الصلاة القادمة"
+                "en" -> "NEXT PRAYER"
+                else -> "PROCHAINE PRIÈRE"
+            }
+        }
+
         return DynamicPrayerState(
             activeKey = nextKey,
             activeName = prayerName,
             activeTime = prayerTime,
             countdownText = countdown,
-            millisUntilNext = millisUntilNext
+            millisUntilNext = millisUntilNext,
+            activeHeader = activeHeader
         )
     }
 

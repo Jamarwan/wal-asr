@@ -764,6 +764,12 @@ function MainScreen({
                 cityName={activeCityName}
                 language={settings.language}
               />
+              <WeatherSummaryCard
+                weather={weather}
+                ephem={ephem}
+                onPressDetails={() => handleSelectTab('weather')}
+                language={settings.language}
+              />
               <CalendarCard
                 initialDate={now}
                 language={settings.language}
@@ -771,12 +777,6 @@ function MainScreen({
                 showWeekStrip={false}
                 showConcordance={false}
                 style={{ marginTop: 26 }}
-              />
-              <WeatherSummaryCard
-                weather={weather}
-                ephem={ephem}
-                onPressDetails={() => handleSelectTab('weather')}
-                language={settings.language}
               />
               <EphemerisSummaryCard
                 ephem={ephem}

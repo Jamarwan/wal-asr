@@ -351,6 +351,8 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
   const [isTableExpanded, setIsTableExpanded] = useState(false);
   const [onlineVerification, setOnlineVerification] = useState<HijriOnlineVerification | null>(null);
 
+  const dateKey = `${currentDate.getFullYear()}-${currentDate.getMonth() + 1}-${currentDate.getDate()}`;
+
   useEffect(() => {
     let isMounted = true;
     getCachedHijriVerification().then((cached) => {
@@ -366,7 +368,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
     return () => {
       isMounted = false;
     };
-  }, [currentDate]);
+  }, [dateKey]);
 
   // Décalage effectif : priorité au choix manuel utilisateur, sinon vérification officielle en ligne
   const effectiveOffset = hijriAdjustment !== 0 ? hijriAdjustment : (onlineVerification?.offsetFromAstro ?? 0);

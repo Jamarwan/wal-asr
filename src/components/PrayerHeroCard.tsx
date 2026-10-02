@@ -110,9 +110,9 @@ export function PrayerHeroCard({
         ) : null}
       </View>
 
-      {/* Eyebrow: Prochaine Prière */}
+      {/* Eyebrow: Prochaine Prière / Lever du soleil */}
       <Text style={[styles.eyebrow, { color: theme.textMuted }, isRTL && { textAlign: 'right' }]}>
-        {t.nextPrayerLabel}
+        {prayer.nextPrayer === 'sunrise' ? (t.sunriseEventLabel || 'LEVER DU SOLEIL') : t.nextPrayerLabel}
       </Text>
 
       {/* Main Focus: Nom de la prière & Heure alignés */}
