@@ -161,77 +161,112 @@ export function WeatherSummaryCard({
         </View>
 
         {/* ── B. Observation Céleste & Qualité Astronomique (Intégré avec séparateur) ── */}
-        {ephem?.skyConditions && (
-          <>
-            <View style={[styles.cardDivider, { backgroundColor: theme.line }]} />
+        {ephem?.skyConditions && (() => {
+          const rating = ephem.skyConditions.rating;
+          const ratingColor =
+            rating === 'excellent'
+              ? '#10B981'
+              : rating === 'good'
+              ? '#06B6D4'
+              : rating === 'fair'
+              ? '#F59E0B'
+              : '#EF4444';
+          const ratingBg =
+            rating === 'excellent'
+              ? (isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.10)')
+              : rating === 'good'
+              ? (isDark ? 'rgba(6, 182, 212, 0.15)' : 'rgba(6, 182, 212, 0.10)')
+              : rating === 'fair'
+              ? (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.10)')
+              : (isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.10)');
+          const ratingBorder =
+            rating === 'excellent'
+              ? (isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.25)')
+              : rating === 'good'
+              ? (isDark ? 'rgba(6, 182, 212, 0.35)' : 'rgba(6, 182, 212, 0.25)')
+              : rating === 'fair'
+              ? (isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.25)')
+              : (isDark ? 'rgba(239, 68, 68, 0.35)' : 'rgba(239, 68, 68, 0.25)');
 
-            <View style={[styles.skyConditionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.skyConditionTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <View
-                  style={[
-                    styles.ratingDot,
-                    {
-                      backgroundColor:
-                        ephem.skyConditions.rating === 'excellent'
-                          ? '#10B981'
-                          : ephem.skyConditions.rating === 'good'
-                          ? '#06B6D4'
-                          : ephem.skyConditions.rating === 'fair'
-                          ? '#F59E0B'
-                          : '#EF4444',
-                    },
-                  ]}
-                />
-                <Text style={[styles.skyConditionTitle, { color: theme.textPrimary }]}>
-                  {isRTL
-                    ? `الرصد الفلكي: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
-                    : language === 'en'
-                    ? `Sky observation: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
-                    : `Observation céleste : ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`}
-                </Text>
-              </View>
+          const isMoonVisible = ephem.moonAirmass != null && ephem.moonAirmass < 35;
 
-              <Text style={[styles.skySummaryText, { color: theme.textSecondary }]}>
-                {getSkyConditionSummary(ephem.skyConditions.score, language)}
-              </Text>
-            </View>
+          return (
+            <>
+              <View style={[styles.cardDivider, { backgroundColor: theme.line }]} />
 
-            {/* Métriques atmosphériques Saemundsson/Bennett & Seeing */}
-            <View style={[styles.skyMetricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.skyMetricBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Feather name="activity" size={11} color={theme.emerald} />
-                <Text style={[styles.skyMetricLabel, { color: theme.textMuted }]}>
-                  {isRTL ? 'انكسار الأفق:' : language === 'en' ? 'Horizon refr.:' : 'Réfraction horizon :'}
-                </Text>
-                <Text style={[styles.skyMetricValue, { color: theme.textPrimary }]}>
-                  {isRTL ? `${toArabicDigits(ephem.horizonRefractionArcmin.toFixed(1))}'` : `${ephem.horizonRefractionArcmin.toFixed(1)}'`}
-                </Text>
-              </View>
-
-              {ephem.moonAirmass != null && ephem.moonAirmass < 35 && (
-                <View style={[styles.skyMetricBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <Feather name="layers" size={11} color={theme.cyan} />
-                  <Text style={[styles.skyMetricLabel, { color: theme.textMuted }]}>
-                    {isRTL ? 'كتلة الهواء القمرية:' : language === 'en' ? 'Moon airmass:' : 'Masse d\'air Lune :'}
-                  </Text>
-                  <Text style={[styles.skyMetricValue, { color: theme.textPrimary }]}>
-                    {isRTL ? `${toArabicDigits(ephem.moonAirmass.toFixed(1))}X` : `${ephem.moonAirmass.toFixed(1)}X`}
+              {/* En-tête Observation : Titre & résumé à gauche, Badge de qualité à droite */}
+              <View style={[styles.skyConditionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={[styles.skyTitleBlock, isRTL && { alignItems: 'flex-end' }]}>
+                  <View style={[styles.skyConditionTitleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={[styles.ratingDot, { backgroundColor: ratingColor }]} />
+                    <Text style={[styles.skyConditionTitle, { color: theme.textPrimary }]}>
+                      {isRTL
+                        ? 'الرصد الفلكي'
+                        : language === 'en'
+                        ? 'Sky observation'
+                        : 'Observation céleste'}
+                    </Text>
+                  </View>
+                  <Text style={[styles.skySummaryText, { color: theme.textSecondary }]}>
+                    {getSkyConditionSummary(ephem.skyConditions.score, language)}
                   </Text>
                 </View>
-              )}
 
-              <View style={[styles.skyMetricBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="sparkles-outline" size={11} color={theme.gold} />
-                <Text style={[styles.skyMetricLabel, { color: theme.textMuted }]}>
-                  Seeing:
-                </Text>
-                <Text style={[styles.skyMetricValue, { color: theme.textPrimary }]}>
-                  ~{isRTL ? toArabicDigits(ephem.skyConditions.seeingArcsec.toFixed(1)) : ephem.skyConditions.seeingArcsec.toFixed(1)}"
-                </Text>
+                <View style={[styles.ratingBadge, { backgroundColor: ratingBg, borderColor: ratingBorder }]}>
+                  <Text style={[styles.ratingBadgeText, { color: ratingColor }]}>
+                    {getSkyConditionRatingLabel(rating, language)}
+                  </Text>
+                </View>
               </View>
-            </View>
-          </>
-        )}
+
+              {/* Grille équilibrée à 3 cartes atmosphériques (100% de la largeur, flex: 1) */}
+              <View style={[styles.skyMetricsGrid, isRTL && { flexDirection: 'row-reverse' }]}>
+                {/* Carte 1 : Réfraction atmosphérique à l'horizon */}
+                <View style={[styles.skyMetricCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.025)', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}>
+                  <View style={[styles.skyMetricCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Feather name="activity" size={11} color={theme.emerald} />
+                    <Text style={[styles.skyMetricCardLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                      {isRTL ? 'الانكسار' : language === 'en' ? 'Refraction' : 'Réfraction'}
+                    </Text>
+                  </View>
+                  <Text style={[styles.skyMetricCardValue, { color: theme.textPrimary }]} numberOfLines={1}>
+                    {isRTL ? `${toArabicDigits(ephem.horizonRefractionArcmin.toFixed(1))}'` : `${ephem.horizonRefractionArcmin.toFixed(1)}'`}
+                  </Text>
+                </View>
+
+                {/* Carte 2 : Masse d'air lunaire ou Transparence */}
+                <View style={[styles.skyMetricCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.025)', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}>
+                  <View style={[styles.skyMetricCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Feather name={isMoonVisible ? "layers" : "eye"} size={11} color={theme.cyan} />
+                    <Text style={[styles.skyMetricCardLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                      {isMoonVisible
+                        ? (isRTL ? 'كتلة القمر' : language === 'en' ? 'Moon airmass' : 'Masse Lune')
+                        : (isRTL ? 'الشفافية' : language === 'en' ? 'Transparency' : 'Transparence')}
+                    </Text>
+                  </View>
+                  <Text style={[styles.skyMetricCardValue, { color: theme.textPrimary }]} numberOfLines={1}>
+                    {isMoonVisible
+                      ? (isRTL ? `${toArabicDigits(ephem.moonAirmass.toFixed(1))}X` : `${ephem.moonAirmass.toFixed(1)}X`)
+                      : (ephem.skyConditions.transparency || (isRTL ? 'عالية' : 'Haute'))}
+                  </Text>
+                </View>
+
+                {/* Carte 3 : Seeing / Turbulence atmosphérique */}
+                <View style={[styles.skyMetricCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.025)', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}>
+                  <View style={[styles.skyMetricCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Ionicons name="sparkles-outline" size={11} color={theme.gold} />
+                    <Text style={[styles.skyMetricCardLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                      Seeing
+                    </Text>
+                  </View>
+                  <Text style={[styles.skyMetricCardValue, { color: theme.textPrimary }]} numberOfLines={1}>
+                    ~{isRTL ? toArabicDigits(ephem.skyConditions.seeingArcsec.toFixed(1)) : ephem.skyConditions.seeingArcsec.toFixed(1)}"
+                  </Text>
+                </View>
+              </View>
+            </>
+          );
+        })()}
       </GoldBorderCard>
     </View>
   );
@@ -354,9 +389,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 4,
+    marginBottom: 8,
+    marginTop: 2,
+  },
+  skyTitleBlock: {
+    flex: 1,
+    gap: 2,
   },
   skyConditionTitleRow: {
     flexDirection: 'row',
@@ -364,38 +402,65 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   ratingDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
   skyConditionTitle: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
+    letterSpacing: -0.2,
   },
   skySummaryText: {
     fontSize: 11,
-    fontFamily: 'Outfit_600SemiBold',
-    fontWeight: '600',
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
+    marginLeft: 13,
   },
-  skyMetricsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginTop: 2,
+  ratingBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  skyMetricBadge: {
+  ratingBadgeText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+  },
+  skyMetricsGrid: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'space-between',
+    gap: 6,
+    marginTop: 4,
   },
-  skyMetricLabel: {
-    fontSize: 10.5,
+  skyMetricCard: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 7,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    borderWidth: 1,
+    gap: 2,
+  },
+  skyMetricCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3.5,
+  },
+  skyMetricCardLabel: {
+    fontSize: 9.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
-  skyMetricValue: {
-    fontSize: 10.5,
+  skyMetricCardValue: {
+    fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
