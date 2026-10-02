@@ -16,6 +16,11 @@ import {
   subscribeQuranAudio,
   toggleAudioMute,
   togglePlayAyah,
+  seekToWord,
+  setPlaybackRate,
+  setSleepTimer,
+  playSingleAyah,
+  togglePlaySingleAyah,
 } from './quranService';
 import { QuranAudioStatus } from './types';
 
@@ -33,6 +38,8 @@ export function useQuranAudio() {
     ...status,
     playAyah,
     togglePlayAyah,
+    playSingleAyah,
+    togglePlaySingleAyah,
     setCurrentAyah,
     pauseQuranAudio,
     resumeQuranAudio,
@@ -45,5 +52,8 @@ export function useQuranAudio() {
     setAudioVolume,
     toggleAudioMute,
     setAudioMuted,
+    seekToWord,
+    setPlaybackRate,
+    setSleepTimer,
   };
 }

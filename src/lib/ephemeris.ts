@@ -1,8 +1,9 @@
 import * as Astronomy from 'astronomy-engine';
 import {
+  DEFAULT_ATMOSPHERE,
   calculateOpticalAirmass,
   getAtmosphericRefraction,
-  calculateMoonLimbOrientation,
+  parallacticAngleDeg,
 } from './astronomyPhysics';
 
 export type MoonPhaseCode =
@@ -37,6 +38,9 @@ export type EphemerisData = {
   astronomicalDusk: string | null;
   moonriseTime: string | null;
   moonsetTime: string | null;
+  /** 0 = le lever de lune tombe le jour demandé, 1 = le lendemain (heure locale du lieu). null si aucun. */
+  moonriseDayOffset: number | null;
+  moonsetDayOffset: number | null;
   moonPhase: string;
   moonPhaseCode: MoonPhaseCode;
   phaseAngle: number;
@@ -44,23 +48,20 @@ export type EphemerisData = {
   nextMajorPhase: NextMajorPhase | null;
   followingMajorPhase?: NextMajorPhase | null;
   /**
-   * Âge de la Lune en jours depuis la dernière Nouvelle Lune (0..29.53).
-   * Calculé depuis phaseAngle : ageDays = phaseAngle / 360 × 29.5305882
-   * Utilisé pour sélectionner le frame NASA dans MoonNasaImage.
+   * Âge approximatif de la Lune (jours) = phaseAngle / 360 × 29.5305882.
+   * Approximation linéaire : l'âge réel varie de ± ~7 h autour de cette valeur.
    */
   moonAgeDays: number;
   /**
-   * Angle parallactique q de la Lune (0..360°) pour l'observateur.
-   * Détermine l'orientation du croissant dans le ciel local :
-   * la Lune tourne de q degrés par rapport au Nord céleste.
-   * Source : astronomy-engine Equator + SiderealTime, même algo que moon-phases-main.
+   * Angle parallactique η de la Lune (0..360°) pour l'observateur.
+   * Pour l'orientation du croissant, utiliser calculateMoonLimbOrientation (astronomyPhysics).
    */
   parallacticAngle: number;
-  /** Réfraction atmosphérique standard et dynamique à l'horizon corrigée de la météo (en minutes d'arc) */
+  /** Réfraction à l'horizon apparent, corrigée de la météo (minutes d'arc, ~34' en conditions standard) */
   horizonRefractionArcmin: number;
-  /** Masse d'air optique de la Lune actuellement (1.0 au zénith, ~38 à l'horizon) */
+  /** Masse d'air de la Lune (1.0 au zénith, ~37.9 à l'horizon ; 37.9 aussi si la Lune est sous l'horizon) */
   moonAirmass: number;
-  /** Évaluation des conditions d'observation astronomique du ciel (seeing / transparence) */
+  /** Conditions d'observation du ciel (indicatif) */
   skyConditions: SkyObservationConditions;
 };
 
@@ -80,41 +81,29 @@ export interface SkyObservationConditions {
   label: string;
   summary: string;
   transparency: string;
+  /** Estimation INDICATIVE dérivée du score (ce n'est pas une mesure de seeing). */
   seeingArcsec: number;
 }
 
-/**
- * Réfraction atmosphérique en minutes d'arc (Bennett 1982 / USNO).
- */
-export function atmosphericRefractionArcmin(
-  apparentAltDeg: number,
-  pressureHpa: number = 1013.25,
-  tempC: number = 25
-): number {
-  return Number(getAtmosphericRefraction(apparentAltDeg, pressureHpa, tempC).toFixed(1));
-}
+// Compatibilité : anciens noms exportés, désormais branchés sur le moteur physique unique.
+/** Réfraction en minutes d'arc pour une hauteur APPARENTE. */
+export const atmosphericRefractionArcmin = getAtmosphericRefraction;
+export const opticalAirmass = calculateOpticalAirmass;
 
 /**
- * Masse d'air optique relative (Kasten & Young 1989).
- */
-export function opticalAirmass(apparentAltDeg: number): number {
-  return calculateOpticalAirmass(apparentAltDeg);
-}
-
-/**
- * Calcule l'indice de qualité d'observation astronomique du ciel à partir de la couverture nuageuse,
- * de l'humidité et de l'interférence lunaire (similaire au seeing/transparency d'XEphem).
+ * Indice de qualité d'observation à partir des nuages, de l'humidité, des aérosols,
+ * de la visibilité et de la Lune.
  */
 export function computeSkyObservationConditions(
   context?: WeatherAtmosphericContext,
   moonFraction: number = 0,
   isMoonUp: boolean = false
 ): SkyObservationConditions {
-  const cloud = context?.cloudCoverPct ?? 20;
-  const humidity = context?.humidityPct ?? 65;
-  const aod = context?.aerosolOpticalDepth ?? 0.15;
-  const vis = context?.visibilityM ?? 25000;
-  const dust = context?.dustUgM3 ?? 20;
+  const cloud = context?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct;
+  const humidity = context?.humidityPct ?? DEFAULT_ATMOSPHERE.humidityPct;
+  const aod = context?.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
+  const vis = context?.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM;
+  const dust = context?.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
 
   let score = 100;
   score -= cloud * 0.75;
@@ -130,42 +119,34 @@ export function computeSkyObservationConditions(
   let rating: 'excellent' | 'good' | 'fair' | 'poor' = 'poor';
   let label = 'Défavorable';
   let summary = 'Ciel très couvert';
-  let seeingArcsec = 2.5;
 
   if (score >= 80) {
     rating = 'excellent';
     label = 'Excellente';
     summary = 'Ciel limpide & transparent';
-    seeingArcsec = 0.8;
   } else if (score >= 60) {
     rating = 'good';
     label = 'Bonne';
     summary = 'Ciel clair à peu voilé';
-    seeingArcsec = 1.2;
   } else if (score >= 40) {
     rating = 'fair';
     label = 'Moyenne';
     summary = aod > 0.45 || dust > 50 ? 'Brume de poussière en suspension' : 'Voile nuageux ou brume';
-    seeingArcsec = 1.8;
   }
+
+  // Continu : 0.8" (score 100) -> 3.8" (score 0)
+  const seeingArcsec = Number((0.8 + (100 - score) * 0.03).toFixed(1));
 
   const transparency =
     cloud < 15 && humidity < 60 && aod < 0.25 && dust < 40
       ? 'Très haute'
       : cloud < 35 && aod < 0.4
-      ? 'Bonne'
-      : cloud < 70 && aod < 0.6
-      ? 'Atténuée'
-      : 'Bouchée / Brume de sable';
+        ? 'Bonne'
+        : cloud < 70 && aod < 0.6
+          ? 'Atténuée'
+          : 'Bouchée / Brume de sable';
 
-  return {
-    rating,
-    score,
-    label,
-    summary,
-    transparency,
-    seeingArcsec,
-  };
+  return { rating, score, label, summary, transparency, seeingArcsec };
 }
 
 export function getSkyConditionRatingLabel(
@@ -184,10 +165,7 @@ export function getSkyConditionRatingLabel(
   }
 }
 
-export function getSkyConditionSummary(
-  score: number,
-  language: string = 'fr'
-): string {
+export function getSkyConditionSummary(score: number, language: string = 'fr'): string {
   if (score >= 80) {
     return language === 'ar' ? 'سماء صافية وشفافة' : language === 'en' ? 'Crystal clear sky' : 'Ciel limpide & transparent';
   } else if (score >= 60) {
@@ -249,35 +227,60 @@ export function getMoonPhaseCode(phaseAngle: number): MoonPhaseCode {
   return 'WANING_CRESCENT';
 }
 
-function formatTime(d?: Date | null): string | null {
+// ───────────────────────── Fuseau horaire du lieu ─────────────────────────
+// Un "Date décalé" dont les getters UTC donnent l'heure murale du lieu.
+function shiftToLocal(d: Date, utcOffsetMinutes: number): Date {
+  return new Date(d.getTime() + utcOffsetMinutes * 60000);
+}
+
+function formatTime(d: Date | null | undefined, utcOffsetMinutes: number): string | null {
   if (!d) return null;
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
+  const l = shiftToLocal(d, utcOffsetMinutes);
+  const hh = String(l.getUTCHours()).padStart(2, '0');
+  const mm = String(l.getUTCMinutes()).padStart(2, '0');
   return hh + ':' + mm;
 }
 
-function formatNextPhaseDate(d: Date): string {
-  try {
-    const weekday = d.toLocaleDateString('fr-FR', { weekday: 'short' });
-    const day = d.getDate();
-    const month = d.toLocaleDateString('fr-FR', { month: 'short' });
-    const hours = String(d.getHours()).padStart(2, '0');
-    const minutes = String(d.getMinutes()).padStart(2, '0');
-    const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
-    return capitalizedWeekday + ' ' + day + ' ' + month + ' à ' + hours + ':' + minutes;
-  } catch {
-    return d.toLocaleDateString();
-  }
+const WEEKDAYS_FR = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
+const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+function formatNextPhaseDate(d: Date, utcOffsetMinutes: number): string {
+  const l = shiftToLocal(d, utcOffsetMinutes);
+  const hh = String(l.getUTCHours()).padStart(2, '0');
+  const mm = String(l.getUTCMinutes()).padStart(2, '0');
+  return (
+    WEEKDAYS_FR[l.getUTCDay()] + ' ' + l.getUTCDate() + ' ' + MONTHS_FR[l.getUTCMonth()] + ' à ' + hh + ':' + mm
+  );
 }
 
+/** Nombre de jours calendaires (heure locale du lieu) entre le début de journée et l'événement. */
+function dayOffset(event: Date | null | undefined, startOfDay: Date, utcOffsetMinutes: number): number | null {
+  if (!event) return null;
+  const a = shiftToLocal(startOfDay, utcOffsetMinutes);
+  const b = shiftToLocal(event, utcOffsetMinutes);
+  const da = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate());
+  const db = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate());
+  return Math.round((db - da) / 86400000);
+}
+
+/**
+ * @param utcOffsetMinutes décalage UTC du LIEU en minutes (ex. Dakar = 0, Paris été = 120).
+ *   Par défaut : fuseau de l'appareil.
+ */
 export function calculateEphemeris(
   lat: number = 14.6937,
   lon: number = -17.4441,
   date: Date = new Date(),
   weatherContext?: WeatherAtmosphericContext,
+  utcOffsetMinutes: number = -date.getTimezoneOffset(),
 ): EphemerisData {
   const obs = new Astronomy.Observer(lat, lon, 10);
-  const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
+
+  // Minuit local du lieu
+  const localNow = shiftToLocal(date, utcOffsetMinutes);
+  const startOfDay = new Date(
+    Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - utcOffsetMinutes * 60000
+  );
 
   // Soleil
   const sunriseEvent = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, startOfDay, 1.2);
@@ -298,7 +301,7 @@ export function calculateEphemeris(
     dayLength = h + 'h ' + String(m).padStart(2, '0') + 'm';
   }
 
-  // Crépuscules solaires
+  // Crépuscules (hauteur géométrique du centre du Soleil)
   const civilDawn = Astronomy.SearchAltitude(Astronomy.Body.Sun, obs, +1, startOfDay, 1.2, -6.0);
   const civilDusk = Astronomy.SearchAltitude(Astronomy.Body.Sun, obs, -1, startOfDay, 1.2, -6.0);
   const nautDawn = Astronomy.SearchAltitude(Astronomy.Body.Sun, obs, +1, startOfDay, 1.2, -12.0);
@@ -315,38 +318,32 @@ export function calculateEphemeris(
   const phaseAngle = Astronomy.MoonPhase(date);
   const phaseCode = getMoonPhaseCode(phaseAngle);
 
-  // Prochaine phase majeure et phase suivante
+  // Prochaine phase majeure et suivante
   let nextMajorPhase: NextMajorPhase | null = null;
   let followingMajorPhase: NextMajorPhase | null = null;
   try {
     const mq = Astronomy.SearchMoonQuarter(date);
     if (mq && mq.time?.date) {
       const qCode = QUARTER_TO_CODE[mq.quarter] ?? 'FULL_MOON';
-      const qMeta = MOON_PHASE_FR[qCode];
       const qDate = mq.time.date;
-      const msDiff = qDate.getTime() - date.getTime();
-      const daysRemaining = Math.max(0, Math.round(msDiff / 86400000));
       nextMajorPhase = {
         code: qCode,
-        label: qMeta.label,
+        label: MOON_PHASE_FR[qCode].label,
         dateIso: qDate.toISOString(),
-        formattedDate: formatNextPhaseDate(qDate),
-        daysRemaining,
+        formattedDate: formatNextPhaseDate(qDate, utcOffsetMinutes),
+        daysRemaining: Math.max(0, Math.round((qDate.getTime() - date.getTime()) / 86400000)),
       };
 
       const mq2 = Astronomy.NextMoonQuarter(mq);
       if (mq2 && mq2.time?.date) {
         const q2Code = QUARTER_TO_CODE[mq2.quarter] ?? 'NEW_MOON';
-        const q2Meta = MOON_PHASE_FR[q2Code];
         const q2Date = mq2.time.date;
-        const msDiff2 = q2Date.getTime() - date.getTime();
-        const daysRemaining2 = Math.max(0, Math.round(msDiff2 / 86400000));
         followingMajorPhase = {
           code: q2Code,
-          label: q2Meta.label,
+          label: MOON_PHASE_FR[q2Code].label,
           dateIso: q2Date.toISOString(),
-          formattedDate: formatNextPhaseDate(q2Date),
-          daysRemaining: daysRemaining2,
+          formattedDate: formatNextPhaseDate(q2Date, utcOffsetMinutes),
+          daysRemaining: Math.max(0, Math.round((q2Date.getTime() - date.getTime()) / 86400000)),
         };
       }
     }
@@ -354,48 +351,46 @@ export function calculateEphemeris(
     // fallback
   }
 
-  // Âge lunaire synodique et angle parallactique (orientation du croissant)
-  const MEAN_SYNODIC_MONTH = 29.5305882; // jours
+  const MEAN_SYNODIC_MONTH = 29.5305882;
   const moonAgeDays = (phaseAngle / 360) * MEAN_SYNODIC_MONTH;
 
-  // Angle parallactique de la Lune calculé via calculateMoonLimbOrientation (temps sidéral et coordonnées ofdate)
-  const limbInfo = calculateMoonLimbOrientation(date, lat, lon);
-  const parallacticAngle = limbInfo.parallacticAngleDeg;
-
-  // Météo dynamique & réfraction à l'horizon (modèle Bennett / USNO)
-  const pressure = weatherContext?.pressureHpa ?? 1013.25;
-  const temp = weatherContext?.tempC ?? 25;
-  const horizonRefractionArcmin = Number(getAtmosphericRefraction(0, pressure, temp).toFixed(1));
-
-  let moonAirmass = 1.0;
+  // Lune : coordonnées de la date (topocentriques), partagées par l'angle parallactique et l'airmass
+  let parallacticAngle = 0;
+  let moonAirmass = calculateOpticalAirmass(0);
   let isMoonUpNow = false;
   try {
     const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
+    parallacticAngle = parallacticAngleDeg(date, lat, lon, moonEqu.ra, moonEqu.dec);
+
+    // "normal" : hauteur APPARENTE (réfractée), ce qu'attend la masse d'air
     const moonHor = Astronomy.Horizon(date, obs, moonEqu.ra, moonEqu.dec, 'normal');
     isMoonUpNow = moonHor.altitude > 0;
     moonAirmass = Number(calculateOpticalAirmass(Math.max(0, moonHor.altitude)).toFixed(1));
   } catch { }
 
-  const skyConditions = computeSkyObservationConditions(
-    weatherContext,
-    moonFraction,
-    isMoonUpNow
-  );
+  // Réfraction à l'horizon apparent (h = 0°), corrigée pression / température
+  const pressure = weatherContext?.pressureHpa ?? DEFAULT_ATMOSPHERE.pressureHpa;
+  const temp = weatherContext?.tempC ?? DEFAULT_ATMOSPHERE.tempC;
+  const horizonRefractionArcmin = Number(getAtmosphericRefraction(0, pressure, temp).toFixed(1));
+
+  const skyConditions = computeSkyObservationConditions(weatherContext, moonFraction, isMoonUpNow);
 
   return {
-    sunriseTime: formatTime(sunriseDate),
-    sunsetTime: formatTime(sunsetDate),
-    solarNoonTime: formatTime(solarNoonDate),
+    sunriseTime: formatTime(sunriseDate, utcOffsetMinutes),
+    sunsetTime: formatTime(sunsetDate, utcOffsetMinutes),
+    solarNoonTime: formatTime(solarNoonDate, utcOffsetMinutes),
     dayLength,
     dayLengthMinutes,
-    astronomicalDawn: formatTime(astroDawn?.date),
-    nauticalDawn: formatTime(nautDawn?.date),
-    civilDawn: formatTime(civilDawn?.date),
-    civilDusk: formatTime(civilDusk?.date),
-    nauticalDusk: formatTime(nautDusk?.date),
-    astronomicalDusk: formatTime(astroDusk?.date),
-    moonriseTime: formatTime(moonriseEvent?.date),
-    moonsetTime: formatTime(moonsetEvent?.date),
+    astronomicalDawn: formatTime(astroDawn?.date, utcOffsetMinutes),
+    nauticalDawn: formatTime(nautDawn?.date, utcOffsetMinutes),
+    civilDawn: formatTime(civilDawn?.date, utcOffsetMinutes),
+    civilDusk: formatTime(civilDusk?.date, utcOffsetMinutes),
+    nauticalDusk: formatTime(nautDusk?.date, utcOffsetMinutes),
+    astronomicalDusk: formatTime(astroDusk?.date, utcOffsetMinutes),
+    moonriseTime: formatTime(moonriseEvent?.date, utcOffsetMinutes),
+    moonsetTime: formatTime(moonsetEvent?.date, utcOffsetMinutes),
+    moonriseDayOffset: dayOffset(moonriseEvent?.date, startOfDay, utcOffsetMinutes),
+    moonsetDayOffset: dayOffset(moonsetEvent?.date, startOfDay, utcOffsetMinutes),
     moonPhase: MOON_PHASE_FR[phaseCode].label,
     moonPhaseCode: phaseCode,
     phaseAngle,
@@ -410,6 +405,10 @@ export function calculateEphemeris(
   };
 }
 
+/**
+ * Le Soleil est-il levé ? Cohérent avec sunriseTime / sunsetTime :
+ * SearchRiseSet utilise la hauteur GÉOMÉTRIQUE du centre à -0.833° (réfraction 34' + demi-diamètre 16').
+ */
 export function isSunUp(
   lat: number = 14.6937,
   lon: number = -17.4441,
@@ -418,8 +417,7 @@ export function isSunUp(
   try {
     const obs = new Astronomy.Observer(lat, lon, 10);
     const equ = Astronomy.Equator(Astronomy.Body.Sun, date, obs, true, true);
-    // Hauteur géométrique unrefracted comparée au seuil géométrique standard de -0.833°
-    const hor = Astronomy.Horizon(date, obs, equ.ra, equ.dec);
+    const hor = Astronomy.Horizon(date, obs, equ.ra, equ.dec, undefined); // sans réfraction
     return hor.altitude > -0.833;
   } catch {
     const h = date.getHours() + date.getMinutes() / 60;

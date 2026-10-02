@@ -1,5 +1,5 @@
 import React, { useRef, useMemo, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, PanResponder } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, PanResponder, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { getReciter } from '../../quran/recitersCatalog';
@@ -15,6 +15,11 @@ interface Props {
   isLoading: boolean;
   volume?: number;
   isMuted?: boolean;
+  playbackRate?: number;
+  onPlaybackRateChange?: (rate: number) => void;
+  sleepTimerMode?: number | 'end_of_surah' | null;
+  sleepTimerRemainingSec?: number | null;
+  onSetSleepTimer?: (mode: number | 'end_of_surah' | null) => void;
   onPlayPause: () => void;
   onNext: () => void;
   onPrevious: () => void;
@@ -31,6 +36,7 @@ interface Props {
   containerStyle?: any;
   isRTL?: boolean;
   language?: 'fr' | 'en' | 'ar';
+  compact?: boolean;
 }
 
 export const QuranMiniPlayer: React.FC<Props> = ({
@@ -41,6 +47,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
   isLoading,
   volume = 1,
   isMuted = false,
+  playbackRate = 1.0,
+  onPlaybackRateChange,
+  sleepTimerMode = null,
+  sleepTimerRemainingSec = null,
+  onSetSleepTimer,
   onPlayPause,
   onNext,
   onPrevious,
@@ -57,10 +68,28 @@ export const QuranMiniPlayer: React.FC<Props> = ({
   containerStyle,
   isRTL,
   language = 'fr',
+  compact = false,
 }) => {
   const { theme, isDark } = useTheme();
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isSleepModalVisible, setIsSleepModalVisible] = useState(false);
   const surahMeta = getSurahMeta(surahNumber);
   const reciter = getReciter(reciterId);
+
+  const SPEED_OPTIONS = [1.0, 1.25, 1.5, 0.75];
+  const handleCycleSpeed = () => {
+    if (!onPlaybackRateChange) return;
+    const current = playbackRate || 1.0;
+    const currentIndex = SPEED_OPTIONS.indexOf(current);
+    const nextRate = SPEED_OPTIONS[(currentIndex + 1) % SPEED_OPTIONS.length];
+    onPlaybackRateChange(nextRate);
+  };
+
+  const formatRemainingSec = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  };
 
   const effectiveVol = isMuted ? 0 : volume;
   const [isDragging, setIsDragging] = useState(false);
@@ -144,13 +173,124 @@ export const QuranMiniPlayer: React.FC<Props> = ({
 
   const handleOpenTarget = onOpenQuran || onPress;
 
+  // Rendu ultra-compact pour le lecteur dans le Mushaf / Coran (barre fine ~50px)
+  if (compact && !isExpanded) {
+    return (
+      <GoldBorderCard
+        borderWidth={1.2}
+        borderRadius={16}
+        angle="diagonal"
+        glow={true}
+        innerBackgroundColor={theme.card}
+        style={[
+          styles.compactContainer,
+          containerStyle,
+        ]}
+        contentStyle={styles.compactContent}
+      >
+        <View style={[styles.compactRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          {/* Bouton Play / Pause doré */}
+          <GoldBorderCard
+            borderWidth={1.2}
+            borderRadius={18}
+            glow={true}
+            innerBackgroundColor={theme.gold}
+          >
+            <TouchableOpacity
+              style={styles.compactPlayBtnInner}
+              onPress={onPlayPause}
+              activeOpacity={0.7}
+              accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
+            >
+              {isLoading ? (
+                <Ionicons name="reload" size={15} color="#081c15" />
+              ) : isPlaying ? (
+                <Ionicons name="pause" size={15} color="#081c15" />
+              ) : (
+                <Ionicons name="play" size={15} color="#081c15" style={{ marginLeft: 1 }} />
+              )}
+            </TouchableOpacity>
+          </GoldBorderCard>
+
+          {/* Titre Sourate · Verset + Récitateur */}
+          <TouchableOpacity
+            style={[styles.compactInfoCol, isRTL && { alignItems: 'flex-end' }]}
+            onPress={onOpenReciterPicker}
+            activeOpacity={0.7}
+            accessibilityLabel="Changer de récitateur"
+          >
+            <Text style={[styles.compactSurahTitle, { color: isDark ? '#FFF9E6' : '#FFFFFF' }]} numberOfLines={1}>
+              {isRTL && surahMeta
+                ? `${surahMeta.arabic} · آية ${toArabicDigits(ayahNumber)}/${toArabicDigits(surahMeta.ayahCount)}`
+                : surahMeta
+                ? `${surahMeta.number}. ${surahMeta.romanized} · v. ${ayahNumber}/${surahMeta.ayahCount}`
+                : `Verset ${ayahNumber}`}
+            </Text>
+            <Text style={[styles.compactReciterSub, { color: theme.gold }]} numberOfLines={1}>
+              {reciter?.name ?? 'Récitateur'} ▾
+            </Text>
+          </TouchableOpacity>
+
+          {/* Contrôles de navigation et options */}
+          <View style={[styles.compactControlsGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+            <TouchableOpacity
+              style={styles.compactIconBtn}
+              onPress={isRTL ? onNext : onPrevious}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+              accessibilityLabel="Verset précédent"
+            >
+              <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={14} color={theme.borderGold} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.compactIconBtn}
+              onPress={isRTL ? onPrevious : onNext}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+              accessibilityLabel="Verset suivant"
+            >
+              <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={14} color={theme.borderGold} />
+            </TouchableOpacity>
+
+            {onVolumeChange && (
+              <TouchableOpacity
+                style={styles.compactIconBtn}
+                onPress={() => setIsExpanded(true)}
+                activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                accessibilityLabel="Régler le volume"
+              >
+                <Ionicons
+                  name={displayMuted ? 'volume-mute' : 'volume-medium'}
+                  size={15}
+                  color={displayMuted ? '#EF4444' : theme.borderGold}
+                />
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              style={styles.compactCloseBtn}
+              onPress={onStop}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel="Arrêter et fermer le lecteur"
+            >
+              <Ionicons name="close" size={15} color={theme.borderGold} />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </GoldBorderCard>
+    );
+  }
+
   return (
     <GoldBorderCard
       borderWidth={1.5}
       borderRadius={22}
       angle="diagonal"
       glow={true}
-      innerBackgroundColor={isDark ? '#0f4d44' : (theme.card || '#FAF7F2')}
+      innerBackgroundColor={theme.card}
       style={[
         {
           marginHorizontal: 16,
@@ -163,6 +303,20 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         paddingVertical: 11,
       }}
     >
+      {/* Bouton pour replier vers la barre compacte */}
+      {compact && (
+        <TouchableOpacity
+          style={styles.compactCollapseBtn}
+          onPress={() => setIsExpanded(false)}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="chevron-down" size={16} color={theme.borderGold} />
+          <Text style={[styles.compactCollapseText, { color: theme.gold }]}>
+            {language === 'ar' ? 'تصغير شريط المشغل' : language === 'en' ? 'Collapse player' : 'Réduire le lecteur'}
+          </Text>
+        </TouchableOpacity>
+      )}
+
       {/* Line 1: Nom de la sourate + Bouton Choisir la sourate + Croix */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
         {/* Titre de la sourate (pressable si player externe) */}
@@ -192,7 +346,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         <GoldBorderCard
           borderWidth={1.2}
           borderRadius={10}
-          innerBackgroundColor={isDark ? '#09362F' : '#006577'}
+          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
           style={{ marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 }}
         >
           <TouchableOpacity
@@ -220,7 +374,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         <GoldBorderCard
           borderWidth={1.2}
           borderRadius={14}
-          innerBackgroundColor={isDark ? '#09362F' : '#006577'}
+          innerBackgroundColor={theme.cardAlt}
         >
           <TouchableOpacity
             style={styles.closeCornerBtnInner}
@@ -234,7 +388,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         </GoldBorderCard>
       </View>
 
-      {/* Line 2: Pastille de verset seule */}
+      {/* Line 2: Pastille de verset + Vitesse + Minuterie de sommeil */}
       <View style={[styles.subRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <GoldBorderCard
           borderWidth={1.2}
@@ -249,6 +403,72 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             </Text>
           </View>
         </GoldBorderCard>
+
+        {/* Vitesse de lecture */}
+        {onPlaybackRateChange && (
+          <GoldBorderCard
+            borderWidth={1}
+            borderRadius={8}
+            innerBackgroundColor={isDark ? '#25282F' : '#E5DFD5'}
+            style={{ marginHorizontal: 6 }}
+          >
+            <TouchableOpacity
+              style={styles.ratePillInner}
+              onPress={handleCycleSpeed}
+              activeOpacity={0.7}
+              accessibilityLabel="Changer la vitesse de lecture"
+            >
+              <Ionicons name="speedometer-outline" size={12} color={theme.gold} />
+              <Text style={[styles.ratePillText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>
+                {playbackRate || 1}x
+              </Text>
+            </TouchableOpacity>
+          </GoldBorderCard>
+        )}
+
+        {/* Minuterie de sommeil (Sleep Timer) */}
+        {onSetSleepTimer && (
+          <GoldBorderCard
+            borderWidth={1}
+            borderRadius={8}
+            innerBackgroundColor={
+              sleepTimerMode
+                ? isDark
+                  ? '#0f4d44'
+                  : '#00798e'
+                : isDark
+                ? '#25282F'
+                : '#E5DFD5'
+            }
+          >
+            <TouchableOpacity
+              style={styles.sleepPillInner}
+              onPress={() => setIsSleepModalVisible(true)}
+              activeOpacity={0.7}
+              accessibilityLabel="Minuterie de sommeil"
+            >
+              <Ionicons
+                name={sleepTimerMode ? 'moon' : 'moon-outline'}
+                size={12}
+                color={sleepTimerMode ? '#F2E7D2' : theme.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.sleepPillText,
+                  {
+                    color: sleepTimerMode ? '#F2E7D2' : theme.textSecondary,
+                  },
+                ]}
+              >
+                {sleepTimerRemainingSec !== null && sleepTimerRemainingSec !== undefined
+                  ? formatRemainingSec(sleepTimerRemainingSec)
+                  : sleepTimerMode === 'end_of_surah'
+                  ? 'Fin sourate'
+                  : 'Minuteur'}
+              </Text>
+            </TouchableOpacity>
+          </GoldBorderCard>
+        )}
       </View>
 
       {/* Middle Section: Centered Playback Controls */}
@@ -436,6 +656,93 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           </Text>
         </View>
       )}
+
+      {/* Sleep Timer Modal */}
+      <Modal
+        visible={isSleepModalVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setIsSleepModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={22}
+            glow={true}
+            style={[styles.timerModalCard, { backgroundColor: isDark ? '#1C1E22' : '#F3EFEA' }]}
+          >
+            <View style={styles.timerModalHeader}>
+              <View style={styles.timerHeaderTitleGroup}>
+                <Ionicons name="moon" size={16} color={theme.gold} />
+                <Text style={[styles.timerModalTitle, { color: theme.textPrimary }]}>
+                  Minuterie de sommeil
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setIsSleepModalVisible(false)}
+                style={[styles.modalCloseBtn, { backgroundColor: isDark ? '#2A2D33' : '#E5DFD5' }]}
+              >
+                <Ionicons name="close" size={18} color={theme.textPrimary} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={[styles.timerModalSub, { color: theme.textSecondary }]}>
+              L'audio s'arrêtera automatiquement au terme de la durée choisie.
+            </Text>
+
+            <View style={styles.timerOptionsGrid}>
+              {[
+                { label: '15 minutes', val: 15 },
+                { label: '30 minutes', val: 30 },
+                { label: '45 minutes', val: 45 },
+                { label: '60 minutes (1 heure)', val: 60 },
+                { label: 'Fin de la sourate', val: 'end_of_surah' },
+                { label: 'Désactiver le minuteur', val: null },
+              ].map((opt) => {
+                const isActive = sleepTimerMode === opt.val;
+                return (
+                  <TouchableOpacity
+                    key={String(opt.val)}
+                    onPress={() => {
+                      onSetSleepTimer?.(opt.val as any);
+                      setIsSleepModalVisible(false);
+                    }}
+                    style={[
+                      styles.timerOptionItem,
+                      {
+                        backgroundColor: isActive
+                          ? isDark
+                            ? '#0f4d44'
+                            : '#00798e'
+                          : isDark
+                          ? '#25282F'
+                          : '#E5DFD5',
+                        borderColor: isActive ? '#CFAE68' : 'transparent',
+                      },
+                    ]}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      style={[
+                        styles.timerOptionText,
+                        {
+                          color: isActive ? '#F2E7D2' : theme.textPrimary,
+                          fontWeight: isActive ? '700' : '500',
+                        },
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                    {isActive && (
+                      <Ionicons name="checkmark-circle" size={18} color="#F2E7D2" />
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </GoldBorderCard>
+        </View>
+      </Modal>
     </GoldBorderCard>
   );
 };
@@ -583,5 +890,156 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     width: 34,
     textAlign: 'center',
+  },
+  compactContainer: {
+    marginHorizontal: 12,
+    marginBottom: 6,
+    borderRadius: 16,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+  },
+  compactContent: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  compactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  compactPlayBtnInner: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compactInfoCol: {
+    flex: 1,
+    paddingHorizontal: 10,
+    justifyContent: 'center',
+  },
+  compactSurahTitle: {
+    fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    letterSpacing: 0.1,
+  },
+  compactReciterSub: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
+    marginTop: 1,
+  },
+  compactControlsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  compactIconBtn: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compactCloseBtn: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 2,
+  },
+  compactCollapseBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 3,
+    marginBottom: 4,
+  },
+  compactCollapseText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+  },
+  ratePillInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+  },
+  ratePillText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
+  },
+  sleepPillInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+  },
+  sleepPillText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.70)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  timerModalCard: {
+    width: '100%',
+    maxWidth: 380,
+    padding: 18,
+    borderRadius: 22,
+  },
+  timerModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  timerHeaderTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  timerModalTitle: {
+    fontFamily: 'Outfit_700Bold',
+    fontSize: 17,
+  },
+  modalCloseBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  timerModalSub: {
+    fontFamily: 'Outfit_400Regular',
+    fontSize: 12.5,
+    marginBottom: 16,
+    lineHeight: 18,
+  },
+  timerOptionsGrid: {
+    gap: 8,
+  },
+  timerOptionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1.5,
+  },
+  timerOptionText: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 14,
   },
 });

@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isSunUp } from './ephemeris';
-import { calculatePhysicalVisibilityMeters } from './astronomyPhysics';
+import { DEFAULT_ATMOSPHERE, calculatePhysicalVisibilityMeters } from './astronomyPhysics';
 
 export interface HourlyWeather {
+  /** Heure murale du LIEU au format Open-Meteo ("2026-10-02T14:00"), sans fuseau. */
   time: string;
   label: string;
   tempC: number;
@@ -49,6 +50,11 @@ export interface CurrentWeather {
   cityName: string;
   hourly: HourlyWeather[];
   daily: DailyWeather[];
+  /** Horodatage (ms) de la récupération réseau — absent du repli simulé. */
+  fetchedAt?: number;
+  /** Position pour laquelle ces données ont été récupérées. */
+  lat?: number;
+  lon?: number;
 }
 
 function wmoToOwm(wmo: number, isDay: boolean): { code: number; desc: string } {
@@ -58,7 +64,10 @@ function wmoToOwm(wmo: number, isDay: boolean): { code: number; desc: string } {
   if (wmo === 3) return { code: 804, desc: 'Couvert' };
   if (wmo === 45 || wmo === 48) return { code: 741, desc: 'Brouillard' };
   if (wmo >= 51 && wmo <= 55) return { code: 300, desc: 'Bruine' };
+  if (wmo === 56 || wmo === 57) return { code: 300, desc: 'Bruine verglaçante' };
   if (wmo >= 61 && wmo <= 65) return { code: 500, desc: 'Pluie' };
+  if (wmo === 66 || wmo === 67) return { code: 500, desc: 'Pluie verglaçante' };
+  if ((wmo >= 71 && wmo <= 77) || wmo === 85 || wmo === 86) return { code: 600, desc: 'Neige' };
   if (wmo === 80 || wmo === 81) return { code: 521, desc: 'Averses' };
   if (wmo === 82) return { code: 502, desc: 'Forte pluie' };
   if (wmo >= 95) return { code: 200, desc: 'Orage' };
@@ -67,7 +76,15 @@ function wmoToOwm(wmo: number, isDay: boolean): { code: number; desc: string } {
 
 const DAY_NAMES = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
 const WEATHER_CACHE_KEY = 'WALASR_WEATHER_CACHE';
+const CACHE_MAX_AGE_MS = 12 * 3600 * 1000; // au-delà : mieux vaut le repli que des données périmées
+const CACHE_MAX_DEG = 0.25;                // ~25 km : même lieu
 let memoryWeatherCache: CurrentWeather | null = null;
+
+function isCacheUsable(c: CurrentWeather | null, lat: number, lon: number): c is CurrentWeather {
+  if (!c || c.fetchedAt === undefined || c.lat === undefined || c.lon === undefined) return false;
+  if (Date.now() - c.fetchedAt > CACHE_MAX_AGE_MS) return false;
+  return Math.abs(c.lat - lat) <= CACHE_MAX_DEG && Math.abs(c.lon - lon) <= CACHE_MAX_DEG;
+}
 
 async function fetchWithTimeout(url: string, timeoutMs: number = 7000): Promise<Response> {
   const controller = new AbortController();
@@ -78,6 +95,37 @@ async function fetchWithTimeout(url: string, timeoutMs: number = 7000): Promise<
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Convertit une heure murale du lieu ("2026-10-02T14:00", sans fuseau) en instant réel.
+ * `new Date("2026-10-02T14:00")` l'interpréterait dans le fuseau de l'APPAREIL, ce qui fausse
+ * isSunUp et la recherche de l'heure courante dès que l'appareil n'est pas dans le fuseau du lieu.
+ */
+function parseLocalIso(iso: string, utcOffsetSeconds: number): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
+  if (!m) return new Date(iso);
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - utcOffsetSeconds * 1000);
+}
+
+/** AOD & poussières (CAMS). Ne rejette jamais : renvoie les valeurs par défaut en cas d'échec. */
+async function fetchAirQuality(lat: number, lon: number): Promise<{ aod: number; dust: number }> {
+  let aod: number = DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
+  let dust: number = DEFAULT_ATMOSPHERE.dustUgM3;
+  try {
+    const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,dust,aerosol_optical_depth&timezone=auto`;
+    const aqRes = await fetchWithTimeout(aqUrl, 3500);
+    if (aqRes && aqRes.ok) {
+      const aqData = await aqRes.json();
+      const a = aqData.current?.aerosol_optical_depth;
+      const d = aqData.current?.dust;
+      if (a !== undefined && a !== null && Number.isFinite(Number(a))) aod = Number(a);
+      if (d !== undefined && d !== null && Number.isFinite(Number(d))) dust = Number(d);
+    }
+  } catch {
+    // valeurs par défaut
+  }
+  return { aod, dust };
 }
 
 function generateFallbackForecast(lat: number, lon: number, cityName: string): CurrentWeather {
@@ -115,7 +163,13 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
     });
   }
 
-  const fallbackVisibility = calculatePhysicalVisibilityMeters(null, 0.15, 20, 72, 800);
+  const fallbackVisibility = calculatePhysicalVisibilityMeters(
+    null,
+    DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
+    DEFAULT_ATMOSPHERE.dustUgM3,
+    72,
+    800
+  );
 
   return {
     tempC: isDay ? 28 : 25,
@@ -135,8 +189,8 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
     visibilityM: fallbackVisibility,
     directNormalIrradianceWm2: isDay ? 600 : 0,
     diffuseRadiationWm2: isDay ? 100 : 0,
-    aerosolOpticalDepth: 0.15,
-    dustUgM3: 20,
+    aerosolOpticalDepth: DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
+    dustUgM3: DEFAULT_ATMOSPHERE.dustUgM3,
     elevationM: 15,
     isDay,
     hourly,
@@ -151,6 +205,9 @@ export async function fetchCurrentWeather(
   cityName: string = 'Dakar',
 ): Promise<CurrentWeather> {
   try {
+    // Qualité de l'air lancée EN PARALLÈLE de la prévision (ne bloque plus 3,5 s de plus)
+    const airQualityPromise = fetchAirQuality(lat, lon);
+
     const atmosphericFields =
       'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,direct_normal_irradiance,diffuse_radiation';
     const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${atmosphericFields}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
@@ -166,27 +223,13 @@ export async function fetchCurrentWeather(
       throw new Error(`Open-Meteo HTTP ${res?.status ?? 'Unreachable'}`);
     }
     const data = await res.json();
+    const { aod, dust } = await airQualityPromise;
 
-    // Récupération asynchrone tolérante de la qualité de l'air (AOD & poussières désertiques CAMS)
-    let aod = 0.15;
-    let dust = 20;
-    try {
-      const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,dust,aerosol_optical_depth&timezone=auto`;
-      const aqRes = await fetchWithTimeout(aqUrl, 3500);
-      if (aqRes && aqRes.ok) {
-        const aqData = await aqRes.json();
-        if (aqData.current?.aerosol_optical_depth !== undefined && aqData.current?.aerosol_optical_depth !== null) {
-          aod = Number(aqData.current.aerosol_optical_depth);
-        }
-        if (aqData.current?.dust !== undefined && aqData.current?.dust !== null) {
-          dust = Number(aqData.current.dust);
-        }
-      }
-    } catch {
-      // Poursuivre avec les valeurs de repli sans bloquer
-    }
-
+    // Décalage UTC du lieu (fourni par Open-Meteo avec timezone=auto)
     const now = new Date();
+    const utcOffsetSeconds: number =
+      typeof data.utc_offset_seconds === 'number' ? data.utc_offset_seconds : -now.getTimezoneOffset() * 60;
+
     const isDay = isSunUp(lat, lon, now);
     const curWmo = data.current?.weather_code ?? 0;
     const { code, desc } = wmoToOwm(curWmo, isDay);
@@ -202,16 +245,19 @@ export async function fetchCurrentWeather(
     const windSpeeds: number[] = data.hourly?.wind_speed_10m || [];
     const windDirs: number[] = data.hourly?.wind_direction_10m || [];
 
-    const currentHourIndex = times.findIndex((t: string) => new Date(t).getTime() >= now.getTime() - 1800000);
+    const currentHourIndex = times.findIndex(
+      (t: string) => parseLocalIso(t, utcOffsetSeconds).getTime() >= now.getTime() - 1800000
+    );
     const startIdx = currentHourIndex >= 0 ? currentHourIndex : 0;
 
     for (let i = startIdx; i < Math.min(startIdx + 24, times.length); i++) {
       const tIso = times[i];
-      const hDate = new Date(tIso);
+      const hDate = parseLocalIso(tIso, utcOffsetSeconds); // instant réel
       const hIsDay = isSunUp(lat, lon, hDate);
       const hWmo = codes[i] ?? 0;
       const { code: hCode } = wmoToOwm(hWmo, hIsDay);
-      const hourLabel = i === startIdx ? 'Maint.' : `${String(hDate.getHours()).padStart(2, '0')}:00`;
+      // Heure murale du lieu lue directement dans la chaîne ISO
+      const hourLabel = i === startIdx ? 'Maint.' : `${tIso.slice(11, 13)}:00`;
 
       hourly.push({
         time: tIso,
@@ -285,24 +331,33 @@ export async function fetchCurrentWeather(
       hourly,
       daily,
       cityName,
+      fetchedAt: Date.now(),
+      lat,
+      lon,
     };
 
     memoryWeatherCache = result;
-    AsyncStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(result)).catch(() => {});
+    AsyncStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(result)).catch(() => { });
     return result;
   } catch (e) {
     console.log('[weatherService] Network fetch failed, serving cache:', e);
-    if (memoryWeatherCache) {
-      memoryWeatherCache.isDay = isSunUp(lat, lon, new Date());
-      return memoryWeatherCache;
+    const refresh = (c: CurrentWeather): CurrentWeather => ({
+      ...c,
+      isDay: isSunUp(lat, lon, new Date()),
+      cityName,
+    });
+
+    if (isCacheUsable(memoryWeatherCache, lat, lon)) {
+      return refresh(memoryWeatherCache);
     }
     try {
       const raw = await AsyncStorage.getItem(WEATHER_CACHE_KEY);
       if (raw) {
         const cached: CurrentWeather = JSON.parse(raw);
-        cached.isDay = isSunUp(lat, lon, new Date());
-        memoryWeatherCache = cached;
-        return cached;
+        if (isCacheUsable(cached, lat, lon)) {
+          memoryWeatherCache = cached;
+          return refresh(cached);
+        }
       }
     } catch {
       // Ignorer l'erreur de lecture du cache

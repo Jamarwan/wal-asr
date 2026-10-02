@@ -43,7 +43,7 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
         glow={isSelected}
         innerBackgroundColor={
           isSelected
-            ? (theme.isDark ? '#13382C' : '#D9F0EA')
+            ? (theme.isDark ? '#0F4D44' : '#00798e')
             : theme.card
         }
         style={{ marginBottom: 8 }}
@@ -84,19 +84,14 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
             <GoldBorderCard
               borderWidth={1}
               borderRadius={6}
-              innerBackgroundColor={
-                item.type === 'meccan'
-                  ? (theme.isDark ? '#2b2416' : '#fdf8ee')
-                  : (theme.isDark ? '#14382c' : '#e0f2ee')
-              }
+              innerBackgroundColor={theme.isDark ? '#2b2416' : '#fdf8ee'}
             >
               <View style={styles.typeBadgeInner}>
                 <Text
                   style={[
                     styles.typeBadgeText,
                     {
-                      color:
-                        item.type === 'meccan' ? (theme.isDark ? theme.goldLight : '#835E24') : (theme.isDark ? '#6EE7B7' : '#00798e'),
+                      color: theme.isDark ? theme.goldLight : '#835E24',
                     },
                   ]}
                 >

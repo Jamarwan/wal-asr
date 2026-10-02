@@ -47,4 +47,18 @@ export interface QuranAudioStatus {
   reciterId: string;
   volume: number;
   isMuted: boolean;
+  /** Position actuelle de lecture en millisecondes */
+  currentTimeMs?: number;
+  /** Index du mot actif en cours de récitation (1-indexé) */
+  activeWordIndex?: number | null;
+  /** Page du Mushaf de Médine (1..604) contenant ce verset */
+  mushafPageNumber?: number;
+  /** Vitesse de lecture (0.75, 1.0, 1.25, 1.5) */
+  playbackRate?: number;
+  /** Minuterie de sommeil active : durée en minutes, 'end_of_surah' ou null */
+  sleepTimerMode?: number | 'end_of_surah' | null;
+  /** Secondes restantes sur le minuteur de sommeil */
+  sleepTimerRemainingSec?: number | null;
+  /** Indique si le verset est récité de manière autonome (ex: Verset du Jour, sans ouvrir le grand lecteur) */
+  isStandaloneAyah?: boolean;
 }

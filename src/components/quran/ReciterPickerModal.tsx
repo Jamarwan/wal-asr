@@ -87,7 +87,7 @@ export const ReciterPickerModal: React.FC<Props> = ({
                   glow={isSelected}
                   innerBackgroundColor={
                     isSelected
-                      ? (theme.isDark ? '#13382C' : '#D9F0EA')
+                      ? (theme.isDark ? '#0F4D44' : '#00798e')
                       : theme.card
                   }
                   style={{ marginBottom: 8 }}

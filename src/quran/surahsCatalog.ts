@@ -1155,3 +1155,5 @@ export const SURAHS_CATALOG: readonly SurahMeta[] = [
 export function getSurahMeta(number: number): SurahMeta | undefined {
   return SURAHS_CATALOG.find(s => s.number === number);
 }
+
+export const getSurahByNumber = getSurahMeta;

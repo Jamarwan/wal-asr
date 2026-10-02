@@ -21,9 +21,15 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useTheme } from '../../theme/ThemeContext';
 import { GoldBorderCard } from '../GoldBorderCard';
 import { AyahCard } from './AyahCard';
+import { MushafReader, MushafReaderRef } from './mushaf/MushafReader';
+import { findPageForAyah, getPageMeta } from '../../quran/mushafPagesCatalog';
 import { QuranMiniPlayer } from './QuranMiniPlayer';
 import { ReciterPickerModal } from './ReciterPickerModal';
 import { SurahPickerModal } from './SurahPickerModal';
+import { TafsirModal } from './TafsirModal';
+import { VerseShareModal } from './VerseShareModal';
+import { KhatmahModal } from './KhatmahModal';
+import { updateKhatmahProgress } from '../../quran/khatmahService';
 import { loadSurah } from '../../quran/quranService';
 import { getSurahMeta, SURAHS_CATALOG } from '../../quran/surahsCatalog';
 import { JUZ_CATALOG, JuzMeta, getJuzMeta } from '../../quran/juzCatalog';
@@ -127,10 +133,10 @@ const JuzCardRow = React.memo<JuzCardRowProps>(
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
-            innerBackgroundColor={theme.isDark ? '#14382C' : '#E0F2EE'}
+            innerBackgroundColor={theme.isDark ? '#2b2416' : '#fdf8ee'}
           >
             <View style={styles.structureBadgeInner}>
-              <Text style={[styles.structureBadgeText, { color: theme.isDark ? '#6EE7B7' : '#00798e' }]}>
+              <Text style={[styles.structureBadgeText, { color: theme.isDark ? theme.goldLight : '#835e24' }]}>
                 Juz {item.juzNumber}
               </Text>
             </View>
@@ -193,10 +199,10 @@ const HizbCardRow = React.memo<HizbCardRowProps>(
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
-            innerBackgroundColor={theme.isDark ? '#14382C' : '#E0F2EE'}
+            innerBackgroundColor={theme.isDark ? '#2b2416' : '#fdf8ee'}
           >
             <View style={styles.structureBadgeInner}>
-              <Text style={[styles.structureBadgeText, { color: theme.isDark ? '#6EE7B7' : '#00798e' }]}>
+              <Text style={[styles.structureBadgeText, { color: theme.isDark ? theme.goldLight : '#835e24' }]}>
                 Hizb {item.hizbNumber}
               </Text>
             </View>
@@ -564,6 +570,26 @@ export const QuranModal: React.FC<Props> = ({
 
   // Favorites
   const [favorites, setFavorites] = useState<QuranBookmark[]>([]);
+  // Double Mode: 'mushaf' (authentique 604 pages) ou 'translation' (verset par verset)
+  const [readingMode, setReadingMode] = useState<'mushaf' | 'translation'>('translation');
+  const mushafReaderRef = useRef<MushafReaderRef>(null);
+  const [mushafPage, setMushafPage] = useState<number>(() => findPageForAyah(currentSurahNumber, 1) || 1);
+
+  // New features modals state
+  const [isKhatmahModalVisible, setIsKhatmahModalVisible] = useState<boolean>(false);
+  const [tafsirTarget, setTafsirTarget] = useState<{ surah: number; ayah: number; arabic: string } | null>(null);
+  const [shareTarget, setShareTarget] = useState<{ surah: number; ayah: number; arabic: string; translationFr?: string; translationEn?: string } | null>(null);
+
+  // Synchronisation de la page Mushaf lors du changement de sourate
+  useEffect(() => {
+    const p = findPageForAyah(currentSurahNumber, 1);
+    if (p) setMushafPage(p);
+  }, [currentSurahNumber]);
+
+  const handleMushafPageChange = useCallback((page: number) => {
+    setMushafPage(page);
+    updateKhatmahProgress(page).catch(() => {});
+  }, []);
 
   // Audio hook
   const audio = useQuranAudio();
@@ -1170,6 +1196,22 @@ export const QuranModal: React.FC<Props> = ({
           isFavorite={isFav}
           onToggleFavorite={() => handleToggleFavoriteAyah(item)}
           onPlayPress={() => handlePlayAyah(item.surahNumber, item.ayahNumber)}
+          onOpenTafsir={() =>
+            setTafsirTarget({
+              surah: item.surahNumber,
+              ayah: item.ayahNumber,
+              arabic: item.arabic,
+            })
+          }
+          onShareAyah={() =>
+            setShareTarget({
+              surah: item.surahNumber,
+              ayah: item.ayahNumber,
+              arabic: item.arabic,
+              translationFr: item.translationFr,
+              translationEn: item.translationEn,
+            })
+          }
           juzNumberStart={juzStart?.juzNumber}
           hizbNumberStart={hizbStart?.hizbNumber}
         />
@@ -1284,6 +1326,26 @@ export const QuranModal: React.FC<Props> = ({
 
   const keyExtractorFavorite = useCallback((item: QuranBookmark) => item.id, []);
 
+  // Handlers et métadonnées pour la barre linéaire du mode Mushaf
+  const handleToggleMushafAudio = useCallback(() => {
+    if (audio.isPlaying) {
+      audio.pauseQuranAudio();
+    } else if (audio.surahNumber !== null && audio.ayahNumber !== null) {
+      audio.resumeQuranAudio();
+    } else {
+      const pageMeta = getPageMeta(mushafPage);
+      const targetSurah = pageMeta?.start?.surah || currentSurahNumber || 1;
+      const targetAyah = pageMeta?.start?.ayah || 1;
+      audio.playAyah(targetSurah, targetAyah);
+    }
+  }, [audio, mushafPage, currentSurahNumber]);
+
+  const mushafPageMeta = useMemo(() => getPageMeta(mushafPage), [mushafPage]);
+  const mushafPrimarySurah = useMemo(() => {
+    const sNum = mushafPageMeta?.surahNumbers[0] || mushafPageMeta?.start?.surah;
+    return sNum ? getSurahMeta(sNum) : null;
+  }, [mushafPageMeta]);
+
   return (
     <Modal
       visible={visible}
@@ -1297,8 +1359,9 @@ export const QuranModal: React.FC<Props> = ({
           backgroundColor={theme.bg}
         />
 
-        {/* 1. Header navigation bar */}
+        {/* 1. Header navigation bar unifiée */}
         <View style={[styles.navBar, isRTL && { flexDirection: 'row-reverse' }]}>
+          {/* Bouton retour */}
           <GoldBorderCard
             borderWidth={1.5}
             borderRadius={18}
@@ -1314,41 +1377,296 @@ export const QuranModal: React.FC<Props> = ({
             </TouchableOpacity>
           </GoldBorderCard>
 
-          {/* Surah Picker Trigger Pill */}
+          {/* CTA Mode de lecture (Mushaf Madinah vs Verset par verset) */}
           <GoldBorderCard
             borderWidth={1.5}
-            borderRadius={16}
+            borderRadius={18}
             innerBackgroundColor={theme.card}
-            style={{ maxWidth: '48%' }}
+            glow={true}
+            style={[styles.headerModeToggleCard, isRTL ? { marginRight: 10 } : { marginLeft: 10 }]}
+            contentStyle={styles.headerModeToggleContent}
           >
-            <TouchableOpacity
-              style={[styles.surahSelectorPill, isRTL && { flexDirection: 'row-reverse' }]}
-              onPress={() => setIsSurahPickerVisible(true)}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.surahSelectorNum, { color: theme.gold }]}>
-                {isRTL ? `${toArabicDigits(surahMeta.number)}.` : `${surahMeta.number}.`}
-              </Text>
-              {isRTL ? (
-                <Text style={[styles.surahSelectorTitle, { color: theme.textPrimary, fontWeight: '800' }]} numberOfLines={1}>
-                  {surahMeta.arabic}
+            <View style={[styles.modeToggleInner, isRTL && { flexDirection: 'row-reverse' }]}>
+              <TouchableOpacity
+                style={[
+                  styles.modeToggleTab,
+                  readingMode === 'mushaf' && styles.modeToggleTabActive,
+                  readingMode === 'mushaf' && { backgroundColor: isDark ? '#0F4D44' : '#00798e' },
+                ]}
+                onPress={() => setReadingMode('mushaf')}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name="book"
+                  size={14}
+                  color={readingMode === 'mushaf' ? '#F2E7D2' : theme.textSecondary}
+                  style={isRTL ? { marginLeft: 5 } : { marginRight: 5 }}
+                />
+                <Text
+                  style={[
+                    styles.modeToggleLabel,
+                    {
+                      color: readingMode === 'mushaf' ? '#F2E7D2' : theme.textSecondary,
+                      fontWeight: readingMode === 'mushaf' ? '700' : '500',
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {isRTL ? 'مصحف المدينة' : 'Mushaf Madinah'}
                 </Text>
-              ) : (
-                <>
-                  <Text style={[styles.surahSelectorTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-                    {surahMeta.romanized}
-                  </Text>
-                  <Text style={[styles.surahSelectorArabic, { color: theme.gold }]}>
-                    {surahMeta.arabic}
-                  </Text>
-                </>
-              )}
-              <Ionicons name="chevron-down" size={14} color={theme.borderGold} />
-            </TouchableOpacity>
-          </GoldBorderCard>
+              </TouchableOpacity>
 
-          {/* Right Action Buttons */}
-          <View style={styles.rightActions}>
+              <TouchableOpacity
+                style={[
+                  styles.modeToggleTab,
+                  readingMode === 'translation' && styles.modeToggleTabActive,
+                  readingMode === 'translation' && { backgroundColor: isDark ? '#0F4D44' : '#00798e' },
+                ]}
+                onPress={() => setReadingMode('translation')}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name="list"
+                  size={14}
+                  color={readingMode === 'translation' ? '#F2E7D2' : theme.textSecondary}
+                  style={isRTL ? { marginLeft: 5 } : { marginRight: 5 }}
+                />
+                <Text
+                  style={[
+                    styles.modeToggleLabel,
+                    {
+                      color: readingMode === 'translation' ? '#F2E7D2' : theme.textSecondary,
+                      fontWeight: readingMode === 'translation' ? '700' : '500',
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {isRTL ? 'آية بآية' : appLang === 'en' ? 'Verse by verse' : 'Verset par verset'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </GoldBorderCard>
+        </View>
+
+        {/* Mode Mushaf: Barre linéaire fixe (Récitateur + [ ‹ Badge Page/Sourate › ] + Khatmah + Play/Pause) */}
+        {readingMode === 'mushaf' && (
+          <View style={[styles.mushafLinearBar, isRTL && { flexDirection: 'row-reverse' }]}>
+            {/* Récitateur (Bouton doré plein avec GoldBorderCard identique au lecteur) */}
+            <GoldBorderCard
+              borderWidth={2}
+              borderRadius={20}
+              glow={true}
+              innerBackgroundColor={theme.gold}
+            >
+              <TouchableOpacity
+                style={styles.mushafCircleBtnInner}
+                onPress={() => setIsReciterPickerVisible(true)}
+                activeOpacity={0.7}
+                accessibilityLabel="Changer de récitateur"
+              >
+                <Ionicons name="mic-outline" size={18} color="#081c15" />
+              </TouchableOpacity>
+            </GoldBorderCard>
+
+            {/* Bouton Objectif Khatmah en mode Mushaf */}
+            <GoldBorderCard
+              borderWidth={1.5}
+              borderRadius={18}
+              innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
+              glow={true}
+              style={{ marginLeft: 6 }}
+            >
+              <TouchableOpacity
+                style={styles.mushafCircleBtnInner}
+                onPress={() => setIsKhatmahModalVisible(true)}
+                activeOpacity={0.7}
+                accessibilityLabel="Objectif Khatmah"
+              >
+                <Ionicons name="flag" size={16} color="#F2E7D2" />
+              </TouchableOpacity>
+            </GoldBorderCard>
+
+            {/* Groupe central: Bouton pagination précédent ‹ + Badge interactif + Bouton pagination suivant › */}
+            <View style={[styles.mushafPageNavGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+              {/* Bouton de pagination précédent ‹ */}
+              <TouchableOpacity
+                style={styles.mushafPaginationBtn}
+                onPress={() => mushafReaderRef.current?.prevPage()}
+                disabled={mushafPage <= 1}
+                activeOpacity={0.7}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityLabel="Page précédente"
+              >
+                <Ionicons
+                  name={isRTL ? "chevron-forward" : "chevron-back"}
+                  size={22}
+                  color={mushafPage <= 1 ? (isDark ? '#4B5563' : '#B0B0B0') : theme.gold}
+                />
+              </TouchableOpacity>
+
+              {/* Badge Page Jump & Nom de la sourate */}
+              <TouchableOpacity
+                style={styles.mushafPageJumpBadge}
+                onPress={() => mushafReaderRef.current?.openJumpModal()}
+                activeOpacity={0.8}
+                accessibilityLabel="Aller à une page du Mushaf"
+              >
+                <GoldBorderCard
+                  borderWidth={1}
+                  borderRadius={12}
+                  innerBackgroundColor={theme.card}
+                  contentStyle={styles.mushafBadgeContent}
+                >
+                  <Text style={[styles.mushafBadgeText, { color: theme.textPrimary }]}>
+                    {mushafPrimarySurah ? `سورة ${mushafPrimarySurah.arabic}` : `Page ${mushafPage}`}
+                  </Text>
+                  <Text style={[styles.mushafBadgeSubText, { color: theme.gold }]}>
+                    Page {mushafPage} / 604 ▾
+                  </Text>
+                </GoldBorderCard>
+              </TouchableOpacity>
+
+              {/* Bouton de pagination suivant › */}
+              <TouchableOpacity
+                style={styles.mushafPaginationBtn}
+                onPress={() => mushafReaderRef.current?.nextPage()}
+                disabled={mushafPage >= 604}
+                activeOpacity={0.7}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityLabel="Page suivante"
+              >
+                <Ionicons
+                  name={isRTL ? "chevron-back" : "chevron-forward"}
+                  size={22}
+                  color={mushafPage >= 604 ? (isDark ? '#4B5563' : '#B0B0B0') : theme.gold}
+                />
+              </TouchableOpacity>
+            </View>
+
+            {/* Lecture / Pause / Stop (Bouton doré plein avec GoldBorderCard identique au lecteur) */}
+            <GoldBorderCard
+              borderWidth={2}
+              borderRadius={20}
+              glow={true}
+              innerBackgroundColor={theme.gold}
+            >
+              <TouchableOpacity
+                style={styles.mushafCircleBtnInner}
+                onPress={handleToggleMushafAudio}
+                activeOpacity={0.7}
+                accessibilityLabel={audio.isPlaying ? 'Pause' : 'Lecture'}
+              >
+                {audio.isLoading ? (
+                  <ActivityIndicator size="small" color="#081c15" />
+                ) : audio.isPlaying ? (
+                  <Ionicons name="pause" size={18} color="#081c15" />
+                ) : (
+                  <Ionicons name="play" size={18} color="#081c15" style={{ marginLeft: 2 }} />
+                )}
+              </TouchableOpacity>
+            </GoldBorderCard>
+          </View>
+        )}
+
+        {/* 2. Horizontal Pill Tab Bar (identique à Wal-asr Dashboard) */}
+        {readingMode === 'translation' && (
+          <>
+            <View style={styles.tabBarWrapper}>
+          <ScrollView
+            ref={topTabsScrollRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[styles.tabRow, isRTL && { flexDirection: 'row-reverse' }]}
+          >
+            {TABS.map((tabItem) => {
+              const isActive = activeTab === tabItem.key;
+              return (
+                <GoldBorderCard
+                  key={tabItem.key}
+                  borderWidth={isActive ? 1.5 : 1}
+                  borderRadius={20}
+                  glow={isActive}
+                  innerBackgroundColor={
+                    isActive
+                      ? (isDark ? '#0F4D44' : '#00798e')
+                      : theme.card
+                  }
+                >
+                  <TouchableOpacity
+                    style={styles.tabButton}
+                    onPress={() => handleTabPress(tabItem.key)}
+                    activeOpacity={0.75}
+                  >
+                    <Text
+                      style={[
+                        styles.tabButtonText,
+                        {
+                          color: isActive
+                            ? '#F2E7D2'
+                            : (isDark ? '#C5BEB3' : '#64748B'),
+                          fontWeight: isActive ? '700' : '500',
+                        },
+                      ]}
+                    >
+                      {tabItem.label}
+                    </Text>
+                  </TouchableOpacity>
+                </GoldBorderCard>
+              );
+            })}
+          </ScrollView>
+        </View>
+
+        {/* Dynamic Search Bar (adapts dynamically for each tab) + Lang / Font steppers */}
+        <View style={[styles.searchBarWrapper, { backgroundColor: theme.bg }]}>
+          <View style={[styles.searchRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <GoldBorderCard
+              borderWidth={1.5}
+              borderRadius={14}
+              innerBackgroundColor={theme.card}
+              style={{ flex: 1 }}
+            >
+              <View
+                style={[
+                  styles.searchInner,
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                <Ionicons
+                  name="search"
+                  size={18}
+                  color={currentTabQuery.length > 0 ? theme.emerald : theme.textSecondary}
+                  style={styles.searchIcon}
+                />
+                <TextInput
+                  style={[
+                    styles.searchInput,
+                    { color: theme.textPrimary },
+                    isRTL && { textAlign: 'right' },
+                  ]}
+                  value={currentTabQuery}
+                  onChangeText={handleSearchChange}
+                  placeholder={getSearchPlaceholder(activeTab)}
+                  placeholderTextColor={theme.textSecondary}
+                  returnKeyType="search"
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  clearButtonMode="never"
+                />
+                {currentTabQuery.length > 0 && (
+                  <TouchableOpacity
+                    onPress={handleClearSearch}
+                    style={styles.clearSearchBtn}
+                    activeOpacity={0.7}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityLabel="Effacer la recherche"
+                  >
+                    <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            </GoldBorderCard>
+
             {/* Translation Language Switcher (FR -> EN -> AR) */}
             <GoldBorderCard
               borderWidth={1.5}
@@ -1392,99 +1710,6 @@ export const QuranModal: React.FC<Props> = ({
               </View>
             </GoldBorderCard>
           </View>
-        </View>
-
-        {/* 2. Horizontal Pill Tab Bar (identique à Wal-asr Dashboard) */}
-        <View style={styles.tabBarWrapper}>
-          <ScrollView
-            ref={topTabsScrollRef}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={[styles.tabRow, isRTL && { flexDirection: 'row-reverse' }]}
-          >
-            {TABS.map((tabItem) => {
-              const isActive = activeTab === tabItem.key;
-              return (
-                <GoldBorderCard
-                  key={tabItem.key}
-                  borderWidth={isActive ? 1.5 : 1}
-                  borderRadius={20}
-                  glow={isActive}
-                  innerBackgroundColor={
-                    isActive
-                      ? (isDark ? '#13382C' : '#D9F0EA')
-                      : theme.card
-                  }
-                >
-                  <TouchableOpacity
-                    style={styles.tabButton}
-                    onPress={() => handleTabPress(tabItem.key)}
-                    activeOpacity={0.75}
-                  >
-                    <Text
-                      style={[
-                        styles.tabButtonText,
-                        { color: isActive ? (isDark ? '#6EE7B7' : '#00798E') : theme.textPrimary },
-                        isActive && { fontWeight: '800' },
-                      ]}
-                    >
-                      {tabItem.label}
-                    </Text>
-                  </TouchableOpacity>
-                </GoldBorderCard>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        {/* Dynamic Search Bar (adapts dynamically for each tab) */}
-        <View style={[styles.searchBarWrapper, { backgroundColor: theme.bg }]}>
-          <GoldBorderCard
-            borderWidth={1.5}
-            borderRadius={14}
-            innerBackgroundColor={theme.card}
-            style={{ width: '100%' }}
-          >
-            <View
-              style={[
-                styles.searchInner,
-                isRTL && { flexDirection: 'row-reverse' },
-              ]}
-            >
-              <Ionicons
-                name="search"
-                size={18}
-                color={currentTabQuery.length > 0 ? theme.emerald : theme.textSecondary}
-                style={styles.searchIcon}
-              />
-              <TextInput
-                style={[
-                  styles.searchInput,
-                  { color: theme.textPrimary },
-                  isRTL && { textAlign: 'right' },
-                ]}
-                value={currentTabQuery}
-                onChangeText={handleSearchChange}
-                placeholder={getSearchPlaceholder(activeTab)}
-                placeholderTextColor={theme.textSecondary}
-                returnKeyType="search"
-                autoCorrect={false}
-                autoCapitalize="none"
-                clearButtonMode="never"
-              />
-              {currentTabQuery.length > 0 && (
-                <TouchableOpacity
-                  onPress={handleClearSearch}
-                  style={styles.clearSearchBtn}
-                  activeOpacity={0.7}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  accessibilityLabel="Effacer la recherche"
-                >
-                  <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
-                </TouchableOpacity>
-              )}
-            </View>
-          </GoldBorderCard>
 
           {/* Active Search Result Summary & Cross-Surah Suggestion Chips */}
           {currentTabQuery.trim().length > 0 && (
@@ -1528,10 +1753,27 @@ export const QuranModal: React.FC<Props> = ({
             </View>
           )}
         </View>
+          </>
+        )}
 
-        {/* 3. Horizontal Paging Container for all 5 Tabs */}
-        <ScrollView
-          ref={quranPagerRef}
+        {/* 3. Container: Plein écran pour Mushaf 604 pages OU ScrollView paginé pour les 5 onglets */}
+        {readingMode === 'mushaf' ? (
+          <View style={{ flex: 1 }}>
+            <MushafReader
+              ref={mushafReaderRef}
+              initialPage={mushafPage}
+              hideQuickBar={true}
+              onPageChange={handleMushafPageChange}
+              activeSurah={audio.surahNumber ?? undefined}
+              activeAyah={audio.ayahNumber ?? undefined}
+              activeWordIndex={audio.activeWordIndex}
+              onPlayAyah={handlePlayAyah}
+              onSeekToWord={audio.seekToWord}
+            />
+          </View>
+        ) : (
+          <ScrollView
+            ref={quranPagerRef}
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
@@ -1645,20 +1887,26 @@ export const QuranModal: React.FC<Props> = ({
                               </View>
                             </GoldBorderCard>
 
-                            {/* Surah Number Badge */}
-                            <GoldBorderCard
-                              borderWidth={1}
-                              borderRadius={8}
-                              innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+                            {/* Surah Number Badge (tap to pick surah) */}
+                            <TouchableOpacity
+                              onPress={() => setIsSurahPickerVisible(true)}
+                              activeOpacity={0.7}
                             >
-                              <View style={styles.heroTypeBadgeInner}>
-                                <Text style={[styles.heroTypeBadgeText, { color: '#f2e7d2' }]}>
-                                  {isRTL
-                                    ? `سورة ${toArabicDigits(surahMeta.number)}`
-                                    : `Sourate ${surahMeta.number}`}
-                                </Text>
-                              </View>
-                            </GoldBorderCard>
+                              <GoldBorderCard
+                                borderWidth={1}
+                                borderRadius={8}
+                                innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+                              >
+                                <View style={[styles.heroTypeBadgeInner, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+                                  <Text style={[styles.heroTypeBadgeText, { color: '#f2e7d2' }]}>
+                                    {isRTL
+                                      ? `سورة ${toArabicDigits(surahMeta.number)}`
+                                      : `Sourate ${surahMeta.number}`}
+                                  </Text>
+                                  <Ionicons name="chevron-down" size={11} color="#f2e7d2" />
+                                </View>
+                              </GoldBorderCard>
+                            </TouchableOpacity>
                           </View>
 
                           <View style={[styles.heroBadgeGroup, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -1666,10 +1914,10 @@ export const QuranModal: React.FC<Props> = ({
                             <GoldBorderCard
                               borderWidth={1}
                               borderRadius={8}
-                              innerBackgroundColor={isDark ? '#14382c' : '#e0f2ee'}
+                              innerBackgroundColor={isDark ? '#2b2416' : '#fdf8ee'}
                             >
                               <View style={styles.heroTypeBadgeInner}>
-                                <Text style={[styles.heroTypeBadgeText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
+                                <Text style={[styles.heroTypeBadgeText, { color: isDark ? theme.goldLight : '#835E24' }]}>
                                   {isRTL
                                     ? `${toArabicDigits(surahMeta.ayahCount)} آيات`
                                     : translationLang === 'en'
@@ -1970,9 +2218,10 @@ export const QuranModal: React.FC<Props> = ({
             ) : null}
           </View>
         </ScrollView>
+        )}
 
-        {/* Docked Mini Player when audio is active */}
-        {audio.surahNumber !== null && audio.ayahNumber !== null && (
+        {/* Docked Mini Player when audio is active (uniquement en mode verset par verset car le mode mushaf a sa barre fixe dédiée) */}
+        {readingMode !== 'mushaf' && audio.surahNumber !== null && audio.ayahNumber !== null && (
           <QuranMiniPlayer
             surahNumber={audio.surahNumber}
             ayahNumber={audio.ayahNumber}
@@ -1981,6 +2230,11 @@ export const QuranModal: React.FC<Props> = ({
             isLoading={audio.isLoading}
             volume={audio.volume}
             isMuted={audio.isMuted}
+            playbackRate={audio.playbackRate}
+            onPlaybackRateChange={audio.setPlaybackRate}
+            sleepTimerMode={audio.sleepTimerMode}
+            sleepTimerRemainingSec={audio.sleepTimerRemainingSec}
+            onSetSleepTimer={audio.setSleepTimer}
             language={translationLang === 'ar_only' ? 'ar' : translationLang}
             isRTL={translationLang === 'ar_only'}
             onPlayPause={() => {
@@ -2019,6 +2273,38 @@ export const QuranModal: React.FC<Props> = ({
           onClose={() => setIsReciterPickerVisible(false)}
           language={appLang}
         />
+
+        {/* Khatmah Modal */}
+        <KhatmahModal
+          visible={isKhatmahModalVisible}
+          onClose={() => setIsKhatmahModalVisible(false)}
+          onNavigateToPage={(page) => {
+            setReadingMode('mushaf');
+            mushafReaderRef.current?.jumpToPage(page);
+          }}
+          language={appLang}
+        />
+
+        {/* Tafsir Modal */}
+        <TafsirModal
+          visible={!!tafsirTarget}
+          surahNumber={tafsirTarget?.surah || 1}
+          ayahNumber={tafsirTarget?.ayah || 1}
+          arabicAyahText={tafsirTarget?.arabic}
+          onClose={() => setTafsirTarget(null)}
+          language={appLang}
+        />
+
+        {/* Verse Share Modal */}
+        <VerseShareModal
+          visible={!!shareTarget}
+          surahNumber={shareTarget?.surah || 1}
+          ayahNumber={shareTarget?.ayah || 1}
+          arabicText={shareTarget?.arabic || ''}
+          translationFr={shareTarget?.translationFr}
+          translationEn={shareTarget?.translationEn}
+          onClose={() => setShareTarget(null)}
+        />
       </SafeAreaView>
     </Modal>
   );
@@ -2035,6 +2321,54 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,
+  },
+  mushafLinearBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    backgroundColor: 'transparent',
+  },
+  mushafPageNavGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    flex: 1,
+    paddingHorizontal: 6,
+  },
+  mushafPaginationBtn: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mushafCircleBtnInner: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mushafPageJumpBadge: {
+    alignItems: 'center',
+  },
+  mushafBadgeContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 3,
+    alignItems: 'center',
+  },
+  mushafBadgeText: {
+    fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    includeFontPadding: false,
+  },
+  mushafBadgeSubText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
+    marginTop: 0,
+    includeFontPadding: false,
   },
   navBtn: {
     width: 36,
@@ -2471,6 +2805,11 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 6,
   },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   searchInner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2561,5 +2900,55 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
+  },
+  headerModeToggleCard: {
+    flex: 1,
+    height: 38,
+  },
+  headerModeToggleContent: {
+    height: 35,
+    justifyContent: 'center',
+    padding: 0,
+  },
+  modeToggleContainer: {
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 16,
+  },
+  modeToggleInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 35,
+    padding: 2,
+    width: '100%',
+  },
+  modeToggleTab: {
+    flex: 1,
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    borderRadius: 15,
+  },
+  modeToggleTabActive: {
+    // Both tabs have flex: 1
+  },
+  modeToggleLabel: {
+    fontSize: 12,
+    fontFamily: 'Outfit_600SemiBold',
+    includeFontPadding: false,
+  },
+  khatmahHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    height: 35,
+    justifyContent: 'center',
+  },
+  khatmahHeaderText: {
+    fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
   },
 });

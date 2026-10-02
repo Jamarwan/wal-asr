@@ -4,6 +4,8 @@ import { AyahData, QuranAudioStatus, Reciter, SurahDetail, SurahMeta } from './t
 import { DEFAULT_RECITER_ID, getAyahAudioUrl, getReciter } from './recitersCatalog';
 import { getJuzForAyah } from './juzCatalog';
 import { isSajdaAyah } from './sajdaCatalog';
+import { findPageForAyah } from './mushafPagesCatalog';
+import { getActiveWordAtMs, getWordStartMs, loadReciterTimings } from './timingService';
 import { VolumeService } from '../native/VolumeModule';
 
 // In-memory cache for parsed surahs
@@ -107,6 +109,24 @@ function getAudioModule(): any {
   }
 }
 
+let isAudioModeConfigured = false;
+async function ensureAudioModeConfigured() {
+  if (isAudioModeConfigured) return;
+  try {
+    const audioMod = getAudioModule();
+    if (audioMod && typeof audioMod.setAudioModeAsync === 'function') {
+      await audioMod.setAudioModeAsync({
+        shouldPlayInBackground: true,
+        playsInSilentMode: true,
+        interruptionMode: 'doNotMix',
+      });
+      isAudioModeConfigured = true;
+    }
+  } catch (err) {
+    console.warn('[quranService] setAudioModeAsync warning:', err);
+  }
+}
+
 let activePlayer: any = null;
 let currentReciterId = DEFAULT_RECITER_ID;
 let currentSurahNumber: number | null = null;
@@ -114,8 +134,15 @@ let currentAyahNumber: number | null = null;
 let isAudioPlaying = false;
 let isAudioLoading = false;
 let continuousPlay = true;
+let isStandaloneAyah = false;
 let currentVolume = VolumeService.getCurrentStatus().volume;
 let isAudioMuted = VolumeService.getCurrentStatus().isMuted;
+let currentAudioPositionMs = 0;
+let currentActiveWordIndex: number | null = null;
+let currentPlaybackRate = 1.0;
+let sleepTimerInterval: any = null;
+let sleepTimerMode: number | 'end_of_surah' | null = null;
+let sleepTimerRemainingSec: number | null = null;
 
 // Synchronize automatically with phone hardware buttons & external volume changes
 VolumeService.addListener((status) => {
@@ -153,6 +180,11 @@ function applyPlayerVolume(player: any, vol: number, muted: boolean) {
 const audioListeners = new Set<(status: QuranAudioStatus) => void>();
 
 function notifyAudioListeners() {
+  const mushafPage =
+    currentSurahNumber && currentAyahNumber
+      ? findPageForAyah(currentSurahNumber, currentAyahNumber)
+      : undefined;
+
   const status: QuranAudioStatus = {
     isPlaying: isAudioPlaying,
     isLoading: isAudioLoading,
@@ -161,6 +193,13 @@ function notifyAudioListeners() {
     reciterId: currentReciterId,
     volume: currentVolume,
     isMuted: isAudioMuted,
+    currentTimeMs: currentAudioPositionMs,
+    activeWordIndex: currentActiveWordIndex,
+    mushafPageNumber: mushafPage,
+    playbackRate: currentPlaybackRate,
+    sleepTimerMode,
+    sleepTimerRemainingSec,
+    isStandaloneAyah,
   };
   audioListeners.forEach((cb) => {
     try {
@@ -179,6 +218,10 @@ export function subscribeQuranAudio(callback: (status: QuranAudioStatus) => void
     reciterId: currentReciterId,
     volume: currentVolume,
     isMuted: isAudioMuted,
+    playbackRate: currentPlaybackRate,
+    sleepTimerMode,
+    sleepTimerRemainingSec,
+    isStandaloneAyah,
   });
   return () => {
     audioListeners.delete(callback);
@@ -194,7 +237,54 @@ export function getCurrentAudioStatus(): QuranAudioStatus {
     reciterId: currentReciterId,
     volume: currentVolume,
     isMuted: isAudioMuted,
+    playbackRate: currentPlaybackRate,
+    sleepTimerMode,
+    sleepTimerRemainingSec,
+    isStandaloneAyah,
   };
+}
+
+export function setPlaybackRate(rate: number) {
+  currentPlaybackRate = rate;
+  if (activePlayer) {
+    try {
+      if ('playbackRate' in activePlayer) {
+        activePlayer.playbackRate = rate;
+      } else if (typeof activePlayer.setPlaybackRate === 'function') {
+        activePlayer.setPlaybackRate(rate);
+      }
+    } catch {}
+  }
+  notifyAudioListeners();
+}
+
+export function setSleepTimer(mode: number | 'end_of_surah' | null) {
+  if (sleepTimerInterval) {
+    clearInterval(sleepTimerInterval);
+    sleepTimerInterval = null;
+  }
+  sleepTimerMode = mode;
+  if (typeof mode === 'number' && mode > 0) {
+    sleepTimerRemainingSec = mode * 60;
+    sleepTimerInterval = setInterval(() => {
+      if (sleepTimerRemainingSec !== null && sleepTimerRemainingSec > 0) {
+        sleepTimerRemainingSec -= 1;
+        notifyAudioListeners();
+        if (sleepTimerRemainingSec <= 0) {
+          if (sleepTimerInterval) {
+            clearInterval(sleepTimerInterval);
+            sleepTimerInterval = null;
+          }
+          sleepTimerMode = null;
+          sleepTimerRemainingSec = null;
+          pauseQuranAudio();
+        }
+      }
+    }, 1000);
+  } else {
+    sleepTimerRemainingSec = null;
+  }
+  notifyAudioListeners();
 }
 
 export function setAudioVolume(volume: number) {
@@ -251,6 +341,11 @@ export function setContinuousPlayback(enabled: boolean) {
 export async function stopQuranAudio() {
   if (activePlayer) {
     try {
+      if (typeof activePlayer.clearLockScreenControls === 'function') {
+        activePlayer.clearLockScreenControls();
+      }
+    } catch {}
+    try {
       activePlayer.pause();
       activePlayer.remove();
     } catch {}
@@ -260,6 +355,10 @@ export async function stopQuranAudio() {
   isAudioLoading = false;
   currentSurahNumber = null;
   currentAyahNumber = null;
+  currentAudioPositionMs = 0;
+  currentActiveWordIndex = null;
+  isStandaloneAyah = false;
+  continuousPlay = true;
   notifyAudioListeners();
 }
 
@@ -310,12 +409,45 @@ export async function togglePlayAyah(
 }
 
 /**
+ * Plays a single ayah without autoplaying the next ayah and without opening the floating player.
+ */
+export async function playSingleAyah(
+  surahNumber: number,
+  ayahNumber: number,
+  reciterId?: string
+) {
+  await playAyah(surahNumber, ayahNumber, reciterId, { standalone: true });
+}
+
+/**
+ * Toggles start / stop for a single standalone ayah (e.g. Verset du Jour).
+ * Ne déclenche pas le grand lecteur et arrête immédiatement la lecture si déjà active.
+ */
+export async function togglePlaySingleAyah(
+  surahNumber: number,
+  ayahNumber: number,
+  reciterId?: string
+) {
+  if (
+    currentSurahNumber === surahNumber &&
+    currentAyahNumber === ayahNumber &&
+    isAudioPlaying
+  ) {
+    await stopQuranAudio();
+    return;
+  }
+
+  await playSingleAyah(surahNumber, ayahNumber, reciterId);
+}
+
+/**
  * Plays a specific ayah and automatically triggers the next ayah when finished.
  */
 export async function playAyah(
   surahNumber: number,
   ayahNumber: number,
-  reciterId?: string
+  reciterId?: string,
+  options?: { standalone?: boolean }
 ) {
   // Dispose of active player instance without resetting currentSurahNumber to null
   if (activePlayer) {
@@ -324,6 +456,14 @@ export async function playAyah(
       activePlayer.remove();
     } catch {}
     activePlayer = null;
+  }
+
+  if (options?.standalone) {
+    isStandaloneAyah = true;
+    continuousPlay = false;
+  } else {
+    isStandaloneAyah = false;
+    continuousPlay = true;
   }
 
   if (reciterId) {
@@ -340,6 +480,8 @@ export async function playAyah(
   const audioUrl = getAyahAudioUrl(reciter, surahNumber, ayahNumber);
 
   try {
+    await ensureAudioModeConfigured();
+
     const audioMod = getAudioModule();
     if (!audioMod || !audioMod.createAudioPlayer) {
       console.warn('[quranService] expo-audio not available');
@@ -348,13 +490,43 @@ export async function playAyah(
       return;
     }
 
-    const player = audioMod.createAudioPlayer({ uri: audioUrl });
+    const player = audioMod.createAudioPlayer(
+      { uri: audioUrl },
+      { keepAudioSessionActive: true, updateInterval: 250 }
+    );
     activePlayer = player;
+
+    // Note: setActiveForLockScreen nécessite que l'APK soit recompilé avec le service AndroidManifest.
+    // Désactivé temporairement pour éviter le toast rouge de LogBox dans Metro.
+    // L'audio en arrière-plan continue de fonctionner via shouldPlayInBackground: true.
+    /*
+    if (typeof player.setActiveForLockScreen === 'function') {
+      try {
+        const meta = getSurahMeta(surahNumber);
+        player.setActiveForLockScreen(true, {
+          title: meta ? `Sourate ${meta.romanized} (${meta.arabic}) - Verset ${ayahNumber}` : `Coran - Verset ${ayahNumber}`,
+          artist: reciter ? reciter.name : 'Wal-Asr Coran',
+          album: 'Saint Coran (Wal-Asr)',
+        });
+      } catch (lockErr) {
+        console.warn('[quranService] setActiveForLockScreen warning:', lockErr);
+      }
+    }
+    */
+
     if (VolumeService.isAvailable()) {
       applyPlayerVolume(player, 1.0, isAudioMuted);
     } else {
       applyPlayerVolume(player, currentVolume, isAudioMuted);
     }
+
+    try {
+      if ('playbackRate' in player) {
+        player.playbackRate = currentPlaybackRate;
+      } else if (typeof player.setPlaybackRate === 'function') {
+        player.setPlaybackRate(currentPlaybackRate);
+      }
+    } catch {}
 
     player.addListener('playbackStatusUpdate', async (status: any) => {
       if (!status) return;
@@ -365,13 +537,36 @@ export async function playAyah(
         notifyAudioListeners();
       }
 
+      // Synchronisation au mot près via currentTime
+      const posSec = status.currentTime ?? (status.positionMillis !== undefined ? status.positionMillis / 1000 : undefined);
+      if (posSec !== undefined) {
+        const posMs = Math.round(posSec * 1000);
+        currentAudioPositionMs = posMs;
+
+        if (currentSurahNumber && currentAyahNumber) {
+          const reciter = getReciter(currentReciterId);
+          const activeWord = getActiveWordAtMs(currentSurahNumber, currentAyahNumber, posMs, reciter.folder);
+          if (activeWord !== currentActiveWordIndex) {
+            currentActiveWordIndex = activeWord;
+            notifyAudioListeners();
+          }
+        }
+      }
+
       if (status.didJustFinish) {
+        currentActiveWordIndex = null;
+        currentAudioPositionMs = 0;
         // Ayah recitation ended
         const meta = getSurahMeta(surahNumber);
         if (continuousPlay && meta && ayahNumber < meta.ayahCount) {
           // Play next ayah in current surah
           await playAyah(surahNumber, ayahNumber + 1, currentReciterId);
         } else if (continuousPlay && surahNumber < 114) {
+          if (sleepTimerMode === 'end_of_surah') {
+            setSleepTimer(null);
+            await stopQuranAudio();
+            return;
+          }
           // Advance to next surah ayah 1
           await playAyah(surahNumber + 1, 1, currentReciterId);
         } else {
@@ -492,6 +687,24 @@ export async function playPreviousSurah() {
     } else {
       setCurrentAyah(prevSurah, 1, currentReciterId);
     }
+  }
+}
+
+/**
+ * Saute au début d'un mot précis dans le verset en cours de récitation.
+ */
+export function seekToWord(wordNumber: number) {
+  if (!currentSurahNumber || !currentAyahNumber || !activePlayer) return;
+  const reciter = getReciter(currentReciterId);
+  const startMs = getWordStartMs(currentSurahNumber, currentAyahNumber, wordNumber, reciter.folder);
+  if (startMs !== null) {
+    try {
+      if (typeof activePlayer.seekTo === 'function') {
+        activePlayer.seekTo(startMs / 1000);
+      } else if (typeof activePlayer.setPositionAsync === 'function') {
+        activePlayer.setPositionAsync(startMs);
+      }
+    } catch {}
   }
 }
 

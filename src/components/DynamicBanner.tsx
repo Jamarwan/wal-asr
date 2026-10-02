@@ -5,8 +5,10 @@ import * as Astronomy from "astronomy-engine";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CurrentWeather } from "../lib/weatherService";
 import {
+    DEFAULT_ATMOSPHERE,
     getApparentAltitude,
     calculateAtmosphericExtinction,
+    smoothstep,
 } from "../lib/astronomyPhysics";
 
 export type BannerCyclePhase = "day" | "twilight" | "night";
@@ -25,7 +27,7 @@ type Props = {
     lon?: number;                // longitude de l'observateur
     sunrise?: Date | null;       // utilisés seulement si lat/lon sont absents
     sunset?: Date | null;
-    testAltitude?: number | null; // TEST : force la hauteur du soleil (en degrés)
+    testAltitude?: number | null; // TEST : force la hauteur APPARENTE du soleil (en degrés)
     weather?: CurrentWeather | null; // Données météo & atmosphériques en ligne
     fit?: "bottom" | "cover";
     style?: StyleProp<ViewStyle>;
@@ -33,28 +35,61 @@ type Props = {
     children?: React.ReactNode | ((isNight: boolean, cycleTheme: BannerCycleTheme) => React.ReactNode);
 };
 
+// Seuil unique jour / nuit (fin du crépuscule civil), utilisé partout
+const NIGHT_ALT = -6;
+const DAY_ALT = 1;
+
 // ───────────────────────── Utilitaires couleur ─────────────────────────
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 function parseHex(hex: string): number[] {
     const h = hex.replace("#", "");
     return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 }
 
+function toHex(c: number[]): string {
+    return "#" + c.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
+}
+
 function lerpHex(a: string, b: string, t: number): string {
     const pa = parseHex(a);
     const pb = parseHex(b);
-    const c = pa.map((v, i) => Math.round(lerp(v, pb[i], t)));
-    return "#" + c.map((x) => x.toString(16).padStart(2, "0")).join("");
+    return toHex(pa.map((v, i) => lerp(v, pb[i], t)));
+}
+
+// ───────────────────────── Poids jour / crépuscule / nuit (partition de l'unité, continus) ─────────────────────────
+interface TimeWeights {
+    day: number;
+    dusk: number;
+    night: number;
+}
+
+function getTimeWeights(alt: number): TimeWeights {
+    const day = smoothstep(0, 10, alt);
+    const night = 1 - smoothstep(-9, -3, alt);
+    const dusk = Math.max(0, 1 - day - night);
+    return { day, dusk, night };
+}
+
+function mixByWeights(w: TimeWeights, dayC: string, duskC: string, nightC: string): string {
+    const total = w.day + w.dusk + w.night || 1;
+    const a = parseHex(dayC);
+    const b = parseHex(duskC);
+    const c = parseHex(nightC);
+    return toHex(a.map((v, i) => (v * w.day + b[i] * w.dusk + c[i] * w.night) / total));
 }
 
 // ───────────────────────── Hauteur géométrique du soleil ─────────────────────────
+/**
+ * Hauteur GÉOMÉTRIQUE (vraie, sans réfraction) du centre du Soleil.
+ * La réfraction (pression / température réelles) est ajoutée ensuite par getApparentAltitude.
+ */
 export function getSunAltitude(date: Date, lat: number, lon: number): number {
     try {
         const obs = new Astronomy.Observer(lat, lon, 0);
         const eq = Astronomy.Equator(Astronomy.Body.Sun, date, obs, true, true);
-        // Hauteur géométrique sans réfraction : évite la double réfraction avec getApparentAltitude
-        return Astronomy.Horizon(date, obs, eq.ra, eq.dec).altitude;
+        return Astronomy.Horizon(date, obs, eq.ra, eq.dec, undefined).altitude;
     } catch {
         return -30;
     }
@@ -132,69 +167,67 @@ function getSkyPalette(
         }
     }
 
+    const W = getTimeWeights(alt);
+
+    // Rougeoiement dû au trajet optique (masse d'air), indépendant des poussières
+    if (warmthFactor > 0) {
+        const warm = warmthFactor * W.dusk;
+        pal.mid = lerpHex(pal.mid, "#c2410c", warm * 0.15);
+        pal.bot = lerpHex(pal.bot, "#f59e0b", warm * 0.12);
+    }
+
     if (weather) {
-        const cloudCover = weather.cloudCoverPct ?? 0;
+        const cloudCover = weather.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct;
         const code = weather.conditionCode ?? 800;
-        const dust = weather.dustUgM3 ?? 20;
-        const aod = weather.aerosolOpticalDepth ?? 0.15;
+        const dust = weather.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
+        const aod = weather.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
         const isRain = (code >= 500 && code < 600) || (code >= 300 && code < 400) || (weather.precipitationMm ?? 0) > 0.1;
         const isStorm = code >= 200 && code < 300;
 
-        // 1. Modulation atmosphérique selon les nuages et la pluie
+        // 1. Ciel nuageux / pluie : fondus continus (jour pleinement, crépuscule à 60 %, nuit non concernée)
+        const precipW = W.day + W.dusk * 0.6;
         if (isStorm) {
-            const stormBlend = alt >= 0 ? 0.85 : 0.65;
-            pal.top = lerpHex(pal.top, "#1e293b", stormBlend);
-            pal.mid = lerpHex(pal.mid, "#334155", stormBlend);
-            pal.bot = lerpHex(pal.bot, "#475569", stormBlend * 0.95);
+            pal.top = lerpHex(pal.top, "#1e293b", 0.85 * precipW);
+            pal.mid = lerpHex(pal.mid, "#334155", 0.85 * precipW);
+            pal.bot = lerpHex(pal.bot, "#475569", 0.80 * precipW);
         } else if (isRain) {
-            const rainBlend = alt >= 0 ? 0.75 : 0.60;
-            pal.top = lerpHex(pal.top, "#334155", rainBlend);
-            pal.mid = lerpHex(pal.mid, "#475569", rainBlend);
-            pal.bot = lerpHex(pal.bot, "#64748b", rainBlend * 0.95);
-        } else if (cloudCover >= 20) {
-            const overcastIntensity = Math.min(1.0, (cloudCover - 15) / 75);
-            if (alt >= 6) {
-                // Plein jour : ardoise argentée / nacre
-                pal.top = lerpHex(pal.top, "#475569", overcastIntensity * 0.85);
-                pal.mid = lerpHex(pal.mid, "#64748b", overcastIntensity * 0.80);
-                pal.bot = lerpHex(pal.bot, "#cbd5e1", overcastIntensity * 0.75);
-            } else if (alt > -6) {
-                // Transition crépusculaire douce : interpolation entre teintes diurnes et pourpres/ambrées
-                const t = (6 - alt) / 12; // 0 à 6°, 1 à -6°
-                const duskTop = lerpHex("#475569", "#1e1b4b", t);
-                const duskMid = lerpHex("#64748b", "#701a75", t);
-                const duskBot = lerpHex("#cbd5e1", "#c2410c", t);
-                pal.top = lerpHex(pal.top, duskTop, overcastIntensity * 0.80);
-                pal.mid = lerpHex(pal.mid, duskMid, overcastIntensity * 0.75);
-                pal.bot = lerpHex(pal.bot, duskBot, overcastIntensity * 0.70);
-            } else {
-                // Nuit : ciel couvert sombre atténué
-                const nightFade = Math.min(0.60, overcastIntensity * 0.60);
-                pal.top = lerpHex(pal.top, "#090d16", nightFade);
-                pal.mid = lerpHex(pal.mid, "#0f172a", nightFade);
-                pal.bot = lerpHex(pal.bot, "#1e293b", nightFade);
-            }
+            pal.top = lerpHex(pal.top, "#334155", 0.75 * precipW);
+            pal.mid = lerpHex(pal.mid, "#475569", 0.75 * precipW);
+            pal.bot = lerpHex(pal.bot, "#64748b", 0.70 * precipW);
+        } else {
+            // Ciel couvert : ardoise argentée / nacre
+            const overcastFactor = clamp01((cloudCover - 15) / 75) * W.day;
+            pal.top = lerpHex(pal.top, "#475569", overcastFactor * 0.85);
+            pal.mid = lerpHex(pal.mid, "#64748b", overcastFactor * 0.80);
+            pal.bot = lerpHex(pal.bot, "#cbd5e1", overcastFactor * 0.75);
         }
 
-        // 2. Chaleur atmosphérique naturelle du coucher de soleil (séparée des poussières)
-        if (warmthFactor > 0.05 && alt > -6 && alt < 12) {
-            const glowT = alt >= 0 ? Math.min(1.0, (12 - alt) / 12) : Math.max(0, (alt - (-6)) / 6);
-            const sunsetGlow = Math.min(0.45, warmthFactor * 0.45 * glowT);
-            pal.bot = lerpHex(pal.bot, "#ea580c", sunsetGlow);
+        // Crépuscule : les nuages captent les teintes pourpres et ambrées
+        const duskCloud = Math.min(0.65, cloudCover / 100) * smoothstep(10, 40, cloudCover) * W.dusk;
+        if (duskCloud > 0) {
+            pal.top = lerpHex(pal.top, "#1e1b4b", duskCloud);
+            pal.mid = lerpHex(pal.mid, "#701a75", duskCloud);
+            pal.bot = lerpHex(pal.bot, "#c2410c", duskCloud);
         }
 
-        // 3. Brume saharienne & Harmattan (spécifique à Dakar et aux régions désertiques)
+        // Nuit : ciel couvert plus sombre
+        const nightCloud = Math.min(0.55, cloudCover / 100) * smoothstep(15, 45, cloudCover) * W.night;
+        if (nightCloud > 0) {
+            pal.top = lerpHex(pal.top, "#090d16", nightCloud);
+            pal.mid = lerpHex(pal.mid, "#0f172a", nightCloud);
+            pal.bot = lerpHex(pal.bot, "#1e293b", nightCloud);
+        }
+
+        // 2. Brume saharienne & Harmattan (poussières et aérosols uniquement)
         const dustFactor = Math.min(1.0, Math.max(0, (dust - 25) / 80) + Math.max(0, (aod - 0.25) * 1.5));
-        if (dustFactor > 0.05 && alt > -12) {
-            // Atténuation douce en approchant de la nuit astronomique (-12°)
-            const altFade = alt >= 0 ? 1.0 : Math.max(0, (alt - (-12)) / 12);
-            const effectiveDust = dustFactor * altFade;
-            if (alt >= 6) {
-                const dayHaze = Math.min(0.55, effectiveDust * 0.6);
+        if (dustFactor > 0.05) {
+            const dayHaze = Math.min(0.55, dustFactor * 0.6) * W.day;
+            if (dayHaze > 0) {
                 pal.mid = lerpHex(pal.mid, "#b45309", dayHaze * 0.35);
                 pal.bot = lerpHex(pal.bot, "#fde68a", dayHaze * 0.65);
-            } else {
-                const sunsetHaze = Math.min(0.7, effectiveDust * 0.75);
+            }
+            const sunsetHaze = Math.min(0.7, dustFactor * 0.75) * W.dusk;
+            if (sunsetHaze > 0) {
                 pal.mid = lerpHex(pal.mid, "#c2410c", sunsetHaze);
                 pal.bot = lerpHex(pal.bot, "#f59e0b", sunsetHaze);
             }
@@ -249,33 +282,33 @@ function getDarkMix(alt: number): number {
 // ───────────────────────── Générateur de couches nuageuses & météo SVG ─────────────────────────
 function buildAtmosphericSvgLayers(
     weather: CurrentWeather | null,
-    alt: number,
-    isNight: boolean
+    alt: number
 ): string {
     if (!weather) return "";
 
-    const cloudCover = weather.cloudCoverPct ?? 0;
+    const W = getTimeWeights(alt);
+
+    const cloudCover = weather.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct;
     const low = weather.cloudCoverLowPct ?? 0;
     const high = weather.cloudCoverHighPct ?? 0;
     const effectiveCloud = Math.max(cloudCover, low, high);
-    const aod = weather.aerosolOpticalDepth ?? 0.15;
-    const dust = weather.dustUgM3 ?? 20;
+    const aod = weather.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
+    const dust = weather.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
     const precip = weather.precipitationMm ?? 0;
     const code = weather.conditionCode ?? 800;
 
     let elements = "";
 
-    // Teintes adaptatives jour / crépuscule / nuit pour les formations nuageuses
-    const isSunset = alt > -6 && alt < 6;
-    const cloudHighlight = isNight ? "#334155" : isSunset ? "#fed7aa" : "#ffffff";
-    const cloudBase = isNight ? "#0f172a" : isSunset ? "#9a3412" : "#cbd5e1";
-    const deckColor = isNight ? "#1e293b" : isSunset ? "#c2410c" : "#e2e8f0";
-    const deckShade = isNight ? "#090d16" : isSunset ? "#7c2d12" : "#94a3b8";
+    // Teintes jour / crépuscule / nuit, interpolées en continu
+    const cloudHighlight = mixByWeights(W, "#ffffff", "#fed7aa", "#334155");
+    const cloudBase = mixByWeights(W, "#cbd5e1", "#9a3412", "#0f172a");
+    const deckColor = mixByWeights(W, "#e2e8f0", "#c2410c", "#1e293b");
+    const deckShade = mixByWeights(W, "#94a3b8", "#7c2d12", "#090d16");
 
     // 1. Cirrus fins d'altitude (haut du ciel : y = 15 à 60)
     if (high > 15 || effectiveCloud >= 20) {
         const opHigh = Math.min(0.55, Math.max(0.18, (Math.max(high, effectiveCloud * 0.6) / 100) * 0.55)).toFixed(2);
-        const cirrusColor = isNight ? "#64748b" : isSunset ? "#fca5a5" : "#ffffff";
+        const cirrusColor = mixByWeights(W, "#ffffff", "#fca5a5", "#64748b");
 
         elements +=
             `<g opacity="${opHigh}">` +
@@ -285,12 +318,10 @@ function buildAtmosphericSvgLayers(
     }
 
     // 2. Formations de Cumulus volumétriques (zone visible du ciel : y = 25 à 125)
-    // Présentes dès que le ciel est partiellement nuageux ou couvert (effectiveCloud >= 18)
     if (effectiveCloud >= 18) {
         const cumulusOp = Math.min(0.92, 0.45 + (effectiveCloud / 100) * 0.47).toFixed(2);
         const shadowOp = (Number(cumulusOp) * 0.72).toFixed(2);
 
-        // Trois grappes naturelles de cumulus réparties sur la largeur du ciel au-dessus des dunes
         // Cluster 1 (Ciel gauche : x = 90 à 460)
         const c1Base = `<path d="M 120,95 Q 120,68 155,62 Q 180,38 220,38 Q 255,22 300,25 Q 345,18 385,42 Q 430,48 435,78 Q 445,95 410,98 L 140,98 Q 115,98 120,95 Z" fill="${cloudBase}" opacity="${shadowOp}" transform="translate(0, 6)"/>`;
         const c1Top = `<path d="M 120,95 Q 120,68 155,62 Q 180,38 220,38 Q 255,22 300,25 Q 345,18 385,42 Q 430,48 435,78 Q 445,95 410,98 L 140,98 Q 115,98 120,95 Z" fill="${cloudHighlight}" opacity="${cumulusOp}"/>`;
@@ -306,7 +337,7 @@ function buildAtmosphericSvgLayers(
         elements += `<g id="wa-cumulus">${c1Base}${c1Top}${c2Base}${c2Top}${c3Base}${c3Top}</g>`;
     }
 
-    // 3. Couverture stratocumulus continue pour ciel très nuageux / couvert (effectiveCloud >= 50, ex: Dakar 91%)
+    // 3. Couverture stratocumulus continue (effectiveCloud >= 50)
     if (effectiveCloud >= 50) {
         const deckFactor = Math.min(1.0, (effectiveCloud - 45) / 55);
         const deckOp1 = (0.35 + deckFactor * 0.40).toFixed(2);
@@ -319,10 +350,15 @@ function buildAtmosphericSvgLayers(
             `</g>`;
     }
 
-    // 4. Voile d'aérosols sahariens / Harmattan à l'horizon (caractéristique de Dakar et du Sahel)
+    // 4. Voile d'aérosols sahariens / Harmattan à l'horizon
     if (dust > 25 || aod > 0.25) {
         const hazeIntensity = Math.min(0.55, Math.max(0.15, ((dust - 20) / 120) + ((aod - 0.2) * 0.8))).toFixed(2);
-        const hazeColor = alt > 3 ? "#fef3c7" : "#fdba74";
+        const hazeColor = mixByWeights(
+            { day: W.day, dusk: W.dusk, night: W.night },
+            "#fef3c7",
+            "#fdba74",
+            "#fdba74"
+        );
         elements +=
             `<defs><linearGradient id="wa-harmattan-haze" x1="0" y1="0" x2="0" y2="1">` +
             `<stop offset="0" stop-color="${hazeColor}" stop-opacity="0"/>` +
@@ -336,12 +372,12 @@ function buildAtmosphericSvgLayers(
     const isRain =
         precip > 0.05 ||
         (code >= 200 && code < 600) ||
-        (weather.precipitationProbabilityPct >= 75 && effectiveCloud > 50);
+        ((weather.precipitationProbabilityPct ?? 0) >= 75 && effectiveCloud > 50);
 
     if (isRain) {
         const intensity = Math.min(1.0, Math.max(0.25, precip > 0 ? precip / 2.5 : 0.35));
-        const rainColor = isNight ? "#94a3b8" : "#e2e8f0";
-        const mistColor = isNight ? "#0f172a" : "#94a3b8";
+        const rainColor = mixByWeights(W, "#e2e8f0", "#e2e8f0", "#94a3b8");
+        const mistColor = mixByWeights(W, "#94a3b8", "#94a3b8", "#0f172a");
         const windTilt = Math.min(24, Math.max(8, (weather.windKph ?? 15) * 0.65));
         const rainOp = (0.28 + intensity * 0.28).toFixed(2);
 
@@ -381,8 +417,8 @@ function buildAtmosphericSvgLayers(
     }
 
     // 6. Brouillard / Brume épaisse (code 741, 701 ou visibilité < 3000m)
-    if (code === 741 || code === 701 || (weather.visibilityM ?? 25000) < 3000) {
-        const fogColor = isNight ? "#1e293b" : "#f1f5f9";
+    if (code === 741 || code === 701 || (weather.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM) < 3000) {
+        const fogColor = mixByWeights(W, "#f1f5f9", "#f1f5f9", "#1e293b");
         elements +=
             `<defs><linearGradient id="wa-fog-bank" x1="0" y1="0" x2="0" y2="1">` +
             `<stop offset="0" stop-color="${fogColor}" stop-opacity="0"/>` +
@@ -409,11 +445,10 @@ function recolor(
     sky: SkyPalette,
     darkMix: number,
     weather: CurrentWeather | null,
-    alt: number,
-    isNight: boolean
+    alt: number
 ): string {
     // 1. Fond de ciel : rectangle plein -> dégradé + couches atmosphériques dynamiques
-    const atmosphericSvg = buildAtmosphericSvgLayers(weather, alt, isNight);
+    const atmosphericSvg = buildAtmosphericSvgLayers(weather, alt);
 
     const gradient =
         `<defs><linearGradient id="wa-sky" x1="0" y1="0" x2="0" y2="1">` +
@@ -427,11 +462,12 @@ function recolor(
 
     let out = xml.replace(SKY_RECT_RE, gradient);
 
-    // 2. Paysage et accents : couleurs d'origine, assombries selon le soleil et modulées par l'éclairage diffus (ciel couvert)
-    const cloudTotal = weather?.cloudCoverPct ?? 0;
-    const isCloudyDay = !isNight && cloudTotal >= 50;
+    // 2. Paysage et accents : couleurs d'origine, assombries selon le soleil,
+    //    adoucies par l'éclairage diffus (ciel couvert) — fondu continu autour du coucher
+    const cloudTotal = weather?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct;
     const diffuseSandTint = "#d4bfa8";
-    const overcastDampen = isCloudyDay ? Math.min(0.22, ((cloudTotal - 45) / 55) * 0.22) : 0;
+    const overcastDampen =
+        Math.max(0, Math.min(0.22, ((cloudTotal - 45) / 55) * 0.22)) * smoothstep(NIGHT_ALT, 2, alt);
 
     const map: Record<string, string> = {};
     for (const [day, night] of LANDSCAPE) {
@@ -487,46 +523,50 @@ export default function DynamicBanner({
             .then((raw) => {
                 if (raw) {
                     try {
-                        setCachedWeather(JSON.parse(raw));
-                    } catch {}
+                        const parsed = JSON.parse(raw);
+                        // Ignorer un cache périmé (> 6 h) ou sans horodatage
+                        if (parsed?.fetchedAt && Date.now() - parsed.fetchedAt < 6 * 3600 * 1000) {
+                            setCachedWeather(parsed);
+                        }
+                    } catch { }
                 }
             })
-            .catch(() => {});
+            .catch(() => { });
     }, [propWeather]);
 
     const activeWeather = propWeather ?? cachedWeather;
 
-    // Hauteur astronomique du Soleil corrigée de la réfraction barométrique/thermique réelle (Bennett / XEphem)
+    // Hauteur APPARENTE du soleil : hauteur géométrique + réfraction (Bennett) avec la pression / température réelles
     const altitude = useMemo(() => {
         if (testAltitude !== null && testAltitude !== undefined) return testAltitude;
-        const trueAlt =
-            lat !== undefined && lon !== undefined
-                ? getSunAltitude(now, lat, lon)
-                : altitudeFromSunTimes(now, sunrise, sunset);
 
-        return getApparentAltitude(
-            trueAlt,
-            activeWeather?.surfacePressureHpa ?? 1013.25,
-            activeWeather?.tempC ?? 25
-        );
+        if (lat !== undefined && lon !== undefined) {
+            return getApparentAltitude(
+                getSunAltitude(now, lat, lon),
+                activeWeather?.surfacePressureHpa ?? DEFAULT_ATMOSPHERE.pressureHpa,
+                activeWeather?.tempC ?? DEFAULT_ATMOSPHERE.tempC
+            );
+        }
+        // Repli approximatif (pas de réfraction : l'estimation est déjà grossière)
+        return altitudeFromSunTimes(now, sunrise, sunset);
     }, [now, lat, lon, sunrise?.getTime(), sunset?.getTime(), testAltitude, activeWeather?.surfacePressureHpa, activeWeather?.tempC]);
 
     const altKey = Math.round(altitude * 4) / 4;
 
     const { xml, isNight, skyTop, cycleTheme } = useMemo(() => {
-        // Facteur de réchauffement atmosphérique (AOD saharien / brume de poussière)
+        // Rougeoiement lié au trajet optique (masse d'air + aérosols)
         const extinction = calculateAtmosphericExtinction(
             altKey,
-            activeWeather?.aerosolOpticalDepth ?? 0.15,
-            activeWeather?.dustUgM3 ?? 20
+            activeWeather?.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
+            activeWeather?.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3
         );
 
         const sky = getSkyPalette(altKey, activeWeather, extinction.sunsetWarmthFactor);
         let darkMix = getDarkMix(altKey);
-        const night = altKey <= -6;
+        const night = altKey <= NIGHT_ALT;
 
-        // Illumination nocturne par la clarté lunaire (Pleine Lune sur les dunes)
-        if (night && lat !== undefined && lon !== undefined) {
+        // Clarté lunaire : éclaircit le paysage (jamais plus sombre), fondu continu sous l'horizon
+        if (altKey < 0 && lat !== undefined && lon !== undefined) {
             try {
                 const obs = new Astronomy.Observer(lat, lon, 0);
                 const mEq = Astronomy.Equator(Astronomy.Body.Moon, now, obs, true, true);
@@ -536,37 +576,34 @@ export default function DynamicBanner({
                     const moonClarity =
                         (mIllum.phase_fraction - 0.5) *
                         0.25 *
-                        Math.sin(Math.max(0, mHor.altitude) * (Math.PI / 180));
-                    // Atténue le noir sans forcer un plancher artificiel supérieur au crépuscule
-                    darkMix = Math.max(0.35, darkMix - moonClarity);
+                        Math.sin(mHor.altitude * (Math.PI / 180));
+                    const moonWeight = clamp01(-altKey / 6);
+                    darkMix = Math.max(0, darkMix - moonClarity * darkMix * moonWeight);
                 }
-            } catch {}
+            } catch { }
         }
 
-        // Cycle jour / crépuscules / nuit basé sur la hauteur apparente du soleil
+        // Cycle jour / crépuscules / nuit (mêmes seuils que isNight)
         let phase: BannerCyclePhase;
         let textPrimary: string;
         let textSecondary: string;
 
-        if (altKey >= 0) {
-            // JOUR : Soleil au-dessus de l'horizon
+        if (altKey >= DAY_ALT) {
             phase = "day";
             textPrimary = "#F2E7D2"; // Crème officiel Wal-Asr
             textSecondary = "#F8E8AC"; // Or éclat zénithal Wal-Asr
-        } else if (altKey > -12) {
-            // CRÉPUSCULES : Civil et Nautique
+        } else if (altKey > NIGHT_ALT) {
             phase = "twilight";
             textPrimary = "#FFF7ED"; // Blanc chaud / crème lumineux
-            textSecondary = "#F8E8AC"; // Or éclat zénithal Wal-Asr
+            textSecondary = "#F8E8AC";
         } else {
-            // NUIT : Nuit astronomique (alt <= -12°)
             phase = "night";
-            textPrimary = "#F2E7D2"; // Crème officiel Wal-Asr
+            textPrimary = "#F2E7D2";
             textSecondary = "#CFAE68"; // Or rayonnant officiel Wal-Asr
         }
 
         return {
-            xml: recolor(lightXml, sky, darkMix, activeWeather, altKey, night),
+            xml: recolor(lightXml, sky, darkMix, activeWeather, altKey),
             isNight: night,
             skyTop: sky.top,
             cycleTheme: {

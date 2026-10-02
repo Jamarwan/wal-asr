@@ -50,6 +50,7 @@ import { QuranModal } from './src/components/quran/QuranModal';
 import { HeaderShortcutPill } from './src/components/HeaderShortcutPill';
 import { QuranMiniPlayer } from './src/components/quran/QuranMiniPlayer';
 import { SurahPickerModal } from './src/components/quran/SurahPickerModal';
+import { VerseOfTheDayCard } from './src/components/quran/VerseOfTheDayCard';
 import { useQuranAudio } from './src/quran/useQuranAudio';
 import { syncPrayerWidget } from './src/widget/syncPrayerWidget';
 import {
@@ -261,16 +262,20 @@ function MainScreen({
   const [floatingDismissed, setFloatingDismissed] = useState(false);
   const lastActiveSurahAyah = useRef<string | null>(null);
 
-  // Re-enable floating player whenever a new recitation starts
+  // Re-enable floating player whenever a new recitation starts (unless standalone)
   useEffect(() => {
     if (quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null) {
+      if (quranAudio.isStandaloneAyah) {
+        setFloatingDismissed(true);
+        return;
+      }
       const key = `${quranAudio.surahNumber}:${quranAudio.ayahNumber}`;
       if (lastActiveSurahAyah.current !== key) {
         lastActiveSurahAyah.current = key;
         setFloatingDismissed(false);
       }
     }
-  }, [quranAudio.surahNumber, quranAudio.ayahNumber]);
+  }, [quranAudio.surahNumber, quranAudio.ayahNumber, quranAudio.isStandaloneAyah]);
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(new Date());
 
@@ -778,8 +783,8 @@ function MainScreen({
             />
           }
         >
-          {/* Floating Quran Mini Player when active outside Quran modal */}
-          {!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
+          {/* Floating Quran Mini Player when active outside Quran modal (hidden for standalone verse playback) */}
+          {!quranModalVisible && !floatingDismissed && !quranAudio.isStandaloneAyah && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
             <View style={{ marginTop: 2, marginBottom: 4 }}>
               <QuranMiniPlayer
                 surahNumber={quranAudio.surahNumber}
@@ -789,6 +794,11 @@ function MainScreen({
                 isLoading={quranAudio.isLoading}
                 volume={quranAudio.volume}
                 isMuted={quranAudio.isMuted}
+                playbackRate={quranAudio.playbackRate}
+                onPlaybackRateChange={quranAudio.setPlaybackRate}
+                sleepTimerMode={quranAudio.sleepTimerMode}
+                sleepTimerRemainingSec={quranAudio.sleepTimerRemainingSec}
+                onSetSleepTimer={quranAudio.setSleepTimer}
                 isRTL={isRTL}
                 language={settings.language}
                 onPlayPause={() => {
@@ -837,6 +847,17 @@ function MainScreen({
                 ephem={ephem}
                 onPressDetails={() => handleSelectTab('weather')}
                 language={settings.language}
+              />
+              <VerseOfTheDayCard
+                language={settings.language}
+                onOpenQuranToAyah={(surah, ayah) => {
+                  setFloatingDismissed(false);
+                  setQuranModalVisible(true);
+                  quranAudio.setCurrentAyah(surah, ayah);
+                }}
+                onPlayAyah={(surah, ayah) => {
+                  quranAudio.togglePlaySingleAyah(surah, ayah);
+                }}
               />
               <CalendarCard
                 initialDate={now}
@@ -1162,6 +1183,9 @@ export default function App() {
     Outfit_700Bold,
     Outfit_800ExtraBold,
     Outfit_900Black,
+    AmiriQuran: require('./assets/fonts/AmiriQuran.ttf'),
+    SurahNames: require('./assets/fonts/SurahNames.ttf'),
+    KFGQPCHafs: require('./assets/fonts/KFGQPCHafs.ttf'),
   });
   const [settings, setSettings] = useState<AppSettings>(() => getSettings());
   const [isSplashDone, setIsSplashDone] = useState(false);

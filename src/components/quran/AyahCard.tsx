@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { AyahData, QuranTranslationLang } from '../../quran/types';
 import { toArabicDigits } from '../../lib/i18n/translations';
+import { splitAyahIntoWords } from '../../quran/timingService';
 import { GoldBorderCard } from '../GoldBorderCard';
 
 interface Props {
@@ -13,9 +14,13 @@ interface Props {
   translationFontSize: number;
   isPlaying: boolean;
   isLoading: boolean;
+  activeWordIndex?: number | null;
   onPlayPress: () => void;
+  onWordPress?: (wordNumber: number) => void;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
+  onOpenTafsir?: () => void;
+  onShareAyah?: () => void;
   juzNumberStart?: number;
   hizbNumberStart?: number;
 }
@@ -27,9 +32,13 @@ const AyahCardComponent: React.FC<Props> = ({
   translationFontSize,
   isPlaying,
   isLoading,
+  activeWordIndex,
   onPlayPress,
+  onWordPress,
   isFavorite = false,
   onToggleFavorite,
+  onOpenTafsir,
+  onShareAyah,
   juzNumberStart,
   hizbNumberStart,
 }) => {
@@ -47,14 +56,10 @@ const AyahCardComponent: React.FC<Props> = ({
   return (
     <GoldBorderCard
       borderWidth={isPlaying ? 2 : 1.5}
-      borderRadius={16}
+      borderRadius={24}
       glow={isPlaying}
       angle="diagonal"
-      innerBackgroundColor={
-        isPlaying
-          ? (isDark ? '#14382C' : '#E0F2EE')
-          : theme.card
-      }
+      innerBackgroundColor={theme.card}
       style={{ marginBottom: 12 }}
       contentStyle={{ padding: 16 }}
     >
@@ -82,10 +87,10 @@ const AyahCardComponent: React.FC<Props> = ({
             <GoldBorderCard
               borderWidth={1}
               borderRadius={8}
-              innerBackgroundColor={isDark ? '#14382C' : '#E0F2EE'}
+              innerBackgroundColor={isDark ? '#2b2416' : '#fef7e6'}
             >
               <View style={styles.juzBadgeInner}>
-                <Text style={[styles.juzText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
+                <Text style={[styles.juzText, { color: isDark ? '#f8e8ac' : '#835e24' }]}>
                   {translationLang === 'ar_only' ? `الجزء ${toArabicDigits(juzNumberStart)}` : `Juz ${juzNumberStart}`}
                 </Text>
               </View>
@@ -96,10 +101,10 @@ const AyahCardComponent: React.FC<Props> = ({
             <GoldBorderCard
               borderWidth={1}
               borderRadius={8}
-              innerBackgroundColor={isDark ? '#14382C' : '#E0F2EE'}
+              innerBackgroundColor={isDark ? '#2b2416' : '#fef7e6'}
             >
               <View style={styles.juzBadgeInner}>
-                <Text style={[styles.juzText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
+                <Text style={[styles.juzText, { color: isDark ? '#f8e8ac' : '#835e24' }]}>
                   {translationLang === 'ar_only' ? `الحزب ${toArabicDigits(hizbNumberStart)}` : `Hizb ${hizbNumberStart}`}
                 </Text>
               </View>
@@ -122,11 +127,53 @@ const AyahCardComponent: React.FC<Props> = ({
         </View>
 
         <View style={styles.rightActions}>
+          {onOpenTafsir && (
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={16}
+              innerBackgroundColor={theme.cardAlt}
+            >
+              <TouchableOpacity
+                style={styles.actionBtnInner}
+                onPress={onOpenTafsir}
+                activeOpacity={0.7}
+                accessibilityLabel="Consulter l'exégèse (Tafsir)"
+              >
+                <Ionicons
+                  name="book-outline"
+                  size={15}
+                  color={isDark ? '#F2E7D2' : '#1A1814'}
+                />
+              </TouchableOpacity>
+            </GoldBorderCard>
+          )}
+
+          {onShareAyah && (
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={16}
+              innerBackgroundColor={theme.cardAlt}
+            >
+              <TouchableOpacity
+                style={styles.actionBtnInner}
+                onPress={onShareAyah}
+                activeOpacity={0.7}
+                accessibilityLabel="Partager ce verset"
+              >
+                <Ionicons
+                  name="share-social-outline"
+                  size={15}
+                  color={isDark ? '#F2E7D2' : '#1A1814'}
+                />
+              </TouchableOpacity>
+            </GoldBorderCard>
+          )}
+
           {onToggleFavorite && (
             <GoldBorderCard
               borderWidth={1}
               borderRadius={16}
-              innerBackgroundColor={isFavorite ? (isDark ? '#2b2416' : '#fef7e6') : (isDark ? '#14382C' : '#e0f2ee')}
+              innerBackgroundColor={isFavorite ? (isDark ? '#2b2416' : '#fef7e6') : theme.cardAlt}
             >
               <TouchableOpacity
                 style={styles.actionBtnInner}
@@ -137,7 +184,7 @@ const AyahCardComponent: React.FC<Props> = ({
                 <Ionicons
                   name={isFavorite ? 'bookmark' : 'bookmark-outline'}
                   size={16}
-                  color={isFavorite ? '#f8e8ac' : (isDark ? '#6ee7b7' : '#00798e')}
+                  color={isFavorite ? '#f8e8ac' : (isDark ? '#F2E7D2' : '#1A1814')}
                 />
               </TouchableOpacity>
             </GoldBorderCard>
@@ -146,7 +193,7 @@ const AyahCardComponent: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1}
             borderRadius={16}
-            innerBackgroundColor={isPlaying ? (isDark ? '#059669' : '#10b981') : (isDark ? '#0f4d44' : '#00798e')}
+            innerBackgroundColor={isPlaying ? theme.gold : (isDark ? '#0f4d44' : '#00798e')}
           >
             <TouchableOpacity
               style={styles.actionBtnInner}
@@ -155,9 +202,9 @@ const AyahCardComponent: React.FC<Props> = ({
               accessibilityLabel={isPlaying ? 'Pause' : 'Écouter ce verset'}
             >
               {isLoading ? (
-                <Ionicons name="reload" size={16} color="#f2e7d2" />
+                <Ionicons name="reload" size={16} color={isPlaying ? '#081c15' : '#f2e7d2'} />
               ) : isPlaying ? (
-                <Ionicons name="pause" size={16} color="#FFFFFF" />
+                <Ionicons name="pause" size={16} color="#081c15" />
               ) : (
                 <Ionicons name="play" size={16} color="#f2e7d2" style={{ marginLeft: 1 }} />
               )}
@@ -174,13 +221,43 @@ const AyahCardComponent: React.FC<Props> = ({
             {
               color: theme.textPrimary,
               fontSize: arabicFontSize,
-              lineHeight: Math.round(arabicFontSize * 1.9),
+              lineHeight: Math.round(arabicFontSize * 2.1),
             },
           ]}
         >
-          {ayah.arabic}{' '}
+          {isPlaying ? (
+            splitAyahIntoWords(ayah.arabic).map((word, idx) => {
+              const wordNum = idx + 1;
+              const isActive = activeWordIndex === wordNum;
+              return (
+                <Text
+                  key={idx}
+                  onPress={onWordPress ? () => onWordPress(wordNum) : undefined}
+                  style={
+                    isActive
+                      ? [
+                          styles.activeWordText,
+                          {
+                            backgroundColor: isDark
+                              ? 'rgba(207, 174, 104, 0.35)'
+                              : 'rgba(207, 174, 104, 0.28)',
+                            color: isDark ? '#FFF9E6' : '#2A1C04',
+                          },
+                        ]
+                      : undefined
+                  }
+                >
+                  {word}{' '}
+                </Text>
+              );
+            })
+          ) : (
+            <>
+              {ayah.arabic}{' '}
+            </>
+          )}
           <Text style={[styles.ayahEndSymbol, { color: theme.gold }]}>
-            ۝{toArabicIndic(ayah.ayahNumber)}
+            {toArabicIndic(ayah.ayahNumber)}
           </Text>
         </Text>
       </View>
@@ -297,14 +374,17 @@ const styles = StyleSheet.create({
   arabicText: {
     textAlign: 'right',
     writingDirection: 'rtl',
-    fontFamily: 'Outfit_500Medium',
-    fontWeight: '500',
+    fontFamily: 'KFGQPCHafs',
     letterSpacing: 0,
   },
+  activeWordText: {
+    fontFamily: 'KFGQPCHafs',
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
   ayahEndSymbol: {
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
-    fontSize: 20,
+    fontFamily: 'KFGQPCHafs',
+    fontSize: 22,
   },
   translationContainer: {
     borderTopWidth: 1,
@@ -327,6 +407,7 @@ export const AyahCard = React.memo(AyahCardComponent, (prev, next) => {
     prev.arabicFontSize === next.arabicFontSize &&
     prev.translationFontSize === next.translationFontSize &&
     prev.translationLang === next.translationLang &&
+    prev.activeWordIndex === next.activeWordIndex &&
     prev.ayah.arabic === next.ayah.arabic &&
     prev.ayah.translationFr === next.ayah.translationFr &&
     prev.ayah.translationEn === next.ayah.translationEn

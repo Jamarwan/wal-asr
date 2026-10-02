@@ -1,64 +1,76 @@
 /**
  * astronomyPhysics.ts
  *
- * Moteur physique et astronomique haute précision pour Wal-Asr.
- * Formules physiques de référence :
- *   - Réfraction atmosphérique : G.G. Bennett (1982), USNO Astronomical Almanac
- *   - Masse d'air optique : Kasten & Young (1989), continue de 90° à l'horizon (X = 37.9)
- *   - Extinction atmosphérique : Loi de Beer-Lambert (Rayleigh + AOD 550nm CAMS)
- *   - Orientation du croissant : Jean Meeus (Astronomical Algorithms chap. 48) & XEphem moon.c
- *   - Déclinaison magnétique : World Magnetic Model (NOAA / WMM) via geomagnetism
- *   - Visibilité atmosphérique : Loi de Koschmieder (V = 3.912 / beta_ext) avec gonflement hygroscopique f(RH)
+ * Moteur physique et astronomique pour Wal-Asr.
+ * Algorithmes inspirés de XEphem libastro (refract.c, airmass.c, moon.c) et de Skyfield.
+ *
+ * Conventions (importantes) :
+ *  - Toutes les hauteurs sont en degrés.
+ *  - "vraie" = géométrique (sans atmosphère) ; "apparente" = observée (réfractée).
+ *  - La réfraction de Bennett (1982) prend une hauteur APPARENTE en entrée.
+ *  - La masse d'air prend une hauteur APPARENTE (Kasten & Young 1989).
  */
 
 import * as Astronomy from 'astronomy-engine';
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const geomag = require('geomagnetism');
 
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
 
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+
+/** Interpolation lisse (0 pour x<=e0, 1 pour x>=e1). */
+export function smoothstep(e0: number, e1: number, x: number): number {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
 // ============================================================================
-// 1. RÉFRACTION ATMOSPHÉRIQUE DYNAMIQUE (Bennett 1982 / USNO)
+// 0. VALEURS ATMOSPHÉRIQUES PAR DÉFAUT (source unique pour tous les fichiers)
+// ============================================================================
+
+export const DEFAULT_ATMOSPHERE = {
+  pressureHpa: 1013.25,
+  tempC: 25,
+  cloudCoverPct: 0,
+  humidityPct: 65,
+  visibilityM: 25000,
+  aerosolOpticalDepth: 0.15,
+  dustUgM3: 20,
+} as const;
+
+// ============================================================================
+// 1. RÉFRACTION ATMOSPHÉRIQUE (Bennett 1982, hauteur apparente)
 // ============================================================================
 
 /**
- * Calcule l'angle de réfraction atmosphérique R (en degrés) pour une hauteur observée.
- * Formule de G.G. Bennett (1982), recommandée par l'USNO (Astronomical Almanac).
+ * Réfraction R (en degrés) pour une hauteur APPARENTE.
+ * R(arcmin) = cot(h + 7.31 / (h + 4.4)) × (P / 1010) × (283 / (273 + T))
  *
- * @param altDeg Hauteur au-dessus de l'horizon (en degrés)
- * @param pressureHpa Pression atmosphérique au sol (en hPa / mbar, réf standard = 1013.25)
- * @param tempC Température ambiante au sol (en °C, réf standard = 15.0°C)
- * @returns Réfraction en degrés (positive, soulève visuellement les astres)
+ * Au-dessous de -1.5° la formule est évaluée à -1.5° puis atténuée en douceur
+ * jusqu'à 0 à -3° (pas de saut brutal dans les dégradés de ciel).
  */
 export function calculateAtmosphericRefraction(
   altDeg: number,
   pressureHpa: number = 1013.25,
   tempC: number = 15.0
 ): number {
-  if (altDeg < -2.0 || altDeg > 89.95) return 0;
+  const P = clamp(pressureHpa, 800, 1100);
+  const T = clamp(tempC, -40, 60);
 
-  // Hauteur bornée pour l'argument cotangente de Bennett (évite singularité sous -4.4°)
-  const hClamped = Math.max(-0.5, altDeg);
-  const cotanArg = (hClamped + 7.31 / (hClamped + 4.4)) * DEG2RAD;
-  const r0 = 0.016667 / Math.tan(cotanArg);
+  const h = Math.min(altDeg, 90);
+  if (h > 89.9) return 0; // la formule devient négative tout près du zénith
 
-  // Correction barométrique et thermométrique (densité de l'air)
-  const factor = (0.28 * pressureHpa) / (tempC + 273.15);
-  let r = r0 * factor;
+  const hEval = Math.max(h, -1.5);
+  const arcmin = 1 / Math.tan((hEval + 7.31 / (hEval + 4.4)) * DEG2RAD);
 
-  // Atténuation progressive et continue sous l'horizon entre -0.5° et -2.0°
-  if (altDeg < -0.5) {
-    const taper = Math.max(0, (altDeg - (-2.0)) / 1.5);
-    r *= taper;
-  }
+  // 1 à -1.5°, 0 à -3° (atténuation douce)
+  const fadeFactor = h >= -1.5 ? 1 : smoothstep(-3.0, -1.5, h);
 
-  return Math.max(0, r);
+  const factor = (P / 1010) * (283 / (273 + T));
+  return Math.max(0, (arcmin / 60) * factor * fadeFactor);
 }
 
-/**
- * Calcule l'angle de réfraction atmosphérique en minutes d'arc (arcmin).
- */
+/** Réfraction en minutes d'arc (hauteur APPARENTE en entrée). ~34' à 0° en conditions standard. */
 export function getAtmosphericRefraction(
   altDeg: number,
   pressureHpa: number = 1013.25,
@@ -68,79 +80,74 @@ export function getAtmosphericRefraction(
 }
 
 /**
- * Convertit une hauteur vraie géométrique en hauteur apparente observée à l'œil nu.
- * Applique la réfraction atmosphérique de Bennett avec atténuation sous l'horizon.
+ * Hauteur vraie (géométrique) -> hauteur apparente (observée).
+ * Point fixe : apparente = vraie + R(apparente).
  */
 export function getApparentAltitude(
   trueAltDeg: number,
   pressureHpa: number = 1013.25,
   tempC: number = 15.0
 ): number {
-  if (trueAltDeg < -2.0) return trueAltDeg;
-  let alt = trueAltDeg;
-  for (let i = 0; i < 4; i++) {
-    const r = calculateAtmosphericRefraction(alt, pressureHpa, tempC);
-    const nextAlt = trueAltDeg + r;
-    if (Math.abs(nextAlt - alt) < 1e-4) break;
-    alt = nextAlt;
+  let app = trueAltDeg;
+  for (let i = 0; i < 8; i++) {
+    const next = trueAltDeg + calculateAtmosphericRefraction(app, pressureHpa, tempC);
+    if (Math.abs(next - app) < 1e-5) {
+      app = next;
+      break;
+    }
+    app = next;
   }
-  return alt;
+  return app;
 }
 
-/**
- * Convertit une hauteur apparente observée en hauteur vraie géométrique.
- */
+/** Hauteur apparente -> hauteur vraie (géométrique). */
 export function getTrueAltitude(
   apparentAltDeg: number,
   pressureHpa: number = 1013.25,
   tempC: number = 15.0
 ): number {
-  const r = calculateAtmosphericRefraction(apparentAltDeg, pressureHpa, tempC);
-  return apparentAltDeg - r;
+  return apparentAltDeg - calculateAtmosphericRefraction(apparentAltDeg, pressureHpa, tempC);
 }
 
 // ============================================================================
-// 2. MASSE D'AIR OPTIQUE RELATIVE (Kasten & Young 1989)
+// 2. MASSE D'AIR OPTIQUE (Kasten & Young 1989, hauteur apparente)
 // ============================================================================
 
 /**
- * Calcule la masse d'air optique relative X traversée par les rayons lumineux.
- * Formule standard de Kasten & Young (1989), valide et continue du zénith jusqu'à l'horizon.
- * X = 1.0 au zénith (90°), 10.3 à 5°, 22.5 à 1.5°, 37.9 à 0° (horizon).
- *
- * @param apparentAltDeg Hauteur apparente de l'astre (en degrés)
- * @returns Masse d'air sans dimension (1.0 à 38.0)
+ * X = 1 / ( sin h + 0.50572 · (h + 6.07995)^-1.6364 )   (h en degrés, apparente)
+ * ≈ 1.0 au zénith, 2.0 à 30°, 10.3 à 5°, 22.4 à 1.5°, 37.9 à l'horizon.
+ * Valable jusqu'à l'horizon (contrairement au polynôme de Hardie, limité à ~80° de distance zénithale).
+ * Les hauteurs négatives sont ramenées à 0° (valeur max ≈ 37.9).
  */
 export function calculateOpticalAirmass(apparentAltDeg: number): number {
-  if (apparentAltDeg >= 90.0) return 1.0;
-  const h = Math.max(0.0, apparentAltDeg);
-  // Kasten & Young (1989) : X = 1 / (sin(h) + 0.50572 * (h + 6.07995)^(-1.6364))
-  const denom = Math.sin(h * DEG2RAD) + 0.50572 * Math.pow(h + 6.07995, -1.6364);
-  const x = 1.0 / denom;
-  return Math.min(38.0, Math.max(1.0, x));
+  const h = clamp(apparentAltDeg, 0, 90);
+  const x = 1 / (Math.sin(h * DEG2RAD) + 0.50572 * Math.pow(h + 6.07995, -1.6364));
+  return Math.max(1, x);
 }
 
+/** Alias conservé pour compatibilité. */
+export const opticalAirmass = calculateOpticalAirmass;
+
 // ============================================================================
-// 3. DÉPRESSION GÉODÉSIQUE DE L'HORIZON (Dip of Horizon)
+// 3. DÉPRESSION DE L'HORIZON
 // ============================================================================
 
 /**
- * Calcule l'angle de dépression géométrique de l'horizon dû à l'altitude de l'observateur.
- * theta = arccos( R / (R + h) ) en degrés
- *
- * @param elevationMeters Altitude au-dessus du niveau de la mer (en mètres)
- * @returns Angle de dépression en degrés (positif)
+ * Dépression de l'horizon due à l'altitude de l'observateur.
+ * Géométrique : acos(R / (R + h)) ≈ 0.0321° · √h (h en mètres).
+ * Avec réfraction terrestre moyenne (option) : ≈ 0.0293° · √h (1.76' · √h).
  */
-export function calculateHorizonDip(elevationMeters: number): number {
+export function calculateHorizonDip(
+  elevationMeters: number,
+  withTerrestrialRefraction: boolean = false
+): number {
   if (elevationMeters <= 0) return 0;
-  const R = 6371000;
-  const ratio = R / (R + elevationMeters);
-  if (ratio >= 1.0) return 0;
-  return Math.acos(ratio) * RAD2DEG;
+  const R = 6371000 / (withTerrestrialRefraction ? 1 - 1 / 6 : 1);
+  return Math.acos(R / (R + elevationMeters)) * RAD2DEG;
 }
 
 // ============================================================================
-// 4. TRANSMISSION ET EXTINCTION ATMOSPHÉRIQUE (Beer-Lambert & AOD)
+// 4. EXTINCTION ATMOSPHÉRIQUE
 // ============================================================================
 
 export interface AtmosphericExtinction {
@@ -148,43 +155,39 @@ export interface AtmosphericExtinction {
   rayleighOpticalDepth: number;
   aerosolOpticalDepth: number;
   totalTransmission: number; // 0.0 (opaque) à 1.0 (pur)
-  totalExtinctionMag: number; // Extinction en magnitudes (1.0857 * tau)
-  sunsetWarmthFactor: number; // 0.0 (bleu standard) à 1.0 (rougeoiement naturel intense)
+  totalExtinctionMag: number; // 1.0857 * tau
+  /**
+   * Rougeoiement lié au trajet optique (0 = ciel bleu, 1 = rouge intense).
+   * Ne contient PAS la brume de poussière elle-même (à traiter séparément).
+   */
+  sunsetWarmthFactor: number;
 }
 
 /**
- * Calcule l'extinction atmosphérique et le réchauffement des teintes du ciel
- * en combinant la masse d'air (Kasten & Young 1989) et les aérosols réels (CAMS).
- *
- * @param altDeg Hauteur du soleil ou de la lune (degrés)
- * @param aod550 Épaisseur optique des aérosols à 550nm (typique: 0.05 ciel pur, 0.25 moyen, >0.6 brume sèche/Harmattan)
- * @param dustUgM3 Concentration de poussières désertiques en suspension (ug/m3)
+ * @param altDeg hauteur APPARENTE du soleil ou de la lune
+ * @param aod550 épaisseur optique des aérosols à 550 nm
+ * @param dustUgM3 concentration de poussières (µg/m³)
  */
 export function calculateAtmosphericExtinction(
   altDeg: number,
-  aod550: number = 0.15,
-  dustUgM3: number = 20
+  aod550: number = DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
+  dustUgM3: number = DEFAULT_ATMOSPHERE.dustUgM3
 ): AtmosphericExtinction {
-  const airmass = calculateOpticalAirmass(Math.max(0, altDeg));
+  const airmass = calculateOpticalAirmass(altDeg);
 
-  // Épaisseur optique Rayleigh standard au zénith à 550nm ~ 0.098
-  const tauRayleigh = 0.098;
+  const tauRayleigh = 0.098; // zénith, 550 nm
 
-  // AOD effectif intégrant la charge en poussières désertiques
+  // L'AOD inclut déjà les poussières : on prend le max, on ne somme pas
   const effectiveAod = Math.max(aod550, (dustUgM3 / 250) * 0.5);
 
-  // Épaisseur optique totale le long de la ligne de visée
   const totalOpticalDepth = (tauRayleigh + effectiveAod) * airmass;
-
-  // Loi de Beer-Lambert : I / I0 = exp(-tau * X)
   const transmission = Math.exp(-Math.min(10, totalOpticalDepth));
-
-  // Extinction en magnitudes : Delta_m = 1.0857 * tau
   const totalExtinctionMag = Number((1.0857 * totalOpticalDepth).toFixed(2));
 
-  // Facteur de réchauffement naturel du coucher de soleil (recalibré sur X = 38 à l'horizon)
-  const airmassComponent = Math.min(1.0, Math.max(0, (airmass - 1.0) / 37.0));
-  const warmth = Math.min(1.0, airmassComponent * 0.75 + Math.min(0.25, effectiveAod * 0.5));
+  // 0 pour X <= 2 (soleil haut), 1 à l'horizon (X ≈ 38)
+  const pathTerm = clamp((airmass - 2) / (38 - 2), 0, 1);
+  const aerosolTerm = Math.min(0.4, effectiveAod * 0.8) * Math.min(1, 0.25 + pathTerm);
+  const warmth = Math.min(1, 0.6 * pathTerm + aerosolTerm * pathTerm);
 
   return {
     airmass,
@@ -197,23 +200,50 @@ export function calculateAtmosphericExtinction(
 }
 
 // ============================================================================
-// 5. ORIENTATION DU CROISSANT LUNAIRE (Meeus chap. 48 / XEphem moon.c)
+// 5. ANGLE PARALLACTIQUE & ORIENTATION DU CROISSANT
 // ============================================================================
 
+/**
+ * Angle parallactique η (degrés, 0..360) d'un astre.
+ * @param raHours ascension droite DE LA DATE (heures) — ex. Equator(..., ofdate=true)
+ * @param decDeg déclinaison de la date (degrés)
+ * La longitude est positive vers l'Est.
+ */
+export function parallacticAngleDeg(
+  date: Date,
+  latDeg: number,
+  lonDeg: number,
+  raHours: number,
+  decDeg: number
+): number {
+  const lstHours = (((Astronomy.SiderealTime(date) + lonDeg / 15) % 24) + 24) % 24;
+  let haDeg = (lstHours - raHours) * 15;
+  haDeg = ((((haDeg + 180) % 360) + 360) % 360) - 180;
+
+  const H = haDeg * DEG2RAD;
+  const phi = latDeg * DEG2RAD;
+  const dec = decDeg * DEG2RAD;
+
+  const eta = Math.atan2(
+    Math.sin(H),
+    Math.tan(phi) * Math.cos(dec) - Math.sin(dec) * Math.cos(H)
+  );
+  return (((eta * RAD2DEG) % 360) + 360) % 360;
+}
+
 export interface MoonLimbOrientation {
-  parallacticAngleDeg: number;  // Angle parallactique eta (degrés)
-  brightLimbAngleDeg: number;   // Angle de position du limbe éclairé q (repère équatorial, antihoraire depuis N)
-  zenithLimbAngleDeg: number;   // Angle zénithal chi = q - eta (antihoraire depuis Zénith)
-  rotationDeg: number;          // Angle de rotation horaire pour affichage SVG (-chi ou 360 - chi)
+  parallacticAngleDeg: number; // η
+  brightLimbAngleDeg: number;  // q : angle de position du limbe éclairé, depuis le Nord céleste vers l'Est
+  zenithLimbAngleDeg: number;  // χ = q − η : angle du limbe éclairé depuis le zénith local (sens anti-horaire à l'écran)
+  /**
+   * Rotation à appliquer à une icône dont le côté ÉCLAIRÉ pointe vers le HAUT quand rotation = 0,
+   * en `rotate()` SVG/CSS (sens HORAIRE) : −χ.
+   */
+  rotationDeg: number;
 }
 
 /**
- * Calcule l'angle d'orientation exact du limbe éclairé et des cornes du croissant lunaire.
- * Formules de Jean Meeus (Astronomical Algorithms chap. 48) et XEphem libastro/moon.c.
- *
- * @param date Date et heure
- * @param lat Latitude observateur (degrés)
- * @param lon Longitude observateur (degrés)
+ * Orientation du croissant dans le ciel local (Meeus, Astronomical Algorithms ch. 48).
  */
 export function calculateMoonLimbOrientation(
   date: Date,
@@ -222,186 +252,262 @@ export function calculateMoonLimbOrientation(
 ): MoonLimbOrientation {
   const obs = new Astronomy.Observer(lat, lon, 0);
 
-  // Coordonnées équatoriales topocentriques du Soleil et de la Lune à la date exacte (ofdate = true)
   const sunEq = Astronomy.Equator(Astronomy.Body.Sun, date, obs, true, true);
   const moonEq = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
 
-  const alphaSun = sunEq.ra * 15 * DEG2RAD; // RA en radians
-  const deltaSun = sunEq.dec * DEG2RAD;     // Dec en radians
+  const alphaSun = sunEq.ra * 15 * DEG2RAD;
+  const deltaSun = sunEq.dec * DEG2RAD;
   const alphaMoon = moonEq.ra * 15 * DEG2RAD;
   const deltaMoon = moonEq.dec * DEG2RAD;
 
-  // 1. Angle de position du limbe éclairé (q) dans le repère équatorial
-  const deltaAlpha = alphaSun - alphaMoon;
-  const numQ = Math.cos(deltaSun) * Math.sin(deltaAlpha);
-  const denQ =
+  // q : angle de position du limbe éclairé
+  const dA = alphaSun - alphaMoon;
+  const qRad = Math.atan2(
+    Math.cos(deltaSun) * Math.sin(dA),
     Math.sin(deltaSun) * Math.cos(deltaMoon) -
-    Math.cos(deltaSun) * Math.sin(deltaMoon) * Math.cos(deltaAlpha);
-  const qRad = Math.atan2(numQ, denQ);
-  const qDeg = ((qRad * RAD2DEG) % 360 + 360) % 360;
+    Math.cos(deltaSun) * Math.sin(deltaMoon) * Math.cos(dA)
+  );
+  const qDeg = (((qRad * RAD2DEG) % 360) + 360) % 360;
 
-  // 2. Angle parallactique eta de la Lune (temps sidéral local ofdate)
-  const lstHours = ((Astronomy.SiderealTime(date) + lon / 15) % 24 + 24) % 24;
-  let haHours = (lstHours - moonEq.ra + 24) % 24;
-  if (haHours > 12) haHours -= 24;
-  const H = haHours * 15 * DEG2RAD; // Angle horaire en radians
-  const phi = lat * DEG2RAD;
+  // η : angle parallactique de la Lune
+  const etaDeg = parallacticAngleDeg(date, lat, lon, moonEq.ra, moonEq.dec);
 
-  const numEta = Math.sin(H);
-  const denEta = Math.tan(phi) * Math.cos(deltaMoon) - Math.sin(deltaMoon) * Math.cos(H);
-  const etaRad = Math.atan2(numEta, denEta);
-  const etaDeg = ((etaRad * RAD2DEG) % 360 + 360) % 360;
-
-  // 3. Angle zénithal chi = q - eta (mesuré antihoraire depuis le zénith local)
-  const chiDeg = (qDeg - etaDeg + 360) % 360;
-
-  // Pour la rotation SVG : rotate() est horaire, donc rotation = (360 - chi) % 360
-  const rotationDeg = (360 - chiDeg) % 360;
+  // χ = q − η
+  const chiDeg = (((qDeg - etaDeg) % 360) + 360) % 360;
 
   return {
     parallacticAngleDeg: etaDeg,
     brightLimbAngleDeg: qDeg,
     zenithLimbAngleDeg: chiDeg,
-    rotationDeg,
+    rotationDeg: (360 - chiDeg) % 360,
   };
 }
 
 // ============================================================================
-// 6. DÉCLINAISON MAGNÉTIQUE (World Magnetic Model NOAA / WMM)
+// 6. DÉCLINAISON MAGNÉTIQUE (WMM via `geomagnetism`, repli IGRF-13 degré 3)
 // ============================================================================
+//
+// Principal : WMM via le paquet `geomagnetism`. Repli (paquet absent / date hors validité) :
+// modèle tronqué au degré 3 (coefficients IGRF-13, époque 2020 + variation séculaire).
+// Précision mesurée : erreur de 1 à 3° selon les villes (la troncature ignore les anomalies régionales).
+// Pour une précision < 0.5°, préférer `trueHeading` d'expo-location (corrigé par l'OS
+// avec le WMM) ou un vrai WMM2025 (paquet `geomagnetism`).
+
+// [n, m, g, h, gDot, hDot] — nT et nT/an
+const IGRF_COEFFS: Array<[number, number, number, number, number, number]> = [
+  [1, 0, -29404.8, 0, 5.7, 0],
+  [1, 1, -1450.9, 4652.5, 7.4, -25.9],
+  [2, 0, -2499.6, 0, -11.0, 0],
+  [2, 1, 2982.0, -2991.6, -7.0, -30.2],
+  [2, 2, 1677.0, -734.6, -2.1, -22.4],
+  [3, 0, 1363.2, 0, 2.2, 0],
+  [3, 1, -2381.2, -82.1, -5.9, 6.0],
+  [3, 2, 1236.2, 241.9, 3.1, -1.1],
+  [3, 3, 525.7, -543.4, -12.0, 0.5],
+];
+
+/** Fonctions de Legendre de Schmidt (quasi-normalisées) et dérivées en θ, degrés 1..3. */
+function schmidtLegendre(n: number, m: number, c: number, s: number): [number, number] {
+  const r3 = Math.sqrt(3), r6 = Math.sqrt(6), r10 = Math.sqrt(10), r15 = Math.sqrt(15);
+  switch (`${n}${m}`) {
+    case '10': return [c, -s];
+    case '11': return [s, c];
+    case '20': return [(3 * c * c - 1) / 2, -3 * c * s];
+    case '21': return [r3 * c * s, r3 * (c * c - s * s)];
+    case '22': return [(r3 / 2) * s * s, r3 * s * c];
+    case '30': return [(5 * c ** 3 - 3 * c) / 2, (-s * (15 * c * c - 3)) / 2];
+    case '31': return [(r6 / 4) * s * (5 * c * c - 1), (r6 / 4) * (5 * c ** 3 - c - 10 * c * s * s)];
+    case '32': return [(r15 / 2) * c * s * s, (r15 / 2) * (2 * s * c * c - s ** 3)];
+    case '33': return [(r10 / 4) * s ** 3, (r10 / 4) * 3 * s * s * c];
+    default: return [0, 0];
+  }
+}
+
+/** Année décimale (ex. 2026.75). */
+export function decimalYear(date: Date = new Date()): number {
+  const y = date.getUTCFullYear();
+  const start = Date.UTC(y, 0, 1);
+  const end = Date.UTC(y + 1, 0, 1);
+  return y + (date.getTime() - start) / (end - start);
+}
+
+/** Repli : déclinaison par IGRF-13 tronqué au degré 3 (erreur typique 1 à 3°). */
+function igrf3Declination(lat: number, lon: number, year: number): number {
+  const dt = year - 2020.0;
+
+  // Latitude géodésique -> géocentrique (WGS84)
+  const f = 1 / 298.257223563;
+  const latRad = lat * DEG2RAD;
+  const latGc = Math.atan((1 - f) * (1 - f) * Math.tan(latRad));
+  const psi = latRad - latGc;
+
+  const theta = Math.PI / 2 - latGc;
+  const c = Math.cos(theta);
+  const s = Math.sin(theta);
+  const phi = lon * DEG2RAD;
+
+  let Br = 0; // radial (vers le haut)
+  let Bt = 0; // vers le Sud (θ croissant)
+  let Bp = 0; // vers l'Est
+
+  for (const [n, m, g0, h0, gd, hd] of IGRF_COEFFS) {
+    const g = g0 + gd * dt;
+    const h = h0 + hd * dt;
+    const [P, dP] = schmidtLegendre(n, m, c, s);
+    const cm = Math.cos(m * phi);
+    const sm = Math.sin(m * phi);
+    // (a/r) = 1 en surface
+    Br += (n + 1) * (g * cm + h * sm) * P;
+    Bt -= (g * cm + h * sm) * dP;
+    Bp += (m * (g * sm - h * cm) * P) / (s || 1e-9);
+  }
+
+  const Xgc = -Bt; // Nord (géocentrique)
+  const Zgc = -Br; // vers le bas
+  const Y = Bp;
+
+  // Rotation vers le repère géodésique local
+  const X = Xgc * Math.cos(psi) + Zgc * Math.sin(psi);
+
+  return Number((Math.atan2(Y, X) * RAD2DEG).toFixed(2));
+}
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+let geomag: any = null;
+try {
+  geomag = require('geomagnetism');
+} catch {
+  geomag = null;
+}
+
+const geomagModelCache = new Map<string, any>();
+
+function yearToDate(year: number): Date {
+  const y = Math.floor(year);
+  const start = Date.UTC(y, 0, 1);
+  const end = Date.UTC(y + 1, 0, 1);
+  return new Date(start + (year - y) * (end - start));
+}
 
 /**
- * Calcule la déclinaison magnétique locale selon le World Magnetic Model (NOAA / WMM).
- * Déclinaison précise : Dakar ≈ -5.9°, Paris ≈ +2.0°, Riyad ≈ +3.1°, New York ≈ -12.5°
- *
- * @param lat Latitude en degrés (-90 à +90)
- * @param lon Longitude en degrés (-180 à +180)
- * @param dateOrYear Date ou année décimale (défaut = aujourd'hui)
- * @returns Déclinaison magnétique en degrés (+ = Est, - = Ouest)
+ * Déclinaison magnétique locale (degrés, + = Est, − = Ouest).
+ * @param dateOrYear Date ou année décimale (défaut : maintenant)
  */
 export function calculateMagneticDeclination(
   lat: number,
   lon: number,
   dateOrYear: Date | number = new Date()
 ): number {
-  try {
-    const d = typeof dateOrYear === 'number'
-      ? new Date(dateOrYear, 0, 1)
-      : dateOrYear;
-    const model = geomag.model(d);
-    const info = model.point([lat, lon]);
-    return Number(info.decl.toFixed(2));
-  } catch {
-    return 0;
+  const date = typeof dateOrYear === 'number' ? yearToDate(dateOrYear) : dateOrYear;
+
+  if (geomag) {
+    try {
+      const key = date.toISOString().slice(0, 10); // un modèle par jour
+      let model = geomagModelCache.get(key);
+      if (!model) {
+        model = geomag.model(date);
+        geomagModelCache.set(key, model);
+        if (geomagModelCache.size > 4) {
+          const firstKey = geomagModelCache.keys().next().value;
+          if (firstKey) geomagModelCache.delete(firstKey);
+        }
+      }
+      const decl = model.point([lat, lon]).decl;
+      if (Number.isFinite(decl)) return Number(decl.toFixed(2));
+    } catch {
+      // repli ci-dessous
+    }
   }
+  return igrf3Declination(lat, lon, decimalYear(date));
 }
 
+/** Cap magnétique -> cap par rapport au Nord vrai. */
+export function magneticToTrueHeading(magneticHeading: number, declinationDeg: number): number {
+  return (((magneticHeading + declinationDeg) % 360) + 360) % 360;
+}
+
+// ============================================================================
+// 7. VISIBILITÉ ATMOSPHÉRIQUE (Koschmieder)
+// ============================================================================
+
+const MIN_VISIBILITY_M = 300;
+const MAX_VISIBILITY_M = 45000;
+
 /**
- * Corrige un cap issu du magnétomètre (Nord Magnétique) pour obtenir le cap par rapport au Nord Vrai.
- *
- * @param magneticHeading Cap brut 0-360° lu sur le capteur magnétique
- * @param declinationDeg Déclinaison magnétique calculée (+E / -O)
+ * Normalise un code météo : accepte OWM (200–804) ou WMO (0–99) et renvoie un code de type OWM.
  */
-export function magneticToTrueHeading(
-  magneticHeading: number,
-  declinationDeg: number
-): number {
-  return ((magneticHeading + declinationDeg + 360) % 360);
+export function normalizeWeatherCode(code: number): number {
+  if (code >= 100) return code; // déjà OWM
+  if (code === 0 || code === 1) return 800;
+  if (code === 2) return 802;
+  if (code === 3) return 804;
+  if (code === 45 || code === 48) return 741;
+  if (code === 10) return 701;
+  if (code >= 51 && code <= 57) return 300;
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return 500;
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 600;
+  if (code >= 95 && code <= 99) return 200;
+  return 800;
 }
 
-// ============================================================================
-// 7. VISIBILITÉ ATMOSPHÉRIQUE PHYSIQUE (Loi de Koschmieder & Aérosols CAMS)
-// ============================================================================
-
 /**
- * Calcule la visibilité horizontale atmosphérique réelle (en mètres)
- * selon la loi de Koschmieder (V = 3.912 / beta_ext), en intégrant :
- *  - L'épaisseur optique des aérosols (AOD à 550nm CAMS)
- *  - La concentration en poussières désertiques sahariennes (dust ug/m3) sans double comptage
- *  - Le gonflement hygroscopique des particules d'aérosols avec l'humidité relative f(RH)
- *  - Les phénomènes météorologiques obscurs (brouillard, brume, pluie, tempête de sable)
- *
- * @param rawVisibilityM Visibilité brute retournée par les modèles météorologiques (mètres)
- * @param aod550 Épaisseur optique des aérosols (0.05 à 1.5+)
- * @param dustUgM3 Concentration de poussière en suspension (ug/m3)
- * @param relativeHumidityPct Humidité relative (0 à 100%)
- * @param weatherCode Code météo WMO ou OWM
- * @returns Visibilité physique en mètres (dynamique, continue, non statique)
+ * Visibilité horizontale physique (mètres).
+ * β_total = β_Rayleigh + max(β_aérosols, β_poussière) × f(RH) + β_précipitations
+ * V = 3.912 / β_total (seuil de contraste 2 %).
  */
 export function calculatePhysicalVisibilityMeters(
   rawVisibilityM?: number | null,
-  aod550: number = 0.15,
-  dustUgM3: number = 20,
-  relativeHumidityPct: number = 70,
+  aod550: number = DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
+  dustUgM3: number = DEFAULT_ATMOSPHERE.dustUgM3,
+  relativeHumidityPct: number = DEFAULT_ATMOSPHERE.humidityPct,
   weatherCode: number = 800
 ): number {
+  const code = normalizeWeatherCode(weatherCode);
+  const raw = rawVisibilityM != null && rawVisibilityM > 0 ? rawVisibilityM : null;
+
   // 1. Phénomènes obscurs prioritaires
-  // Brouillard dense / givrant (WMO 45, 48 / OWM 741)
-  if (weatherCode === 741 || weatherCode === 45 || weatherCode === 48) {
-    return Math.max(300, Math.min(1000, rawVisibilityM && rawVisibilityM < 1000 ? rawVisibilityM : 650));
+  if (code === 741) {
+    return Math.round(clamp(raw !== null && raw < 1000 ? raw : 650, MIN_VISIBILITY_M, 1000) / 100) * 100;
   }
-  // Brume / Mist (OWM 701 / WMO 10)
-  if (weatherCode === 701 || weatherCode === 10) {
-    return Math.max(1200, Math.min(4500, rawVisibilityM && rawVisibilityM < 5000 ? rawVisibilityM : 2800));
-  }
-  // Tempête de sable / poussière saharienne intense (OWM 751, 761 ou dust > 200 µg/m³)
-  if (weatherCode === 751 || weatherCode === 761 || dustUgM3 > 200) {
-    const betaDustIntense = (Math.max(200, dustUgM3) / 1000) * 0.85;
-    const sandVis = Math.round((3.912 / (0.012 + betaDustIntense)) * 1000);
-    return Math.max(300, Math.min(8000, sandVis));
+  if (code === 701) {
+    return Math.round(clamp(raw !== null && raw < 5000 ? raw : 2800, 1200, 4500) / 100) * 100;
   }
 
-  // 2. Extinction optique de base (Rayleigh + Aérosols/Poussière sans double comptage)
-  const betaRay = 0.012; // km^-1 diffusion Rayleigh moléculaire
-  // L'AOD 550nm CAMS intègre déjà l'extinction verticale totale des aérosols et poussières
-  const effectiveAod = Math.max(0.04, Math.max(aod550, (dustUgM3 / 250) * 0.5));
-  const betaAero = effectiveAod / 2.2; // km^-1 échelle troposphérique standard
+  // 2. Extinction (km^-1)
+  const betaRay = 0.012;
+  const betaAero = Math.max(0.04, aod550) / 2.2; // AOD / hauteur d'échelle ~2.2 km
+  const betaDust = (Math.max(0, dustUgM3) / 1000) * 0.85;
+  const betaAerosols = Math.max(betaAero, betaDust); // l'AOD contient déjà les poussières
 
-  // 3. Facteur de croissance hygroscopique f(RH) : à haute humidité (>60%),
-  // les aérosols absorbent l'eau et diffusent considérablement plus la lumière
+  // 3. Croissance hygroscopique
   let fRH = 1.0;
   if (relativeHumidityPct > 60) {
-    const delta = (relativeHumidityPct - 60) / 40;
-    fRH = 1.0 + 1.1 * Math.pow(delta, 1.8);
+    fRH = 1.0 + 1.1 * Math.pow((relativeHumidityPct - 60) / 40, 1.8);
   }
 
-  // 4. Extinction par précipitations (pluie / averse / bruine / orage - codes WMO et OWM)
+  // 4. Précipitations
   let betaPrecip = 0;
-  const isRain =
-    (weatherCode >= 500 && weatherCode <= 531) ||
-    (weatherCode >= 61 && weatherCode <= 67) ||
-    (weatherCode >= 80 && weatherCode <= 82);
-  const isDrizzle =
-    (weatherCode >= 300 && weatherCode < 400) ||
-    (weatherCode >= 51 && weatherCode <= 57);
-  const isStorm =
-    (weatherCode >= 200 && weatherCode < 300) ||
-    (weatherCode >= 95 && weatherCode <= 99);
+  if (code >= 500 && code <= 531) betaPrecip = 0.35;
+  else if (code >= 300 && code < 400) betaPrecip = 0.2;
+  else if (code >= 200 && code < 300) betaPrecip = 0.65;
+  else if (code >= 600 && code <= 622) betaPrecip = 0.3;
 
-  if (isRain) {
-    betaPrecip = 0.35;
-  } else if (isDrizzle) {
-    betaPrecip = 0.18;
-  } else if (isStorm) {
-    betaPrecip = 0.65;
-  }
+  // 5. Tempête de sable / poussière (OWM 731, 751, 761) : poussière dominante, plafonnée
+  let betaTotal = betaRay + betaAerosols * fRH + betaPrecip;
+  const isSandCode = code === 731 || code === 751 || code === 761;
+  if (isSandCode) betaTotal = Math.max(betaTotal, 3.912 / 3.5); // visibilité <= 3.5 km
 
-  const betaTotal = betaRay + betaAero * fRH + betaPrecip;
+  // 6. Koschmieder
+  let visM = Math.round((3.912 / Math.max(0.02, betaTotal)) * 1000);
 
-  // 5. Loi de Koschmieder : Distance de visibilité météorologique (seuil de contraste 2%)
-  const koschmiederKm = 3.912 / Math.max(0.02, betaTotal);
-  let computedVisM = Math.round(koschmiederKm * 1000);
-
-  // 6. Pondération si le modèle météo fournit une visibilité brute réaliste non saturée
-  if (rawVisibilityM != null && rawVisibilityM > 0 && rawVisibilityM < 45000) {
-    if (rawVisibilityM >= 24000) {
-      computedVisM = Math.min(rawVisibilityM, computedVisM);
+  // 7. Fusion avec la visibilité du modèle météo
+  if (raw !== null && raw < MAX_VISIBILITY_M) {
+    if (raw >= 24000) {
+      visM = Math.min(raw, visM); // valeur plafonnée du modèle : on garde la plus pessimiste
     } else {
-      computedVisM = Math.round(rawVisibilityM * 0.55 + computedVisM * 0.45);
+      visM = Math.round(raw * 0.55 + visM * 0.45);
     }
   }
 
-  // Bornage physique : entre 300m et 45 000m
-  const finalM = Math.max(300, Math.min(45000, computedVisM));
-  return Math.round(finalM / 100) * 100;
+  return Math.round(clamp(visM, MIN_VISIBILITY_M, MAX_VISIBILITY_M) / 100) * 100;
 }
