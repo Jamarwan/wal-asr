@@ -1,4 +1,4 @@
-﻿package com.walasr.app.adhan
+package com.walasr.app.adhan
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -221,7 +221,7 @@ class AdhanPlayerService : Service() {
                 val ch = NotificationChannel(
                     CHANNEL_ID,
                     "Wal-Asr Appel a la Priere",
-                    NotificationManager.IMPORTANCE_LOW
+                    NotificationManager.IMPORTANCE_MIN  // pas de heads-up, pas de son, invisible dans le shade
                 ).apply {
                     setShowBadge(false)
                     enableVibration(false)
@@ -245,7 +245,7 @@ class AdhanPlayerService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val title = if (prayerName.isNotBlank()) prayerName else "Appel a la Priere"
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.notification_icon)
             .setContentTitle(title)
             .setContentText("Wal-Asr")
@@ -253,8 +253,13 @@ class AdhanPlayerService : Service() {
             .addAction(android.R.drawable.ic_delete, "Arreter", pendingStop)
             .setOngoing(true)
             .setSilent(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET) // masqué sur écran verrouillé
+            .setPriority(NotificationCompat.PRIORITY_MIN)        // pas de heads-up, pas de son
+        // Sur Android 12+ (API 31) : différer l'affichage pour éviter le flash
+        // de notification lors du lancement du service.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
+        }
+        return builder.build()
     }
 }

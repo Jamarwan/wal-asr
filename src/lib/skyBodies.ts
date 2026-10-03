@@ -217,7 +217,11 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     const moonD = arcPath(b.moonArc);
     if (moonD) {
         const nightness = 1 - smoothstep(-8, 2, opt.sunAlt);
-        out += `<path d="${moonD}" fill="none" stroke="#dbe7ff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 9" opacity="${(0.1 + 0.14 * nightness).toFixed(2)}"/>`;
+        // Masquer la trajectoire lunaire de jour (soleil bien levé + lune sous l'horizon)
+        const moonArcOp = (opt.sunAlt > 2 && b.moon.alt < -2) ? 0 : (0.1 + 0.14 * nightness);
+        if (moonArcOp > 0.01) {
+            out += `<path d="${moonD}" fill="none" stroke="#dbe7ff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 9" opacity="${moonArcOp.toFixed(2)}"/>`;
+        }
     }
 
     // Soleil
