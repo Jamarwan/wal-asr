@@ -742,23 +742,26 @@ function MainScreen({
           weather={weather}
           style={{ width: '100%' }}
         >
-          {(isNight) => (
-            <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
-              <View>
-                {settings.language === 'ar' ? (
-                  <Text style={[styles.brandTitle, { color: '#F2E7D2' }]}>
-                    {'العَصْر'}
-                  </Text>
-                ) : (
-                  <SvgXml
-                    xml={WALASR_LOGO_DARK_SVG}
-                    width={110}
-                    height={22}
-                  />
-                )}
+          {(_isNight, cycleTheme) => {
+            const logoColor = cycleTheme?.textPrimary ?? '#F2E7D2';
+            return (
+              <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
+                <View>
+                  {settings.language === 'ar' ? (
+                    <Text style={[styles.brandTitle, { color: logoColor }]}>
+                      {'العَصْر'}
+                    </Text>
+                  ) : (
+                    <SvgXml
+                      xml={WALASR_LOGO_DARK_SVG}
+                      width={110}
+                      height={22}
+                    />
+                  )}
+                </View>
               </View>
-            </View>
-          )}
+            );
+          }}
         </DynamicBanner>
       </GoldBorderCard>
 
