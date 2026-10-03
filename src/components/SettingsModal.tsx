@@ -542,10 +542,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     { key: 'about', icon: 'information-circle-outline', label: t.settingsTabAbout },
   ], [t]);
 
+  // Positions/largeurs réelles des pastilles (mesurées via onLayout) et largeur visible
+  // de la barre : permet de centrer précisément l'onglet actif (les pastilles n'ont pas
+  // toutes la même largeur, une valeur fixe le collait au bord et le coupait).
+  const tabLayoutsRef = React.useRef<Record<number, { x: number; width: number }>>({});
+  const tabsViewportWidthRef = React.useRef(0);
+
   const handleTabPress = (tabKey: TabType, index: number) => {
     setActiveTab(tabKey);
+    const layout = tabLayoutsRef.current[index];
+    const viewportW = tabsViewportWidthRef.current;
+    const targetX = layout && viewportW > 0
+      ? layout.x + layout.width / 2 - viewportW / 2
+      : index * 85 - 40;
     tabsScrollRef.current?.scrollTo({
-      x: Math.max(0, index * 85 - 40),
+      x: Math.max(0, targetX),
       animated: true,
     });
   };
@@ -1147,13 +1158,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               ref={tabsScrollRef}
               horizontal
               showsHorizontalScrollIndicator={false}
+              onLayout={(e) => { tabsViewportWidthRef.current = e.nativeEvent.layout.width; }}
               contentContainerStyle={[styles.tabBarScrollContent, isRTL && { flexDirection: 'row-reverse' }]}
             >
               {SETTINGS_TABS.map((tab, idx) => {
                 const isActive = activeTab === tab.key;
                 return (
-                  <GoldBorderCard
+                  <View
                     key={tab.key}
+                    onLayout={(e) => {
+                      const { x, width } = e.nativeEvent.layout;
+                      tabLayoutsRef.current[idx] = { x, width };
+                    }}
+                  >
+                  <GoldBorderCard
                     borderWidth={isActive ? 1.5 : 1}
                     borderRadius={20}
                     angle="diagonal"
@@ -1200,6 +1218,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </Text>
                     </TouchableOpacity>
                   </GoldBorderCard>
+                  </View>
                 );
               })}
             </ScrollView>
