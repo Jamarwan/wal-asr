@@ -38,7 +38,7 @@
                 android:text="Wal-Asr"
                 android:textColor="@color/widget_text_secondary"
                 android:textSize="11sp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/outfit_medium"
                 android:maxLines="1"
                 android:ellipsize="end" />
 
@@ -49,7 +49,7 @@
                 android:text="13 Rabīʿ al-Thānī 1448"
                 android:textColor="#F59E0B"
                 android:textSize="10.5sp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/outfit_medium"
                 android:paddingEnd="6dp" />
 
             <TextView
@@ -82,7 +82,7 @@
                 android:text="PROCHAINE PRIÈRE"
                 android:textColor="@color/widget_hero_label"
                 android:textSize="9.5sp"
-                android:fontFamily="sans-serif-bold"
+                android:fontFamily="@font/outfit_bold"
                 android:letterSpacing="0.05" />
 
             <TextView
@@ -101,7 +101,7 @@
                 android:text="Dhouhr"
                 android:textColor="@color/widget_hero_text"
                 android:textSize="12sp"
-                android:fontFamily="sans-serif-bold" />
+                android:fontFamily="@font/outfit_bold" />
 
             <TextView
                 android:id="@+id/widget_next_countdown"
@@ -110,7 +110,7 @@
                 android:text="dans 01:24"
                 android:textColor="@color/widget_hero_text"
                 android:textSize="12sp"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="@font/outfit_medium" />
         </LinearLayout>
 
         <!-- 6 Prayers Horizontal Grid -->
@@ -139,7 +139,7 @@
                     android:text="Fajr"
                     android:textColor="@color/widget_text_secondary"
                     android:textSize="9.5sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/outfit_medium" />
                 <TextView
                     android:id="@+id/time_fajr"
                     android:layout_width="wrap_content"
@@ -147,7 +147,7 @@
                     android:text="05:53"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
-                    android:fontFamily="sans-serif-bold"
+                    android:fontFamily="@font/outfit_bold"
                     android:layout_marginTop="2dp" />
             </LinearLayout>
 
@@ -169,7 +169,7 @@
                     android:text="Chourouq"
                     android:textColor="@color/widget_text_secondary"
                     android:textSize="9.5sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/outfit_medium" />
                 <TextView
                     android:id="@+id/time_sunrise"
                     android:layout_width="wrap_content"
@@ -177,7 +177,7 @@
                     android:text="07:40"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
-                    android:fontFamily="sans-serif-bold"
+                    android:fontFamily="@font/outfit_bold"
                     android:layout_marginTop="2dp" />
             </LinearLayout>
 
@@ -199,7 +199,7 @@
                     android:text="Dhouhr"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="9.5sp"
-                    android:fontFamily="sans-serif-bold" />
+                    android:fontFamily="@font/outfit_bold" />
                 <TextView
                     android:id="@+id/time_dhuhr"
                     android:layout_width="wrap_content"
@@ -207,7 +207,7 @@
                     android:text="13:43"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
-                    android:fontFamily="sans-serif-bold"
+                    android:fontFamily="@font/outfit_bold"
                     android:layout_marginTop="2dp" />
             </LinearLayout>
 
@@ -229,7 +229,7 @@
                     android:text="Asr"
                     android:textColor="@color/widget_text_secondary"
                     android:textSize="9.5sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/outfit_medium" />
                 <TextView
                     android:id="@+id/time_asr"
                     android:layout_width="wrap_content"
@@ -237,7 +237,7 @@
                     android:text="17:02"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
-                    android:fontFamily="sans-serif-bold"
+                    android:fontFamily="@font/outfit_bold"
                     android:layout_marginTop="2dp" />
             </LinearLayout>
 
@@ -259,7 +259,7 @@
                     android:text="Maghrib"
                     android:textColor="@color/widget_text_secondary"
                     android:textSize="9.5sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/outfit_medium" />
                 <TextView
                     android:id="@+id/time_maghrib"
                     android:layout_width="wrap_content"
@@ -267,7 +267,7 @@
                     android:text="19:44"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
-                    android:fontFamily="sans-serif-bold"
+                    android:fontFamily="@font/outfit_bold"
                     android:layout_marginTop="2dp" />
             </LinearLayout>
 
@@ -288,7 +288,7 @@
                     android:text="Icha"
                     android:textColor="@color/widget_text_secondary"
                     android:textSize="9.5sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:fontFamily="@font/outfit_medium" />
                 <TextView
                     android:id="@+id/time_isha"
                     android:layout_width="wrap_content"
@@ -296,7 +296,7 @@
                     android:text="21:25"
                     android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
-                    android:fontFamily="sans-serif-bold"
+                    android:fontFamily="@font/outfit_bold"
                     android:layout_marginTop="2dp" />
             </LinearLayout>
 

@@ -61,7 +61,7 @@
                     android:text="Grand Yoff"
                     android:textColor="#F2E7D2"
                     android:textSize="11.5sp"
-                    android:fontFamily="sans-serif-bold"
+                    android:fontFamily="@font/outfit_bold"
                     android:maxLines="1"
                     android:ellipsize="end" />
 
@@ -106,7 +106,7 @@
                     android:text="sam. 3 oct. • 22 Rabia 1448"
                     android:textColor="#F2E7D2"
                     android:textSize="11sp"
-                    android:fontFamily="sans-serif-bold"
+                    android:fontFamily="@font/outfit_bold"
                     android:maxLines="1"
                     android:ellipsize="end" />
             </LinearLayout>
@@ -144,7 +144,7 @@
                         android:text="28°"
                         android:textColor="#F2E7D2"
                         android:textSize="36sp"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/outfit_black"
                         android:paddingEnd="8dp" />
 
                     <LinearLayout
@@ -159,7 +159,7 @@
                             android:text="Ciel dégagé"
                             android:textColor="#38BDF8"
                             android:textSize="14sp"
-                            android:fontFamily="sans-serif-bold"
+                            android:fontFamily="@font/outfit_bold"
                             android:maxLines="1"
                             android:ellipsize="end" />
 
@@ -170,7 +170,7 @@
                             android:text="Ressenti 33°"
                             android:textColor="#8E887E"
                             android:textSize="11sp"
-                            android:fontFamily="sans-serif"
+                            android:fontFamily="@font/outfit_medium"
                             android:maxLines="1" />
                     </LinearLayout>
                 </LinearLayout>
@@ -205,7 +205,7 @@
                     android:text="💧 82%"
                     android:textColor="#C5BEB3"
                     android:textSize="10sp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/outfit_medium"
                     android:maxLines="1" />
 
                 <TextView
@@ -220,7 +220,7 @@
                     android:text="💨 12 km/h"
                     android:textColor="#C5BEB3"
                     android:textSize="10sp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/outfit_medium"
                     android:maxLines="1" />
 
                 <TextView
@@ -235,7 +235,7 @@
                     android:text="👁 23 km"
                     android:textColor="#C5BEB3"
                     android:textSize="10sp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/outfit_medium"
                     android:maxLines="1" />
 
                 <TextView
@@ -250,7 +250,7 @@
                     android:text="⏲ 1010 hPa"
                     android:textColor="#C5BEB3"
                     android:textSize="10sp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/outfit_medium"
                     android:maxLines="1" />
 
                 <TextView
@@ -264,7 +264,7 @@
                     android:text="☂ 5%"
                     android:textColor="#C5BEB3"
                     android:textSize="10sp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/outfit_medium"
                     android:maxLines="1" />
             </LinearLayout>
         </LinearLayout>
@@ -307,7 +307,7 @@
                     android:text="PROCHAINE PRIÈRE"
                     android:textColor="#8E887E"
                     android:textSize="9.5sp"
-                    android:fontFamily="sans-serif-bold"
+                    android:fontFamily="@font/outfit_bold"
                     android:letterSpacing="0.04" />
 
                 <TextView
@@ -317,7 +317,7 @@
                     android:text="dans 3 h 55 min"
                     android:textColor="#CFAE68"
                     android:textSize="11sp"
-                    android:fontFamily="sans-serif-bold" />
+                    android:fontFamily="@font/outfit_bold" />
             </LinearLayout>
 
             <!-- Ligne Prière : Fajr (blanc)  الفجر (émeraude)  •  05:49 (émeraude) -->
@@ -341,7 +341,7 @@
                         android:text="Fajr"
                         android:textColor="#F2E7D2"
                         android:textSize="20sp"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/outfit_black"
                         android:paddingEnd="8dp" />
 
                     <TextView
@@ -351,7 +351,7 @@
                         android:text="الفجر"
                         android:textColor="#46A081"
                         android:textSize="19sp"
-                        android:fontFamily="sans-serif-bold" />
+                        android:fontFamily="@font/outfit_bold" />
                 </LinearLayout>
 
                 <TextView
@@ -361,7 +361,7 @@
                     android:text="05:49"
                     android:textColor="#46A081"
                     android:textSize="22sp"
-                    android:fontFamily="sans-serif-black" />
+                    android:fontFamily="@font/outfit_black" />
             </LinearLayout>
 
             <!-- Curseur / Dynamic Progress Bar -->
@@ -406,7 +406,7 @@
                     android:text="Icha · 20:05"
                     android:textColor="#8E887E"
                     android:textSize="10.5sp"
-                    android:fontFamily="sans-serif"
+                    android:fontFamily="@font/outfit_medium"
                     android:maxLines="1"
                     android:ellipsize="end" />
 
@@ -417,7 +417,7 @@
                     android:text="60% écoulé"
                     android:textColor="#8E887E"
                     android:textSize="10.5sp"
-                    android:fontFamily="sans-serif" />
+                    android:fontFamily="@font/outfit_medium" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

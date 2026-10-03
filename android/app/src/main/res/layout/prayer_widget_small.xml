@@ -29,7 +29,7 @@
             android:text="Wal-Asr"
             android:textColor="@color/widget_text_secondary"
             android:textSize="10.5sp"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/outfit_medium"
             android:maxLines="1"
             android:ellipsize="end" />
 
@@ -41,7 +41,7 @@
             android:text="Dhouhr"
             android:textColor="@color/widget_hero_label"
             android:textSize="18sp"
-            android:fontFamily="sans-serif-bold"
+            android:fontFamily="@font/outfit_bold"
             android:layout_marginTop="2dp" />
 
         <!-- Next Prayer Time -->
@@ -52,7 +52,7 @@
             android:text="13:43"
             android:textColor="@color/widget_text_primary"
             android:textSize="22sp"
-            android:fontFamily="sans-serif-black" />
+            android:fontFamily="@font/outfit_black" />
 
         <!-- Countdown badge -->
         <LinearLayout
@@ -70,7 +70,7 @@
                 android:text="dans 01:24"
                 android:textColor="@color/widget_hero_text"
                 android:textSize="10sp"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="@font/outfit_medium" />
         </LinearLayout>
 
         <!-- Hijri date -->
@@ -81,7 +81,7 @@
             android:text="13 Rabīʿ II"
             android:textColor="#F59E0B"
             android:textSize="10sp"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/outfit_medium"
             android:layout_marginTop="6dp" />
 
     </LinearLayout>

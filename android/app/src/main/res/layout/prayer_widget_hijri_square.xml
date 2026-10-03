@@ -28,7 +28,7 @@
             android:text="Oumm al-Qura · KACST"
             android:textColor="#F59E0B"
             android:textSize="9.5sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="@font/outfit_medium" />
 
         <TextView
             android:id="@+id/hijri_widget_square_day"
@@ -37,7 +37,7 @@
             android:text="16"
             android:textColor="#46A081"
             android:textSize="36sp"
-            android:fontFamily="sans-serif-black"
+            android:fontFamily="@font/outfit_black"
             android:layout_marginTop="-2dp"
             android:layout_marginBottom="-4dp" />
 
@@ -48,7 +48,7 @@
             android:text="Rabia ath-Thani 1448"
             android:textColor="@color/widget_text_primary"
             android:textSize="12sp"
-            android:fontFamily="sans-serif-bold"
+            android:fontFamily="@font/outfit_bold"
             android:gravity="center" />
 
         <TextView
@@ -58,7 +58,7 @@
             android:text="dimanche 27 septembre 2026"
             android:textColor="@color/widget_text_secondary"
             android:textSize="10sp"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/outfit_medium"
             android:layout_marginTop="5dp" />
 
     </LinearLayout>

@@ -22,7 +22,7 @@
             android:text="Grand Yoff"
             android:textColor="@color/widget_text_secondary"
             android:textSize="11sp"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/outfit_medium"
             android:maxLines="1"
             android:ellipsize="end" />
 
@@ -33,7 +33,7 @@
             android:text="16 Rabia ath-Thani 1448 AH"
             android:textColor="#F59E0B"
             android:textSize="10.5sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="@font/outfit_medium" />
     </LinearLayout>
 
     <!-- Next Prayer Hero Strip (Identical to 4x2 Widget) -->
@@ -54,7 +54,7 @@
             android:text="PROCHAINE PRIÈRE"
             android:textColor="@color/widget_hero_label"
             android:textSize="9.5sp"
-            android:fontFamily="sans-serif-bold"
+            android:fontFamily="@font/outfit_bold"
             android:letterSpacing="0.05" />
 
         <TextView
@@ -72,7 +72,7 @@
             android:text="Fajr"
             android:textColor="@color/widget_hero_text"
             android:textSize="12sp"
-            android:fontFamily="sans-serif-bold" />
+            android:fontFamily="@font/outfit_bold" />
 
         <TextView
             android:id="@+id/notif_collapsed_next_countdown"
@@ -81,7 +81,7 @@
             android:text="dans 2h 52m"
             android:textColor="@color/widget_hero_text"
             android:textSize="12sp"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="@font/outfit_medium" />
     </LinearLayout>
 
 </LinearLayout>

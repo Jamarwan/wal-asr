@@ -30,7 +30,7 @@
             android:text="16"
             android:textColor="#46A081"
             android:textSize="28sp"
-            android:fontFamily="sans-serif-black"
+            android:fontFamily="@font/outfit_black"
             android:includeFontPadding="false"
             android:gravity="center"
             android:minWidth="38dp" />
@@ -51,7 +51,7 @@
                 android:text="Rabia ath-Thani 1448"
                 android:textColor="@color/widget_text_primary"
                 android:textSize="13sp"
-                android:fontFamily="sans-serif-bold"
+                android:fontFamily="@font/outfit_bold"
                 android:includeFontPadding="false"
                 android:singleLine="true" />
 
@@ -62,7 +62,7 @@
                 android:text="dimanche 27 septembre 2026"
                 android:textColor="@color/widget_text_secondary"
                 android:textSize="10.5sp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/outfit_medium"
                 android:includeFontPadding="false"
                 android:layout_marginTop="2dp"
                 android:singleLine="true" />
@@ -76,7 +76,7 @@
             android:text="Oumm al-Qura · KACST"
             android:textColor="#F59E0B"
             android:textSize="9.5sp"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/outfit_medium"
             android:gravity="end"
             android:layout_marginStart="8dp" />
 
