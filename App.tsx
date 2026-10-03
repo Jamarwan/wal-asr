@@ -747,8 +747,8 @@ function MainScreen({
             // Le SVG logo a ses fills hardcodés (#f2e7d2) → on les remplace dynamiquement
             const coloredLogoSvg = WALASR_LOGO_DARK_SVG.replace(/fill="#f2e7d2"/gi, `fill="${logoColor}"`);
             return (
-              <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
-                <View>
+              <View style={[styles.appHeader, { position: 'relative' }]}>
+                <View style={{ position: 'absolute', top: 14, left: 14 }}>
                   {settings.language === 'ar' ? (
                     <Text style={[styles.brandTitle, { color: logoColor }]}>
                       {'العَصْر'}
@@ -975,70 +975,70 @@ function MainScreen({
 
         {/* ── 2. Pastille flottante en haut (masquée quand Settings est ouvert) ── */}
         {!settingsModalVisible && (
-        <View
-          pointerEvents="box-none"
-          style={styles.floatingTopNavWrapper}
-        >
-          <GoldBorderCard
-            borderWidth={1.5}
-            borderRadius={34}
-            angle="diagonal"
-            innerBackgroundColor={pillBg}
-            glow={true}
-            style={{ marginHorizontal: 12 }}
+          <View
+            pointerEvents="box-none"
+            style={styles.floatingTopNavWrapper}
           >
-            <View
-              style={[
-                styles.floatingNavCapsule,
-                {
-                  backgroundColor: 'transparent',
-                  borderWidth: 0,
-                  shadowOpacity: 0,
-                  elevation: 0,
-                  marginHorizontal: 0,
-                },
-                isRTL && { flexDirection: 'row-reverse' },
-              ]}
+            <GoldBorderCard
+              borderWidth={1.5}
+              borderRadius={34}
+              angle="diagonal"
+              innerBackgroundColor={pillBg}
+              glow={true}
+              style={{ marginHorizontal: 12 }}
             >
-              <View style={[styles.tabsInnerGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-                {topNavItems.map((item, idx) => {
-                  const isLast = idx === topNavItems.length - 1;
-                  return (
-                    <React.Fragment key={item.key}>
-                      <TouchableOpacity
-                        style={[
-                          styles.floatingTabItem,
-                          item.isActive && styles.floatingTabItemActive,
-                        ]}
-                        onPress={item.onPress}
-                        accessibilityRole="tab"
-                        accessibilityState={{ selected: item.isActive }}
-                        accessibilityLabel={item.label}
-                        activeOpacity={0.72}
-                        focusable={false}
-                      >
-                        <Image
-                          source={item.image}
+              <View
+                style={[
+                  styles.floatingNavCapsule,
+                  {
+                    backgroundColor: 'transparent',
+                    borderWidth: 0,
+                    shadowOpacity: 0,
+                    elevation: 0,
+                    marginHorizontal: 0,
+                  },
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                <View style={[styles.tabsInnerGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                  {topNavItems.map((item, idx) => {
+                    const isLast = idx === topNavItems.length - 1;
+                    return (
+                      <React.Fragment key={item.key}>
+                        <TouchableOpacity
                           style={[
-                            styles.floatingTab3DIcon,
-                            item.isActive && styles.floatingTab3DIconActive,
+                            styles.floatingTabItem,
+                            item.isActive && styles.floatingTabItemActive,
                           ]}
-                        />
-                        {item.isActive && (
-                          <View style={styles.activeTabIndicatorLine} />
-                        )}
-                      </TouchableOpacity>
+                          onPress={item.onPress}
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected: item.isActive }}
+                          accessibilityLabel={item.label}
+                          activeOpacity={0.72}
+                          focusable={false}
+                        >
+                          <Image
+                            source={item.image}
+                            style={[
+                              styles.floatingTab3DIcon,
+                              item.isActive && styles.floatingTab3DIconActive,
+                            ]}
+                          />
+                          {item.isActive && (
+                            <View style={styles.activeTabIndicatorLine} />
+                          )}
+                        </TouchableOpacity>
 
-                      {!isLast && (
-                        <View style={[styles.floatingNavDivider, { backgroundColor: pillSeparator }]} />
-                      )}
-                    </React.Fragment>
-                  );
-                })}
+                        {!isLast && (
+                          <View style={[styles.floatingNavDivider, { backgroundColor: pillSeparator }]} />
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </View>
               </View>
-            </View>
-          </GoldBorderCard>
-        </View>
+            </GoldBorderCard>
+          </View>
         )}
       </View>
 
