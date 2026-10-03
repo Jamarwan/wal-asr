@@ -733,7 +733,7 @@ function MainScreen({
         borderRadius={14}
         angle="horizontal"
         glow={true}
-        style={[styles.appHeaderWrapper, { marginTop: topPadding, width: 'auto', zIndex: 60 }]}
+        style={[styles.appHeaderWrapper, { marginTop: topPadding, width: 'auto', zIndex: settingsModalVisible ? 0 : 60 }]}
       >
         <DynamicBanner
           lightXml={BANNER_BG1_SVG_LIGHT}
@@ -948,25 +948,28 @@ function MainScreen({
           )}
         </ScrollView>
 
-        {/* ── 1. Fondu haut de page (masque doucement le contenu qui défile derrière la pastille haute) ── */}
-        <View
-          pointerEvents="none"
-          style={styles.topFadeContainer}
-        >
-          {[0.95, 0.75, 0.50, 0.25, 0.08, 0.00].map((opacity, i) => (
-            <View
-              key={i}
-              style={{
-                flex: 1,
-                backgroundColor: isDark
-                  ? `rgba(18, 19, 22, ${opacity})`
-                  : `rgba(250, 247, 242, ${opacity})`,
-              }}
-            />
-          ))}
-        </View>
+        {/* ── 1. Fondu haut de page (masqué quand Settings est ouvert) ── */}
+        {!settingsModalVisible && (
+          <View
+            pointerEvents="none"
+            style={styles.topFadeContainer}
+          >
+            {[0.95, 0.75, 0.50, 0.25, 0.08, 0.00].map((opacity, i) => (
+              <View
+                key={i}
+                style={{
+                  flex: 1,
+                  backgroundColor: isDark
+                    ? `rgba(18, 19, 22, ${opacity})`
+                    : `rgba(250, 247, 242, ${opacity})`,
+                }}
+              />
+            ))}
+          </View>
+        )}
 
-        {/* ── 2. Pastille flottante en haut (style FloatingTabPill comme en bas) ── */}
+        {/* ── 2. Pastille flottante en haut (masquée quand Settings est ouvert) ── */}
+        {!settingsModalVisible && (
         <View
           pointerEvents="box-none"
           style={styles.floatingTopNavWrapper}
@@ -1031,6 +1034,7 @@ function MainScreen({
             </View>
           </GoldBorderCard>
         </View>
+        )}
       </View>
 
       {/* Settings Modal */}

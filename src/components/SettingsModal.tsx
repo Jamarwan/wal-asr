@@ -1138,29 +1138,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </Text>
           </View>
 
-          {/* Bouton de fermeture croix */}
-          <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse' }]}>
-            <GoldBorderCard
-              borderWidth={1.5}
-              borderRadius={18}
-              angle="diagonal"
-              innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
-            >
-              <TouchableOpacity
-                style={[
-                  styles.closeBtn,
-                  {
-                    backgroundColor: 'transparent',
-                    borderWidth: 0,
-                  },
-                ]}
-                onPress={onClose}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Ionicons name="close" size={20} color="#f2e7d2" />
-              </TouchableOpacity>
-            </GoldBorderCard>
-          </View>
+
         </View>
 
           {/* Navigation Tabs - Horizontal Scrollable Pastilles */}
@@ -3546,7 +3524,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   modalOverlay: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'flex-end',
-    zIndex: 40,
+    zIndex: 45,
   },
   modalContainer: {
     backgroundColor: colors.bgSecondary,
