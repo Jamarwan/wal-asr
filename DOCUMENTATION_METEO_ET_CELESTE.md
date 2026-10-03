@@ -1,0 +1,169 @@
+# Documentation Technique : Couverture Nuageuse, Données Météo & Vue Terre/Terminateur
+
+Cette documentation détaille l'architecture complète, les sources de données scientifiques, les modèles numériques, les flux satellites, les algorithmes astronomiques et les fichiers sources régissant la **couverture nuageuse**, la **météorologie dynamique** et la **carte mondiale Terre & Terminateur (XEphem)** dans Wal-Asr.
+
+---
+
+## 1. Vue d'ensemble de l'Architecture
+
+Wal-Asr intègre un pipeline de données hybride associant :
+1. **Un flux d'imagerie satellitaire infrarouge mondial en temps réel** (NOAA / SSEC) pour la cartographie des masses nuageuses planétaires.
+2. **Une API météorologique multi-modèles à haute résolution** (Open-Meteo) pour les mesures numériques atmosphériques (pourcentage de nébulosité, humidité, pression, vent, etc.).
+3. **Un moteur astronomique de haute précision** dérivé de **XEphem / libastro** et d'**astronomy-engine** pour le calcul du terminateur jour/nuit, du subsolar point, du sublunar point et de la réfraction atmosphérique.
+4. **Un modèle d'optique physique atmosphérique** simulant en temps réel l'impact de la nébulosité et des aérosols sur le ciel, le crépuscule et la visibilité des astres.
+
+```
+                    ┌──────────────────────────────────────────────┐
+                    │ NOAA / SSEC (RealEarth™ Global IR Composite) │
+                    └──────────────────────┬───────────────────────┘
+                                           │ Flux Tuiles Infrarouge (PNG)
+                                           ▼
+┌─────────────────────────┐       ┌───────────────────────────────────┐
+│ Open-Meteo (ECMWF, GFS) │       │   XEphemEarthTerminatorCard.tsx   │
+│  - cloud_cover (0-100%) │──────▶│   - Rendu planisphère mondial     │
+│  - low/mid/high tiers   │       │   - Calque satellite infrarouge   │
+│  - aod & poussières CAMS│       │   - Courbe terminateur Jour/Nuit  │
+└────────────┬────────────┘       │   - Points sous-solaire & lunaire │
+             │                    └───────────────────────────────────┘
+             ▼
+┌─────────────────────────┐       ┌───────────────────────────────────┐
+│ astronomyPhysics.ts     │──────▶│ DynamicBanner.tsx & WeatherCard   │
+│  - Extinction optique   │       │  - Ciel dynamique crépusculaire   │
+│  - Réfraction & Seeing  │       │  - Transparence et couleur brume  │
+└─────────────────────────┘       └───────────────────────────────────┘
+```
+
+---
+
+## 2. Imagerie Satellitaire Mondiale de la Couverture Nuageuse
+
+### 2.1. Source & Partenariat Scientifique
+* **Organismes émetteurs** : 
+  - **NOAA** (*National Oceanic and Atmospheric Administration*, États-Unis).
+  - **SSEC** (*Space Science and Engineering Center*), Université du Wisconsin–Madison.
+  - Plateforme de distribution : **RealEarth™** (`https://realearth.ssec.wisc.edu`).
+
+### 2.2. Constellation Satellitaire Utilisée
+La texture nuageuse affichée sur le planisphère n'est pas une simple illustration statique, mais une **mosaïque composite infrarouge globale (*Global IR Composite*)** actualisée en continu, compilant les données de la constellation géostationnaire mondiale :
+* **GOES-East (GOES-16)** : Couverture Amériques, Atlantique et Caraïbes.
+* **GOES-West (GOES-18)** : Couverture Pacifique oriental et Amérique du Nord.
+* **Meteosat (Meteosat-9 / Meteosat-10 / Meteosat-11)** : Couverture Europe, Afrique et Atlantique oriental.
+* **Himawari-9** (JMA / Japon) : Couverture Asie orientale, Océanie et Pacifique occidental.
+
+### 2.3. Caractéristiques Techniques du Flux
+* **Canal radiométrique** : Infrarouge thermique 10.7 µm (IR long-wave window). Ce canal permet de visualiser la masse nuageuse **de jour comme de nuit** sans interruption par réflexion lumineuse.
+* **Format & Projection** : 
+  - Projection cartographique : **Cylindrique équirectangulaire (Plate Carrée)**.
+  - Domaine de coordonnées : Longitude de `-180°` à `+180°`, Latitude de `-90°` à `+90°`.
+  - Format d'image : PNG transparent à fond canal alpha (les pixels noirs d'espace ou transparents d'océan dégagé laissent transparaître la carte vectorielle sous-jacente).
+* **Point d'accès réseau utilisé dans le code** :
+  ```
+  https://realearth.ssec.wisc.edu/tiles/globalir/0/0/0.png
+  ```
+* **Fichier implémentant le rendu** :
+  - [`src/components/XEphemEarthTerminatorCard.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/XEphemEarthTerminatorCard.tsx) (lignes 273 à 280) :
+  ```tsx
+  {/* Couche 2 : Masse Nuageuse Mondiale par Satellite en Direct (RealEarth NOAA/SSEC IR) */}
+  {showClouds && (
+    <Image
+      source={{ uri: 'https://realearth.ssec.wisc.edu/tiles/globalir/0/0/0.png' }}
+      style={[StyleSheet.absoluteFillObject, styles.cloudImageOverlay]}
+      resizeMode="stretch"
+    />
+  )}
+  ```
+
+---
+
+## 3. Données Numériques de Couverture Nuageuse (API Open-Meteo)
+
+### 3.1. Fournisseur & Modèles Numériques de Prévision (NWP)
+Les pourcentages chiffrés de nébulosité affichés dans l'application (sur le badge `Nuages : X%`, dans la carte météo et sur les widgets) proviennent de l'API Open-Meteo (`https://api.open-meteo.com/v1/forecast`), qui agrège les meilleurs modèles météorologiques opérationnels mondiaux :
+1. **ECMWF IFS** (*Centre européen pour les prévisions météorologiques à moyen terme*) : Résolution spatiale ~9 km, modèle de référence mondial pour l'humidité et les profils nuageux multicouches.
+2. **GFS** (*Global Forecast System*, NOAA NCEP) : Résolution ~13 km.
+3. **ICON** (*Deutscher Wetterdienst*, Allemagne) : Résolution ~13 km globale, haute précision pour le continent africain et l'Europe.
+
+### 3.2. Paramètres Atmosphériques Récupérés
+Dans [`src/lib/weatherService.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/weatherService.ts) (lignes 211 à 214) :
+```typescript
+const atmosphericFields =
+  'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,' +
+  'wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,' +
+  'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,' +
+  'visibility,direct_normal_irradiance,diffuse_radiation';
+```
+
+| Paramètre API | Signification | Unité | Utilisation dans Wal-Asr |
+| :--- | :--- | :---: | :--- |
+| `cloud_cover` | Couverture nuageuse totale | % | Badge interactif `Nuages : X%`, synthèse d'accueil, widget |
+| `cloud_cover_low` | Nébulosité basse (stratus, cumulus, < 2 km) | % | Calcul d'extinction solaire, opacité du terminateur |
+| `cloud_cover_mid` | Nébulosité moyenne (altocumulus, 2-6 km) | % | Diffusion lumineuse, atténuation crépusculaire |
+| `cloud_cover_high` | Nébulosité haute (cirrus, > 6 km) | % | Halo lunaire, diffraction de l'aube et du couchant |
+| `aerosol_optical_depth` | Épaisseur optique des aérosols (CAMS) | sans dim. | Calcul d'Harmattan / brume saharienne dans le ciel |
+| `dust` | Concentration de poussières désertiques | µg/m³ | Voile atmosphérique et atténuation stellaire |
+
+---
+
+## 4. Calcul du Terminateur Jour/Nuit Céleste (Moteur XEphem / libastro)
+
+Le terminateur (la ligne de séparation séparant l'hémisphère éclairé par le Soleil de l'hémisphère plongé dans la nuit) est calculé en coordonnées sphériques exactes selon les principes du célèbre logiciel d'astronomie **XEphem** (`earthmenu.c: e_issunlit`).
+
+### 4.1. Point Sous-Solaire (*Subsolar Point*)
+Le zénith solaire terrestre correspond à la coordonnée géographique où le Soleil est exactement à 90° au-dessus de l'horizon local :
+* **Latitude sous-solaire** : $\delta_\odot$ (Déclinaison géocentrique du Soleil, variant entre $-23.44°$ et $+23.44°$).
+* **Longitude sous-solaire** :
+  $$\lambda_\odot = \alpha_\odot - \text{GMST}$$
+  où $\alpha_\odot$ est l'ascension droite du Soleil et $\text{GMST}$ est le temps sidéral moyen de Greenwich.
+
+### 4.2. Équation Analytique du Terminateur
+Pour chaque longitude $\lambda \in [-180°, +180°]$, la latitude $\phi$ sur le terminateur vérifie la relation d'altitude solaire nulle ($h = 0°$) :
+$$\sin(h) = \sin(\phi)\sin(\delta_\odot) + \cos(\phi)\cos(\delta_\odot)\cos(\lambda - \lambda_\odot) = 0$$
+Ce qui donne la latitude exacte du terminateur :
+$$\tan(\phi) = -\frac{\cos(\lambda - \lambda_\odot)}{\tan(\delta_\odot)}$$
+
+Dans [`src/components/XEphemEarthTerminatorCard.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/XEphemEarthTerminatorCard.tsx#L46-L86) :
+* Le code calcule la frontière jour/nuit géométrique standard (`twilightOffsetDeg = 0`).
+* Le code calcule également le crépuscule civil (`twilightOffsetDeg = -6°`), créant un dégradé réaliste de pénombre entre le plein jour et la nuit noire.
+
+---
+
+## 5. Exploitation Physique des Nuages dans l'Application
+
+Les données de couverture nuageuse ne sont pas de simples chiffres passifs ; elles influent dynamiquement sur toute l'interface :
+
+1. **Bannière Dynamique du Ciel ([`DynamicBanner.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/DynamicBanner.tsx))** :
+   - Les étoiles sont atténuées proportionnellement à la couverture nuageuse :
+     ```typescript
+     const effectiveStar = sky.star * Math.max(0, 1 - cloudTotal / 75);
+     ```
+   - La teinte du coucher de soleil et l'opacité de la brume d'Harmattan sont ajustées en fonction de l'épaisseur optique des aérosols (`AOD`) et des poussières sahariennes (`CAMS`).
+2. **Observatoire de la Sainte Kaaba ([`KaabaObservatoryCard.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/KaabaObservatoryCard.tsx))** :
+   - Évalue la qualité d'observation céleste (Seeing astronomique, réfraction et extinction) en temps réel à La Mecque en prenant en compte la nébulosité locale de La Mecque.
+3. **Widgets Écran d'Accueil ([`prayer_widget_full.xml`](file:///c:/Users/AI_SSE/wal-asr/android/app/src/main/res/layout/prayer_widget_full.xml))** :
+   - Affiche l'icône Meteocons Lottie officielle adaptée (ex. *clear-day*, *partly-cloudy-day*, *overcast*) et répercute la nébulosité sur les prévisions horaires et quotidiennes.
+
+---
+
+## 6. Cycle de Vie, Fréquence et Cache
+
+* **Fréquence active** : Requête toutes les **15 minutes** en utilisation continue ([`App.tsx` ligne 540](file:///c:/Users/AI_SSE/wal-asr/App.tsx#L540)).
+* **Retour au premier plan** : Requête automatique si l'application est réactivée après plus de **10 minutes** de veille ([`App.tsx` ligne 637](file:///c:/Users/AI_SSE/wal-asr/App.tsx#L637)).
+* **Cache double niveau** :
+  - Mémoire vive : `memoryWeatherCache`.
+  - Persistant : `AsyncStorage: WALASR_WEATHER_CACHE`.
+  - Durée de rétention maximale : **12 heures** (`CACHE_MAX_AGE_MS = 12 * 3600 * 1000`).
+  - Rayon de tolérance géographique : **~25 km** (`0.25°`).
+* **Résilience réseau** : Si la connexion est indisponible, l'application recalcule instantanément la position du Soleil, de la Lune et du terminateur sans bloquer l'affichage, et applique les dernières données satellitaires et météorologiques sauvegardées.
+
+---
+
+## 7. Références des Fichiers Sources
+
+| Fichier | Rôle dans la chaîne de traitement |
+| :--- | :--- |
+| [`src/components/XEphemEarthTerminatorCard.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/XEphemEarthTerminatorCard.tsx) | Rendu SVG du planisphère mondial, intégration du calque satellite RealEarth, calcul mathématique du terminateur et affichage du badge `Nuages : X%`. |
+| [`src/lib/weatherService.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/weatherService.ts) | Client réseau Open-Meteo & Air Quality CAMS, extraction de `cloud_cover`, `cloud_cover_low/mid/high`, gestion du cache et simulation de secours. |
+| [`src/lib/astronomyPhysics.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/astronomyPhysics.ts) | Modélisation physique de l'atmosphère, de la visibilité en mètres et de l'extinction lumineuse. |
+| [`src/lib/ephemeris.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/ephemeris.ts) | Calculs de position des corps célestes, seeing atmosphérique et indice de clarté du ciel. |
+| [`src/components/WeatherCard.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/WeatherCard.tsx) | Écran météo principal injectant `weather.cloudCoverPct` dans la carte terminateur et détaillant les prévisions horaires/7 jours. |
+| [`src/components/DynamicBanner.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/DynamicBanner.tsx) | Rendu de la bannière dynamique du ciel modulée par la nébulosité et la position des astres. |
