@@ -6,6 +6,10 @@ import LottieView from 'lottie-react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { CurrentWeather, HourlyWeather, DailyWeather } from '../lib/weatherService';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
+import MoonPhaseIcon from './MoonPhaseIcon';
+
+// Nuit dégagée : on affiche la vraie phase lunaire à la place de l'animation Lottie
+const CLEAR_NIGHT_CODES = [800, 801];
 import { formatCoordinates } from '../lib/astronomyMetrics';
 import { calculateTides } from '../lib/tidesService';
 import { XEphemEarthTerminatorCard } from './XEphemEarthTerminatorCard';
@@ -430,13 +434,17 @@ export function WeatherCard({
           </View>
 
           <View style={styles.heroIconContainer}>
-            <WeatherLottieIcon
-              conditionCode={weather.conditionCode}
-              isDay={weather.isDay}
-              size={116}
-              loop={true}
-              autoPlay={true}
-            />
+            {!weather.isDay && CLEAR_NIGHT_CODES.includes(weather.conditionCode) ? (
+              <MoonPhaseIcon size={104} lat={lat ?? weather.lat} lon={lon ?? weather.lon} />
+            ) : (
+              <WeatherLottieIcon
+                conditionCode={weather.conditionCode}
+                isDay={weather.isDay}
+                size={116}
+                loop={true}
+                autoPlay={true}
+              />
+            )}
           </View>
         </View>
 
@@ -518,13 +526,21 @@ export function WeatherCard({
                 </View>
 
                 <View style={styles.hourlyIconContainer}>
-                  <WeatherLottieIcon
-                    conditionCode={idx === 0 ? weather.conditionCode : item.conditionCode}
-                    isDay={idx === 0 ? weather.isDay : item.isDay}
-                    size={36}
-                    loop={true}
-                    autoPlay={true}
-                  />
+                  {(() => {
+                    const hCode = idx === 0 ? weather.conditionCode : item.conditionCode;
+                    const hIsDay = idx === 0 ? weather.isDay : item.isDay;
+                    return !hIsDay && CLEAR_NIGHT_CODES.includes(hCode) ? (
+                      <MoonPhaseIcon size={36} lat={lat ?? weather.lat} lon={lon ?? weather.lon} />
+                    ) : (
+                      <WeatherLottieIcon
+                        conditionCode={hCode}
+                        isDay={hIsDay}
+                        size={36}
+                        loop={true}
+                        autoPlay={true}
+                      />
+                    );
+                  })()}
                 </View>
 
                 <Text style={[styles.hourlyLabel, { color: idx === 0 ? theme.emerald : theme.textSecondary }]}>
