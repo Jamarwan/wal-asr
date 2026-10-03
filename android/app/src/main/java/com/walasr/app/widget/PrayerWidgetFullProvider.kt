@@ -86,21 +86,23 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             if (rawJson.isNullOrEmpty()) {
                 val isDark = resolveIsDark(context, themePref)
                 applyTheme(views, isDark, opacityVal)
-                views.setTextViewText(R.id.widget_full_location, "Wal-Asr")
-                views.setTextViewText(R.id.widget_full_dates, "")
-                val initialWeatherBmp = LottieWidgetHelper.renderLottieBitmap(context, "clear-day", 120)
+                views.setTextViewText(R.id.widget_full_location, "Grand Yoff")
+                views.setTextViewText(R.id.widget_full_dates, "Wal-Asr")
+                val initialWeatherBmp = LottieWidgetHelper.renderLottieBitmap(context, "clear-night", 140)
                 if (initialWeatherBmp != null) {
                     views.setImageViewBitmap(R.id.widget_full_weather_icon, initialWeatherBmp)
                 }
                 views.setTextViewText(R.id.widget_full_temp, "--°")
-                views.setTextViewText(R.id.widget_full_condition, "Wal-Asr")
+                views.setTextViewText(R.id.widget_full_condition, "Ciel dégagé")
                 views.setTextViewText(R.id.widget_full_feels_like, "")
-                views.setTextViewText(R.id.widget_full_weather_metrics, "")
-                views.setTextViewText(R.id.widget_full_sun, "")
-                views.setTextViewText(R.id.widget_full_moon, "")
-                views.setTextViewText(R.id.widget_full_sky_obs, "")
+                views.setTextViewText(R.id.widget_full_metric_humidity, "💧 --%")
+                views.setTextViewText(R.id.widget_full_metric_wind, "💨 -- km/h")
+                views.setTextViewText(R.id.widget_full_metric_visibility, "👁 -- km")
+                views.setTextViewText(R.id.widget_full_metric_pressure, "⏲ 1013 hPa")
+                views.setTextViewText(R.id.widget_full_metric_rain, "☂ 0%")
                 views.setTextViewText(R.id.widget_full_next_label, "PROCHAINE PRIÈRE")
-                views.setTextViewText(R.id.widget_full_next_name, "Wal-Asr")
+                views.setTextViewText(R.id.widget_full_next_name_fr, "Fajr")
+                views.setTextViewText(R.id.widget_full_next_name_ar, "الفجر")
                 views.setTextViewText(R.id.widget_full_next_time, "--:--")
                 views.setTextViewText(R.id.widget_full_countdown, "Ouvrir l'application")
                 views.setTextViewText(R.id.widget_full_prev_prayer, "")
@@ -124,24 +126,24 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 val isDark = resolveIsDark(context, themePref)
                 applyTheme(views, isDark, opacityVal)
 
-                val cityName = json.optString("cityName", "Wal-Asr")
+                val cityName = json.optString("cityName", "Grand Yoff")
                 val language = json.optString("language", "fr").lowercase()
                 val widgetDates = json.optString("widgetDates", json.optString("hijriDate", ""))
 
+                // 1. Header Pills (Localisation à gauche, Dates à droite)
                 views.setTextViewText(R.id.widget_full_location, cityName)
                 views.setTextViewText(R.id.widget_full_dates, widgetDates)
 
-                // 1. Weather Data & Official Lottie Weather Icon
-                val weatherTemp = json.optString("weatherTemp", "26°")
-                val weatherCondition = json.optString("weatherCondition", if (language == "ar") "صافٍ" else if (language == "en") "Clear" else "Dégagé")
-                val weatherFeelsLike = json.optString("weatherFeelsLike", if (language == "ar") "المحسوسة 26°" else if (language == "en") "Feels like 26°" else "Ressenti 26°")
-                val weatherMetrics = json.optString("weatherMetrics", "💧 80%  •  💨 5 km/h")
+                // 2. Weather Section (Miroir exact de la carte météo de l'application)
+                val weatherTemp = json.optString("weatherTemp", "28°")
+                val weatherCondition = json.optString("weatherCondition", if (language == "ar") "صافٍ" else if (language == "en") "Clear" else "Ciel dégagé")
+                val weatherFeelsLike = json.optString("weatherFeelsLike", if (language == "ar") "المحسوسة 33°" else if (language == "en") "Feels like 33°" else "Ressenti 33°")
 
                 val weatherCode = json.optInt("weatherCode", 800)
-                val isDay = json.optBoolean("isDay", true)
+                val isDay = json.optBoolean("isDay", false)
                 val lottieWeatherName = LottieWidgetHelper.resolveWeatherLottieName(weatherCode, isDay)
-                val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieWeatherName, 120)
-                    ?: LottieWidgetHelper.renderLottieBitmap(context, if (isDay) "clear-day" else "clear-night", 120)
+                val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieWeatherName, 140)
+                    ?: LottieWidgetHelper.renderLottieBitmap(context, if (isDay) "clear-day" else "clear-night", 140)
                 if (weatherBmp != null) {
                     views.setImageViewBitmap(R.id.widget_full_weather_icon, weatherBmp)
                 }
@@ -149,46 +151,40 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_full_temp, weatherTemp)
                 views.setTextViewText(R.id.widget_full_condition, weatherCondition)
                 views.setTextViewText(R.id.widget_full_feels_like, weatherFeelsLike)
-                views.setTextViewText(R.id.widget_full_weather_metrics, weatherMetrics)
 
-                // 2. Ephemeris Data with Lottie Sun & Moon Icons
-                val sunText = json.optString("ephemSunClean", json.optString("ephemSun", "06:59  •  18:58").removePrefix("☀️ "))
-                val moonText = json.optString("ephemMoonClean", json.optString("ephemMoon", "61% illuminée").removePrefix("🌙 "))
-                val skyObsText = json.optString("ephemSky", "")
+                // 3. Pastilles Métriques Météo (Humidité, Vent, Visibilité, Pression, Précipitations)
+                val humidityVal = json.optInt("weatherHumidity", 82)
+                val windVal = json.optInt("weatherWind", 12)
+                val visVal = json.optInt("weatherVisibility", 23)
+                val pressureVal = json.optInt("weatherPressure", 1010)
+                val rainVal = json.optInt("weatherPrecip", 5)
 
-                val sunBmp = LottieWidgetHelper.renderLottieBitmap(context, "sunrise", 48)
-                if (sunBmp != null) {
-                    views.setImageViewBitmap(R.id.widget_full_sun_icon, sunBmp)
-                }
+                views.setTextViewText(R.id.widget_full_metric_humidity, "💧 $humidityVal%")
+                views.setTextViewText(R.id.widget_full_metric_wind, "💨 $windVal km/h")
+                views.setTextViewText(R.id.widget_full_metric_visibility, "👁 $visVal km")
+                views.setTextViewText(R.id.widget_full_metric_pressure, "⏲ $pressureVal hPa")
+                views.setTextViewText(R.id.widget_full_metric_rain, "☂ $rainVal%")
 
-                val moonBmp = LottieWidgetHelper.renderLottieBitmap(context, "moonrise", 48)
-                if (moonBmp != null) {
-                    views.setImageViewBitmap(R.id.widget_full_moon_icon, moonBmp)
-                }
-
-                views.setTextViewText(R.id.widget_full_sun, sunText)
-                views.setTextViewText(R.id.widget_full_moon, moonText)
-                views.setTextViewText(R.id.widget_full_sky_obs, skyObsText)
-
-                // 3. Next Prayer State & Dynamic Progress
+                // 4. Section Prochaine Prière (Miroir exact de PrayerHeroCard)
                 val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
 
-                val nextPrayerHeader = dynamicState.activeHeader
-                views.setTextViewText(R.id.widget_full_next_label, nextPrayerHeader)
-
-                // Bilingual prayer name (dynamically computed in sync with dynamicState)
-                val nextPrayerName = dynamicState.activeNameBilingual.ifEmpty { dynamicState.activeName }
-                views.setTextViewText(R.id.widget_full_next_name, nextPrayerName)
-                views.setTextViewText(R.id.widget_full_next_time, dynamicState.activeTime)
+                views.setTextViewText(R.id.widget_full_next_label, dynamicState.activeHeader)
                 views.setTextViewText(R.id.widget_full_countdown, dynamicState.countdownText)
 
-                // Progress Bar and Elapsed details
-                val progressPercent = json.optInt("progressPercent", 50).coerceIn(0, 100)
+                val prayerNameFr = dynamicState.activeName
+                val prayerNameAr = dynamicState.activeNameAr.ifEmpty { json.optString("nextPrayerNameAr", "") }
+
+                views.setTextViewText(R.id.widget_full_next_name_fr, prayerNameFr)
+                views.setTextViewText(R.id.widget_full_next_name_ar, prayerNameAr)
+                views.setTextViewText(R.id.widget_full_next_time, dynamicState.activeTime)
+
+                // Curseur de progression dynamique
+                val progressPercent = json.optInt("progressPercent", 60).coerceIn(0, 100)
                 views.setProgressBar(R.id.widget_full_progress_bar_dark, 100, progressPercent, false)
                 views.setProgressBar(R.id.widget_full_progress_bar_light, 100, progressPercent, false)
 
                 val prevPrayerSummary = json.optString("previousPrayerSummary",
-                    if (language == "ar") "السابقة" else if (language == "en") "Previous" else "Précédente")
+                    if (language == "ar") "العشاء · 20:05" else "Icha · 20:05")
                 val progressText = json.optString("progressPercentText", "$progressPercent% écoulé")
 
                 views.setTextViewText(R.id.widget_full_prev_prayer, prevPrayerSummary)
@@ -203,7 +199,6 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
 
             return views
         }
-
 
         private fun resolveIsDark(context: Context, themePref: String): Boolean {
             return when (themePref.lowercase()) {
@@ -222,40 +217,61 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_full_card, "setImageAlpha", alpha255)
 
-            // Official Wal-Asr Palette Tokens (DarkColors / LightColors)
+            // Pastilles dorées du haut (Fond #0F4D44 en dark, #00798E en light, bordure dorée)
+            val pillRes = if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
+            views.setInt(R.id.widget_full_location_pill, "setBackgroundResource", pillRes)
+            views.setInt(R.id.widget_full_dates_pill, "setBackgroundResource", pillRes)
+
+            // Pastilles métriques
+            val metricPillRes = if (isDark) R.drawable.widget_metric_pill_dark else R.drawable.widget_metric_pill_light
+            views.setInt(R.id.widget_full_metric_humidity, "setBackgroundResource", metricPillRes)
+            views.setInt(R.id.widget_full_metric_wind, "setBackgroundResource", metricPillRes)
+            views.setInt(R.id.widget_full_metric_visibility, "setBackgroundResource", metricPillRes)
+            views.setInt(R.id.widget_full_metric_pressure, "setBackgroundResource", metricPillRes)
+            views.setInt(R.id.widget_full_metric_rain, "setBackgroundResource", metricPillRes)
+
+            // Tokens de couleurs officiels Wal-Asr (ThemeContext / CHARTE_GRAPHIQUE.md)
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
             val emeraldColor = if (isDark) Color.parseColor("#46A081") else Color.parseColor("#00798E")
-            val goldColor = Color.parseColor("#CFAE68") // WALASR_GOLD_PALETTE.radiant in BOTH modes
+            val cyanColor = if (isDark) Color.parseColor("#38BDF8") else Color.parseColor("#0284C7")
+            val goldColor = Color.parseColor("#CFAE68") // WALASR_GOLD_PALETTE.radiant
             val mutedTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
             val subMutedColor = if (isDark) Color.parseColor("#8E887E") else Color.parseColor("#6B6660")
             val dividerColor = if (isDark) Color.parseColor("#2E323B") else Color.parseColor("#EDE8DF")
+            val pillTextColor = Color.parseColor("#F2E7D2") // Toujours Crème sur fond émeraude/bleu
 
-            // Top section colors
-            views.setTextColor(R.id.widget_full_location, goldColor)
-            views.setTextColor(R.id.widget_full_refresh_btn, subMutedColor)
-            views.setTextColor(R.id.widget_full_dates, mutedTextColor)
+            // Top Header
+            views.setTextColor(R.id.widget_full_location_icon, pillTextColor)
+            views.setTextColor(R.id.widget_full_location, pillTextColor)
+            views.setTextColor(R.id.widget_full_refresh_btn, pillTextColor)
+            views.setTextColor(R.id.widget_full_dates_icon, pillTextColor)
+            views.setTextColor(R.id.widget_full_dates, pillTextColor)
 
+            // Weather Section
             views.setTextColor(R.id.widget_full_temp, primaryTextColor)
-            views.setTextColor(R.id.widget_full_condition, emeraldColor)
-            views.setTextColor(R.id.widget_full_feels_like, mutedTextColor)
-            views.setTextColor(R.id.widget_full_weather_metrics, mutedTextColor)
+            views.setTextColor(R.id.widget_full_condition, cyanColor)
+            views.setTextColor(R.id.widget_full_feels_like, subMutedColor)
 
-            views.setTextColor(R.id.widget_full_sun, primaryTextColor)
-            views.setTextColor(R.id.widget_full_moon, mutedTextColor)
-            views.setTextColor(R.id.widget_full_sky_obs, subMutedColor)
+            // Weather Metric Pills
+            views.setTextColor(R.id.widget_full_metric_humidity, mutedTextColor)
+            views.setTextColor(R.id.widget_full_metric_wind, mutedTextColor)
+            views.setTextColor(R.id.widget_full_metric_visibility, mutedTextColor)
+            views.setTextColor(R.id.widget_full_metric_pressure, mutedTextColor)
+            views.setTextColor(R.id.widget_full_metric_rain, mutedTextColor)
 
             views.setInt(R.id.widget_full_divider, "setColorFilter", dividerColor)
 
-            // Bottom section colors
-            views.setTextColor(R.id.widget_full_next_label, emeraldColor)
+            // Next Prayer Section
+            views.setTextColor(R.id.widget_full_next_label, subMutedColor)
             views.setTextColor(R.id.widget_full_countdown, goldColor)
-            views.setTextColor(R.id.widget_full_next_name, primaryTextColor)
+            views.setTextColor(R.id.widget_full_next_name_fr, primaryTextColor)
+            views.setTextColor(R.id.widget_full_next_name_ar, emeraldColor)
             views.setTextColor(R.id.widget_full_next_time, emeraldColor)
 
             views.setTextColor(R.id.widget_full_prev_prayer, subMutedColor)
             views.setTextColor(R.id.widget_full_progress_text, subMutedColor)
 
-            // Dynamic progress bar theme
+            // Curseur de progression selon le thème
             if (isDark) {
                 views.setViewVisibility(R.id.widget_full_progress_bar_dark, android.view.View.VISIBLE)
                 views.setViewVisibility(R.id.widget_full_progress_bar_light, android.view.View.GONE)

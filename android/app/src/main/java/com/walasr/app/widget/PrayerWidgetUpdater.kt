@@ -15,7 +15,8 @@ data class DynamicPrayerState(
     val countdownText: String,
     val millisUntilNext: Long,
     val activeHeader: String = "PROCHAINE PRIÈRE",
-    val activeNameBilingual: String = ""
+    val activeNameBilingual: String = "",
+    val activeNameAr: String = ""
 )
 
 object PrayerWidgetUpdater {
@@ -183,7 +184,8 @@ object PrayerWidgetUpdater {
             countdownText = countdown,
             millisUntilNext = millisUntilNext,
             activeHeader = activeHeader,
-            activeNameBilingual = activeNameBilingual
+            activeNameBilingual = activeNameBilingual,
+            activeNameAr = arName
         )
     }
 
