@@ -335,7 +335,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     back: 'Retour',
     skip: 'Passer',
     stepLocationTitle: 'Votre Localisation',
-    stepLocationDesc: 'Nécessaire pour calculer avec exactitude les angles du Soleil et les horaires canoniques.',
+    stepLocationDesc: 'Nécessaire pour calculer avec exactitude les angles du Soleil et les heures canoniques.',
     whereAreYouTitle: 'Où êtes-vous ?',
     whereAreYouDesc: 'Les heures de prière dépendent de l’endroit où vous êtes. Vos coordonnées sont chiffrées sur cet appareil et ne le quittent jamais.',
     manualLocationTitle: 'Localisation manuelle',
@@ -379,7 +379,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     notifNotNowBtn: 'Pas maintenant',
     notifGrantedNote: '✓ Notifications autorisées',
     stepReadyTitle: 'Tout est configuré',
-    stepReadyDesc: "Vos horaires, la boussole de la Qibla et les éphémérides célestes sont prêts à l'emploi.",
+    stepReadyDesc: "Vos heures de prière, la boussole de la Qibla et les éphémérides célestes sont prêtes à l'emploi.",
     startBtn: "Entrer dans l'application",
 
     // Step 5 – Adhan Voice & Alerts
@@ -489,7 +489,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     recapTranslationAr: 'Arabe seul',
     recapTranslationEn: 'Anglais',
     recapTranslationFr: 'Français',
-    recapTodayTimes: "Horaires du jour",
+    recapTodayTimes: "Heures du jour",
 
     tabDashboard: 'Accueil',
     tabPrayers: 'Prières',
