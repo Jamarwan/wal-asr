@@ -21,6 +21,8 @@ import {
   LayoutAnimation,
   UIManager,
   AppState,
+  Animated,
+  Easing,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -254,6 +256,19 @@ function MainScreen({
       setActiveTab(previousTabRef.current && previousTabRef.current !== 'qibla' ? previousTabRef.current : 'dashboard');
     }
   }, [activeTab]);
+
+  // ▶ MODE FOCUS QIBLA : la bannière se replie quand l'onglet Qibla est actif,
+  // pour que la boussole soit entièrement visible. Les menus flottants restent en place.
+  const bannerAnim = useRef(new Animated.Value(1)).current; // 1 = déployée, 0 = repliée
+  const [bannerHeight, setBannerHeight] = useState(0);
+  useEffect(() => {
+    Animated.timing(bannerAnim, {
+      toValue: activeTab === 'qibla' ? 0 : 1,
+      duration: 320,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false, // anime la hauteur (layout)
+    }).start();
+  }, [activeTab, bannerAnim]);
 
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [quranModalVisible, setQuranModalVisible] = useState(false);
@@ -728,12 +743,30 @@ function MainScreen({
       />
 
       {/* ▶ JOUR/NUIT : bannière d'en-tête avec contour or métallisé Wal-Asr */}
+      {/* Enveloppe animée : repli en mode focus Qibla (hauteur mesurée → 0) */}
+      <Animated.View
+        style={{
+          marginTop: topPadding,
+          overflow: 'hidden',
+          zIndex: settingsModalVisible ? 0 : 60,
+          opacity: bannerAnim,
+          height: bannerHeight > 0
+            ? bannerAnim.interpolate({ inputRange: [0, 1], outputRange: [0, bannerHeight] })
+            : undefined,
+        }}
+      >
+      <View
+        onLayout={(e) => {
+          const h = Math.round(e.nativeEvent.layout.height);
+          if (h > 0 && h !== bannerHeight) setBannerHeight(h);
+        }}
+      >
       <GoldBorderCard
         borderWidth={1.5}
         borderRadius={14}
         angle="horizontal"
         glow={true}
-        style={[styles.appHeaderWrapper, { marginTop: topPadding, width: 'auto', zIndex: settingsModalVisible ? 0 : 60 }]}
+        style={[styles.appHeaderWrapper, { width: 'auto' }]}
       >
         <DynamicBanner
           lightXml={BANNER_BG1_SVG_LIGHT}
@@ -766,6 +799,8 @@ function MainScreen({
           }}
         </DynamicBanner>
       </GoldBorderCard>
+      </View>
+      </Animated.View>
 
       {/* Conteneur principal avec Défilement Arrière-Plan et Menu Flottant Haut */}
       <View style={styles.mainScrollContainer}>
