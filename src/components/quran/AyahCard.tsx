@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { AyahData, QuranTranslationLang } from '../../quran/types';
 import { toArabicDigits } from '../../lib/i18n/translations';
-import { splitAyahIntoWords } from '../../quran/timingService';
 import { GoldBorderCard } from '../GoldBorderCard';
 
 interface Props {
@@ -48,8 +47,8 @@ const AyahCardComponent: React.FC<Props> = ({
     translationLang === 'fr'
       ? ayah.translationFr
       : translationLang === 'en'
-      ? ayah.translationEn
-      : null;
+        ? ayah.translationEn
+        : null;
 
   const goldTintBg = isDark ? 'rgba(207, 174, 104, 0.14)' : 'rgba(207, 174, 104, 0.10)';
 
@@ -214,49 +213,29 @@ const AyahCardComponent: React.FC<Props> = ({
       </View>
 
       {/* Arabic text with Uthmani script */}
-      <View style={styles.arabicContainer}>
+      <View
+        style={[
+          styles.arabicContainer,
+          isPlaying && {
+            backgroundColor: isDark ? 'rgba(207, 174, 104, 0.92)' : 'rgba(207, 174, 104, 0.90)',
+            borderRadius: 12,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+          },
+        ]}
+      >
         <Text
           style={[
             styles.arabicText,
             {
-              color: theme.textPrimary,
+              color: isPlaying ? '#121316' : theme.textPrimary,
               fontSize: arabicFontSize,
               lineHeight: Math.round(arabicFontSize * 2.1),
             },
           ]}
         >
-          {isPlaying ? (
-            splitAyahIntoWords(ayah.arabic).map((word, idx) => {
-              const wordNum = idx + 1;
-              const isActive = activeWordIndex === wordNum;
-              return (
-                <Text
-                  key={idx}
-                  onPress={onWordPress ? () => onWordPress(wordNum) : undefined}
-                  style={
-                    isActive
-                      ? [
-                          styles.activeWordText,
-                          {
-                            backgroundColor: isDark
-                              ? 'rgba(207, 174, 104, 0.35)'
-                              : 'rgba(207, 174, 104, 0.28)',
-                            color: isDark ? '#FFF9E6' : '#2A1C04',
-                          },
-                        ]
-                      : undefined
-                  }
-                >
-                  {word}{' '}
-                </Text>
-              );
-            })
-          ) : (
-            <>
-              {ayah.arabic}{' '}
-            </>
-          )}
-          <Text style={[styles.ayahEndSymbol, { color: theme.gold }]}>
+          {ayah.arabic}{' '}
+          <Text style={[styles.ayahEndSymbol, { color: isPlaying ? '#121316' : theme.gold }]}>
             {toArabicIndic(ayah.ayahNumber)}
           </Text>
         </Text>

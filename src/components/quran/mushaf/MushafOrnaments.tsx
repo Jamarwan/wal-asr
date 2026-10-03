@@ -42,7 +42,7 @@ export function surahBandFieldHeight(height: number): number {
 }
 
 export function surahBandTextInset(height: number): number {
-  return height * 0.62;
+  return Math.max(height * 0.8, 36);
 }
 
 export type SurahBandProps = {
@@ -221,7 +221,10 @@ export function SurahBandRow({
         <View
           style={[
             styles.bandLabel,
-            { paddingHorizontal: surahBandTextInset(bandHeight) },
+            {
+              left: surahBandTextInset(bandHeight),
+              right: surahBandTextInset(bandHeight),
+            },
           ]}
         >
           <Text
@@ -233,6 +236,8 @@ export function SurahBandRow({
               color: colors.heading,
               lineHeight: fieldHeight,
               fontWeight: '700',
+              textAlign: 'center',
+              includeFontPadding: false,
             }}
           >
             {`${SURAH_WORD}${surahNameArabic}`}

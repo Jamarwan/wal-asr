@@ -61,7 +61,7 @@ export async function loadReciterTimings(reciterFolder: string): Promise<SurahAy
 
       // 2. Créer le dossier parent si nécessaire
       const dir = localPath.substring(0, localPath.lastIndexOf('/') + 1);
-      await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => {});
+      await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => { });
 
       // 3. Télécharger le fichier de timings (~1.3 Mo pour tout le Coran)
       const remoteUrl = `${TIMINGS_BASE_URL}/${reciterFolder}.timings.json`;

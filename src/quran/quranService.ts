@@ -167,14 +167,14 @@ function applyPlayerVolume(player: any, vol: number, muted: boolean) {
     } else if (typeof player.setVolume === 'function') {
       player.setVolume(effectiveVol);
     }
-  } catch {}
+  } catch { }
   try {
     if ('muted' in player) {
       player.muted = muted;
     } else if (typeof player.setIsMutedAsync === 'function') {
       player.setIsMutedAsync(muted);
     }
-  } catch {}
+  } catch { }
 }
 
 const audioListeners = new Set<(status: QuranAudioStatus) => void>();
@@ -204,7 +204,7 @@ function notifyAudioListeners() {
   audioListeners.forEach((cb) => {
     try {
       cb(status);
-    } catch {}
+    } catch { }
   });
 }
 
@@ -253,7 +253,7 @@ export function setPlaybackRate(rate: number) {
       } else if (typeof activePlayer.setPlaybackRate === 'function') {
         activePlayer.setPlaybackRate(rate);
       }
-    } catch {}
+    } catch { }
   }
   notifyAudioListeners();
 }
@@ -344,11 +344,11 @@ export async function stopQuranAudio() {
       if (typeof activePlayer.clearLockScreenControls === 'function') {
         activePlayer.clearLockScreenControls();
       }
-    } catch {}
+    } catch { }
     try {
       activePlayer.pause();
       activePlayer.remove();
-    } catch {}
+    } catch { }
     activePlayer = null;
   }
   isAudioPlaying = false;
@@ -366,7 +366,7 @@ export async function pauseQuranAudio() {
   if (activePlayer && isAudioPlaying) {
     try {
       activePlayer.pause();
-    } catch {}
+    } catch { }
     isAudioPlaying = false;
     notifyAudioListeners();
   }
@@ -378,7 +378,7 @@ export async function resumeQuranAudio() {
       activePlayer.play();
       isAudioPlaying = true;
       notifyAudioListeners();
-    } catch {}
+    } catch { }
   } else if (currentSurahNumber && currentAyahNumber) {
     await playAyah(currentSurahNumber, currentAyahNumber, currentReciterId);
   }
@@ -454,7 +454,7 @@ export async function playAyah(
     try {
       activePlayer.pause();
       activePlayer.remove();
-    } catch {}
+    } catch { }
     activePlayer = null;
   }
 
@@ -526,7 +526,7 @@ export async function playAyah(
       } else if (typeof player.setPlaybackRate === 'function') {
         player.setPlaybackRate(currentPlaybackRate);
       }
-    } catch {}
+    } catch { }
 
     player.addListener('playbackStatusUpdate', async (status: any) => {
       if (!status) return;
@@ -537,20 +537,10 @@ export async function playAyah(
         notifyAudioListeners();
       }
 
-      // Synchronisation au mot près via currentTime
+      // Position audio courante
       const posSec = status.currentTime ?? (status.positionMillis !== undefined ? status.positionMillis / 1000 : undefined);
       if (posSec !== undefined) {
-        const posMs = Math.round(posSec * 1000);
-        currentAudioPositionMs = posMs;
-
-        if (currentSurahNumber && currentAyahNumber) {
-          const reciter = getReciter(currentReciterId);
-          const activeWord = getActiveWordAtMs(currentSurahNumber, currentAyahNumber, posMs, reciter.folder);
-          if (activeWord !== currentActiveWordIndex) {
-            currentActiveWordIndex = activeWord;
-            notifyAudioListeners();
-          }
-        }
+        currentAudioPositionMs = Math.round(posSec * 1000);
       }
 
       if (status.didJustFinish) {
@@ -594,7 +584,7 @@ export function setCurrentAyah(surahNumber: number, ayahNumber: number, reciterI
     try {
       activePlayer.pause();
       activePlayer.remove();
-    } catch {}
+    } catch { }
     activePlayer = null;
   }
   if (reciterId) {
@@ -704,7 +694,7 @@ export function seekToWord(wordNumber: number) {
       } else if (typeof activePlayer.setPositionAsync === 'function') {
         activePlayer.setPositionAsync(startMs);
       }
-    } catch {}
+    } catch { }
   }
 }
 

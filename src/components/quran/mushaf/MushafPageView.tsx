@@ -64,193 +64,203 @@ export const MushafPageView = React.memo<MushafPageViewProps>(
     onWordPress,
     onAyahPress,
   }) => {
-  const { theme, isDark } = useTheme();
-  const [fontFamily, setFontFamily] = useState<string | null>(() =>
-    isPageFontLoaded(pageNumber) ? getPageFontFamily(pageNumber) : null
-  );
+    const { theme, isDark } = useTheme();
+    const [fontFamily, setFontFamily] = useState<string | null>(() =>
+      isPageFontLoaded(pageNumber) ? getPageFontFamily(pageNumber) : null
+    );
 
-  useEffect(() => {
-    let isMounted = true;
-    warmAround(pageNumber, 2);
+    useEffect(() => {
+      let isMounted = true;
+      warmAround(pageNumber, 2);
 
-    if (isPageFontLoaded(pageNumber)) {
-      setFontFamily(getPageFontFamily(pageNumber));
-    } else {
-      ensurePageFont(pageNumber).then((family) => {
-        if (isMounted && family) {
-          setFontFamily(family);
-        }
-      });
+      if (isPageFontLoaded(pageNumber)) {
+        setFontFamily(getPageFontFamily(pageNumber));
+      } else {
+        ensurePageFont(pageNumber).then((family) => {
+          if (isMounted && family) {
+            setFontFamily(family);
+          }
+        });
+      }
+
+      return () => {
+        isMounted = false;
+      };
+    }, [pageNumber]);
+
+    const layout = useMemo(() => getPageLayout(pageNumber), [pageNumber]);
+    const pageMeta = useMemo(() => getPageMeta(pageNumber), [pageNumber]);
+
+    const primarySurah = useMemo(() => {
+      if (!pageMeta || pageMeta.surahNumbers.length === 0) return null;
+      return getSurahByNumber(pageMeta.surahNumbers[0]);
+    }, [pageMeta]);
+
+    if (!layout) {
+      return (
+        <View style={[styles.centerContainer, { width: containerWidth }]}>
+          <ActivityIndicator size="small" color={theme.gold} />
+        </View>
+      );
     }
 
-    return () => {
-      isMounted = false;
+    // 1. Largeur utile pour le bloc de texte
+    const textWidth = Math.max(100, containerWidth - 20);
+    const innerContentWidth = textWidth - 8;
+    const measureEm = pageMeasureEm(layout);
+    const blockEm = pageBlockEm(layout);
+    const fontSizeFromWidth = blockEm > 0 ? innerContentWidth / blockEm : 20;
+
+    // 2. Hauteur utile : adaptation exacte pour que les 15 lignes rentrent à 100% dans l'écran
+    const screenH = Dimensions.get('window').height;
+    const effectiveContainerHeight = containerHeight && containerHeight > 250
+      ? containerHeight
+      : screenH * 0.70;
+
+    const headerReserve = 28;
+    const footerReserve = 30;
+    const paddingReserve = 20;
+    const availableForLines = Math.max(200, effectiveContainerHeight - headerReserve - footerReserve - paddingReserve);
+    const lineCount = Math.max(1, layout.lines.length);
+    const maxLineHeight = availableForLines / lineCount;
+    const fontSizeFromHeight = maxLineHeight / MUSHAF_LINE_HEIGHT_EM;
+
+    // On prend le minimum pour que la page tienne parfaitement en largeur ET en hauteur
+    const fontSize = Math.min(fontSizeFromWidth, fontSizeFromHeight);
+    const lineHeight = maxLineHeight > 0 && maxLineHeight < fontSize * MUSHAF_LINE_HEIGHT_EM
+      ? maxLineHeight
+      : fontSize * MUSHAF_LINE_HEIGHT_EM;
+
+    const framed = isFramedPage(pageNumber);
+
+    const ornamentColors: OrnamentColors = {
+      accent: WALASR_GOLD_PALETTE.radiant,
+      heading: theme.textPrimary,
+      text: theme.textPrimary,
     };
-  }, [pageNumber]);
 
-  const layout = useMemo(() => getPageLayout(pageNumber), [pageNumber]);
-  const pageMeta = useMemo(() => getPageMeta(pageNumber), [pageNumber]);
-
-  const primarySurah = useMemo(() => {
-    if (!pageMeta || pageMeta.surahNumbers.length === 0) return null;
-    return getSurahByNumber(pageMeta.surahNumbers[0]);
-  }, [pageMeta]);
-
-  if (!layout) {
     return (
-      <View style={[styles.centerContainer, { width: containerWidth }]}>
-        <ActivityIndicator size="small" color={theme.gold} />
-      </View>
-    );
-  }
-
-  // 1. Largeur utile pour le bloc de texte
-  const textWidth = Math.max(100, containerWidth - 20);
-  const innerContentWidth = textWidth - 8;
-  const measureEm = pageMeasureEm(layout);
-  const blockEm = pageBlockEm(layout);
-  const fontSizeFromWidth = blockEm > 0 ? innerContentWidth / blockEm : 20;
-
-  // 2. Hauteur utile : adaptation exacte pour que les 15 lignes rentrent à 100% dans l'écran
-  const screenH = Dimensions.get('window').height;
-  const effectiveContainerHeight = containerHeight && containerHeight > 250
-    ? containerHeight
-    : screenH * 0.70;
-
-  const headerReserve = 28;
-  const footerReserve = 30;
-  const paddingReserve = 12;
-  const availableForLines = Math.max(200, effectiveContainerHeight - headerReserve - footerReserve - paddingReserve);
-  const lineCount = Math.max(1, layout.lines.length);
-  const maxLineHeight = availableForLines / lineCount;
-  const fontSizeFromHeight = maxLineHeight / MUSHAF_LINE_HEIGHT_EM;
-
-  // On prend le minimum pour que la page tienne parfaitement en largeur ET en hauteur
-  const fontSize = Math.min(fontSizeFromWidth, fontSizeFromHeight);
-  const lineHeight = maxLineHeight > 0 && maxLineHeight < fontSize * MUSHAF_LINE_HEIGHT_EM
-    ? maxLineHeight
-    : fontSize * MUSHAF_LINE_HEIGHT_EM;
-
-  const framed = isFramedPage(pageNumber);
-
-  const ornamentColors: OrnamentColors = {
-    accent: WALASR_GOLD_PALETTE.radiant,
-    heading: theme.textPrimary,
-    text: theme.textPrimary,
-  };
-
-  return (
-    <View style={[styles.pageWrapper, { width: containerWidth }]}>
-      {/* En-tête traditionnel de la page du Mushaf */}
-      <View style={[styles.pageHeader, { width: textWidth }]}>
-        <Text style={[styles.headerMetaText, { color: WALASR_GOLD_PALETTE.radiant }]}>
-          {pageMeta ? `الجزء ${formatArabicPageNumber(pageMeta.juz)}` : ''}
-        </Text>
-        <Text style={[styles.headerSurahText, { color: theme.textPrimary }]}>
-          {primarySurah ? `سورة ${primarySurah.arabic}` : ''}
-        </Text>
-      </View>
-
-      {/* Cadre orné officiel du Mushaf de Médine avec le dégradé doré Wal-Asr */}
-      <GoldBorderCard
-        borderWidth={1.5}
-        borderRadius={24}
-        angle="diagonal"
-        glow={true}
-        innerBackgroundColor={theme.card}
-        style={{
-          width: textWidth,
-        }}
-        contentStyle={styles.textBlockContent}
-      >
-        {layout.lines.map((line, lineIdx) => {
-          if (line.kind === 'surah') {
-            return (
-              <SurahBandRow
-                key={`line-${lineIdx}`}
-                surah={line.surah}
-                width={innerContentWidth}
-                rowHeight={lineHeight * 1.15}
-                fontSize={fontSize}
-                colors={ornamentColors}
-              />
-            );
-          }
-
-          if (line.kind === 'basmalah') {
-            return (
-              <BasmalahRow
-                key={`line-${lineIdx}`}
-                width={innerContentWidth}
-                rowHeight={lineHeight}
-                fontSize={fontSize}
-                colors={ornamentColors}
-              />
-            );
-          }
-
-          return (
-            <MushafLineComponent
-              key={`line-${lineIdx}`}
-              line={line}
-              measureEm={measureEm}
-              width={innerContentWidth}
-              fontSize={fontSize}
-              lineHeight={lineHeight}
-              fontFamily={fontFamily ?? 'AmiriQuran'}
-              framed={framed}
-              activeSurah={activeSurah}
-              activeAyah={activeAyah}
-              activeWordIndex={activeWordIndex}
-              onWordPress={onWordPress}
-              onAyahPress={onAyahPress}
-              textColor={theme.textPrimary}
-              isDark={isDark}
-            />
-          );
-        })}
-      </GoldBorderCard>
-
-      {/* Pied de page traditionnel avec numéro de page en chiffres arabes orientaux */}
-      <View style={[styles.pageFooter, { width: textWidth }]}>
-        <View style={styles.footerLine} />
-        <View style={styles.footerNumberBadge}>
-          <Text style={[styles.pageNumberArabic, { color: WALASR_GOLD_PALETTE.radiant }]}>
-            {formatArabicPageNumber(pageNumber)}
+      <View style={[styles.pageWrapper, { width: containerWidth }]}>
+        {/* En-tête traditionnel de la page du Mushaf */}
+        <View style={[styles.pageHeader, { width: textWidth }]}>
+          <Text style={[styles.headerMetaText, { color: WALASR_GOLD_PALETTE.radiant }]}>
+            {pageMeta ? `الجزء ${formatArabicPageNumber(pageMeta.juz)}` : ''}
           </Text>
-          <Text style={[styles.pageNumberLatin, { color: theme.textSecondary }]}>
-            ({pageNumber})
+          <Text style={[styles.headerSurahText, { color: theme.textPrimary }]}>
+            {primarySurah ? `سورة ${primarySurah.arabic}` : ''}
           </Text>
         </View>
-        <View style={styles.footerLine} />
+
+        {/* Cadre orné officiel du Mushaf de Médine avec le dégradé doré Wal-Asr */}
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={24}
+          angle="diagonal"
+          glow={true}
+          innerBackgroundColor={theme.card}
+          style={{
+            width: textWidth,
+          }}
+          contentStyle={styles.textBlockContent}
+        >
+          {layout.lines.map((line, lineIdx) => {
+            if (line.kind === 'surah') {
+              const surahBandWidth = Math.round(innerContentWidth - 20);
+              return (
+                <View
+                  key={`line-${lineIdx}`}
+                  style={{
+                    width: '100%',
+                    alignItems: 'center',
+                    marginTop: lineIdx === 0 ? 4 : 2,
+                    marginBottom: 2,
+                  }}
+                >
+                  <SurahBandRow
+                    surah={line.surah}
+                    width={surahBandWidth}
+                    rowHeight={lineHeight * 1.15}
+                    fontSize={fontSize}
+                    colors={ornamentColors}
+                  />
+                </View>
+              );
+            }
+
+            if (line.kind === 'basmalah') {
+              return (
+                <BasmalahRow
+                  key={`line-${lineIdx}`}
+                  width={innerContentWidth}
+                  rowHeight={lineHeight}
+                  fontSize={fontSize}
+                  colors={ornamentColors}
+                />
+              );
+            }
+
+            return (
+              <MushafLineComponent
+                key={`line-${lineIdx}`}
+                line={line}
+                measureEm={measureEm}
+                width={innerContentWidth}
+                fontSize={fontSize}
+                lineHeight={lineHeight}
+                fontFamily={fontFamily ?? 'AmiriQuran'}
+                framed={framed}
+                activeSurah={activeSurah}
+                activeAyah={activeAyah}
+                activeWordIndex={activeWordIndex}
+                onWordPress={onWordPress}
+                onAyahPress={onAyahPress}
+                textColor={theme.textPrimary}
+                isDark={isDark}
+              />
+            );
+          })}
+        </GoldBorderCard>
+
+        {/* Pied de page traditionnel avec numéro de page en chiffres arabes orientaux */}
+        <View style={[styles.pageFooter, { width: textWidth }]}>
+          <View style={styles.footerLine} />
+          <View style={styles.footerNumberBadge}>
+            <Text style={[styles.pageNumberArabic, { color: WALASR_GOLD_PALETTE.radiant }]}>
+              {formatArabicPageNumber(pageNumber)}
+            </Text>
+            <Text style={[styles.pageNumberLatin, { color: theme.textSecondary }]}>
+              ({pageNumber})
+            </Text>
+          </View>
+          <View style={styles.footerLine} />
+        </View>
       </View>
-    </View>
-  );
-}, (prev, next) => {
-  if (prev.pageNumber !== next.pageNumber) return false;
-  if (prev.containerWidth !== next.containerWidth) return false;
-  if (prev.containerHeight !== next.containerHeight) return false;
+    );
+  }, (prev, next) => {
+    if (prev.pageNumber !== next.pageNumber) return false;
+    if (prev.containerWidth !== next.containerWidth) return false;
+    if (prev.containerHeight !== next.containerHeight) return false;
 
-  const prevMeta = getPageMeta(prev.pageNumber);
-  const hasActiveAyahPrev =
-    prev.activeSurah != null &&
-    prev.activeAyah != null &&
-    (prevMeta?.surahNumbers.includes(prev.activeSurah) ?? false);
-  const hasActiveAyahNext =
-    next.activeSurah != null &&
-    next.activeAyah != null &&
-    (prevMeta?.surahNumbers.includes(next.activeSurah) ?? false);
+    const prevMeta = getPageMeta(prev.pageNumber);
+    const hasActiveAyahPrev =
+      prev.activeSurah != null &&
+      prev.activeAyah != null &&
+      (prevMeta?.surahNumbers.includes(prev.activeSurah) ?? false);
+    const hasActiveAyahNext =
+      next.activeSurah != null &&
+      next.activeAyah != null &&
+      (prevMeta?.surahNumbers.includes(next.activeSurah) ?? false);
 
-  if (!hasActiveAyahPrev && !hasActiveAyahNext) {
-    return true;
-  }
+    if (!hasActiveAyahPrev && !hasActiveAyahNext) {
+      return true;
+    }
 
-  return (
-    prev.activeSurah === next.activeSurah &&
-    prev.activeAyah === next.activeAyah &&
-    prev.activeWordIndex === next.activeWordIndex
-  );
-});
+    return (
+      prev.activeSurah === next.activeSurah &&
+      prev.activeAyah === next.activeAyah &&
+      prev.activeWordIndex === next.activeWordIndex
+    );
+  });
 
 // ---------------------------------------------------------------------------
 // Rendu d'une ligne d'Ayah avec justification exacte sans troncature (...)
@@ -330,33 +340,12 @@ const MushafLineComponent = React.memo<LineProps>(
         return;
       }
 
-      const w = piece.word;
-      const isWordActive =
-        activeSurah === w.surah &&
-        activeAyah === w.ayah &&
-        activeWordIndex === w.position;
-
-      if (isWordActive) {
-        nodes.push(
-          <Text
-            key={i}
-            style={{
-              backgroundColor: isDark
-                ? 'rgba(207, 174, 104, 0.40)'
-                : 'rgba(207, 174, 104, 0.32)',
-              color: isDark ? '#FFFFFF' : '#1A1202',
-              borderRadius: 4,
-            }}
-          >
-            {piece.text}
-          </Text>
-        );
-      } else {
-        // En envoyant la chaîne brute sans wrapper <Text>, Android ne génère pas de Span parasite
-        // évitant tout dépassement de marge et toute troncature "..."
-        nodes.push(piece.text);
-      }
+      nodes.push(piece.text);
     });
+
+    const effectiveTextColor = hasActiveAyah
+      ? '#121316'
+      : textColor;
 
     return (
       <View
@@ -366,9 +355,16 @@ const MushafLineComponent = React.memo<LineProps>(
             height: lineHeight,
             backgroundColor: hasActiveAyah
               ? isDark
-                ? 'rgba(207, 174, 104, 0.08)'
-                : 'rgba(207, 174, 104, 0.07)'
+                ? 'rgba(207, 174, 104, 0.92)'
+                : 'rgba(207, 174, 104, 0.90)'
               : 'transparent',
+            borderColor: hasActiveAyah
+              ? isDark
+                ? '#E5C478'
+                : '#B48C3C'
+              : 'transparent',
+            borderWidth: 1.5,
+            borderRadius: 8,
           },
         ]}
       >
@@ -396,7 +392,7 @@ const MushafLineComponent = React.memo<LineProps>(
                 fontSize,
                 lineHeight,
                 fontFamily,
-                color: textColor,
+                color: effectiveTextColor,
                 width: boxWidth,
               },
             ]}
@@ -442,8 +438,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   textBlockContent: {
-    paddingHorizontal: 2,
-    paddingVertical: 3,
+    paddingHorizontal: 4,
+    paddingTop: 8,
+    paddingBottom: 8,
     alignItems: 'center',
     overflow: 'hidden',
   },

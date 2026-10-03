@@ -211,7 +211,7 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
             <Ionicons
               name="chevron-back"
               size={18}
-              color={currentPage <= 1 ? 'rgba(207,174,104,0.3)' : theme.gold}
+              color={currentPage <= 1 ? (isDark ? 'rgba(242,231,210,0.25)' : 'rgba(26,24,20,0.25)') : theme.gold}
             />
           </TouchableOpacity>
 
@@ -229,7 +229,7 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
               <Text style={[styles.badgeText, { color: theme.textPrimary }]}>
                 {primarySurah ? `سورة ${primarySurah.arabic}` : `Page ${currentPage}`}
               </Text>
-              <Text style={[styles.badgeSubText, { color: theme.gold }]}>
+              <Text style={[styles.badgeSubText, { color: theme.textPrimary }]}>
                 Page {currentPage} / {MUSHAF_TOTAL_PAGES} ▾
               </Text>
             </GoldBorderCard>
@@ -244,7 +244,7 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
             <Ionicons
               name="chevron-forward"
               size={18}
-              color={currentPage >= MUSHAF_TOTAL_PAGES ? 'rgba(207,174,104,0.3)' : theme.gold}
+              color={currentPage >= MUSHAF_TOTAL_PAGES ? (isDark ? 'rgba(242,231,210,0.25)' : 'rgba(26,24,20,0.25)') : theme.gold}
             />
           </TouchableOpacity>
         </View>
@@ -279,44 +279,59 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
         onRequestClose={() => setIsJumpModalVisible(false)}
       >
         <TouchableOpacity
-          style={styles.modalBackdrop}
+          style={[styles.modalBackdrop, { backgroundColor: theme.modalOverlay }]}
           activeOpacity={1}
           onPress={() => setIsJumpModalVisible(false)}
         >
-          <View style={[styles.modalCard, { backgroundColor: theme.card }]}>
-            <Text style={[styles.modalTitle, { color: theme.gold }]}>
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={20}
+            glow={true}
+            innerBackgroundColor={theme.card}
+            style={{ width: '100%', maxWidth: 360 }}
+            contentStyle={{ padding: 20, alignItems: 'center' }}
+          >
+            <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>
               Aller à une page du Mushaf
             </Text>
 
             <View style={styles.modalQuickGrid}>
-              {[1, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 604].map((p) => (
-                <TouchableOpacity
-                  key={p}
-                  style={[
-                    styles.quickJumpBtn,
-                    currentPage === p && { backgroundColor: theme.gold },
-                  ]}
-                  onPress={() => jumpToPage(p)}
-                >
-                  <Text
+              {[1, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 604].map((p) => {
+                const isSelected = currentPage === p;
+                return (
+                  <TouchableOpacity
+                    key={p}
                     style={[
-                      styles.quickJumpText,
-                      { color: currentPage === p ? '#000' : theme.textPrimary },
+                      styles.quickJumpBtn,
+                      {
+                        backgroundColor: isSelected ? theme.badgeBg : theme.cardAlt,
+                        borderColor: isSelected ? theme.borderGold : theme.cardBorder,
+                      },
                     ]}
+                    onPress={() => jumpToPage(p)}
                   >
-                    p. {p}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                    <Text
+                      style={[
+                        styles.quickJumpText,
+                        { color: isSelected ? '#F2E7D2' : theme.textPrimary },
+                      ]}
+                    >
+                      p. {p}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             <TouchableOpacity
               style={styles.modalCloseBtn}
               onPress={() => setIsJumpModalVisible(false)}
             >
-              <Text style={{ color: theme.gold, fontWeight: '700' }}>Fermer</Text>
+              <Text style={[styles.modalCloseText, { color: theme.textPrimary }]}>
+                Fermer
+              </Text>
             </TouchableOpacity>
-          </View>
+          </GoldBorderCard>
         </TouchableOpacity>
       </Modal>
     </View>
@@ -359,22 +374,14 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
   },
-  modalCard: {
-    width: '100%',
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1.5,
-    borderColor: 'rgba(207,174,104,0.4)',
-    alignItems: 'center',
-  },
   modalTitle: {
     fontSize: 16,
     fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
     marginBottom: 16,
   },
   modalQuickGrid: {
@@ -389,14 +396,19 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(207,174,104,0.3)',
   },
   quickJumpText: {
     fontSize: 13,
     fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
   },
   modalCloseBtn: {
     paddingVertical: 8,
     paddingHorizontal: 20,
+  },
+  modalCloseText: {
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    fontSize: 15,
   },
 });

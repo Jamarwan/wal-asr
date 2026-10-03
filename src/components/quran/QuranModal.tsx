@@ -1520,7 +1520,7 @@ export const QuranModal: React.FC<Props> = ({
                   <Text style={[styles.mushafBadgeText, { color: theme.textPrimary }]}>
                     {mushafPrimarySurah ? `سورة ${mushafPrimarySurah.arabic}` : `Page ${mushafPage}`}
                   </Text>
-                  <Text style={[styles.mushafBadgeSubText, { color: theme.gold }]}>
+                  <Text style={[styles.mushafBadgeSubText, { color: theme.textPrimary }]}>
                     Page {mushafPage} / 604 ▾
                   </Text>
                 </GoldBorderCard>
