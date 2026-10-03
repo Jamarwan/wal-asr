@@ -931,6 +931,8 @@ function MainScreen({
                 prayer={prayer}
                 language={settings.language}
                 hijriAdjustment={settings.hijriAdjustment}
+                timezone={settings.locationMode === 'city' ? settings.selectedCity.timezone : (settings.selectedCity?.timezone || undefined)}
+                utcOffsetSeconds={weather?.utcOffsetSeconds}
               />
             </>
           )}

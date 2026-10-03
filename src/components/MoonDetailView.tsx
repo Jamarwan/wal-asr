@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Astronomy from 'astronomy-engine';
 import { useTheme } from '../theme/ThemeContext';
@@ -36,6 +36,8 @@ interface Props {
   prayer?: PrayerSummary;
   language?: SupportedLanguage;
   hijriAdjustment?: number;
+  timezone?: string;
+  utcOffsetSeconds?: number;
 }
 
 function QuarterProgressBar({
@@ -112,6 +114,81 @@ function QuarterProgressBar({
   );
 }
 
+function formatLocationLocalTime(
+  now: Date,
+  timeZone?: string,
+  lon?: number,
+  weatherUtcOffsetSec?: number
+): string {
+  if (timeZone) {
+    try {
+      const formattedTime = new Intl.DateTimeFormat('fr-FR', {
+        timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      }).format(now);
+
+      let offsetStr = '';
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone,
+          timeZoneName: 'shortOffset',
+        }).formatToParts(now);
+        const tzVal = parts.find((p) => p.type === 'timeZoneName')?.value;
+        if (tzVal) {
+          offsetStr = tzVal.replace('GMT', 'UTC');
+          if (offsetStr === 'UTC') offsetStr = 'UTC+0';
+        }
+      } catch { }
+
+      if (!offsetStr) {
+        const localDateStr = new Intl.DateTimeFormat('en-US', {
+          timeZone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        }).format(now);
+        const [dPart, tPart] = localDateStr.split(', ');
+        if (dPart && tPart) {
+          const [m, d, y] = dPart.split('/').map(Number);
+          const [h, mi, s] = tPart.split(':').map(Number);
+          const localTimestamp = Date.UTC(y, m - 1, d, h, mi, s);
+          const diffHours = Math.round((localTimestamp - now.getTime()) / 3600000);
+          const sign = diffHours >= 0 ? '+' : '-';
+          offsetStr = `UTC${sign}${Math.abs(diffHours)}`;
+        }
+      }
+
+      return `${formattedTime} ${offsetStr || 'UTC'}`.trim();
+    } catch {
+      // Repli en cas de non support du fuseau
+    }
+  }
+
+  const offsetSec =
+    typeof weatherUtcOffsetSec === 'number'
+      ? weatherUtcOffsetSec
+      : lon != null
+      ? Math.round(lon / 15) * 3600
+      : -now.getTimezoneOffset() * 60;
+
+  const offsetHours = Math.round(offsetSec / 3600);
+  const sign = offsetHours >= 0 ? '+' : '-';
+  const offsetStr = `UTC${sign}${Math.abs(offsetHours)}`;
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const targetDate = new Date(utcMs + offsetSec * 1000);
+  const hh = String(targetDate.getHours()).padStart(2, '0');
+  const mm = String(targetDate.getMinutes()).padStart(2, '0');
+  const ss = String(targetDate.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss} ${offsetStr}`;
+}
+
 const QUARTER_TO_CODE = ['NEW_MOON', 'FIRST_QUARTER', 'FULL_MOON', 'LAST_QUARTER'];
 
 export const MoonDetailView: React.FC<Props> = ({
@@ -122,11 +199,26 @@ export const MoonDetailView: React.FC<Props> = ({
   prayer,
   language = 'fr',
   hijriAdjustment = 0,
+  timezone,
+  utcOffsetSeconds,
 }) => {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
   const isRTL = t.isRTL;
   const [now, setNow] = useState(new Date());
+  const [weatherCache, setWeatherCache] = useState<any>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem('WALASR_WEATHER_CACHE')
+      .then((raw) => {
+        if (raw) {
+          try {
+            setWeatherCache(JSON.parse(raw));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const effectiveCityName =
     cityName || (isRTL ? 'الموقع الحالي' : language === 'en' ? 'Current location' : 'Position actuelle');
@@ -136,6 +228,16 @@ export const MoonDetailView: React.FC<Props> = ({
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Heure légale locale en direct à la position sélectionnée (avec décalage UTC)
+  const localTimeStr = useMemo(() => {
+    return formatLocationLocalTime(
+      now,
+      timezone,
+      lon,
+      utcOffsetSeconds ?? weatherCache?.utcOffsetSeconds
+    );
+  }, [now, timezone, lon, utcOffsetSeconds, weatherCache?.utcOffsetSeconds]);
 
   const moon = getMoonAstronomicalData(lat, lon, now);
   const currentFractionDisplay = moon.fractionPct
@@ -203,19 +305,7 @@ export const MoonDetailView: React.FC<Props> = ({
   // Affichage strictement conditionnel : uniquement pendant la période d'observation (29e soir) et non confirmé
   const showCrescentNotification = isObservationPeriod && !isStatusConfirmed;
 
-  const [weatherCache, setWeatherCache] = useState<any>(null);
 
-  useEffect(() => {
-    AsyncStorage.getItem('WALASR_WEATHER_CACHE')
-      .then((raw) => {
-        if (raw) {
-          try {
-            setWeatherCache(JSON.parse(raw));
-          } catch {}
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   // Calcul en direct des données de visibilité du nouveau croissant (Odeh / Yallop + XEphem moon.c)
   const crescent = useMemo(() => {
@@ -232,11 +322,37 @@ export const MoonDetailView: React.FC<Props> = ({
 
       {/* Main Celestial Card */}
       <View style={styles.mainCard}>
-        {/* Card Title: Lune */}
-        <View style={[styles.cardHeader, isRTL && { alignItems: 'flex-end' }]}>
+        {/* Card Title: Lune & Badge Horloge Heure Locale */}
+        <View style={[styles.cardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary }]}>
             {language === 'ar' ? 'القمر' : language === 'en' ? 'MOON' : 'LUNE'}
           </Text>
+
+          {/* Pastille info horloge locale à la position - Style identique à KaabaObservatoryCard */}
+          <View
+            style={[
+              styles.utcBadge,
+              {
+                backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
+                borderColor: theme.emerald,
+                borderWidth: 1,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+              },
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+          >
+            <Feather name="clock" size={11} color={isDark ? '#6EE7B7' : '#00798e'} />
+            <Text
+              style={[
+                styles.utcText,
+                { color: isDark ? '#6EE7B7' : '#00798e', fontWeight: '600' },
+              ]}
+            >
+              {isRTL ? toArabicDigits(localTimeStr) : localTimeStr}
+            </Text>
+          </View>
         </View>
 
         {/* Section Nouveau croissant : uniquement affichée au 29e soir et masquée une fois confirmée */}
@@ -811,6 +927,7 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 8,
     paddingHorizontal: 2,
   },
@@ -820,6 +937,21 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 1.5,
     textTransform: 'uppercase',
+  },
+  utcBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  utcText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   moonSpaceCard: {
     width: '100%',

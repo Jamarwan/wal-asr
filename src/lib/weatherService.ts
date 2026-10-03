@@ -60,6 +60,7 @@ export interface CurrentWeather {
   /** Position pour laquelle ces données ont été récupérées. */
   lat?: number;
   lon?: number;
+  utcOffsetSeconds?: number;
 }
 
 function wmoToOwm(wmo: number, isDay: boolean): { code: number; desc: string } {
@@ -206,6 +207,7 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
     hourly,
     daily,
     cityName,
+    utcOffsetSeconds: -now.getTimezoneOffset() * 60,
   };
 }
 
@@ -349,6 +351,7 @@ export async function fetchCurrentWeather(
       fetchedAt: Date.now(),
       lat,
       lon,
+      utcOffsetSeconds,
     };
 
     memoryWeatherCache = result;
