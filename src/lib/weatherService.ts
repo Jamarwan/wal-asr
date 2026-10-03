@@ -221,7 +221,7 @@ export async function fetchCurrentWeather(
     const airQualityPromise = fetchAirQuality(lat, lon);
 
     const atmosphericFields =
-      'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,direct_normal_irradiance,diffuse_radiation,dew_point_2m,soil_temperature_0cm,temperature_850hPa,temperature_500hPa,temperature_200hPa';
+      'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,rain,showers,surface_pressure,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,direct_normal_irradiance,diffuse_radiation,dew_point_2m,soil_temperature_0cm,temperature_850hPa,temperature_500hPa,temperature_200hPa';
     const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${atmosphericFields}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
 
     let res: Response | null = null;
@@ -243,7 +243,26 @@ export async function fetchCurrentWeather(
       typeof data.utc_offset_seconds === 'number' ? data.utc_offset_seconds : -now.getTimezoneOffset() * 60;
 
     const isDay = isSunUp(lat, lon, now);
-    const curWmo = data.current?.weather_code ?? 0;
+    let curWmo = data.current?.weather_code ?? 0;
+    const curRain = Number(data.current?.rain ?? 0);
+    const curShowers = Number(data.current?.showers ?? 0);
+    const curPrecip = Math.max(Number(data.current?.precipitation ?? 0), curRain + curShowers);
+
+    // Détection temps réel : si des précipitations sont mesurées (> 0 mm)
+    // mais que le modèle numérique tarde à basculer son code ciel (resté à 0 ou 1),
+    // on surclasse immédiatement vers la pluie / bruine appropriée :
+    if (curPrecip > 0 && curWmo < 50) {
+      if (curShowers > 0) {
+        curWmo = 80; // Averses
+      } else if (curPrecip >= 2.0) {
+        curWmo = 82; // Forte pluie
+      } else if (curPrecip >= 0.5) {
+        curWmo = 61; // Pluie
+      } else {
+        curWmo = 51; // Bruine / Pluie fine
+      }
+    }
+
     const { code, desc } = wmoToOwm(curWmo, isDay);
 
     // 1. Prévisions horaires 24h
