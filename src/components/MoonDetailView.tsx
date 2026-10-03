@@ -1103,11 +1103,8 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   badgeSegmentActive: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
-    elevation: 1,
+    // Pas d'ombre/elevation : sur Android, l'ombre transparaît à travers
+    // le fond semi-transparent du segment et crée une tache grise parasite.
   },
   badgeSegmentText: {
     fontSize: 9.5,
