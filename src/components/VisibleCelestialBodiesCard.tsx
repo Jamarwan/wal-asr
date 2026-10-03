@@ -216,40 +216,40 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
           {/* Points cardinaux */}
           <SvgText
             x={CX}
-            y={CY - R_HORIZON - 8}
-            fill="#8b93ad"
-            fontSize={12}
-            fontWeight="800"
+            y={CY - R_HORIZON - 10}
+            fill="#CFAE68"
+            fontSize={20}
+            fontWeight="900"
             textAnchor="middle"
           >
             {cardinals.N}
           </SvgText>
           <SvgText
-            x={CX + R_HORIZON + 12}
-            y={CY + 4}
-            fill="#8b93ad"
-            fontSize={12}
-            fontWeight="800"
+            x={CX + R_HORIZON + 18}
+            y={CY + 7}
+            fill="#CFAE68"
+            fontSize={20}
+            fontWeight="900"
             textAnchor="middle"
           >
             {cardinals.E}
           </SvgText>
           <SvgText
             x={CX}
-            y={CY + R_HORIZON + 16}
-            fill="#8b93ad"
-            fontSize={12}
-            fontWeight="800"
+            y={CY + R_HORIZON + 24}
+            fill="#CFAE68"
+            fontSize={20}
+            fontWeight="900"
             textAnchor="middle"
           >
             {cardinals.S}
           </SvgText>
           <SvgText
-            x={CX - R_HORIZON - 12}
-            y={CY + 4}
-            fill="#8b93ad"
-            fontSize={12}
-            fontWeight="800"
+            x={CX - R_HORIZON - 18}
+            y={CY + 7}
+            fill="#CFAE68"
+            fontSize={20}
+            fontWeight="900"
             textAnchor="middle"
           >
             {cardinals.W}
