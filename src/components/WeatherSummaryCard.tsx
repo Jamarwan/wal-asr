@@ -7,6 +7,7 @@ import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } fro
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import { GoldBorderCard } from './GoldBorderCard';
 import { SupportedLanguage, toArabicDigits, getTranslation, getWeatherConditionDesc } from '../lib/i18n/translations';
+import { getDewPointComfortText } from './WeatherCard';
 
 export interface WeatherSummaryCardProps {
   weather: CurrentWeather;
@@ -159,6 +160,41 @@ export function WeatherSummaryCard({
             </View>
           ) : null}
         </View>
+
+        {/* Ligne thermique spécialisée accueil : Point de rosée & Température du sol */}
+        {(weather.dewPointC != null || weather.soilTemp0cmC != null) && (
+          <View style={[styles.thermalMetricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            {weather.dewPointC != null && (
+              <View style={[styles.thermalMetricCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.025)', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="water" size={11} color={isDark ? theme.gold : '#0284C7'} />
+                <Text style={[styles.thermalMetricTitle, { color: theme.textSecondary }]}>
+                  {isRTL ? 'نقطة الندى' : language === 'en' ? 'Dew Pt' : 'Pt de rosée'}
+                </Text>
+                <Text style={[styles.thermalMetricVal, { color: theme.textPrimary }]}>
+                  {isRTL ? `${toArabicDigits(weather.dewPointC)}°C` : `${weather.dewPointC}°C`}
+                </Text>
+                <Text style={[styles.thermalMetricSub, { color: isDark ? '#6EE7B7' : theme.emerald }]} numberOfLines={1}>
+                  ({getDewPointComfortText(weather.dewPointC, language, isRTL)})
+                </Text>
+              </View>
+            )}
+
+            {weather.soilTemp0cmC != null && (
+              <View style={[styles.thermalMetricCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.025)', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="thermometer-outline" size={11} color={isDark ? theme.gold : '#EA580C'} />
+                <Text style={[styles.thermalMetricTitle, { color: theme.textSecondary }]}>
+                  {isRTL ? 'حرارة الأرض' : language === 'en' ? 'Soil Temp' : 'Sol 0 cm'}
+                </Text>
+                <Text style={[styles.thermalMetricVal, { color: theme.textPrimary }]}>
+                  {isRTL ? `${toArabicDigits(weather.soilTemp0cmC)}°C` : `${weather.soilTemp0cmC}°C`}
+                </Text>
+                <Text style={[styles.thermalMetricSub, { color: theme.textMuted }]} numberOfLines={1}>
+                  · {isRTL ? 'سطح (0 سم)' : language === 'en' ? 'surface' : 'surface'}
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
 
         {/* ── B. Observation Céleste & Qualité Astronomique (Intégré avec séparateur) ── */}
         {ephem?.skyConditions && (() => {
@@ -373,6 +409,40 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
+  },
+  thermalMetricsRow: {
+    width: '100%',
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 4,
+    marginBottom: 4,
+  },
+  thermalMetricCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  thermalMetricTitle: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+  },
+  thermalMetricVal: {
+    fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  thermalMetricSub: {
+    fontSize: 8.5,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
+    flexShrink: 1,
   },
   cardDivider: {
     width: '100%',

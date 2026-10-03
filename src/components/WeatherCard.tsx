@@ -97,17 +97,17 @@ function getWindDirectionText(
   return getWindDirectionLabel(deg, format, lang);
 }
 
-function getDewPointComfortText(
+export function getDewPointComfortText(
   dewC: number | undefined,
   lang: SupportedLanguage = 'fr',
   isRTL: boolean = false
 ): string {
   if (dewC == null) return '';
-  if (dewC < 10) return isRTL ? 'جاف ومنعش' : lang === 'en' ? 'Dry & crisp' : 'Sec et frais';
-  if (dewC <= 15) return isRTL ? 'مريح ومثالي' : lang === 'en' ? 'Comfortable' : 'Idéal et agréable';
-  if (dewC <= 19) return isRTL ? 'رطوبة خفيفة' : lang === 'en' ? 'Humid' : 'Légère moiteur';
-  if (dewC <= 23) return isRTL ? 'رطب وغير مريح' : lang === 'en' ? 'Very humid' : 'Moite et lourd';
-  return isRTL ? 'خانق جداً' : lang === 'en' ? 'Oppressive' : 'Étouffant / Tropical';
+  if (dewC < 10) return isRTL ? 'جاف ومنعش (صفاء مثالي)' : lang === 'en' ? 'Dry & fresh (optimal clarity)' : 'Sec et frais (transparence opt.)';
+  if (dewC <= 15) return isRTL ? 'مريح ومثالي' : lang === 'en' ? 'Ideal & pleasant' : 'Idéal et agréable';
+  if (dewC <= 19) return isRTL ? 'رطوبة خفيفة' : lang === 'en' ? 'Noticeable moisture' : 'Légère moiteur';
+  if (dewC <= 23) return isRTL ? 'رطب وثقيل' : lang === 'en' ? 'Humid & heavy' : 'Moite et lourd';
+  return isRTL ? 'خانق جداً / استوائي' : lang === 'en' ? 'Oppressive / Tropical' : 'Étouffant / Tropical';
 }
 
 export interface WeatherCardProps {
@@ -437,6 +437,47 @@ export function WeatherCard({
               loop={true}
               autoPlay={true}
             />
+          </View>
+        </View>
+
+        <View style={[styles.heroDivider, { backgroundColor: theme.cardBorder }]} />
+
+        {/* ── Mini-cartes thermiques spécialisées : Point de Rosée & Température du Sol (0 cm) ── */}
+        <View style={[styles.heroThermalRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          {/* Card 1: Point de rosée */}
+          <View style={[styles.heroThermalCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+            <View style={[styles.heroThermalHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="water" size={13} color={isDark ? theme.gold : '#0284C7'} />
+              <Text style={[styles.heroThermalTitle, { color: theme.textSecondary }]}>
+                {isRTL ? 'نقطة الندى' : language === 'en' ? 'Dew Point' : 'Point de rosée'}
+              </Text>
+            </View>
+            <Text style={[styles.heroThermalVal, { color: theme.textPrimary }]}>
+              {weather.dewPointC != null
+                ? (isRTL ? `${toArabicDigits(weather.dewPointC)}°C` : `${weather.dewPointC}°C`)
+                : '—'}
+            </Text>
+            <Text style={[styles.heroThermalSub, { color: isDark ? '#6EE7B7' : theme.emerald }]} numberOfLines={1}>
+              {getDewPointComfortText(weather.dewPointC, language, isRTL)}
+            </Text>
+          </View>
+
+          {/* Card 2: Température de surface du sol (0 cm) */}
+          <View style={[styles.heroThermalCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+            <View style={[styles.heroThermalHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons name="thermometer-outline" size={13} color={isDark ? theme.gold : '#EA580C'} />
+              <Text style={[styles.heroThermalTitle, { color: theme.textSecondary }]}>
+                {isRTL ? 'حرارة سطح الأرض' : language === 'en' ? 'Soil Surface' : 'Température du sol'}
+              </Text>
+            </View>
+            <Text style={[styles.heroThermalVal, { color: theme.textPrimary }]}>
+              {weather.soilTemp0cmC != null
+                ? (isRTL ? `${toArabicDigits(weather.soilTemp0cmC)}°C` : `${weather.soilTemp0cmC}°C`)
+                : '—'}
+            </Text>
+            <Text style={[styles.heroThermalSub, { color: theme.textMuted }]} numberOfLines={1}>
+              {isRTL ? 'سطح الأرض / الخرسانة (0 سم)' : language === 'en' ? 'Surface / Ground (0 cm depth)' : 'Surface / Bitume (prof. 0 cm)'}
+            </Text>
           </View>
         </View>
       </GoldBorderCard>
@@ -1647,6 +1688,42 @@ const styles = StyleSheet.create({
     height: 116,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  heroThermalRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 2,
+  },
+  heroThermalCard: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 3,
+  },
+  heroThermalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  heroThermalTitle: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    letterSpacing: 0.2,
+  },
+  heroThermalVal: {
+    fontSize: 17,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    marginTop: 1,
+    fontVariant: ['tabular-nums'],
+  },
+  heroThermalSub: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
   },
   pressureGaugeWrap: {
     marginTop: 10,
