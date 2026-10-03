@@ -5,9 +5,14 @@ import { useTheme } from '../theme/ThemeContext';
 import { CurrentWeather } from '../lib/weatherService';
 import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
+import MoonPhaseIcon from './MoonPhaseIcon';
 import { GoldBorderCard } from './GoldBorderCard';
 import { SupportedLanguage, toArabicDigits, getTranslation, getWeatherConditionDesc } from '../lib/i18n/translations';
 import { getDewPointComfortText } from './WeatherCard';
+
+// Codes pour lesquels la nuit est dégagée : on affiche la vraie phase de la Lune
+// (800 ciel dégagé, 801 « Nuit dégagée »). Les nuits nuageuses gardent l'icône animée.
+const CLEAR_NIGHT_CODES = [800, 801];
 
 export interface WeatherSummaryCardProps {
   weather: CurrentWeather;
@@ -25,6 +30,7 @@ export function WeatherSummaryCard({
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
   const isRTL = t.isRTL;
+  const showMoonPhase = !weather.isDay && CLEAR_NIGHT_CODES.includes(weather.conditionCode);
 
   return (
     <View style={styles.card}>
@@ -98,13 +104,18 @@ export function WeatherSummaryCard({
           </View>
 
           <View style={styles.weatherHeroIconContainer}>
-            <WeatherLottieIcon
-              conditionCode={weather.conditionCode}
-              isDay={weather.isDay}
-              size={108}
-              loop={true}
-              autoPlay={true}
-            />
+            {showMoonPhase ? (
+              // Nuit dégagée : Lune dessinée avec sa vraie phase (position du mobile si connue)
+              <MoonPhaseIcon size={96} lat={weather.lat} lon={weather.lon} />
+            ) : (
+              <WeatherLottieIcon
+                conditionCode={weather.conditionCode}
+                isDay={weather.isDay}
+                size={108}
+                loop={true}
+                autoPlay={true}
+              />
+            )}
           </View>
         </View>
 
