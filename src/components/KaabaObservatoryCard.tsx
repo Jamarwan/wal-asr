@@ -13,8 +13,6 @@ import {
 } from '../lib/i18n/translations';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import { GoldBorderCard } from './GoldBorderCard';
-import { SunSkyIcon } from './SunSkyIcon';
-import { MoonNasaImage } from './MoonNasaImage';
 import { XEPHEM_WORLD_MAP_D } from '../assets/xephemWorldMapPath';
 import {
   MAP_W,
@@ -226,142 +224,33 @@ export function KaabaObservatoryCard({
 
   return (
     <View style={styles.container}>
-      {/* ── 0. Éphémérides Célestes en Temps Réel pour le Point de Référence (Sainte Kaaba, La Mecque) ── */}
-      <View style={styles.ephemSection}>
-        {/* En-tête de la section : Titre éphémérides & Horloge Temps Réel (UTC+3) */}
-        <View style={[styles.ephemSectionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.ephemSectionTitle, { color: theme.textSecondary }]}>
-            {isRTL
-              ? 'الأفلاك السماوية الحية'
-              : language === 'en'
-              ? 'REAL-TIME EPHEMERIS'
-              : 'ÉPHÉMÉRIDES TEMPS RÉEL'}
-          </Text>
-
-          {/* Pastille info horloge Makkah UTC+3 - Style info harmonisé */}
-          <View
-            style={[
-              styles.utcBadge,
-              {
-                backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
-                borderColor: theme.emerald,
-                borderWidth: 1,
-                borderRadius: 10,
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-              },
-            ]}
-          >
-            <Feather name="clock" size={11} color={isDark ? '#6EE7B7' : '#00798e'} />
-            <Text
-              style={[
-                styles.utcText,
-                { color: isDark ? '#6EE7B7' : '#00798e', fontWeight: '600' },
-              ]}
-            >
-              {isRTL ? toArabicDigits(makkahTimeStr) : makkahTimeStr}
-            </Text>
-          </View>
-        </View>
-
-        {/* Une seule carte unifiée avec contour doré Wal-Asr */}
-        <GoldBorderCard
-          borderWidth={1.5}
-          borderRadius={14}
-          angle="diagonal"
-          innerBackgroundColor={theme.cardAlt}
-          contentStyle={styles.unifiedEphemCardContent}
-        >
-          <View style={[styles.unifiedEphemRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            {/* ── Colonne Soleil ── */}
-            <View style={styles.unifiedEphemCol}>
-              <View style={[styles.ephemTileHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                <View style={[styles.ephemTileTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <View style={styles.ephemIconCircle}>
-                    <SunSkyIcon size={20} />
-                  </View>
-                  <Text style={[styles.ephemTileTitle, { color: theme.textPrimary }]}>
-                    {isRTL ? 'الشمس' : language === 'en' ? 'Sun' : 'Soleil'}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={[styles.ephemTileDivider, { backgroundColor: theme.line }]} />
-
-              <View style={[styles.ephemTimeRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <View style={[styles.ephemTimeCol, isRTL && { alignItems: 'flex-end' }]}>
-                  <Text style={[styles.ephemTimeLabel, { color: theme.textMuted }]}>
-                    {isRTL ? 'الشروق' : language === 'en' ? 'Rise' : 'Lever'}
-                  </Text>
-                  <Text style={[styles.ephemTimeVal, { color: theme.textPrimary }]}>
-                    {isRTL ? toArabicDigits(ephem.sunriseTime) : ephem.sunriseTime || '—'}
-                  </Text>
-                </View>
-                <View style={[styles.ephemTimeCol, isRTL && { alignItems: 'flex-end' }]}>
-                  <Text style={[styles.ephemTimeLabel, { color: theme.textMuted }]}>
-                    {isRTL ? 'الغروب' : language === 'en' ? 'Set' : 'Coucher'}
-                  </Text>
-                  <Text style={[styles.ephemTimeVal, { color: theme.textPrimary }]}>
-                    {isRTL ? toArabicDigits(ephem.sunsetTime) : ephem.sunsetTime || '—'}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            {/* Séparateur vertical entre Soleil et Lune */}
-            <View style={[styles.unifiedVerticalDivider, { backgroundColor: theme.line }]} />
-
-            {/* ── Colonne Lune ── */}
-            <View style={styles.unifiedEphemCol}>
-              <View style={[styles.ephemTileHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                <View style={[styles.ephemTileTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <View style={[styles.ephemIconCircle, { backgroundColor: '#050D0A', overflow: 'hidden' }]}>
-                    <MoonNasaImage
-                      code={ephem.moonPhaseCode}
-                      moonAgeDays={ephem.moonAgeDays}
-                      parallacticAngle={ephem.parallacticAngle}
-                      phaseAngle={ephem.phaseAngle}
-                      moonFraction={ephem.moonFraction}
-                      size={20}
-                      isDark={isDark}
-                    />
-                  </View>
-                  <Text style={[styles.ephemTileTitle, { color: theme.textPrimary }]}>
-                    {isRTL ? 'القمر' : language === 'en' ? 'Moon' : 'Lune'}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={[styles.ephemTileDivider, { backgroundColor: theme.line }]} />
-
-              <View style={[styles.ephemTimeRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <View style={[styles.ephemTimeCol, isRTL && { alignItems: 'flex-end' }]}>
-                  <Text style={[styles.ephemTimeLabel, { color: theme.textMuted }]}>
-                    {isRTL ? 'الشروق' : language === 'en' ? 'Rise' : 'Lever'}
-                  </Text>
-                  <Text style={[styles.ephemTimeVal, { color: theme.textPrimary }]}>
-                    {isRTL ? toArabicDigits(ephem.moonriseTime || '—') : ephem.moonriseTime || '—'}
-                  </Text>
-                </View>
-                <View style={[styles.ephemTimeCol, isRTL && { alignItems: 'flex-end' }]}>
-                  <Text style={[styles.ephemTimeLabel, { color: theme.textMuted }]}>
-                    {isRTL ? 'الغروب' : language === 'en' ? 'Set' : 'Coucher'}
-                  </Text>
-                  <Text style={[styles.ephemTimeVal, { color: theme.textPrimary }]}>
-                    {isRTL ? toArabicDigits(ephem.moonsetTime || '—') : ephem.moonsetTime || '—'}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
-        </GoldBorderCard>
-      </View>
-
-      {/* ── 1. En-tête : Titre Vue Terre & Terminateur ── */}
+      {/* ── 1. En-tête : Titre Vue Terre & Terminateur + Pastille Horloge La Mecque ── */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <Text style={[styles.titleText, { color: theme.textSecondary }]}>
           {isRTL ? 'رؤية الأرض والنهار/الليل' : language === 'en' ? 'EARTH VIEW & TERMINATOR' : 'VUE TERRE & TERMINATEUR'}
         </Text>
+
+        {/* Pastille info fuseau horaire La Mecque (UTC+3) */}
+        <View
+          style={[
+            styles.utcBadge,
+            {
+              backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
+              borderColor: theme.emerald,
+            },
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}
+        >
+          <Feather name="clock" size={11} color={isDark ? '#6EE7B7' : '#00798e'} />
+          <Text
+            style={[
+              styles.utcText,
+              { color: isDark ? '#6EE7B7' : '#00798e' },
+            ]}
+          >
+            {isRTL ? toArabicDigits(makkahTimeStr) : makkahTimeStr}
+          </Text>
+        </View>
       </View>
 
       {/* ── 2. Planisphère Vectoriel Mondial & Terminateur centré sur la Kaaba ── */}
@@ -1131,90 +1020,5 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 1,
     marginVertical: 10,
-  },
-
-  // ── Éphémérides Célestes en Temps Réel Sainte Kaaba ──
-  ephemSection: {
-    width: '100%',
-    marginBottom: 14,
-  },
-  ephemSectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-    paddingHorizontal: 2,
-  },
-  ephemSectionTitle: {
-    fontSize: 11,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  unifiedEphemCardContent: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  unifiedEphemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  unifiedEphemCol: {
-    flex: 1,
-  },
-  unifiedVerticalDivider: {
-    width: 1,
-    height: 48,
-    marginHorizontal: 12,
-  },
-  ephemTileHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  ephemTileTitleGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  ephemIconCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ephemTileTitle: {
-    fontSize: 13,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
-  },
-  ephemTileDivider: {
-    width: '100%',
-    height: 1,
-    marginBottom: 6,
-  },
-  ephemTimeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  ephemTimeCol: {
-    flex: 1,
-    gap: 1,
-  },
-  ephemTimeLabel: {
-    fontSize: 9.5,
-    fontFamily: 'Outfit_500Medium',
-    fontWeight: '500',
-  },
-  ephemTimeVal: {
-    fontSize: 12,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
 });
