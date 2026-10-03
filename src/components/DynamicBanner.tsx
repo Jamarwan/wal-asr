@@ -36,6 +36,10 @@ type Props = {
     children?: React.ReactNode | ((isNight: boolean, cycleTheme: BannerCycleTheme) => React.ReactNode);
 };
 
+// Intensité minimale (mm/h) pour afficher de la pluie : en dessous, simple trace de modèle
+// (même valeur que MIN_RAIN_RATE_MMH dans weatherService)
+const RAIN_MIN_MMH = 0.5;
+
 // Seuil unique jour / nuit (fin du crépuscule civil), utilisé partout
 const NIGHT_ALT = -6;
 const DAY_ALT = 1;
@@ -182,7 +186,7 @@ function getSkyPalette(
         const code = weather.conditionCode ?? 800;
         const dust = weather.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
         const aod = weather.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
-        const isRain = (code >= 500 && code < 600) || (code >= 300 && code < 400) || (weather.precipitationMm ?? 0) > 0.1;
+        const isRain = (code >= 500 && code < 600) || (code >= 300 && code < 400) || (weather.precipitationMm ?? 0) >= RAIN_MIN_MMH;
         const isStorm = code >= 200 && code < 300;
 
         // 1. Ciel nuageux / pluie : fondus continus (jour pleinement, crépuscule à 60 %, nuit non concernée)
@@ -256,18 +260,23 @@ const ACCENTS: Array<[string, string]> = [
     ["#cae3e1", "#26414A"], // bande claire du minaret
     ["#ffcf00", "#FBBF24"], // lune
     ["#fdb63d", "#A77A24"], // or des bâtiments : atténué la nuit
-    ["#f5aa2e", "#D97706"],
+    ["#f5aa2e", "#8A5A14"],
     ["#ffbf00", "#F59E0B"],
 ];
 
 // Murs blancs des bâtiments (les étoiles sont aussi #fff : on cible les deux tracés de la façade)
 const WALL_DAY = "#ffffff";
 const WALL_NIGHT = "#4a5d75";
-const WALL_RE = /<path\b[^>]*fill="#fff"[^>]*d="M387\.45,215\.82s[^"]*"[^>]*\/>/g;
-
-// Collines abaissées : le bas reste ancré sur le sol (y ≈ 382), seule la hauteur est réduite (0,72 -> 0,45)
-const HILLS_TRANSFORM_ORIG = 'transform="matrix(1, 0, 0, 0.72, 0, 105.4)"';
-const HILLS_TRANSFORM_NEW = 'transform="matrix(1, 0, 0, 0.45, 0, 209.1)"';
+// Collines abaissées. Chaque variante du SVG a sa propre transformation d'origine ;
+// le bas des collines reste sous le sol (dessiné après), seule la hauteur est réduite.
+const HILLS_VARIANTS: Array<[string, string]> = [
+    // bg1 (dôme blanc + minaret vert) : 0.62 -> 0.45
+    ['transform="matrix(1, 0, 0, 0.62, 0, 142.5)"', 'transform="matrix(1, 0, 0, 0.45, 0, 223.2)"'],
+    // bg2 : 0.72 -> 0.45
+    ['transform="matrix(1, 0, 0, 0.72, 0, 105.4)"', 'transform="matrix(1, 0, 0, 0.45, 0, 209.1)"'],
+];
+// Rectangles blancs (murs) ; les tracés blancs sont triés plus bas : étoiles (STAR_D_RE) ou murs
+const WHITE_RECT_RE = /<rect\b[^>]*fill="#fff"[^>]*\/>/g;
 
 const DARK_POINTS: Array<[number, number]> = [
     [6, 0],
@@ -379,7 +388,7 @@ function buildAtmosphericSvgLayers(
 
     // 5. Précipitations réelles (pluie, averses, orage)
     const isRain =
-        precip > 0.05 ||
+        precip >= RAIN_MIN_MMH ||
         (code >= 200 && code < 600) ||
         ((weather.precipitationProbabilityPct ?? 0) >= 75 && effectiveCloud > 50);
 
@@ -474,7 +483,12 @@ function recolor(
     let out = xml.replace(SKY_RECT_RE, gradient);
 
     // Collines plus basses : plus de ciel visible pour le Soleil et la Lune
-    out = out.replace(HILLS_TRANSFORM_ORIG, HILLS_TRANSFORM_NEW);
+    for (const [orig, next] of HILLS_VARIANTS) {
+        if (out.includes(orig)) {
+            out = out.replace(orig, next);
+            break;
+        }
+    }
 
     // 2. Paysage et accents : couleurs d'origine, assombries selon le soleil,
     //    adoucies par l'éclairage diffus (ciel couvert) — fondu continu autour du coucher
@@ -494,21 +508,19 @@ function recolor(
     for (const [day, night] of ACCENTS) map[day] = lerpHex(day, night, darkMix);
     out = out.replace(COLOR_RE, (m) => map[m.toLowerCase()] ?? m);
 
-    // Façade blanche des bâtiments : s'assombrit avec la nuit comme le reste du décor
+    // Éléments blancs : étoiles (atténuées par les nuages) ou façades des bâtiments (assombries la nuit)
     const wallColor = lerpHex(WALL_DAY, WALL_NIGHT, darkMix);
-    out = out.replace(WALL_RE, (el) => el.replace('fill="#fff"', `fill="${wallColor}"`));
-
-    // 3. Étoiles blanches : atténuées par la couverture nuageuse totale
     const effectiveStar = sky.star * Math.max(0, 1 - cloudTotal / 75);
+    const starOp = effectiveStar.toFixed(2);
 
-    if (effectiveStar < 0.999) {
-        const op = effectiveStar.toFixed(2);
-        out = out.replace(PATH_RE, (el) =>
-            el.includes('fill="#fff"') && STAR_D_RE.test(el)
-                ? el.replace('fill="#fff"', `fill="#fff" opacity="${op}"`)
-                : el
-        );
-    }
+    out = out.replace(PATH_RE, (el) => {
+        if (!el.includes('fill="#fff"')) return el;
+        if (STAR_D_RE.test(el)) {
+            return effectiveStar < 0.999 ? el.replace('fill="#fff"', `fill="#fff" opacity="${starOp}"`) : el;
+        }
+        return el.replace('fill="#fff"', `fill="${wallColor}"`);
+    });
+    out = out.replace(WHITE_RECT_RE, (el) => el.replace('fill="#fff"', `fill="${wallColor}"`));
     return out;
 }
 

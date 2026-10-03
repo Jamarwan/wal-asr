@@ -80,6 +80,22 @@ function wmoToOwm(wmo: number, isDay: boolean): { code: number; desc: string } {
   return { code: 800, desc: isDay ? 'Ciel dégagé' : 'Nuit claire' };
 }
 
+/**
+ * Seuils d'intensité en mm/h (courants et horaires sont ramenés à la même échelle).
+ * 0,5 mm/h : en dessous, simple trace de modèle -> pas de pluie affichée.
+ * 1 mm/h : bruine -> pluie ; 7,6 mm/h : pluie forte (seuil OMM).
+ */
+export const MIN_RAIN_RATE_MMH = 0.5;
+const RAIN_RATE_MMH = 1.0;
+const HEAVY_RAIN_RATE_MMH = 7.6;
+
+function precipitationToWmo(rateMmH: number, hasShowers: boolean): number {
+  if (hasShowers) return 80;                       // averses
+  if (rateMmH >= HEAVY_RAIN_RATE_MMH) return 82;   // forte pluie
+  if (rateMmH >= RAIN_RATE_MMH) return 61;         // pluie
+  return 51;                                       // bruine
+}
+
 const DAY_NAMES = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
 const WEATHER_CACHE_KEY = 'WALASR_WEATHER_CACHE';
 const CACHE_MAX_AGE_MS = 12 * 3600 * 1000; // au-delà : mieux vaut le repli que des données périmées
@@ -177,6 +193,8 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
     800
   );
 
+  // Repli simulé : les champs optionnels (point de rosée, sol, températures en altitude)
+  // sont laissés vides plutôt que remplis de valeurs inventées.
   return {
     tempC: isDay ? 28 : 25,
     feelsLikeC: isDay ? 30 : 26,
@@ -199,11 +217,6 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
     dustUgM3: DEFAULT_ATMOSPHERE.dustUgM3,
     elevationM: 15,
     isDay,
-    dewPointC: isDay ? 22 : 20,
-    soilTemp0cmC: isDay ? 30 : 25,
-    temp850hPaC: 19,
-    temp500hPaC: -6,
-    temp200hPaC: -52,
     hourly,
     daily,
     cityName,
@@ -246,21 +259,20 @@ export async function fetchCurrentWeather(
     let curWmo = data.current?.weather_code ?? 0;
     const curRain = Number(data.current?.rain ?? 0);
     const curShowers = Number(data.current?.showers ?? 0);
-    const curPrecip = Math.max(Number(data.current?.precipitation ?? 0), curRain + curShowers);
+    const curAmount = Math.max(Number(data.current?.precipitation ?? 0), curRain + curShowers);
 
-    // Détection temps réel : si des précipitations sont mesurées (> 0 mm)
-    // mais que le modèle numérique tarde à basculer son code ciel (resté à 0 ou 1),
-    // on surclasse immédiatement vers la pluie / bruine appropriée :
-    if (curPrecip > 0 && curWmo < 50) {
-      if (curShowers > 0) {
-        curWmo = 80; // Averses
-      } else if (curPrecip >= 2.0) {
-        curWmo = 82; // Forte pluie
-      } else if (curPrecip >= 0.5) {
-        curWmo = 61; // Pluie
-      } else {
-        curWmo = 51; // Bruine / Pluie fine
-      }
+    // `current` est calculé sur des pas de 15 min (interval = 900 s) : precipitation est la somme des
+    // 15 dernières minutes, alors que hourly.precipitation est celle de l'heure précédente.
+    // On convertit en mm/h pour tout comparer à la même échelle.
+    const intervalSec = Number(data.current?.interval) > 0 ? Number(data.current.interval) : 900;
+    const curRateMmH = curAmount * (3600 / intervalSec);
+    const rainingNow = curRateMmH >= MIN_RAIN_RATE_MMH;
+
+    // Cohérence code ciel / précipitations : si le modèle donne de la pluie alors que son code ciel
+    // est resté à 0–3 (ou brouillard), on bascule vers bruine / pluie / averses / forte pluie.
+    // NB : valeurs de MODÈLE, pas des mesures de station.
+    if (rainingNow && curWmo < 50) {
+      curWmo = precipitationToWmo(curRateMmH, curShowers > 0);
     }
 
     const humidityVal = Math.round(data.current?.relative_humidity_2m ?? 75);
@@ -277,8 +289,11 @@ export async function fetchCurrentWeather(
     const windSpeeds: number[] = data.hourly?.wind_speed_10m || [];
     const windDirs: number[] = data.hourly?.wind_direction_10m || [];
 
+    // Créneau de l'HEURE EN COURS (ex. 01:00 à 01:46) : la première heure dont la fin est après maintenant.
+    // (L'ancien critère « >= maintenant − 30 min » choisissait 02:00 dès 01:30, et le créneau 02:00
+    //  disparaissait alors de la liste, absorbé par « Maint. ».)
     const currentHourIndex = times.findIndex(
-      (t: string) => parseLocalIso(t, utcOffsetSeconds).getTime() >= now.getTime() - 1800000
+      (t: string) => parseLocalIso(t, utcOffsetSeconds).getTime() > now.getTime() - 3600000
     );
     const startIdx = currentHourIndex >= 0 ? currentHourIndex : 0;
 
@@ -290,13 +305,13 @@ export async function fetchCurrentWeather(
       const hPrecip = Number(precips[i] ?? 0);
       const isMaint = (i === startIdx);
 
-      // Si c'est l'heure courante "Maint.", on aligne rigoureusement avec la météo temps réel
+      // Pour « Maint. », on aligne rigoureusement avec la météo temps réel
       let hCode: number;
       if (isMaint) {
-        hCode = code; // Même code exact que la carte principale (ex: 300 Bruine, 500 Pluie)
+        hCode = code;
       } else {
-        if (hPrecip > 0 && hWmo < 50) {
-          hWmo = hPrecip >= 1.0 ? 61 : 51;
+        if (hPrecip >= MIN_RAIN_RATE_MMH && hWmo < 50) {
+          hWmo = precipitationToWmo(hPrecip, false);
         }
         hCode = wmoToOwm(hWmo, hIsDay).code;
       }
@@ -309,8 +324,10 @@ export async function fetchCurrentWeather(
         label: hourLabel,
         tempC: isMaint ? Math.round(data.current?.temperature_2m ?? temps[i] ?? 25) : Math.round(temps[i] ?? 25),
         conditionCode: hCode,
-        precipitationProbabilityPct: isMaint && curPrecip > 0 ? Math.max(Math.round(pops[i] ?? 0), 20) : Math.round(pops[i] ?? 0),
-        precipitationMm: isMaint ? Number(curPrecip.toFixed(1)) : Number((precips[i] ?? 0).toFixed(1)),
+        // Il pleut en ce moment : la probabilité est de 100 %, pas celle de la prévision de l'heure
+        precipitationProbabilityPct: isMaint && rainingNow ? 100 : Math.round(pops[i] ?? 0),
+        // mm/h pour « Maint. » (même échelle que les créneaux suivants : somme d'une heure)
+        precipitationMm: isMaint ? Number(curRateMmH.toFixed(1)) : Number((precips[i] ?? 0).toFixed(1)),
         humidityPct: isMaint ? humidityVal : Math.round(humidities[i] ?? 70),
         windSpeedKmh: isMaint ? Math.round(data.current?.wind_speed_10m ?? 15) : Math.round(windSpeeds[i] ?? 15),
         windDirectionDeg: Math.round(windDirs[i] ?? 0),
@@ -358,8 +375,11 @@ export async function fetchCurrentWeather(
       humidity: humidityVal,
       windKph: Math.round(data.current?.wind_speed_10m ?? 18),
       windDirectionDeg: Math.round(data.current?.wind_direction_10m ?? 90),
-      precipitationProbabilityPct: Math.round(pops[startIdx] ?? 0),
-      precipitationMm: Number((data.current?.precipitation ?? 0).toFixed(1)),
+      // Mêmes valeurs que le créneau « Maint. » (sinon la carte pouvait afficher 5 % sous la pluie)
+      precipitationProbabilityPct:
+        hourly[0]?.precipitationProbabilityPct ?? Math.round(pops[startIdx] ?? 0),
+      // mm/h (intensité), pas la quantité des 15 dernières minutes
+      precipitationMm: Number(curRateMmH.toFixed(1)),
       surfacePressureHpa: Math.round(data.current?.surface_pressure ?? 1013),
       cloudCoverPct: Math.round(data.current?.cloud_cover ?? 0),
       cloudCoverLowPct: Math.round(data.current?.cloud_cover_low ?? 0),

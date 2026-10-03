@@ -143,6 +143,19 @@ function bodyState(
     return { state: { alt, x: progressToX(progress, lat), y: altitudeToY(alt) }, arc: arcPts };
 }
 
+/** Phase de la Lune à une date et un lieu donnés (pour les icônes). */
+export function getMoonPhaseInfo(date: Date, lat: number, lon: number) {
+    const illum = Astronomy.Illumination(Astronomy.Body.Moon, date);
+    const phaseAngle = Astronomy.MoonPhase(date); // 0 nouvelle, 90 premier quartier, 180 pleine, 270 dernier quartier
+    const orient = calculateMoonLimbOrientation(date, lat, lon);
+    return {
+        fraction: clamp(illum.phase_fraction, 0, 1),
+        phaseAngle,
+        waxing: phaseAngle < 180,
+        skyRotationDeg: orient.rotationDeg,
+    };
+}
+
 export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodies {
     const obs = new Astronomy.Observer(lat, lon, 0);
     const sun = bodyState(Astronomy.Body.Sun, date, lat, lon, obs);
@@ -172,7 +185,7 @@ function arcPath(points: Array<[number, number]>): string {
  * Croissant / gibbeuse : disque sombre + zone éclairée.
  * Repère local : côté éclairé vers le HAUT. Terminateur = demi-ellipse de demi-axe vertical b = r(1 − 2k).
  */
-function moonLitPath(cx: number, cy: number, r: number, k: number): string {
+export function moonLitPath(cx: number, cy: number, r: number, k: number): string {
     if (k <= 0.005) return '';
     if (k >= 0.995) return `M${cx - r},${cy} A${r},${r} 0 1 1 ${cx + r},${cy} A${r},${r} 0 1 1 ${cx - r},${cy} Z`;
     const b = r * (1 - 2 * k);
