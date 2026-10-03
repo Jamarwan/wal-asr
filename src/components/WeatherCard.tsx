@@ -97,6 +97,19 @@ function getWindDirectionText(
   return getWindDirectionLabel(deg, format, lang);
 }
 
+function getDewPointComfortText(
+  dewC: number | undefined,
+  lang: SupportedLanguage = 'fr',
+  isRTL: boolean = false
+): string {
+  if (dewC == null) return '';
+  if (dewC < 10) return isRTL ? 'جاف ومنعش' : lang === 'en' ? 'Dry & crisp' : 'Sec et frais';
+  if (dewC <= 15) return isRTL ? 'مريح ومثالي' : lang === 'en' ? 'Comfortable' : 'Idéal et agréable';
+  if (dewC <= 19) return isRTL ? 'رطوبة خفيفة' : lang === 'en' ? 'Humid' : 'Légère moiteur';
+  if (dewC <= 23) return isRTL ? 'رطب وغير مريح' : lang === 'en' ? 'Very humid' : 'Moite et lourd';
+  return isRTL ? 'خانق جداً' : lang === 'en' ? 'Oppressive' : 'Étouffant / Tropical';
+}
+
 export interface WeatherCardProps {
   weather: CurrentWeather;
   ephem?: EphemerisData;
@@ -881,6 +894,45 @@ export function WeatherCard({
                 </View>
               </ScrollView>
             )}
+
+            {/* Mini-cartes thermiques spécialisées : Point de Rosée & Température du Sol */}
+            <View style={[styles.humSpecialRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              {/* Card 1: Point de rosée (Dew Point) */}
+              <View style={[styles.humSpecialCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+                <View style={[styles.humSpecialHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="water" size={14} color={isDark ? theme.gold : '#0284C7'} />
+                  <Text style={[styles.humSpecialTitle, { color: theme.textSecondary }]}>
+                    {isRTL ? 'نقطة الندى' : language === 'en' ? 'Dew Point' : 'Point de rosée'}
+                  </Text>
+                </View>
+                <Text style={[styles.humSpecialVal, { color: theme.textPrimary }]}>
+                  {weather.dewPointC != null
+                    ? (isRTL ? `${toArabicDigits(weather.dewPointC)}°` : `${weather.dewPointC}°C`)
+                    : '—'}
+                </Text>
+                <Text style={[styles.humSpecialSub, { color: theme.textMuted }]}>
+                  {getDewPointComfortText(weather.dewPointC, language, isRTL)}
+                </Text>
+              </View>
+
+              {/* Card 2: Température de surface du sol (0 cm) */}
+              <View style={[styles.humSpecialCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
+                <View style={[styles.humSpecialHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="thermometer-outline" size={14} color={isDark ? theme.gold : '#EA580C'} />
+                  <Text style={[styles.humSpecialTitle, { color: theme.textSecondary }]}>
+                    {isRTL ? 'حرارة الأرض' : language === 'en' ? 'Soil Surface Temp' : 'Température sol'}
+                  </Text>
+                </View>
+                <Text style={[styles.humSpecialVal, { color: theme.textPrimary }]}>
+                  {weather.soilTemp0cmC != null
+                    ? (isRTL ? `${toArabicDigits(weather.soilTemp0cmC)}°` : `${weather.soilTemp0cmC}°C`)
+                    : '—'}
+                </Text>
+                <Text style={[styles.humSpecialSub, { color: theme.textMuted }]}>
+                  {isRTL ? 'السطح (0 سم)' : language === 'en' ? 'Ground (0 cm)' : 'Surface (0 cm)'}
+                </Text>
+              </View>
+            </View>
           </View>
         )}
       </GoldBorderCard>
@@ -1072,10 +1124,10 @@ export function WeatherCard({
               </View>
             </View>
 
-            {/* Row 3: Strates Nuageuses par Altitude (ECMWF IFS) */}
+            {/* Row 3: Strates Nuageuses & Températures par Altitude (ECMWF IFS) */}
             <View style={[styles.cloudLayersCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
               <Text style={[styles.cloudLayersTitle, { color: theme.textSecondary }]}>
-                {isRTL ? 'طبقات الغيوم حسب الارتفاع (ECMWF IFS)' : language === 'en' ? 'CLOUD LAYERS BY ALTITUDE (ECMWF IFS)' : 'COUVERTURE NUAGEUSE PAR ÉTAGE (ECMWF IFS)'}
+                {isRTL ? 'طبقات الغيوم ودرجات الحرارة بالارتفاع' : language === 'en' ? 'CLOUD LAYERS & ALTITUDE TEMPS (ECMWF IFS)' : 'COUVERTURE & TEMPÉRATURES PAR ÉTAGE (ECMWF IFS)'}
               </Text>
               <View style={[styles.cloudLayersRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={styles.cloudLayerItem}>
@@ -1084,6 +1136,14 @@ export function WeatherCard({
                   </Text>
                   <Text style={[styles.cloudLayerVal, { color: theme.textPrimary }]}>
                     {isRTL ? `${toArabicDigits(weather.cloudCoverLowPct ?? 0)}٪` : `${weather.cloudCoverLowPct ?? 0}%`}
+                  </Text>
+                  {weather.temp850hPaC != null && (
+                    <Text style={[styles.cloudLayerTemp, { color: theme.emerald }]}>
+                      {isRTL ? `${toArabicDigits(weather.temp850hPaC)}°` : `${weather.temp850hPaC}°C`}
+                    </Text>
+                  )}
+                  <Text style={[styles.cloudLayerAlt, { color: theme.textMuted }]}>
+                    ~1 500 m
                   </Text>
                 </View>
                 <View style={[styles.cloudLayerDivider, { backgroundColor: theme.cardBorder }]} />
@@ -1094,6 +1154,14 @@ export function WeatherCard({
                   <Text style={[styles.cloudLayerVal, { color: theme.textPrimary }]}>
                     {isRTL ? `${toArabicDigits(weather.cloudCoverMidPct ?? 0)}٪` : `${weather.cloudCoverMidPct ?? 0}%`}
                   </Text>
+                  {weather.temp500hPaC != null && (
+                    <Text style={[styles.cloudLayerTemp, { color: theme.emerald }]}>
+                      {isRTL ? `${toArabicDigits(weather.temp500hPaC)}°` : `${weather.temp500hPaC}°C`}
+                    </Text>
+                  )}
+                  <Text style={[styles.cloudLayerAlt, { color: theme.textMuted }]}>
+                    ~5 500 m
+                  </Text>
                 </View>
                 <View style={[styles.cloudLayerDivider, { backgroundColor: theme.cardBorder }]} />
                 <View style={styles.cloudLayerItem}>
@@ -1102,6 +1170,14 @@ export function WeatherCard({
                   </Text>
                   <Text style={[styles.cloudLayerVal, { color: theme.textPrimary }]}>
                     {isRTL ? `${toArabicDigits(weather.cloudCoverHighPct ?? 0)}٪` : `${weather.cloudCoverHighPct ?? 0}%`}
+                  </Text>
+                  {weather.temp200hPaC != null && (
+                    <Text style={[styles.cloudLayerTemp, { color: theme.emerald }]}>
+                      {isRTL ? `${toArabicDigits(weather.temp200hPaC)}°` : `${weather.temp200hPaC}°C`}
+                    </Text>
+                  )}
+                  <Text style={[styles.cloudLayerAlt, { color: theme.textMuted }]}>
+                    ~12 000 m
                   </Text>
                 </View>
               </View>
@@ -1670,7 +1746,7 @@ const styles = StyleSheet.create({
   },
   cloudLayerDivider: {
     width: 1,
-    height: 24,
+    height: 38,
   },
   cloudLayerLabel: {
     fontSize: 10,
@@ -1681,6 +1757,53 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
+  },
+  cloudLayerTemp: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    marginTop: 1,
+  },
+  cloudLayerAlt: {
+    fontSize: 9,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  humSpecialRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
+    paddingHorizontal: 4,
+  },
+  humSpecialCard: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 10,
+    gap: 3,
+  },
+  humSpecialHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  humSpecialTitle: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+  },
+  humSpecialVal: {
+    fontSize: 16,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    marginTop: 2,
+    fontVariant: ['tabular-nums'],
+  },
+  humSpecialSub: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
   },
   sectionWrap: {
     marginTop: 16,

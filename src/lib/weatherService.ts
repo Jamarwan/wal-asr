@@ -48,6 +48,11 @@ export interface CurrentWeather {
   elevationM: number;
   isDay: boolean;
   cityName: string;
+  dewPointC?: number;
+  soilTemp0cmC?: number;
+  temp850hPaC?: number;
+  temp500hPaC?: number;
+  temp200hPaC?: number;
   hourly: HourlyWeather[];
   daily: DailyWeather[];
   /** Horodatage (ms) de la récupération réseau — absent du repli simulé. */
@@ -193,6 +198,11 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
     dustUgM3: DEFAULT_ATMOSPHERE.dustUgM3,
     elevationM: 15,
     isDay,
+    dewPointC: isDay ? 22 : 20,
+    soilTemp0cmC: isDay ? 30 : 25,
+    temp850hPaC: 19,
+    temp500hPaC: -6,
+    temp200hPaC: -52,
     hourly,
     daily,
     cityName,
@@ -209,7 +219,7 @@ export async function fetchCurrentWeather(
     const airQualityPromise = fetchAirQuality(lat, lon);
 
     const atmosphericFields =
-      'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,direct_normal_irradiance,diffuse_radiation';
+      'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,direct_normal_irradiance,diffuse_radiation,dew_point_2m,soil_temperature_0cm,temperature_850hPa,temperature_500hPa,temperature_200hPa';
     const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${atmosphericFields}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
 
     let res: Response | null = null;
@@ -328,6 +338,11 @@ export async function fetchCurrentWeather(
       dustUgM3: dust,
       elevationM: Math.round(data.elevation ?? 10),
       isDay,
+      dewPointC: data.current?.dew_point_2m != null ? Math.round(data.current.dew_point_2m) : undefined,
+      soilTemp0cmC: data.current?.soil_temperature_0cm != null ? Math.round(data.current.soil_temperature_0cm) : undefined,
+      temp850hPaC: data.current?.temperature_850hPa != null ? Math.round(data.current.temperature_850hPa) : undefined,
+      temp500hPaC: data.current?.temperature_500hPa != null ? Math.round(data.current.temperature_500hPa) : undefined,
+      temp200hPaC: data.current?.temperature_200hPa != null ? Math.round(data.current.temperature_200hPa) : undefined,
       hourly,
       daily,
       cityName,
