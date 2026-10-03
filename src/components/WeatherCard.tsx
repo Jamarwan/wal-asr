@@ -519,8 +519,8 @@ export function WeatherCard({
 
                 <View style={styles.hourlyIconContainer}>
                   <WeatherLottieIcon
-                    conditionCode={item.conditionCode}
-                    isDay={item.isDay}
+                    conditionCode={idx === 0 ? weather.conditionCode : item.conditionCode}
+                    isDay={idx === 0 ? weather.isDay : item.isDay}
                     size={36}
                     loop={true}
                     autoPlay={true}

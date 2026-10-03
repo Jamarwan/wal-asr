@@ -263,6 +263,7 @@ export async function fetchCurrentWeather(
       }
     }
 
+    const humidityVal = Math.round(data.current?.relative_humidity_2m ?? 75);
     const { code, desc } = wmoToOwm(curWmo, isDay);
 
     // 1. Prévisions horaires 24h
@@ -285,22 +286,35 @@ export async function fetchCurrentWeather(
       const tIso = times[i];
       const hDate = parseLocalIso(tIso, utcOffsetSeconds); // instant réel
       const hIsDay = isSunUp(lat, lon, hDate);
-      const hWmo = codes[i] ?? 0;
-      const { code: hCode } = wmoToOwm(hWmo, hIsDay);
+      let hWmo = codes[i] ?? 0;
+      const hPrecip = Number(precips[i] ?? 0);
+      const isMaint = (i === startIdx);
+
+      // Si c'est l'heure courante "Maint.", on aligne rigoureusement avec la météo temps réel
+      let hCode: number;
+      if (isMaint) {
+        hCode = code; // Même code exact que la carte principale (ex: 300 Bruine, 500 Pluie)
+      } else {
+        if (hPrecip > 0 && hWmo < 50) {
+          hWmo = hPrecip >= 1.0 ? 61 : 51;
+        }
+        hCode = wmoToOwm(hWmo, hIsDay).code;
+      }
+
       // Heure murale du lieu lue directement dans la chaîne ISO
-      const hourLabel = i === startIdx ? 'Maint.' : `${tIso.slice(11, 13)}:00`;
+      const hourLabel = isMaint ? 'Maint.' : `${tIso.slice(11, 13)}:00`;
 
       hourly.push({
         time: tIso,
         label: hourLabel,
-        tempC: Math.round(temps[i] ?? 25),
+        tempC: isMaint ? Math.round(data.current?.temperature_2m ?? temps[i] ?? 25) : Math.round(temps[i] ?? 25),
         conditionCode: hCode,
-        precipitationProbabilityPct: Math.round(pops[i] ?? 0),
-        precipitationMm: Number((precips[i] ?? 0).toFixed(1)),
-        humidityPct: Math.round(humidities[i] ?? 70),
-        windSpeedKmh: Math.round(windSpeeds[i] ?? 15),
+        precipitationProbabilityPct: isMaint && curPrecip > 0 ? Math.max(Math.round(pops[i] ?? 0), 20) : Math.round(pops[i] ?? 0),
+        precipitationMm: isMaint ? Number(curPrecip.toFixed(1)) : Number((precips[i] ?? 0).toFixed(1)),
+        humidityPct: isMaint ? humidityVal : Math.round(humidities[i] ?? 70),
+        windSpeedKmh: isMaint ? Math.round(data.current?.wind_speed_10m ?? 15) : Math.round(windSpeeds[i] ?? 15),
         windDirectionDeg: Math.round(windDirs[i] ?? 0),
-        isDay: hIsDay,
+        isDay: isMaint ? isDay : hIsDay,
       });
     }
 
@@ -327,7 +341,6 @@ export async function fetchCurrentWeather(
       });
     }
 
-    const humidityVal = Math.round(data.current?.relative_humidity_2m ?? 75);
     const rawVis = data.current?.visibility;
     const physicalVisibilityM = calculatePhysicalVisibilityMeters(
       rawVis,
