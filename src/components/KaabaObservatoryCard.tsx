@@ -12,6 +12,13 @@ import {
   getWindDirectionLabel,
 } from '../lib/i18n/translations';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
+import MoonPhaseIcon from './MoonPhaseIcon';
+
+// Coordonnées fixes de la Kaaba (La Mecque)
+const KAABA_LAT = 21.4225;
+const KAABA_LON = 39.8262;
+// Nuit dégagée → vraie phase lunaire
+const CLEAR_NIGHT_CODES = [800, 801];
 import { GoldBorderCard } from './GoldBorderCard';
 import { XEPHEM_WORLD_MAP_D } from '../assets/xephemWorldMapPath';
 import {
@@ -565,13 +572,23 @@ export function KaabaObservatoryCard({
               </View>
 
               <View style={styles.weatherHeroIconContainer}>
-                <WeatherLottieIcon
-                  conditionCode={kaabaWeather.conditionCode}
-                  isDay={kaabaWeather.isDay}
-                  size={108}
-                  loop={true}
-                  autoPlay={true}
-                />
+                {!kaabaWeather.isDay && CLEAR_NIGHT_CODES.includes(kaabaWeather.conditionCode) ? (
+                  <MoonPhaseIcon
+                    size={96}
+                    lat={KAABA_LAT}
+                    lon={KAABA_LON}
+                    colorTop="#86C3DB"
+                    colorBottom="#72B9D5"
+                  />
+                ) : (
+                  <WeatherLottieIcon
+                    conditionCode={kaabaWeather.conditionCode}
+                    isDay={kaabaWeather.isDay}
+                    size={108}
+                    loop={true}
+                    autoPlay={true}
+                  />
+                )}
               </View>
             </View>
 
