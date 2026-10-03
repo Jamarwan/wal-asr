@@ -236,7 +236,7 @@ export function computeCelestialSky(
         id: 'moon',
         key: 'moon',
         type: 'moon',
-        name: `${moonName} (${illumStr}%)`,
+        name: moonName,
         categoryOrConstellation: category,
         altitude: altRound,
         altitudeFormatted: isRTL ? toArabicDigits(altStr) : altStr,
