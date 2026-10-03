@@ -221,15 +221,16 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
             activeOpacity={0.8}
           >
             <GoldBorderCard
-              borderWidth={1}
+              borderWidth={1.5}
               borderRadius={12}
-              innerBackgroundColor={theme.card}
+              innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
+              glow={true}
               contentStyle={styles.badgeContent}
             >
-              <Text style={[styles.badgeText, { color: theme.textPrimary }]}>
+              <Text style={[styles.badgeText, { color: '#F2E7D2' }]}>
                 {primarySurah ? `سورة ${primarySurah.arabic}` : `Page ${currentPage}`}
               </Text>
-              <Text style={[styles.badgeSubText, { color: theme.textPrimary }]}>
+              <Text style={[styles.badgeSubText, { color: '#F2E7D2' }]}>
                 Page {currentPage} / {MUSHAF_TOTAL_PAGES} ▾
               </Text>
             </GoldBorderCard>

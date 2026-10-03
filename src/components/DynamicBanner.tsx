@@ -10,6 +10,7 @@ import {
     calculateAtmosphericExtinction,
     smoothstep,
 } from "../lib/astronomyPhysics";
+import { computeSkyBodies, buildSkyBodiesSvg } from "../lib/skyBodies";
 
 export type BannerCyclePhase = "day" | "twilight" | "night";
 
@@ -247,15 +248,26 @@ const LANDSCAPE: Array<[string, string]> = [
 ];
 
 const ACCENTS: Array<[string, string]> = [
-    ["#088575", "#147E6F"], // minaret / dôme vert
-    ["#098375", "#107565"],
-    ["#045963", "#114550"], // portes
-    ["#026666", "#0C4F45"],
+    ["#088575", "#0D4F49"], // minaret / dôme vert
+    ["#098375", "#0B4A45"],
+    ["#045963", "#0B2F38"], // portes
+    ["#026666", "#0A3A3A"],
+    ["#004649", "#03282B"], // toits et rayures des bâtiments
+    ["#cae3e1", "#26414A"], // bande claire du minaret
     ["#ffcf00", "#FBBF24"], // lune
-    ["#fdb63d", "#FBBF24"],
+    ["#fdb63d", "#A77A24"], // or des bâtiments : atténué la nuit
     ["#f5aa2e", "#D97706"],
     ["#ffbf00", "#F59E0B"],
 ];
+
+// Murs blancs des bâtiments (les étoiles sont aussi #fff : on cible les deux tracés de la façade)
+const WALL_DAY = "#ffffff";
+const WALL_NIGHT = "#4a5d75";
+const WALL_RE = /<path\b[^>]*fill="#fff"[^>]*d="M387\.45,215\.82s[^"]*"[^>]*\/>/g;
+
+// Collines abaissées : le bas reste ancré sur le sol (y ≈ 382), seule la hauteur est réduite (0,72 -> 0,45)
+const HILLS_TRANSFORM_ORIG = 'transform="matrix(1, 0, 0, 0.72, 0, 105.4)"';
+const HILLS_TRANSFORM_NEW = 'transform="matrix(1, 0, 0, 0.45, 0, 209.1)"';
 
 const DARK_POINTS: Array<[number, number]> = [
     [6, 0],
@@ -352,13 +364,10 @@ function buildAtmosphericSvgLayers(
 
     // 4. Voile d'aérosols sahariens / Harmattan à l'horizon
     if (dust > 25 || aod > 0.25) {
-        const hazeIntensity = Math.min(0.55, Math.max(0.15, ((dust - 20) / 120) + ((aod - 0.2) * 0.8))).toFixed(2);
-        const hazeColor = mixByWeights(
-            { day: W.day, dusk: W.dusk, night: W.night },
-            "#fef3c7",
-            "#fdba74",
-            "#fdba74"
-        );
+        // Nuit : brume très sombre et atténuée (un voile orange vif la nuit n'aurait aucun sens)
+        const hazeColor = mixByWeights(W, "#fef3c7", "#fdba74", "#33261c");
+        const hazeNightDamp = 1 - 0.6 * W.night;
+        const hazeIntensity = (Math.min(0.55, Math.max(0.15, ((dust - 20) / 120) + ((aod - 0.2) * 0.8))) * hazeNightDamp).toFixed(2);
         elements +=
             `<defs><linearGradient id="wa-harmattan-haze" x1="0" y1="0" x2="0" y2="1">` +
             `<stop offset="0" stop-color="${hazeColor}" stop-opacity="0"/>` +
@@ -435,7 +444,7 @@ function buildAtmosphericSvgLayers(
 const SKY_RECT_RE =
     /<rect\b(?=[^>]*\bwidth="1470")(?=[^>]*\bheight="500")(?=[^>]*fill="#fbd7b2")[^>]*\/>/i;
 const COLOR_RE =
-    /#(?:fbd7b2|eebe8b|b9864f|ad6e2e|a36325|088575|098375|045963|026666|ffcf00|fdb63d|f5aa2e|ffbf00)\b/gi;
+    /#(?:fbd7b2|eebe8b|b9864f|ad6e2e|a36325|088575|098375|045963|026666|ffcf00|fdb63d|f5aa2e|ffbf00|004649|cae3e1)\b/gi;
 const PATH_RE = /<path\b[^>]*\/>/g;
 const STAR_D_RE =
     /\bd="M-?[\d.]+,-?[\d.]+c(?:0,(?:\.52|1\.4|1\.16)|\.23-\.05|\.38-\.08)/;
@@ -445,7 +454,8 @@ function recolor(
     sky: SkyPalette,
     darkMix: number,
     weather: CurrentWeather | null,
-    alt: number
+    alt: number,
+    bodiesSvg: string
 ): string {
     // 1. Fond de ciel : rectangle plein -> dégradé + couches atmosphériques dynamiques
     const atmosphericSvg = buildAtmosphericSvgLayers(weather, alt);
@@ -458,9 +468,13 @@ function recolor(
         `<stop offset="1" stop-color="${sky.bot}"/>` +
         `</linearGradient></defs>` +
         `<rect x="0" y="0" width="1470" height="500" fill="url(#wa-sky)"/>` +
+        bodiesSvg +      // Soleil / Lune / trajectoires : derrière les nuages et les collines
         atmosphericSvg;
 
     let out = xml.replace(SKY_RECT_RE, gradient);
+
+    // Collines plus basses : plus de ciel visible pour le Soleil et la Lune
+    out = out.replace(HILLS_TRANSFORM_ORIG, HILLS_TRANSFORM_NEW);
 
     // 2. Paysage et accents : couleurs d'origine, assombries selon le soleil,
     //    adoucies par l'éclairage diffus (ciel couvert) — fondu continu autour du coucher
@@ -479,6 +493,10 @@ function recolor(
     }
     for (const [day, night] of ACCENTS) map[day] = lerpHex(day, night, darkMix);
     out = out.replace(COLOR_RE, (m) => map[m.toLowerCase()] ?? m);
+
+    // Façade blanche des bâtiments : s'assombrit avec la nuit comme le reste du décor
+    const wallColor = lerpHex(WALL_DAY, WALL_NIGHT, darkMix);
+    out = out.replace(WALL_RE, (el) => el.replace('fill="#fff"', `fill="${wallColor}"`));
 
     // 3. Étoiles blanches : atténuées par la couverture nuageuse totale
     const effectiveStar = sky.star * Math.max(0, 1 - cloudTotal / 75);
@@ -602,8 +620,20 @@ export default function DynamicBanner({
             textSecondary = "#CFAE68"; // Or rayonnant officiel Wal-Asr
         }
 
+        // Soleil, Lune (phase + inclinaison) et trajectoires : dépendent de la position
+        let bodiesSvg = "";
+        if (lat !== undefined && lon !== undefined) {
+            try {
+                bodiesSvg = buildSkyBodiesSvg(computeSkyBodies(now, lat, lon), {
+                    sunAlt: altKey,
+                    cloudCoverPct: activeWeather?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
+                    warmth: extinction.sunsetWarmthFactor,
+                });
+            } catch { }
+        }
+
         return {
-            xml: recolor(lightXml, sky, darkMix, activeWeather, altKey),
+            xml: recolor(lightXml, sky, darkMix, activeWeather, altKey, bodiesSvg),
             isNight: night,
             skyTop: sky.top,
             cycleTheme: {

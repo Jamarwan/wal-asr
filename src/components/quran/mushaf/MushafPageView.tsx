@@ -344,7 +344,7 @@ const MushafLineComponent = React.memo<LineProps>(
     });
 
     const effectiveTextColor = hasActiveAyah
-      ? '#121316'
+      ? '#F2E7D2'
       : textColor;
 
     return (
@@ -355,13 +355,13 @@ const MushafLineComponent = React.memo<LineProps>(
             height: lineHeight,
             backgroundColor: hasActiveAyah
               ? isDark
-                ? 'rgba(207, 174, 104, 0.92)'
-                : 'rgba(207, 174, 104, 0.90)'
+                ? '#0F4D44'
+                : '#00798E'
               : 'transparent',
             borderColor: hasActiveAyah
               ? isDark
                 ? '#E5C478'
-                : '#B48C3C'
+                : '#CFAE68'
               : 'transparent',
             borderWidth: 1.5,
             borderRadius: 8,

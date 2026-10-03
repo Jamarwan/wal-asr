@@ -217,7 +217,7 @@ const AyahCardComponent: React.FC<Props> = ({
         style={[
           styles.arabicContainer,
           isPlaying && {
-            backgroundColor: isDark ? 'rgba(207, 174, 104, 0.92)' : 'rgba(207, 174, 104, 0.90)',
+            backgroundColor: isDark ? '#0F4D44' : '#00798E',
             borderRadius: 12,
             paddingHorizontal: 12,
             paddingVertical: 8,
@@ -228,14 +228,14 @@ const AyahCardComponent: React.FC<Props> = ({
           style={[
             styles.arabicText,
             {
-              color: isPlaying ? '#121316' : theme.textPrimary,
+              color: isPlaying ? '#F2E7D2' : theme.textPrimary,
               fontSize: arabicFontSize,
               lineHeight: Math.round(arabicFontSize * 2.1),
             },
           ]}
         >
           {ayah.arabic}{' '}
-          <Text style={[styles.ayahEndSymbol, { color: isPlaying ? '#121316' : theme.gold }]}>
+          <Text style={[styles.ayahEndSymbol, { color: isPlaying ? '#F2E7D2' : theme.gold }]}>
             {toArabicIndic(ayah.ayahNumber)}
           </Text>
         </Text>

@@ -321,7 +321,10 @@ export const QuranMiniPlayer: React.FC<Props> = ({
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
         {/* Titre de la sourate (pressable si player externe) */}
         <TouchableOpacity
-          style={[styles.titleCell, isRTL && { flexDirection: 'row-reverse' }]}
+          style={[
+            styles.titleCell,
+            isRTL ? { marginLeft: 8, marginRight: 0, flexDirection: 'row-reverse' } : { marginRight: 8, marginLeft: 0 },
+          ]}
           onPress={handleOpenTarget}
           disabled={!handleOpenTarget}
           activeOpacity={0.7}
@@ -342,50 +345,51 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           </Text>
         </TouchableOpacity>
 
-        {/* Bouton Choisir la sourate */}
-        <GoldBorderCard
-          borderWidth={1.2}
-          borderRadius={10}
-          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
-          style={{ marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 }}
-        >
-          <TouchableOpacity
-            style={[
-              styles.reciterBtnInner,
-              isRTL && { flexDirection: 'row-reverse' },
-            ]}
-            onPress={onOpenSurahPicker || onOpenReciterPicker || onOpenQuran}
-            activeOpacity={0.7}
-            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        {/* Actions header : Choisir la sourate + Croix fermeture */}
+        <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse' }]}>
+          {/* Bouton Choisir la sourate */}
+          <GoldBorderCard
+            borderWidth={1.2}
+            borderRadius={10}
+            innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
           >
-            <Ionicons name="list-outline" size={14} color={theme.borderGold} />
-            <Text style={[styles.reciterName, { color: isDark ? '#f2e7d2' : theme.textPrimary }]} numberOfLines={1}>
-              {language === 'ar'
-                ? 'اختيار السورة'
-                : language === 'en'
-                ? 'Select Surah'
-                : 'Choisir la sourate'}
-            </Text>
-            <Ionicons name="chevron-down" size={13} color={theme.borderGold} />
-          </TouchableOpacity>
-        </GoldBorderCard>
+            <TouchableOpacity
+              style={[
+                styles.reciterBtnInner,
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+              onPress={onOpenSurahPicker || onOpenReciterPicker || onOpenQuran}
+              activeOpacity={0.7}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            >
+              <Ionicons name="list-outline" size={14} color="#F2E7D2" />
+              <Text style={[styles.reciterName, { color: '#F2E7D2' }]} numberOfLines={1}>
+                {language === 'ar'
+                  ? 'اختيار السورة'
+                  : language === 'en'
+                  ? 'Select Surah'
+                  : 'Choisir la sourate'}
+              </Text>
+            </TouchableOpacity>
+          </GoldBorderCard>
 
-        {/* Croix fermeture */}
-        <GoldBorderCard
-          borderWidth={1.2}
-          borderRadius={14}
-          innerBackgroundColor={theme.cardAlt}
-        >
-          <TouchableOpacity
-            style={styles.closeCornerBtnInner}
-            onPress={onStop}
-            activeOpacity={0.65}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityLabel="Arrêter et fermer le lecteur audio"
+          {/* Croix fermeture */}
+          <GoldBorderCard
+            borderWidth={1.2}
+            borderRadius={14}
+            innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
           >
-            <Ionicons name="close" size={16} color={theme.borderGold} />
-          </TouchableOpacity>
-        </GoldBorderCard>
+            <TouchableOpacity
+              style={styles.closeCornerBtnInner}
+              onPress={onStop}
+              activeOpacity={0.65}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel="Arrêter et fermer le lecteur audio"
+            >
+              <Ionicons name="close" size={15} color="#F2E7D2" />
+            </TouchableOpacity>
+          </GoldBorderCard>
+        </View>
       </View>
 
       {/* Line 2: Pastille de verset + Vitesse + Minuterie de sommeil */}
@@ -764,10 +768,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     width: '100%',
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 0,
+  },
   titleCell: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 1,
+    flex: 1,
   },
   surahTitle: {
     fontSize: 15.5,

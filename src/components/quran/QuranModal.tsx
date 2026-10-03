@@ -1365,7 +1365,8 @@ export const QuranModal: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1.5}
             borderRadius={18}
-            innerBackgroundColor={theme.card}
+            innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
+            glow={true}
           >
             <TouchableOpacity
               style={styles.navBtn}
@@ -1373,7 +1374,7 @@ export const QuranModal: React.FC<Props> = ({
               activeOpacity={0.7}
               accessibilityLabel="Fermer le Coran"
             >
-              <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={20} color={theme.borderGold} />
+              <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={20} color="#F2E7D2" />
             </TouchableOpacity>
           </GoldBorderCard>
 
@@ -1512,15 +1513,16 @@ export const QuranModal: React.FC<Props> = ({
                 accessibilityLabel="Aller à une page du Mushaf"
               >
                 <GoldBorderCard
-                  borderWidth={1}
+                  borderWidth={1.5}
                   borderRadius={12}
-                  innerBackgroundColor={theme.card}
+                  innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
+                  glow={true}
                   contentStyle={styles.mushafBadgeContent}
                 >
-                  <Text style={[styles.mushafBadgeText, { color: theme.textPrimary }]}>
+                  <Text style={[styles.mushafBadgeText, { color: '#F2E7D2' }]}>
                     {mushafPrimarySurah ? `سورة ${mushafPrimarySurah.arabic}` : `Page ${mushafPage}`}
                   </Text>
-                  <Text style={[styles.mushafBadgeSubText, { color: theme.textPrimary }]}>
+                  <Text style={[styles.mushafBadgeSubText, { color: '#F2E7D2' }]}>
                     Page {mushafPage} / 604 ▾
                   </Text>
                 </GoldBorderCard>
