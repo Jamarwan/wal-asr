@@ -230,7 +230,7 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
         const warm = clamp(opt.warmth, 0, 1);
         const core = lerpHex('#fff6d5', '#ff9a3c', warm);
         const halo = lerpHex('#fff1b8', '#ff7a2a', warm);
-        const r = 28 + 12 * (1 - smoothstep(0, 20, b.sun.alt));
+        const r = 36 + 16 * (1 - smoothstep(0, 20, b.sun.alt));
         const op = (sunFade * cloudDim).toFixed(2);
         out +=
             `<defs><radialGradient id="wa-sun-glow"><stop offset="0" stop-color="${halo}" stop-opacity="0.75"/>` +
@@ -246,7 +246,7 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     if (moonFade > 0.01) {
         const nightness = 1 - smoothstep(-8, 4, opt.sunAlt);
         const moonOp = moonFade * cloudDim * lerp(0.55, 1, nightness);
-        const r = 24 + 6 * (1 - smoothstep(0, 20, b.moon.alt));
+        const r = 30 + 8 * (1 - smoothstep(0, 20, b.moon.alt));
         const cx = b.moon.x;
         const cy = b.moon.y;
         const lit = moonLitPath(cx, cy, r, b.moon.illuminatedFraction);
