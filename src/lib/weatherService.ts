@@ -78,8 +78,10 @@ function wmoToOwm(wmo: number, isDay: boolean, cloudCover?: number): { code: num
     return { code: 802, desc: 'Partiellement nuageux' };
   }
   if (wmo === 3) {
-    // Couvert : 80–100 %. En dessous on dégrade vers très nuageux.
-    if (cc >= 0 && cc <= 80) return { code: 803, desc: 'Très nuageux' };
+    // Couvert : théoriquement ≥87 %. Si cloud_cover connu et nettement inférieur (< 75 %),
+    // le modèle WMO diverge de la mesure → on dégrade vers Très nuageux.
+    // La garde > 0 exclut le cas impossible cc=0 avec WMO 3.
+    if (cc > 0 && cc < 75) return { code: 803, desc: 'Très nuageux' };
     return { code: 804, desc: 'Couvert' };
   }
   if (wmo === 45 || wmo === 48) return { code: 741, desc: 'Brouillard' };
@@ -235,6 +237,8 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
     daily,
     cityName,
     utcOffsetSeconds: -now.getTimezoneOffset() * 60,
+    // fetchedAt volontairement absent : le repli simulé ne doit pas être traité comme un vrai cache réseau
+    fetchedAt: undefined,
   };
 }
 
@@ -249,7 +253,7 @@ export async function fetchCurrentWeather(
 
     const atmosphericFields =
       'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,rain,showers,surface_pressure,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,direct_normal_irradiance,diffuse_radiation,dew_point_2m,soil_temperature_0cm,temperature_850hPa,temperature_500hPa,temperature_200hPa';
-    const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${atmosphericFields}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
+    const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${atmosphericFields}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,cloud_cover_mean&timezone=auto&forecast_days=7`;
 
     let res: Response | null = null;
     try {
@@ -358,10 +362,11 @@ export async function fetchCurrentWeather(
     const dMaxTemps: number[] = data.daily?.temperature_2m_max || [];
     const dMinTemps: number[] = data.daily?.temperature_2m_min || [];
     const dPops: number[] = data.daily?.precipitation_probability_max || [];
+    const dCloudCovers: number[] = data.daily?.cloud_cover_mean || [];
 
     for (let i = 0; i < Math.min(7, dTimes.length); i++) {
       const dDate = new Date(dTimes[i] + 'T12:00:00Z');
-      const dCode = wmoToOwm(dCodes[i] ?? 0, true).code; // pas de cloud_cover journalier → arbitrage désactivé
+      const dCode = wmoToOwm(dCodes[i] ?? 0, true, Number(dCloudCovers[i] ?? -1)).code;
       const dayLabel = i === 0 ? 'Auj.' : DAY_NAMES[dDate.getUTCDay()] || 'Jour';
 
       daily.push({
