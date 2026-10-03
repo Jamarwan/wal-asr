@@ -63,11 +63,25 @@ export interface CurrentWeather {
   utcOffsetSeconds?: number;
 }
 
-function wmoToOwm(wmo: number, isDay: boolean): { code: number; desc: string } {
+function wmoToOwm(wmo: number, isDay: boolean, cloudCover?: number): { code: number; desc: string } {
+  const cc = cloudCover ?? -1; // -1 = inconnu, pas d'arbitrage
   if (wmo === 0) return { code: 800, desc: isDay ? 'Ensoleillé' : 'Ciel dégagé' };
-  if (wmo === 1) return { code: 801, desc: isDay ? 'Éclaircies' : 'Nuit dégagée' };
-  if (wmo === 2) return { code: 802, desc: 'Partiellement nuageux' };
-  if (wmo === 3) return { code: 804, desc: 'Couvert' };
+  if (wmo === 1) {
+    // Éclaircies : si cloud_cover > 40 % on bascule vers partiellement nuageux
+    if (cc > 40) return { code: 802, desc: 'Partiellement nuageux' };
+    return { code: 801, desc: isDay ? 'Éclaircies' : 'Nuit dégagée' };
+  }
+  if (wmo === 2) {
+    // Partiellement nuageux : 25–69 %. Au-delà on affine.
+    if (cc > 85) return { code: 804, desc: 'Couvert' };
+    if (cc > 70) return { code: 803, desc: 'Très nuageux' };
+    return { code: 802, desc: 'Partiellement nuageux' };
+  }
+  if (wmo === 3) {
+    // Couvert : 80–100 %. En dessous on dégrade vers très nuageux.
+    if (cc >= 0 && cc <= 80) return { code: 803, desc: 'Très nuageux' };
+    return { code: 804, desc: 'Couvert' };
+  }
   if (wmo === 45 || wmo === 48) return { code: 741, desc: 'Brouillard' };
   if (wmo >= 51 && wmo <= 55) return { code: 300, desc: 'Bruine' };
   if (wmo === 56 || wmo === 57) return { code: 300, desc: 'Bruine verglaçante' };
@@ -276,7 +290,8 @@ export async function fetchCurrentWeather(
     }
 
     const humidityVal = Math.round(data.current?.relative_humidity_2m ?? 75);
-    const { code, desc } = wmoToOwm(curWmo, isDay);
+    const curCloudCover = Math.round(data.current?.cloud_cover ?? -1);
+    const { code, desc } = wmoToOwm(curWmo, isDay, curCloudCover);
 
     // 1. Prévisions horaires 24h
     const hourly: HourlyWeather[] = [];
@@ -288,6 +303,7 @@ export async function fetchCurrentWeather(
     const humidities: number[] = data.hourly?.relative_humidity_2m || [];
     const windSpeeds: number[] = data.hourly?.wind_speed_10m || [];
     const windDirs: number[] = data.hourly?.wind_direction_10m || [];
+    const hourlyCloudCovers: number[] = data.hourly?.cloud_cover || [];
 
     // Créneau de l'HEURE EN COURS (ex. 01:00 à 01:46) : la première heure dont la fin est après maintenant.
     // (L'ancien critère « >= maintenant − 30 min » choisissait 02:00 dès 01:30, et le créneau 02:00
@@ -313,7 +329,7 @@ export async function fetchCurrentWeather(
         if (hPrecip >= MIN_RAIN_RATE_MMH && hWmo < 50) {
           hWmo = precipitationToWmo(hPrecip, false);
         }
-        hCode = wmoToOwm(hWmo, hIsDay).code;
+        hCode = wmoToOwm(hWmo, hIsDay, Number(hourlyCloudCovers[i] ?? -1)).code;
       }
 
       // Heure murale du lieu lue directement dans la chaîne ISO
@@ -345,7 +361,7 @@ export async function fetchCurrentWeather(
 
     for (let i = 0; i < Math.min(7, dTimes.length); i++) {
       const dDate = new Date(dTimes[i] + 'T12:00:00Z');
-      const dCode = wmoToOwm(dCodes[i] ?? 0, true).code;
+      const dCode = wmoToOwm(dCodes[i] ?? 0, true).code; // pas de cloud_cover journalier → arbitrage désactivé
       const dayLabel = i === 0 ? 'Auj.' : DAY_NAMES[dDate.getUTCDay()] || 'Jour';
 
       daily.push({
