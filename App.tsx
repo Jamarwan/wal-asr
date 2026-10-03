@@ -744,6 +744,8 @@ function MainScreen({
         >
           {(_isNight, cycleTheme) => {
             const logoColor = cycleTheme?.textPrimary ?? '#F2E7D2';
+            // Le SVG logo a ses fills hardcodés (#f2e7d2) → on les remplace dynamiquement
+            const coloredLogoSvg = WALASR_LOGO_DARK_SVG.replace(/fill="#f2e7d2"/gi, `fill="${logoColor}"`);
             return (
               <View style={[styles.appHeader, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
                 <View>
@@ -753,7 +755,7 @@ function MainScreen({
                     </Text>
                   ) : (
                     <SvgXml
-                      xml={WALASR_LOGO_DARK_SVG}
+                      xml={coloredLogoSvg}
                       width={110}
                       height={22}
                     />
