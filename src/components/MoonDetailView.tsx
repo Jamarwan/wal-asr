@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
-import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons, Feather, FontAwesome5 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Astronomy from 'astronomy-engine';
 import { useTheme } from '../theme/ThemeContext';
 import { getMoonAstronomicalData } from '../lib/astronomyMetrics';
-import { EphemerisData, getPhaseTargetFraction } from '../lib/ephemeris';
+import { EphemerisData, getPhaseTargetFraction, calculateEphemeris } from '../lib/ephemeris';
 import { calculateCrescentVisibility } from '../lib/crescentVisibility';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 import { PrayerSummary } from '../lib/prayerService';
@@ -14,6 +14,7 @@ import { MoonNasaImage } from './MoonNasaImage';        // photo NASA temps rée
 import { AstroLottie } from './AstroLottie';
 import { GoldBorderCard } from './GoldBorderCard';
 import { SaudiUmmAlQuraCard } from './SaudiUmmAlQuraCard';
+import { KAABA_COORDINATES } from './KaabaObservatoryCard';
 import {
   SupportedLanguage,
   toArabicDigits,
@@ -114,15 +115,18 @@ function QuarterProgressBar({
   );
 }
 
-function formatLocationLocalTime(
+function formatLocationClockParts(
   now: Date,
   timeZone?: string,
   lon?: number,
   weatherUtcOffsetSec?: number
-): string {
+): { time: string; offset: string; full: string } {
+  let formattedTime = '';
+  let offsetStr = '';
+
   if (timeZone) {
     try {
-      const formattedTime = new Intl.DateTimeFormat('fr-FR', {
+      formattedTime = new Intl.DateTimeFormat('fr-FR', {
         timeZone,
         hour: '2-digit',
         minute: '2-digit',
@@ -130,7 +134,6 @@ function formatLocationLocalTime(
         hour12: false,
       }).format(now);
 
-      let offsetStr = '';
       try {
         const parts = new Intl.DateTimeFormat('en-US', {
           timeZone,
@@ -164,29 +167,42 @@ function formatLocationLocalTime(
           offsetStr = `UTC${sign}${Math.abs(diffHours)}`;
         }
       }
-
-      return `${formattedTime} ${offsetStr || 'UTC'}`.trim();
-    } catch {
-      // Repli en cas de non support du fuseau
-    }
+    } catch { }
   }
 
-  const offsetSec =
-    typeof weatherUtcOffsetSec === 'number'
-      ? weatherUtcOffsetSec
-      : lon != null
-      ? Math.round(lon / 15) * 3600
-      : -now.getTimezoneOffset() * 60;
+  if (!formattedTime) {
+    const offsetSec =
+      typeof weatherUtcOffsetSec === 'number'
+        ? weatherUtcOffsetSec
+        : lon != null
+        ? Math.round(lon / 15) * 3600
+        : -now.getTimezoneOffset() * 60;
 
-  const offsetHours = Math.round(offsetSec / 3600);
-  const sign = offsetHours >= 0 ? '+' : '-';
-  const offsetStr = `UTC${sign}${Math.abs(offsetHours)}`;
-  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-  const targetDate = new Date(utcMs + offsetSec * 1000);
-  const hh = String(targetDate.getHours()).padStart(2, '0');
-  const mm = String(targetDate.getMinutes()).padStart(2, '0');
-  const ss = String(targetDate.getSeconds()).padStart(2, '0');
-  return `${hh}:${mm}:${ss} ${offsetStr}`;
+    const offsetHours = Math.round(offsetSec / 3600);
+    const sign = offsetHours >= 0 ? '+' : '-';
+    offsetStr = `UTC${sign}${Math.abs(offsetHours)}`;
+    const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+    const targetDate = new Date(utcMs + offsetSec * 1000);
+    const hh = String(targetDate.getHours()).padStart(2, '0');
+    const mm = String(targetDate.getMinutes()).padStart(2, '0');
+    const ss = String(targetDate.getSeconds()).padStart(2, '0');
+    formattedTime = `${hh}:${mm}:${ss}`;
+  }
+
+  return {
+    time: formattedTime,
+    offset: offsetStr || 'UTC',
+    full: `${formattedTime} ${offsetStr || 'UTC'}`.trim(),
+  };
+}
+
+function formatLocationLocalTime(
+  now: Date,
+  timeZone?: string,
+  lon?: number,
+  weatherUtcOffsetSec?: number
+): string {
+  return formatLocationClockParts(now, timeZone, lon, weatherUtcOffsetSec).full;
 }
 
 const QUARTER_TO_CODE = ['NEW_MOON', 'FIRST_QUARTER', 'FULL_MOON', 'LAST_QUARTER'];
@@ -207,6 +223,9 @@ export const MoonDetailView: React.FC<Props> = ({
   const isRTL = t.isRTL;
   const [now, setNow] = useState(new Date());
   const [weatherCache, setWeatherCache] = useState<any>(null);
+
+  // Bascule temps réel entre l'observatoire local et l'observatoire de la Sainte Kaaba
+  const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
 
   useEffect(() => {
     AsyncStorage.getItem('WALASR_WEATHER_CACHE')
@@ -229,9 +248,21 @@ export const MoonDetailView: React.FC<Props> = ({
     return () => clearInterval(timer);
   }, []);
 
-  // Heure légale locale en direct à la position sélectionnée (avec décalage UTC)
-  const localTimeStr = useMemo(() => {
-    return formatLocationLocalTime(
+  // Coordonnées actives selon le mode choisi (Position locale ou Sainte Kaaba)
+  const activeLat = viewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
+  const activeLon = viewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
+
+  // Décalage horaire UTC actif en minutes
+  const activeOffsetMinutes = useMemo(() => {
+    if (viewMode === 'kaaba') return 180; // La Mecque UTC+3 fixe
+    if (typeof utcOffsetSeconds === 'number') return Math.round(utcOffsetSeconds / 60);
+    if (weatherCache?.utcOffsetSeconds != null) return Math.round(weatherCache.utcOffsetSeconds / 60);
+    return -now.getTimezoneOffset();
+  }, [viewMode, utcOffsetSeconds, weatherCache?.utcOffsetSeconds, now]);
+
+  // Horloge temps réel position locale
+  const localClock = useMemo(() => {
+    return formatLocationClockParts(
       now,
       timezone,
       lon,
@@ -239,7 +270,63 @@ export const MoonDetailView: React.FC<Props> = ({
     );
   }, [now, timezone, lon, utcOffsetSeconds, weatherCache?.utcOffsetSeconds]);
 
-  const moon = getMoonAstronomicalData(lat, lon, now);
+  // Horloge temps réel Sainte Kaaba (La Mecque, UTC+3)
+  const kaabaClock = useMemo(() => {
+    return formatLocationClockParts(
+      now,
+      'Asia/Riyadh',
+      KAABA_COORDINATES.longitude,
+      10800
+    );
+  }, [now]);
+
+  const localBadgeLabel = useMemo(() => {
+    if (isRTL) {
+      return viewMode === 'local'
+        ? `محلي ${toArabicDigits(localClock.time)} (${localClock.offset})`
+        : `محلي ${toArabicDigits(localClock.time)}`;
+    }
+    return viewMode === 'local'
+      ? `Local ${localClock.time} ${localClock.offset}`
+      : `Local ${localClock.time}`;
+  }, [isRTL, viewMode, localClock]);
+
+  const kaabaBadgeLabel = useMemo(() => {
+    if (isRTL) {
+      return viewMode === 'kaaba'
+        ? `مكة ${toArabicDigits(kaabaClock.time)} (UTC+3)`
+        : `مكة ${toArabicDigits(kaabaClock.time)}`;
+    }
+    return viewMode === 'kaaba'
+      ? `Kaaba ${kaabaClock.time} UTC+3`
+      : `Kaaba ${kaabaClock.time}`;
+  }, [isRTL, viewMode, kaabaClock]);
+
+  // Recalcul en direct de toutes les métriques astronomiques de la Lune pour la position sélectionnée
+  const moon = useMemo(() => {
+    return getMoonAstronomicalData(activeLat, activeLon, now, activeOffsetMinutes);
+  }, [activeLat, activeLon, now, activeOffsetMinutes]);
+
+  // Éphémérides physiques complètes recalculées pour l'observateur actif
+  const activeEphem = useMemo(() => {
+    return calculateEphemeris(
+      activeLat,
+      activeLon,
+      now,
+      weatherCache
+        ? {
+            aerosolOpticalDepth: weatherCache.aerosolOpticalDepth,
+            dustUgM3: weatherCache.dustUgM3,
+            visibilityM: weatherCache.visibilityM,
+            cloudCoverPct: weatherCache.cloudCoverPct,
+            humidityPct: weatherCache.humidity,
+            tempC: weatherCache.tempC,
+            pressureHpa: weatherCache.surfacePressureHpa,
+          }
+        : undefined,
+      activeOffsetMinutes
+    );
+  }, [activeLat, activeLon, now, activeOffsetMinutes, weatherCache]);
   const currentFractionDisplay = moon.fractionPct
     ? moon.fractionPct.replace('%', '')
     : (moon.illumFraction * 100).toFixed(1).replace('.', ',');
@@ -307,14 +394,14 @@ export const MoonDetailView: React.FC<Props> = ({
 
 
 
-  // Calcul en direct des données de visibilité du nouveau croissant (Odeh / Yallop + XEphem moon.c)
+  // Calcul en direct des données de visibilité du nouveau croissant pour la position active
   const crescent = useMemo(() => {
-    return calculateCrescentVisibility(lat, lon, now, language, {
+    return calculateCrescentVisibility(activeLat, activeLon, now, language, {
       aod550: weatherCache?.aerosolOpticalDepth,
       dustUgM3: weatherCache?.dustUgM3,
       visibilityM: weatherCache?.visibilityM,
     });
-  }, [lat, lon, now, language, weatherCache]);
+  }, [activeLat, activeLon, now, language, weatherCache]);
 
 
   return (
@@ -322,36 +409,95 @@ export const MoonDetailView: React.FC<Props> = ({
 
       {/* Main Celestial Card */}
       <View style={styles.mainCard}>
-        {/* Card Title: Lune & Badge Horloge Heure Locale */}
+        {/* Card Title: Lune & Badge Double Horloge Cliquable (Local vs Kaaba) */}
         <View style={[styles.cardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary }]}>
             {language === 'ar' ? 'القمر' : language === 'en' ? 'MOON' : 'LUNE'}
           </Text>
 
-          {/* Pastille info horloge locale à la position - Style identique à KaabaObservatoryCard */}
+          {/* Double badge cliquable pour basculer en temps réel entre Temps Local et Temps Kaaba */}
           <View
             style={[
-              styles.utcBadge,
+              styles.doubleBadgeContainer,
               {
-                backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
-                borderColor: theme.emerald,
-                borderWidth: 1,
-                borderRadius: 10,
-                paddingHorizontal: 12,
-                paddingVertical: 6,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.12)',
+                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.45)' : 'rgba(0, 0, 0, 0.04)',
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
           >
-            <Feather name="clock" size={11} color={isDark ? '#6EE7B7' : '#00798e'} />
-            <Text
+            {/* Segment 1 : Temps Local */}
+            <TouchableOpacity
               style={[
-                styles.utcText,
-                { color: isDark ? '#6EE7B7' : '#00798e', fontWeight: '600' },
+                styles.badgeSegment,
+                viewMode === 'local' && [
+                  styles.badgeSegmentActive,
+                  {
+                    backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.16)',
+                    borderColor: theme.emerald,
+                  },
+                ],
               ]}
+              onPress={() => setViewMode('local')}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Afficher les données en temps local"
             >
-              {isRTL ? toArabicDigits(localTimeStr) : localTimeStr}
-            </Text>
+              <Feather
+                name="clock"
+                size={11}
+                color={viewMode === 'local' ? (isDark ? '#6EE7B7' : '#00798e') : theme.textMuted}
+              />
+              <Text
+                style={[
+                  styles.badgeSegmentText,
+                  {
+                    color: viewMode === 'local' ? (isDark ? '#6EE7B7' : '#00798e') : theme.textMuted,
+                    fontWeight: viewMode === 'local' ? '700' : '500',
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {localBadgeLabel}
+              </Text>
+            </TouchableOpacity>
+
+            {/* Segment 2 : Temps Sainte Kaaba */}
+            <TouchableOpacity
+              style={[
+                styles.badgeSegment,
+                viewMode === 'kaaba' && [
+                  styles.badgeSegmentActive,
+                  {
+                    backgroundColor: isDark ? '#064E3B' : 'rgba(201, 151, 0, 0.14)',
+                    borderColor: theme.gold,
+                  },
+                ],
+              ]}
+              onPress={() => setViewMode('kaaba')}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Afficher les données selon l'observatoire de la Kaaba"
+            >
+              <FontAwesome5
+                name="kaaba"
+                size={11}
+                solid
+                color={viewMode === 'kaaba' ? (isDark ? '#FDE047' : '#B45309') : theme.textMuted}
+              />
+              <Text
+                style={[
+                  styles.badgeSegmentText,
+                  {
+                    color: viewMode === 'kaaba' ? (isDark ? '#FDE047' : '#B45309') : theme.textMuted,
+                    fontWeight: viewMode === 'kaaba' ? '700' : '500',
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {kaabaBadgeLabel}
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -503,10 +649,10 @@ export const MoonDetailView: React.FC<Props> = ({
           ]}
         >
           <MoonNasaImage
-            moonAgeDays={ephem?.moonAgeDays ?? (moon.phaseAngle / 360) * 29.53}
-            parallacticAngle={ephem?.parallacticAngle ?? 0}
+            moonAgeDays={activeEphem.moonAgeDays}
+            parallacticAngle={activeEphem.parallacticAngle}
             phaseAngle={moon.phaseAngle}
-            moonFraction={moon.illumFraction * 100}
+            moonFraction={activeEphem.moonFraction}
             size={210}
             isDark={true}
             circle={false}
@@ -792,7 +938,7 @@ export const MoonDetailView: React.FC<Props> = ({
                         </View>
                         {/* Date et Heure précise de la phase */}
                         <Text style={[styles.quarterDateText, { color: isNext ? (isDark ? '#62B89A' : '#38BDF8') : 'rgba(255, 255, 255, 0.65)' }]}>
-                          {formatAstronomicalPeak(q.dateIso, language)}
+                          {formatAstronomicalPeak(q.dateIso, language, activeOffsetMinutes)}
                         </Text>
                       </View>
                     </View>
@@ -938,20 +1084,36 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     textTransform: 'uppercase',
   },
-  utcBadge: {
+  doubleBadgeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
+    padding: 2,
+    gap: 3,
   },
-  utcText: {
-    fontSize: 10,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
+  badgeSegment: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  badgeSegmentActive: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  badgeSegmentText: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_600SemiBold',
     fontVariant: ['tabular-nums'],
+    letterSpacing: 0.2,
   },
   moonSpaceCard: {
     width: '100%',

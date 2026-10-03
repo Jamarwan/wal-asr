@@ -1622,41 +1622,53 @@ export function getWindDirectionLabel(
 /**
  * Localized Astronomical Peak Date (e.g. Sam. 26 sept. à 16:49 -> السبت ٢٦ سبتمبر الساعة ١٦:٤٩)
  */
-export function formatAstronomicalPeak(dateIso?: string | null, lang: SupportedLanguage = 'fr'): string {
+export function formatAstronomicalPeak(
+  dateIso?: string | null,
+  lang: SupportedLanguage = 'fr',
+  utcOffsetMinutes?: number
+): string {
   if (!dateIso) return '';
   try {
-    const d = new Date(dateIso);
-    if (isNaN(d.getTime())) return '';
+    const rawDate = new Date(dateIso);
+    if (isNaN(rawDate.getTime())) return '';
+    const offsetMin = typeof utcOffsetMinutes === 'number' ? utcOffsetMinutes : -rawDate.getTimezoneOffset();
+    const d = new Date(rawDate.getTime() + offsetMin * 60000);
+    const dayOfWeek = d.getUTCDay();
+    const dateNum = d.getUTCDate();
+    const monthIdx = d.getUTCMonth();
+    const hours = d.getUTCHours();
+    const minutes = d.getUTCMinutes();
+
     if (lang === 'ar') {
       const dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
       const monthNames = [
         'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
         'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
       ];
-      const day = dayNames[d.getDay()];
-      const dayNum = toArabicDigits(d.getDate());
-      const month = monthNames[d.getMonth()];
-      const hh = toArabicDigits(String(d.getHours()).padStart(2, '0'));
-      const mm = toArabicDigits(String(d.getMinutes()).padStart(2, '0'));
+      const day = dayNames[dayOfWeek];
+      const dayNum = toArabicDigits(dateNum);
+      const month = monthNames[monthIdx];
+      const hh = toArabicDigits(String(hours).padStart(2, '0'));
+      const mm = toArabicDigits(String(minutes).padStart(2, '0'));
       return `${day} ${dayNum} ${month} الساعة ${hh}:${mm}`;
     }
     if (lang === 'en') {
       const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const day = dayNames[d.getDay()];
-      const dayNum = d.getDate();
-      const month = monthNames[d.getMonth()];
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
+      const day = dayNames[dayOfWeek];
+      const dayNum = dateNum;
+      const month = monthNames[monthIdx];
+      const hh = String(hours).padStart(2, '0');
+      const mm = String(minutes).padStart(2, '0');
       return `${day}. ${month} ${dayNum} at ${hh}:${mm}`;
     }
     const dayNames = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
     const monthNames = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-    const day = dayNames[d.getDay()];
-    const dayNum = d.getDate();
-    const month = monthNames[d.getMonth()];
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
+    const day = dayNames[dayOfWeek];
+    const dayNum = dateNum;
+    const month = monthNames[monthIdx];
+    const hh = String(hours).padStart(2, '0');
+    const mm = String(minutes).padStart(2, '0');
     return `${day} ${dayNum} ${month} à ${hh}:${mm}`;
   } catch {
     return '';

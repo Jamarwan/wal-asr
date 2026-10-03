@@ -105,20 +105,23 @@ export function formatAzimuthDMS(deg: number): string {
   return `${d}°${String(m).padStart(2, '0')}'${String(s).padStart(2, '0')}"`;
 }
 
-export function formatTimeHM(date: Date | null): string {
+export function formatTimeHM(date: Date | null, utcOffsetMinutes?: number): string {
   if (!date || isNaN(date.getTime())) return '--:--';
-  const h = String(date.getHours()).padStart(2, '0');
-  const m = String(date.getMinutes()).padStart(2, '0');
+  const offsetMin = typeof utcOffsetMinutes === 'number' ? utcOffsetMinutes : -date.getTimezoneOffset();
+  const shifted = new Date(date.getTime() + offsetMin * 60000);
+  const h = String(shifted.getUTCHours()).padStart(2, '0');
+  const m = String(shifted.getUTCMinutes()).padStart(2, '0');
   return `${h}:${m}`;
 }
 
-export function getDayRelativeLabel(eventDate: Date | null, refDate: Date): string {
+export function getDayRelativeLabel(eventDate: Date | null, refDate: Date, utcOffsetMinutes?: number): string {
   if (!eventDate || isNaN(eventDate.getTime())) return '';
-  const eD = new Date(eventDate);
-  const rD = new Date(refDate);
-  eD.setHours(0, 0, 0, 0);
-  rD.setHours(0, 0, 0, 0);
-  const diffDays = Math.round((eD.getTime() - rD.getTime()) / 86400000);
+  const offsetMin = typeof utcOffsetMinutes === 'number' ? utcOffsetMinutes : -refDate.getTimezoneOffset();
+  const eD = new Date(eventDate.getTime() + offsetMin * 60000);
+  const rD = new Date(refDate.getTime() + offsetMin * 60000);
+  const da = Date.UTC(eD.getUTCFullYear(), eD.getUTCMonth(), eD.getUTCDate());
+  const db = Date.UTC(rD.getUTCFullYear(), rD.getUTCMonth(), rD.getUTCDate());
+  const diffDays = Math.round((da - db) / 86400000);
   if (diffDays <= -1) return 'hier';
   if (diffDays === 0) return "aujourd'hui";
   if (diffDays >= 1) return 'demain';
@@ -331,7 +334,12 @@ export function getSunAstronomicalData(lat: number, lon: number, date: Date = ne
   };
 }
 
-export function getMoonAstronomicalData(lat: number, lon: number, date: Date = new Date()): MoonMetrics {
+export function getMoonAstronomicalData(
+  lat: number,
+  lon: number,
+  date: Date = new Date(),
+  utcOffsetMinutes?: number
+): MoonMetrics {
   const observer = new Astronomy.Observer(lat, lon, 0);
   const moonEquator = Astronomy.Equator(Astronomy.Body.Moon, date, observer, true, true);
   const moonHorizon = Astronomy.Horizon(date, observer, moonEquator.ra, moonEquator.dec, 'normal');
@@ -465,11 +473,11 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
   const arc: ArcData = {
     isUp,
     startLabel,
-    startTimeStr: formatTimeHM(startEvent),
-    startSub: getDayRelativeLabel(startEvent, date),
+    startTimeStr: formatTimeHM(startEvent, utcOffsetMinutes),
+    startSub: getDayRelativeLabel(startEvent, date, utcOffsetMinutes),
     endLabel,
-    endTimeStr: formatTimeHM(endEvent),
-    endSub: getDayRelativeLabel(endEvent, date),
+    endTimeStr: formatTimeHM(endEvent, utcOffsetMinutes),
+    endSub: getDayRelativeLabel(endEvent, date, utcOffsetMinutes),
     progressRatio,
   };
 
@@ -512,12 +520,12 @@ export function getMoonAstronomicalData(lat: number, lon: number, date: Date = n
     azimuthDms: formatAzimuthDMS(moonHorizon.azimuth),
     distanceKmStr: distKm.toLocaleString('fr-FR') + ' km',
     zodiac,
-    transitStr: formatTimeHM(transitDate),
-    riseStr: formatTimeHM(riseDate),
-    setStr: formatTimeHM(setDate),
-    riseSub: getDayRelativeLabel(riseDate, date),
-    transitSub: getDayRelativeLabel(transitDate, date),
-    setSub: getDayRelativeLabel(setDate, date),
+    transitStr: formatTimeHM(transitDate, utcOffsetMinutes),
+    riseStr: formatTimeHM(riseDate, utcOffsetMinutes),
+    setStr: formatTimeHM(setDate, utcOffsetMinutes),
+    riseSub: getDayRelativeLabel(riseDate, date, utcOffsetMinutes),
+    transitSub: getDayRelativeLabel(transitDate, date, utcOffsetMinutes),
+    setSub: getDayRelativeLabel(setDate, date, utcOffsetMinutes),
     ageStr: `${ageDays}j ${ageHours}h ${ageMins}m ${ageSecs}s`,
     fractionPct: (illum.phase_fraction * 100).toFixed(1).replace('.', ',') + '%',
     phaseName,
