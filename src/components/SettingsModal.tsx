@@ -6,7 +6,6 @@ import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   ScrollView,
   TextInput,
@@ -14,7 +13,12 @@ import {
   Linking,
   ActivityIndicator,
   Platform,
+  Animated,
+  BackHandler,
+  Dimensions,
 } from 'react-native';
+
+const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
@@ -525,6 +529,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const styles = useMemo(() => getStyles(colors, isDark, isRTL), [colors, isDark, isRTL]);
   const [activeTab, setActiveTab] = useState<TabType>('location');
   const tabsScrollRef = React.useRef<ScrollView>(null);
+  const slideAnim = React.useRef(new Animated.Value(0)).current;
+  const [shouldRender, setShouldRender] = useState(visible);
 
   const SETTINGS_TABS = useMemo<Array<{ key: TabType; icon: keyof typeof Ionicons.glyphMap; label: string }>>(() => [
     { key: 'location', icon: 'location-outline', label: t.settingsTabLocation },
@@ -633,6 +639,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setIsTestingAdhan(false);
     }
   }, [visible]);
+
+  // Animation fluide d'ouverture et de fermeture du panneau de réglages
+  React.useEffect(() => {
+    if (visible) {
+      setShouldRender(true);
+      Animated.timing(slideAnim, {
+        toValue: 1,
+        duration: 260,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start(() => {
+        setShouldRender(false);
+      });
+    }
+  }, [visible, slideAnim]);
+
+  // Fermeture par le bouton retour matériel d'Android
+  React.useEffect(() => {
+    if (!visible) return;
+    const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => backHandler.remove();
+  }, [visible, onClose]);
 
   // Listen to audio player state changes (playing key)
   React.useEffect(() => {
@@ -1033,106 +1069,99 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     onSaveSettings(updated);
   };
 
+  if (!shouldRender && !visible) {
+    return null;
+  }
+
+  const backdropOpacity = slideAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 1],
+  });
+
+  const translateY = slideAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [SCREEN_HEIGHT * 0.9, 0],
+  });
+
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
-    >
-      <View style={[styles.modalOverlay, { backgroundColor: colors.modalOverlay }]}>
-        <View style={[styles.modalContainer, { backgroundColor: colors.bgSecondary, borderTopWidth: 0 }]}>
-          {/* Ligne dorée métallique Thème Wal-Asr (identique aux pastilles) */}
-          <LinearGradient
-            colors={[...WALASR_GOLD_PALETTE.colors]}
-            locations={[...WALASR_GOLD_PALETTE.locations]}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 2,
-              borderTopLeftRadius: 24,
-              borderTopRightRadius: 24,
-              zIndex: 20,
-            }}
-          />
-          {/* Header */}
-          <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[{ flex: 1 }, isRTL ? { paddingLeft: 12, alignItems: 'flex-end' } : { paddingRight: 12, alignItems: 'flex-start' }]}>
-              <Text style={[styles.headerTitle, { color: isDark ? '#f2e7d2' : '#0F172A', textAlign: isRTL ? 'right' : 'left' }]}>
-                {t.settingsTitle}
-              </Text>
-            </View>
+    <View style={styles.modalOverlay} pointerEvents="box-none">
+      {/* Fond sombre transparent avec fermeture au tap */}
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFillObject,
+          {
+            backgroundColor: colors.modalOverlay || 'rgba(0,0,0,0.65)',
+            opacity: backdropOpacity,
+          },
+        ]}
+      >
+        <TouchableOpacity
+          style={StyleSheet.absoluteFillObject}
+          activeOpacity={1}
+          onPress={onClose}
+        />
+      </Animated.View>
 
-            {/* Quick Language Selector Pill + Close Button */}
-            <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse' }]}>
-              <GoldBorderCard
-                borderWidth={1.5}
-                borderRadius={16}
-                angle="diagonal"
-                innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
-              >
-                <View
-                  style={[
-                    styles.headerLangSelector,
-                    {
-                      backgroundColor: 'transparent',
-                      borderWidth: 0,
-                    },
-                    isRTL && { flexDirection: 'row-reverse' },
-                  ]}
-                >
-                  {(['fr', 'en', 'ar'] as const).map((l) => {
-                    const isActive = (localSettings.language || 'fr') === l;
-                    return (
-                      <TouchableOpacity
-                        key={l}
-                        style={[
-                          styles.headerLangBtn,
-                          isActive && styles.headerLangBtnActive,
-                        ]}
-                        onPress={() => handleSelectLanguage(l)}
-                        activeOpacity={0.8}
-                      >
-                        <Text
-                          style={[
-                            styles.headerLangText,
-                            isActive && styles.headerLangTextActive,
-                          ]}
-                        >
-                          {l.toUpperCase()}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </GoldBorderCard>
-
-              <GoldBorderCard
-                borderWidth={1.5}
-                borderRadius={18}
-                angle="diagonal"
-                innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
-              >
-                <TouchableOpacity
-                  style={[
-                    styles.closeBtn,
-                    {
-                      backgroundColor: 'transparent',
-                      borderWidth: 0,
-                    },
-                  ]}
-                  onPress={onClose}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Ionicons name="close" size={20} color="#f2e7d2" />
-                </TouchableOpacity>
-              </GoldBorderCard>
-            </View>
+      {/* Conteneur coulissant des réglages */}
+      <Animated.View
+        style={[
+          styles.modalContainer,
+          {
+            backgroundColor: colors.bgSecondary,
+            borderTopWidth: 0,
+            transform: [{ translateY }],
+          },
+        ]}
+      >
+        {/* Ligne dorée métallique Thème Wal-Asr (identique aux pastilles) */}
+        <LinearGradient
+          colors={[...WALASR_GOLD_PALETTE.colors]}
+          locations={[...WALASR_GOLD_PALETTE.locations]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 2,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            zIndex: 20,
+          }}
+        />
+        {/* Header */}
+        <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[{ flex: 1 }, isRTL ? { paddingLeft: 12, alignItems: 'flex-end' } : { paddingRight: 12, alignItems: 'flex-start' }]}>
+            <Text style={[styles.headerTitle, { color: isDark ? '#f2e7d2' : '#0F172A', textAlign: isRTL ? 'right' : 'left' }]}>
+              {t.settingsTitle}
+            </Text>
           </View>
+
+          {/* Bouton de fermeture croix */}
+          <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse' }]}>
+            <GoldBorderCard
+              borderWidth={1.5}
+              borderRadius={18}
+              angle="diagonal"
+              innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+            >
+              <TouchableOpacity
+                style={[
+                  styles.closeBtn,
+                  {
+                    backgroundColor: 'transparent',
+                    borderWidth: 0,
+                  },
+                ]}
+                onPress={onClose}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="close" size={20} color="#f2e7d2" />
+              </TouchableOpacity>
+            </GoldBorderCard>
+          </View>
+        </View>
 
           {/* Navigation Tabs - Horizontal Scrollable Pastilles */}
           <View style={[styles.tabBarWrapper, { borderBottomColor: isDark ? '#1F293D' : '#E2E8F0' }]}>
@@ -1199,7 +1228,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </View>
 
           {/* Content Body */}
-          <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
             {/* TAB 1: LOCATION */}
             {activeTab === 'location' && (
               <View style={styles.tabContent}>
@@ -3508,17 +3537,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <View style={{ height: 40 }} />
           </ScrollView>
-        </View>
+        </Animated.View>
       </View>
-    </Modal>
   );
 };
 
 const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false) => StyleSheet.create({
   modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    ...StyleSheet.absoluteFillObject,
     justifyContent: 'flex-end',
+    zIndex: 40,
   },
   modalContainer: {
     backgroundColor: colors.bgSecondary,

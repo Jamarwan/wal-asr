@@ -1095,9 +1095,12 @@ function MainScreen({
               id: 'qibla',
               icon: 'compass-outline',
               label: '',
-              active: activeTab === 'qibla' && !quranModalVisible,
+              active: activeTab === 'qibla' && !quranModalVisible && !settingsModalVisible,
               accessibilityLabel: t.tabQibla,
-              onPress: () => handleSelectTab(activeTab === 'qibla' ? (previousTabRef.current || 'dashboard') : 'qibla'),
+              onPress: () => {
+                if (settingsModalVisible) setSettingsModalVisible(false);
+                handleSelectTab(activeTab === 'qibla' ? (previousTabRef.current || 'dashboard') : 'qibla');
+              },
             },
             {
               id: 'language',
@@ -1134,12 +1137,17 @@ function MainScreen({
             },
             {
               id: 'settings',
-              icon: 'options-outline',
+              icon: settingsModalVisible ? 'close' : 'options-outline',
               label: '',
-              accessibilityLabel: 'Réglages',
+              active: settingsModalVisible,
+              accessibilityLabel: settingsModalVisible ? 'Fermer les réglages' : 'Réglages',
               onPress: () => {
-                dismissQibla();
-                setSettingsModalVisible(true);
+                if (settingsModalVisible) {
+                  setSettingsModalVisible(false);
+                } else {
+                  dismissQibla();
+                  setSettingsModalVisible(true);
+                }
               },
             },
           ]}
