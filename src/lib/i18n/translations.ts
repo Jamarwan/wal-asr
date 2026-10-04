@@ -384,9 +384,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     stepReadyDesc: "Vos heures de prière, la boussole de la Qibla et les éphémérides célestes sont prêtes à l'emploi.",
     startBtn: "Entrer dans l'application",
 
-    // Step 5 – Adhan Voice & Alerts
-    stepAdhanTitle: "Appel à la prière & Alertes",
-    stepAdhanDesc: "Choisissez la voix du Muadhin, activez un rappel avant la prière et la notification permanente.",
+    // Step 4 – Adhan & Notifications
+    stepAdhanTitle: "Adhan & Notifications",
+    stepAdhanDesc: "Soyez averti à l'entrée de chaque prière avec l'Adhan ou un rappel sonore discret, configurez le rappel anticipé et la barre d'état.",
     adhanVoiceSectionTitle: "Voix de l'appel à la prière",
     adhanVoiceSectionSub: "Sélectionnez la mélodie de l'Adhan diffusée à l'heure de la prière",
     adhanMakkahTitle: 'La Mecque (Al-Masjid Al-Haram)',
@@ -688,9 +688,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     stepReadyDesc: 'Your prayer times, Qibla compass, and celestial ephemeris are ready.',
     startBtn: 'Start Using Wal-asr',
 
-    // Step 5 – Adhan Voice & Alerts
-    stepAdhanTitle: 'Adhan Voice & Alerts',
-    stepAdhanDesc: 'Choose your preferred Adhan voice, set a pre-prayer reminder and permanent status bar notification.',
+    // Step 4 – Adhan & Notifications
+    stepAdhanTitle: 'Adhan & Notifications',
+    stepAdhanDesc: 'Get notified at each prayer time with default Adhan, configure pre-prayer reminders and status bar.',
     adhanVoiceSectionTitle: 'Adhan Voice',
     adhanVoiceSectionSub: 'Select the melody played when prayer time begins',
     adhanMakkahTitle: 'Makkah (Al-Masjid Al-Haram)',
@@ -992,9 +992,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     stepReadyDesc: 'مواقيت الصلاة، بوصلة القبلة الحساسة، والبيانات الفلكية جاهزة الآن.',
     startBtn: 'الدخول إلى التطبيق',
 
-    // Step 5 – Adhan Voice & Alerts
-    stepAdhanTitle: 'صوت الأذان والتنبيهات',
-    stepAdhanDesc: 'اختر صوت المؤذن، وفعّل التنبيه المسبق قبل دخول الوقت والإشعار الدائم في شريط الحالة.',
+    // Step 4 – Adhan & Notifications
+    stepAdhanTitle: 'الأذان والتنبيهات',
+    stepAdhanDesc: 'تنبيهات دخول أوقات الصلوات مع الأذان الافتراضي، وضبط التذكير المسبق وشريط الحالة.',
     adhanVoiceSectionTitle: 'مؤذن الصلاة',
     adhanVoiceSectionSub: 'اختر الصوت الذي سيرفع عند دخول أوقات الصلوات',
     adhanMakkahTitle: 'مكة المكرمة (المسجد الحرام)',

@@ -11,6 +11,7 @@ import {
   TextInput,
   Dimensions,
   useColorScheme,
+  Switch,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -166,6 +167,21 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
   const [keepAwakeMode, setKeepAwakeMode] = useState<KeepAwakeMode>(initialSettings.keepAwakeMode || 'reading_and_listening');
   const [adhanSoundType, setAdhanSoundType] = useState<string>(initialSettings.adhanAudio?.soundType || 'makkah');
+  const [prayerNotifications, setPrayerNotifications] = useState<Record<string, boolean>>({
+    fajr: initialSettings.adhanAudio?.fajr ?? true,
+    sunrise: initialSettings.adhanAudio?.sunrise ?? true,
+    dhuhr: initialSettings.adhanAudio?.dhuhr ?? true,
+    asr: initialSettings.adhanAudio?.asr ?? true,
+    maghrib: initialSettings.adhanAudio?.maghrib ?? true,
+    isha: initialSettings.adhanAudio?.isha ?? true,
+  });
+
+  const togglePrayerNotification = (key: string) => {
+    setPrayerNotifications((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
   const [preReminderMinutes, setPreReminderMinutes] = useState<number>(initialSettings.adhanAudio?.preReminderMinutes ?? 0);
   const [ongoingNotification, setOngoingNotification] = useState<boolean>(initialSettings.ongoingNotification ?? true);
   const [currentlyPlayingAudio, setCurrentlyPlayingAudio] = useState<string | null>(null);
@@ -452,21 +468,6 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
     }
   };
 
-  const handleEnableNotifications = async () => {
-    try {
-      const granted = await requestNotificationPermission();
-      setNotificationsEnabled(granted);
-    } catch {
-      setNotificationsEnabled(true);
-    }
-    setStep(5);
-  };
-
-  const handleSkipNotifications = () => {
-    setNotificationsEnabled(false);
-    setStep(5);
-  };
-
   const handleFinish = () => {
     stopAudioPreview();
     const chosenVoice =
@@ -487,22 +488,22 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       hasCompletedOnboarding: true,
       adhanAudio: {
         ...initialSettings.adhanAudio,
-        fajr: notificationsEnabled,
-        sunrise: notificationsEnabled,
-        dhuhr: notificationsEnabled,
-        asr: notificationsEnabled,
-        maghrib: notificationsEnabled,
-        isha: notificationsEnabled,
+        fajr: !!prayerNotifications.fajr,
+        sunrise: !!prayerNotifications.sunrise,
+        dhuhr: !!prayerNotifications.dhuhr,
+        asr: !!prayerNotifications.asr,
+        maghrib: !!prayerNotifications.maghrib,
+        isha: !!prayerNotifications.isha,
         middleOfTheNight: false,
         lastThirdOfTheNight: false,
         soundType: chosenVoice,
         prayerSounds: {
-          fajr: chosenVoice,
+          fajr: 'fajr_makkah',
           sunrise: 'system_default',
-          dhuhr: chosenVoice,
-          asr: chosenVoice,
-          maghrib: chosenVoice,
-          isha: chosenVoice,
+          dhuhr: 'makkah',
+          asr: 'makkah',
+          maghrib: 'makkah',
+          isha: 'makkah',
           middleOfTheNight: 'system_default',
           lastThirdOfTheNight: 'system_default',
         },
@@ -556,7 +557,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             <View style={styles.navPlaceholder} />
           )}
 
-          {/* Step Indicator Dots (8 steps) */}
+          {/* Step Indicator Dots (7 steps) */}
           <GoldBorderCard
             borderWidth={1.2}
             borderRadius={14}
@@ -565,7 +566,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             contentStyle={{ paddingHorizontal: 10, paddingVertical: 5 }}
           >
             <View style={styles.indicatorRow}>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+              {[1, 2, 3, 4, 5, 6, 7].map((i) => (
                 <View
                   key={i}
                   style={[
@@ -590,7 +591,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           styles.scrollContent,
           {
             paddingTop: Math.max(insets.top, 10) + 60,
-            paddingBottom: Math.max(insets.bottom, 16) + (step === 4 ? 145 : 88),
+            paddingBottom: Math.max(insets.bottom, 16) + 90,
           },
           step === 1 && styles.fullPageContent,
         ]}
@@ -1335,7 +1336,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           </View>
         )}
 
-        {/* STEP 4 : RÉSUMÉ DES HORAIRES & NOTIFICATIONS */}
+        {/* STEP 4 : ADHAN & NOTIFICATIONS */}
         {step === 4 && (
           <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -1349,18 +1350,18 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   <Ionicons name="notifications-outline" size={20} color="#F2E7D2" />
                 </View>
               </GoldBorderCard>
-              <Text style={[styles.stepTitle, isRTL && { textAlign: 'right' }]}>{t.notifPromptTitle}</Text>
+              <Text style={[styles.stepTitle, isRTL && { textAlign: 'right' }]}>{t.stepAdhanTitle}</Text>
             </View>
-            <Text style={[styles.stepDesc, isRTL && { textAlign: 'right' }]}>{t.notifPromptDesc}</Text>
+            <Text style={[styles.stepDesc, isRTL && { textAlign: 'right' }]}>{t.stepAdhanDesc}</Text>
 
-            {/* Prayer Times Summary Card */}
+            {/* Prayer Times Summary / Location Pill */}
             <GoldBorderCard
-              borderWidth={1.5}
-              borderRadius={20}
+              borderWidth={1.2}
+              borderRadius={16}
               angle="diagonal"
               innerBackgroundColor={BRAND.card}
-              style={{ width: '100%' }}
-              contentStyle={{ padding: 16 }}
+              style={{ width: '100%', marginBottom: 16 }}
+              contentStyle={{ padding: 14 }}
             >
               <View style={[styles.prayerPreviewHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View style={[styles.prayerPreviewHeaderLeft, isRTL && { alignItems: 'flex-end' }]}>
@@ -1385,225 +1386,177 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   </View>
                 </GoldBorderCard>
               </View>
-
-              {/* 6 Times Grid */}
-              <View style={[styles.prayerGrid, isRTL && { flexDirection: 'row-reverse' }]}>
-                {[
-                  { key: 'fajr', name: t.prayerFajr, time: previewPrayerTimes.fajr },
-                  { key: 'sunrise', name: t.prayerSunrise, time: previewPrayerTimes.sunrise },
-                  { key: 'dhuhr', name: t.prayerDhuhr, time: previewPrayerTimes.dhuhr },
-                  { key: 'asr', name: t.prayerAsr, time: previewPrayerTimes.asr },
-                  { key: 'maghrib', name: t.prayerMaghrib, time: previewPrayerTimes.maghrib },
-                  { key: 'isha', name: t.prayerIsha, time: previewPrayerTimes.isha },
-                ].map((item) => {
-                  const isNext = previewPrayerTimes.nextPrayer === item.key;
-                  const displayTime = isRTL ? toArabicDigits(item.time) : item.time;
-                  return isNext ? (
-                    <GoldBorderCard
-                      key={item.key}
-                      borderWidth={1.5}
-                      borderRadius={12}
-                      angle="diagonal"
-                      innerBackgroundColor={BRAND.blue}
-                      style={{ width: '31%' }}
-                      contentStyle={{ paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', gap: 4 }}
-                    >
-                      <AstroLottie
-                        name={getPrayerLottieName(item.key)}
-                        size={28}
-                        isDark={isDark}
-                      />
-                      <Text style={styles.prayerGridNameNext}>
-                        {item.name}
-                      </Text>
-                      <Text style={styles.prayerGridTimeNext}>
-                        {displayTime}
-                      </Text>
-                    </GoldBorderCard>
-                  ) : (
-                    <GoldBorderCard
-                      key={item.key}
-                      borderWidth={1.2}
-                      borderRadius={12}
-                      angle="diagonal"
-                      innerBackgroundColor={BRAND.cardAlt}
-                      style={{ width: '31%' }}
-                      contentStyle={{ paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', gap: 4 }}
-                    >
-                      <AstroLottie
-                        name={getPrayerLottieName(item.key)}
-                        size={28}
-                        isDark={isDark}
-                      />
-                      <Text style={styles.prayerGridName}>
-                        {item.name}
-                      </Text>
-                      <Text style={styles.prayerGridTime}>
-                        {displayTime}
-                      </Text>
-                    </GoldBorderCard>
-                  );
-                })}
-              </View>
             </GoldBorderCard>
-          </View>
-        )}
 
-        {/* STEP 5 : VOIX DE L'ADHAN, RAPPEL ANTICIPÉ & BARRE D'ÉTAT */}
-        {step === 5 && (
-          <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
-            <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <GoldBorderCard
-                borderWidth={1.2}
-                borderRadius={19}
-                angle="diagonal"
-                innerBackgroundColor={BRAND.blue}
-              >
-                <View style={styles.stepIconBoxSmall}>
-                  <Ionicons name="volume-high-outline" size={20} color="#F2E7D2" />
-                </View>
-              </GoldBorderCard>
-              <Text style={[styles.stepTitle, isRTL && { textAlign: 'right' }]}>
-                {t.stepAdhanTitle}
-              </Text>
-            </View>
-            <Text style={[styles.stepDesc, isRTL && { textAlign: 'right' }]}>
-              {t.stepAdhanDesc}
-            </Text>
+            {/* List of Prayer Cards with Default Adhans & Audio Preview */}
+            <View style={{ width: '100%', marginBottom: 20, gap: 10 }}>
+              {[
+                {
+                  key: 'fajr',
+                  name: t.prayerFajr,
+                  time: previewPrayerTimes.fajr,
+                  defaultVoiceKey: 'fajr_makkah',
+                  defaultVoiceName: lang === 'ar' ? 'أذان الفجر · مكة المكرمة' : lang === 'en' ? 'Fajr Adhan · Makkah' : 'Adhan du Fajr · La Mecque',
+                  isSystemOnly: false,
+                },
+                {
+                  key: 'sunrise',
+                  name: t.prayerSunrise,
+                  time: previewPrayerTimes.sunrise,
+                  defaultVoiceKey: 'system_default',
+                  defaultVoiceName: lang === 'ar' ? 'نغمة الهاتف' : lang === 'en' ? 'Phone ringtone' : 'Sonnerie du téléphone',
+                  isSystemOnly: true,
+                },
+                {
+                  key: 'dhuhr',
+                  name: t.prayerDhuhr,
+                  time: previewPrayerTimes.dhuhr,
+                  defaultVoiceKey: 'makkah',
+                  defaultVoiceName: lang === 'ar' ? 'الأذان · مكة المكرمة' : lang === 'en' ? 'Adhan · Makkah' : 'Adhan · La Mecque',
+                  isSystemOnly: false,
+                },
+                {
+                  key: 'asr',
+                  name: t.prayerAsr,
+                  time: previewPrayerTimes.asr,
+                  defaultVoiceKey: 'makkah',
+                  defaultVoiceName: lang === 'ar' ? 'الأذان · مكة المكرمة' : lang === 'en' ? 'Adhan · Makkah' : 'Adhan · La Mecque',
+                  isSystemOnly: false,
+                },
+                {
+                  key: 'maghrib',
+                  name: t.prayerMaghrib,
+                  time: previewPrayerTimes.maghrib,
+                  defaultVoiceKey: 'makkah',
+                  defaultVoiceName: lang === 'ar' ? 'الأذان · مكة المكرمة' : lang === 'en' ? 'Adhan · Makkah' : 'Adhan · La Mecque',
+                  isSystemOnly: false,
+                },
+                {
+                  key: 'isha',
+                  name: t.prayerIsha,
+                  time: previewPrayerTimes.isha,
+                  defaultVoiceKey: 'makkah',
+                  defaultVoiceName: lang === 'ar' ? 'الأذان · مكة المكرمة' : lang === 'en' ? 'Adhan · Makkah' : 'Adhan · La Mecque',
+                  isSystemOnly: false,
+                },
+              ].map((p) => {
+                const isEnabled = !!prayerNotifications[p.key];
+                const isNext = previewPrayerTimes.nextPrayer === p.key;
+                const isPlaying = currentlyPlayingAudio === p.defaultVoiceKey;
+                const displayTime = isRTL ? toArabicDigits(p.time) : p.time;
+                const defaultTag = lang === 'ar' ? '(افتراضي)' : lang === 'en' ? '(Default)' : '(Par défaut)';
 
-            {/* Section 1 : Choix de la Voix de l'Adhan */}
-            <View style={{ width: '100%', marginBottom: 20 }}>
-              <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="mic-outline" size={16} color={BRAND.gold} />
-                <Text style={styles.sectionHeaderTitle}>
-                  {t.adhanVoiceSectionTitle}
-                </Text>
-              </View>
-              <Text style={[styles.sectionHeaderSub, isRTL && { textAlign: 'right' }]}>
-                {t.adhanVoiceSectionSub}
-              </Text>
-
-              <View style={styles.optionsList}>
-                {[
-                  { key: 'makkah', title: t.adhanMakkahTitle, sub: t.adhanMakkahSub },
-                  { key: 'madinah', title: t.adhanMadinahTitle, sub: t.adhanMadinahSub },
-                  { key: 'quds', title: t.adhanQudsTitle, sub: t.adhanQudsSub },
-                  { key: 'abdul_basit', title: t.adhanAbdulBasitTitle, sub: t.adhanAbdulBasitSub },
-                  { key: 'system_default', title: t.adhanBeepTitle, sub: t.adhanBeepSub },
-                ].map((item) => {
-                  const isSel = adhanSoundType === item.key;
-                  const isPlaying = currentlyPlayingAudio === item.key;
-                  return isSel ? (
-                    <GoldBorderCard
-                      key={item.key}
-                      borderWidth={1.5}
-                      borderRadius={16}
-                      angle="diagonal"
-                      innerBackgroundColor={BRAND.blue}
-                      style={{ width: '100%', marginBottom: 8 }}
-                    >
-                      <TouchableOpacity
-                        style={[
-                          styles.soundCardOnboarding,
-                          { backgroundColor: 'transparent', borderWidth: 0, marginBottom: 0 },
-                          isRTL && { flexDirection: 'row-reverse' },
-                        ]}
-                        onPress={() => setAdhanSoundType(item.key)}
-                        activeOpacity={0.8}
-                      >
-                        <View style={[styles.optionRadio, { borderColor: '#F2E7D2' }, isRTL ? { marginRight: 0, marginLeft: 12 } : { marginRight: 12 }]}>
-                          <View style={[styles.optionRadioInner, { backgroundColor: '#F2E7D2' }]} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={[styles.optionTitle, { color: '#F2E7D2' }, isRTL && { textAlign: 'right' }]}>
-                            {item.title}
-                          </Text>
-                          <Text style={[styles.optionDesc, { color: 'rgba(242, 231, 210, 0.85)' }, isRTL && { textAlign: 'right' }]}>
-                            {item.sub}
-                          </Text>
-                        </View>
-
-                        {item.key !== 'system_default' && (
-                          <TouchableOpacity
-                            style={[
-                              styles.previewPlayBtn,
-                              { backgroundColor: 'rgba(242, 231, 210, 0.2)', borderColor: '#F2E7D2' },
-                              isRTL && { flexDirection: 'row-reverse' },
-                            ]}
-                            onPress={() => toggleAudioPreview(item.key)}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          >
-                            <Ionicons
-                              name={isPlaying ? 'stop' : 'play'}
-                              size={13}
-                              color="#F2E7D2"
-                            />
-                            <Text
-                              style={[
-                                styles.previewPlayBtnText,
-                                { color: '#F2E7D2' },
-                              ]}
-                            >
-                              {isPlaying ? t.audioPreviewStop : t.audioPreviewPlay}
+                return (
+                  <GoldBorderCard
+                    key={p.key}
+                    borderWidth={isEnabled ? (isNext ? 1.5 : 1.2) : 1}
+                    borderRadius={16}
+                    angle="diagonal"
+                    glow={isNext}
+                    innerBackgroundColor={
+                      isEnabled
+                        ? (isNext ? BRAND.blue : BRAND.card)
+                        : (isDark ? 'rgba(28, 30, 34, 0.6)' : 'rgba(240, 240, 240, 0.6)')
+                    }
+                    style={{ width: '100%' }}
+                    contentStyle={{ padding: 12 }}
+                  >
+                    {/* Top Row: Icon + Name + Next Badge + Time + Switch */}
+                    <View style={[styles.prayerCardTopRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={[styles.prayerCardHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <AstroLottie
+                          name={getPrayerLottieName(p.key)}
+                          size={28}
+                          isDark={isDark}
+                        />
+                        <View style={[styles.prayerCardNameCol, isRTL ? { marginRight: 10, alignItems: 'flex-end' } : { marginLeft: 10 }]}>
+                          <View style={[styles.prayerCardTitleWithBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text style={[
+                              styles.prayerCardTitleText,
+                              !isEnabled && styles.prayerCardTitleTextDisabled,
+                              isRTL && { textAlign: 'right' }
+                            ]}>
+                              {p.name}
                             </Text>
-                          </TouchableOpacity>
-                        )}
-                      </TouchableOpacity>
-                    </GoldBorderCard>
-                  ) : (
-                    <TouchableOpacity
-                      key={item.key}
-                      style={[
-                        styles.soundCardOnboarding,
-                        { backgroundColor: BRAND.cardAlt, borderColor: BRAND.borderDiscreet },
-                        isRTL && { flexDirection: 'row-reverse' },
-                      ]}
-                      onPress={() => setAdhanSoundType(item.key)}
-                      activeOpacity={0.8}
-                    >
-                      <View style={[styles.optionRadio, isRTL ? { marginRight: 0, marginLeft: 12 } : { marginRight: 12 }]} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.optionTitle, isRTL && { textAlign: 'right' }]}>
-                          {item.title}
-                        </Text>
-                        <Text style={[styles.optionDesc, isRTL && { textAlign: 'right' }]}>
-                          {item.sub}
+                            {isNext && (
+                              <View style={[styles.prayerNextBadge, isRTL && { marginLeft: 0, marginRight: 6 }]}>
+                                <Text style={styles.prayerNextBadgeText}>
+                                  {lang === 'ar' ? 'القادمة' : lang === 'en' ? 'Next' : 'Suivante'}
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+                          <Text style={[styles.prayerCardTimeText, !isEnabled && styles.prayerCardTimeTextDisabled]}>
+                            {displayTime}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <Switch
+                        value={isEnabled}
+                        onValueChange={() => togglePrayerNotification(p.key)}
+                        trackColor={{
+                          false: isDark ? '#334155' : '#CBD5E1',
+                          true: isDark ? '#0F4D44' : '#00798E',
+                        }}
+                        thumbColor={isDark ? '#F2E7D2' : '#FFFFFF'}
+                      />
+                    </View>
+
+                    {/* Bottom Row: Default Audio Info + Preview Button */}
+                    <View style={styles.prayerCardDivider} />
+                    <View style={[styles.prayerCardBottomRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={[styles.prayerVoiceInfo, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <Ionicons
+                          name={p.isSystemOnly ? 'notifications-outline' : 'volume-high-outline'}
+                          size={15}
+                          color={isEnabled ? BRAND.gold : BRAND.textMuted}
+                        />
+                        <Text
+                          style={[
+                            styles.prayerVoiceText,
+                            !isEnabled && styles.prayerVoiceTextDisabled,
+                            isRTL && { textAlign: 'right', marginRight: 6, marginLeft: 0 },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {p.defaultVoiceName} <Text style={styles.prayerDefaultBadge}>{defaultTag}</Text>
                         </Text>
                       </View>
 
-                      {item.key !== 'system_default' && (
+                      {!p.isSystemOnly && isEnabled && (
                         <TouchableOpacity
                           style={[
-                            styles.previewPlayBtn,
-                            { backgroundColor: BRAND.card, borderColor: BRAND.borderDiscreet },
-                            isPlaying && styles.previewPlayBtnActive,
+                            styles.previewPlayBtnSmall,
+                            isPlaying && styles.previewPlayBtnSmallActive,
                             isRTL && { flexDirection: 'row-reverse' },
                           ]}
-                          onPress={() => toggleAudioPreview(item.key)}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          onPress={() => toggleAudioPreview(p.defaultVoiceKey)}
+                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                          activeOpacity={0.8}
                         >
                           <Ionicons
                             name={isPlaying ? 'stop' : 'play'}
-                            size={13}
-                            color={isPlaying ? '#FFFFFF' : BRAND.gold}
+                            size={12}
+                            color={isPlaying ? '#FFFFFF' : '#F2E7D2'}
                           />
                           <Text
                             style={[
-                              styles.previewPlayBtnText,
-                              isPlaying && styles.previewPlayBtnTextActive,
+                              styles.previewPlayBtnSmallText,
+                              isPlaying && styles.previewPlayBtnSmallTextActive,
                             ]}
                           >
                             {isPlaying ? t.audioPreviewStop : t.audioPreviewPlay}
                           </Text>
                         </TouchableOpacity>
                       )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                    </View>
+                  </GoldBorderCard>
+                );
+              })}
             </View>
 
-            {/* Section 2 : Rappel avant la prière */}
+            {/* Section : Rappel avant la prière */}
             <View style={{ width: '100%', marginBottom: 20 }}>
               <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Ionicons name="time-outline" size={16} color={BRAND.gold} />
@@ -1658,8 +1611,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               </View>
             </View>
 
-            {/* Section 3 : Notification permanente dans la barre d'état */}
-            <View style={{ width: '100%', marginBottom: 10 }}>
+            {/* Section : Barre d'état & Écran de verrouillage */}
+            <View style={{ width: '100%', marginBottom: 16 }}>
               <View style={[styles.sectionHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Ionicons name="phone-portrait-outline" size={16} color={BRAND.gold} />
                 <Text style={styles.sectionHeaderTitle}>
@@ -1727,8 +1680,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           </View>
         )}
 
-        {/* STEP 6 : MAINTIEN DE L'ÉCRAN ALLUMÉ */}
-        {step === 6 && (
+        {/* STEP 5 : MAINTIEN DE L'ÉCRAN ALLUMÉ */}
+        {step === 5 && (
           <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <GoldBorderCard
@@ -1806,8 +1759,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           </View>
         )}
 
-        {/* STEP 7 : EXPÉRIENCE DU SAINT CORAN (RÉCITATEUR & TRADUCTION) */}
-        {step === 7 && (
+        {/* STEP 6 : EXPÉRIENCE DU SAINT CORAN (RÉCITATEUR & TRADUCTION) */}
+        {step === 6 && (
           <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <GoldBorderCard
@@ -2026,8 +1979,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
           </View>
         )}
 
-        {/* STEP 8 : READY & RECAP COMPLET */}
-        {step === 8 && (
+        {/* STEP 7 : READY & RECAP COMPLET */}
+        {step === 7 && (
           <View style={[styles.stepContainer, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.stepHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <GoldBorderCard
@@ -2134,9 +2087,12 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     {t.recapNotifLabel}
                   </Text>
                   <Text style={[styles.recapValue, isRTL && { textAlign: 'right' }]} numberOfLines={1}>
-                    {notificationsEnabled
-                      ? t.recapNotifEnabled
-                      : t.recapNotifDisabled}
+                    {(() => {
+                      const count = Object.values(prayerNotifications).filter(Boolean).length;
+                      if (count === 6) return t.recapNotifEnabled;
+                      if (count === 0) return t.recapNotifDisabled;
+                      return `${count}/6 ${lang === 'ar' ? 'صلوات' : lang === 'en' ? 'prayers active' : 'prières activées'}`;
+                    })()}
                   </Text>
                 </View>
               </View>
@@ -2159,15 +2115,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     {t.recapAdhanLabel}
                   </Text>
                   <Text style={[styles.recapValue, isRTL && { textAlign: 'right' }]} numberOfLines={1}>
-                    {adhanSoundType === 'makkah'
-                      ? t.recapAdhanMakkah
-                      : adhanSoundType === 'madinah'
-                        ? t.recapAdhanMadinah
-                        : adhanSoundType === 'quds'
-                          ? t.recapAdhanQuds
-                          : adhanSoundType === 'abdul_basit'
-                            ? t.recapAdhanAbdulBasit
-                            : t.recapAdhanBeep}
+                    {t.recapAdhanMakkah}
                     {' · '}
                     {preReminderMinutes === 0
                       ? t.recapReminderExact
@@ -2321,119 +2269,86 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
         )}
       </ScrollView>
 
-      {/* Floating Bottom Sticky Action Buttons */}
-      {step === 4 ? (
-        <LinearGradient
-          colors={
-            isDark
-              ? ['rgba(18, 19, 22, 0)', 'rgba(18, 19, 22, 0.88)', 'rgba(18, 19, 22, 0.98)']
-              : ['rgba(250, 247, 242, 0)', 'rgba(250, 247, 242, 0.88)', 'rgba(250, 247, 242, 0.98)']
-          }
-          locations={[0, 0.3, 1]}
-          style={[
-            styles.notifBottomBar,
-            {
-              paddingBottom: Math.max(insets.bottom, 16),
-            },
-          ]}
-          pointerEvents="box-none"
+      {/* Floating Bottom Sticky Action Bar */}
+      <LinearGradient
+        colors={
+          isDark
+            ? ['rgba(18, 19, 22, 0)', 'rgba(18, 19, 22, 0.88)', 'rgba(18, 19, 22, 0.98)']
+            : ['rgba(250, 247, 242, 0)', 'rgba(250, 247, 242, 0.88)', 'rgba(250, 247, 242, 0.98)']
+        }
+        locations={[0, 0.35, 1]}
+        style={[
+          styles.bottomBar,
+          {
+            paddingBottom: Math.max(insets.bottom, 16),
+          },
+        ]}
+        pointerEvents="box-none"
+      >
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={22}
+          angle="diagonal"
+          glow={true}
+          innerBackgroundColor={BRAND.blue}
+          style={{ width: '100%' }}
         >
-          <GoldBorderCard
-            borderWidth={1.5}
-            borderRadius={22}
-            angle="diagonal"
-            glow={true}
-            innerBackgroundColor={BRAND.blue}
-            style={{ width: '100%' }}
-          >
-            <TouchableOpacity
-              style={styles.notifPrimaryBtn}
-              onPress={handleEnableNotifications}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.notifPrimaryBtnText}>{t.notifYesBtn}</Text>
-            </TouchableOpacity>
-          </GoldBorderCard>
-
           <TouchableOpacity
-            style={styles.notifSkipBtn}
-            onPress={handleSkipNotifications}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.notifSkipBtnText}>{t.notifNotNowBtn}</Text>
-          </TouchableOpacity>
-        </LinearGradient>
-      ) : (
-        <LinearGradient
-          colors={
-            isDark
-              ? ['rgba(18, 19, 22, 0)', 'rgba(18, 19, 22, 0.88)', 'rgba(18, 19, 22, 0.98)']
-              : ['rgba(250, 247, 242, 0)', 'rgba(250, 247, 242, 0.88)', 'rgba(250, 247, 242, 0.98)']
-          }
-          locations={[0, 0.35, 1]}
-          style={[
-            styles.bottomBar,
-            {
-              paddingBottom: Math.max(insets.bottom, 16),
-            },
-          ]}
-          pointerEvents="box-none"
-        >
-          <GoldBorderCard
-            borderWidth={1.5}
-            borderRadius={22}
-            angle="diagonal"
-            glow={true}
-            innerBackgroundColor={BRAND.blue}
-            style={{ width: '100%' }}
-          >
-            <TouchableOpacity
-              style={styles.primaryBtn}
-              onPress={() => {
-                if (step === 2) {
-                  if (draftLat.trim() || draftLng.trim()) {
-                    const lat = parseFloat(draftLat.trim().replace(',', '.'));
-                    const lng = parseFloat(draftLng.trim().replace(',', '.'));
-                    if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-                      setCoordError(t.coordErrorLat);
-                      return;
-                    }
-                    if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
-                      setCoordError(t.coordErrorLng);
-                      return;
-                    }
-                    applyManualCoordinates(draftLat, draftLng);
+            style={styles.primaryBtn}
+            onPress={async () => {
+              if (step === 2) {
+                if (draftLat.trim() || draftLng.trim()) {
+                  const lat = parseFloat(draftLat.trim().replace(',', '.'));
+                  const lng = parseFloat(draftLng.trim().replace(',', '.'));
+                  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+                    setCoordError(t.coordErrorLat);
+                    return;
                   }
-                  setStep(3);
-                } else if (step === 3) {
-                  setStep(4);
-                } else if (step === 5) {
-                  setStep(6);
-                } else if (step === 6) {
-                  setStep(7);
-                } else if (step === 7) {
-                  setStep(8);
-                } else if (step === 8) {
-                  handleFinish();
-                } else {
-                  setStep(step + 1);
+                  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+                    setCoordError(t.coordErrorLng);
+                    return;
+                  }
+                  applyManualCoordinates(draftLat, draftLng);
                 }
-              }}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.primaryBtnText}>
-                {step === 8 ? t.startBtn : t.continue}
-              </Text>
-              <Ionicons
-                name={isRTL ? 'arrow-back' : 'arrow-forward'}
-                size={18}
-                color="#F2E7D2"
-                style={{ marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 }}
-              />
-            </TouchableOpacity>
-          </GoldBorderCard>
-        </LinearGradient>
-      )}
+                setStep(3);
+              } else if (step === 3) {
+                setStep(4);
+              } else if (step === 4) {
+                stopAudioPreview();
+                const anyPrayerActive = Object.values(prayerNotifications).some(Boolean);
+                if (anyPrayerActive) {
+                  try {
+                    const granted = await requestNotificationPermission();
+                    setNotificationsEnabled(granted);
+                  } catch (err) {
+                    console.warn('[Onboarding] Notification permission request error:', err);
+                  }
+                }
+                setStep(5);
+              } else if (step === 5) {
+                setStep(6);
+              } else if (step === 6) {
+                setStep(7);
+              } else if (step === 7) {
+                handleFinish();
+              } else {
+                setStep(step + 1);
+              }
+            }}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.primaryBtnText}>
+              {step === 7 ? t.startBtn : t.continue}
+            </Text>
+            <Ionicons
+              name={isRTL ? 'arrow-back' : 'arrow-forward'}
+              size={18}
+              color="#F2E7D2"
+              style={{ marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 }}
+            />
+          </TouchableOpacity>
+        </GoldBorderCard>
+      </LinearGradient>
 
       {/* Language Selection Modal */}
       <Modal visible={langModalVisible} transparent animationType="fade">
@@ -3489,5 +3404,111 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
   },
   prayerGridTimeNext: {
     color: BRAND.cream,
+  },
+  prayerCardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  prayerCardHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  prayerCardNameCol: {
+    flex: 1,
+  },
+  prayerCardTitleWithBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  prayerCardTitleText: {
+    fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: '#F2E7D2',
+  },
+  prayerCardTitleTextDisabled: {
+    color: BRAND.textMuted,
+  },
+  prayerNextBadge: {
+    backgroundColor: 'rgba(242, 231, 210, 0.2)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(242, 231, 210, 0.4)',
+  },
+  prayerNextBadgeText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: '#F2E7D2',
+  },
+  prayerCardTimeText: {
+    fontSize: 13,
+    fontFamily: 'Outfit_600SemiBold',
+    color: BRAND.gold,
+    fontVariant: ['tabular-nums'],
+    marginTop: 1,
+  },
+  prayerCardTimeTextDisabled: {
+    color: BRAND.textMuted,
+  },
+  prayerCardDivider: {
+    height: 1,
+    backgroundColor: 'rgba(242, 231, 210, 0.12)',
+    marginVertical: 10,
+  },
+  prayerCardBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  prayerVoiceInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 6,
+  },
+  prayerVoiceText: {
+    fontSize: 12.5,
+    fontFamily: 'Outfit_500Medium',
+    color: '#F2E7D2',
+    flex: 1,
+  },
+  prayerVoiceTextDisabled: {
+    color: BRAND.textMuted,
+  },
+  prayerDefaultBadge: {
+    fontSize: 11,
+    fontFamily: 'Outfit_400Regular',
+    color: BRAND.gold,
+    opacity: 0.9,
+  },
+  previewPlayBtnSmall: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(242, 231, 210, 0.15)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(242, 231, 210, 0.35)',
+  },
+  previewPlayBtnSmallActive: {
+    backgroundColor: '#0F4D44',
+    borderColor: BRAND.gold,
+  },
+  previewPlayBtnSmallText: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    color: '#F2E7D2',
+  },
+  previewPlayBtnSmallTextActive: {
+    color: '#FFFFFF',
   },
 });
