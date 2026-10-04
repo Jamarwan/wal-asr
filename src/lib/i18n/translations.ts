@@ -386,7 +386,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
 
     // Step 4 – Adhan & Notifications
     stepAdhanTitle: "Adhan & Notifications",
-    stepAdhanDesc: "Soyez averti à l'entrée de chaque prière avec l'Adhan ou un rappel sonore discret, configurez le rappel anticipé et la barre d'état.",
+    stepAdhanDesc: "Configuration par défaut, modifiable à tout moment dans les Paramètres.",
     adhanVoiceSectionTitle: "Voix de l'appel à la prière",
     adhanVoiceSectionSub: "Sélectionnez la mélodie de l'Adhan diffusée à l'heure de la prière",
     adhanMakkahTitle: 'La Mecque (Al-Masjid Al-Haram)',
@@ -690,7 +690,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
 
     // Step 4 – Adhan & Notifications
     stepAdhanTitle: 'Adhan & Notifications',
-    stepAdhanDesc: 'Get notified at each prayer time with default Adhan, configure pre-prayer reminders and status bar.',
+    stepAdhanDesc: 'Default settings, customizable at any time in Settings.',
     adhanVoiceSectionTitle: 'Adhan Voice',
     adhanVoiceSectionSub: 'Select the melody played when prayer time begins',
     adhanMakkahTitle: 'Makkah (Al-Masjid Al-Haram)',
@@ -994,7 +994,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
 
     // Step 4 – Adhan & Notifications
     stepAdhanTitle: 'الأذان والتنبيهات',
-    stepAdhanDesc: 'تنبيهات دخول أوقات الصلوات مع الأذان الافتراضي، وضبط التذكير المسبق وشريط الحالة.',
+    stepAdhanDesc: 'إعدادات افتراضية، قابلة للتعديل في أي وقت من الإعدادات.',
     adhanVoiceSectionTitle: 'مؤذن الصلاة',
     adhanVoiceSectionSub: 'اختر الصوت الذي سيرفع عند دخول أوقات الصلوات',
     adhanMakkahTitle: 'مكة المكرمة (المسجد الحرام)',
