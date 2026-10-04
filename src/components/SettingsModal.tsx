@@ -2209,11 +2209,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   { key: 'lastThirdOfTheNight', label: i18n.audioLastThirdLabel },
                 ].map((p) => {
                   const isEnabled = !!localSettings.adhanAudio[p.key as keyof AppSettings['adhanAudio']];
-                  const isSunrise = p.key === 'sunrise';
+                  const isSystemOnly =
+                    p.key === 'sunrise' ||
+                    p.key === 'middleOfTheNight' ||
+                    p.key === 'lastThirdOfTheNight';
                   const currentSound =
                     localSettings.adhanAudio.prayerSounds?.[p.key as NotificationPrayerKey] ||
-                    (isSunrise ? 'system_default' : (localSettings.adhanAudio.soundType || 'makkah'));
-                  const isSystemSound = isSunrise || currentSound === 'system_default';
+                    (isSystemOnly ? 'system_default' : (localSettings.adhanAudio.soundType || 'makkah'));
+                  const isSystemSound = isSystemOnly || currentSound === 'system_default';
                   const isPlayingThisVoice =
                     currentlyPlayingKey === (currentSound === 'custom' ? 'custom' : currentSound);
                   const voiceName = getVoiceDisplayName(currentSound);
@@ -2258,8 +2261,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <View style={styles.prayerCardBody}>
                             <View style={styles.prayerCardDivider} />
 
-                            {isSunrise ? (
-                              /* Chourouq: notification système uniquement */
+                            {isSystemOnly ? (
+                              /* Chourouq & repères nocturnes : notification système uniquement */
                               <View style={[styles.prayerSystemBadge, isRTL && { flexDirection: 'row-reverse' }]}>
                                 <Ionicons
                                   name="notifications-outline"

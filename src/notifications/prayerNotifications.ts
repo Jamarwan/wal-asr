@@ -667,15 +667,17 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
     const isTahajjud = prayerKey === 'lastThirdOfTheNight';
     const isNightEvent = isMidnight || isTahajjud;
 
-    const chosenSound = isSunrise
+    const isSystemEvent = isSunrise || isNightEvent;
+
+    const chosenSound = isSystemEvent
       ? 'system_default'
-      : (audioCfg.prayerSounds?.[prayerKey] || (isNightEvent ? 'system_default' : (audioCfg.soundType || 'makkah')));
+      : (audioCfg.prayerSounds?.[prayerKey] || (audioCfg.soundType || 'makkah'));
     const isSystemTone = SYSTEM_TONE_KEYS.has(chosenSound);
     const customUri = chosenSound === 'custom' ? audioCfg.customAudio?.uri ?? null : null;
     const rawSound = soundKeyToRaw(chosenSound);
-    const playsAdhan = !isSunrise && !isSystemTone;
+    const playsAdhan = !isSystemEvent && !isSystemTone;
 
-    const channelId = isSunrise || isSystemTone
+    const channelId = isSystemEvent || isSystemTone
       ? CHANNEL_DEFAULT
       : nativeAdhan
         ? CHANNEL_ADHAN_VISUAL
