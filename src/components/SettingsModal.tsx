@@ -3558,7 +3558,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               <ScrollView
                 style={{ flex: 1 }}
-                contentContainerStyle={{ padding: 16, paddingBottom: 60 }}
+                contentContainerStyle={{ padding: 16, paddingBottom: 160 }}
                 showsVerticalScrollIndicator={false}
               >
                 {/* Option: Appliquer cette voix à toutes les prières */}
@@ -3799,6 +3799,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </GoldBorderCard>
                   </TouchableOpacity>
                 )}
+                <View style={{ height: 40 }} />
               </ScrollView>
             </View>
           )}
