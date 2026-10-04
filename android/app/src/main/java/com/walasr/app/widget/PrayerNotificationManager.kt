@@ -20,6 +20,11 @@ object PrayerNotificationManager {
     const val CHANNEL_ID = "wal_asr_ongoing_prayer"
     const val NOTIFICATION_ID = 1001
 
+    private fun getDrawableRes(context: Context, name: String, fallback: Int): Int {
+        val id = context.resources.getIdentifier(name, "drawable", context.packageName)
+        return if (id != 0) id else fallback
+    }
+
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -82,11 +87,19 @@ object PrayerNotificationManager {
         val nextPrayerHeader = dynamicState.activeHeader
 
         val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        val isDark = nightMask == Configuration.UI_MODE_NIGHT_YES
+        val isDark = if (json.has("isDark")) {
+            json.optBoolean("isDark")
+        } else {
+            nightMask == Configuration.UI_MODE_NIGHT_YES
+        }
 
         val subColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
         val goldColor = Color.parseColor("#CFAE68") // WALASR_GOLD_PALETTE.radiant in BOTH modes
-        val heroBgRes = if (isDark) R.drawable.widget_badge_emerald_dark else R.drawable.widget_badge_emerald_light
+        val heroBgRes = if (isDark) {
+            getDrawableRes(context, "widget_badge_emerald_dark", R.drawable.widget_badge_emerald_dark)
+        } else {
+            getDrawableRes(context, "widget_badge_emerald_light", R.drawable.widget_badge_emerald_light)
+        }
         val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else Color.parseColor("#00798E")
         val heroNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
         val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#00798E")
@@ -143,8 +156,16 @@ object PrayerNotificationManager {
             "isha" to Triple(R.id.notif_cell_isha, R.id.notif_name_isha, R.id.notif_time_isha)
         )
 
-        val inactiveBg = if (isDark) R.drawable.widget_badge_anthracite_dark else R.drawable.widget_badge_anthracite_light
-        val activeBg = if (isDark) R.drawable.widget_row_highlight_dark else R.drawable.widget_row_highlight_light
+        val inactiveBg = if (isDark) {
+            getDrawableRes(context, "widget_badge_anthracite_dark", R.drawable.widget_badge_anthracite_dark)
+        } else {
+            getDrawableRes(context, "widget_badge_anthracite_light", R.drawable.widget_badge_anthracite_light)
+        }
+        val activeBg = if (isDark) {
+            getDrawableRes(context, "widget_row_highlight_dark", R.drawable.widget_row_highlight_dark)
+        } else {
+            getDrawableRes(context, "widget_row_highlight_light", R.drawable.widget_row_highlight_light)
+        }
         val inactiveNameColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
         val inactiveTimeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
 
@@ -184,9 +205,11 @@ object PrayerNotificationManager {
             null
         }
 
+        val smallIconRes = getDrawableRes(context, "notification_icon", R.drawable.notification_icon)
+        val accentColor = if (isDark) Color.parseColor("#0F4D44") else Color.parseColor("#00798E")
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.notification_icon)
-            .setColor(Color.parseColor("#1F5F4A"))
+            .setSmallIcon(smallIconRes)
+            .setColor(accentColor)
         if (largeIcon != null) {
             builder.setLargeIcon(largeIcon)
         }

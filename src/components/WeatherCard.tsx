@@ -1643,12 +1643,12 @@ const styles = StyleSheet.create({
   heroCard: {
     borderRadius: 24,
     paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 18,
+    paddingTop: 10,
+    paddingBottom: 10,
     marginHorizontal: 16,
     marginTop: 0,
     borderWidth: 1,
-    gap: 12,
+    gap: 6,
   },
   heroCardContainer: {
     marginHorizontal: 16,
@@ -1656,9 +1656,9 @@ const styles = StyleSheet.create({
   },
   heroCardContent: {
     paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 18,
-    gap: 12,
+    paddingTop: 10,
+    paddingBottom: 10,
+    gap: 6,
   },
   heroDivider: {
     height: 1,
@@ -1701,22 +1701,22 @@ const styles = StyleSheet.create({
   },
   heroIconContainer: {
     width: 116,
-    height: 116,
+    height: 74,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroThermalRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 2,
+    gap: 8,
+    marginTop: 0,
   },
   heroThermalCard: {
     flex: 1,
     borderRadius: 14,
     borderWidth: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    gap: 3,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    gap: 2,
   },
   heroThermalHeader: {
     flexDirection: 'row',
@@ -1899,7 +1899,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   sectionWrap: {
-    marginTop: 16,
+    marginTop: 10,
   },
   sectionTitle: {
     fontSize: 11,

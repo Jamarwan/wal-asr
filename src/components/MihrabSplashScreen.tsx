@@ -1,20 +1,20 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Animated, Dimensions, StatusBar } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { WALASR_SVG_INLINED } from '../assets/walasrSvg';
+import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
 import { WALASR_LOGO_DARK_SVG } from '../assets/walasrLogoSvg';
 import { inlineGradientHrefs } from '../assets/svgUtils';
 
 const { width } = Dimensions.get('window');
 
-// Recopie les stops des dégradés (xlink:href non supporté), puis recadre sur le badge
-const ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED).replace(
+// Recopie les stops des dégradés (xlink:href non supporté), puis cadre parfaitement le médaillon circulaire (foreground adaptatif sans fond vert)
+const ICON_XML = inlineGradientHrefs(WALASR_FOREGROUND_SVG_INLINED).replace(
   'viewBox="0 0 1024 1024"',
-  'viewBox="159 159 706 706"'
+  'viewBox="196 196 632 632"'
 );
 
-// Icône : le badge occupe ~92 % de la boîte après recadrage
-const ICON_SIZE = Math.min(Math.round(width * 0.45), 200);
+// Icône : médaillon circulaire pur sans fond vert
+const ICON_SIZE = Math.min(Math.round(width * 0.48), 210);
 
 // Logo Wal-Asr
 const LOGO_WIDTH = Math.min(Math.round(width * 0.62), 260);

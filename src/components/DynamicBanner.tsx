@@ -249,6 +249,29 @@ const LANDSCAPE: Array<[string, string]> = [
     ["#b9864f", "#1A2D42"], // collines proches, minarets lointains
     ["#ad6e2e", "#0E1825"], // sol
     ["#a36325", "#080E17"], // ombres du sol
+
+    // bg3 (oasis & dunes désertiques) : dunes et sables
+    ["#f1c774", "#0E1825"],
+    ["#f4c764", "#132132"],
+    ["#e8b25d", "#1A2D42"],
+    ["#e4ae57", "#1A2D42"],
+    ["#eed89e", "#101B2B"],
+    ["#ddc997", "#1D222A"],
+    ["#c29676", "#201D21"],
+    // bg3 : rochers et terrain désertique
+    ["#86705c", "#1C1F24"],
+    ["#91624c", "#1E1A1E"],
+    ["#b99a7e", "#25282F"],
+    ["#964f35", "#1F1718"],
+    ["#a99fa1", "#22252C"],
+    ["#949ea2", "#1F2329"],
+    ["#93817a", "#202126"],
+    ["#7e5738", "#1A1715"],
+    ["#9d5b0f", "#1B1710"],
+    ["#76450f", "#17140E"],
+    ["#ab6306", "#1C180E"],
+    ["#bbb1a8", "#23262D"],
+    ["#d1c7b6", "#262A32"],
 ];
 
 const ACCENTS: Array<[string, string]> = [
@@ -262,6 +285,25 @@ const ACCENTS: Array<[string, string]> = [
     ["#fdb63d", "#A77A24"], // or des bâtiments : atténué la nuit
     ["#f5aa2e", "#8A5A14"],
     ["#ffbf00", "#F59E0B"],
+
+    // bg3 : eau de l'oasis (lagon le jour, sarcelle profond la nuit)
+    ["#a6d5d4", "#0D333D"],
+    // bg3 : palmiers, cactées et végétation de l'oasis
+    ["#284e19", "#0B1F13"],
+    ["#505919", "#112615"],
+    ["#2d6424", "#0D2417"],
+    ["#2b551e", "#0C2114"],
+    ["#214b1c", "#091A10"],
+    ["#1d3a14", "#08170E"],
+    ["#6a7933", "#142918"],
+    ["#59652a", "#122516"],
+    ["#285422", "#0A1F13"],
+    ["#2f5b1d", "#0B2215"],
+    ["#6fb03e", "#17361F"],
+    ["#305f21", "#0B2115"],
+    ["#375121", "#0D2416"],
+    ["#4e5925", "#102315"],
+    ["#5e4c13", "#161912"],
 ];
 
 // Murs blancs des bâtiments (les étoiles sont aussi #fff : on cible les deux tracés de la façade)
@@ -274,6 +316,8 @@ const HILLS_VARIANTS: Array<[string, string]> = [
     ['transform="matrix(1, 0, 0, 0.62, 0, 142.5)"', 'transform="matrix(1, 0, 0, 0.45, 0, 223.2)"'],
     // bg2 : 0.72 -> 0.45
     ['transform="matrix(1, 0, 0, 0.72, 0, 105.4)"', 'transform="matrix(1, 0, 0, 0.45, 0, 209.1)"'],
+    // bg3 (oasis & dunes désertiques) : 0.28 -> 0.22 (collines abaissées pour dégager le ciel)
+    ['transform="matrix(0.452486, 0, 0, 0.28, 0, 70)"', 'transform="matrix(0.452486, 0, 0, 0.22, 0, 155)"'],
 ];
 // Rectangles blancs (murs) ; les tracés blancs sont triés plus bas : étoiles (STAR_D_RE) ou murs
 const WHITE_RECT_RE = /<rect\b[^>]*fill="#fff"[^>]*\/>/g;
@@ -453,7 +497,7 @@ function buildAtmosphericSvgLayers(
 const SKY_RECT_RE =
     /<rect\b(?=[^>]*\bwidth="1470")(?=[^>]*\bheight="500")(?=[^>]*fill="#fbd7b2")[^>]*\/>/i;
 const COLOR_RE =
-    /#(?:fbd7b2|eebe8b|b9864f|ad6e2e|a36325|088575|098375|045963|026666|ffcf00|fdb63d|f5aa2e|ffbf00|004649|cae3e1)\b/gi;
+    /#(?:fbd7b2|eebe8b|b9864f|ad6e2e|a36325|088575|098375|045963|026666|ffcf00|fdb63d|f5aa2e|ffbf00|004649|cae3e1|f1c774|f4c764|e8b25d|e4ae57|eed89e|ddc997|c29676|86705c|91624c|b99a7e|964f35|a99fa1|949ea2|93817a|7e5738|9d5b0f|76450f|ab6306|bbb1a8|d1c7b6|a6d5d4|284e19|505919|2d6424|2b551e|214b1c|1d3a14|6a7933|59652a|285422|2f5b1d|6fb03e|305f21|375121|4e5925|5e4c13)\b/gi;
 const PATH_RE = /<path\b[^>]*\/>/g;
 const STAR_D_RE =
     /\bd="M-?[\d.]+,-?[\d.]+c(?:0,(?:\.52|1\.4|1\.16)|\.23-\.05|\.38-\.08)/;

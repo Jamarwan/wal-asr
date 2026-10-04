@@ -16,6 +16,7 @@ export async function syncPrayerWidget(params: {
   ongoingNotification?: boolean;
   weather?: CurrentWeather | null;
   ephemeris?: EphemerisData | null;
+  isDark?: boolean;
 }): Promise<void> {
   const mod = getPrayerWidgetModule();
   if (!mod) return;
@@ -29,6 +30,7 @@ export async function syncPrayerWidget(params: {
     ongoingNotification = true,
     weather,
     ephemeris,
+    isDark = false,
   } = params;
 
   const nextPrayerKey = prayer.nextPrayer || 'dhuhr';
@@ -264,6 +266,7 @@ export async function syncPrayerWidget(params: {
     ephemMoonClean,
     ephemSky,
     ongoingNotification,
+    isDark,
     verseOfTheDay: getVerseOfTheDay(now),
     times: {
       fajr: prayer.fajr,

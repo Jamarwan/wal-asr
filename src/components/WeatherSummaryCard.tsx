@@ -106,7 +106,7 @@ export function WeatherSummaryCard({
           <View style={styles.weatherHeroIconContainer}>
             {showMoonPhase ? (
               // Nuit dégagée : Lune dessinée avec sa vraie phase (position du mobile si connue)
-              <MoonPhaseIcon size={96} lat={weather.lat} lon={weather.lon} colorTop="#86C3DB" colorBottom="#72B9D5" />
+              <MoonPhaseIcon size={92} lat={weather.lat} lon={weather.lon} colorTop="#86C3DB" colorBottom="#72B9D5" />
             ) : (
               <WeatherLottieIcon
                 conditionCode={weather.conditionCode}
@@ -316,25 +316,27 @@ export function WeatherSummaryCard({
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    marginTop: 26,
+    marginTop: 20,
     marginBottom: 0,
   },
   weatherTileContent: {
-    padding: 16,
-    gap: 4,
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 10,
+    gap: 2,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 4.5,
     borderRadius: 12,
     borderWidth: 1,
   },
@@ -360,40 +362,45 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 1,
   },
   weatherHeroLeft: {
     flex: 1,
+    justifyContent: 'center',
   },
   weatherTempRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
   },
   weatherHeroTemp: {
-    fontSize: 38,
+    fontSize: 42,
+    lineHeight: 46,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '900',
     letterSpacing: -1,
+    includeFontPadding: false,
   },
   weatherDescWrap: {
     flex: 1,
-    gap: 3,
+    gap: 2,
     justifyContent: 'center',
   },
   weatherConditionText: {
     fontSize: 15,
+    lineHeight: 18,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   weatherFeelsLikeText: {
-    fontSize: 11.5,
+    fontSize: 12,
+    lineHeight: 15,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   weatherHeroIconContainer: {
     width: 108,
-    height: 108,
+    height: 74,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -403,8 +410,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 4,
-    marginTop: 8,
-    marginBottom: 4,
+    marginTop: 2,
+    marginBottom: 2,
   },
   weatherMetricPill: {
     flex: 1,
@@ -413,7 +420,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 3,
     paddingHorizontal: 2,
-    paddingVertical: 5,
+    paddingVertical: 4.5,
     borderRadius: 8,
   },
   weatherMetricText: {
@@ -425,8 +432,8 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     gap: 6,
-    marginTop: 4,
-    marginBottom: 4,
+    marginTop: 2,
+    marginBottom: 2,
   },
   thermalMetricCard: {
     flex: 1,
@@ -434,7 +441,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 8,
-    paddingVertical: 5,
+    paddingVertical: 4.5,
     borderRadius: 8,
     borderWidth: 1,
   },
@@ -458,14 +465,14 @@ const styles = StyleSheet.create({
   cardDivider: {
     width: '100%',
     height: 1,
-    marginVertical: 10,
+    marginVertical: 4,
   },
   skyConditionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
-    marginTop: 2,
+    marginBottom: 4,
+    marginTop: 0,
   },
   skyTitleBlock: {
     flex: 1,
@@ -512,13 +519,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 6,
-    marginTop: 4,
+    marginTop: 3,
   },
   skyMetricCard: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 7,
+    paddingVertical: 6,
     paddingHorizontal: 4,
     borderRadius: 9,
     borderWidth: 1,

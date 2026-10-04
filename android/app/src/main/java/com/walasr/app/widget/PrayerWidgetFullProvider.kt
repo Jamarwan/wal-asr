@@ -137,7 +137,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 }
 
                 val isDark = resolveIsDark(context, themePref)
-                applyTheme(views, isDark, opacityVal)
+                applyTheme(views, isDark, opacityVal, context)
 
                 val cityName = json.optString("cityName", "Grand Yoff")
                 val language = json.optString("language", "fr").lowercase()
@@ -233,19 +233,36 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             }
         }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int) {
-            val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+        fun getDrawableRes(context: Context, name: String, fallback: Int): Int {
+            val id = context.resources.getIdentifier(name, "drawable", context.packageName)
+            return if (id != 0) id else fallback
+        }
+
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, context: Context? = null) {
+            val cardRes = if (isDark) {
+                if (context != null) getDrawableRes(context, "widget_card_dark", R.drawable.widget_card_dark) else R.drawable.widget_card_dark
+            } else {
+                if (context != null) getDrawableRes(context, "widget_card_light", R.drawable.widget_card_light) else R.drawable.widget_card_light
+            }
             views.setImageViewResource(R.id.widget_full_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_full_card, "setImageAlpha", alpha255)
 
             // Pastilles dorées du haut (Fond #0F4D44 en dark, #00798E en light, bordure dorée)
-            val pillRes = if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
+            val pillRes = if (isDark) {
+                if (context != null) getDrawableRes(context, "widget_pill_gold_dark", R.drawable.widget_pill_gold_dark) else R.drawable.widget_pill_gold_dark
+            } else {
+                if (context != null) getDrawableRes(context, "widget_pill_gold_light", R.drawable.widget_pill_gold_light) else R.drawable.widget_pill_gold_light
+            }
             views.setInt(R.id.widget_full_location_pill, "setBackgroundResource", pillRes)
             views.setInt(R.id.widget_full_dates_pill, "setBackgroundResource", pillRes)
 
             // Pastilles métriques
-            val metricPillRes = if (isDark) R.drawable.widget_metric_pill_dark else R.drawable.widget_metric_pill_light
+            val metricPillRes = if (isDark) {
+                if (context != null) getDrawableRes(context, "widget_metric_pill_dark", R.drawable.widget_metric_pill_dark) else R.drawable.widget_metric_pill_dark
+            } else {
+                if (context != null) getDrawableRes(context, "widget_metric_pill_light", R.drawable.widget_metric_pill_light) else R.drawable.widget_metric_pill_light
+            }
             views.setInt(R.id.widget_full_metric_humidity, "setBackgroundResource", metricPillRes)
             views.setInt(R.id.widget_full_metric_wind, "setBackgroundResource", metricPillRes)
             views.setInt(R.id.widget_full_metric_visibility, "setBackgroundResource", metricPillRes)

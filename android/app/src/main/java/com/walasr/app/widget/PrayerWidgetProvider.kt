@@ -60,6 +60,11 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        fun getDrawableRes(context: Context, name: String, fallback: Int): Int {
+            val id = context.resources.getIdentifier(name, "drawable", context.packageName)
+            return if (id != 0) id else fallback
+        }
+
         fun requestUpdate(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
             val cn = ComponentName(context, PrayerWidgetProvider::class.java)
@@ -125,7 +130,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 }
 
                 val isDark = resolveIsDark(context, themePref)
-                applyTheme(views, isDark, opacityVal)
+                applyTheme(views, isDark, opacityVal, context)
 
                 val cityName = json.optString("cityName", "Wal-Asr")
                 val hijriDate = json.optString("hijriDate", "")
@@ -181,8 +186,16 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                     "isha" to Triple(R.id.cell_isha, R.id.name_isha, R.id.time_isha)
                 )
 
-                val inactiveBg = if (isDark) R.drawable.widget_badge_anthracite_dark else R.drawable.widget_badge_anthracite_light
-                val activeBg = if (isDark) R.drawable.widget_row_highlight_dark else R.drawable.widget_row_highlight_light
+                val inactiveBg = if (isDark) {
+                    getDrawableRes(context, "widget_badge_anthracite_dark", R.drawable.widget_badge_anthracite_dark)
+                } else {
+                    getDrawableRes(context, "widget_badge_anthracite_light", R.drawable.widget_badge_anthracite_light)
+                }
+                val activeBg = if (isDark) {
+                    getDrawableRes(context, "widget_row_highlight_dark", R.drawable.widget_row_highlight_dark)
+                } else {
+                    getDrawableRes(context, "widget_row_highlight_light", R.drawable.widget_row_highlight_light)
+                }
                 val inactiveNameColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
                 val inactiveTimeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
 
@@ -206,9 +219,13 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int) {
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, context: Context? = null) {
             // Card background & opacity
-            val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+            val cardRes = if (isDark) {
+                if (context != null) getDrawableRes(context, "widget_card_dark", R.drawable.widget_card_dark) else R.drawable.widget_card_dark
+            } else {
+                if (context != null) getDrawableRes(context, "widget_card_light", R.drawable.widget_card_light) else R.drawable.widget_card_light
+            }
             views.setImageViewResource(R.id.widget_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_card, "setImageAlpha", alpha255)
@@ -221,7 +238,11 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_hijri, goldColor)
 
             // Next Prayer Hero Strip background & texts
-            val heroBgRes = if (isDark) R.drawable.widget_badge_emerald_dark else R.drawable.widget_badge_emerald_light
+            val heroBgRes = if (isDark) {
+                if (context != null) getDrawableRes(context, "widget_badge_emerald_dark", R.drawable.widget_badge_emerald_dark) else R.drawable.widget_badge_emerald_dark
+            } else {
+                if (context != null) getDrawableRes(context, "widget_badge_emerald_light", R.drawable.widget_badge_emerald_light) else R.drawable.widget_badge_emerald_light
+            }
             views.setInt(R.id.widget_next_strip, "setBackgroundResource", heroBgRes)
 
             val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else Color.parseColor("#00798E")

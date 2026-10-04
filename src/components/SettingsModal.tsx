@@ -233,8 +233,8 @@ const SETTINGS_I18N = {
     audioHealthBatteryTitle: 'Mode veille & batterie',
     audioHealthBatteryOk: 'Non restreint (Recommandé)',
     audioHealthBatteryWarn: "Optimisation active (peut bloquer l'Adhan)",
-    audioHealthPowerTitle: 'Économiseur constructeur (OEM)',
-    audioHealthPowerSub: 'Xiaomi, Samsung, Huawei, Oppo, Vivo...',
+    audioHealthPowerTitle: "Démarrage automatique de l'app",
+    audioHealthPowerSub: '',
     audioHealthActionFix: 'Régler',
     audioHealthActionOpen: 'Ouvrir',
     audioHealthRefresh: 'Actualiser',
@@ -366,8 +366,8 @@ const SETTINGS_I18N = {
     audioHealthBatteryTitle: 'Sleep mode & battery',
     audioHealthBatteryOk: 'Unrestricted (Recommended)',
     audioHealthBatteryWarn: 'Optimisation active (may delay adhan)',
-    audioHealthPowerTitle: 'Manufacturer manager (OEM)',
-    audioHealthPowerSub: 'Xiaomi, Samsung, Huawei, Oppo, Vivo...',
+    audioHealthPowerTitle: 'App auto-start',
+    audioHealthPowerSub: '',
     audioHealthActionFix: 'Configure',
     audioHealthActionOpen: 'Open',
     audioHealthRefresh: 'Refresh',
@@ -499,8 +499,8 @@ const SETTINGS_I18N = {
     audioHealthBatteryTitle: 'تحسين البطارية والسكون',
     audioHealthBatteryOk: 'بلا قيود (موصى به لضمان الأذان)',
     audioHealthBatteryWarn: 'تحسين البطارية نشط (قد يمنع الأذان)',
-    audioHealthPowerTitle: 'إدارة الطاقة للشركة المصنعة',
-    audioHealthPowerSub: 'شاومي، سامسونج، هواوي، أوبو...',
+    audioHealthPowerTitle: 'التشغيل التلقائي للتطبيق',
+    audioHealthPowerSub: '',
     audioHealthActionFix: 'ضبط',
     audioHealthActionOpen: 'فتح',
     audioHealthRefresh: 'تحديث',
@@ -773,6 +773,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [manualCoordsFeedback, setManualCoordsFeedback] = useState<string | null>(null);
   const [manualCoordsError, setManualCoordsError] = useState<string | null>(null);
   const [currentlyPlayingKey, setCurrentlyPlayingKey] = useState<string | null>(null);
+  const [playingPrayerKey, setPlayingPrayerKey] = useState<string | null>(null);
   const [isTestingAdhan, setIsTestingAdhan] = useState(false);
   const [isTestingFajr, setIsTestingFajr] = useState(false);
   const [voicePickerPrayer, setVoicePickerPrayer] = useState<NotificationPrayerKey | null>(null);
@@ -843,6 +844,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       stopAudioPreview();
       stopTestAdhanNotification();
       setIsTestingAdhan(false);
+      setPlayingPrayerKey(null);
     }
   }, [visible]);
 
@@ -880,9 +882,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   React.useEffect(() => {
     const unsub = subscribeAudioState((playingKey) => {
       setCurrentlyPlayingKey(playingKey);
+      if (!playingKey) {
+        setPlayingPrayerKey(null);
+      }
     });
     return () => unsub();
   }, []);
+
+  const handleTogglePrayerPreview = async (
+    prayerKey: string,
+    soundKey: string,
+    customUri?: string
+  ) => {
+    if (playingPrayerKey === prayerKey && currentlyPlayingKey) {
+      setPlayingPrayerKey(null);
+      await stopAudioPreview();
+    } else {
+      if (currentlyPlayingKey) {
+        await stopAudioPreview();
+      }
+      setPlayingPrayerKey(prayerKey);
+      await toggleAudioPreview(soundKey, customUri);
+    }
+  };
 
   const checkHealth = useCallback(async () => {
     try {
@@ -1246,6 +1268,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     mode: 'adhan' | 'system'
   ) => {
     stopAudioPreview();
+    setPlayingPrayerKey(null);
     const currentSounds = { ...(localSettings.adhanAudio.prayerSounds || {}) };
     if (mode === 'system') {
       currentSounds[prayerKey] = 'system_default';
@@ -1356,6 +1379,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleRemoveCustomAudio = () => {
     stopAudioPreview();
+    setPlayingPrayerKey(null);
     const updated: AppSettings = {
       ...localSettings,
       adhanAudio: {
@@ -2216,8 +2240,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     localSettings.adhanAudio.prayerSounds?.[p.key as NotificationPrayerKey] ||
                     (isSystemOnly ? 'system_default' : (localSettings.adhanAudio.soundType || 'makkah'));
                   const isSystemSound = isSystemOnly || currentSound === 'system_default';
-                  const isPlayingThisVoice =
-                    currentlyPlayingKey === (currentSound === 'custom' ? 'custom' : currentSound);
+                  const isPlayingThisPrayer =
+                    playingPrayerKey === p.key && !!currentlyPlayingKey;
                   const voiceName = getVoiceDisplayName(currentSound);
 
                   return (
@@ -2376,11 +2400,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                       <TouchableOpacity
                                         style={[
                                           styles.playStopBtn,
-                                          isPlayingThisVoice && styles.playStopBtnActive,
+                                          isPlayingThisPrayer && styles.playStopBtnActive,
                                           isRTL && { flexDirection: 'row-reverse' },
                                         ]}
                                         onPress={() =>
-                                          toggleAudioPreview(
+                                          handleTogglePrayerPreview(
+                                            p.key,
                                             currentSound === 'custom' ? 'custom' : currentSound,
                                             currentSound === 'custom'
                                               ? localSettings.adhanAudio.customAudio?.uri
@@ -2390,17 +2415,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                                       >
                                         <Ionicons
-                                          name={isPlayingThisVoice ? 'stop' : 'play'}
+                                          name={isPlayingThisPrayer ? 'stop' : 'play'}
                                           size={13}
-                                          color={isPlayingThisVoice ? '#FFFFFF' : colors.emerald}
+                                          color={isPlayingThisPrayer ? '#FFFFFF' : (isDark ? '#F2E7D2' : colors.emerald)}
                                         />
                                         <Text
                                           style={[
                                             styles.playStopText,
-                                            isPlayingThisVoice && styles.playStopTextActive,
+                                            isPlayingThisPrayer && styles.playStopTextActive,
                                           ]}
                                         >
-                                          {isPlayingThisVoice ? i18n.audioStopBtn : i18n.audioPlayBtn}
+                                          {isPlayingThisPrayer ? i18n.audioStopBtn : i18n.audioPlayBtn}
                                         </Text>
                                       </TouchableOpacity>
 
@@ -2411,6 +2436,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                         ]}
                                         onPress={() => {
                                           stopAudioPreview();
+                                          setPlayingPrayerKey(null);
                                           setVoicePickerPrayer(p.key as NotificationPrayerKey);
                                         }}
                                         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
@@ -2582,18 +2608,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       )}
                     </View>
 
-                    {/* Item 4: Gestionnaire constructeur (OEM) */}
+                    {/* Item 4: Démarrage automatique de l'app */}
                     {Platform.OS === 'android' && (
                       <View style={[styles.healthRow, { borderBottomWidth: 0 }, isRTL && { flexDirection: 'row-reverse' }]}>
                         <View style={[styles.healthRowLeft, isRTL && { flexDirection: 'row-reverse' }]}>
                           <Ionicons
-                            name="hardware-chip-outline"
+                            name="power-outline"
                             size={20}
                             color="#CFAE68"
                           />
                           <View style={[styles.healthTextCol, isRTL && { alignItems: 'flex-end' }]}>
                             <Text style={styles.healthTitleText}>{i18n.audioHealthPowerTitle}</Text>
-                            <Text style={styles.healthSubText}>{i18n.audioHealthPowerSub}</Text>
+                            {!!i18n.audioHealthPowerSub && (
+                              <Text style={styles.healthSubText}>{i18n.audioHealthPowerSub}</Text>
+                            )}
                           </View>
                         </View>
                         <TouchableOpacity
@@ -3675,12 +3703,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <TouchableOpacity
                   onPress={() => {
                     stopAudioPreview();
+                    setPlayingPrayerKey(null);
                     setVoicePickerPrayer(null);
                   }}
                   style={styles.voicePickerBackBtn}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color="#F2E7D2" />
+                  <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={20} color="#F2E7D2" />
                 </TouchableOpacity>
 
                 <View style={[styles.voicePickerHeaderTitles, isRTL && { alignItems: 'flex-end' }]}>
@@ -3695,12 +3724,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <TouchableOpacity
                   onPress={() => {
                     stopAudioPreview();
+                    setPlayingPrayerKey(null);
                     setVoicePickerPrayer(null);
                   }}
                   style={styles.voicePickerCloseBtn}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Ionicons name="close" size={22} color="#F2E7D2" />
+                  <Ionicons name="close" size={20} color="#F2E7D2" />
                 </TouchableOpacity>
               </View>
 
@@ -3796,22 +3826,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <TouchableOpacity
                             style={[
                               styles.playStopBtn,
+                              isSelected && styles.playStopBtnSelected,
                               isPlaying && styles.playStopBtnActive,
                               isRTL && { flexDirection: 'row-reverse' },
                             ]}
-                            onPress={() => toggleAudioPreview(s.key)}
+                            onPress={() => {
+                              setPlayingPrayerKey(null);
+                              toggleAudioPreview(s.key);
+                            }}
                             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           >
                             <Ionicons
                               name={isPlaying ? 'stop' : 'play'}
                               size={14}
-                              color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
+                              color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : (isDark ? '#F2E7D2' : colors.emerald))}
                             />
                             <Text
                               style={[
                                 styles.playStopText,
-                                isPlaying && styles.playStopTextActive,
                                 isSelected && !isPlaying && { color: '#F2E7D2' },
+                                isPlaying && styles.playStopTextActive,
                               ]}
                             >
                               {isPlaying ? i18n.audioStopBtn : i18n.audioPlayBtn}
@@ -3853,14 +3887,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             currentlyPlayingKey === 'custom' && styles.playStopBtnActive,
                             isRTL && { flexDirection: 'row-reverse' },
                           ]}
-                          onPress={() =>
-                            toggleAudioPreview('custom', localSettings.adhanAudio.customAudio?.uri)
-                          }
+                          onPress={() => {
+                            setPlayingPrayerKey(null);
+                            toggleAudioPreview('custom', localSettings.adhanAudio.customAudio?.uri);
+                          }}
                         >
                           <Ionicons
                             name={currentlyPlayingKey === 'custom' ? 'stop' : 'play'}
                             size={14}
-                            color={currentlyPlayingKey === 'custom' ? '#FFFFFF' : colors.emerald}
+                            color={currentlyPlayingKey === 'custom' ? '#FFFFFF' : (isDark ? '#F2E7D2' : colors.emerald)}
                           />
                           <Text
                             style={[
@@ -4634,12 +4669,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: isDark ? '#25282F' : 'rgba(0, 121, 142, 0.08)',
+    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.10)',
     borderWidth: 1,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(0, 121, 142, 0.15)',
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.45)' : '#00798E',
   },
   playStopBtnSelected: {
-    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.22)',
+    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 255, 255, 0.18)',
     borderWidth: 1,
     borderColor: '#CFAE68',
   },
@@ -4651,10 +4686,10 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: colors.emerald,
+    color: isDark ? '#F2E7D2' : colors.emerald,
   },
   playStopTextActive: {
-    color: '#F2E7D2',
+    color: '#FFFFFF',
   },
   openDeviceSettingsContent: {
     flexDirection: 'row',
@@ -5489,7 +5524,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: isDark ? '#25282F' : 'rgba(0, 121, 142, 0.1)',
+    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+    borderWidth: 1,
+    borderColor: '#CFAE68',
   },
   voicePickerCloseBtn: {
     width: 36,
@@ -5497,7 +5534,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: isDark ? '#25282F' : 'rgba(0, 121, 142, 0.1)',
+    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+    borderWidth: 1,
+    borderColor: '#CFAE68',
   },
   applyAllBtnContent: {
     flexDirection: 'row',
