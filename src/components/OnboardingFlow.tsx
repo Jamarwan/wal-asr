@@ -1442,7 +1442,6 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               ].map((p) => {
                 const isEnabled = !!prayerNotifications[p.key];
                 const isNext = previewPrayerTimes.nextPrayer === p.key;
-                const isPlaying = currentlyPlayingAudio === p.defaultVoiceKey;
                 const displayTime = isRTL ? toArabicDigits(p.time) : p.time;
                 const defaultTag = lang === 'ar' ? '(افتراضي)' : lang === 'en' ? '(Default)' : '(Par défaut)';
 
@@ -1503,7 +1502,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                       />
                     </View>
 
-                    {/* Bottom Row: Default Audio Info + Preview Button */}
+                    {/* Bottom Row: Default Audio Info */}
                     <View style={styles.prayerCardDivider} />
                     <View style={[styles.prayerCardBottomRow, isRTL && { flexDirection: 'row-reverse' }]}>
                       <View style={[styles.prayerVoiceInfo, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -1523,33 +1522,6 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                           {p.defaultVoiceName} <Text style={styles.prayerDefaultBadge}>{defaultTag}</Text>
                         </Text>
                       </View>
-
-                      {!p.isSystemOnly && isEnabled && (
-                        <TouchableOpacity
-                          style={[
-                            styles.previewPlayBtnSmall,
-                            isPlaying && styles.previewPlayBtnSmallActive,
-                            isRTL && { flexDirection: 'row-reverse' },
-                          ]}
-                          onPress={() => toggleAudioPreview(p.defaultVoiceKey)}
-                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                          activeOpacity={0.8}
-                        >
-                          <Ionicons
-                            name={isPlaying ? 'stop' : 'play'}
-                            size={12}
-                            color={isPlaying ? '#FFFFFF' : '#F2E7D2'}
-                          />
-                          <Text
-                            style={[
-                              styles.previewPlayBtnSmallText,
-                              isPlaying && styles.previewPlayBtnSmallTextActive,
-                            ]}
-                          >
-                            {isPlaying ? t.audioPreviewStop : t.audioPreviewPlay}
-                          </Text>
-                        </TouchableOpacity>
-                      )}
                     </View>
                   </GoldBorderCard>
                 );
