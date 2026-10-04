@@ -1,5 +1,5 @@
 <resources>
-  <string name="app_name">Wal-asr</string>
+  <string name="app_name">Wal-Asr</string>
   <string name="expo_system_ui_user_interface_style" translatable="false">automatic</string>
   <string name="widget_name_medium">Wal-Asr · Horaires (4x2)</string>
   <string name="widget_desc_medium">Horaires canoniques du jour et décompte de la prochaine prière.</string>
@@ -13,4 +13,6 @@
   <string name="widget_desc_full">Grand widget dashboard : Météo en direct, éphémérides et prochaine prière avec curseur de progression.</string>
   <string name="widget_name_verse">Wal-Asr · Verset du Jour (4x2)</string>
   <string name="widget_desc_verse">Verset inspirant du Saint Coran avec calligraphie arabe, traduction et actions rapides.</string>
+  <string name="widget_name_celestial">Wal-Asr · Dashboard Céleste (4x4)</string>
+  <string name="widget_desc_celestial">Bannière céleste dynamique avec météo en direct, prochaine prière et grille des prières avec Chourouq.</string>
 </resources>

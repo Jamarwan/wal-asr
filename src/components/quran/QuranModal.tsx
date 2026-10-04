@@ -15,7 +15,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useTheme } from '../../theme/ThemeContext';
@@ -546,6 +546,7 @@ export const QuranModal: React.FC<Props> = ({
   language = 'fr',
 }) => {
   const { theme, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<QuranTabKey>('surah');
   const [currentSurahNumber, setCurrentSurahNumber] = useState<number>(initialSurahNumber);
   const [surahDetail, setSurahDetail] = useState<SurahDetail | null>(null);
@@ -1813,7 +1814,10 @@ export const QuranModal: React.FC<Props> = ({
                 ref={flatListRef}
                 data={windowedAyahs}
                 keyExtractor={keyExtractorAyah}
-                contentContainerStyle={styles.listContent}
+                contentContainerStyle={[
+                  styles.listContent,
+                  audio.surahNumber !== null && { paddingBottom: 220 },
+                ]}
                 removeClippedSubviews={Platform.OS === 'android'}
                 initialNumToRender={10}
                 maxToRenderPerBatch={10}
@@ -2033,7 +2037,10 @@ export const QuranModal: React.FC<Props> = ({
                 data={filteredJuz}
                 keyExtractor={keyExtractorJuz}
                 renderItem={renderJuzItem}
-                contentContainerStyle={styles.listContent}
+                contentContainerStyle={[
+                  styles.listContent,
+                  audio.surahNumber !== null && { paddingBottom: 220 },
+                ]}
                 removeClippedSubviews={Platform.OS === 'android'}
                 initialNumToRender={8}
                 maxToRenderPerBatch={8}
@@ -2076,7 +2083,10 @@ export const QuranModal: React.FC<Props> = ({
                 data={filteredHizb}
                 keyExtractor={keyExtractorHizb}
                 renderItem={renderHizbItem}
-                contentContainerStyle={styles.listContent}
+                contentContainerStyle={[
+                  styles.listContent,
+                  audio.surahNumber !== null && { paddingBottom: 220 },
+                ]}
                 removeClippedSubviews={Platform.OS === 'android'}
                 initialNumToRender={8}
                 maxToRenderPerBatch={8}
@@ -2119,7 +2129,10 @@ export const QuranModal: React.FC<Props> = ({
                 data={filteredSajda}
                 keyExtractor={keyExtractorSajda}
                 renderItem={renderSajdaItem}
-                contentContainerStyle={styles.listContent}
+                contentContainerStyle={[
+                  styles.listContent,
+                  audio.surahNumber !== null && { paddingBottom: 220 },
+                ]}
                 removeClippedSubviews={Platform.OS === 'android'}
                 initialNumToRender={8}
                 maxToRenderPerBatch={8}
@@ -2183,7 +2196,10 @@ export const QuranModal: React.FC<Props> = ({
                   data={filteredFavorites}
                   keyExtractor={keyExtractorFavorite}
                   renderItem={renderFavoriteItem}
-                  contentContainerStyle={styles.listContent}
+                  contentContainerStyle={[
+                    styles.listContent,
+                    audio.surahNumber !== null && { paddingBottom: 220 },
+                  ]}
                   removeClippedSubviews={Platform.OS === 'android'}
                   initialNumToRender={8}
                   maxToRenderPerBatch={8}
@@ -2222,41 +2238,49 @@ export const QuranModal: React.FC<Props> = ({
         </ScrollView>
         )}
 
-        {/* Docked Mini Player when audio is active (uniquement en mode verset par verset car le mode mushaf a sa barre fixe dédiée) */}
+        {/* Floating Mini Player when audio is active (uniquement en mode verset par verset car le mode mushaf a sa barre fixe dédiée) */}
         {readingMode !== 'mushaf' && audio.surahNumber !== null && audio.ayahNumber !== null && (
-          <QuranMiniPlayer
-            surahNumber={audio.surahNumber}
-            ayahNumber={audio.ayahNumber}
-            reciterId={audio.reciterId}
-            isPlaying={audio.isPlaying}
-            isLoading={audio.isLoading}
-            volume={audio.volume}
-            isMuted={audio.isMuted}
-            playbackRate={audio.playbackRate}
-            onPlaybackRateChange={audio.setPlaybackRate}
-            sleepTimerMode={audio.sleepTimerMode}
-            sleepTimerRemainingSec={audio.sleepTimerRemainingSec}
-            onSetSleepTimer={audio.setSleepTimer}
-            language={translationLang === 'ar_only' ? 'ar' : translationLang}
-            isRTL={translationLang === 'ar_only'}
-            onPlayPause={() => {
-              if (audio.isPlaying) {
-                audio.pauseQuranAudio();
-              } else {
-                audio.resumeQuranAudio();
-              }
-            }}
-            onNext={audio.playNextAyah}
-            onPrevious={audio.playPreviousAyah}
-            onNextSurah={audio.playNextSurah}
-            onPreviousSurah={audio.playPreviousSurah}
-            onStop={audio.stopQuranAudio}
-            onCloseQuran={onClose}
-            onOpenSurahPicker={() => setIsSurahPickerVisible(true)}
-            onOpenReciterPicker={() => setIsReciterPickerVisible(true)}
-            onVolumeChange={audio.setAudioVolume}
-            onToggleMute={audio.toggleAudioMute}
-          />
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.floatingPlayerContainer,
+              { bottom: Math.max(insets.bottom, 16) + 12 },
+            ]}
+          >
+            <QuranMiniPlayer
+              surahNumber={audio.surahNumber}
+              ayahNumber={audio.ayahNumber}
+              reciterId={audio.reciterId}
+              isPlaying={audio.isPlaying}
+              isLoading={audio.isLoading}
+              volume={audio.volume}
+              isMuted={audio.isMuted}
+              playbackRate={audio.playbackRate}
+              onPlaybackRateChange={audio.setPlaybackRate}
+              sleepTimerMode={audio.sleepTimerMode}
+              sleepTimerRemainingSec={audio.sleepTimerRemainingSec}
+              onSetSleepTimer={audio.setSleepTimer}
+              language={translationLang === 'ar_only' ? 'ar' : translationLang}
+              isRTL={translationLang === 'ar_only'}
+              onPlayPause={() => {
+                if (audio.isPlaying) {
+                  audio.pauseQuranAudio();
+                } else {
+                  audio.resumeQuranAudio();
+                }
+              }}
+              onNext={audio.playNextAyah}
+              onPrevious={audio.playPreviousAyah}
+              onNextSurah={audio.playNextSurah}
+              onPreviousSurah={audio.playPreviousSurah}
+              onStop={audio.stopQuranAudio}
+              onCloseQuran={onClose}
+              onOpenSurahPicker={() => setIsSurahPickerVisible(true)}
+              onOpenReciterPicker={() => setIsReciterPickerVisible(true)}
+              onVolumeChange={audio.setAudioVolume}
+              onToggleMute={audio.toggleAudioMute}
+            />
+          </View>
         )}
 
         {/* Sub Modals */}
@@ -2315,6 +2339,14 @@ export const QuranModal: React.FC<Props> = ({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+  },
+  floatingPlayerContainer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 9999,
+    elevation: 12,
+    backgroundColor: 'transparent',
   },
   navBar: {
     flexDirection: 'row',

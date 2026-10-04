@@ -226,8 +226,8 @@ export function KaabaObservatoryCard({
     language === 'ar'
       ? 'الكعبة المشرفة'
       : language === 'en'
-      ? 'Holy Kaaba'
-      : 'Sainte Kaaba';
+        ? 'Holy Kaaba'
+        : 'Sainte Kaaba';
 
   return (
     <View style={styles.container}>
@@ -459,8 +459,8 @@ export function KaabaObservatoryCard({
           >
             {kaabaWeather?.cloudCoverPct != null
               ? (isRTL
-                  ? `سحب: ${toArabicDigits(kaabaWeather.cloudCoverPct)}٪`
-                  : language === 'en'
+                ? `سحب: ${toArabicDigits(kaabaWeather.cloudCoverPct)}٪`
+                : language === 'en'
                   ? `Clouds: ${kaabaWeather.cloudCoverPct}%`
                   : `Nuages : ${kaabaWeather.cloudCoverPct}%`)
               : (isRTL ? 'الكتلة السحابية' : language === 'en' ? 'Cloud Cover' : 'Masse nuageuse')}
@@ -510,8 +510,8 @@ export function KaabaObservatoryCard({
               {isRTL
                 ? `مضاء: ${toArabicDigits(Math.round(astroData.moonIllum))}٪`
                 : language === 'en'
-                ? `${Math.round(astroData.moonIllum)}% illuminated`
-                : `${Math.round(astroData.moonIllum)}% éclairé`}
+                  ? `${Math.round(astroData.moonIllum)}% illuminated`
+                  : `${Math.round(astroData.moonIllum)}% éclairé`}
             </Text>
           </View>
 
@@ -564,8 +564,8 @@ export function KaabaObservatoryCard({
                       {isRTL
                         ? `المحسوسة ${toArabicDigits(kaabaWeather.feelsLikeC)}°\u200E`
                         : language === 'en'
-                        ? `Feels like ${kaabaWeather.feelsLikeC}°`
-                        : `Ressenti ${kaabaWeather.feelsLikeC}°`}
+                          ? `Feels like ${kaabaWeather.feelsLikeC}°`
+                          : `Ressenti ${kaabaWeather.feelsLikeC}°`}
                     </Text>
                   </View>
                 </View>
@@ -657,10 +657,10 @@ export function KaabaObservatoryCard({
             rating === 'excellent'
               ? '#10B981'
               : rating === 'good'
-              ? '#06B6D4'
-              : rating === 'fair'
-              ? '#F59E0B'
-              : '#EF4444';
+                ? '#06B6D4'
+                : rating === 'fair'
+                  ? '#F59E0B'
+                  : '#EF4444';
 
           const isMoonVisible = ephem.moonAirmass < 35 && astroData.moonAlt > -1;
 
@@ -675,8 +675,8 @@ export function KaabaObservatoryCard({
                       {isRTL
                         ? 'الرصد الفلكي'
                         : language === 'en'
-                        ? 'Sky observation'
-                        : 'Observation céleste'}
+                          ? 'Sky observation'
+                          : 'Observation céleste'}
                     </Text>
                   </View>
                   <Text style={[styles.skySummaryText, { color: theme.textSecondary }]}>
@@ -886,15 +886,17 @@ const styles = StyleSheet.create({
     marginHorizontal: 6,
   },
   skyConditionCardContent: {
-    padding: 12,
-    gap: 8,
+    paddingHorizontal: 14,
+    paddingTop: 6,
+    paddingBottom: 8,
+    gap: 2,
   },
   skyConditionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
-    marginTop: 2,
+    marginBottom: 4,
+    marginTop: 0,
   },
   skyTitleBlock: {
     flex: 1,
@@ -941,7 +943,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 6,
-    marginTop: 4,
+    marginTop: 3,
   },
   skyMetricCard: {
     flex: 1,
@@ -1005,7 +1007,7 @@ const styles = StyleSheet.create({
   },
   weatherHeroIconContainer: {
     width: 108,
-    height: 108,
+    height: 72,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1015,8 +1017,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 4,
-    marginTop: 8,
-    marginBottom: 4,
+    marginTop: 4,
+    marginBottom: 2,
   },
   weatherMetricPill: {
     flex: 1,
@@ -1036,6 +1038,6 @@ const styles = StyleSheet.create({
   cardDivider: {
     width: '100%',
     height: 1,
-    marginVertical: 10,
+    marginVertical: 4,
   },
 });

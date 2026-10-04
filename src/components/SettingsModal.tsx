@@ -2804,6 +2804,110 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       : "Configurez l'apparence de vos widgets Android. Chaque choix est automatiquement sauvegardé et synchronisé."}
                 </Text>
 
+                {/* Dashboard Céleste & 5 Prières (4x4) */}
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                  style={{ marginBottom: 14 }}
+                  contentStyle={{ padding: 16 }}
+                >
+                  <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetTitle}>
+                      {lang === 'ar'
+                        ? 'لوحة القيادة السماوية (٤×٤) · الصلوات والشروق'
+                        : lang === 'en'
+                        ? 'Celestial Dashboard (4x4) · Prayers & Sunrise'
+                        : 'Dashboard Céleste & Prières (4x4)'}
+                    </Text>
+                    <Ionicons name="sunny-outline" size={20} color={colors.emerald} />
+                  </View>
+                  <Text style={[styles.widgetSub, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar'
+                      ? 'بانيير سماوي متفاعل في الوقت الفعلي مع الطقس، العد التنازلي التفاعلي وشبكة الصلوات الخمس مع الشروق.'
+                      : lang === 'en'
+                      ? 'Real-time dynamic celestial banner with live weather, interactive countdown, 5 prayers and sunrise.'
+                      : 'Bannière céleste dynamique en temps réel avec météo live, compte à rebours interactif et grille des prières avec Chourouq.'}
+                  </Text>
+
+                  {/* Theme option */}
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'المظهر' : lang === 'en' ? 'Theme' : 'Thème'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[
+                        { key: 'auto', label: lang === 'ar' ? 'تلقائي' : lang === 'en' ? 'Auto' : 'Auto' },
+                        { key: 'dark', label: lang === 'ar' ? 'داكن' : lang === 'en' ? 'Dark' : 'Sombre' },
+                        { key: 'light', label: lang === 'ar' ? 'فاتح' : lang === 'en' ? 'Light' : 'Clair' },
+                      ].map((tOpt) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetCelestial?.theme || 'auto') === tOpt.key;
+                        return (
+                          <TouchableOpacity
+                            key={tOpt.key}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetCelestial: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetCelestial || { opacity: 100 }),
+                                    theme: tOpt.key as any,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>{tOpt.label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Opacity option */}
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'الشفافية' : lang === 'en' ? 'Opacity' : 'Opacité'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[100, 80, 60].map((opVal) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetCelestial?.opacity ?? 100) === opVal;
+                        return (
+                          <TouchableOpacity
+                            key={opVal}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetCelestial: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetCelestial || { theme: 'auto' }),
+                                    opacity: opVal,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>
+                              {lang === 'ar' ? `${toArabicDigits(opVal)}٪` : `${opVal}%`}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </GoldBorderCard>
+
                 {/* Grand Widget Dashboard (4x4) · Météo, Éphémérides & Prière */}
                 <GoldBorderCard
                   borderWidth={1.5}

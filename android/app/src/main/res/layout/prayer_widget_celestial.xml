@@ -1,0 +1,452 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_celestial_shell"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="@dimen/widget_card_inset">
+
+    <!-- Card Background (GoldBorderCard 7-stops or + fond theme.card) -->
+    <ImageView
+        android:id="@+id/widget_celestial_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_card_dark"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/widget_celestial_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="11dp">
+
+        <!-- ============================================================ -->
+        <!-- 1. BANNIÈRE CÉLESTE DYNAMIQUE EN HAUT (ImageView + Overlays) -->
+        <!-- ============================================================ -->
+        <FrameLayout
+            android:id="@+id/widget_celestial_banner_frame"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1.25">
+
+            <!-- Bitmap de la bannière céleste dynamique (ciel + soleil/lune + dunes) -->
+            <ImageView
+                android:id="@+id/widget_celestial_banner"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no" />
+
+            <!-- Contenu textuel et interactif superposé sur la bannière -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:padding="8dp">
+
+                <!-- 1.1 En-tête : Localisation (Pill gauche) & Dates (Pill droite) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingBottom="4dp">
+
+                    <!-- Pill gauche : Localisation + Refresh -->
+                    <LinearLayout
+                        android:id="@+id/widget_celestial_location_pill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:background="@drawable/widget_pill_gold_dark"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="3dp">
+
+                        <TextView
+                            android:id="@+id/widget_celestial_location"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Grand Yoff"
+                            android:textColor="#F2E7D2"
+                            android:textSize="10.5sp"
+                            android:fontFamily="@font/outfit_bold"
+                            android:maxLines="1"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/widget_celestial_refresh_btn"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text=" ↻"
+                            android:textColor="#F2E7D2"
+                            android:textSize="15.5sp"
+                            android:paddingStart="5dp"
+                            android:paddingEnd="3dp"
+                            android:gravity="center" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <!-- Pill droite : Date grégorienne & hégirienne -->
+                    <LinearLayout
+                        android:id="@+id/widget_celestial_dates_pill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:background="@drawable/widget_pill_gold_dark"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="3dp">
+
+                        <TextView
+                            android:id="@+id/widget_celestial_dates"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="sam. 3 oct. • 22 Rabia 1448"
+                            android:textColor="#F2E7D2"
+                            android:textSize="10sp"
+                            android:fontFamily="@font/outfit_bold"
+                            android:maxLines="1"
+                            android:ellipsize="end" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 1.2 Bloc Central : Météo (gauche) & Prochaine Prière (droite) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingTop="2dp">
+
+                    <!-- Bloc Météo : 28° Ciel dégagé / Ressenti 33° -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:id="@+id/widget_celestial_temp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="28°"
+                            android:textColor="#F2E7D2"
+                            android:textSize="36sp"
+                            android:fontFamily="@font/outfit_black"
+                            android:includeFontPadding="false"
+                            android:paddingEnd="6dp" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/widget_celestial_condition"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Ciel dégagé"
+                                android:textColor="#38BDF8"
+                                android:textSize="13sp"
+                                android:fontFamily="@font/outfit_bold"
+                                android:maxLines="1" />
+
+                            <TextView
+                                android:id="@+id/widget_celestial_feels_like"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Ressenti 33°"
+                                android:textColor="#E2E8F0"
+                                android:textSize="10.5sp"
+                                android:fontFamily="@font/outfit_medium"
+                                android:maxLines="1" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Bloc Prochaine Prière Hero (Capsule émeraude semi-transparente) -->
+                    <LinearLayout
+                        android:id="@+id/widget_celestial_next_strip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="end"
+                        android:background="@drawable/widget_badge_emerald_dark"
+                        android:paddingHorizontal="9dp"
+                        android:paddingVertical="5dp">
+
+                        <TextView
+                            android:id="@+id/widget_celestial_next_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="PROCHAINE PRIÈRE"
+                            android:textColor="#A7F3D0"
+                            android:textSize="8.5sp"
+                            android:fontFamily="@font/outfit_bold"
+                            android:letterSpacing="0.04" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginTop="1dp">
+
+                            <TextView
+                                android:id="@+id/widget_celestial_next_name"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Dhouhr"
+                                android:textColor="#F2E7D2"
+                                android:textSize="15sp"
+                                android:fontFamily="@font/outfit_black"
+                                android:paddingEnd="5dp" />
+
+                            <TextView
+                                android:id="@+id/widget_celestial_next_time"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="13:43"
+                                android:textColor="#46A081"
+                                android:textSize="14sp"
+                                android:fontFamily="@font/outfit_bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/widget_celestial_countdown"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="dans 01:24"
+                            android:textColor="#F2E7D2"
+                            android:textSize="10.5sp"
+                            android:fontFamily="@font/outfit_medium" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 1.3 Curseur de progression dynamique au bas de la bannière -->
+                <ProgressBar
+                    android:id="@+id/widget_celestial_progress_bar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="4dp"
+                    android:max="100"
+                    android:progress="60"
+                    android:progressDrawable="@drawable/widget_progress_bar" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- Divider fin et élégant -->
+        <ImageView
+            android:id="@+id/widget_celestial_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_divider"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="6dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no" />
+
+        <!-- ============================================================ -->
+        <!-- 2. SECTION HORAIRES (5 Prières canoniques & Chourouq)       -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <!-- 1. FAJR -->
+            <LinearLayout
+                android:id="@+id/cell_celestial_fajr"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="2dp"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/widget_badge_anthracite_dark">
+                <TextView
+                    android:id="@+id/name_celestial_fajr"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Fajr"
+                    android:textColor="#8E887E"
+                    android:textSize="9.5sp"
+                    android:fontFamily="@font/outfit_medium" />
+                <TextView
+                    android:id="@+id/time_celestial_fajr"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="05:53"
+                    android:textColor="#F2E7D2"
+                    android:textSize="11sp"
+                    android:fontFamily="@font/outfit_bold"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+
+            <!-- 2. CHOUROUQ -->
+            <LinearLayout
+                android:id="@+id/cell_celestial_sunrise"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="2dp"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/widget_badge_anthracite_dark">
+                <TextView
+                    android:id="@+id/name_celestial_sunrise"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Chourouq"
+                    android:textColor="#8E887E"
+                    android:textSize="9sp"
+                    android:fontFamily="@font/outfit_medium" />
+                <TextView
+                    android:id="@+id/time_celestial_sunrise"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="07:40"
+                    android:textColor="#F2E7D2"
+                    android:textSize="11sp"
+                    android:fontFamily="@font/outfit_bold"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+
+            <!-- 3. DHOUHR (HIGHLIGHT ACTIF PAR DÉFAUT) -->
+            <LinearLayout
+                android:id="@+id/cell_celestial_dhuhr"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="2dp"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/widget_row_highlight_dark">
+                <TextView
+                    android:id="@+id/name_celestial_dhuhr"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Dhouhr"
+                    android:textColor="#A7F3D0"
+                    android:textSize="9.5sp"
+                    android:fontFamily="@font/outfit_bold" />
+                <TextView
+                    android:id="@+id/time_celestial_dhuhr"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="13:43"
+                    android:textColor="#F2E7D2"
+                    android:textSize="11.5sp"
+                    android:fontFamily="@font/outfit_black"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+
+            <!-- 4. ASR -->
+            <LinearLayout
+                android:id="@+id/cell_celestial_asr"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="2dp"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/widget_badge_anthracite_dark">
+                <TextView
+                    android:id="@+id/name_celestial_asr"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Asr"
+                    android:textColor="#8E887E"
+                    android:textSize="9.5sp"
+                    android:fontFamily="@font/outfit_medium" />
+                <TextView
+                    android:id="@+id/time_celestial_asr"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="17:05"
+                    android:textColor="#F2E7D2"
+                    android:textSize="11sp"
+                    android:fontFamily="@font/outfit_bold"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+
+            <!-- 5. MAGHRIB -->
+            <LinearLayout
+                android:id="@+id/cell_celestial_maghrib"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="2dp"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/widget_badge_anthracite_dark">
+                <TextView
+                    android:id="@+id/name_celestial_maghrib"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Maghrib"
+                    android:textColor="#8E887E"
+                    android:textSize="9sp"
+                    android:fontFamily="@font/outfit_medium" />
+                <TextView
+                    android:id="@+id/time_celestial_maghrib"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="19:42"
+                    android:textColor="#F2E7D2"
+                    android:textSize="11sp"
+                    android:fontFamily="@font/outfit_bold"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+
+            <!-- 6. ICHA -->
+            <LinearLayout
+                android:id="@+id/cell_celestial_isha"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="2dp"
+                android:background="@drawable/widget_badge_anthracite_dark">
+                <TextView
+                    android:id="@+id/name_celestial_isha"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Icha"
+                    android:textColor="#8E887E"
+                    android:textSize="9.5sp"
+                    android:fontFamily="@font/outfit_medium" />
+                <TextView
+                    android:id="@+id/time_celestial_isha"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="20:56"
+                    android:textColor="#F2E7D2"
+                    android:textSize="11sp"
+                    android:fontFamily="@font/outfit_bold"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+    </LinearLayout>
+
+</FrameLayout>

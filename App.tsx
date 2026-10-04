@@ -627,7 +627,9 @@ function MainScreen({
     settings.madhab,
     settings.offsets,
     settings.highLatitudeRule,
-    settings.polarCircleResolution
+    settings.polarCircleResolution,
+    undefined,
+    { language: settings.language, jumuahOnFriday: true }
   );
 
   const ephem = calculateEphemeris(activeLat, activeLon, now, {
@@ -684,7 +686,9 @@ function MainScreen({
       settings.madhab,
       settings.offsets,
       settings.highLatitudeRule,
-      settings.polarCircleResolution
+      settings.polarCircleResolution,
+      undefined,
+      { language: settings.language, jumuahOnFriday: true }
     );
     schedulePrayerNotifications({
       prayers: today.prayers,
@@ -884,7 +888,7 @@ function MainScreen({
             styles.scrollContent,
             {
               paddingTop: 94,
-              paddingBottom: insets.bottom + 95,
+              paddingBottom: insets.bottom + (!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null ? 240 : 95),
             },
           ]}
           refreshControl={
@@ -895,57 +899,6 @@ function MainScreen({
             />
           }
         >
-          {/* Floating Quran Mini Player when active outside Quran modal (hidden for standalone verse playback) */}
-          {!quranModalVisible && !floatingDismissed && !quranAudio.isStandaloneAyah && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
-            <View style={{ marginTop: 2, marginBottom: 4 }}>
-              <QuranMiniPlayer
-                surahNumber={quranAudio.surahNumber}
-                ayahNumber={quranAudio.ayahNumber}
-                reciterId={quranAudio.reciterId}
-                isPlaying={quranAudio.isPlaying}
-                isLoading={quranAudio.isLoading}
-                volume={quranAudio.volume}
-                isMuted={quranAudio.isMuted}
-                playbackRate={quranAudio.playbackRate}
-                onPlaybackRateChange={quranAudio.setPlaybackRate}
-                sleepTimerMode={quranAudio.sleepTimerMode}
-                sleepTimerRemainingSec={quranAudio.sleepTimerRemainingSec}
-                onSetSleepTimer={quranAudio.setSleepTimer}
-                isRTL={isRTL}
-                language={settings.language}
-                onPlayPause={() => {
-                  if (quranAudio.isPlaying) {
-                    quranAudio.pauseQuranAudio();
-                  } else {
-                    quranAudio.resumeQuranAudio();
-                  }
-                }}
-                onNext={quranAudio.playNextAyah}
-                onPrevious={quranAudio.playPreviousAyah}
-                onNextSurah={quranAudio.playNextSurah}
-                onPreviousSurah={quranAudio.playPreviousSurah}
-                onStop={() => {
-                  try {
-                    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                  } catch { }
-                  setFloatingDismissed(true);
-                  quranAudio.stopQuranAudio();
-                }}
-                onOpenSurahPicker={() => setSurahPickerVisible(true)}
-                onOpenReciterPicker={() => {
-                  dismissQibla();
-                  setQuranModalVisible(true);
-                }}
-                onOpenQuran={() => {
-                  dismissQibla();
-                  setQuranModalVisible(true);
-                }}
-                onVolumeChange={quranAudio.setAudioVolume}
-                onToggleMute={quranAudio.toggleAudioMute}
-              />
-            </View>
-          )}
-
           {activeTab === 'dashboard' && (
             <>
               <PrayerHeroCard
@@ -1324,6 +1277,66 @@ function MainScreen({
           />
         ))}
       </View>
+
+      {/* ── Lecteur Coran Flottant hors modal (au-dessus du menu pastille sans chevauchement) ── */}
+      {!quranModalVisible && !floatingDismissed && !quranAudio.isStandaloneAyah && quranAudio.surahNumber !== null && quranAudio.ayahNumber !== null && (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: insets.bottom + 74,
+            zIndex: 60,
+          }}
+        >
+          <QuranMiniPlayer
+            surahNumber={quranAudio.surahNumber}
+            ayahNumber={quranAudio.ayahNumber}
+            reciterId={quranAudio.reciterId}
+            isPlaying={quranAudio.isPlaying}
+            isLoading={quranAudio.isLoading}
+            volume={quranAudio.volume}
+            isMuted={quranAudio.isMuted}
+            playbackRate={quranAudio.playbackRate}
+            onPlaybackRateChange={quranAudio.setPlaybackRate}
+            sleepTimerMode={quranAudio.sleepTimerMode}
+            sleepTimerRemainingSec={quranAudio.sleepTimerRemainingSec}
+            onSetSleepTimer={quranAudio.setSleepTimer}
+            isRTL={isRTL}
+            language={settings.language}
+            onPlayPause={() => {
+              if (quranAudio.isPlaying) {
+                quranAudio.pauseQuranAudio();
+              } else {
+                quranAudio.resumeQuranAudio();
+              }
+            }}
+            onNext={quranAudio.playNextAyah}
+            onPrevious={quranAudio.playPreviousAyah}
+            onNextSurah={quranAudio.playNextSurah}
+            onPreviousSurah={quranAudio.playPreviousSurah}
+            onStop={() => {
+              try {
+                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+              } catch { }
+              setFloatingDismissed(true);
+              quranAudio.stopQuranAudio();
+            }}
+            onOpenSurahPicker={() => setSurahPickerVisible(true)}
+            onOpenReciterPicker={() => {
+              dismissQibla();
+              setQuranModalVisible(true);
+            }}
+            onOpenQuran={() => {
+              dismissQibla();
+              setQuranModalVisible(true);
+            }}
+            onVolumeChange={quranAudio.setAudioVolume}
+            onToggleMute={quranAudio.toggleAudioMute}
+          />
+        </View>
+      )}
 
     </SafeAreaView>
   );

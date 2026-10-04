@@ -4,6 +4,9 @@
     <item name="colorPrimary">@color/colorPrimary</item>
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
+    <!-- Fond de la fenêtre pendant le chargement de React Native : même vert que le splash système
+         et que MihrabSplashScreen, sinon on voit un flash blanc (clair) ou noir (sombre) entre les deux. -->
+    <item name="android:windowBackground">@color/splashscreen_background</item>
   </style>
   <style name="Theme.App.SplashScreen" parent="AppTheme">
     <item name="android:windowBackground">@drawable/ic_launcher_background</item>

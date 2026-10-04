@@ -58,9 +58,13 @@
                 android:layout_height="wrap_content"
                 android:text="↻"
                 android:textColor="@color/widget_text_secondary"
-                android:textSize="13sp"
-                android:paddingStart="4dp"
-                android:paddingEnd="2dp" />
+                android:textSize="17sp"
+                android:paddingStart="8dp"
+                android:paddingEnd="6dp"
+                android:paddingVertical="4dp"
+                android:minWidth="32dp"
+                android:minHeight="32dp"
+                android:gravity="center" />
         </LinearLayout>
 
         <!-- Next Prayer Hero Strip -->

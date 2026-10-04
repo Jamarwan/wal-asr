@@ -72,6 +72,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
 }) => {
   const { theme, isDark } = useTheme();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isMinimized, setIsMinimized] = useState(false);
   const [isSleepModalVisible, setIsSleepModalVisible] = useState(false);
   const surahMeta = getSurahMeta(surahNumber);
   const reciter = getReciter(reciterId);
@@ -284,6 +285,51 @@ export const QuranMiniPlayer: React.FC<Props> = ({
     );
   }
 
+  if (isMinimized) {
+    return (
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.minimizedSideContainer,
+          isRTL ? { alignSelf: 'flex-start', marginLeft: 16 } : { alignSelf: 'flex-end', marginRight: 16 },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={() => setIsMinimized(false)}
+          onLongPress={onPlayPause}
+          delayLongPress={350}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={
+            language === 'ar'
+              ? 'توسيع المشغل (المس للعودة، ضغط مطول للتشغيل/الإيقاف)'
+              : language === 'en'
+              ? 'Expand player (Tap to return, long press to play/pause)'
+              : 'Agrandir le lecteur (Taper pour revenir, appui long pour lecture/pause)'
+          }
+        >
+          <GoldBorderCard
+            borderWidth={2}
+            borderRadius={24}
+            glow={true}
+            innerBackgroundColor={theme.gold}
+            style={styles.minimizedGoldCard}
+          >
+            <View style={styles.minimizedBtnInner}>
+              {isLoading ? (
+                <Ionicons name="reload" size={20} color="#081c15" />
+              ) : isPlaying ? (
+                <Ionicons name="pause" size={20} color="#081c15" />
+              ) : (
+                <Ionicons name="play" size={20} color="#081c15" style={{ marginLeft: 2 }} />
+              )}
+            </View>
+          </GoldBorderCard>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
     <GoldBorderCard
       borderWidth={1.5}
@@ -292,10 +338,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
       glow={true}
       innerBackgroundColor={theme.card}
       style={[
-        {
-          marginHorizontal: 16,
-          marginBottom: 10,
-        },
+        styles.fullFloatingCard,
         containerStyle,
       ]}
       contentStyle={{
@@ -370,6 +413,29 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                   ? 'Select Surah'
                   : 'Choisir la sourate'}
               </Text>
+            </TouchableOpacity>
+          </GoldBorderCard>
+
+          {/* Bouton Réduire vers l'icône dorée flottante */}
+          <GoldBorderCard
+            borderWidth={1.2}
+            borderRadius={14}
+            innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
+          >
+            <TouchableOpacity
+              style={styles.closeCornerBtnInner}
+              onPress={() => setIsMinimized(true)}
+              activeOpacity={0.65}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityLabel={
+                language === 'ar'
+                  ? 'تصغير المشغل إلى أيقونة عائمة'
+                  : language === 'en'
+                  ? 'Minimize player to floating icon'
+                  : 'Réduire le lecteur en icône flottante'
+              }
+            >
+              <Ionicons name="chevron-down" size={16} color="#F2E7D2" />
             </TouchableOpacity>
           </GoldBorderCard>
 
@@ -755,6 +821,33 @@ export const QuranMiniPlayer: React.FC<Props> = ({
 };
 
 const styles = StyleSheet.create({
+  fullFloatingCard: {
+    marginHorizontal: 14,
+    marginBottom: 0,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    elevation: 12,
+  },
+  minimizedSideContainer: {
+    backgroundColor: 'transparent',
+    zIndex: 999,
+  },
+  minimizedGoldCard: {
+    shadowColor: '#CFAE68',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.55,
+    shadowRadius: 10,
+    elevation: 12,
+  },
+  minimizedBtnInner: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   container: {
     borderRadius: 22,
     marginHorizontal: 16,

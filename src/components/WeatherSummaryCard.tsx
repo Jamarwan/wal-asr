@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 1,
+    marginBottom: 4,
   },
   weatherHeroLeft: {
     flex: 1,
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 4,
-    marginTop: 2,
+    marginTop: 4,
     marginBottom: 2,
   },
   weatherMetricPill: {

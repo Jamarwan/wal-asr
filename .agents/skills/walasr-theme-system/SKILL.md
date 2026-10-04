@@ -122,6 +122,12 @@ letterSpacing: 0,
 ```
 Cela garantit que le dernier chiffre à droite n'est jamais tronqué par le moteur de rendu Android.
 
+### ⚠️ Règle 5 : Miniatures Officielles des Widgets Android (`npm run widgets:previews`)
+Sur Android (notamment HyperOS / MIUI, Samsung One UI), les widgets doivent impérativement déclarer `android:previewImage="@drawable/widget_preview_*"` en plus de `previewLayout` dans `res/xml/` pour afficher un aperçu fiable dans le tiroir d'applications.
+- **Rendu vectoriel vers PNG** : Le script [`scripts/generate-widget-previews.mjs`](file:///c:/Users/AI_SSE/wal-asr/scripts/generate-widget-previews.mjs) produit les 6 masters SVG et compile les PNG haute densité dans `android/app/src/main/res/drawable-nodpi/`.
+- **Règle typographique des miniatures** : Toujours envelopper les textes longs sur plusieurs lignes (ex. la traduction française du widget Verset du Jour via `<tspan>`) pour éviter tout rognage sur les côtés.
+- **Commande de régénération** : `npm run widgets:previews`.
+
 ---
 
 ## 5. Checklist Avant Commit UI
@@ -133,3 +139,5 @@ Avant de finaliser une modification de code sur l'interface :
 4. [ ] La calligraphie ou le texte sur fond actif est-il bien `#F2E7D2` (Crème) ?
 5. [ ] Aucune couleur `rgba(...)` transparente n'est-elle passée dans `innerBackgroundColor` de `GoldBorderCard` ?
 6. [ ] La compilation TypeScript (`npx tsc --noEmit`) est-elle validée ?
+7. [ ] Si des widgets sont modifiés : les miniatures `npm run widgets:previews` et `./gradlew :app:processDebugResources` sont-elles synchronisées ?
+

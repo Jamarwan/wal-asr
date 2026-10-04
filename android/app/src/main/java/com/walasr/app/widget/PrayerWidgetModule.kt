@@ -26,6 +26,7 @@ class PrayerWidgetModule(private val reactContext: ReactApplicationContext) :
             PrayerWidgetHijriProvider.requestUpdate(reactContext)
             PrayerWidgetFullProvider.requestUpdate(reactContext)
             PrayerWidgetVerseProvider.requestUpdate(reactContext)
+            PrayerWidgetCelestialProvider.requestUpdate(reactContext)
 
             try {
                 val jsonObj = org.json.JSONObject(json)

@@ -164,6 +164,25 @@
         android:resource="@xml/prayer_widget_verse_info"/>
     </receiver>
 
+    <receiver
+      android:name=".widget.PrayerWidgetCelestialProvider"
+      android:exported="true"
+      android:label="@string/widget_name_celestial">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="android.intent.action.USER_PRESENT"/>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.TIME_CHANGED"/>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+        <action android:name="android.intent.action.DATE_CHANGED"/>
+        <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
+        <action android:name="com.walasr.app.widget.ACTION_REFRESH_CELESTIAL"/>
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/prayer_widget_celestial_info"/>
+    </receiver>
+
     <!-- Expo Audio Foreground Playback Service for Background Quran Audio & Lock Screen Controls -->
     <service
       android:name="expo.modules.audio.service.AudioControlsService"

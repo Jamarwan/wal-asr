@@ -28,6 +28,8 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 PrayerWidgetHijriSquareProvider.requestUpdate(context)
                 PrayerWidgetHijriProvider.requestUpdate(context)
                 PrayerWidgetFullProvider.requestUpdate(context)
+                PrayerWidgetVerseProvider.requestUpdate(context)
+                PrayerWidgetCelestialProvider.requestUpdate(context)
                 PrayerNotificationManager.updateOngoingNotification(context)
             }
         }

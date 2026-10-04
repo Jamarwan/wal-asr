@@ -540,7 +540,9 @@ function collectPrayers(params: ScheduleParams): PrayerItem[] {
           settings.madhab,
           settings.offsets,
           settings.highLatitudeRule,
-          settings.polarCircleResolution
+          settings.polarCircleResolution,
+          undefined,
+          { language: (params.language || 'fr') as any, jumuahOnFriday: true }
         );
         if (d > 0) {
           all.push(...summary.prayers);
@@ -905,7 +907,9 @@ export async function replanFromStoredContext(mode: PlanMode = 'full'): Promise<
       s.madhab,
       s.offsets,
       s.highLatitudeRule,
-      s.polarCircleResolution
+      s.polarCircleResolution,
+      undefined,
+      { language: (ctx.language || 'fr') as any, jumuahOnFriday: true }
     );
     await schedulePrayerNotifications({
       prayers: today.prayers,

@@ -133,6 +133,7 @@ export interface WidgetSettings {
   prayerWidgetHijri: WidgetConfig;
   prayerWidgetFull?: WidgetConfig;
   prayerWidgetVerse?: WidgetConfig;
+  prayerWidgetCelestial?: WidgetConfig;
 }
 
 export interface AppSettings {
@@ -742,6 +743,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     prayerWidgetHijri: { theme: 'auto', opacity: 100 },
     prayerWidgetFull: { theme: 'auto', opacity: 100 },
     prayerWidgetVerse: { theme: 'auto', opacity: 100 },
+    prayerWidgetCelestial: { theme: 'auto', opacity: 100 },
   },
 };
 

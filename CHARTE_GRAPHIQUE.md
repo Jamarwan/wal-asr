@@ -246,3 +246,126 @@ Lors de la lecture audio d'un verset, le conteneur du verset en cours d'écoute 
 8. 🧩 **Consommation exclusive des jetons** : ne jamais coder de couleur hexadécimale en dur sans vérifier sa correspondance avec `theme` ou les 4 piliers.
 9. 🛡️ **Isolation du texte coranique** : dans le Mushaf 15 lignes, ne pas envelopper chaque mot dans un composant `<Text>` individuel afin d'éviter tout dépassement de marge ou ellipsis `...` sur Android.
 10. 🌟 **Unicité du halo lumineux (`glow`)** : réserver le `glow={true}` aux éléments actifs majeurs pour préserver la hiérarchie visuelle et l'élégance de l'interface.
+
+---
+
+## 9. Miniatures Officielles des Widgets Android (`android:previewImage`)
+
+Ce chapitre consigne les spécifications graphiques, les gabarits vectoriels, la chaîne d'outils de compilation et l'intégration système des miniatures de prévisualisation pour l'ensemble des **7 widgets Android** de Wal-Asr.
+
+### 9.1. Contexte Technique & Problématique des Tiroirs de Widgets
+
+Dans le cycle de vie d'un widget Android, le système d'exploitation et les surcouches constructeurs (notamment **Xiaomi HyperOS / MIUI**, **Samsung One UI**, **Google Pixel Launcher**) exploitent les métadonnées déclarées dans `res/xml/prayer_widget_*_info.xml`.
+
+* **Limitation de `android:previewLayout`** : Le layout XML référencé par `previewLayout` est évalué à froid sans contexte de données réelles par le lanceur d'applications. Sur de nombreux appareils (en particulier Xiaomi / Redmi / POCO sous HyperOS), cela se traduit par des cartes vides, des textes par défaut superposés ou des cadres noirs non dessinés.
+* **Solution universelle `android:previewImage`** : L'attribut `android:previewImage` spécifie un bitmap pré-rendu affiché immédiatement dans le catalogue de widgets du lanceur.
+* **Contrainte du format vectoriel Android (`<vector>`)** : Le format `VectorDrawable` XML natif d'Android **ne supporte pas** la balise `<text>` (AAPT2 rejetterait la compilation avec une erreur fatale). Par conséquent, les miniatures doivent être générées via un pipeline hybride : **Master vectoriel SVG enrichi** (avec polices TTF embarquées en Base64) ➔ **Compilation PNG sans perte haute densité (`drawable-nodpi`)** par le moteur Sharp / librsvg.
+
+```
+┌────────────────────────────────────────────────────────┐
+│               1. GABARIT VECTORIEL SVG                 │
+│  - Dégradé or 7-stops à 315° (GoldBorderCard natif)    │
+│  - Typographie Outfit (400, 500, 700, 900) base64      │
+│  - Calligraphie arabe KFGQPC Hafs officielle base64    │
+│  - Fond #1C1E22, pastilles #0F4D44, accents #46A081   │
+└───────────────────────────┬────────────────────────────┘
+                            │ Compilation Sharp (librsvg)
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│            2. RENDU BITMAP HAUTE DENSITÉ               │
+│  - PNG 24-bit avec canal alpha et ombres portées       │
+│  - Résolution calibrée 1:1 pour les cellules cibles    │
+└───────────────────────────┬────────────────────────────┘
+                            │ Déploiement automatique
+                            ▼
+┌────────────────────────────────────────────────────────┐
+│             3. INTÉGRATION SYSTÈME ANDROID             │
+│  - android/app/src/main/res/drawable-nodpi/            │
+│  - Raccordement via android:previewImage dans res/xml/ │
+└────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 9.2. Catalogue des 7 Widgets et Spécifications des Miniatures
+
+| # | Widget | Grille & Ratio | Dimensions px | Description visuelle | Source SVG | Drawable Déployé |
+|:---|:---|:---:|:---:|:---|:---|:---|
+| **1** | **Horaires 6 Prières** | **4×2**<br>`2:1` | `800 × 400` | Header ville + date hégirienne, bandeau héro de la prochaine prière, grille 6 colonnes (Fajr à Icha) avec mise en valeur de la prière courante. | [`01_widget_preview_medium.svg`](file:///c:/Users/AI_SSE/wal-asr/assets/walasr_branding/SVG/widgets/01_widget_preview_medium.svg) | [`widget_preview_medium.png`](file:///c:/Users/AI_SSE/wal-asr/android/app/src/main/res/drawable-nodpi/widget_preview_medium.png) |
+| **2** | **Dashboard Complet** | **4×4**<br>`1:1` | `800 × 800` | En-tête pills dorées, grand affichage météo (28°, ressenti, icône céleste), 8 métriques atmosphériques, barre de progression dynamique de la prière, grille des 6 prières. | [`02_widget_preview_full.svg`](file:///c:/Users/AI_SSE/wal-asr/assets/walasr_branding/SVG/widgets/02_widget_preview_full.svg) | [`widget_preview_full.png`](file:///c:/Users/AI_SSE/wal-asr/android/app/src/main/res/drawable-nodpi/widget_preview_full.png) |
+| **3** | **Prochaine Prière** | **2×2**<br>`1:1` | `400 × 400` | Widget compact centré : nom de la prière en Émeraude vif (`#46A081`), grande heure (`13:43` Crème), pastille compte à rebours, date hégirienne ambrée. | [`03_widget_preview_small.svg`](file:///c:/Users/AI_SSE/wal-asr/assets/walasr_branding/SVG/widgets/03_widget_preview_small.svg) | [`widget_preview_small.png`](file:///c:/Users/AI_SSE/wal-asr/android/app/src/main/res/drawable-nodpi/widget_preview_small.png) |
+| **4** | **Date Hégirienne Carrée** | **2×2**<br>`1:1` | `400 × 400` | Badge Oumm al-Qura KACST, quantième géant (`16` en `#46A081`), mois et année en latin et calligraphie arabe (`١٦ ربيع الثاني ١٤٤٨`), date grégorienne. | [`04_widget_preview_hijri_square.svg`](file:///c:/Users/AI_SSE/wal-asr/assets/walasr_branding/SVG/widgets/04_widget_preview_hijri_square.svg) | [`widget_preview_hijri_square.png`](file:///c:/Users/AI_SSE/wal-asr/android/app/src/main/res/drawable-nodpi/widget_preview_hijri_square.png) |
+| **5** | **Bandeau Hégirien** | **4×1**<br>`4:1` | `800 × 200` | Format bandeau horizontal fin : quantième `16` à gauche, colonnes mois/année + date grégorienne, badge officiel KACST à droite. | [`05_widget_preview_hijri.svg`](file:///c:/Users/AI_SSE/wal-asr/assets/walasr_branding/SVG/widgets/05_widget_preview_hijri.svg) | [`widget_preview_hijri.png`](file:///c:/Users/AI_SSE/wal-asr/android/app/src/main/res/drawable-nodpi/widget_preview_hijri.png) |
+| **6** | **Verset du Jour** | **4×2**<br>`2:1` | `800 × 400` | Badge capsule dorée « ✨ VERSET DU JOUR », thème spirituel, verset arabe calligraphié KFGQPC Hafs, traduction française centrée sur 2 lignes, référence sourate et 3 boutons d'actions natifs (`[▶]`, `[📖]`, `[🔗]`). | [`06_widget_preview_verse.svg`](file:///c:/Users/AI_SSE/wal-asr/assets/walasr_branding/SVG/widgets/06_widget_preview_verse.svg) | [`widget_preview_verse.png`](file:///c:/Users/AI_SSE/wal-asr/android/app/src/main/res/drawable-nodpi/widget_preview_verse.png) |
+| **7** | **Dashboard Céleste** | **4×4**<br>`1:1` | `800 × 800` | Bannière céleste dynamique temps réel (dômes, minarets, soleil/lune selon hauteur calculée, ciel dégradé, météo live), pastille prochaine prière avec compte à rebours interactif, bouton ↻ tactile élargi (15.5sp), grille des prières et du Chourouq (Fajr, Chourouq, Dhouhr, Asr, Maghrib, Icha). | [`07_widget_preview_celestial.svg`](file:///c:/Users/AI_SSE/wal-asr/assets/walasr_branding/SVG/widgets/07_widget_preview_celestial.svg) | [`widget_preview_celestial.png`](file:///c:/Users/AI_SSE/wal-asr/android/app/src/main/res/drawable-nodpi/widget_preview_celestial.png) |
+
+---
+
+### 9.3. Règles Chromatiques & Typographiques Appliquées
+
+1. **Bordure Métallique Dégradée 7-Stops (315°)** :
+   Chaque carte miniature applique le dégradé officiel reproduit en SVG :
+   ```xml
+   <linearGradient id="goldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+     <stop offset="0%" stop-color="#835E24"/>
+     <stop offset="17%" stop-color="#B89758"/>
+     <stop offset="35%" stop-color="#F8E8AC"/>
+     <stop offset="52%" stop-color="#C8A86B"/>
+     <stop offset="70%" stop-color="#ECC880"/>
+     <stop offset="87%" stop-color="#98753B"/>
+     <stop offset="100%" stop-color="#7A541E"/>
+   </linearGradient>
+   ```
+2. **Couleurs de Fond & Contrastes** :
+   - Fond de carte principal : `theme.card` sombre (`#1C1E22`).
+   - Fond de cellule inactive : `theme.cardAlt` sombre (`#25282F`).
+   - Fond de cellule ou pastille active : Émeraude Nuit (`#0F4D44`) avec contour Émeraude Vif (`#46A081`).
+3. **Typographies Embarquées sans Dépendance Système** :
+   Les fichiers `.ttf` situés dans `android/app/src/main/res/font/` sont injectés directement dans la section `<style>` des SVG sous forme d'URI Base64 :
+   - `Outfit-Regular` (400) : Traductions, métriques.
+   - `Outfit-Medium` (500) : Labels secondaires, dates grégoriennes.
+   - `Outfit-Bold` (700) : Titres, noms de prière, badges.
+   - `Outfit-Black` (900) : Température météo, heures majeures, quantièmes hégiriens.
+   - `KFGQPC Uthman Taha Naskh / Hafs` : Calligraphie des versets coraniques et noms arabes sacrés des prières (الفجر, الظهر, etc.).
+
+---
+
+### 9.4. Intégration XML AppWidget Provider
+
+Pour chaque widget, l'attribut `android:previewImage` est couplé à `android:previewLayout` dans `android/app/src/main/res/xml/` :
+
+```xml
+<!-- Exemple : android/app/src/main/res/xml/prayer_widget_verse_info.xml -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_desc_verse"
+    android:initialLayout="@layout/prayer_widget_verse"
+    android:minWidth="280dp"
+    android:minHeight="130dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:previewImage="@drawable/widget_preview_verse"
+    android:previewLayout="@layout/prayer_widget_verse"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />
+```
+
+*Note sur `drawable-nodpi` :* Les fichiers PNG sont volontairement déployés dans le dossier `android/app/src/main/res/drawable-nodpi/`. Ce qualificateur Android garantit que le système d'exploitation ne redimensionne ni ne ré-échantillonne artificiellement les pixels selon la densité d'écran (dpi), préservant une netteté absolue sur tous les appareils de mdpi à xxxhdpi.
+
+---
+
+### 9.5. Script d'Automatisation & Maintenance
+
+Un script Node.js dédié automatise la régénération intégrale des 7 miniatures vectorielles et leur déploiement :
+
+* **Script source :** [`scripts/generate-widget-previews.mjs`](file:///c:/Users/AI_SSE/wal-asr/scripts/generate-widget-previews.mjs)
+* **Commande d'exécution :**
+  ```bash
+  npm run widgets:previews
+  ```
+* **Validation de la compilation Android :**
+  ```bash
+  cd android && .\gradlew :app:processDebugResources
+  ```
+Le script valide la présence des polices, injecte les calques vectoriels, génère les masters SVG dans `assets/walasr_branding/SVG/widgets/`, sauvegarde les archives PNG dans `assets/walasr_branding/PNG/widgets/`, et met à jour instantanément les drawables de production dans `android/app/src/main/res/drawable-nodpi/`.
+
