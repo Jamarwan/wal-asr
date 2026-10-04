@@ -79,16 +79,16 @@ export const getBrandColors = (isDark: boolean) => {
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // Icône : médaillon circulaire centré
-const HERO_ICON_SIZE = Math.min(Math.round(SCREEN_WIDTH * 0.32), 125);
+const HERO_ICON_SIZE = Math.min(Math.round(SCREEN_WIDTH * 0.35), 136);
 
 // Logo Wal-Asr, indépendant de l'icône
 const LOGO_WIDTH = Math.min(Math.round(SCREEN_WIDTH * 0.52), 210);
 const LOGO_HEIGHT = LOGO_WIDTH / 5.1;
 
-// Recopie les stops des dégradés (xlink:href non supporté), puis recadre sur le médaillon sans le fond vert
+// Recopie les stops des dégradés (xlink:href non supporté), puis cadre parfaitement le médaillon circulaire complet
 const HERO_ICON_XML = inlineGradientHrefs(WALASR_FOREGROUND_SVG_INLINED).replace(
   'viewBox="0 0 1024 1024"',
-  'viewBox="360 360 304 304"'
+  'viewBox="196 196 632 632"'
 );
 
 async function safeFetch(url: string, timeoutMs = 5000): Promise<Response> {
@@ -141,6 +141,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
   const [detectingGps, setDetectingGps] = useState<boolean>(false);
   const [detectedCityName, setDetectedCityName] = useState<string | null>(null);
+  const [isGpsActive, setIsGpsActive] = useState<boolean>(false);
 
   // Local state for onboarding selections
   const [selectedCity, setSelectedCity] = useState(initialSettings.selectedCity);
@@ -372,6 +373,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
     setSelectedCity(customCity);
     setLocationMode('city');
+    setIsGpsActive(false);
     setIsManualCoords(true);
 
     const prof = getAutomatedPrayerProfile(undefined, undefined, lat, lng);
@@ -403,6 +405,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
   const handleSelectSearchResult = (city: CityConfig) => {
     setSelectedCity(city);
     setLocationMode('city');
+    setIsGpsActive(false);
     setIsManualCoords(false);
     setDraftLat(city.latitude.toString());
     setDraftLng(city.longitude.toString());
@@ -437,6 +440,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
         } catch (_) { }
         setDetectedCityName(name);
         setLocationMode('gps');
+        setIsGpsActive(true);
         setIsManualCoords(false);
         setCoordError(null);
         setDraftLat(loc.coords.latitude.toFixed(4));
@@ -817,16 +821,16 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             <Text style={[styles.stepDesc, isRTL && { textAlign: 'right' }]}>{t.whereAreYouDesc}</Text>
 
             {/* Option 1 : Détection GPS Automatique */}
-            {locationMode === 'gps' ? (
+            {isGpsActive ? (
               <GoldBorderCard
-                borderWidth={1.5}
-                borderRadius={18}
+                borderWidth={1.2}
+                borderRadius={14}
                 angle="diagonal"
                 innerBackgroundColor={BRAND.blue}
                 style={{ width: '100%', marginBottom: 12 }}
               >
                 <TouchableOpacity
-                  style={[styles.gpsActionBtn, { backgroundColor: 'transparent', borderWidth: 0, marginBottom: 0 }]}
+                  style={styles.gpsActionBtn}
                   onPress={handleDetectGps}
                   disabled={detectingGps}
                   activeOpacity={0.8}
@@ -835,55 +839,51 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     {detectingGps ? (
                       <ActivityIndicator size="small" color="#F2E7D2" />
                     ) : (
-                      <Ionicons name="navigate-circle" size={28} color="#F2E7D2" />
+                      <Ionicons name="navigate-circle" size={24} color="#F2E7D2" />
                     )}
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.gpsBtnTitle, { color: '#F2E7D2' }]}>
-                      {detectingGps
-                        ? t.detectingGps
-                        : detectedCityName
-                          ? `${t.gpsDetected} (${detectedCityName})`
-                          : t.useGpsBtn}
-                    </Text>
-                    <Text style={[styles.gpsBtnSub, { color: '#F2E7D2', opacity: 0.9 }]}>
-                      {locationMode === 'gps'
-                        ? (isRTL ? '✓ تم تفعيل التحديد عبر GPS' : '✓ Mode GPS sélectionné')
-                        : (isRTL ? 'تحديد عبر الأقمار الصناعية' : 'Position haute précision')}
-                    </Text>
+                    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <Text style={[styles.gpsBtnTitle, { color: '#F2E7D2' }]}>
+                        {detectingGps ? t.detectingGps : (detectedCityName || t.gpsDetected)}
+                      </Text>
+                      <View style={{ backgroundColor: 'rgba(242, 231, 210, 0.22)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(242, 231, 210, 0.4)' }}>
+                        <Text style={{ fontSize: 11, fontFamily: 'Outfit_700Bold', color: '#F2E7D2' }}>
+                          {isRTL ? 'مفعّل' : '✓ Activé'}
+                        </Text>
+                      </View>
+                    </View>
                   </View>
                 </TouchableOpacity>
               </GoldBorderCard>
             ) : (
-              <TouchableOpacity
-                style={[
-                  styles.gpsActionBtn,
-                  { backgroundColor: BRAND.card, borderColor: BRAND.borderDiscreet },
-                ]}
-                onPress={handleDetectGps}
-                disabled={detectingGps}
-                activeOpacity={0.8}
+              <GoldBorderCard
+                borderWidth={1.2}
+                borderRadius={14}
+                angle="diagonal"
+                innerBackgroundColor={BRAND.card}
+                style={{ width: '100%', marginBottom: 12 }}
               >
-                <View style={styles.btnIconWrap}>
-                  {detectingGps ? (
-                    <ActivityIndicator size="small" color={BRAND.gold} />
-                  ) : (
-                    <Ionicons name="navigate-circle" size={28} color={BRAND.gold} />
-                  )}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.gpsBtnTitle}>
-                    {detectingGps
-                      ? t.detectingGps
-                      : detectedCityName
-                        ? `${t.gpsDetected} (${detectedCityName})`
-                        : t.useGpsBtn}
-                  </Text>
-                  <Text style={styles.gpsBtnSub}>
-                    {isRTL ? 'تحديد عبر الأقمار الصناعية' : 'Position haute précision'}
-                  </Text>
-                </View>
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.gpsActionBtn}
+                  onPress={handleDetectGps}
+                  disabled={detectingGps}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.btnIconWrap}>
+                    {detectingGps ? (
+                      <ActivityIndicator size="small" color={isDark ? BRAND.gold : BRAND.blue} />
+                    ) : (
+                      <Ionicons name="navigate-circle-outline" size={24} color={isDark ? BRAND.gold : BRAND.blue} />
+                    )}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.gpsBtnTitle}>
+                      {detectingGps ? t.detectingGps : t.useGpsBtn}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              </GoldBorderCard>
             )}
 
             {/* Carte Satellite / Plan Interactive (identique à celle des Réglages) */}
@@ -930,9 +930,6 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                 />
                 <Text style={styles.manualTitle}>{t.manualLocationTitle}</Text>
               </View>
-              <Text style={[styles.manualSubtitle, isRTL && { textAlign: 'right' }]}>
-                {t.manualLocationDesc}
-              </Text>
 
               {/* Champ Recherche Ville / Adresse */}
               <Text style={[styles.inputLabel, isRTL && { textAlign: 'right' }]}>
@@ -1392,7 +1389,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
               {/* Bottom Row: Calculation Method & Madhab full width */}
               <View style={[styles.locationCardBottomRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="compass-outline" size={14} color={BRAND.gold} />
+                <Ionicons name="compass-outline" size={14} color={isDark ? BRAND.gold : '#835e24'} />
                 <Text
                   style={[
                     styles.locationCardSubText,
@@ -1472,7 +1469,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     innerBackgroundColor={
                       isEnabled
                         ? (isNext ? BRAND.blue : BRAND.card)
-                        : (isDark ? 'rgba(28, 30, 34, 0.6)' : 'rgba(240, 240, 240, 0.6)')
+                        : BRAND.cardAlt
                     }
                     style={{ width: '100%' }}
                     contentStyle={{ padding: 12 }}
@@ -1489,6 +1486,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                           <View style={[styles.prayerCardTitleWithBadge, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Text style={[
                               styles.prayerCardTitleText,
+                              isNext ? styles.prayerCardTitleTextNext : styles.prayerCardTitleTextNormal,
                               !isEnabled && styles.prayerCardTitleTextDisabled,
                               isRTL && { textAlign: 'right' }
                             ]}>
@@ -1502,7 +1500,11 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                               </View>
                             )}
                           </View>
-                          <Text style={[styles.prayerCardTimeText, !isEnabled && styles.prayerCardTimeTextDisabled]}>
+                          <Text style={[
+                            styles.prayerCardTimeText,
+                            isNext ? styles.prayerCardTimeTextNext : styles.prayerCardTimeTextNormal,
+                            !isEnabled && styles.prayerCardTimeTextDisabled,
+                          ]}>
                             {displayTime}
                           </Text>
                         </View>
@@ -1520,23 +1522,24 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                     </View>
 
                     {/* Bottom Row: Default Audio Info */}
-                    <View style={styles.prayerCardDivider} />
+                    <View style={[styles.prayerCardDivider, isNext && styles.prayerCardDividerNext]} />
                     <View style={[styles.prayerCardBottomRow, isRTL && { flexDirection: 'row-reverse' }]}>
                       <View style={[styles.prayerVoiceInfo, isRTL && { flexDirection: 'row-reverse' }]}>
                         <Ionicons
                           name={p.isSystemOnly ? 'notifications-outline' : 'volume-high-outline'}
                           size={15}
-                          color={isEnabled ? BRAND.gold : BRAND.textMuted}
+                          color={isEnabled ? (isNext ? BRAND.goldLight : (isDark ? BRAND.gold : '#835e24')) : BRAND.textMuted}
                         />
                         <Text
                           style={[
                             styles.prayerVoiceText,
+                            isNext ? styles.prayerVoiceTextNext : styles.prayerVoiceTextNormal,
                             !isEnabled && styles.prayerVoiceTextDisabled,
                             isRTL && { textAlign: 'right', marginRight: 6, marginLeft: 0 },
                           ]}
                           numberOfLines={1}
                         >
-                          {p.defaultVoiceName} <Text style={styles.prayerDefaultBadge}>{defaultTag}</Text>
+                          {p.defaultVoiceName} <Text style={[styles.prayerDefaultBadge, isNext && styles.prayerDefaultBadgeNext]}>{defaultTag}</Text>
                         </Text>
                       </View>
                     </View>
@@ -2275,10 +2278,10 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
         pointerEvents="box-none"
       >
         <GoldBorderCard
-          borderWidth={1.5}
-          borderRadius={22}
+          borderWidth={1.2}
+          borderRadius={14}
           angle="diagonal"
-          glow={true}
+          glow={false}
           innerBackgroundColor={BRAND.blue}
           style={{ width: '100%' }}
         >
@@ -2728,13 +2731,9 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
   gpsActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: BRAND.card,
-    padding: 16,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: BRAND.border,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     width: '100%',
-    marginBottom: 12,
   },
   mapSectionWrapper: {
     width: '100%',
@@ -2745,7 +2744,7 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
     backgroundColor: BRAND.blue,
   },
   btnIconWrap: {
-    marginRight: 14,
+    marginRight: 12,
   },
   gpsBtnTitle: {
     fontSize: 15,
@@ -2796,7 +2795,7 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
   manualHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 12,
   },
   manualTitle: {
     fontSize: 19,
@@ -3155,7 +3154,7 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
     right: 0,
     zIndex: 50,
     paddingHorizontal: 24,
-    paddingTop: 20,
+    paddingTop: 10,
     borderTopWidth: 0,
     backgroundColor: 'transparent',
   },
@@ -3164,16 +3163,17 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
-    paddingVertical: 16,
-    borderRadius: 20,
+    paddingVertical: 11,
+    minHeight: 46,
+    borderRadius: 14,
     borderWidth: 0,
   },
   primaryBtnText: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: 'Outfit_700Bold',
-    fontWeight: '800',
+    fontWeight: '700',
     color: BRAND.cream,
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
   },
   notifContentBox: {
     alignItems: 'center',
@@ -3286,7 +3286,7 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
     fontSize: 15,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: '#F2E7D2',
+    color: BRAND.textPrimary,
   },
   langOptionNameActive: {
     color: '#F2E7D2',
@@ -3412,7 +3412,7 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
     fontSize: 16,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: '#F2E7D2',
+    color: BRAND.textPrimary,
   },
   locationCardBadge: {
     flexDirection: 'row',
@@ -3429,7 +3429,7 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
   },
   locationCardDivider: {
     height: 1,
-    backgroundColor: 'rgba(242, 231, 210, 0.12)',
+    backgroundColor: BRAND.isDark ? 'rgba(242, 231, 210, 0.12)' : BRAND.border,
     marginVertical: 8,
   },
   locationCardBottomRow: {
@@ -3440,7 +3440,7 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
   locationCardSubText: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 12,
-    color: 'rgba(242, 231, 210, 0.8)',
+    color: BRAND.textSecondary,
     flex: 1,
   },
   prayerCardTopRow: {
@@ -3465,7 +3465,12 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
     fontSize: 15,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: '#F2E7D2',
+  },
+  prayerCardTitleTextNormal: {
+    color: BRAND.textPrimary,
+  },
+  prayerCardTitleTextNext: {
+    color: BRAND.cream,
   },
   prayerCardTitleTextDisabled: {
     color: BRAND.textMuted,
@@ -3487,17 +3492,25 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
   prayerCardTimeText: {
     fontSize: 13,
     fontFamily: 'Outfit_600SemiBold',
-    color: BRAND.gold,
     fontVariant: ['tabular-nums'],
     marginTop: 1,
+  },
+  prayerCardTimeTextNormal: {
+    color: BRAND.isDark ? BRAND.gold : '#926a1d',
+  },
+  prayerCardTimeTextNext: {
+    color: BRAND.isDark ? BRAND.goldLight : '#f8e8ac',
   },
   prayerCardTimeTextDisabled: {
     color: BRAND.textMuted,
   },
   prayerCardDivider: {
     height: 1,
-    backgroundColor: 'rgba(242, 231, 210, 0.12)',
+    backgroundColor: BRAND.isDark ? 'rgba(242, 231, 210, 0.12)' : BRAND.border,
     marginVertical: 10,
+  },
+  prayerCardDividerNext: {
+    backgroundColor: 'rgba(242, 231, 210, 0.20)',
   },
   prayerCardBottomRow: {
     flexDirection: 'row',
@@ -3513,8 +3526,13 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
   prayerVoiceText: {
     fontSize: 12.5,
     fontFamily: 'Outfit_500Medium',
-    color: '#F2E7D2',
     flex: 1,
+  },
+  prayerVoiceTextNormal: {
+    color: BRAND.textSecondary,
+  },
+  prayerVoiceTextNext: {
+    color: BRAND.cream,
   },
   prayerVoiceTextDisabled: {
     color: BRAND.textMuted,
@@ -3522,8 +3540,12 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
   prayerDefaultBadge: {
     fontSize: 11,
     fontFamily: 'Outfit_400Regular',
-    color: BRAND.gold,
+    color: BRAND.isDark ? BRAND.gold : BRAND.textMuted,
     opacity: 0.9,
+  },
+  prayerDefaultBadgeNext: {
+    color: BRAND.goldLight,
+    opacity: 1,
   },
   previewPlayBtnSmall: {
     flexDirection: 'row',

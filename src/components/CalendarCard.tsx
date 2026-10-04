@@ -64,7 +64,11 @@ export function CalendarCard({
   showConcordance = true,
 }: Props) {
   const { theme, isDark } = useTheme();
-  const [selectedDate, setSelectedDate] = useState<Date>(initialDate);
+  const [selectedDate, setSelectedDate] = useState<Date>(() => {
+    const d = new Date(initialDate);
+    d.setHours(12, 0, 0, 0);
+    return d;
+  });
   const [concordanceMode, setConcordanceMode] = useState<'month' | 'year'>('month');
 
   const t = getTranslation(language);
@@ -179,24 +183,18 @@ export function CalendarCard({
     );
   }, [selectedDate]);
 
-  // Navigate by step (day, month, year depending on mode)
+  // Navigate day by day
   const handleShiftStep = (direction: -1 | 1) => {
     const next = new Date(selectedDate);
-    if (!showConcordance) {
-      next.setDate(next.getDate() + direction);
-    } else if (concordanceMode === 'month') {
-      next.setMonth(next.getMonth() + direction);
-    } else if (concordanceMode === 'year') {
-      next.setFullYear(next.getFullYear() + direction);
-    } else {
-      next.setDate(next.getDate() + direction);
-    }
+    next.setHours(12, 0, 0, 0);
+    next.setDate(next.getDate() + direction);
     setSelectedDate(next);
     onSelectDate?.(next);
   };
 
   const handleResetToday = () => {
     const today = new Date();
+    today.setHours(12, 0, 0, 0);
     setSelectedDate(today);
     onSelectDate?.(today);
   };
@@ -204,9 +202,10 @@ export function CalendarCard({
   // Generate 7-day strip centered around the selected date
   const weekDays = useMemo(() => {
     const days = [];
-    const offsets = isRTL ? [3, 2, 1, 0, -1, -2, -3] : [-3, -2, -1, 0, 1, 2, 3];
+    const offsets = [-3, -2, -1, 0, 1, 2, 3];
     for (const offset of offsets) {
       const d = new Date(selectedDate);
+      d.setHours(12, 0, 0, 0);
       d.setDate(d.getDate() + offset);
       const h = formatHijriUmmAlQura(d);
       const isDayToday = (() => {
@@ -231,7 +230,26 @@ export function CalendarCard({
       });
     }
     return days;
-  }, [selectedDate, isRTL, daysShort]);
+  }, [selectedDate, daysShort]);
+
+  // Numéro de semaine ISO-8601 pour la date sélectionnée
+  const isoWeek = useMemo(() => {
+    const d = new Date(Date.UTC(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  }, [selectedDate]);
+
+  const weekNumberLabel = useMemo(() => {
+    if (language === 'ar') {
+      return `الأسبوع ${toArabicDigits(isoWeek)}`;
+    }
+    if (language === 'en') {
+      return `Week ${isoWeek}`;
+    }
+    return `Semaine ${isoWeek}`;
+  }, [language, isoWeek]);
 
   const dayOfWeekStr = daysFull[selectedDate.getDay()];
   const gregMonthStr = monthsFull[selectedDate.getMonth()];
@@ -301,13 +319,7 @@ export function CalendarCard({
               ]}
             >
               <Text style={[styles.stepIndicatorText, { color: '#f2e7d2' }]}>
-                {!showConcordance
-                  ? (language === 'ar' ? '±يوم' : language === 'en' ? '±1d' : '±1j')
-                  : concordanceMode === 'month'
-                    ? (language === 'ar' ? '±شهر' : '±1m')
-                    : concordanceMode === 'year'
-                      ? (language === 'ar' ? '±سنة' : '±1an')
-                      : (language === 'ar' ? '±يوم' : '±1j')}
+                {language === 'ar' ? '±يوم' : language === 'en' ? '±1d' : '±1j'}
               </Text>
             </View>
           </GoldBorderCard>
@@ -402,19 +414,46 @@ export function CalendarCard({
             {/* 7-Day Interactive Concordance Strip */}
             {showWeekStrip && (
               <View style={styles.stripSection}>
-                <Text style={[styles.stripTitle, { color: theme.textMuted }, isRTL && { textAlign: 'right' }]}>
-                  {t.weekSchedule}
-                </Text>
+                <View style={[styles.stripHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.stripTitle, { color: theme.textMuted }, isRTL && { textAlign: 'right' }]}>
+                    {t.weekSchedule}
+                  </Text>
+                  <View
+                    style={[
+                      styles.weekBadge,
+                      {
+                        backgroundColor: isDark ? 'rgba(207, 174, 104, 0.12)' : 'rgba(207, 174, 104, 0.18)',
+                        borderColor: isDark ? 'rgba(207, 174, 104, 0.45)' : 'rgba(177, 131, 54, 0.55)',
+                      },
+                      isRTL && { flexDirection: 'row-reverse' },
+                    ]}
+                  >
+                    <Ionicons
+                      name="calendar-outline"
+                      size={11}
+                      color={isDark ? theme.goldLight : theme.gold}
+                      style={isRTL ? { marginLeft: 4 } : { marginRight: 4 }}
+                    />
+                    <Text style={[styles.weekBadgeText, { color: isDark ? theme.goldLight : theme.gold }]}>
+                      {weekNumberLabel}
+                    </Text>
+                  </View>
+                </View>
                 <View style={[styles.stripRow, isRTL && { flexDirection: 'row-reverse' }]}>
                   {weekDays.map((item, idx) => {
-                    const hasGoldHighlight = item.isSelected || item.isToday;
                     const pillContent = (
                       <>
                         <Text
                           style={[
                             styles.stripDayName,
-                            { color: item.isSelected ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textMuted },
-                            item.isFriday && { color: theme.emerald, fontWeight: '800' },
+                            {
+                              color: item.isSelected
+                                ? '#f2e7d2'
+                                : item.isFriday
+                                  ? theme.emerald
+                                  : theme.textMuted,
+                            },
+                            (item.isSelected || item.isFriday) && { fontWeight: '800' },
                           ]}
                         >
                           {item.gregorianDayName}
@@ -423,7 +462,9 @@ export function CalendarCard({
                         <Text
                           style={[
                             styles.stripGregNum,
-                            { color: item.isSelected ? theme.textPrimary : theme.textSecondary },
+                            {
+                              color: item.isSelected ? '#f2e7d2' : theme.textPrimary,
+                            },
                             item.isSelected && { fontWeight: '800' },
                           ]}
                         >
@@ -433,13 +474,23 @@ export function CalendarCard({
                         <View
                           style={[
                             styles.stripHijriBadge,
-                            item.isWhiteDay && { backgroundColor: theme.goldMuted },
+                            item.isSelected
+                              ? { backgroundColor: 'rgba(242, 231, 210, 0.22)' }
+                              : item.isWhiteDay
+                                ? { backgroundColor: theme.goldMuted }
+                                : null,
                           ]}
                         >
                           <Text
                             style={[
                               styles.stripHijriNum,
-                              { color: item.isWhiteDay ? theme.gold : theme.textMuted },
+                              {
+                                color: item.isSelected
+                                  ? '#f2e7d2'
+                                  : item.isWhiteDay
+                                    ? theme.gold
+                                    : theme.textMuted,
+                              },
                             ]}
                           >
                             {isRTL ? toArabicDigits(item.hijriDay) : item.hijriDay}
@@ -447,27 +498,34 @@ export function CalendarCard({
                         </View>
 
                         {item.isToday && (
-                          <View style={[styles.todayDot, { backgroundColor: theme.gold }]} />
+                          <View
+                            style={[
+                              styles.todayDot,
+                              { backgroundColor: item.isSelected ? '#f2e7d2' : theme.gold },
+                            ]}
+                          />
                         )}
                       </>
                     );
 
-                    if (hasGoldHighlight) {
+                    if (item.isSelected) {
                       return (
                         <GoldBorderCard
                           key={idx}
                           borderWidth={1.5}
                           borderRadius={12}
                           angle="diagonal"
-                          innerBackgroundColor={theme.cardAlt}
+                          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
                           style={styles.stripPillGoldWrapper}
                           contentStyle={styles.stripPillGoldContent}
                         >
                           <TouchableOpacity
                             style={styles.stripPillInner}
                             onPress={() => {
-                              setSelectedDate(item.date);
-                              onSelectDate?.(item.date);
+                              const d = new Date(item.date);
+                              d.setHours(12, 0, 0, 0);
+                              setSelectedDate(d);
+                              onSelectDate?.(d);
                             }}
                             activeOpacity={0.7}
                           >
@@ -482,11 +540,17 @@ export function CalendarCard({
                         key={idx}
                         style={[
                           styles.stripPill,
-                          { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                          {
+                            backgroundColor: theme.cardAlt,
+                            borderColor: item.isToday ? theme.gold : theme.cardBorder,
+                            borderWidth: item.isToday ? 1.5 : 1,
+                          },
                         ]}
                         onPress={() => {
-                          setSelectedDate(item.date);
-                          onSelectDate?.(item.date);
+                          const d = new Date(item.date);
+                          d.setHours(12, 0, 0, 0);
+                          setSelectedDate(d);
+                          onSelectDate?.(d);
                         }}
                         activeOpacity={0.7}
                       >
@@ -661,8 +725,10 @@ export function CalendarCard({
                             <TouchableOpacity
                               style={styles.concordanceMonthPillContent}
                               onPress={() => {
-                                setSelectedDate(m.startDate);
-                                onSelectDate?.(m.startDate);
+                                const d = new Date(m.startDate);
+                                d.setHours(12, 0, 0, 0);
+                                setSelectedDate(d);
+                                onSelectDate?.(d);
                               }}
                               activeOpacity={0.75}
                             >
@@ -681,8 +747,10 @@ export function CalendarCard({
                           ]}
                           onLayout={handleMonthLayout}
                           onPress={() => {
-                            setSelectedDate(m.startDate);
-                            onSelectDate?.(m.startDate);
+                            const d = new Date(m.startDate);
+                            d.setHours(12, 0, 0, 0);
+                            setSelectedDate(d);
+                            onSelectDate?.(d);
                           }}
                           activeOpacity={0.75}
                         >
@@ -748,8 +816,10 @@ export function CalendarCard({
                             <TouchableOpacity
                               style={styles.concordanceYearPillContent}
                               onPress={() => {
-                                setSelectedDate(item.anchorDate);
-                                onSelectDate?.(item.anchorDate);
+                                const d = new Date(item.anchorDate);
+                                d.setHours(12, 0, 0, 0);
+                                setSelectedDate(d);
+                                onSelectDate?.(d);
                               }}
                               activeOpacity={0.75}
                             >
@@ -937,12 +1007,31 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 10,
   },
+  stripHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
   stripTitle: {
     fontSize: 9.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     letterSpacing: 0.8,
-    marginBottom: 8,
+  },
+  weekBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  weekBadgeText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    letterSpacing: 0.4,
   },
   stripRow: {
     flexDirection: 'row',

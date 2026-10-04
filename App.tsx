@@ -745,6 +745,7 @@ function MainScreen({
       key: 'moon' as const,
       label: t.tabMoon,
       image: require('./assets/icones-menus/moon_star_cream.png'),
+      iconStyle: { width: 36, height: 36 },
       isActive: activeTab === 'moon' && !quranModalVisible,
       onPress: () => handleSelectTab('moon'),
     },
@@ -759,6 +760,7 @@ function MainScreen({
       key: 'quran' as const,
       label: t.tabQuran,
       image: require('./assets/icones-menus/quran_cream.png'),
+      iconStyle: { width: 42, height: 42 },
       isActive: quranModalVisible,
       onPress: () => {
         dismissQibla();
@@ -1125,6 +1127,7 @@ function MainScreen({
                             source={item.image}
                             style={[
                               styles.floatingTab3DIcon,
+                              item.iconStyle,
                               item.isActive && styles.floatingTab3DIconActive,
                             ]}
                           />
