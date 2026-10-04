@@ -629,7 +629,7 @@ export function CalendarCard({
                             },
                           ]}
                         >
-                          {language === 'ar' ? '١٢ شهراً' : language === 'en' ? '12 Months' : '12 Mois'}
+                          {language === 'ar' ? 'أشهر' : language === 'en' ? 'Months' : 'Mois'}
                         </Text>
                       </TouchableOpacity>
                     </GoldBorderCard>
