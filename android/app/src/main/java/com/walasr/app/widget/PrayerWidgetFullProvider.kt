@@ -88,7 +88,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 applyTheme(views, isDark, opacityVal)
                 views.setTextViewText(R.id.widget_full_location, "Grand Yoff")
                 views.setTextViewText(R.id.widget_full_dates, "Wal-Asr")
-                val initialWeatherBmp = LottieWidgetHelper.renderLottieBitmap(context, "clear-night", 140)
+                val initialWeatherBmp = LottieWidgetHelper.renderLottieBitmap(context, "clear-night", 220)
                 if (initialWeatherBmp != null) {
                     views.setImageViewBitmap(R.id.widget_full_weather_icon, initialWeatherBmp)
                 }
@@ -100,8 +100,8 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_full_metric_visibility, "👁 -- km")
                 views.setTextViewText(R.id.widget_full_metric_pressure, "⏲ 1013 hPa")
                 views.setTextViewText(R.id.widget_full_metric_rain, "☂ 0%")
-                views.setTextViewText(R.id.widget_full_metric_dew_point, "💧 Pt de rosée --°")
-                views.setTextViewText(R.id.widget_full_metric_soil_temp, "🌡️ Sol 0 cm --°")
+                views.setTextViewText(R.id.widget_full_metric_dew_point, "💧 Rosée --°")
+                views.setTextViewText(R.id.widget_full_metric_soil_temp, "🌡️ Sol --°")
                 views.setTextViewText(R.id.widget_full_metric_cloud_cover, "☁️ Nuages --%")
                 views.setTextViewText(R.id.widget_full_next_label, "PROCHAINE PRIÈRE")
                 views.setTextViewText(R.id.widget_full_next_name_fr, "Fajr")
@@ -155,8 +155,8 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 val weatherCode = json.optInt("weatherCode", 800)
                 val isDay = json.optBoolean("isDay", false)
                 val lottieWeatherName = LottieWidgetHelper.resolveWeatherLottieName(weatherCode, isDay)
-                val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieWeatherName, 140)
-                    ?: LottieWidgetHelper.renderLottieBitmap(context, if (isDay) "clear-day" else "clear-night", 140)
+                val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieWeatherName, 220)
+                    ?: LottieWidgetHelper.renderLottieBitmap(context, if (isDay) "clear-day" else "clear-night", 220)
                 if (weatherBmp != null) {
                     views.setImageViewBitmap(R.id.widget_full_weather_icon, weatherBmp)
                 }
@@ -179,8 +179,8 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_full_metric_rain, "☂ $rainVal%")
 
                 // 3b. Pastilles Métriques Thermiques & Ciel (Point de rosée, Sol 0 cm, Couverture nuageuse)
-                val dewPointStr = json.optString("weatherDewPointStr", "💧 Pt de rosée 24°C")
-                val soilTempStr = json.optString("weatherSoilTempStr", "🌡️ Sol 0 cm 26°C")
+                val dewPointStr = json.optString("weatherDewPointStr", "💧 Rosée 24°")
+                val soilTempStr = json.optString("weatherSoilTempStr", "🌡️ Sol 26°")
                 val cloudCoverStr = json.optString("weatherCloudCoverStr", "☁️ Nuages 85%")
 
                 views.setTextViewText(R.id.widget_full_metric_dew_point, dewPointStr)

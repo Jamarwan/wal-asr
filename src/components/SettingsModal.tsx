@@ -2776,7 +2776,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       : "Configurez l'apparence de vos widgets Android. Chaque choix est automatiquement sauvegardé et synchronisé."}
                 </Text>
 
-                {/* Grand Widget Dashboard (4x3) · Météo, Éphémérides & Prière */}
+                {/* Grand Widget Dashboard (4x4) · Météo, Éphémérides & Prière */}
                 <GoldBorderCard
                   borderWidth={1.5}
                   borderRadius={16}
@@ -2788,10 +2788,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Text style={styles.widgetTitle}>
                       {lang === 'ar'
-                        ? 'الويدجت الشامل (٤×٣) · الطقس والصلاة'
+                        ? 'الويدجت الشامل (٤×٤) · الطقس والصلاة'
                         : lang === 'en'
-                        ? 'Full Dashboard Widget (4x3)'
-                        : 'Grand Widget Dashboard (4x3)'}
+                        ? 'Full Dashboard Widget (4x4)'
+                        : 'Grand Widget Dashboard (4x4)'}
                     </Text>
                     <Ionicons name="partly-sunny-outline" size={20} color={colors.emerald} />
                   </View>
@@ -3258,6 +3258,106 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   ...localSettings.widgetSettings,
                                   prayerWidgetHijri: {
                                     ...(localSettings.widgetSettings?.prayerWidgetHijri || { theme: 'auto' }),
+                                    opacity: opVal,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>
+                              {lang === 'ar' ? `${toArabicDigits(opVal)}٪` : `${opVal}%`}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </GoldBorderCard>
+
+                {/* Widget Verset du Jour (4x2) */}
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                  style={{ marginBottom: 14 }}
+                  contentStyle={{ padding: 16 }}
+                >
+                  <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetTitle}>
+                      {lang === 'ar' ? 'ويدجت آية اليوم (٤×٢)' : lang === 'en' ? 'Verse of the Day Widget (4x2)' : 'Widget Verset du Jour (4x2)'}
+                    </Text>
+                    <Ionicons name="sparkles" size={18} color={colors.gold} />
+                  </View>
+                  <Text style={[styles.widgetSub, isRTL && { textAlign: 'right' }]}>
+                    {lang === 'ar'
+                      ? 'آية قرآنية ملهمة يومياً مع الخط العربي والترجمة والتشغيل الصوتي والمشاركة السريعة.'
+                      : lang === 'en'
+                        ? 'Daily inspiring Quranic verse with Arabic calligraphy, translation, audio playback, and quick sharing.'
+                        : 'Verset coranique quotidien avec calligraphie arabe, traduction, récitation audio et partage direct.'}
+                  </Text>
+
+                  {/* Theme option */}
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'المظهر' : lang === 'en' ? 'Theme' : 'Thème'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[
+                        { key: 'auto', label: lang === 'ar' ? 'تلقائي' : lang === 'en' ? 'Auto' : 'Auto' },
+                        { key: 'dark', label: lang === 'ar' ? 'داكن' : lang === 'en' ? 'Dark' : 'Sombre' },
+                        { key: 'light', label: lang === 'ar' ? 'فاتح' : lang === 'en' ? 'Light' : 'Clair' },
+                      ].map((tOpt) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetVerse?.theme || 'auto') === tOpt.key;
+                        return (
+                          <TouchableOpacity
+                            key={tOpt.key}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetVerse: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetVerse || { opacity: 100 }),
+                                    theme: tOpt.key as any,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>{tOpt.label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Opacity option */}
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'الشفافية' : lang === 'en' ? 'Opacity' : 'Opacité'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[100, 80, 60].map((opVal) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetVerse?.opacity ?? 100) === opVal;
+                        return (
+                          <TouchableOpacity
+                            key={opVal}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetVerse: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetVerse || { theme: 'auto' }),
                                     opacity: opVal,
                                   },
                                 },

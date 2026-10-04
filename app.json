@@ -1,7 +1,8 @@
 {
   "expo": {
-    "name": "Wal-asr",
+    "name": "Wal-Asr",
     "slug": "wal-asr",
+    "scheme": "walasr",
     "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",

@@ -420,7 +420,7 @@ export async function openNotificationSettings(): Promise<void> {
     await notifee.openNotificationSettings();
   } catch {
     if (Platform.OS === 'android') {
-      Linking.openSettings().catch(() => {});
+      Linking.openSettings().catch(() => { });
     }
   }
 }
@@ -429,7 +429,7 @@ export async function openAlarmPermissionSettings(): Promise<void> {
   try {
     await notifee.openAlarmPermissionSettings();
   } catch {
-    Linking.openSettings().catch(() => {});
+    Linking.openSettings().catch(() => { });
   }
 }
 
@@ -437,7 +437,7 @@ export async function openBatteryOptimizationSettings(): Promise<void> {
   try {
     await notifee.openBatteryOptimizationSettings();
   } catch {
-    Linking.openSettings().catch(() => {});
+    Linking.openSettings().catch(() => { });
   }
 }
 
@@ -445,7 +445,7 @@ export async function openPowerManagerSettings(): Promise<void> {
   try {
     await notifee.openPowerManagerSettings();
   } catch {
-    Linking.openSettings().catch(() => {});
+    Linking.openSettings().catch(() => { });
   }
 }
 
@@ -667,23 +667,26 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
     const isTahajjud = prayerKey === 'lastThirdOfTheNight';
     const isNightEvent = isMidnight || isTahajjud;
 
-    const isSystemEvent = isSunrise || isNightEvent;
-
-    const chosenSound = isSystemEvent
+    const chosenSound = isSunrise
       ? 'system_default'
-      : (audioCfg.prayerSounds?.[prayerKey] || (audioCfg.soundType || 'makkah'));
+      : (audioCfg.prayerSounds?.[prayerKey]
+        || (prayerKey === 'fajr' ? audioCfg.fajrSoundType : undefined) // anciens réglages sans prayerSounds
+        || (isNightEvent ? 'system_default' : (audioCfg.soundType || 'makkah')));
     const isSystemTone = SYSTEM_TONE_KEYS.has(chosenSound);
     const customUri = chosenSound === 'custom' ? audioCfg.customAudio?.uri ?? null : null;
     const rawSound = soundKeyToRaw(chosenSound);
-    const playsAdhan = !isSystemEvent && !isSystemTone;
+    const playsAdhan = !isSunrise && !isSystemTone;
 
-    const channelId = isSystemEvent || isSystemTone
+    const channelId = isSunrise || isSystemTone
       ? CHANNEL_DEFAULT
       : nativeAdhan
         ? CHANNEL_ADHAN_VISUAL
         : getChannelIdForSound(chosenSound);
 
-    const nextP = allPrayers.find((item) => item.date.getTime() > prayerMs);
+    // « Ensuite » : prochaine prière ou Chourouq, jamais un évènement de nuit (milieu de la nuit, Tahajjud)
+    const nextP = allPrayers.find(
+      (item) => item.date.getTime() > prayerMs && item.id !== 'middleOfTheNight' && item.id !== 'lastThirdOfTheNight'
+    );
     const nextAt = nextP?.date.getTime();
     const timeoutAfterMs = nextAt
       ? Math.max(60_000, Math.min(nextAt - prayerMs, 12 * 3600 * 1000))
@@ -930,7 +933,8 @@ export async function triggerTestAdhanNotification(
 ): Promise<string> {
   await ensurePrayerNotificationChannels(language);
   const audioCfg = settings.adhanAudio;
-  const chosenSound = audioCfg.soundType || 'makkah';
+  const fajrSound = isFajr ? audioCfg.prayerSounds?.fajr || audioCfg.fajrSoundType : undefined;
+  const chosenSound = fajrSound || audioCfg.soundType || 'makkah';
   const customUri = chosenSound === 'custom' ? audioCfg.customAudio?.uri : undefined;
   const isSystemTone = SYSTEM_TONE_KEYS.has(chosenSound);
 
@@ -1040,12 +1044,15 @@ async function scheduleSnooze(notification: Notification): Promise<void> {
     .catch((e) => console.warn('[notif] Snooze scheduling failed:', e));
 
   if (usesNativeScheduling() && (data.soundRaw || data.customAudioUri)) {
+    const bodyText =
+      (notification.android?.style as any)?.text ?? notification.body ?? '';
     await AdhanPlayer.addAlarm({
       id: `snooze_${snoozeMs}`,
       at: snoozeMs,
       sound: data.customAudioUri ? null : data.soundRaw,
       uri: data.customAudioUri ?? null,
       prayer: String(notification.title ?? ''),
+      body: String(bodyText),
     });
   }
 }
@@ -1082,16 +1089,26 @@ export async function handleNotifeeBackgroundEvent({ type, detail }: Event): Pro
         // Legacy APK only: the native scheduler already started the adhan otherwise.
         if (!AdhanPlayer.hasNativeScheduling() && AdhanPlayer.isSupported()) {
           const sound = data.soundRaw ?? data.soundKey;
+          const bodyText =
+            (notification?.android?.style as any)?.text ?? notification?.body ?? '';
           if (data.customAudioUri) {
-            await AdhanPlayer.playUri(data.customAudioUri, String(notification?.title ?? ''));
+            await AdhanPlayer.playUri(
+              data.customAudioUri,
+              String(notification?.title ?? ''),
+              String(bodyText)
+            );
           } else if (sound) {
-            await AdhanPlayer.play(sound, String(notification?.title ?? ''));
+            await AdhanPlayer.play(
+              sound,
+              String(notification?.title ?? ''),
+              String(bodyText)
+            );
           }
         }
       }
       // Keep the 7-day horizon rolling even if the app is never opened — WITHOUT cancelling
       // the alarms that already exist (a failure half-way no longer loses the next prayers).
-      if (id.startsWith(ID_PRAYER)) await replanFromStoredContext('topup');
+      if (id.startsWith(ID_PRAYER) || id.startsWith(ID_REMIND)) await replanFromStoredContext('topup');
       break;
   }
 }

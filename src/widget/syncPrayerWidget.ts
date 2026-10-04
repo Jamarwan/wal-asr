@@ -5,6 +5,7 @@ import { SupportedLanguage, toArabicDigits, getWeatherConditionDesc } from '../l
 import { AppSettings } from '../lib/settingsService';
 import { CurrentWeather } from '../lib/weatherService';
 import { EphemerisData } from '../lib/ephemeris';
+import { getVerseOfTheDay } from '../quran/verseOfTheDayService';
 
 export async function syncPrayerWidget(params: {
   prayer: PrayerSummary;
@@ -110,36 +111,36 @@ export async function syncPrayerWidget(params: {
 
   const weatherDewPointStr = dewVal != null
     ? language === 'ar'
-      ? `💧 نقطة الندى ${toArabicDigits(dewVal)}° (${dewComfortShort})`
+      ? `💧 ندى ${toArabicDigits(dewVal)}°`
       : language === 'en'
-      ? `💧 Dew Pt ${dewVal}°C (${dewComfortShort})`
-      : `💧 Pt de rosée ${dewVal}°C (${dewComfortShort})`
+      ? `💧 Dew ${dewVal}°`
+      : `💧 Rosée ${dewVal}°`
     : language === 'ar'
-      ? `💧 نقطة الندى --°`
+      ? `💧 ندى --°`
       : language === 'en'
-      ? `💧 Dew Pt --°`
-      : `💧 Pt de rosée --°`;
+      ? `💧 Dew --°`
+      : `💧 Rosée --°`;
 
   const weatherSoilTempStr = soilVal != null
     ? language === 'ar'
-      ? `🌡️ حرارة الأرض ${toArabicDigits(soilVal)}°`
+      ? `🌡️ تربة ${toArabicDigits(soilVal)}°`
       : language === 'en'
-      ? `🌡️ Soil 0 cm ${soilVal}°C`
-      : `🌡️ Sol 0 cm ${soilVal}°C`
+      ? `🌡️ Soil ${soilVal}°`
+      : `🌡️ Sol ${soilVal}°`
     : language === 'ar'
-      ? `🌡️ حرارة الأرض --°`
+      ? `🌡️ تربة --°`
       : language === 'en'
-      ? `🌡️ Soil 0 cm --°`
-      : `🌡️ Sol 0 cm --°`;
+      ? `🌡️ Soil --°`
+      : `🌡️ Sol --°`;
 
   const weatherCloudCoverStr = cloudVal != null
     ? language === 'ar'
-      ? `☁️ الغيوم ${toArabicDigits(cloudVal)}٪`
+      ? `☁️ غيوم ${toArabicDigits(cloudVal)}٪`
       : language === 'en'
       ? `☁️ Clouds ${cloudVal}%`
       : `☁️ Nuages ${cloudVal}%`
     : language === 'ar'
-      ? `☁️ الغيوم --٪`
+      ? `☁️ غيوم --٪`
       : language === 'en'
       ? `☁️ Clouds --%`
       : `☁️ Nuages --%`;
@@ -263,6 +264,7 @@ export async function syncPrayerWidget(params: {
     ephemMoonClean,
     ephemSky,
     ongoingNotification,
+    verseOfTheDay: getVerseOfTheDay(now),
     times: {
       fajr: prayer.fajr,
       sunrise: prayer.sunrise,
@@ -277,6 +279,7 @@ export async function syncPrayerWidget(params: {
       prayerWidgetHijriSquare: { theme: 'auto', opacity: 100 },
       prayerWidgetHijri: { theme: 'auto', opacity: 100 },
       prayerWidgetFull: { theme: 'auto', opacity: 100 },
+      prayerWidgetVerse: { theme: 'auto', opacity: 100 },
     },
   };
 

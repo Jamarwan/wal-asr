@@ -49,6 +49,12 @@
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="walasr"/>
+      </intent-filter>
     </activity>
 
     <!-- AppWidgets -->
@@ -139,6 +145,25 @@
         android:resource="@xml/prayer_widget_full_info"/>
     </receiver>
 
+    <receiver
+      android:name=".widget.PrayerWidgetVerseProvider"
+      android:exported="true"
+      android:label="@string/widget_name_verse">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="android.intent.action.USER_PRESENT"/>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.TIME_CHANGED"/>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+        <action android:name="android.intent.action.DATE_CHANGED"/>
+        <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
+        <action android:name="com.walasr.app.widget.ACTION_REFRESH_VERSE"/>
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/prayer_widget_verse_info"/>
+    </receiver>
+
     <!-- Expo Audio Foreground Playback Service for Background Quran Audio & Lock Screen Controls -->
     <service
       android:name="expo.modules.audio.service.AudioControlsService"
@@ -161,6 +186,11 @@
       android:name=".adhan.AdhanPlayerService"
       android:exported="false"
       android:foregroundServiceType="mediaPlayback"/>
+
+    <!-- Headless JS replanning task service -->
+    <service
+      android:name=".adhan.AdhanReplanTaskService"
+      android:exported="false"/>
 
     <!--
       AdhanAlarmReceiver - native adhan trigger (AlarmManager.setAlarmClock) and

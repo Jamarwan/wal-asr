@@ -132,6 +132,7 @@ export interface WidgetSettings {
   prayerWidgetHijriSquare: WidgetConfig;
   prayerWidgetHijri: WidgetConfig;
   prayerWidgetFull?: WidgetConfig;
+  prayerWidgetVerse?: WidgetConfig;
 }
 
 export interface AppSettings {
@@ -740,6 +741,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     prayerWidgetHijriSquare: { theme: 'auto', opacity: 100 },
     prayerWidgetHijri: { theme: 'auto', opacity: 100 },
     prayerWidgetFull: { theme: 'auto', opacity: 100 },
+    prayerWidgetVerse: { theme: 'auto', opacity: 100 },
   },
 };
 
@@ -757,6 +759,24 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
     const raw = await AsyncStorage.getItem(SETTINGS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
+      const parsedAdhan = parsed.adhanAudio || {};
+      const generalSound = parsedAdhan.soundType || DEFAULT_SETTINGS.adhanAudio.soundType || 'makkah';
+      const fajrFallback = (parsedAdhan.useSpecificFajrSound !== false && parsedAdhan.fajrSoundType)
+        ? parsedAdhan.fajrSoundType
+        : generalSound;
+
+      const rawPrayerSounds = parsedAdhan.prayerSounds || {};
+      const migratedPrayerSounds: Record<NotificationPrayerKey, string> = {
+        fajr: rawPrayerSounds.fajr || fajrFallback,
+        sunrise: rawPrayerSounds.sunrise || 'system_default',
+        dhuhr: rawPrayerSounds.dhuhr || generalSound,
+        asr: rawPrayerSounds.asr || generalSound,
+        maghrib: rawPrayerSounds.maghrib || generalSound,
+        isha: rawPrayerSounds.isha || generalSound,
+        middleOfTheNight: rawPrayerSounds.middleOfTheNight || 'system_default',
+        lastThirdOfTheNight: rawPrayerSounds.lastThirdOfTheNight || 'system_default',
+      };
+
       currentSettings = {
         ...DEFAULT_SETTINGS,
         ...parsed,
@@ -767,7 +787,8 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
         },
         adhanAudio: {
           ...DEFAULT_SETTINGS.adhanAudio,
-          ...(parsed.adhanAudio || {}),
+          ...parsedAdhan,
+          prayerSounds: migratedPrayerSounds,
         },
         quranSettings: {
           ...DEFAULT_SETTINGS.quranSettings,
@@ -797,6 +818,10 @@ export function saveSettings(newSettings: Partial<AppSettings>): AppSettings {
     adhanAudio: {
       ...currentSettings.adhanAudio,
       ...(newSettings.adhanAudio || {}),
+      prayerSounds: {
+        ...(currentSettings.adhanAudio.prayerSounds || {}),
+        ...(newSettings.adhanAudio?.prayerSounds || {}),
+      },
     },
     quranSettings: {
       ...currentSettings.quranSettings,

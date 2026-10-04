@@ -23,6 +23,7 @@ import {
   AppState,
   Animated,
   Easing,
+  Linking,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -54,6 +55,7 @@ import { QuranMiniPlayer } from './src/components/quran/QuranMiniPlayer';
 import { SurahPickerModal } from './src/components/quran/SurahPickerModal';
 import { VerseOfTheDayCard } from './src/components/quran/VerseOfTheDayCard';
 import { useQuranAudio } from './src/quran/useQuranAudio';
+import { togglePlaySingleAyah, setCurrentAyah } from './src/quran/quranService';
 import { syncPrayerWidget } from './src/widget/syncPrayerWidget';
 import {
   schedulePrayerNotifications,
@@ -292,6 +294,46 @@ function MainScreen({
       }
     }
   }, [quranAudio.surahNumber, quranAudio.ayahNumber, quranAudio.isStandaloneAyah]);
+
+  // Écoute des liens profonds (ex: walasr://quran?surah=2&ayah=152&action=play depuis le widget)
+  const initialUrlHandledRef = useRef<boolean>(false);
+  useEffect(() => {
+    const handleUrl = (url: string | null) => {
+      if (!url) return;
+      try {
+        if (url.startsWith('walasr://quran')) {
+          const matchSurah = url.match(/[?&]surah=(\d+)/);
+          const matchAyah = url.match(/[?&]ayah=(\d+)/);
+          const matchAction = url.match(/[?&]action=([^&]+)/);
+
+          const sNum = matchSurah ? parseInt(matchSurah[1], 10) : 1;
+          const aNum = matchAyah ? parseInt(matchAyah[1], 10) : 1;
+          const act = matchAction ? matchAction[1] : 'open';
+
+          if (act === 'play') {
+            togglePlaySingleAyah(sNum, aNum);
+          } else {
+            setFloatingDismissed(false);
+            setQuranModalVisible(true);
+            setCurrentAyah(sNum, aNum);
+          }
+        }
+      } catch (err) {
+        console.warn('[App] Deep link error:', err);
+      }
+    };
+
+    if (!initialUrlHandledRef.current) {
+      initialUrlHandledRef.current = true;
+      Linking.getInitialURL().then((url) => {
+        if (url) handleUrl(url);
+      });
+    }
+
+    const sub = Linking.addEventListener('url', (e) => handleUrl(e.url));
+    return () => sub.remove();
+  }, []);
+
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(new Date());
 
@@ -695,7 +737,7 @@ function MainScreen({
     {
       key: 'prayers' as const,
       label: t.tabPrayers,
-      image: require('./assets/icones-menus/prayer_rug_cream.png'),
+      image: require('./assets/icones-menus/prayer_cream.png'),
       isActive: activeTab === 'prayers' && !quranModalVisible,
       onPress: () => handleSelectTab('prayers'),
     },
@@ -782,51 +824,51 @@ function MainScreen({
             : undefined,
         }}
       >
-      <View
-        onLayout={(e) => {
-          const h = Math.round(e.nativeEvent.layout.height);
-          if (h > 0 && h !== bannerHeight) setBannerHeight(h);
-        }}
-      >
-      <GoldBorderCard
-        borderWidth={1.5}
-        borderRadius={14}
-        angle="horizontal"
-        glow={true}
-        style={[styles.appHeaderWrapper, { width: 'auto' }]}
-      >
-        <DynamicBanner
-          lightXml={BANNER_BG1_SVG_LIGHT}
-          lat={activeLat}
-          lon={activeLon}
-          weather={weather}
-          style={{ width: '100%' }}
-        >
-          {(_isNight, cycleTheme) => {
-            const logoColor = cycleTheme?.textPrimary ?? '#F2E7D2';
-            // Le SVG logo a ses fills hardcodés (#f2e7d2) → on les remplace dynamiquement
-            const coloredLogoSvg = WALASR_LOGO_DARK_SVG.replace(/fill="#f2e7d2"/gi, `fill="${logoColor}"`);
-            return (
-              <View style={[styles.appHeader, { position: 'relative' }]}>
-                <View style={{ position: 'absolute', top: 14, left: 14 }}>
-                  {settings.language === 'ar' ? (
-                    <Text style={[styles.brandTitle, { color: logoColor }]}>
-                      {'العَصْر'}
-                    </Text>
-                  ) : (
-                    <SvgXml
-                      xml={coloredLogoSvg}
-                      width={110}
-                      height={22}
-                    />
-                  )}
-                </View>
-              </View>
-            );
+        <View
+          onLayout={(e) => {
+            const h = Math.round(e.nativeEvent.layout.height);
+            if (h > 0 && h !== bannerHeight) setBannerHeight(h);
           }}
-        </DynamicBanner>
-      </GoldBorderCard>
-      </View>
+        >
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={14}
+            angle="horizontal"
+            glow={true}
+            style={[styles.appHeaderWrapper, { width: 'auto' }]}
+          >
+            <DynamicBanner
+              lightXml={BANNER_BG1_SVG_LIGHT}
+              lat={activeLat}
+              lon={activeLon}
+              weather={weather}
+              style={{ width: '100%' }}
+            >
+              {(_isNight, cycleTheme) => {
+                const logoColor = cycleTheme?.textPrimary ?? '#F2E7D2';
+                // Le SVG logo a ses fills hardcodés (#f2e7d2) → on les remplace dynamiquement
+                const coloredLogoSvg = WALASR_LOGO_DARK_SVG.replace(/fill="#f2e7d2"/gi, `fill="${logoColor}"`);
+                return (
+                  <View style={[styles.appHeader, { position: 'relative' }]}>
+                    <View style={{ position: 'absolute', top: 14, left: 14 }}>
+                      {settings.language === 'ar' ? (
+                        <Text style={[styles.brandTitle, { color: logoColor }]}>
+                          {'العَصْر'}
+                        </Text>
+                      ) : (
+                        <SvgXml
+                          xml={coloredLogoSvg}
+                          width={110}
+                          height={22}
+                        />
+                      )}
+                    </View>
+                  </View>
+                );
+              }}
+            </DynamicBanner>
+          </GoldBorderCard>
+        </View>
       </Animated.View>
 
       {/* Conteneur principal avec Défilement Arrière-Plan et Menu Flottant Haut */}

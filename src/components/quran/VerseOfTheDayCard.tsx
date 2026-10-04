@@ -90,12 +90,12 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
           </TouchableOpacity>
         </View>
 
-        {/* Main Card with Wal-Asr Gold Border & theme.cardAlt background */}
+        {/* Main Card with Wal-Asr Gold Border & theme.card background */}
         <GoldBorderCard
           borderWidth={1.5}
           borderRadius={18}
           angle="diagonal"
-          innerBackgroundColor={theme.cardAlt}
+          innerBackgroundColor={theme.card}
           contentStyle={styles.tileContent}
         >
           {/* Arabic Verse */}
@@ -103,10 +103,10 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
             <Text
               style={[
                 styles.arabicText,
-                { color: isDark ? '#F2E7D2' : '#2A2010' },
+                { color: theme.textPrimary },
               ]}
             >
-              « {verse.arabic} »
+              ﴿ {verse.arabic} ﴾
             </Text>
           </View>
 
@@ -118,7 +118,7 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
                 { color: theme.textSecondary },
               ]}
             >
-              {language === 'en' ? verse.translationEn : verse.translationFr}
+              « {language === 'en' ? verse.translationEn : verse.translationFr} »
             </Text>
           </View>
 
@@ -144,8 +144,8 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
                   isPlaying
                     ? theme.gold
                     : isDark
-                    ? '#0f4d44'
-                    : '#00798e'
+                    ? '#0F4D44'
+                    : '#00798E'
                 }
               >
                 <TouchableOpacity
@@ -168,7 +168,7 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
                   borderWidth={1}
                   borderRadius={16}
                   angle="diagonal"
-                  innerBackgroundColor={isDark ? '#25282F' : '#E5DFD5'}
+                  innerBackgroundColor={theme.cardAlt}
                 >
                   <TouchableOpacity
                     style={styles.iconActionBtn}
@@ -185,7 +185,7 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
                 borderWidth={1}
                 borderRadius={16}
                 angle="diagonal"
-                innerBackgroundColor={isDark ? '#25282F' : '#E5DFD5'}
+                innerBackgroundColor={theme.cardAlt}
               >
                 <TouchableOpacity
                   style={styles.iconActionBtn}

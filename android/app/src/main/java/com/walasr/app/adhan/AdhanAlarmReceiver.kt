@@ -67,6 +67,17 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
             Log.e(TAG, "Foreground service refused for $id - sound notification fallback", e)
             postFallbackNotification(context, sound ?: "adhan_makkah", prayer, body)
         }
+
+        // Trigger background rolling horizon topup via Headless JS
+        if (!id.startsWith(AdhanAlarmScheduler.SNOOZE_PREFIX)) {
+            try {
+                val replanIntent = Intent(context, AdhanReplanTaskService::class.java)
+                com.facebook.react.HeadlessJsTaskService.acquireWakeLockNow(context)
+                context.startService(replanIntent)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not start AdhanReplanTaskService for $id", e)
+            }
+        }
     }
 
     private fun postFallbackNotification(context: Context, sound: String, prayer: String, body: String = "") {

@@ -673,7 +673,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             borderWidth={1.5}
             borderRadius={22}
             glow={true}
-            style={[styles.timerModalCard, { backgroundColor: isDark ? '#1C1E22' : '#F3EFEA' }]}
+            innerBackgroundColor={isDark ? '#1C1E22' : '#F3EFEA'}
+            style={styles.timerModalCard}
+            contentStyle={styles.timerModalContent}
           >
             <View style={styles.timerModalHeader}>
               <View style={styles.timerHeaderTitleGroup}>
@@ -684,7 +686,8 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               </View>
               <TouchableOpacity
                 onPress={() => setIsSleepModalVisible(false)}
-                style={[styles.modalCloseBtn, { backgroundColor: isDark ? '#2A2D33' : '#E5DFD5' }]}
+                style={[styles.modalCloseBtn, { backgroundColor: isDark ? '#25282F' : '#EAE5DC' }]}
+                accessibilityLabel="Fermer"
               >
                 <Ionicons name="close" size={18} color={theme.textPrimary} />
               </TouchableOpacity>
@@ -716,12 +719,12 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                       {
                         backgroundColor: isActive
                           ? isDark
-                            ? '#0f4d44'
-                            : '#00798e'
+                            ? '#0F4D44'
+                            : '#00798E'
                           : isDark
                           ? '#25282F'
-                          : '#E5DFD5',
-                        borderColor: isActive ? '#CFAE68' : 'transparent',
+                          : '#EAE5DC',
+                        borderColor: isActive ? '#CFAE68' : (isDark ? '#2E323B' : '#E0D9CE'),
                       },
                     ]}
                     activeOpacity={0.8}
@@ -731,7 +734,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                         styles.timerOptionText,
                         {
                           color: isActive ? '#F2E7D2' : theme.textPrimary,
-                          fontWeight: isActive ? '700' : '500',
+                          fontFamily: isActive ? 'Outfit_700Bold' : 'Outfit_600SemiBold',
                         },
                       ]}
                     >
@@ -1005,8 +1008,10 @@ const styles = StyleSheet.create({
   timerModalCard: {
     width: '100%',
     maxWidth: 380,
-    padding: 18,
     borderRadius: 22,
+  },
+  timerModalContent: {
+    padding: 18,
   },
   timerModalHeader: {
     flexDirection: 'row',
