@@ -1115,6 +1115,7 @@ function MainScreen({
         isLocating={isLocating}
         gpsError={gpsError}
         weather={weather}
+        ephemeris={ephem}
       />
 
       {/* Saint Coran - Module de Lecture et d'Écoute */}

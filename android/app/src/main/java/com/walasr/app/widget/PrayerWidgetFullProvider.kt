@@ -116,11 +116,21 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 val json = JSONObject(rawJson)
 
                 val widgetSettings = json.optJSONObject("widgetSettings")
-                val config = widgetSettings?.optJSONObject("prayerWidgetFull")
-                    ?: widgetSettings?.optJSONObject("prayerWidget")
-                if (config != null) {
-                    themePref = config.optString("theme", "auto")
-                    opacityVal = config.optInt("opacity", 100)
+                val configFull = widgetSettings?.optJSONObject("prayerWidgetFull")
+                val configMedium = widgetSettings?.optJSONObject("prayerWidget")
+
+                val fullTheme = configFull?.optString("theme", "auto") ?: "auto"
+                val fullOpacity = configFull?.optInt("opacity", 100) ?: 100
+
+                if (fullTheme != "auto" || fullOpacity != 100) {
+                    themePref = fullTheme
+                    opacityVal = fullOpacity
+                } else if (configMedium != null) {
+                    themePref = configMedium.optString("theme", "auto")
+                    opacityVal = configMedium.optInt("opacity", 100)
+                } else {
+                    themePref = fullTheme
+                    opacityVal = fullOpacity
                 }
 
                 val isDark = resolveIsDark(context, themePref)

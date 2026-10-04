@@ -104,6 +104,7 @@ export interface GpsDetails {
 }
 
 import { CurrentWeather } from '../lib/weatherService';
+import { EphemerisData } from '../lib/ephemeris';
 
 interface SettingsModalProps {
   visible: boolean;
@@ -115,6 +116,7 @@ interface SettingsModalProps {
   isLocating?: boolean;
   gpsError?: string | null;
   weather?: CurrentWeather | null;
+  ephemeris?: EphemerisData | null;
 }
 
 type TabType = 'location' | 'prayer' | 'audio' | 'quran' | 'widgets' | 'about';
@@ -715,6 +717,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   isLocating = false,
   gpsError = null,
   weather = null,
+  ephemeris = null,
 }) => {
   const { theme: colors, isDark } = useTheme();
 
@@ -774,16 +777,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [isTestingFajr, setIsTestingFajr] = useState(false);
   const [voicePickerPrayer, setVoicePickerPrayer] = useState<NotificationPrayerKey | null>(null);
   const [isUploadingAudio, setIsUploadingAudio] = useState(false);
-  const [isSyncingWidget, setIsSyncingWidget] = useState(false);
-  const [widgetSyncSuccess, setWidgetSyncSuccess] = useState(false);
   const [health, setHealth] = useState<NotificationHealth | null>(null);
   const [isCheckingHealth, setIsCheckingHealth] = useState(false);
 
   const syncWidgetsWithSettings = React.useCallback(async (newSettings: AppSettings) => {
     try {
       const now = new Date();
-      const lat = localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.latitude : localSettings.selectedCity.latitude;
-      const lon = localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.longitude : localSettings.selectedCity.longitude;
+      const lat = newSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.latitude : newSettings.selectedCity.latitude;
+      const lon = newSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.longitude : newSettings.selectedCity.longitude;
       const prayer = getPrayerTimesForLocation(
         lat,
         lon,
@@ -795,7 +796,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         newSettings.polarCircleResolution
       );
       const hijri = formatHijriUmmAlQura(now, lang, newSettings.hijriAdjustment);
-      const cityName = localSettings.locationMode === 'gps' && gpsDetails
+      const cityName = newSettings.locationMode === 'gps' && gpsDetails
         ? (gpsDetails.cityName || gpsDetails.formattedAddress || 'Position actuelle')
         : getCityDisplayName(newSettings.selectedCity, lang);
 
@@ -805,25 +806,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         hijri,
         language: lang,
         widgetSettings: newSettings.widgetSettings,
+        weather,
+        ephemeris,
       });
     } catch (e) {
       console.warn('Auto widget sync error:', e);
     }
-  }, [localSettings, gpsDetails, lang]);
-
-  const handleManualWidgetSync = async () => {
-    setIsSyncingWidget(true);
-    setWidgetSyncSuccess(false);
-    try {
-      await syncWidgetsWithSettings(localSettings);
-      setWidgetSyncSuccess(true);
-      setTimeout(() => setWidgetSyncSuccess(false), 4000);
-    } catch (e) {
-      console.warn('Widget sync error:', e);
-    } finally {
-      setIsSyncingWidget(false);
-    }
-  };
+  }, [gpsDetails, lang, weather, ephemeris]);
 
   // Profil automatique des prières basé sur le lieu actuel
   const autoProfile = useMemo(() => {
@@ -1081,6 +1070,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
   };
 
   const handleSelectLanguage = (lang: AppSettings['language']) => {
@@ -1090,6 +1080,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
   };
   const handleSelectCity = (city: CityConfig) => {
     const autoProf = getAutomatedPrayerProfile(city.country, undefined, city.latitude, city.longitude);
@@ -1102,6 +1093,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
   };
 
   const handleCopyGpsToManual = useCallback(() => {
@@ -1166,6 +1158,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
     onRequestGpsLocation();
   };
 
@@ -1176,6 +1169,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
   };
 
   const handleSelectMadhab = (madhab: MadhabKey) => {
@@ -1185,6 +1179,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
   };
 
   const handleSelectHighLat = (rule: HighLatitudeRuleKey) => {
@@ -1194,6 +1189,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
   };
 
   const handleSelectPolar = (res: PolarCircleResolutionKey) => {
@@ -1203,6 +1199,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
   };
 
   const adjustOffset = (prayerKey: keyof AppSettings['offsets'], delta: number) => {
@@ -1217,6 +1214,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
   };
 
   const selectHijriAdjustment = (adj: number) => {
@@ -1226,6 +1224,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
   };
 
   // Fixed toggle ensuring sunrise and all prayers toggle cleanly
@@ -2771,13 +2770,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </Text>
                 <Text style={styles.widgetSub}>
                   {lang === 'ar'
-                    ? 'تخصيص مظهر الويدجت ومزامنة مواقيت الصلاة فورياً مع شاشة الهاتف'
+                    ? 'تخصيص مظهر وتنسيق عناصر الشاشة الرئيسية. يتم حفظ وتحديث كافة التغييرات تلقائياً.'
                     : lang === 'en'
-                      ? 'Configure Android widget appearance and synchronize prayer times'
-                      : "Configurez l'apparence des widgets Android et synchronisez les horaires"}
+                      ? 'Customize Android widget appearance. All changes are automatically saved and synced.'
+                      : "Configurez l'apparence de vos widgets Android. Chaque choix est automatiquement sauvegardé et synchronisé."}
                 </Text>
 
-                {/* Synchronisation Manuelle Rapide */}
+                {/* Grand Widget Dashboard (4x3) · Météo, Éphémérides & Prière */}
                 <GoldBorderCard
                   borderWidth={1.5}
                   borderRadius={16}
@@ -2788,48 +2787,97 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Text style={styles.widgetTitle}>
-                      {lang === 'ar' ? 'تحديث الويدجت فورياً' : lang === 'en' ? 'Sync Widgets Now' : 'Synchroniser maintenant'}
+                      {lang === 'ar'
+                        ? 'الويدجت الشامل (٤×٣) · الطقس والصلاة'
+                        : lang === 'en'
+                        ? 'Full Dashboard Widget (4x3)'
+                        : 'Grand Widget Dashboard (4x3)'}
                     </Text>
-                    <Ionicons name="refresh-circle-outline" size={22} color={colors.emerald} />
+                    <Ionicons name="partly-sunny-outline" size={20} color={colors.emerald} />
                   </View>
                   <Text style={[styles.widgetSub, isRTL && { textAlign: 'right' }]}>
                     {lang === 'ar'
-                      ? 'إرسال أحدث مواقيت الصلاة والتاريخ الهجري مباشرة إلى تطبيقات الويدجت النشطة.'
+                      ? 'ويدجت لوحة القيادة المتكاملة: الطقس المباشر، التاريخ الهجري، الصلاة القادمة وشريط التقدم.'
                       : lang === 'en'
-                        ? 'Push latest prayer times and Hijri date directly to active home screen widgets.'
-                        : "Transmet immédiatement les horaires calculés et la date hégirienne aux widgets de votre écran d'accueil."}
+                      ? 'Complete dashboard widget: live weather, upcoming prayer, progress bar, and Hijri date.'
+                      : 'Widget dashboard complet : météo en direct, prochaine prière, jauge de progression et date hégirienne.'}
                   </Text>
 
-                  <TouchableOpacity
-                    style={[styles.widgetSyncBtn, isRTL && { flexDirection: 'row-reverse' }]}
-                    onPress={handleManualWidgetSync}
-                    disabled={isSyncingWidget}
-                    activeOpacity={0.8}
-                  >
-                    {isSyncingWidget ? (
-                      <ActivityIndicator size="small" color="#F2E7D2" />
-                    ) : (
-                      <Ionicons name="sync-outline" size={18} color="#F2E7D2" />
-                    )}
-                    <Text style={styles.widgetSyncBtnText}>
-                      {isSyncingWidget
-                        ? (lang === 'ar' ? 'جارٍ التحديث...' : lang === 'en' ? 'Syncing...' : 'Synchronisation...')
-                        : (lang === 'ar' ? 'مزامنة الويدجت الآن' : lang === 'en' ? 'Sync Widgets' : 'Synchroniser les widgets')}
+                  {/* Theme option */}
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'المظهر' : lang === 'en' ? 'Theme' : 'Thème'}
                     </Text>
-                  </TouchableOpacity>
-
-                  {widgetSyncSuccess && (
-                    <View style={[styles.widgetSuccessBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-                      <Ionicons name="checkmark-circle" size={16} color={colors.emerald} />
-                      <Text style={styles.widgetSuccessText}>
-                        {lang === 'ar'
-                          ? 'تم تحديث الويدجت على شاشة هاتفك بنجاح!'
-                          : lang === 'en'
-                            ? 'Widgets successfully updated on your home screen!'
-                            : "Widgets synchronisés avec succès sur l'écran d'accueil !"}
-                      </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[
+                        { key: 'auto', label: lang === 'ar' ? 'تلقائي' : lang === 'en' ? 'Auto' : 'Auto' },
+                        { key: 'dark', label: lang === 'ar' ? 'داكن' : lang === 'en' ? 'Dark' : 'Sombre' },
+                        { key: 'light', label: lang === 'ar' ? 'فاتح' : lang === 'en' ? 'Light' : 'Clair' },
+                      ].map((tOpt) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetFull?.theme || 'auto') === tOpt.key;
+                        return (
+                          <TouchableOpacity
+                            key={tOpt.key}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetFull: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetFull || { opacity: 100 }),
+                                    theme: tOpt.key as any,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>{tOpt.label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
                     </View>
-                  )}
+                  </View>
+
+                  {/* Opacity option */}
+                  <View style={[styles.widgetControlRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={styles.widgetControlLabel}>
+                      {lang === 'ar' ? 'الشفافية' : lang === 'en' ? 'Opacity' : 'Opacité'}
+                    </Text>
+                    <View style={[styles.widgetPillGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[100, 80, 60].map((opVal) => {
+                        const isSel = (localSettings.widgetSettings?.prayerWidgetFull?.opacity ?? 100) === opVal;
+                        return (
+                          <TouchableOpacity
+                            key={opVal}
+                            style={[styles.widgetPill, isSel && styles.widgetPillActive]}
+                            onPress={() => {
+                              const updated: AppSettings = {
+                                ...localSettings,
+                                widgetSettings: {
+                                  ...localSettings.widgetSettings,
+                                  prayerWidgetFull: {
+                                    ...(localSettings.widgetSettings?.prayerWidgetFull || { theme: 'auto' }),
+                                    opacity: opVal,
+                                  },
+                                },
+                              };
+                              setLocalSettings(updated);
+                              onSaveSettings(updated);
+                              syncWidgetsWithSettings(updated);
+                            }}
+                          >
+                            <Text style={[styles.widgetPillText, isSel && styles.widgetPillTextActive]}>
+                              {lang === 'ar' ? `${toArabicDigits(opVal)}٪` : `${opVal}%`}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
                 </GoldBorderCard>
 
                 {/* Grand Widget (4x2) */}
@@ -5031,39 +5079,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: '#F2E7D2',
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-  },
-  widgetSyncBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
-    paddingVertical: 12,
-    borderRadius: 12,
-    marginTop: 4,
-  },
-  widgetSyncBtnText: {
-    fontSize: 14,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
-    color: '#F2E7D2',
-  },
-  widgetSuccessBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: colors.emeraldMuted,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    marginTop: 10,
-  },
-  widgetSuccessText: {
-    fontSize: 12.5,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
-    color: isDark ? colors.emeraldLight : colors.emerald,
   },
   widgetGuideCard: {
     padding: 16,
