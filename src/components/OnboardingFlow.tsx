@@ -469,6 +469,11 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
   const handleFinish = () => {
     stopAudioPreview();
+    const chosenVoice =
+      adhanSoundType === 'beep' || adhanSoundType === 'system_default'
+        ? 'system_default'
+        : adhanSoundType;
+
     onComplete({
       locationMode,
       selectedCity,
@@ -483,12 +488,24 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       adhanAudio: {
         ...initialSettings.adhanAudio,
         fajr: notificationsEnabled,
-        sunrise: false,
+        sunrise: notificationsEnabled,
         dhuhr: notificationsEnabled,
         asr: notificationsEnabled,
         maghrib: notificationsEnabled,
         isha: notificationsEnabled,
-        soundType: adhanSoundType,
+        middleOfTheNight: false,
+        lastThirdOfTheNight: false,
+        soundType: chosenVoice,
+        prayerSounds: {
+          fajr: chosenVoice,
+          sunrise: 'system_default',
+          dhuhr: chosenVoice,
+          asr: chosenVoice,
+          maghrib: chosenVoice,
+          isha: chosenVoice,
+          middleOfTheNight: 'system_default',
+          lastThirdOfTheNight: 'system_default',
+        },
         preReminderMinutes,
       },
       quranSettings: {
@@ -1472,7 +1489,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   { key: 'madinah', title: t.adhanMadinahTitle, sub: t.adhanMadinahSub },
                   { key: 'quds', title: t.adhanQudsTitle, sub: t.adhanQudsSub },
                   { key: 'abdul_basit', title: t.adhanAbdulBasitTitle, sub: t.adhanAbdulBasitSub },
-                  { key: 'beep', title: t.adhanBeepTitle, sub: t.adhanBeepSub },
+                  { key: 'system_default', title: t.adhanBeepTitle, sub: t.adhanBeepSub },
                 ].map((item) => {
                   const isSel = adhanSoundType === item.key;
                   const isPlaying = currentlyPlayingAudio === item.key;
@@ -1506,29 +1523,31 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                           </Text>
                         </View>
 
-                        <TouchableOpacity
-                          style={[
-                            styles.previewPlayBtn,
-                            { backgroundColor: 'rgba(242, 231, 210, 0.2)', borderColor: '#F2E7D2' },
-                            isRTL && { flexDirection: 'row-reverse' },
-                          ]}
-                          onPress={() => toggleAudioPreview(item.key)}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        >
-                          <Ionicons
-                            name={isPlaying ? 'stop' : 'play'}
-                            size={13}
-                            color="#F2E7D2"
-                          />
-                          <Text
+                        {item.key !== 'system_default' && (
+                          <TouchableOpacity
                             style={[
-                              styles.previewPlayBtnText,
-                              { color: '#F2E7D2' },
+                              styles.previewPlayBtn,
+                              { backgroundColor: 'rgba(242, 231, 210, 0.2)', borderColor: '#F2E7D2' },
+                              isRTL && { flexDirection: 'row-reverse' },
                             ]}
+                            onPress={() => toggleAudioPreview(item.key)}
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           >
-                            {isPlaying ? t.audioPreviewStop : t.audioPreviewPlay}
-                          </Text>
-                        </TouchableOpacity>
+                            <Ionicons
+                              name={isPlaying ? 'stop' : 'play'}
+                              size={13}
+                              color="#F2E7D2"
+                            />
+                            <Text
+                              style={[
+                                styles.previewPlayBtnText,
+                                { color: '#F2E7D2' },
+                              ]}
+                            >
+                              {isPlaying ? t.audioPreviewStop : t.audioPreviewPlay}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
                       </TouchableOpacity>
                     </GoldBorderCard>
                   ) : (
@@ -1552,30 +1571,32 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                         </Text>
                       </View>
 
-                      <TouchableOpacity
-                        style={[
-                          styles.previewPlayBtn,
-                          { backgroundColor: BRAND.card, borderColor: BRAND.borderDiscreet },
-                          isPlaying && styles.previewPlayBtnActive,
-                          isRTL && { flexDirection: 'row-reverse' },
-                        ]}
-                        onPress={() => toggleAudioPreview(item.key)}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <Ionicons
-                          name={isPlaying ? 'stop' : 'play'}
-                          size={13}
-                          color={isPlaying ? '#FFFFFF' : BRAND.gold}
-                        />
-                        <Text
+                      {item.key !== 'system_default' && (
+                        <TouchableOpacity
                           style={[
-                            styles.previewPlayBtnText,
-                            isPlaying && styles.previewPlayBtnTextActive,
+                            styles.previewPlayBtn,
+                            { backgroundColor: BRAND.card, borderColor: BRAND.borderDiscreet },
+                            isPlaying && styles.previewPlayBtnActive,
+                            isRTL && { flexDirection: 'row-reverse' },
                           ]}
+                          onPress={() => toggleAudioPreview(item.key)}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                         >
-                          {isPlaying ? t.audioPreviewStop : t.audioPreviewPlay}
-                        </Text>
-                      </TouchableOpacity>
+                          <Ionicons
+                            name={isPlaying ? 'stop' : 'play'}
+                            size={13}
+                            color={isPlaying ? '#FFFFFF' : BRAND.gold}
+                          />
+                          <Text
+                            style={[
+                              styles.previewPlayBtnText,
+                              isPlaying && styles.previewPlayBtnTextActive,
+                            ]}
+                          >
+                            {isPlaying ? t.audioPreviewStop : t.audioPreviewPlay}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
                     </TouchableOpacity>
                   );
                 })}
@@ -1597,8 +1618,10 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               <View style={[styles.chipsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 {[
                   { value: 0, label: t.preReminderExact },
+                  { value: 5, label: t.preReminder5 },
                   { value: 10, label: t.preReminder10 },
                   { value: 15, label: t.preReminder15 },
+                  { value: 20, label: t.preReminder20 },
                 ].map((chip) => {
                   const isSel = preReminderMinutes === chip.value;
                   return isSel ? (

@@ -7,22 +7,71 @@ import notifee, {
   AndroidNotificationSetting,
   AuthorizationStatus,
   TriggerType,
+  TimestampTrigger,
+  Notification,
   Event,
   EventType,
 } from '@notifee/react-native';
-import { Platform } from 'react-native';
+import { Alert, Platform, Linking } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getPrayerTimesForLocation, PrayerItem, PrayerSummary } from '../lib/prayerService';
-import { AppSettings } from '../lib/settingsService';
+import { AppSettings, NotificationPrayerKey } from '../lib/settingsService';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { HijriDateInfo, formatHijriUmmAlQura } from '../lib/hijri';
 import { toggleAudioPreview, stopAudioPreview } from '../lib/audioService';
-import { AdhanPlayer } from '../lib/adhanPlayer';
+import { AdhanPlayer, BUNDLED_RAW_SOUNDS, soundKeyToRaw } from '../lib/adhanPlayer';
+
+/*
+ * ARCHITECTURE (Android)
+ * ──────────────────────
+ *  - Visual notification : notifee trigger (SET_ALARM_CLOCK), on a SILENT channel.
+ *  - Adhan audio         : native AlarmManager.setAlarmClock -> AdhanAlarmReceiver ->
+ *                          AdhanPlayerService (STREAM_ALARM). No JS involved, so it
+ *                          works with the app killed and is never played twice.
+ *  - Legacy APK (no native scheduler): sound channels + DELIVERED handler, as before.
+ *  - Rolling horizon     : 7 days planned. Every delivered prayer notification tops the
+ *                          horizon up from the persisted context (headless JS) WITHOUT
+ *                          cancelling the alarms that already exist (mode 'topup').
+ *                          A foreground call rebuilds everything ('full'), which also
+ *                          repairs alarms lost to a force-stop.
+ *  - iOS                 : local notifications only (default sound), capped at 60 pending
+ *                          requests (iOS keeps 64). No background re-plan: the plan is
+ *                          refreshed when the app is opened.
+ */
 
 const CHANNEL_DEFAULT = 'wal_asr_prayer_default';
-const CHANNEL_REMINDER = 'wal_asr_prayer_reminder';
+const CHANNEL_REMINDER = 'wal_asr_prayer_reminder_v2';
+const LEGACY_CHANNEL_REMINDER = 'wal_asr_prayer_reminder';
+export const CHANNEL_ADHAN_VISUAL = 'wal_asr_adhan_visual_v2';
 export const CHANNEL_ONGOING = 'wal_asr_ongoing_prayer';
 export const CHANNEL_TEST = 'wal_asr_adhan_test_preview';
 export const ONGOING_NOTIFICATION_ID = 'wal_asr_ongoing_prayer';
+
+const ID_PRAYER = 'wal_asr_prayer_';
+const ID_REMIND = 'wal_asr_remind_';
+const ID_SNOOZE = 'wal_asr_snooze_';
+const ID_TEST = 'wal_asr_test_adhan';
+
+const PLAN_DAYS = 7;
+const SNOOZE_MINUTES = 10;
+const CONTEXT_KEY = 'wal_asr_notif_context_v1';
+const PLAN_SIG_KEY = 'wal_asr_notif_plan_sig_v1';
+const EXACT_PROMPT_KEY = 'wal_asr_exact_alarm_prompt_at';
+const BATTERY_PROMPT_KEY = 'wal_asr_battery_prompt_v1';
+
+/** iOS keeps at most 64 pending local notifications: stay below it (snoozes, test…). */
+const IOS_MAX_PENDING = 60;
+
+/** Sound keys that use the system notification tone instead of a full adhan. */
+const SYSTEM_TONE_KEYS = new Set(['beep', 'system_default']);
+
+type Lang = SupportedLanguage;
+const tr = (language: Lang, fr: string, en: string, ar: string) =>
+  language === 'ar' ? ar : language === 'en' ? en : fr;
+
+/** Prayer name in the notification language (nameEn falls back to the French name on old items). */
+const prayerLabel = (p: PrayerItem, language: Lang): string =>
+  language === 'ar' ? p.nameAr : language === 'en' ? p.nameEn ?? p.name : p.name;
 
 /**
  * Formate la date d'en-tête (subText) des notifications non permanentes selon la configuration langue :
@@ -55,91 +104,68 @@ export function formatNotificationDate(
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
+/** Kept for backward compatibility — delegates to the single sound table in adhanPlayer.ts. */
 export function getRawSoundNameForConfig(soundKey: string): string {
-  switch (soundKey) {
-    case 'fajr_makkah':
-    case 'makkah':
-      return 'adhan_makkah';
-    case 'fajr_madinah':
-    case 'madinah':
-      return 'adhan_madina';
-    case 'fajr_abdul_basit':
-    case 'abdul_basit':
-      return 'adhan_abdul_basit';
-    case 'fajr_aqsa':
-    case 'quds':
-      return 'adhan_aqsa';
-    case 'minshawi':
-      return 'adhan_minshawi';
-    case 'egypt':
-      return 'adhan_egypt';
-    case 'yusuf_islam':
-      return 'adhan_yusuf_islam';
-    case 'short_takbeer':
-      return 'adhan_hafiz_murad';
-    case 'abdul_ghaffar':
-      return 'adhan_abdul_ghaffar';
-    case 'abdul_hakam':
-      return 'adhan_abdul_hakam';
-    case 'al_hussaini':
-      return 'adhan_al_hussaini';
-    case 'bakir_bash':
-      return 'adhan_bakir_bash';
-    case 'hafez':
-      return 'adhan_hafez';
-    case 'halab':
-      return 'adhan_halab';
-    case 'naghshbandi':
-      return 'adhan_naghshbandi';
-    case 'saber':
-      return 'adhan_saber';
-    case 'sharif_doman':
-      return 'adhan_sharif_doman';
-    default:
-      return 'adhan_makkah';
-  }
+  return soundKeyToRaw(soundKey);
 }
 
 export function getChannelIdForSound(soundKey: string): string {
-  if (soundKey === 'beep' || soundKey === 'system_default') {
+  if (SYSTEM_TONE_KEYS.has(soundKey)) {
     return CHANNEL_DEFAULT;
   }
-  const raw = getRawSoundNameForConfig(soundKey);
-  return `wal_asr_adhan_${raw}`;
+  return `wal_asr_adhan_${soundKeyToRaw(soundKey)}`;
 }
 
+const ADHAN_CHANNEL_LABELS: Record<string, string> = {
+  adhan_makkah: 'Adhan La Mecque',
+  adhan_madina: 'Adhan Médine',
+  adhan_abdul_basit: 'Adhan Abdul Basit',
+  adhan_aqsa: 'Adhan Al-Aqsa',
+  adhan_minshawi: 'Adhan Al-Minshawi',
+  adhan_egypt: 'Adhan Égypte',
+  adhan_yusuf_islam: 'Adhan Yusuf Islam',
+  adhan_hafiz_murad: 'Takbeerat',
+  adhan_abdul_ghaffar: 'Adhan Abdul Ghaffar',
+  adhan_abdul_hakam: 'Adhan Abdul Hakam',
+  adhan_al_hussaini: 'Adhan Al-Hussaini',
+  adhan_bakir_bash: 'Adhan Bakir Bash',
+  adhan_hafez: 'Adhan Hafez',
+  adhan_halab: 'Adhan Halab (Alep)',
+  adhan_naghshbandi: 'Adhan Naghshbandi',
+  adhan_saber: 'Adhan Saber',
+  adhan_sharif_doman: 'Adhan Sharif Doman',
+};
+
+function usesNativeScheduling(): boolean {
+  return Platform.OS === 'android' && AdhanPlayer.hasNativeScheduling();
+}
+
+let channelsReadyFor: string | null = null;
+
 /**
- * Initializes and registers high-priority Android notification channels with audio
+ * Initializes and registers Android notification channels (idempotent, cached per language).
  */
 export async function ensurePrayerNotificationChannels(language: SupportedLanguage = 'fr'): Promise<void> {
+  const nativeAdhan = usesNativeScheduling();
+  const cacheKey = `${language}|${nativeAdhan}`;
+  if (channelsReadyFor === cacheKey) return;
+
   if (Platform.OS === 'ios') {
     try {
       await notifee.setNotificationCategories([
         {
           id: 'prayer_category',
           actions: [
-            {
-              id: 'stop_adhan',
-              title: language === 'ar' ? 'إيقاف' : language === 'en' ? 'Stop' : 'Arrêter',
-            },
-            {
-              id: 'default',
-              title: language === 'ar' ? 'فتح' : language === 'en' ? 'Open' : 'Ouvrir',
-              foreground: true,
-            },
+            { id: 'stop_adhan', title: tr(language, 'Arrêter', 'Stop', 'إيقاف') },
+            { id: 'default', title: tr(language, 'Ouvrir', 'Open', 'فتح'), foreground: true },
           ],
         },
         {
           id: 'reminder_category',
-          actions: [
-            {
-              id: 'default',
-              title: language === 'ar' ? 'فتح' : language === 'en' ? 'Open' : 'Ouvrir',
-              foreground: true,
-            },
-          ],
+          actions: [{ id: 'default', title: tr(language, 'Ouvrir', 'Open', 'فتح'), foreground: true }],
         },
       ]);
+      channelsReadyFor = cacheKey;
     } catch (e) {
       console.warn('[notif] Error setting iOS notification categories:', e);
     }
@@ -147,88 +173,94 @@ export async function ensurePrayerNotificationChannels(language: SupportedLangua
   }
   if (Platform.OS !== 'android') return;
 
-  // 1. Default standard channel (used for Sunrise and system tone notifications)
+  // 1. Default standard channel (Sunrise and system-tone notifications)
   await notifee.createChannel({
     id: CHANNEL_DEFAULT,
-    name:
-      language === 'ar'
-        ? 'وَالْعَصْرِ · مواقيت الصلاة والشروق'
-        : language === 'en'
-        ? 'Wal-Asr · Prayer Times & Sunrise'
-        : 'Wal-Asr · Horaires de prière & Lever du soleil',
+    name: tr(
+      language,
+      'Wal-Asr · Horaires de prière & Lever du soleil',
+      'Wal-Asr · Prayer Times & Sunrise',
+      'وَالْعَصْرِ · مواقيت الصلاة والشروق'
+    ),
     importance: AndroidImportance.HIGH,
     visibility: AndroidVisibility.PUBLIC,
     vibration: true,
     sound: 'default',
   });
 
-  // 2. Pre-prayer reminder channel
+  // 2. Pre-prayer reminder channel (v2: audible — the v1 channel had no sound)
   await notifee.createChannel({
     id: CHANNEL_REMINDER,
-    name:
-      language === 'ar'
-        ? 'وَالْعَصْرِ · التذكير قبل الصلاة (١٠-١٥ دقيقة)'
-        : language === 'en'
-        ? 'Wal-Asr · Pre-prayer Reminder (10-15 min)'
-        : 'Wal-Asr · Rappel avant l’heure (10-15 min)',
+    name: tr(
+      language,
+      'Wal-Asr · Rappel avant l’heure',
+      'Wal-Asr · Pre-prayer Reminder',
+      'وَالْعَصْرِ · التذكير قبل الصلاة'
+    ),
     importance: AndroidImportance.HIGH,
     visibility: AndroidVisibility.PUBLIC,
     vibration: true,
+    sound: 'default',
   });
+  await notifee.deleteChannel(LEGACY_CHANNEL_REMINDER).catch(() => { });
 
-  // 3. Adhan audio channels for bundled raw reciters
-  const adhanList = [
-    { id: 'wal_asr_adhan_adhan_makkah', name: 'Wal-Asr · Adhan La Mecque', sound: 'adhan_makkah' },
-    { id: 'wal_asr_adhan_adhan_madina', name: 'Wal-Asr · Adhan Médine', sound: 'adhan_madina' },
-    { id: 'wal_asr_adhan_adhan_abdul_basit', name: 'Wal-Asr · Adhan Abdul Basit', sound: 'adhan_abdul_basit' },
-    { id: 'wal_asr_adhan_adhan_aqsa', name: 'Wal-Asr · Adhan Al-Aqsa', sound: 'adhan_aqsa' },
-    { id: 'wal_asr_adhan_adhan_minshawi', name: 'Wal-Asr · Adhan Al-Minshawi', sound: 'adhan_minshawi' },
-    { id: 'wal_asr_adhan_adhan_egypt', name: 'Wal-Asr · Adhan Égypte', sound: 'adhan_egypt' },
-    { id: 'wal_asr_adhan_adhan_yusuf_islam', name: 'Wal-Asr · Adhan Yusuf Islam', sound: 'adhan_yusuf_islam' },
-    { id: 'wal_asr_adhan_adhan_hafiz_murad', name: 'Wal-Asr · Takbeerat', sound: 'adhan_hafiz_murad' },
-    { id: 'wal_asr_adhan_adhan_abdul_ghaffar', name: 'Wal-Asr · Adhan Abdul Ghaffar', sound: 'adhan_abdul_ghaffar' },
-    { id: 'wal_asr_adhan_adhan_abdul_hakam', name: 'Wal-Asr · Adhan Abdul Hakam', sound: 'adhan_abdul_hakam' },
-    { id: 'wal_asr_adhan_adhan_al_hussaini', name: 'Wal-Asr · Adhan Al-Hussaini', sound: 'adhan_al_hussaini' },
-    { id: 'wal_asr_adhan_adhan_bakir_bash', name: 'Wal-Asr · Adhan Bakir Bash', sound: 'adhan_bakir_bash' },
-    { id: 'wal_asr_adhan_adhan_hafez', name: 'Wal-Asr · Adhan Hafez', sound: 'adhan_hafez' },
-    { id: 'wal_asr_adhan_adhan_halab', name: 'Wal-Asr · Adhan Halab (Alep)', sound: 'adhan_halab' },
-    { id: 'wal_asr_adhan_adhan_naghshbandi', name: 'Wal-Asr · Adhan Naghshbandi', sound: 'adhan_naghshbandi' },
-    { id: 'wal_asr_adhan_adhan_saber', name: 'Wal-Asr · Adhan Saber', sound: 'adhan_saber' },
-    { id: 'wal_asr_adhan_adhan_sharif_doman', name: 'Wal-Asr · Adhan Sharif Doman', sound: 'adhan_sharif_doman' },
-  ];
-
-  for (const ch of adhanList) {
+  if (nativeAdhan) {
+    // 3a. Silent visual channel: the adhan is played by AdhanPlayerService (no double audio).
     await notifee.createChannel({
-      id: ch.id,
-      name: ch.name,
+      id: CHANNEL_ADHAN_VISUAL,
+      name: tr(language, 'Wal-Asr · Heure de la prière', 'Wal-Asr · Prayer time', 'وَالْعَصْرِ · وقت الصلاة'),
+      description: tr(
+        language,
+        "L'adhan est joué par l'application, même en mode silencieux.",
+        'The adhan is played by the app, even in silent mode.',
+        'يُرفع الأذان من التطبيق حتى في الوضع الصامت.'
+      ),
       importance: AndroidImportance.HIGH,
       visibility: AndroidVisibility.PUBLIC,
       vibration: true,
-      sound: ch.sound,
     });
+    // Per-reciter sound channels are no longer used (the native receiver re-creates one
+    // on demand if it ever needs its sound-notification fallback).
+    for (const raw of BUNDLED_RAW_SOUNDS) {
+      await notifee.deleteChannel(`wal_asr_adhan_${raw}`).catch(() => { });
+    }
+  } else {
+    // 3b. Legacy APK: adhan carried by the channel sound.
+    for (const raw of BUNDLED_RAW_SOUNDS) {
+      await notifee.createChannel({
+        id: `wal_asr_adhan_${raw}`,
+        name: `Wal-Asr · ${ADHAN_CHANNEL_LABELS[raw] ?? raw}`,
+        importance: AndroidImportance.HIGH,
+        visibility: AndroidVisibility.PUBLIC,
+        vibration: true,
+        sound: raw,
+      });
+    }
   }
 
   // 4. Ongoing permanent notification channel (Low importance: silent, no heads-up pop)
   await notifee.createChannel({
     id: CHANNEL_ONGOING,
-    name: 'Wal-Asr · Notification permanente',
+    name: tr(language, 'Wal-Asr · Notification permanente', 'Wal-Asr · Persistent notification', 'وَالْعَصْرِ · الإشعار الدائم'),
     importance: AndroidImportance.LOW,
     visibility: AndroidVisibility.PUBLIC,
     vibration: false,
   });
 
-  // 5. Test Adhan channel (silent notification banner, audio handled by audioService with background focus)
+  // 5. Test Adhan channel (silent banner, audio handled by AdhanPlayer / audioService)
   await notifee.createChannel({
     id: CHANNEL_TEST,
-    name: 'Wal-Asr · Test Appel à la Prière',
+    name: tr(language, 'Wal-Asr · Test Appel à la Prière', 'Wal-Asr · Adhan test', 'وَالْعَصْرِ · اختبار الأذان'),
     importance: AndroidImportance.HIGH,
     visibility: AndroidVisibility.PUBLIC,
     vibration: true,
   });
+
+  channelsReadyFor = cacheKey;
 }
 
 /**
- * Checks and requests runtime notification & alarm permissions
+ * Checks and requests runtime notification permission
  */
 export async function requestNotificationPermission(): Promise<boolean> {
   try {
@@ -253,165 +285,461 @@ export async function canUseExactAlarms(): Promise<boolean> {
   }
 }
 
+// ─── Reliability checks & prompts ─────────────────────────────────────────────
+
+export type NotificationHealth = {
+  notificationsAllowed: boolean;
+  exactAlarms: boolean;
+  batteryOptimized: boolean;
+  hasPowerManager: boolean;
+};
+
+export async function getNotificationHealth(): Promise<NotificationHealth> {
+  const health: NotificationHealth = {
+    notificationsAllowed: true,
+    exactAlarms: true,
+    batteryOptimized: false,
+    hasPowerManager: false,
+  };
+  try {
+    const s = await notifee.getNotificationSettings();
+    health.notificationsAllowed =
+      s.authorizationStatus === AuthorizationStatus.AUTHORIZED ||
+      s.authorizationStatus === AuthorizationStatus.PROVISIONAL;
+    if (Platform.OS === 'android') {
+      health.exactAlarms = s.android.alarm === AndroidNotificationSetting.ENABLED;
+      health.batteryOptimized = await notifee.isBatteryOptimizationEnabled();
+      const pm = await notifee.getPowerManagerInfo();
+      health.hasPowerManager = !!pm?.activity;
+    }
+  } catch (e) {
+    console.warn('[notif] Health check failed:', e);
+  }
+  return health;
+}
+
+function ask(title: string, message: string, ok: string, cancel: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    Alert.alert(
+      title,
+      message,
+      [
+        { text: cancel, style: 'cancel', onPress: () => resolve(false) },
+        { text: ok, onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) }
+    );
+  });
+}
+
 /**
- * Schedules exact prayer time notifications and reminders for the day and next day
- * Guaranteeing 24-48h coverage so tomorrow's Fajr always rings on time
+ * Guides the user through the system settings that silently kill prayer alarms:
+ * notification permission, exact alarms (re-asked at most once a day) and battery
+ * optimisation / OEM power manager (asked once).
  */
-export async function schedulePrayerNotifications(params: {
+export async function promptNotificationReliability(language: SupportedLanguage = 'fr'): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  const health = await getNotificationHealth();
+  const later = tr(language, 'Plus tard', 'Later', 'لاحقاً');
+  const open = tr(language, 'Ouvrir les réglages', 'Open settings', 'فتح الإعدادات');
+
+  if (!health.notificationsAllowed) {
+    const go = await ask(
+      tr(language, 'Notifications désactivées', 'Notifications disabled', 'الإشعارات معطلة'),
+      tr(
+        language,
+        "Sans notifications, Wal-Asr ne peut pas vous prévenir de l'heure de la prière.",
+        'Without notifications, Wal-Asr cannot alert you at prayer time.',
+        'بدون الإشعارات لا يمكن لتطبيق وَالْعَصْرِ تنبيهك بوقت الصلاة.'
+      ),
+      open,
+      later
+    );
+    if (go) await notifee.openNotificationSettings().catch(() => { });
+    return;
+  }
+
+  if (!health.exactAlarms) {
+    const last = Number((await AsyncStorage.getItem(EXACT_PROMPT_KEY).catch(() => null)) ?? 0);
+    if (Date.now() - last > 24 * 3600 * 1000) {
+      await AsyncStorage.setItem(EXACT_PROMPT_KEY, String(Date.now())).catch(() => { });
+      const go = await ask(
+        tr(language, "Alarmes à l'heure exacte", 'Exact alarms', 'المنبهات الدقيقة'),
+        tr(
+          language,
+          "Autorisez « Alarmes et rappels » pour que l'adhan retentisse à la minute près, même téléphone en veille.",
+          'Allow “Alarms & reminders” so the adhan plays on the exact minute, even when the phone is asleep.',
+          'فعّل «المنبهات والتذكيرات» ليُرفع الأذان في وقته بالدقيقة حتى أثناء سكون الهاتف.'
+        ),
+        open,
+        later
+      );
+      if (go) await notifee.openAlarmPermissionSettings().catch(() => { });
+      return;
+    }
+  }
+
+  if (health.batteryOptimized) {
+    const done = await AsyncStorage.getItem(BATTERY_PROMPT_KEY).catch(() => null);
+    if (!done) {
+      await AsyncStorage.setItem(BATTERY_PROMPT_KEY, '1').catch(() => { });
+      const go = await ask(
+        tr(language, 'Optimisation de la batterie', 'Battery optimisation', 'تحسين البطارية'),
+        tr(
+          language,
+          "Certains téléphones (Xiaomi, Samsung, Huawei…) bloquent les alarmes des applications optimisées. Choisissez « Aucune restriction » pour Wal-Asr.",
+          'Some phones (Xiaomi, Samsung, Huawei…) block alarms of optimised apps. Choose “Unrestricted” for Wal-Asr.',
+          'بعض الهواتف (شاومي، سامسونج، هواوي…) تحجب منبهات التطبيقات المُحسَّنة. اختر «بلا قيود» لتطبيق وَالْعَصْرِ.'
+        ),
+        open,
+        later
+      );
+      if (go) {
+        await notifee.openBatteryOptimizationSettings().catch(() => { });
+        if (health.hasPowerManager) {
+          const goPm = await ask(
+            tr(language, 'Démarrage automatique', 'Auto-start', 'التشغيل التلقائي'),
+            tr(
+              language,
+              'Autorisez aussi le démarrage automatique / l’exécution en arrière-plan de Wal-Asr dans le gestionnaire du fabricant.',
+              'Also allow auto-start / background activity for Wal-Asr in the manufacturer manager.',
+              'اسمح أيضاً بالتشغيل التلقائي / العمل في الخلفية لتطبيق وَالْعَصْرِ في مدير الشركة المصنّعة.'
+            ),
+            open,
+            later
+          );
+          if (goPm) await notifee.openPowerManagerSettings().catch(() => { });
+        }
+      }
+    }
+  }
+}
+
+export async function openNotificationSettings(): Promise<void> {
+  try {
+    await notifee.openNotificationSettings();
+  } catch {
+    if (Platform.OS === 'android') {
+      Linking.openSettings().catch(() => {});
+    }
+  }
+}
+
+export async function openAlarmPermissionSettings(): Promise<void> {
+  try {
+    await notifee.openAlarmPermissionSettings();
+  } catch {
+    Linking.openSettings().catch(() => {});
+  }
+}
+
+export async function openBatteryOptimizationSettings(): Promise<void> {
+  try {
+    await notifee.openBatteryOptimizationSettings();
+  } catch {
+    Linking.openSettings().catch(() => {});
+  }
+}
+
+export async function openPowerManagerSettings(): Promise<void> {
+  try {
+    await notifee.openPowerManagerSettings();
+  } catch {
+    Linking.openSettings().catch(() => {});
+  }
+}
+
+// ─── Scheduling ───────────────────────────────────────────────────────────────
+
+/**
+ * 'full'  : cancels and rebuilds every prayer / reminder trigger (app launch, settings change).
+ *           Also repairs alarms lost to a force-stop.
+ * 'topup' : (background, after a delivered prayer) keeps the triggers that already exist and only
+ *           adds the missing ones, as long as the notification content settings did not change.
+ */
+export type PlanMode = 'full' | 'topup';
+
+type ScheduleParams = {
   prayers: PrayerItem[];
   cityName: string;
   settings: AppSettings;
   language?: SupportedLanguage;
   latitude?: number;
   longitude?: number;
-}): Promise<void> {
-  const { prayers, cityName, settings, language = 'fr', latitude, longitude } = params;
-  const audioCfg = settings.adhanAudio;
+  mode?: PlanMode;
+};
 
-  await ensurePrayerNotificationChannels();
+type StoredContext = {
+  cityName: string;
+  settings: AppSettings;
+  language: SupportedLanguage;
+  latitude: number;
+  longitude: number;
+};
 
-  // Cancel prior scheduled triggers to prevent duplicate notifications
-  try {
-    const triggerIds = await notifee.getTriggerNotificationIds();
-    for (const id of triggerIds) {
-      if (
-        id.startsWith('wal_asr_prayer_') ||
-        id.startsWith('wal_asr_remind_') ||
-        id.startsWith('wal_asr_snooze_')
-      ) {
-        await notifee.cancelTriggerNotification(id).catch(() => {});
+type PlannedItem = {
+  id: string;
+  at: number;
+  notification: Notification;
+  trigger: TimestampTrigger;
+};
+
+let planQueue: Promise<void> = Promise.resolve();
+let lastSignature: string | null = null;
+
+function alarmTrigger(timestamp: number, exactAlarms: boolean, critical: boolean): TimestampTrigger {
+  return {
+    type: TriggerType.TIMESTAMP,
+    timestamp,
+    ...(Platform.OS === 'android'
+      ? {
+        alarmManager: {
+          type: !exactAlarms
+            ? AlarmType.SET_AND_ALLOW_WHILE_IDLE
+            : critical
+              ? AlarmType.SET_ALARM_CLOCK // exact even in Doze, no allow-while-idle quota
+              : AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE,
+        },
+      }
+      : {}),
+  };
+}
+
+/**
+ * Schedules prayer notifications (+ native adhan alarms) for the next 7 days.
+ *
+ * Safe to call as often as wanted: runs are serialized and skipped when nothing
+ * relevant changed (times, sounds, language, permissions).
+ */
+export function schedulePrayerNotifications(params: ScheduleParams): Promise<void> {
+  const run = planQueue
+    .then(() => doSchedulePrayerNotifications(params))
+    .catch((e) => console.warn('[notif] Scheduling failed:', e));
+  planQueue = run;
+  return run;
+}
+
+/**
+ * Prayers of today (as given) + the next PLAN_DAYS days. One extra day is computed so that the last
+ * scheduled prayer still knows which prayer comes next ("Ensuite : …").
+ */
+function collectPrayers(params: ScheduleParams): PrayerItem[] {
+  const { prayers, settings, latitude, longitude } = params;
+  const all: PrayerItem[] = [...prayers];
+  if (latitude !== undefined && longitude !== undefined) {
+    const today = new Date();
+    for (let d = 0; d <= PLAN_DAYS; d++) {
+      // Local noon of day +d (except d=0): immune to DST shifts around midnight.
+      const day = d === 0 ? today : new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, 12, 0, 0);
+      try {
+        const summary = getPrayerTimesForLocation(
+          latitude,
+          longitude,
+          day,
+          settings.calculationMethod,
+          settings.madhab,
+          settings.offsets,
+          settings.highLatitudeRule,
+          settings.polarCircleResolution
+        );
+        if (d > 0) {
+          all.push(...summary.prayers);
+        }
+        if (summary.middleOfTheNightDate) {
+          all.push({
+            id: 'middleOfTheNight',
+            name: 'Milieu de la nuit',
+            nameEn: 'Midnight',
+            nameAr: 'منتصف الليل',
+            nameLocalized: 'Milieu de la nuit',
+            time: summary.middleOfTheNight,
+            date: summary.middleOfTheNightDate,
+            isNext: false,
+            isCurrent: false,
+            passed: summary.middleOfTheNightDate.getTime() < Date.now(),
+            isObligatory: false,
+            isJumuah: false,
+          });
+        }
+        if (summary.lastThirdOfTheNightDate) {
+          all.push({
+            id: 'lastThirdOfTheNight',
+            name: 'Dernier tiers (Tahajjud)',
+            nameEn: 'Last Third (Tahajjud)',
+            nameAr: 'ثلث الليل الأخير (التهجد)',
+            nameLocalized: 'Dernier tiers (Tahajjud)',
+            time: summary.lastThirdOfTheNight,
+            date: summary.lastThirdOfTheNightDate,
+            isNext: false,
+            isCurrent: false,
+            passed: summary.lastThirdOfTheNightDate.getTime() < Date.now(),
+            isObligatory: false,
+            isJumuah: false,
+          });
+        }
+      } catch (err) {
+        console.warn('[notif] Could not compute prayer times for day +' + d, err);
       }
     }
-  } catch (e) {
-    console.warn('[notif] Error canceling prior triggers:', e);
   }
+  const seen = new Set<string>();
+  return all
+    .filter((p) => {
+      const key = `${p.id}@${p.date.getTime()}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+}
 
-  const exactAlarms = await canUseExactAlarms();
+/** Everything that changes the CONTENT of a planned notification (not the sliding window of times). */
+function contentSignature(
+  params: ScheduleParams,
+  language: SupportedLanguage,
+  exactAlarms: boolean,
+  nativeAdhan: boolean
+): string {
+  const { settings, latitude, longitude } = params;
+  return JSON.stringify({
+    v: 2,
+    l: language,
+    a: settings.adhanAudio,
+    h: settings.hijriAdjustment,
+    m: settings.calculationMethod,
+    md: settings.madhab,
+    o: settings.offsets,
+    hl: settings.highLatitudeRule,
+    pc: settings.polarCircleResolution,
+    p: latitude !== undefined && longitude !== undefined ? [latitude.toFixed(2), longitude.toFixed(2)] : null,
+    x: exactAlarms,
+    n: nativeAdhan,
+    os: Platform.OS,
+  });
+}
+
+async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<void> {
+  const { cityName, settings, language = 'fr', latitude, longitude, mode = 'full' } = params;
+  const audioCfg = settings.adhanAudio;
   const nowMs = Date.now();
 
-  // Combine today's prayers and tomorrow's prayers to guarantee 24h-48h coverage
-  let allTargetPrayers: PrayerItem[] = [...prayers];
-
+  // Persist context so background events can re-plan without the UI.
   if (latitude !== undefined && longitude !== undefined) {
-    try {
-      const tomorrowDate = new Date(nowMs + 24 * 3600 * 1000);
-      const tomorrowSummary = getPrayerTimesForLocation(
-        latitude,
-        longitude,
-        tomorrowDate,
-        settings.calculationMethod,
-        settings.madhab,
-        settings.offsets,
-        settings.highLatitudeRule,
-        settings.polarCircleResolution
-      );
-      allTargetPrayers = [...allTargetPrayers, ...tomorrowSummary.prayers];
-    } catch (err) {
-      console.warn('[notif] Could not compute tomorrow prayer times:', err);
-    }
+    const ctx: StoredContext = { cityName, settings, language, latitude, longitude };
+    await AsyncStorage.setItem(CONTEXT_KEY, JSON.stringify(ctx)).catch(() => { });
   }
 
-  for (const p of allTargetPrayers) {
-    const prayerKey = p.id as 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
-    const isEnabled = audioCfg[prayerKey];
-    if (!isEnabled) continue;
+  const allPrayers = collectPrayers(params);
+  const todayStart = new Date();
+  const horizonEnd = new Date(
+    todayStart.getFullYear(),
+    todayStart.getMonth(),
+    todayStart.getDate() + PLAN_DAYS
+  ).getTime();
+  const future = allPrayers.filter((p) => p.date.getTime() > nowMs && p.date.getTime() < horizonEnd);
+  const exactAlarms = await canUseExactAlarms();
+  const nativeAdhan = usesNativeScheduling();
+
+  const signature = JSON.stringify({
+    t: future.map((p) => `${p.id}@${p.date.getTime()}`),
+    a: audioCfg,
+    l: language,
+    h: settings.hijriAdjustment,
+    x: exactAlarms,
+    n: nativeAdhan,
+  });
+  if (signature === lastSignature) return;
+
+  await ensurePrayerNotificationChannels(language);
+
+  const nativeAlarms: Parameters<typeof AdhanPlayer.setSchedule>[0] = [];
+  const items: PlannedItem[] = [];
+  const stopLabel = tr(language, 'Arrêter', 'Stop', 'إيقاف');
+  const snoozeLabel = tr(language, 'Rappeler', 'Snooze', 'إعادة التنبيه');
+
+  for (const p of future) {
+    const prayerKey = p.id as NotificationPrayerKey;
+    if (!audioCfg[prayerKey]) continue;
 
     const prayerMs = p.date.getTime();
-    // Only schedule strictly future events
-    if (prayerMs <= nowMs) continue;
-
-    // Determine sound & channel
-    const isFajr = prayerKey === 'fajr';
-    const chosenSound =
-      isFajr
-        ? (audioCfg.fajrSoundType || 'fajr_makkah')
-        : audioCfg.soundType;
-
     const isSunrise = prayerKey === 'sunrise';
-    const rawSound = getRawSoundNameForConfig(chosenSound);
-    const channelId = isSunrise ? CHANNEL_DEFAULT : getChannelIdForSound(chosenSound);
+    const isMidnight = prayerKey === 'middleOfTheNight';
+    const isTahajjud = prayerKey === 'lastThirdOfTheNight';
+    const isNightEvent = isMidnight || isTahajjud;
 
-    // Date d'en-tête (subText) conditionnée à la configuration langue de l'application
-    const notifDate = formatNotificationDate(p.date, language, settings.hijriAdjustment);
+    const chosenSound = isSunrise
+      ? 'system_default'
+      : (audioCfg.prayerSounds?.[prayerKey] || (isNightEvent ? 'system_default' : (audioCfg.soundType || 'makkah')));
+    const isSystemTone = SYSTEM_TONE_KEYS.has(chosenSound);
+    const customUri = chosenSound === 'custom' ? audioCfg.customAudio?.uri ?? null : null;
+    const rawSound = soundKeyToRaw(chosenSound);
+    const playsAdhan = !isSunrise && !isSystemTone;
 
-    // Find next prayer event for "Ensuite : [Prière] à [Heure]"
-    const nextP = allTargetPrayers.find((item) => item.date.getTime() > prayerMs);
+    const channelId = isSunrise || isSystemTone
+      ? CHANNEL_DEFAULT
+      : nativeAdhan
+        ? CHANNEL_ADHAN_VISUAL
+        : getChannelIdForSound(chosenSound);
+
+    const nextP = allPrayers.find((item) => item.date.getTime() > prayerMs);
     const nextAt = nextP?.date.getTime();
     const timeoutAfterMs = nextAt
       ? Math.max(60_000, Math.min(nextAt - prayerMs, 12 * 3600 * 1000))
       : 12 * 3600 * 1000;
 
-    // Direct prayer name as title (Mihrab pattern: Lever du soleil for Sunrise)
-    const title = isSunrise
-      ? (language === 'ar' ? 'شروق الشمس' : language === 'en' ? 'Sunrise' : 'Lever du soleil')
-      : (language === 'ar' ? p.nameAr : p.name);
-    const subtitle = language === 'ar' ? toArabicDigits(p.time) : p.time;
+    const label = prayerLabel(p, language);
+    const nextLine = nextP && !isNightEvent
+      ? tr(
+        language,
+        `Ensuite : ${prayerLabel(nextP, 'fr')} à ${nextP.time}`,
+        `Next: ${prayerLabel(nextP, 'en')} at ${nextP.time}`,
+        `التالي: ${nextP.nameAr} الساعة ${toArabicDigits(nextP.time)}`
+      )
+      : '';
 
-    // Body: "C'est l'heure de Fajr" or "Ensuite : Dhuhr à 13:02" for Sunrise
-    const body = isSunrise
-      ? (nextP
-          ? (language === 'ar'
-              ? `التالي: ${nextP.nameAr} الساعة ${toArabicDigits(nextP.time)}`
-              : language === 'en'
-              ? `Next: ${nextP.name} at ${nextP.time}`
-              : `Ensuite : ${nextP.name} à ${nextP.time}`)
-          : (language === 'ar' ? 'شروق الشمس' : language === 'en' ? 'Sunrise' : 'Lever du soleil'))
-      : (language === 'ar'
-          ? `حان وقت صلاة ${p.nameAr}`
-          : language === 'en'
-          ? `It is time for ${p.name}`
-          : `C'est l'heure de ${p.name}`);
-
-    // Expanded BigText: body + "Ensuite : Dhuhr à 12:45"
-    let nextLine = '';
-    if (nextP && !isSunrise) {
-      if (language === 'ar') {
-        nextLine = `التالي: ${nextP.nameAr} الساعة ${toArabicDigits(nextP.time)}`;
-      } else if (language === 'en') {
-        nextLine = `Next: ${nextP.name} at ${nextP.time}`;
-      } else {
-        nextLine = `Ensuite : ${nextP.name} à ${nextP.time}`;
-      }
+    let title: string;
+    let body: string;
+    if (isSunrise) {
+      title = tr(language, 'Lever du soleil', 'Sunrise', 'شروق الشمس');
+      body = nextLine || title;
+    } else if (isMidnight) {
+      title = tr(language, 'Milieu de la nuit', 'Midnight', 'منتصف الليل');
+      body = tr(language, 'Il est le milieu de la nuit islamique.', 'It is Islamic midnight.', 'حل منتصف الليل الشرعي');
+    } else if (isTahajjud) {
+      title = tr(language, 'Dernier tiers (Tahajjud)', 'Last Third (Tahajjud)', 'ثلث الليل الأخير (التهجد)');
+      body = tr(language, 'Moment propice au recueillement et aux invocations.', 'Blessed time for Tahajjud and Du\'a.', 'وقت مبارك لقيام الليل واستجابة الدعاء');
+    } else {
+      title = label;
+      body = tr(language, `C'est l'heure de ${label}`, `It is time for ${label}`, `حان وقت صلاة ${p.nameAr}`);
     }
-    const expandedText = nextLine ? `${body}\n${nextLine}` : body;
 
-    const stopLabel = language === 'ar' ? 'إيقاف' : language === 'en' ? 'Stop' : 'Arrêter';
-    const snoozeLabel = language === 'ar' ? 'إعادة التنبيه' : language === 'en' ? 'Snooze' : 'Rappeler';
+    const subtitle = language === 'ar' ? toArabicDigits(p.time) : p.time;
+    const expandedText = nextLine && !isSunrise && !isNightEvent ? `${body}\n${nextLine}` : body;
 
-    // 1. Schedule Canonical Adhan / Sunrise Notification
-    const trigger = {
-      type: TriggerType.TIMESTAMP as const,
-      timestamp: prayerMs,
-      ...(Platform.OS === 'android'
-        ? {
-            alarmManager: {
-              type: exactAlarms
-                ? AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE
-                : AlarmType.SET_AND_ALLOW_WHILE_IDLE,
-            },
-          }
-        : {}),
+    const data: Record<string, string> = {
+      kind: isSunrise ? 'sunrise' : isNightEvent ? 'night_event' : 'adhan',
+      prayerId: p.id,
+      ...(playsAdhan ? { soundRaw: rawSound } : {}),
+      ...(playsAdhan && customUri ? { customAudioUri: customUri } : {}),
     };
 
-    try {
-      // Embed soundKey in notification data so the DELIVERED handler can
-      // launch AdhanPlayerService with the right audio file.
-      const customAudioUri = audioCfg.customAudio?.uri ?? null;
-      const notifData: Record<string, string> = {
-        soundKey: chosenSound,
-        ...(customAudioUri ? { customAudioUri } : {}),
-      };
+    const playsAdhanNatively = playsAdhan && nativeAdhan;
 
-      await notifee.createTriggerNotification(
-        {
-          id: `wal_asr_prayer_${p.id}_${prayerMs}`,
+    // Only schedule a Notifee visual alarm if native AdhanPlayerService is NOT handling it.
+    // When handled natively, AdhanPlayerService displays the one and only rich notification
+    // with stream_alarm playback, avoiding duplicate notifications.
+    if (!playsAdhanNatively) {
+      items.push({
+        id: `${ID_PRAYER}${p.id}_${prayerMs}`,
+        at: prayerMs,
+        notification: {
+          id: `${ID_PRAYER}${p.id}_${prayerMs}`,
           title,
           subtitle,
           body,
-          data: notifData,
+          data,
           android: {
             channelId,
-            ...(isSunrise ? { sound: 'default' } : {}),
             category: AndroidCategory.ALARM,
             importance: AndroidImportance.HIGH,
             visibility: AndroidVisibility.PUBLIC,
@@ -423,163 +751,246 @@ export async function schedulePrayerNotifications(params: {
             timeoutAfter: timeoutAfterMs,
             style: { type: AndroidStyle.BIGTEXT, text: expandedText },
             pressAction: { id: 'default' },
-            actions: isSunrise
-              ? []
-              : [
-                  {
-                    title: snoozeLabel,
-                    pressAction: { id: 'snooze_adhan' },
-                  },
-                  {
-                    title: stopLabel,
-                    pressAction: { id: 'stop_adhan' },
-                  },
-                ],
+            actions: playsAdhan
+              ? [
+                { title: snoozeLabel, pressAction: { id: 'snooze_adhan' } },
+                { title: stopLabel, pressAction: { id: 'stop_adhan' } },
+              ]
+              : [],
           },
           ios: {
             sound: 'default',
-            categoryId: isSunrise ? 'reminder_category' : 'prayer_category',
+            categoryId: playsAdhan ? 'prayer_category' : 'reminder_category',
           },
         },
-        trigger
-      );
-    } catch (err) {
-      console.warn(`[notif] Error scheduling prayer ${p.id}:`, err);
+        trigger: alarmTrigger(prayerMs, exactAlarms, true),
+      });
     }
 
-    // 2. Schedule Pre-Prayer Reminder (if configured and not Sunrise)
+    if (playsAdhanNatively) {
+      nativeAlarms.push({
+        id: `prayer_${p.id}_${prayerMs}`,
+        at: prayerMs,
+        sound: customUri ? null : rawSound,
+        uri: customUri,
+        prayer: title,
+        body: expandedText,
+      });
+    }
+
+    // Pre-prayer reminder (only for 5 daily prayers)
     const reminderMins = audioCfg.preReminderMinutes || 0;
-    if (reminderMins > 0 && !isSunrise) {
+    if (reminderMins > 0 && !isSunrise && !isNightEvent) {
       const reminderMs = prayerMs - reminderMins * 60 * 1000;
       if (reminderMs > nowMs) {
-        const reminderTitle =
-          language === 'ar'
-            ? `تذكير بقرب الصلاة · صلاة ${p.nameAr}`
-            : language === 'en'
-            ? `Prayer Reminder · ${p.name}`
-            : `Rappel de prière · ${p.name}`;
-
-        const reminderBody =
-          language === 'ar'
-            ? `تبدأ صلاة ${p.nameAr} خلال ${toArabicDigits(reminderMins)} دقيقة (${toArabicDigits(p.time)})`
-            : language === 'en'
-            ? `${p.name} begins in ${reminderMins} minutes (${p.time})`
-            : `La prière du ${p.name} commence dans ${reminderMins} minutes (${p.time})`;
-
-        const reminderTrigger = {
-          type: TriggerType.TIMESTAMP as const,
-          timestamp: reminderMs,
-          ...(Platform.OS === 'android'
-            ? {
-                alarmManager: {
-                  type: exactAlarms
-                    ? AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE
-                    : AlarmType.SET_AND_ALLOW_WHILE_IDLE,
-                },
-              }
-            : {}),
-        };
-
-        try {
-          await notifee.createTriggerNotification(
-            {
-              id: `wal_asr_remind_${p.id}_${reminderMs}`,
-              title: reminderTitle,
-              subtitle: notifDate,
-              body: reminderBody,
-              android: {
-                channelId: CHANNEL_REMINDER,
-                category: AndroidCategory.REMINDER,
-                importance: AndroidImportance.HIGH,
-                color: '#F59E0B',
-                smallIcon: 'notification_icon',
-                largeIcon: 'ic_launcher',
-                pressAction: { id: 'default' },
-              },
-              ios: {
-                sound: 'default',
-                categoryId: 'reminder_category',
-              },
+        items.push({
+          id: `${ID_REMIND}${p.id}_${reminderMs}`,
+          at: reminderMs,
+          notification: {
+            id: `${ID_REMIND}${p.id}_${reminderMs}`,
+            title: tr(
+              language,
+              `Rappel de prière · ${prayerLabel(p, 'fr')}`,
+              `Prayer Reminder · ${prayerLabel(p, 'en')}`,
+              `تذكير بقرب الصلاة · صلاة ${p.nameAr}`
+            ),
+            subtitle: formatNotificationDate(p.date, language, settings.hijriAdjustment),
+            body: tr(
+              language,
+              `La prière du ${prayerLabel(p, 'fr')} commence dans ${reminderMins} minutes (${p.time})`,
+              `${prayerLabel(p, 'en')} begins in ${reminderMins} minutes (${p.time})`,
+              `تبدأ صلاة ${p.nameAr} خلال ${toArabicDigits(reminderMins)} دقيقة (${toArabicDigits(p.time)})`
+            ),
+            data: { kind: 'reminder', prayerId: p.id },
+            android: {
+              channelId: CHANNEL_REMINDER,
+              category: AndroidCategory.REMINDER,
+              importance: AndroidImportance.HIGH,
+              color: '#F59E0B',
+              smallIcon: 'notification_icon',
+              largeIcon: 'ic_launcher',
+              timeoutAfter: reminderMins * 60 * 1000,
+              pressAction: { id: 'default' },
             },
-            reminderTrigger
-          );
-        } catch (e) {
-          console.warn(`[notif] Error scheduling reminder for ${p.id}:`, e);
-        }
+            ios: { sound: 'default', categoryId: 'reminder_category' },
+          },
+          trigger: alarmTrigger(reminderMs, exactAlarms, false),
+        });
       }
     }
   }
+
+  // iOS keeps 64 pending notifications: keep the soonest ones, with headroom.
+  items.sort((a, b) => a.at - b.at);
+  const planned = Platform.OS === 'ios' ? items.slice(0, IOS_MAX_PENDING) : items;
+  const desiredIds = new Set(planned.map((i) => i.id));
+
+  const isOurs = (id: string) => id.startsWith(ID_PRAYER) || id.startsWith(ID_REMIND);
+  let existingIds: string[] = [];
+  try {
+    existingIds = await notifee.getTriggerNotificationIds();
+  } catch (e) {
+    console.warn('[notif] Could not list existing triggers:', e);
+  }
+  const existing = new Set(existingIds);
+
+  const contentSig = contentSignature(params, language, exactAlarms, nativeAdhan);
+  const storedSig = mode === 'topup' ? await AsyncStorage.getItem(PLAN_SIG_KEY).catch(() => null) : null;
+  const incremental = mode === 'topup' && storedSig === contentSig;
+
+  // Cancel: everything of ours on a full rebuild (pending snoozes are kept); only the stale ones on a top-up.
+  try {
+    await Promise.all(
+      existingIds
+        .filter((id) => isOurs(id) && (!incremental || !desiredIds.has(id)))
+        .map((id) => notifee.cancelTriggerNotification(id).catch(() => { }))
+    );
+  } catch (e) {
+    console.warn('[notif] Error canceling prior triggers:', e);
+  }
+
+  let failures = 0;
+  for (const item of planned) {
+    if (incremental && existing.has(item.id)) continue;
+    try {
+      await notifee.createTriggerNotification(item.notification, item.trigger);
+    } catch (err) {
+      failures++;
+      console.warn(`[notif] Error scheduling ${item.id}:`, err);
+    }
+  }
+
+  // Notifee can drop a trigger without throwing (e.g. exact-alarm permission revoked): verify.
+  try {
+    const after = new Set(await notifee.getTriggerNotificationIds());
+    const missing = planned.filter((i) => i.at > Date.now() + 5_000 && !after.has(i.id)).length;
+    if (missing > 0) {
+      failures += missing;
+      console.warn(`[notif] ${missing} trigger(s) missing after scheduling`);
+    }
+  } catch {
+    // verification is best-effort
+  }
+
+  if (nativeAdhan && !(await AdhanPlayer.setSchedule(nativeAlarms))) failures++;
+
+  if (failures === 0) {
+    await AsyncStorage.setItem(PLAN_SIG_KEY, contentSig).catch(() => { });
+  }
+  // Only memoize a fully successful plan so a failed one is retried next call.
+  lastSignature = failures === 0 ? signature : null;
 }
+
+/**
+ * Re-plans from the context persisted by the last foreground scheduling.
+ * Called from background events so the 7-day horizon keeps rolling even if the
+ * app is never opened. Default 'full'; the background handler uses 'topup'.
+ */
+export async function replanFromStoredContext(mode: PlanMode = 'full'): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(CONTEXT_KEY);
+    if (!raw) return;
+    const ctx: StoredContext = JSON.parse(raw);
+    const s = ctx.settings;
+    const today = getPrayerTimesForLocation(
+      ctx.latitude,
+      ctx.longitude,
+      new Date(),
+      s.calculationMethod,
+      s.madhab,
+      s.offsets,
+      s.highLatitudeRule,
+      s.polarCircleResolution
+    );
+    await schedulePrayerNotifications({
+      prayers: today.prayers,
+      cityName: ctx.cityName,
+      settings: s,
+      language: ctx.language,
+      latitude: ctx.latitude,
+      longitude: ctx.longitude,
+      mode,
+    });
+  } catch (e) {
+    console.warn('[notif] Background re-plan failed:', e);
+  }
+}
+
+// ─── Test notification ────────────────────────────────────────────────────────
 
 /**
  * Instantly triggers an adhan notification to test sound, channel, and banner display
  */
 export async function triggerTestAdhanNotification(
   settings: AppSettings,
-  language: SupportedLanguage = 'fr'
+  language: SupportedLanguage = 'fr',
+  isFajr: boolean = false
 ): Promise<string> {
   await ensurePrayerNotificationChannels(language);
   const audioCfg = settings.adhanAudio;
   const chosenSound = audioCfg.soundType || 'makkah';
-  const customUri = audioCfg.customAudio?.uri;
+  const customUri = chosenSound === 'custom' ? audioCfg.customAudio?.uri : undefined;
+  const isSystemTone = SYSTEM_TONE_KEYS.has(chosenSound);
 
   // 1. Stop any existing audio preview or test notification to avoid simultaneous audio
   await stopAudioPreview();
   await AdhanPlayer.stop();
   await stopTestAdhanNotification();
 
+  const testTitle = isFajr
+    ? tr(language, "Test de l'Adhan du Fajr · Wal-Asr", 'Fajr Adhan Test · Wal-Asr', 'اختبار أذان الفجر · وَالْعَصْرِ')
+    : tr(language, "Test de l'Appel à la Prière · Wal-Asr", 'Adhan Test · Wal-Asr', 'اختبار الأذان · وَالْعَصْرِ');
+  const testBody = isFajr
+    ? tr(
+      language,
+      "Test de l'Adhan du Fajr avec la voix configurée",
+      'Fajr Adhan test triggered with configured voice',
+      'تم إطلاق اختبار أذان الفجر بالصوت المحدد'
+    )
+    : tr(
+      language,
+      "L'appel à la prière a été déclenché avec succès avec le son de l'Adhan",
+      'Prayer call notification triggered successfully with Adhan audio',
+      'تم إطلاق تنبيه الأذان بنجاح مع الأذان بصوت المؤذن'
+    );
+
   // 2. Play Adhan audio:
   //    Android: AdhanPlayerService (Foreground Service on STREAM_ALARM) — immune to
   //             notification shade expansion and ringer/vibrate mode.
+  //             It displays the rich foreground notification with the Stop button.
+  //    System tone: the notification channel plays the device sound.
   //    Other:   expo-audio (existing behaviour)
-  if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
-    if (chosenSound === 'custom' && customUri) {
-      await AdhanPlayer.playUri(customUri, 'Test Adhan');
+  if (!isSystemTone) {
+    if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
+      const ok = customUri
+        ? await AdhanPlayer.playUri(customUri, testTitle, testBody)
+        : await AdhanPlayer.play(chosenSound, testTitle, testBody);
+      if (ok) {
+        return `${ID_TEST}_${Date.now()}`;
+      }
+      await toggleAudioPreview(chosenSound, customUri);
     } else {
-      await AdhanPlayer.play(chosenSound, 'Test Adhan');
+      await toggleAudioPreview(chosenSound, customUri);
     }
-  } else {
-    await toggleAudioPreview(chosenSound, customUri);
   }
 
-  const notifDate = formatNotificationDate(new Date(), language, settings.hijriAdjustment);
-
-  const title =
-    language === 'ar'
-      ? 'اختبار الأذان · وَالْعَصْرِ'
-      : language === 'en'
-      ? 'Adhan Test · Wal-Asr'
-      : "Test de l'Appel à la Prière · Wal-Asr";
-
-  const body =
-    language === 'ar'
-      ? 'تم إطلاق تنبيه الأذان بنجاح مع الأذان بصوت المؤذن'
-      : language === 'en'
-      ? 'Prayer call notification triggered successfully with Adhan audio'
-      : "L'appel à la prière a été déclenché avec succès avec le son de l'Adhan";
-
-  const stopLabel = language === 'ar' ? 'إيقاف' : language === 'en' ? 'Dismiss' : 'Arrêter';
-  const testNotifId = `wal_asr_test_adhan_${Date.now()}`;
+  const testNotifId = `${ID_TEST}_${Date.now()}`;
 
   await notifee.displayNotification({
     id: testNotifId,
-    title,
-    subtitle: notifDate,
-    body,
+    title: testTitle,
+    subtitle: formatNotificationDate(new Date(), language, settings.hijriAdjustment),
+    body: testBody,
+    data: { kind: 'test' },
     android: {
-      channelId: CHANNEL_TEST,
+      channelId: isSystemTone ? CHANNEL_DEFAULT : CHANNEL_TEST,
       category: AndroidCategory.ALARM,
       importance: AndroidImportance.HIGH,
       color: '#46A081',
       smallIcon: 'notification_icon',
       largeIcon: 'ic_launcher',
       pressAction: { id: 'default' },
-      actions: [
-        {
-          title: stopLabel,
-          pressAction: { id: 'stop_adhan' },
-        },
-      ],
+      actions: [{ title: tr(language, 'Arrêter', 'Dismiss', 'إيقاف'), pressAction: { id: 'stop_adhan' } }],
     },
     ios: {
       sound: 'default',
@@ -592,14 +1003,14 @@ export async function triggerTestAdhanNotification(
 
 export async function stopTestAdhanNotification(notifId?: string): Promise<void> {
   try {
-    await stopAudioPreview().catch(() => {});
+    await stopAudioPreview().catch(() => { });
     if (notifId) {
-      await notifee.cancelNotification(notifId).catch(() => {});
+      await notifee.cancelNotification(notifId).catch(() => { });
     }
     const displayed = await notifee.getDisplayedNotifications().catch(() => []);
     for (const d of displayed) {
-      if (d.notification?.id && d.notification.id.startsWith('wal_asr_test_adhan')) {
-        await notifee.cancelNotification(d.notification.id).catch(() => {});
+      if (d.notification?.id && d.notification.id.startsWith(ID_TEST)) {
+        await notifee.cancelNotification(d.notification.id).catch(() => { });
       }
     }
   } catch (e) {
@@ -607,74 +1018,79 @@ export async function stopTestAdhanNotification(notifId?: string): Promise<void>
   }
 }
 
+// ─── Events ───────────────────────────────────────────────────────────────────
+
+async function stopAllAdhanAudio(): Promise<void> {
+  await stopAudioPreview().catch(() => { });
+  await AdhanPlayer.stop().catch(() => { });
+}
+
+async function scheduleSnooze(notification: Notification): Promise<void> {
+  const snoozeMs = Date.now() + SNOOZE_MINUTES * 60 * 1000;
+  const exactAlarms = await canUseExactAlarms();
+  const data = (notification.data ?? {}) as Record<string, string>;
+
+  await notifee
+    .createTriggerNotification(
+      { ...notification, id: `${ID_SNOOZE}${snoozeMs}` },
+      alarmTrigger(snoozeMs, exactAlarms, true)
+    )
+    .catch((e) => console.warn('[notif] Snooze scheduling failed:', e));
+
+  if (usesNativeScheduling() && (data.soundRaw || data.customAudioUri)) {
+    await AdhanPlayer.addAlarm({
+      id: `snooze_${snoozeMs}`,
+      at: snoozeMs,
+      sound: data.customAudioUri ? null : data.soundRaw,
+      uri: data.customAudioUri ?? null,
+      prayer: String(notification.title ?? ''),
+    });
+  }
+}
+
 /**
- * Global background/foreground event handler (dismiss / stop action)
+ * Global background/foreground event handler (stop / snooze / tap / dismiss / delivered)
  */
 export async function handleNotifeeBackgroundEvent({ type, detail }: Event): Promise<void> {
-  if (type === EventType.ACTION_PRESS) {
-    if (detail.pressAction?.id === 'stop_adhan') {
-      // Stop both expo-audio (test/preview) and the AdhanPlayerService (real adhan)
-      await stopAudioPreview().catch(() => {});
-      await AdhanPlayer.stop().catch(() => {});
-      if (detail.notification?.id) {
-        await notifee.cancelNotification(detail.notification.id).catch(() => {});
+  const notification = detail.notification;
+  const id = notification?.id ?? '';
+  const isAdhan = id.startsWith(ID_PRAYER) || id.startsWith(ID_SNOOZE);
+  const isTest = id.startsWith(ID_TEST);
+  const data = (notification?.data ?? {}) as Record<string, string>;
+
+  switch (type) {
+    case EventType.ACTION_PRESS: {
+      const action = detail.pressAction?.id;
+      if (action === 'stop_adhan' || action === 'snooze_adhan') {
+        await stopAllAdhanAudio();
+        if (id) await notifee.cancelNotification(id).catch(() => { });
+        if (action === 'snooze_adhan' && notification) await scheduleSnooze(notification);
       }
-    } else if (detail.pressAction?.id === 'snooze_adhan') {
-      await stopAudioPreview().catch(() => {});
-      await AdhanPlayer.stop().catch(() => {});
-      if (detail.notification?.id) {
-        await notifee.cancelNotification(detail.notification.id).catch(() => {});
-        // Snooze for 10 minutes
-        const snoozeMs = Date.now() + 10 * 60 * 1000;
-        const exactAlarms = await canUseExactAlarms();
-        await notifee
-          .createTriggerNotification(
-            {
-              ...detail.notification,
-              id: `wal_asr_snooze_${snoozeMs}`,
-              title: detail.notification.title,
-              subtitle: detail.notification.subtitle,
-              body: detail.notification.body,
-            },
-            {
-              type: TriggerType.TIMESTAMP,
-              timestamp: snoozeMs,
-              ...(Platform.OS === 'android'
-                ? {
-                    alarmManager: {
-                      type: exactAlarms
-                        ? AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE
-                        : AlarmType.SET_AND_ALLOW_WHILE_IDLE,
-                    },
-                  }
-                : {}),
-            }
-          )
-          .catch(() => {});
-      }
+      break;
     }
-  } else if (type === EventType.DISMISSED) {
-    // Dismissed from the shade — stop audio too
-    await stopAudioPreview().catch(() => {});
-    await AdhanPlayer.stop().catch(() => {});
-  } else if (type === EventType.DELIVERED && Platform.OS === 'android') {
-    // A prayer notification just fired — start the AdhanPlayerService so the
-    // adhan plays on STREAM_ALARM, independent of the notification shade.
-    const notifId = detail.notification?.id ?? '';
-    const data = detail.notification?.data ?? {};
-    if (
-      (notifId.startsWith('wal_asr_prayer_') || notifId.startsWith('wal_asr_snooze_')) &&
-      AdhanPlayer.isSupported() &&
-      data.soundKey
-    ) {
-      const soundKey = String(data.soundKey);
-      const prayerName = String(detail.notification?.title ?? '');
-      if (data.customAudioUri) {
-        await AdhanPlayer.playUri(String(data.customAudioUri), prayerName).catch(() => {});
-      } else {
-        await AdhanPlayer.play(soundKey, prayerName).catch(() => {});
+
+    case EventType.PRESS:
+    case EventType.DISMISSED:
+      // Tapping or swiping away the adhan / test notification silences it.
+      if (isAdhan || isTest) await stopAllAdhanAudio();
+      break;
+
+    case EventType.DELIVERED:
+      if (isAdhan && data.kind !== 'sunrise' && Platform.OS === 'android') {
+        // Legacy APK only: the native scheduler already started the adhan otherwise.
+        if (!AdhanPlayer.hasNativeScheduling() && AdhanPlayer.isSupported()) {
+          const sound = data.soundRaw ?? data.soundKey;
+          if (data.customAudioUri) {
+            await AdhanPlayer.playUri(data.customAudioUri, String(notification?.title ?? ''));
+          } else if (sound) {
+            await AdhanPlayer.play(sound, String(notification?.title ?? ''));
+          }
+        }
       }
-    }
+      // Keep the 7-day horizon rolling even if the app is never opened — WITHOUT cancelling
+      // the alarms that already exist (a failure half-way no longer loses the next prayers).
+      if (id.startsWith(ID_PRAYER)) await replanFromStoredContext('topup');
+      break;
   }
 }
 
@@ -689,7 +1105,7 @@ export async function cancelOngoingPrayerNotification(): Promise<void> {
 /**
  * Ensures Notifee text-based ongoing notification is cleared in favor of native RemoteViews layout.
  */
-export async function syncOngoingPrayerNotification(params: {
+export async function syncOngoingPrayerNotification(_params: {
   prayer: PrayerSummary;
   cityName: string;
   hijri: HijriDateInfo;

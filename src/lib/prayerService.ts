@@ -7,7 +7,7 @@ import { PolarCircleResolution } from './adhan/PolarCircleResolution';
 import PrayerTimes from './adhan/PrayerTimes';
 import SunnahTimes from './adhan/SunnahTimes';
 import Qibla from './adhan/Qibla';
-import {
+import type {
   CalculationMethodKey,
   MadhabKey,
   HighLatitudeRuleKey,
@@ -15,15 +15,42 @@ import {
   PrayerOffsets,
 } from './settingsService';
 
+export type PrayerLanguage = 'fr' | 'en' | 'ar';
+
+/** Position par défaut de l'app (la même que la météo et les éphémérides). */
+export const DEFAULT_LOCATION = { lat: 14.6937, lon: -17.4441, cityName: 'Dakar' } as const;
+
 export type PrayerItem = {
   id: string;
+  /** Nom français (« Joumou'a » à la place de « Dhouhr » le vendredi, voir options.jumuahOnFriday) */
   name: string;
   nameAr: string;
+  nameEn: string;
+  /** Nom dans la langue demandée (options.language) */
+  nameLocalized: string;
   time: string;
   date: Date;
   isNext: boolean;
   isCurrent: boolean;
   passed: boolean;
+  /** false pour Chourouq (le lever du soleil n'est pas une prière) */
+  isObligatory: boolean;
+  /** true pour Dhuhr un vendredi */
+  isJumuah: boolean;
+};
+
+/** Prochaine prière OBLIGATOIRE : Chourouq est sauté (utile aux notifications). */
+export type NextObligatoryPrayer = {
+  id: string;
+  name: string;
+  nameAr: string;
+  nameEn: string;
+  nameLocalized: string;
+  time: string;
+  date: Date;
+  timeRemainingMs: number;
+  /** true si c'est le Fajr de demain */
+  isTomorrow: boolean;
 };
 
 export type PrayerSummary = {
@@ -40,14 +67,33 @@ export type PrayerSummary = {
   nextPrayer: string | null;
   nextPrayerName: string;
   nextPrayerNameAr: string;
+  nextPrayerNameEn: string;
+  nextPrayerNameLocalized: string;
   nextPrayerTime: string;
+  /** true si la « prochaine prière » est le Fajr de demain (la ligne Fajr d'aujourd'hui est alors passée) */
+  nextIsTomorrow: boolean;
+  nextObligatory: NextObligatoryPrayer;
   timeRemainingMs: number;
   timeRemainingStr: string;
   progressPercent: number; // 0..100
   middleOfTheNight: string;
+  middleOfTheNightDate?: Date;
   lastThirdOfTheNight: string;
+  lastThirdOfTheNightDate?: Date;
+  /** Gisement de la qibla, arrondi au degré (par rapport au Nord VRAI) */
   qiblaAngleDeg: number;
+  /** Même valeur sans arrondi (pour la boussole) */
+  qiblaAngleExactDeg: number;
+  /** Le jour calculé est un vendredi (dans le fuseau du lieu si utcOffsetMinutes est fourni) */
+  isFriday: boolean;
   prayers: PrayerItem[];
+};
+
+export type PrayerSummaryOptions = {
+  /** Langue de timeRemainingStr, nextPrayerNameLocalized et nameLocalized (défaut : 'fr') */
+  language?: PrayerLanguage;
+  /** Affiche « Joumou'a » à la place de « Dhouhr » le vendredi (défaut : true) */
+  jumuahOnFriday?: boolean;
 };
 
 const PRAYER_NAMES_FR: Record<string, string> = {
@@ -70,10 +116,73 @@ const PRAYER_NAMES_AR: Record<string, string> = {
   isha: 'العشاء',
 };
 
-function formatHhMm(d: Date): string {
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
+const PRAYER_NAMES_EN: Record<string, string> = {
+  none: 'None',
+  fajr: 'Fajr',
+  sunrise: 'Sunrise',
+  dhuhr: 'Dhuhr',
+  asr: 'Asr',
+  maghrib: 'Maghrib',
+  isha: 'Isha',
+};
+
+const JUMUAH_NAMES: Record<PrayerLanguage, string> = {
+  fr: "Joumou'a",
+  en: "Jumu'ah",
+  ar: 'الجمعة',
+};
+
+const NAME_TABLES: Record<PrayerLanguage, Record<string, string>> = {
+  fr: PRAYER_NAMES_FR,
+  en: PRAYER_NAMES_EN,
+  ar: PRAYER_NAMES_AR,
+};
+
+const OBLIGATORY_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+function prayerName(key: string, lang: PrayerLanguage, jumuah: boolean): string {
+  if (jumuah && key === 'dhuhr') return JUMUAH_NAMES[lang];
+  return NAME_TABLES[lang][key] ?? '';
+}
+
+/**
+ * Formate HH:MM. Sans `utcOffsetMinutes`, c'est l'heure de l'APPAREIL (comportement d'origine).
+ * Avec `utcOffsetMinutes` (décalage UTC du LIEU, ex. Dakar = 0, Paris été = 120), c'est l'heure
+ * murale du lieu : indispensable quand l'appareil n'est pas dans le fuseau du lieu affiché.
+ */
+function formatHhMm(d: Date, utcOffsetMinutes?: number): string {
+  if (utcOffsetMinutes === undefined) {
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+  const l = new Date(d.getTime() + utcOffsetMinutes * 60000);
+  const hh = String(l.getUTCHours()).padStart(2, '0');
+  const mm = String(l.getUTCMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
+}
+
+/** Jour de la semaine (0 = dimanche) dans le fuseau du lieu, ou de l'appareil sans décalage. */
+function weekdayAtLocation(d: Date, utcOffsetMinutes?: number): number {
+  if (utcOffsetMinutes === undefined) return d.getDay();
+  return new Date(d.getTime() + utcOffsetMinutes * 60000).getUTCDay();
+}
+
+/**
+ * Compte à rebours. Arrondi au-dessus : la dernière minute affiche « dans 1 min »
+ * (et non plus « dans 0 min »), puis la prière suivante prend le relais.
+ */
+export function formatTimeRemaining(ms: number, lang: PrayerLanguage = 'fr'): string {
+  const totalMin = Math.ceil(Math.max(0, ms) / 60000);
+  if (totalMin <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
+
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  const mm = String(m).padStart(2, '0');
+
+  if (lang === 'en') return h > 0 ? `in ${h}h ${mm}m` : `in ${m} min`;
+  if (lang === 'ar') return h > 0 ? `بعد ${h}س ${mm}د` : `بعد ${m} د`;
+  return h > 0 ? `dans ${h}h ${mm}m` : `dans ${m} min`;
 }
 
 export function getCalculationParameters(
@@ -126,67 +235,103 @@ export function getCalculationParameters(
 }
 
 export function getPrayerTimesForLocation(
-  lat: number = 48.8566,
-  lon: number = 2.3522,
+  lat: number = DEFAULT_LOCATION.lat,
+  lon: number = DEFAULT_LOCATION.lon,
   date: Date = new Date(),
   methodKey: CalculationMethodKey = 'MuslimWorldLeague',
   madhabKey: MadhabKey = 'shafi',
   offsets?: PrayerOffsets,
   highLatKey: HighLatitudeRuleKey = 'middleofthenight',
-  polarKey: PolarCircleResolutionKey = 'AqrabBalad'
+  polarKey: PolarCircleResolutionKey = 'AqrabBalad',
+  utcOffsetMinutes?: number,
+  options: PrayerSummaryOptions = {}
 ): PrayerSummary {
+  const lang: PrayerLanguage = options.language ?? 'fr';
+  const jumuahOnFriday = options.jumuahOnFriday ?? true;
+  const fmt = (d: Date) => formatHhMm(d, utcOffsetMinutes);
+
+  const isFriday = weekdayAtLocation(date, utcOffsetMinutes) === 5;
+  const jumuah = isFriday && jumuahOnFriday;
+
   const coordinates = new Coordinates(lat, lon);
   const params = getCalculationParameters(methodKey, madhabKey, offsets, highLatKey, polarKey);
 
   const pt = new PrayerTimes(coordinates, date, params);
   const sunnah = new SunnahTimes(pt);
-  const qiblaDeg = Math.round(Qibla(coordinates));
+  const qiblaExact = Qibla(coordinates);
+  const qiblaDeg = Math.round(qiblaExact);
 
-  const currentKey = pt.currentPrayer();
-  let nextKey = pt.nextPrayer();
+  // On passe `date` : sans argument, adhan utilise l'heure SYSTÈME (prévisualisation, jour suivant, tests…).
+  const currentKey = pt.currentPrayer(date);
+  let nextKey = pt.nextPrayer(date);
   let nextDate = pt.timeForPrayer(nextKey);
 
   const nowMs = date.getTime();
-  let nextPrayerName = PRAYER_NAMES_FR[nextKey] || 'Fajr';
-  let nextPrayerNameAr = PRAYER_NAMES_AR[nextKey] || 'الفجر';
 
+  // Fajr de demain : calculé une seule fois, seulement si nécessaire
+  let tomorrowFajr: Date | null = null;
+  const getTomorrowFajr = (): Date => {
+    if (!tomorrowFajr) {
+      const tomorrow = new Date(date);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrowFajr = new PrayerTimes(coordinates, tomorrow, params).fajr;
+    }
+    return tomorrowFajr;
+  };
+
+  let nextIsTomorrow = false;
   let timeRemainingMs = 0;
   if (!nextDate || nextKey === 'none') {
     // Prochaine prière = Fajr de demain
-    const tomorrow = new Date(date);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const ptTomorrow = new PrayerTimes(coordinates, tomorrow, params);
-    nextDate = ptTomorrow.fajr;
-    timeRemainingMs = Math.max(0, nextDate.getTime() - nowMs);
+    nextDate = getTomorrowFajr();
     nextKey = 'fajr';
-    nextPrayerName = 'Fajr';
-    nextPrayerNameAr = 'الفجر';
-  } else {
-    timeRemainingMs = Math.max(0, nextDate.getTime() - nowMs);
+    nextIsTomorrow = true;
   }
+  timeRemainingMs = Math.max(0, nextDate.getTime() - nowMs);
 
-  const hoursRem = Math.floor(timeRemainingMs / 3600000);
-  const minsRem = Math.floor((timeRemainingMs % 3600000) / 60000);
-  let timeRemainingStr = '';
-  if (hoursRem > 0) {
-    timeRemainingStr = `dans ${hoursRem}h ${String(minsRem).padStart(2, '0')}m`;
-  } else {
-    timeRemainingStr = `dans ${minsRem} min`;
-  }
+  // Le Fajr de demain n'est jamais un vendredi/Joumou'a : seul Dhuhr d'AUJOURD'HUI est concerné
+  const nextName = (lng: PrayerLanguage) => prayerName(nextKey as string, lng, jumuah && !nextIsTomorrow);
+  const nextPrayerName = nextName('fr') || 'Fajr';
+  const nextPrayerNameAr = nextName('ar') || 'الفجر';
+  const nextPrayerNameEn = nextName('en') || 'Fajr';
+  const nextPrayerNameLocalized = nextName(lang) || nextPrayerName;
 
-  const list: { key: string; name: string; nameAr: string; date: Date }[] = [
-    { key: 'fajr', name: 'Fajr', nameAr: 'الفجر', date: pt.fajr },
-    { key: 'sunrise', name: 'Chourouq', nameAr: 'الشروق', date: pt.sunrise },
-    { key: 'dhuhr', name: 'Dhouhr', nameAr: 'الظهر', date: pt.dhuhr },
-    { key: 'asr', name: 'Asr', nameAr: 'العصر', date: pt.asr },
-    { key: 'maghrib', name: 'Maghrib', nameAr: 'المغرب', date: pt.maghrib },
-    { key: 'isha', name: 'Icha', nameAr: 'العشاء', date: pt.isha },
+  const timeRemainingStr = formatTimeRemaining(timeRemainingMs, lang);
+
+  const list: { key: string; date: Date }[] = [
+    { key: 'fajr', date: pt.fajr },
+    { key: 'sunrise', date: pt.sunrise },
+    { key: 'dhuhr', date: pt.dhuhr },
+    { key: 'asr', date: pt.asr },
+    { key: 'maghrib', date: pt.maghrib },
+    { key: 'isha', date: pt.isha },
   ];
+
+  // Prochaine prière OBLIGATOIRE (Chourouq sauté)
+  const upcomingObligatory = list.find((i) => OBLIGATORY_KEYS.includes(i.key) && i.date.getTime() > nowMs);
+  const obligDate = upcomingObligatory ? upcomingObligatory.date : getTomorrowFajr();
+  const obligKey = upcomingObligatory ? upcomingObligatory.key : 'fajr';
+  const obligJumuah = jumuah && upcomingObligatory !== undefined;
+  const nextObligatory: NextObligatoryPrayer = {
+    id: obligKey,
+    name: prayerName(obligKey, 'fr', obligJumuah),
+    nameAr: prayerName(obligKey, 'ar', obligJumuah),
+    nameEn: prayerName(obligKey, 'en', obligJumuah),
+    nameLocalized: prayerName(obligKey, lang, obligJumuah),
+    time: fmt(obligDate),
+    date: obligDate,
+    timeRemainingMs: Math.max(0, obligDate.getTime() - nowMs),
+    isTomorrow: !upcomingObligatory,
+  };
 
   // Détermination de la prière précédente réelle (y compris Icha d'hier avant Fajr)
   let prevDate = pt.timeForPrayer(currentKey);
   let previousPrayerName = PRAYER_NAMES_FR[currentKey] || '';
   let previousPrayerNameAr = PRAYER_NAMES_AR[currentKey] || '';
+  if (jumuah && currentKey === 'dhuhr') {
+    previousPrayerName = JUMUAH_NAMES.fr;
+    previousPrayerNameAr = JUMUAH_NAMES.ar;
+  }
 
   if (!prevDate || currentKey === 'none') {
     const yesterday = new Date(date);
@@ -205,38 +350,53 @@ export function getPrayerTimesForLocation(
     progressPercent = Math.min(100, Math.max(0, Math.round((elapsed / totalSpan) * 100)));
   }
 
-  const prayers: PrayerItem[] = list.map(item => ({
-    id: item.key,
-    name: item.name,
-    nameAr: item.nameAr,
-    time: formatHhMm(item.date),
-    date: item.date,
-    isNext: item.key === nextKey,
-    isCurrent: item.key === currentKey,
-    passed: nowMs > item.date.getTime(),
-  }));
+  const prayers: PrayerItem[] = list.map((item) => {
+    const itemJumuah = jumuah && item.key === 'dhuhr';
+    return {
+      id: item.key,
+      name: prayerName(item.key, 'fr', itemJumuah),
+      nameAr: prayerName(item.key, 'ar', itemJumuah),
+      nameEn: prayerName(item.key, 'en', itemJumuah),
+      nameLocalized: prayerName(item.key, lang, itemJumuah),
+      time: fmt(item.date),
+      date: item.date,
+      isNext: item.key === nextKey, // inchangé : après Icha, la ligne Fajr est marquée (voir nextIsTomorrow)
+      isCurrent: item.key === currentKey,
+      passed: nowMs > item.date.getTime(),
+      isObligatory: OBLIGATORY_KEYS.includes(item.key),
+      isJumuah: itemJumuah,
+    };
+  });
 
   return {
-    fajr: formatHhMm(pt.fajr),
-    sunrise: formatHhMm(pt.sunrise),
-    dhuhr: formatHhMm(pt.dhuhr),
-    asr: formatHhMm(pt.asr),
-    maghrib: formatHhMm(pt.maghrib),
-    isha: formatHhMm(pt.isha),
+    fajr: fmt(pt.fajr),
+    sunrise: fmt(pt.sunrise),
+    dhuhr: fmt(pt.dhuhr),
+    asr: fmt(pt.asr),
+    maghrib: fmt(pt.maghrib),
+    isha: fmt(pt.isha),
     currentPrayer: currentKey,
     previousPrayerName,
     previousPrayerNameAr,
-    previousPrayerTime: prevDate ? formatHhMm(prevDate) : '',
+    previousPrayerTime: prevDate ? fmt(prevDate) : '',
     nextPrayer: nextKey,
     nextPrayerName,
     nextPrayerNameAr,
-    nextPrayerTime: formatHhMm(nextDate),
+    nextPrayerNameEn,
+    nextPrayerNameLocalized,
+    nextPrayerTime: fmt(nextDate),
+    nextIsTomorrow,
+    nextObligatory,
     timeRemainingMs,
     timeRemainingStr,
     progressPercent,
-    middleOfTheNight: formatHhMm(sunnah.middleOfTheNight),
-    lastThirdOfTheNight: formatHhMm(sunnah.lastThirdOfTheNight),
+    middleOfTheNight: fmt(sunnah.middleOfTheNight),
+    middleOfTheNightDate: sunnah.middleOfTheNight,
+    lastThirdOfTheNight: fmt(sunnah.lastThirdOfTheNight),
+    lastThirdOfTheNightDate: sunnah.lastThirdOfTheNight,
     qiblaAngleDeg: qiblaDeg,
+    qiblaAngleExactDeg: qiblaExact,
+    isFriday,
     prayers,
   };
 }

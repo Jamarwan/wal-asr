@@ -162,5 +162,23 @@
       android:exported="false"
       android:foregroundServiceType="mediaPlayback"/>
 
+    <!--
+      AdhanAlarmReceiver - native adhan trigger (AlarmManager.setAlarmClock) and
+      re-arming after reboot, app update, time/timezone change or exact-alarm grant.
+      System broadcasts are delivered to non-exported receivers.
+    -->
+    <receiver
+      android:name=".adhan.AdhanAlarmReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="com.walasr.app.adhan.ACTION_FIRE"/>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+        <action android:name="android.intent.action.TIME_SET"/>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+        <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
+      </intent-filter>
+    </receiver>
+
   </application>
 </manifest>

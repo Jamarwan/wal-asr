@@ -1,3 +1,6 @@
+import { Platform } from 'react-native';
+import { AdhanPlayer } from './adhanPlayer';
+
 // Dynamic lazy loader for expo-audio with runtime guard
 function getAudioModule(): any {
   try {
@@ -13,13 +16,6 @@ function getAudioModule(): any {
 
 // Map of pre-bundled Adhan and notification sound assets
 export const SOUND_ASSETS: Record<string, any> = {
-  // Specific Fajr Adhans (avec formule sacrée du Tathwib « الصلاة خير من النوم »)
-  fajr_makkah: require('../assets/audio/adhan_makkah.mp3'),
-  fajr_madinah: require('../assets/audio/adhan_madina.mp3'),
-  fajr_abdul_basit: require('../assets/audio/adhan_abdul_basit.mp3'),
-  fajr_aqsa: require('../assets/audio/adhan_aqsa.mp3'),
-
-  // General Adhans (Dhouhr, Asr, Maghrib, Icha)
   makkah: require('../assets/audio/adhan_makkah.mp3'),
   madinah: require('../assets/audio/adhan_madina.mp3'),
   quds: require('../assets/audio/adhan_aqsa.mp3'),
@@ -28,80 +24,72 @@ export const SOUND_ASSETS: Record<string, any> = {
   egypt: require('../assets/audio/adhan_egypt.mp3'),
   yusuf_islam: require('../assets/audio/adhan_yusuf_islam.mp3'),
   short_takbeer: require('../assets/audio/adhan_hafiz_murad.mp3'),
-  
-  // System & Discrete Notifications
-  system_default: require('../assets/audio/adhan_yusuf_islam.mp3'),
-  beep: require('../assets/audio/adhan_madina.mp3'),
+  abdul_ghaffar: require('../assets/audio/adhan_abdul_ghaffar.mp3'),
+  abdul_hakam: require('../assets/audio/adhan_abdul_hakam.mp3'),
+  al_hussaini: require('../assets/audio/adhan_al_hussaini.mp3'),
+  bakir_bash: require('../assets/audio/adhan_bakir_bash.mp3'),
+  hafez: require('../assets/audio/adhan_hafez.mp3'),
+  halab: require('../assets/audio/adhan_halab.mp3'),
+  naghshbandi: require('../assets/audio/adhan_naghshbandi.mp3'),
+  saber: require('../assets/audio/adhan_saber.mp3'),
+  sharif_doman: require('../assets/audio/adhan_sharif_doman.mp3'),
+
+  // Aliases for backward compatibility
+  fajr_makkah: require('../assets/audio/adhan_makkah.mp3'),
+  fajr_madinah: require('../assets/audio/adhan_madina.mp3'),
+  fajr_abdul_basit: require('../assets/audio/adhan_abdul_basit.mp3'),
+  fajr_aqsa: require('../assets/audio/adhan_aqsa.mp3'),
 };
 
 export interface SoundOptionItem {
   key: string;
   label: string;
   sub: string;
-  category: 'fajr' | 'standard' | 'device' | 'custom';
-  isFajrSpecial?: boolean;
+  category: 'standard' | 'device' | 'custom';
 }
 
 export const SOUND_CATALOG: SoundOptionItem[] = [
-  // 1. ADHANS SPÉCIFIQUES DU FAJR (avec le Tathwib)
-  {
-    key: 'fajr_makkah',
-    label: 'Adhan du Fajr · La Mecque (Al-Haram)',
-    sub: 'Avec formule sacrée du Tathwib : « الصلاة خير من النوم »',
-    category: 'fajr',
-    isFajrSpecial: true,
-  },
-  {
-    key: 'fajr_madinah',
-    label: 'Adhan du Fajr · Médine (An-Nabawi)',
-    sub: 'Douceur matinale avec : « الصلاة خير من النوم »',
-    category: 'fajr',
-    isFajrSpecial: true,
-  },
-  {
-    key: 'fajr_abdul_basit',
-    label: 'Adhan du Fajr · Cheikh Abdul Basit',
-    sub: 'Récitation légendaire égyptienne du matin',
-    category: 'fajr',
-    isFajrSpecial: true,
-  },
-  {
-    key: 'fajr_aqsa',
-    label: 'Adhan du Fajr · Mosquée Al-Aqsa (Al-Quds)',
-    sub: 'Aube sur Al-Quds avec appel au réveil',
-    category: 'fajr',
-    isFajrSpecial: true,
-  },
-
-  // 2. ADHANS STANDARDS (Dhouhr, Asr, Maghrib, Icha)
+  // 17 RECITER VOICES
   {
     key: 'makkah',
-    label: 'Adhan de La Mecque (Al-Masjid Al-Haram)',
+    label: 'La Mecque (Al-Masjid Al-Haram)',
     sub: 'Voix majestueuse du Muadhin de La Mecque',
     category: 'standard',
   },
   {
     key: 'madinah',
-    label: 'Adhan de Médine (Masjid An-Nabawi)',
-    sub: 'Douceur et sérénité de Médine l\'Illuminée',
+    label: 'Médine (Masjid An-Nabawi)',
+    sub: "Douceur et sérénité de Médine l'Illuminée",
     category: 'standard',
   },
   {
     key: 'quds',
-    label: 'Adhan d\'Al-Quds (Mosquée Al-Aqsa)',
+    label: "Al-Quds (Mosquée Al-Aqsa)",
     sub: 'Tonalité traditionnelle palestinienne',
     category: 'standard',
   },
   {
     key: 'abdul_basit',
-    label: 'Adhan Cheikh Abdul Basit Abdus Samad',
-    sub: 'Makam traditionnel d\'Égypte',
+    label: 'Cheikh Abdul Basit Abdus Samad',
+    sub: "Makam traditionnel d'Égypte",
     category: 'standard',
   },
   {
     key: 'minshawi',
-    label: 'Adhan Cheikh Mohamed Siddiq El-Minshawi',
+    label: 'Cheikh Mohamed Siddiq El-Minshawi',
     sub: 'Élévation spirituelle et recueillement',
+    category: 'standard',
+  },
+  {
+    key: 'egypt',
+    label: "Adhan d'Égypte (Le Caire)",
+    sub: 'Style égyptien traditionnel du Caire',
+    category: 'standard',
+  },
+  {
+    key: 'yusuf_islam',
+    label: 'Yusuf Islam (Cat Stevens)',
+    sub: 'Voix douce et mélodieuse',
     category: 'standard',
   },
   {
@@ -110,24 +98,73 @@ export const SOUND_CATALOG: SoundOptionItem[] = [
     sub: 'Annonce brève et discrète',
     category: 'standard',
   },
-
-  // 3. NOTIFICATIONS DE L\'APPAREIL & SONS DISCRETS
   {
-    key: 'system_default',
-    label: 'Notification par défaut de l\'appareil',
-    sub: 'Utilise la sonnerie système configurée sur votre téléphone',
-    category: 'device',
+    key: 'abdul_ghaffar',
+    label: 'Cheikh Abdul Ghaffar',
+    sub: 'Récitation harmonieuse et puissante',
+    category: 'standard',
   },
   {
-    key: 'beep',
-    label: 'Bip discret / Réunion',
-    sub: 'Sonnerie courte idéale pour le travail et réunions',
+    key: 'abdul_hakam',
+    label: 'Cheikh Abdul Hakam',
+    sub: 'Adhan traditionnel égyptien',
+    category: 'standard',
+  },
+  {
+    key: 'al_hussaini',
+    label: 'Cheikh Al-Hussaini',
+    sub: 'Tonalité chaleureuse et solennelle',
+    category: 'standard',
+  },
+  {
+    key: 'bakir_bash',
+    label: 'Cheikh Bakir Bash',
+    sub: 'Style ottoman raffiné',
+    category: 'standard',
+  },
+  {
+    key: 'hafez',
+    label: 'Cheikh Hafez',
+    sub: 'Appel solennel et vibrant',
+    category: 'standard',
+  },
+  {
+    key: 'halab',
+    label: "Adhan d'Alep (Halab)",
+    sub: 'Makam traditionnel de Syrie',
+    category: 'standard',
+  },
+  {
+    key: 'naghshbandi',
+    label: 'Cheikh Sayed Al-Naqshbandi',
+    sub: "Voix d'or légendaire",
+    category: 'standard',
+  },
+  {
+    key: 'saber',
+    label: 'Adhan Saber',
+    sub: 'Récitation claire et apaisante',
+    category: 'standard',
+  },
+  {
+    key: 'sharif_doman',
+    label: 'Cheikh Sharif Doman',
+    sub: 'Makam traditionnel levantin',
+    category: 'standard',
+  },
+
+  // NOTIFICATION SYSTÈME DU TÉLÉPHONE
+  {
+    key: 'system_default',
+    label: 'Sonnerie du téléphone (par défaut)',
+    sub: 'Utilise la sonnerie de notification configurée sur votre appareil',
     category: 'device',
   },
 ];
 
 let activePlayer: any = null;
 let currentPlayingKey: string | null = null;
+let pollTimer: any = null;
 const listeners = new Set<(playingKey: string | null) => void>();
 
 function notifyListeners() {
@@ -136,6 +173,27 @@ function notifyListeners() {
       cb(currentPlayingKey);
     } catch {}
   });
+}
+
+function startPollingAdhanState() {
+  stopPollingAdhanState();
+  pollTimer = setInterval(async () => {
+    if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
+      const playing = await AdhanPlayer.isPlaying();
+      if (!playing) {
+        stopPollingAdhanState();
+        currentPlayingKey = null;
+        notifyListeners();
+      }
+    }
+  }, 500);
+}
+
+function stopPollingAdhanState() {
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
 }
 
 export function subscribeAudioState(callback: (playingKey: string | null) => void): () => void {
@@ -151,6 +209,12 @@ export function getCurrentlyPlayingKey(): string | null {
 }
 
 export async function stopAudioPreview() {
+  stopPollingAdhanState();
+
+  if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
+    await AdhanPlayer.stop().catch(() => {});
+  }
+
   if (activePlayer) {
     try {
       activePlayer.pause();
@@ -172,6 +236,28 @@ export async function toggleAudioPreview(key: string, customUri?: string) {
   // Stop previous
   await stopAudioPreview();
 
+  // Android: use native AdhanPlayer on STREAM_ALARM (exact alarm volume)
+  if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
+    try {
+      let ok = false;
+      if (key === 'custom' && customUri) {
+        ok = await AdhanPlayer.playUri(customUri, 'Aperçu Adhan');
+      } else if (key !== 'system_default' && key !== 'beep') {
+        ok = await AdhanPlayer.play(key, 'Aperçu Adhan');
+      }
+
+      if (ok) {
+        currentPlayingKey = key;
+        notifyListeners();
+        startPollingAdhanState();
+        return;
+      }
+    } catch (e) {
+      console.warn('[audioService] AdhanPlayer preview error:', e);
+    }
+  }
+
+  // Fallback: expo-audio (iOS or non-native environment)
   try {
     let source: any = null;
     if (key === 'custom' && customUri) {
@@ -196,8 +282,6 @@ export async function toggleAudioPreview(key: string, customUri?: string) {
     currentPlayingKey = key;
     notifyListeners();
 
-    // Configure Android audio focus to prevent interruptions
-    // (e.g. pulling down the notification bar stops the adhan)
     try {
       if (audioMod.setAudioModeAsync) {
         await audioMod.setAudioModeAsync({
@@ -212,7 +296,6 @@ export async function toggleAudioPreview(key: string, customUri?: string) {
       console.warn('setAudioModeAsync non supporté:', modeErr);
     }
 
-    // Listen for completion
     player.addListener('playbackStatusUpdate', (status: any) => {
       if (status && status.didJustFinish) {
         stopAudioPreview();

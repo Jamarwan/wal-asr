@@ -17,8 +17,10 @@ import { GoldBorderCard } from './GoldBorderCard';
 export interface ShortcutItem {
   /** Identifiant unique du raccourci */
   id: string;
-  /** Icône Ionicons */
-  icon: keyof typeof Ionicons.glyphMap;
+  /** Icône Ionicons (ignorée si `emoji` est fourni) */
+  icon?: keyof typeof Ionicons.glyphMap;
+  /** Emoji affiché à la place de l'icône (ex: drapeau 🇫🇷) */
+  emoji?: string;
   /** Libellé affiché à côté de l'icône (chaîne vide = icône seule) */
   label?: string;
   /** Badge texte éventuel (ex: 'FR', 'ع', 'EN') */
@@ -112,11 +114,15 @@ export function HeaderShortcutPill({
                 ]}
               >
                 <View style={styles.iconWithBadge}>
-                  <Ionicons
-                    name={item.icon}
-                    size={24}
-                    color={iconColor}
-                  />
+                  {item.emoji ? (
+                    <Text style={styles.emoji}>{item.emoji}</Text>
+                  ) : (
+                    <Ionicons
+                      name={item.icon ?? 'ellipse-outline'}
+                      size={24}
+                      color={iconColor}
+                    />
+                  )}
                   {Boolean(item.badge) && (
                     <View
                       style={[
@@ -215,6 +221,10 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontSize: 9.5,
     fontWeight: '800',
+  },
+  emoji: {
+    fontSize: 22,
+    lineHeight: 28,
   },
   label: {
     fontFamily: 'Outfit_600SemiBold',

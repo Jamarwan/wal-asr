@@ -58,6 +58,7 @@ import { syncPrayerWidget } from './src/widget/syncPrayerWidget';
 import {
   schedulePrayerNotifications,
   requestNotificationPermission,
+  promptNotificationReliability,
   syncOngoingPrayerNotification,
 } from './src/notifications/prayerNotifications';
 
@@ -598,13 +599,20 @@ function MainScreen({
   });
   const hijri = formatHijriUmmAlQura(now, settings.language, settings.hijriAdjustment);
 
-  // Request notification permission once on launch
+  // Request notification permission, then guide the user through exact alarms and
+  // battery optimisation (once per session, only after onboarding is done).
+  const reliabilityPromptedRef = useRef(false);
   useEffect(() => {
-    requestNotificationPermission();
-  }, []);
+    if (!settings.hasCompletedOnboarding || reliabilityPromptedRef.current) return;
+    reliabilityPromptedRef.current = true;
+    (async () => {
+      await requestNotificationPermission();
+      await promptNotificationReliability(settings.language);
+    })().catch(() => { });
+  }, [settings.hasCompletedOnboarding, settings.language]);
 
-  // Synchronize native widgets and schedule exact prayer notifications
-  const syncWidgetsAndNotifications = useCallback(() => {
+  // Synchronize native widgets (live countdown: follows the 10 s clock tick)
+  const syncWidgets = useCallback(() => {
     syncPrayerWidget({
       prayer,
       cityName: activeCityName,
@@ -614,14 +622,44 @@ function MainScreen({
       weather,
       ephemeris: ephem,
     });
+  }, [prayer, activeCityName, hijri, settings.language, settings.widgetSettings, weather, ephem]);
+
+  useEffect(() => {
+    syncWidgets();
+  }, [syncWidgets]);
+
+  // Schedule prayer notifications + native adhan alarms.
+  // Deliberately NOT tied to the clock tick: only location, settings or the day change it.
+  // (schedulePrayerNotifications is also serialized and skips identical plans.)
+  const dayKey = now.toDateString();
+  const syncNotifications = useCallback(() => {
+    const today = getPrayerTimesForLocation(
+      activeLat,
+      activeLon,
+      new Date(),
+      settings.calculationMethod,
+      settings.madhab,
+      settings.offsets,
+      settings.highLatitudeRule,
+      settings.polarCircleResolution
+    );
     schedulePrayerNotifications({
-      prayers: prayer.prayers,
+      prayers: today.prayers,
       cityName: activeCityName,
       settings,
       language: settings.language,
       latitude: activeLat,
       longitude: activeLon,
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeLat, activeLon, activeCityName, settings, dayKey]);
+
+  useEffect(() => {
+    syncNotifications();
+  }, [syncNotifications]);
+
+  // Clear the legacy Notifee ongoing notification once (native RemoteViews replaces it)
+  useEffect(() => {
     syncOngoingPrayerNotification({
       prayer,
       cityName: activeCityName,
@@ -629,33 +667,22 @@ function MainScreen({
       settings,
       language: settings.language,
     });
-  }, [
-    prayer,
-    activeCityName,
-    hijri,
-    settings,
-    activeLat,
-    activeLon,
-    weather,
-    ephem,
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  useEffect(() => {
-    syncWidgetsAndNotifications();
-  }, [syncWidgetsAndNotifications]);
-
-  // Re-sync widgets & live weather when the app is brought back to the foreground
+  // Re-sync widgets, notifications & live weather when the app is brought back to the foreground
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
-        syncWidgetsAndNotifications();
+        syncWidgets();
+        syncNotifications();
         if (Date.now() - lastWeatherFetchTimeRef.current > 10 * 60 * 1000) {
           loadWeather(activeLat, activeLon, activeCityName);
         }
       }
     });
     return () => sub.remove();
-  }, [syncWidgetsAndNotifications, activeLat, activeLon, activeCityName, loadWeather]);
+  }, [syncWidgets, syncNotifications, activeLat, activeLon, activeCityName, loadWeather]);
 
   const topNavItems = [
     {
@@ -1133,7 +1160,7 @@ function MainScreen({
           isDark={isDark}
           accentColor={theme.emerald}
           accentLight={theme.emeraldLight}
-          style={{ width: '76%', maxWidth: 290 }}
+          style={{ width: '86%', maxWidth: 340 }}
           items={[
             {
               id: 'qibla',
@@ -1148,11 +1175,37 @@ function MainScreen({
             },
             {
               id: 'language',
-              icon: 'globe-outline',
+              emoji: settings.language === 'ar' ? '🇸🇦' : settings.language === 'en' ? '🇬🇧' : '🇫🇷',
               label: '',
-              badge: settings.language === 'ar' ? 'ع' : settings.language.toUpperCase(),
-              accessibilityLabel: 'Changer de langue',
+              accessibilityLabel:
+                settings.language === 'ar' ? 'تغيير اللغة' : settings.language === 'en' ? 'Change language' : 'Changer de langue',
               onPress: cycleLanguage,
+            },
+            {
+              id: 'keepAwake',
+              icon:
+                (settings.keepAwakeMode || 'reading_and_listening') === 'reading_and_listening'
+                  ? 'book-outline'
+                  : settings.keepAwakeMode === 'always'
+                    ? 'bulb-outline'
+                    : 'timer-outline',
+              label: '',
+              accessibilityLabel:
+                (settings.keepAwakeMode || 'reading_and_listening') === 'reading_and_listening'
+                  ? (settings.language === 'ar' ? 'الشاشة: القرآن والصوت' : settings.language === 'en' ? 'Screen on: Quran & Audio' : 'Écran allumé : Coran & Audio')
+                  : settings.keepAwakeMode === 'always'
+                    ? (settings.language === 'ar' ? 'الشاشة: دائماً' : settings.language === 'en' ? 'Screen on: Always' : 'Écran allumé : Toujours')
+                    : (settings.language === 'ar' ? 'الشاشة: قياسي' : settings.language === 'en' ? 'Screen on: Standard' : 'Écran allumé : Standard'),
+              onPress: () => {
+                const current = settings.keepAwakeMode || 'reading_and_listening';
+                const nextMode =
+                  current === 'reading_and_listening'
+                    ? 'always'
+                    : current === 'always'
+                      ? 'never'
+                      : 'reading_and_listening';
+                onSaveSettings({ keepAwakeMode: nextMode });
+              },
             },
             {
               id: 'theme',

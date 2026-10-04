@@ -11,10 +11,10 @@
 
 L'identité visuelle de **Wal-Asr** repose sur l'harmonie intemporelle entre **spiritualité sacrée**, **rigueur astronomique** et **élégance contemporaine haut de gamme**. Elle s'articule autour de quatre piliers chromatiques fondateurs :
 
-* **Le Mihrab & la Pierre Sacrée** : Évoqués par le **Crème Wal-Asr** (`#F2E7D2`), couleur minérale noble, chaleureuse et apaisante, utilisée pour la calligraphie, les icônes sur fonds d'accent et les textes de haute lisibilité.
-* **La Précision & la Clarté Diurne (Mode Clair)** : Incarnées par le **Bleu Pétrole** (`#00798E`), signature du mode clair, inspiré de l'océan zénithal et de la sérénité diurne (utilisé pour les boutons actifs, pastilles, badges et surlignage de récitation).
-* **La Nuit & le Recueillement (Mode Sombre)** : Symbolisées par l'**Émeraude Nocturne** (`#0F4D44`), vert islamique profond, majestueux et propice à la dévotion (utilisé pour les boutons actifs, pastilles, badges et surlignage de récitation).
-* **Le Rayonnement Céleste** : Matérialisé par l'**Or Métallique Wal-Asr** (`WALASR_GOLD_PALETTE`), un dégradé luxueux extrait du logo officiel avec reflets zénithaux spéculaires et ombres de bronze profond à 7 paliers.
+* **Le Mihrab & la Pierre Sacrée** : Évoqués par le **Crème Wal-Asr** ("#F2E7D2"), couleur minérale noble, chaleureuse et apaisante, utilisée pour la calligraphie, les icônes sur fonds d'accent et les textes de haute lisibilité.
+* **La Précision & la Clarté Diurne (Mode Clair)** : Incarnées par le **Bleu Pétrole** ("#00798E"), signature du mode clair, inspiré de l'océan zénithal et de la sérénité diurne (utilisé pour les boutons actifs, pastilles, badges et surlignage de récitation).
+* **La Nuit & le Recueillement (Mode Sombre)** : Symbolisées par l'**Émeraude Nocturne** ("#0F4D44"), vert islamique profond, majestueux et propice à la dévotion (utilisé pour les boutons actifs, pastilles, badges et surlignage de récitation).
+* **Le Rayonnement Céleste** : Matérialisé par l'**Or Métallique Wal-Asr** ("WALASR_GOLD_PALETTE"), un dégradé luxueux extrait du logo officiel avec reflets zénithaux spéculaires et ombres de bronze profond à 7 paliers.
 
 ---
 
@@ -24,15 +24,15 @@ Les logos sont stockés sous forme vectorielle pure dans [`assets/walasr_brandin
 
 | Fichier SVG | Nom officiel | Teinte dominante | Usage privilégié |
 | :--- | :--- | :--- | :--- |
-| **`01_walasr-logo-cream.svg`** | Logo Crème | `#F2E7D2` | Textes sur fonds sombres, bannières nocturnes, splash screen |
-| **`02_walasr-logo-emrauld.svg`** | Logo Émeraude | `#0F4D44` | Documents institutionnels, fond clair émeraude |
+| **`01_walasr-logo-cream.svg`** | Logo Crème | "#F2E7D2" | Textes sur fonds sombres, bannières nocturnes, splash screen |
+| **`02_walasr-logo-emrauld.svg`** | Logo Émeraude | "#0F4D44" | Documents institutionnels, fond clair émeraude |
 | **`03_walasr-logo-gold.svg`** | Logo Or Métallique | Dégradé 7 stops | **Référence absolue du doré Wal-Asr**, bannières premium, icônes d'app |
-| **`04_walasr-logo-petrol.svg`** | Logo Bleu Pétrole | `#00798E` | En-tête jour (bannière diurne), documents officiels jour |
+| **`04_walasr-logo-petrol.svg`** | Logo Bleu Pétrole | "#00798E" | En-tête jour (bannière diurne), documents officiels jour |
 
 ### Typographie Arabe du Titre :
 * **Texte :** `العَصْر` (Al-Asr)
 * **Graisse :** `Outfit_900Black` / Calligraphie sacrée
-* **Couleur Jour :** `#00798E` (Pétrole) | **Couleur Nuit :** `#F2E7D2` (Crème doré)
+* **Couleur Jour :** "#00798E" (Pétrole) | **Couleur Nuit :** "#F2E7D2" (Crème doré)
 
 ---
 
@@ -79,9 +79,9 @@ export const WALASR_GOLD_PALETTE = {
 ### A. Les 4 Piliers Chromatiques Fondateurs :
 | Teinte | Hex | RVB | Rôle Majeur |
 | :--- | :--- | :--- | :--- |
-| **Crème Wal-Asr** | `#F2E7D2` | `(242, 231, 210)` | Pierre du Mihrab, textes sur fonds émeraude/pétrole, calligraphie |
-| **Bleu Pétrole** | `#00798E` | `(0, 121, 142)` | Signature Mode Clair (pastilles, badges, fonds d'action, surlignage) |
-| **Émeraude** | `#0F4D44` | `(15, 77, 68)` | Signature Mode Sombre (pastilles, badges, fonds d'action, surlignage) |
+| **Crème Wal-Asr** | "#F2E7D2" | `(242, 231, 210)` | Pierre du Mihrab, textes sur fonds émeraude/pétrole, calligraphie |
+| **Bleu Pétrole** | "#00798E" | `(0, 121, 142)` | Signature Mode Clair (pastilles, badges, fonds d'action, surlignage) |
+| **Émeraude** | "#0F4D44" | `(15, 77, 68)` | Signature Mode Sombre (pastilles, badges, fonds d'action, surlignage) |
 | **Or Métallique** | *Gradient 7 stops* | *Voir section 3* | Lisérés de cartes, reflets, cadres, bannières |
 
 ---
@@ -91,18 +91,18 @@ Fichier source : [`src/theme/colors.ts` -> `DarkColors`](file:///c:/Users/AI_SSE
 
 | Jeton de thème | Valeur HEX | Description / Usage |
 | :--- | :--- | :--- |
-| `theme.bg` | `#121316` | **Arrière-plan global de l'app** (noir obsidienne profond et chaud) |
-| `theme.card` | `#1C1E22` | **Fond de carte principal sombre** (cartes prières, cadran, conteneurs) |
-| `theme.cardAlt` | `#25282F` | **Fond de tuiles et blocs internes** (cartes inactives, sous-blocs) |
-| `theme.cardBorder` | `#2E323B` | Bordure interne discrète de séparation |
-| `theme.textPrimary` | `#F2E7D2` | **Texte principal Crème Wal-Asr** (lisibilité et douceur optique) |
-| `theme.textSecondary`| `#C5BEB3` | Texte secondaire crème atténué |
-| `theme.textMuted` | `#8E887E` | Textes d'indications et de détails discrets |
-| `theme.emerald` | `#46A081` | Accent émeraude clair sur fond noir |
-| `theme.badgeBg` | `#0F4D44` | **Fond d'accent signature sombre** (boutons actifs, verset récité, onglets) |
-| `theme.sectionBadgeBg` | `#0F4D44` | Fond des badges de section et capsules |
-| `theme.sectionBadgeText` | `#F2E7D2` | Texte crème sur badge de section |
-| `theme.borderGold` | `#CFAE68` | Bordure or rayonnant (`WALASR_GOLD_PALETTE.radiant`) |
+| `theme.bg` | "#121316" | **Arrière-plan global de l'app** (noir obsidienne profond et chaud) |
+| `theme.card` | "#1C1E22" | **Fond de carte principal sombre** (cartes prières, cadran, conteneurs) |
+| `theme.cardAlt` | "#25282F" | **Fond de tuiles et blocs internes** (cartes inactives, sous-blocs) |
+| `theme.cardBorder` | "#2E323B" | Bordure interne discrète de séparation |
+| `theme.textPrimary` | "#F2E7D2" | **Texte principal Crème Wal-Asr** (lisibilité et douceur optique) |
+| `theme.textSecondary`| "#C5BEB3" | Texte secondaire crème atténué |
+| `theme.textMuted` | "#8E887E" | Textes d'indications et de détails discrets |
+| `theme.emerald` | "#46A081" | Accent émeraude clair sur fond noir |
+| `theme.badgeBg` | "#0F4D44" | **Fond d'accent signature sombre** (boutons actifs, verset récité, onglets) |
+| `theme.sectionBadgeBg` | "#0F4D44" | Fond des badges de section et capsules |
+| `theme.sectionBadgeText` | "#F2E7D2" | Texte crème sur badge de section |
+| `theme.borderGold` | "#CFAE68" | Bordure or rayonnant (`WALASR_GOLD_PALETTE.radiant`) |
 | `theme.modalOverlay` | `rgba(0, 0, 0, 0.80)` | Voile sombre des modals |
 
 ---
@@ -112,19 +112,19 @@ Fichier source : [`src/theme/colors.ts` -> `LightColors`](file:///c:/Users/AI_SS
 
 | Jeton de thème | Valeur HEX | Description / Usage |
 | :--- | :--- | :--- |
-| `theme.bg` | `#FAF7F2` | **Arrière-plan global de l'app** (blanc ivoire clair minéral) |
-| `theme.card` | `#F3EFEA` | **Fond unifié de toutes les cartes** (pierre de sable douce) |
-| `theme.cardAlt` | `#F3EFEA` | Fond pierre doux pour sous-cartes et concordances |
-| `theme.cardBorder` | `#E5E0D8` | Ligne de démarcation subtile interne |
-| `theme.textPrimary` | `#1A1814` | Texte principal fort (anthracite chaud minéral) |
-| `theme.textSecondary`| `#475569` | Texte secondaire et labels |
-| `theme.textMuted` | `#6B6660` | Textes tertiaires et métriques discrètes |
-| `theme.emerald` | `#00798E` | **Accent principal jour (Bleu Pétrole Wal-Asr)** |
-| `theme.emeraldLight`| `#0097B2` | Surbrillance et accents interactifs |
-| `theme.badgeBg` | `#00798E` | **Fond d'accent signature clair** (boutons actifs, verset récité, onglets) |
-| `theme.sectionBadgeBg` | `#00798E` | Fond des badges de section et capsules |
-| `theme.sectionBadgeText` | `#F2E7D2` | Texte crème sur badge de section |
-| `theme.borderGold` | `#CFAE68` | Bordure or rayonnant |
+| `theme.bg` | "#FAF7F2" | **Arrière-plan global de l'app** (blanc ivoire clair minéral) |
+| `theme.card` | "#F3EFEA" | **Fond unifié de toutes les cartes** (pierre de sable douce) |
+| `theme.cardAlt` | "#F3EFEA" | Fond pierre doux pour sous-cartes et concordances |
+| `theme.cardBorder` | "#E5E0D8" | Ligne de démarcation subtile interne |
+| `theme.textPrimary` | "#1A1814" | Texte principal fort (anthracite chaud minéral) |
+| `theme.textSecondary`| "#475569" | Texte secondaire et labels |
+| `theme.textMuted` | "#6B6660" | Textes tertiaires et métriques discrètes |
+| `theme.emerald` | "#00798E" | **Accent principal jour (Bleu Pétrole Wal-Asr)** |
+| `theme.emeraldLight`| "#0097B2" | Surbrillance et accents interactifs |
+| `theme.badgeBg` | "#00798E" | **Fond d'accent signature clair** (boutons actifs, verset récité, onglets) |
+| `theme.sectionBadgeBg` | "#00798E" | Fond des badges de section et capsules |
+| `theme.sectionBadgeText` | "#F2E7D2" | Texte crème sur badge de section |
+| `theme.borderGold` | "#CFAE68" | Bordure or rayonnant |
 | `theme.modalOverlay` | `rgba(26, 24, 20, 0.45)` | Voile translucide chaud des modals |
 
 ---
@@ -143,7 +143,7 @@ Fichier source : [`src/theme/colors.ts` -> `LightColors`](file:///c:/Users/AI_SS
 
 ### Règles d'Or Typographiques :
 1. **Chiffres et Heures** : Toujours utiliser `fontVariant: ['tabular-nums']` avec un padding de sécurité horizontal (`paddingRight: 6`) et `letterSpacing: 0` afin d'éviter toute troncature du glyphe droit sur Android.
-2. **Texte sur Remplissages Signature (`#00798E` ou `#0F4D44`)** : Toujours appliquer le **Crème Wal-Asr** (`#F2E7D2`), jamais de blanc pur ou de gris.
+2. **Texte sur Remplissages Signature ("#00798E" ou "#0F4D44")** : Toujours appliquer le **Crème Wal-Asr** ("#F2E7D2"), jamais de blanc pur ou de gris.
 
 ---
 
@@ -234,13 +234,13 @@ Lors de la lecture audio d'un verset, le conteneur du verset en cours d'écoute 
 
 ## 8. Les 10 Règles d'Or Inviolables de Wal-Asr
 
-1. 🚫 **Bannir la bordure unie plate `#CFAE68` sur les grandes cartes** : toujours utiliser le dégradé métallique directionnel via `GoldBorderCard`.
+1. 🚫 **Bannir la bordure unie plate "#CFAE68" sur les grandes cartes** : toujours utiliser le dégradé métallique directionnel via `GoldBorderCard`.
 2. 🚫 **Interdiction des fonds transparents dans `innerBackgroundColor`** : ne jamais passer une couleur `rgba(...)` ou `'transparent'` dans `innerBackgroundColor` sous peine de voir le dégradé doré traverser l'élément.
 3. 🎨 **Cohérence binaire stricte** :
-   - Tout élément interactif ou surligné en mode sombre utilise l'**Émeraude Nuit** (`#0F4D44`) et le **Crème** (`#F2E7D2`).
-   - Tout élément interactif ou surligné en mode clair utilise le **Bleu Pétrole** (`#00798E`) et le **Crème** (`#F2E7D2`).
-4. ✨ **Préserver les ombres de bronze profond (`#835E24`)** : indispensables aux extrémités du dégradé doré pour reproduire fidèlement l'effet métallique 3D du logo Wal-Asr.
-5. 📱 **Pas de voile d'opacité sur les icônes de navigation** : les 5 icônes 3D de la `TabBar` flottante doivent toujours rayonner avec une clarté totale (`opacity: 1`).
+   - Tout élément interactif ou surligné en mode sombre utilise l'**Émeraude Nuit** ("#0F4D44") et le **Crème** ("#F2E7D2").
+   - Tout élément interactif ou surligné en mode clair utilise le **Bleu Pétrole** ("#00798E") et le **Crème** ("#F2E7D2").
+4. ✨ **Préserver les ombres de bronze profond** ("#835E24") : indispensables aux extrémités du dégradé doré pour reproduire fidèlement l'effet métallique 3D du logo Wal-Asr.
+5. 📱 **Pas de voile d'opacité sur les icônes de navigation** : les 5 icônes 3D de la `TabBar` flottante doivent toujours rayonner avec une clarté totale ("opacity: 1").
 6. 🔤 **Chiffres tabulaires sur Android** : toujours ajouter `fontVariant: ['tabular-nums']` et `paddingRight: 6` sur les heures et métriques pour éviter toute troncature.
 7. 🏛️ **Pas de `writingDirection: 'rtl'` sur les textes centrés** : pour les titres de sourates ou textes arabes centrés, laisser `textAlign: 'center'` sans forcer `rtl`.
 8. 🧩 **Consommation exclusive des jetons** : ne jamais coder de couleur hexadécimale en dur sans vérifier sa correspondance avec `theme` ou les 4 piliers.

@@ -87,6 +87,16 @@ export interface PrayerOffsets {
   isha: number;
 }
 
+export type NotificationPrayerKey =
+  | 'fajr'
+  | 'sunrise'
+  | 'dhuhr'
+  | 'asr'
+  | 'maghrib'
+  | 'isha'
+  | 'middleOfTheNight'
+  | 'lastThirdOfTheNight';
+
 export interface AdhanSoundConfig {
   fajr: boolean;
   sunrise: boolean;
@@ -94,7 +104,10 @@ export interface AdhanSoundConfig {
   asr: boolean;
   maghrib: boolean;
   isha: boolean;
+  middleOfTheNight?: boolean;
+  lastThirdOfTheNight?: boolean;
   soundType: string;
+  prayerSounds?: Partial<Record<NotificationPrayerKey, string>>;
   fajrSoundType: string;
   useSpecificFajrSound: boolean;
   customAudio?: { uri: string; name: string } | null;
@@ -690,7 +703,19 @@ export const DEFAULT_SETTINGS: AppSettings = {
     asr: true,
     maghrib: true,
     isha: true,
+    middleOfTheNight: false,
+    lastThirdOfTheNight: false,
     soundType: 'makkah',
+    prayerSounds: {
+      fajr: 'makkah',
+      sunrise: 'system_default',
+      dhuhr: 'makkah',
+      asr: 'makkah',
+      maghrib: 'makkah',
+      isha: 'makkah',
+      middleOfTheNight: 'system_default',
+      lastThirdOfTheNight: 'system_default',
+    },
     fajrSoundType: 'fajr_makkah',
     useSpecificFajrSound: true,
     customAudio: null,

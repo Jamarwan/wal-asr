@@ -1,7 +1,7 @@
-﻿import { NativeModules, Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 
 /**
- * WalAsrAdhanPlayer — JS bridge to AdhanPlayerService (Android only).
+ * WalAsrAdhanPlayer — JS bridge to AdhanPlayerService + AdhanAlarmScheduler (Android only).
  *
  * The native module launches/stops a Foreground Service that plays adhan audio
  * on STREAM_ALARM. This makes the adhan:
@@ -9,21 +9,35 @@
  *   - Immune to notification shade expansion (MIUI, HyperOS, Samsung)
  *   - Not interruptible by other notification sounds
  *
+ * Scheduled adhans are armed natively (AlarmManager.setAlarmClock) so they fire
+ * without waking the JS runtime — the only reliable path on Android 12+.
+ *
  * On iOS, all methods are no-ops — iOS uses the notification channel sound
  * (capped at 30s) or AVAudioPlayer opened in the foreground.
- *
- * Sound name mapping (must match res/raw filenames without extension):
- *   makkah          -> adhan_makkah
- *   madinah         -> adhan_madina
- *   fajr_makkah     -> adhan_makkah
- *   fajr_madinah    -> adhan_madina
- *   etc.
  */
+
+type NativeAlarm = {
+  id: string;
+  at: number;
+  sound?: string | null;
+  uri?: string | null;
+  prayer: string;
+  body?: string | null;
+};
 
 type AdhanPlayerNative = {
   play(soundName: string, prayerName: string): Promise<boolean>;
+  playWithBody?(soundName: string, prayerName: string, body: string): Promise<boolean>;
   playUri(uri: string, prayerName: string): Promise<boolean>;
+  playUriWithBody?(uri: string, prayerName: string, body: string): Promise<boolean>;
   stop(): Promise<boolean>;
+  isPlaying?(): Promise<boolean>;
+  setSchedule?(items: NativeAlarm[]): Promise<number>;
+  addAlarm?(item: NativeAlarm): Promise<boolean>;
+  cancelAll?(): Promise<boolean>;
+  scheduledCount?(): Promise<number>;
+  canScheduleExactAlarms?(): Promise<boolean>;
+  persistCustomAudio?(uri: string): Promise<string>;
 };
 
 const native: AdhanPlayerNative | undefined =
@@ -32,47 +46,41 @@ const native: AdhanPlayerNative | undefined =
     : undefined;
 
 /**
- * Maps the audioService SOUND_CATALOG keys to res/raw filenames.
- * The keys come from AppSettings.adhanAudio.soundType / fajrSoundType.
+ * SINGLE source of truth: sound key (AppSettings.adhanAudio.soundType / fajrSoundType)
+ * -> res/raw filename (without extension). Used by notification channels AND playback.
  */
 const SOUND_KEY_TO_RAW: Record<string, string> = {
-  // Standard adhans
   makkah: 'adhan_makkah',
+  fajr_makkah: 'adhan_makkah',
   madinah: 'adhan_madina',
+  fajr_madinah: 'adhan_madina',
   quds: 'adhan_aqsa',
+  fajr_aqsa: 'adhan_aqsa',
   abdul_basit: 'adhan_abdul_basit',
+  fajr_abdul_basit: 'adhan_abdul_basit',
   minshawi: 'adhan_minshawi',
   egypt: 'adhan_egypt',
   yusuf_islam: 'adhan_yusuf_islam',
   short_takbeer: 'adhan_hafiz_murad',
-  // Fajr-specific
-  fajr_makkah: 'adhan_makkah',
-  fajr_madinah: 'adhan_madina',
-  fajr_aqsa: 'adhan_aqsa',
-  fajr_abdul_basit: 'adhan_abdul_basit',
-  // Extras carried by prayerNotifications channel list
-  adhan_makkah: 'adhan_makkah',
-  adhan_madina: 'adhan_madina',
-  adhan_aqsa: 'adhan_aqsa',
-  adhan_abdul_basit: 'adhan_abdul_basit',
-  adhan_minshawi: 'adhan_minshawi',
-  adhan_egypt: 'adhan_egypt',
-  adhan_yusuf_islam: 'adhan_yusuf_islam',
-  adhan_hafiz_murad: 'adhan_hafiz_murad',
-  adhan_abdul_ghaffar: 'adhan_abdul_ghaffar',
-  adhan_abdul_hakam: 'adhan_abdul_hakam',
-  adhan_al_hussaini: 'adhan_al_hussaini',
-  adhan_bakir_bash: 'adhan_bakir_bash',
-  adhan_hafez: 'adhan_hafez',
-  adhan_halab: 'adhan_halab',
-  adhan_naghshbandi: 'adhan_naghshbandi',
-  adhan_saber: 'adhan_saber',
-  adhan_sharif_doman: 'adhan_sharif_doman',
+  abdul_ghaffar: 'adhan_abdul_ghaffar',
+  abdul_hakam: 'adhan_abdul_hakam',
+  al_hussaini: 'adhan_al_hussaini',
+  bakir_bash: 'adhan_bakir_bash',
+  hafez: 'adhan_hafez',
+  halab: 'adhan_halab',
+  naghshbandi: 'adhan_naghshbandi',
+  saber: 'adhan_saber',
+  sharif_doman: 'adhan_sharif_doman',
 };
 
-/** Convert an audioService sound key to the matching res/raw name. */
+/** Every bundled res/raw adhan (one notification channel each). */
+export const BUNDLED_RAW_SOUNDS: string[] = Array.from(new Set(Object.values(SOUND_KEY_TO_RAW)));
+
+/** Convert a sound key (or an already-raw name) to the matching res/raw name. */
 export function soundKeyToRaw(key: string): string {
-  return SOUND_KEY_TO_RAW[key] ?? 'adhan_makkah';
+  if (SOUND_KEY_TO_RAW[key]) return SOUND_KEY_TO_RAW[key];
+  if (BUNDLED_RAW_SOUNDS.includes(key)) return key;
+  return 'adhan_makkah';
 }
 
 export const AdhanPlayer = {
@@ -80,19 +88,32 @@ export const AdhanPlayer = {
    * Start adhan playback via foreground service (Android only).
    * @param soundKey  A key from SOUND_CATALOG (e.g. 'makkah') or a direct res/raw name
    * @param prayerName  Display name shown in the foreground notification
+   * @param body  Optional body text for the notification (e.g. "C'est l'heure de...")
    */
-  async play(soundKey: string, prayerName = ''): Promise<boolean> {
+  async play(soundKey: string, prayerName = '', body = ''): Promise<boolean> {
     if (!native) return false;
-    const rawName = soundKeyToRaw(soundKey);
-    return native.play(rawName, prayerName).catch(() => false);
+    const raw = soundKeyToRaw(soundKey);
+    const call = native.playWithBody
+      ? native.playWithBody(raw, prayerName, body)
+      : native.play(raw, prayerName);
+    return call.catch((e) => {
+      console.warn('[adhan] play failed:', e?.code ?? e);
+      return false;
+    });
   },
 
   /**
    * Start playback from a custom URI (content:// or file://) — Android only.
    */
-  async playUri(uri: string, prayerName = ''): Promise<boolean> {
+  async playUri(uri: string, prayerName = '', body = ''): Promise<boolean> {
     if (!native) return false;
-    return native.playUri(uri, prayerName).catch(() => false);
+    const call = native.playUriWithBody
+      ? native.playUriWithBody(uri, prayerName, body)
+      : native.playUri(uri, prayerName);
+    return call.catch((e) => {
+      console.warn('[adhan] playUri failed:', e?.code ?? e);
+      return false;
+    });
   },
 
   /**
@@ -106,5 +127,52 @@ export const AdhanPlayer = {
   /** True when the native module is available (Android only). */
   isSupported(): boolean {
     return native != null;
+  },
+
+  /** True when adhans can be armed natively (APK includes AdhanAlarmScheduler). */
+  hasNativeScheduling(): boolean {
+    return typeof native?.setSchedule === 'function';
+  },
+
+  /** True while the foreground service is playing an adhan. */
+  async isPlaying(): Promise<boolean> {
+    if (!native?.isPlaying) return false;
+    return native.isPlaying().catch(() => false);
+  },
+
+  /** Replace the full native adhan schedule (pending snoozes are preserved). */
+  async setSchedule(items: NativeAlarm[]): Promise<boolean> {
+    if (!native?.setSchedule) return false;
+    try {
+      await native.setSchedule(items);
+      return true;
+    } catch (e) {
+      console.warn('[adhan] setSchedule failed:', e);
+      return false;
+    }
+  },
+
+  /** Add a single native alarm (snooze). */
+  async addAlarm(item: NativeAlarm): Promise<boolean> {
+    if (!native?.addAlarm) return false;
+    return native.addAlarm(item).catch(() => false);
+  },
+
+  async cancelAll(): Promise<void> {
+    await native?.cancelAll?.().catch(() => {});
+  },
+
+  async canScheduleExactAlarms(): Promise<boolean | null> {
+    if (!native?.canScheduleExactAlarms) return null;
+    return native.canScheduleExactAlarms().catch(() => null);
+  },
+
+  /** Copy a picked file into private storage; returns the original URI on failure. */
+  async persistCustomAudio(uri: string): Promise<string> {
+    if (!native?.persistCustomAudio) return uri;
+    return native.persistCustomAudio(uri).catch((e) => {
+      console.warn('[adhan] persistCustomAudio failed:', e);
+      return uri;
+    });
   },
 };

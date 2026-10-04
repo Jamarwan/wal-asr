@@ -16,6 +16,7 @@ import {
   Animated,
   BackHandler,
   Dimensions,
+  AppState,
 } from 'react-native';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
@@ -44,10 +45,21 @@ import {
   SoundOptionItem,
 } from '../lib/audioService';
 
-import { triggerTestAdhanNotification, stopTestAdhanNotification } from '../notifications/prayerNotifications';
+import {
+  triggerTestAdhanNotification,
+  stopTestAdhanNotification,
+  getNotificationHealth,
+  NotificationHealth,
+  openNotificationSettings,
+  openAlarmPermissionSettings,
+  openBatteryOptimizationSettings,
+  openPowerManagerSettings,
+} from '../notifications/prayerNotifications';
+import { AdhanPlayer } from '../lib/adhanPlayer';
 
 import {
   AppSettings,
+  NotificationPrayerKey,
   CityConfig,
   PREDEFINED_CITIES,
   DEFAULT_SETTINGS,
@@ -105,7 +117,7 @@ interface SettingsModalProps {
   weather?: CurrentWeather | null;
 }
 
-type TabType = 'location' | 'prayer' | 'audio' | 'theme' | 'quran' | 'widgets' | 'about';
+type TabType = 'location' | 'prayer' | 'audio' | 'quran' | 'widgets' | 'about';
 
 const SETTINGS_I18N = {
   fr: {
@@ -174,7 +186,7 @@ const SETTINGS_I18N = {
 
     audioTitle: 'Adhan & Notifications',
     audioFajrLabel: 'Adhan du Fajr',
-    audioFajrSub: "Avertissement de l'aube · Formule spécifique avec Tathwib",
+    audioFajrSub: "Avertissement de l'aube · Appel à la prière du matin",
     audioSunriseLabel: 'Notification du Chourouq',
     audioSunriseSub: "Lever du soleil · Fin de l'heure du Fajr",
     audioDhuhrLabel: 'Adhan du Dhouhr',
@@ -185,16 +197,20 @@ const SETTINGS_I18N = {
     audioMaghribSub: 'Coucher du soleil',
     audioIshaLabel: "Adhan de l'Icha",
     audioIshaSub: 'Nuit',
+    audioPreReminderTitle: 'Rappel avant la prière',
+    audioPreReminderSub: "Recevez une notification discrète avant l'heure exacte pour vous préparer.",
+    audioPreReminderOff: 'Désactivé',
     audioFajrSpecificTitle: 'Adhan du Fajr',
-    audioFajrSpecificHelp: "L'Adhan de l'aube (Fajr) se distingue par l'adjonction de la formule sacrée du Tathwib : « الصلاة خير من النوم » (La prière est meilleure que le sommeil). Vous pouvez choisir une voix dédiée spécialement au Fajr.",
-    audioFajrSpecificToggleTitle: 'Adhan spécifique pour le Fajr',
-    audioFajrSpecificToggleSub: 'Activer une voix avec formule du Tathwib pour le matin',
-    audioMuadhinTitle: "Voix de l'Adhan (Dhohr, Asr, Maghrib, Icha)",
-    audioDeviceTitle: 'Notifications',
-    audioDeviceDefaultLabel: "Notification par défaut",
-    audioDeviceDefaultSub: 'Utilise la sonnerie système configurée sur votre téléphone Android',
-    audioBeepLabel: 'Bip discret / Réunion',
-    audioBeepSub: 'Sonnerie discrète pour le bureau ou réunions',
+    audioFajrSpecificHelp: "Vous pouvez choisir une voix dédiée spécialement pour le Fajr, ou laisser la voix standard s'appliquer à toutes les prières.",
+    audioFajrSpecificToggleTitle: 'Voix spécifique pour le Fajr',
+    audioFajrSpecificToggleSub: "Personnaliser la voix de l'Adhan pour la prière de l'aube",
+    audioFajrUsesStandard: 'Le Fajr utilise la même voix que les autres prières.',
+    audioMuadhinTitle: "Voix de l'Adhan",
+    audioDeviceTitle: 'Notification du téléphone',
+    audioDeviceDefaultLabel: 'Sonnerie du téléphone (par défaut)',
+    audioDeviceDefaultSub: 'Utilise la sonnerie de notification configurée sur votre appareil',
+    audioBeepLabel: 'Sonnerie du téléphone',
+    audioBeepSub: 'Sonnerie de notification du système',
     audioOpenDeviceSettingsTitle: "Ouvrir les sons de l'appareil",
     audioOpenDeviceSettingsSub: 'Gérer les tonalités et volumes de notifications dans les paramètres Android',
     audioCustomTitle: 'Audio personnalisé',
@@ -202,7 +218,40 @@ const SETTINGS_I18N = {
     audioCustomReplace: 'Remplacer le fichier audio',
     audioCustomUpload: 'Téléverser un fichier audio',
     audioCustomSelected: 'Sélectionné',
-    audioCustomChoose: 'Choisir',
+    audioCustomChoose: 'Choisir pour toutes les prières',
+    audioCustomChooseFajr: 'Choisir pour le Fajr',
+    audioHealthTitle: 'État des notifications & Fiabilité',
+    audioHealthSub: "Vérifiez les autorisations pour garantir que l'Adhan sonne à l'heure exacte",
+    audioHealthNotifTitle: 'Notifications système',
+    audioHealthNotifOk: 'Autorisées pour Wal-Asr',
+    audioHealthNotifWarn: 'Bloquées dans Android',
+    audioHealthAlarmTitle: 'Alarmes à la minute exacte',
+    audioHealthAlarmOk: 'Autorisées (SCHEDULE_EXACT_ALARM)',
+    audioHealthAlarmWarn: "Requises pour l'heure exacte",
+    audioHealthBatteryTitle: 'Mode veille & batterie',
+    audioHealthBatteryOk: 'Non restreint (Recommandé)',
+    audioHealthBatteryWarn: "Optimisation active (peut bloquer l'Adhan)",
+    audioHealthPowerTitle: 'Économiseur constructeur (OEM)',
+    audioHealthPowerSub: 'Xiaomi, Samsung, Huawei, Oppo, Vivo...',
+    audioHealthActionFix: 'Régler',
+    audioHealthActionOpen: 'Ouvrir',
+    audioHealthRefresh: 'Actualiser',
+    audioVolumeNotice: "Note : L'Adhan retentit au volume Alarme de votre appareil (pas au volume Média).",
+    audioTestAdhanTitle: "Tester l'Adhan",
+    audioTestFajrTitle: 'Tester le Fajr',
+    audioTestStopTitle: "Arrêter l'Adhan",
+    audioPlayBtn: 'Écouter',
+    audioStopBtn: 'Arrêter',
+    audioModeAdhan: 'Adhan',
+    audioModeSystem: 'Sonnerie téléphone',
+    audioChourouqSystemOnly: 'Sonnerie de notification du système',
+    audioModifyVoice: 'Modifier',
+    audioApplyToPrayer: 'Appliquer à cette prière',
+    audioApplyToAllPrayers: 'Appliquer à toutes les prières',
+    audioSelectVoiceTitle: "Voix de l'Adhan",
+    audioCurrentVoice: 'Voix :',
+    audioMiddleOfTheNightLabel: 'Milieu de la nuit',
+    audioLastThirdLabel: 'Dernier 1/3 (Tahajjud)',
   },
   en: {
     locationGpsTitle: 'Ultra-Precise GPS Location',
@@ -270,7 +319,7 @@ const SETTINGS_I18N = {
 
     audioTitle: 'Adhan & Notifications',
     audioFajrLabel: 'Fajr Adhan',
-    audioFajrSub: 'Dawn notification · Specific formula with Tathweeb',
+    audioFajrSub: 'Dawn notification · Morning prayer call',
     audioSunriseLabel: 'Sunrise Notification',
     audioSunriseSub: 'Sunrise · End of Fajr prayer window',
     audioDhuhrLabel: 'Dhuhr Adhan',
@@ -281,16 +330,20 @@ const SETTINGS_I18N = {
     audioMaghribSub: 'Sunset and breaking fast',
     audioIshaLabel: 'Isha Adhan',
     audioIshaSub: 'Night',
+    audioPreReminderTitle: 'Pre-Prayer Reminder',
+    audioPreReminderSub: 'Receive a discreet notification before prayer time to prepare.',
+    audioPreReminderOff: 'Disabled',
     audioFajrSpecificTitle: 'Fajr Adhan',
-    audioFajrSpecificHelp: "The dawn Adhan includes the sacred Tathweeb formula: « الصلاة خير من النوم » (Prayer is better than sleep). You can choose a specific voice dedicated to Fajr.",
-    audioFajrSpecificToggleTitle: 'Specific Fajr Adhan',
-    audioFajrSpecificToggleSub: 'Enable a voice with Tathweeb formula for the morning',
+    audioFajrSpecificHelp: 'You can choose a specific voice for Fajr, or let the standard voice apply to all prayers.',
+    audioFajrSpecificToggleTitle: 'Specific Fajr Voice',
+    audioFajrSpecificToggleSub: 'Customize the Adhan voice for the dawn prayer',
+    audioFajrUsesStandard: 'Fajr uses the same voice as the other prayers.',
     audioMuadhinTitle: 'Adhan Voice',
-    audioDeviceTitle: 'Notifications',
-    audioDeviceDefaultLabel: 'System Default Notification',
-    audioDeviceDefaultSub: 'Uses the system notification ringtone configured on your Android device',
-    audioBeepLabel: 'Discreet Beep / Meeting',
-    audioBeepSub: 'Subtle sound suitable for office or meetings',
+    audioDeviceTitle: 'Phone Notification',
+    audioDeviceDefaultLabel: 'Phone ringtone (Default)',
+    audioDeviceDefaultSub: 'Uses the default notification ringtone configured on your device',
+    audioBeepLabel: 'Phone ringtone',
+    audioBeepSub: 'System notification tone',
     audioOpenDeviceSettingsTitle: 'Open Device Sounds',
     audioOpenDeviceSettingsSub: 'Manage notification tones and volume in Android settings',
     audioCustomTitle: 'Custom Audio',
@@ -298,7 +351,40 @@ const SETTINGS_I18N = {
     audioCustomReplace: 'Replace audio file',
     audioCustomUpload: 'Upload audio file',
     audioCustomSelected: 'Selected',
-    audioCustomChoose: 'Choose',
+    audioCustomChoose: 'Choose for all prayers',
+    audioCustomChooseFajr: 'Choose for Fajr',
+    audioHealthTitle: 'Notification Health & Reliability',
+    audioHealthSub: 'Verify permissions to guarantee that Adhan rings at the exact minute',
+    audioHealthNotifTitle: 'System Notifications',
+    audioHealthNotifOk: 'Allowed for Wal-Asr',
+    audioHealthNotifWarn: 'Blocked in Android settings',
+    audioHealthAlarmTitle: 'Exact minute alarms',
+    audioHealthAlarmOk: 'Allowed (SCHEDULE_EXACT_ALARM)',
+    audioHealthAlarmWarn: 'Required for exact prayer times',
+    audioHealthBatteryTitle: 'Sleep mode & battery',
+    audioHealthBatteryOk: 'Unrestricted (Recommended)',
+    audioHealthBatteryWarn: 'Optimisation active (may delay adhan)',
+    audioHealthPowerTitle: 'Manufacturer manager (OEM)',
+    audioHealthPowerSub: 'Xiaomi, Samsung, Huawei, Oppo, Vivo...',
+    audioHealthActionFix: 'Configure',
+    audioHealthActionOpen: 'Open',
+    audioHealthRefresh: 'Refresh',
+    audioVolumeNotice: 'Note: Adhan plays at your device Alarm volume (not Media volume).',
+    audioTestAdhanTitle: 'Test Adhan',
+    audioTestFajrTitle: 'Test Fajr',
+    audioTestStopTitle: 'Stop Adhan',
+    audioPlayBtn: 'Play',
+    audioStopBtn: 'Stop',
+    audioModeAdhan: 'Adhan',
+    audioModeSystem: 'Phone ringtone',
+    audioChourouqSystemOnly: 'System notification tone',
+    audioModifyVoice: 'Change',
+    audioApplyToPrayer: 'Apply to this prayer',
+    audioApplyToAllPrayers: 'Apply to all prayers',
+    audioSelectVoiceTitle: 'Adhan Voice',
+    audioCurrentVoice: 'Voice:',
+    audioMiddleOfTheNightLabel: 'Midnight',
+    audioLastThirdLabel: 'Last Third (Tahajjud)',
   },
   ar: {
     locationGpsTitle: 'تحديد الموقع عبر GPS عالي الدقة',
@@ -366,7 +452,7 @@ const SETTINGS_I18N = {
 
     audioTitle: 'الأذان والإشعارات',
     audioFajrLabel: 'أذان الفجر',
-    audioFajrSub: 'نداء الصباح المبارك · صيغة خاصة مع التثويب',
+    audioFajrSub: 'نداء الصباح المبارك · صلاة الفجر',
     audioSunriseLabel: 'تنبيه الشروق',
     audioSunriseSub: 'شروق الشمس · خروج وقت صلاة الفجر',
     audioDhuhrLabel: 'أذان الظهر',
@@ -377,16 +463,20 @@ const SETTINGS_I18N = {
     audioMaghribSub: 'غروب الشمس وموعد الإفطار',
     audioIshaLabel: 'أذان العشاء',
     audioIshaSub: 'دخول وقت صلاة العشاء وبداية الليل',
+    audioPreReminderTitle: 'التذكير قبل وقت الصلاة',
+    audioPreReminderSub: 'إشعار خفيف وهادئ قبل دخول الوقت للاستعداد والتطهر.',
+    audioPreReminderOff: 'معطّل',
     audioFajrSpecificTitle: 'أذان الفجر',
-    audioFajrSpecificHelp: 'يتميز أذان الفجر بإضافة جملة التثويب النبوية: «الصلاة خير من النوم». يمكنك اختيار صوت مخصص لأذان الفجر.',
-    audioFajrSpecificToggleTitle: 'تخصيص أذان مستقل للفجر',
-    audioFajrSpecificToggleSub: 'تفعيل مؤذن بصوت التثويب لصلاة الفجر',
+    audioFajrSpecificHelp: 'يمكنك اختيار مؤذن مخصص لصلاة الفجر، أو اعتماد صوت الأذان العام لجميع الصلوات.',
+    audioFajrSpecificToggleTitle: 'تخصيص مؤذن مستقل للفجر',
+    audioFajrSpecificToggleSub: 'اختيار صوت أذان خاص بصلاة الفجر',
+    audioFajrUsesStandard: 'صلاة الفجر تستخدم نفس صوت الأذان المعتمد لبقية الصلوات.',
     audioMuadhinTitle: 'صوت الأذان',
-    audioDeviceTitle: 'الإشعارات',
-    audioDeviceDefaultLabel: 'نغمة الإشعار الافتراضية للجهاز',
-    audioDeviceDefaultSub: 'استخدام صوت الإشعارات المضبوط في هاتفك الأندرويد',
-    audioBeepLabel: 'نغمة تنبيه خافتة / للاجتماعات',
-    audioBeepSub: 'رنين هادئ وخفيف مناسب لأوقات العمل والاجتماعات',
+    audioDeviceTitle: 'نغمة الهاتف',
+    audioDeviceDefaultLabel: 'نغمة إشعار الجهاز الافتراضية',
+    audioDeviceDefaultSub: 'استخدام صوت الإشعار الافتراضي المضبوط في هاتفك',
+    audioBeepLabel: 'نغمة الجهاز',
+    audioBeepSub: 'نغمة إشعار النظام',
     audioOpenDeviceSettingsTitle: 'فتح إعدادات أصوات الجهاز',
     audioOpenDeviceSettingsSub: 'إدارة نغمات ومستويات صوت الإشعارات في إعدادات أندرويد',
     audioCustomTitle: 'صوت مخصص',
@@ -394,7 +484,40 @@ const SETTINGS_I18N = {
     audioCustomReplace: 'استبدال الملف الصوتي',
     audioCustomUpload: 'تحميل ملف صوتي',
     audioCustomSelected: 'مُفعّل',
-    audioCustomChoose: 'اختيار',
+    audioCustomChoose: 'اختيار لكافة الصلوات',
+    audioCustomChooseFajr: 'اختيار لصلاة الفجر',
+    audioHealthTitle: 'حالة الإشعارات ودقة التنبيه',
+    audioHealthSub: 'تحقق من الأذونات لضمان رفع الأذان في وقته الدقيق حتى في وضع السكون',
+    audioHealthNotifTitle: 'إشعارات النظام',
+    audioHealthNotifOk: 'مسموحة لتطبيق وَالْعَصْرِ',
+    audioHealthNotifWarn: 'محظورة في إعدادات النظام',
+    audioHealthAlarmTitle: 'المنبهات الدقيقة',
+    audioHealthAlarmOk: 'مفعلة (SCHEDULE_EXACT_ALARM)',
+    audioHealthAlarmWarn: 'مطلوبة للأذان في الوقت بالدقيقة',
+    audioHealthBatteryTitle: 'تحسين البطارية والسكون',
+    audioHealthBatteryOk: 'بلا قيود (موصى به لضمان الأذان)',
+    audioHealthBatteryWarn: 'تحسين البطارية نشط (قد يمنع الأذان)',
+    audioHealthPowerTitle: 'إدارة الطاقة للشركة المصنعة',
+    audioHealthPowerSub: 'شاومي، سامسونج، هواوي، أوبو...',
+    audioHealthActionFix: 'ضبط',
+    audioHealthActionOpen: 'فتح',
+    audioHealthRefresh: 'تحديث',
+    audioVolumeNotice: 'ملاحظة: يُرفع صوت الأذان بمستوى صوت المنبه (وليس صوت الوسائط).',
+    audioTestAdhanTitle: 'تجربة الأذان',
+    audioTestFajrTitle: 'تجربة أذان الفجر',
+    audioTestStopTitle: 'إيقاف تجربة الأذان',
+    audioPlayBtn: 'استماع',
+    audioStopBtn: 'إيقاف',
+    audioModeAdhan: 'أذان',
+    audioModeSystem: 'نغمة الهاتف',
+    audioChourouqSystemOnly: 'نغمة إشعار النظام',
+    audioModifyVoice: 'تعديل',
+    audioApplyToPrayer: 'تطبيق على هذه الصلاة',
+    audioApplyToAllPrayers: 'تطبيق على جميع الصلوات',
+    audioSelectVoiceTitle: 'صوت الأذان',
+    audioCurrentVoice: 'المؤذن:',
+    audioMiddleOfTheNightLabel: 'منتصف الليل',
+    audioLastThirdLabel: 'ثلث الليل الأخير (التهجد)',
   },
 };
 
@@ -455,27 +578,44 @@ const POLAR_I18N: Record<string, Record<string, { label: string; desc: string }>
 
 const FAJR_VOICES_I18N: Record<string, Record<string, { label: string; sub: string }>> = {
   ar: {
-    fajr_makkah: { label: 'فجر مكة المكرمة (المسجد الحرام)', sub: 'نداء الفجر الخاشع مع التثويب من الحرم المكي' },
-    fajr_madinah: { label: 'فجر المدينة المنورة (المسجد النبوي)', sub: 'سكينة وطمأنينة الحرم النبوي مع التثويب' },
-    fajr_abdul_basit: { label: 'فجر الشيخ عبد الباسط عبد الصمد', sub: 'المقام المصري التراثي الخالد مع التثويب' },
-    fajr_aqsa: { label: 'فجر المسجد الأقصى المبارك (القدس)', sub: 'نداء الفجر من رحاب أولى القبلتين الشريف' },
+    fajr_makkah: { label: 'فجر مكة المكرمة (المسجد الحرام)', sub: 'أذان الفجر من رحاب الحرم المكي الشريف' },
+    fajr_madinah: { label: 'فجر المدينة المنورة (المسجد النبوي)', sub: 'سكينة وطمأنينة الحرم النبوي الشريف' },
+    fajr_abdul_basit: { label: 'فجر الشيخ عبد الباسط عبد الصمد', sub: 'المقام المصري التراثي الخالد' },
+    fajr_aqsa: { label: 'فجر المسجد الأقصى المبارك (القدس)', sub: 'نداء الفجر من رحاب أولى القبلتين' },
   },
   en: {
-    fajr_makkah: { label: 'Fajr · Makkah (Al-Masjid Al-Haram)', sub: 'Dawn call with Tathweeb from the Holy Mosque' },
+    fajr_makkah: { label: 'Fajr · Makkah (Al-Masjid Al-Haram)', sub: 'Reverent dawn call from the Grand Mosque' },
     fajr_madinah: { label: 'Fajr · Madinah (Masjid An-Nabawi)', sub: "Serene dawn call from the Prophet's Mosque" },
-    fajr_abdul_basit: { label: 'Fajr · Sheikh Abdul Basit', sub: 'Classic Egyptian makam with wake-up call' },
-    fajr_aqsa: { label: 'Fajr · Al-Aqsa Mosque (Al-Quds)', sub: 'Sacred dawn over Jerusalem with Tathweeb' },
+    fajr_abdul_basit: { label: 'Fajr · Sheikh Abdul Basit', sub: 'Timeless Egyptian heritage dawn call' },
+    fajr_aqsa: { label: 'Fajr · Al-Aqsa Mosque (Al-Quds)', sub: 'Sacred dawn call over Jerusalem' },
+  },
+  fr: {
+    fajr_makkah: { label: 'Fajr · La Mecque (Al-Masjid Al-Haram)', sub: "Appel de l'aube à la Grande Mosquée" },
+    fajr_madinah: { label: 'Fajr · Médine (Masjid An-Nabawi)', sub: "Douceur sereine de l'aube à Médine" },
+    fajr_abdul_basit: { label: 'Fajr · Cheikh Abdul Basit', sub: "Makam traditionnel égyptien à l'aube" },
+    fajr_aqsa: { label: 'Fajr · Mosquée Al-Aqsa (Al-Quds)', sub: "Aube sacrée sur Al-Quds" },
   },
 };
 
 const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: string }>> = {
   ar: {
-    makkah: { label: 'أذان مكة المكرمة (المسجد الحرام)', sub: 'صوت جليل ومهيب من الحرم المكي' },
-    madinah: { label: 'أذان المدينة المنورة (المسجد النبوي)', sub: 'سكينة ونفحات إيمانية من مدينة رسول الله' },
+    makkah: { label: 'أذان مكة المكرمة (المسجد الحرام)', sub: 'صوت جليل ومهيب من الحرم المكي الشريف' },
+    madinah: { label: 'أذان المدينة المنورة (المسجد النبوي)', sub: 'سكينة ونفحات إيمانية من رحاب الروضة الشريفة' },
     quds: { label: 'أذان القدس الشريف (المسجد الأقصى)', sub: 'نغم مقدسي فلسطيني أصيل' },
     abdul_basit: { label: 'أذان الشيخ عبد الباسط عبد الصمد', sub: 'تلاوة وأداء تراثي مصري عريق' },
     minshawi: { label: 'أذان الشيخ محمد صديق المنشاوي', sub: 'أداء خاشع مؤثر ومتقن' },
+    egypt: { label: 'إذاعة القاهرة (مصر)', sub: 'الأذان التاريخي لإذاعة القرآن الكريم' },
+    yusuf_islam: { label: 'يوسف إسلام', sub: 'صوت شجي وهادئ ومؤثر' },
     short_takbeer: { label: 'تكبيرات مختصرة (الله أكبر ٢x)', sub: 'تنبيه هادئ وسريع ومختصر' },
+    abdul_ghaffar: { label: 'الشيخ عبد الغفار', sub: 'نبرة وقورة وأداء كلاسيكي هادئ' },
+    abdul_hakam: { label: 'الشيخ محمود عبد الحكم', sub: 'من أصوات العصر الذهبي للقرآن بمصر' },
+    al_hussaini: { label: 'الشيخ الحسيني', sub: 'صوت رخيم وأداء متقن' },
+    bakir_bash: { label: 'الشيخ باكير باش', sub: 'مقام عثماني أصيل بنغم شجي' },
+    hafez: { label: 'الشيخ مصطفى حافظ', sub: 'أداء عذب خاشع' },
+    halab: { label: 'أذان حلب الشهباء (سوريا)', sub: 'نغم شامي حلبي عريق' },
+    naghshbandi: { label: 'الشيخ سيد النقشبندي', sub: 'ابتهال وتكبير بصفاء صوتي فريد' },
+    saber: { label: 'الشيخ صابر', sub: 'أداء معبر ونقي' },
+    sharif_doman: { label: 'الشيخ شريف دومان', sub: 'صدى شجي ونبرة وقورة' },
   },
   en: {
     makkah: { label: 'Adhan of Makkah (Al-Masjid Al-Haram)', sub: 'Majestic voice from the Grand Mosque' },
@@ -483,7 +623,70 @@ const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: 
     quds: { label: 'Adhan of Al-Quds (Al-Aqsa Mosque)', sub: 'Traditional Palestinian melody' },
     abdul_basit: { label: 'Sheikh Abdul Basit Abdus Samad', sub: 'Classic heritage recording from Egypt' },
     minshawi: { label: 'Sheikh Mohamed Siddiq El-Minshawi', sub: 'Deeply spiritual and reverent recitation' },
+    egypt: { label: 'Cairo Radio (Egypt)', sub: 'Historic broadcast adhan from Egypt' },
+    yusuf_islam: { label: 'Yusuf Islam (Cat Stevens)', sub: 'Gentle, melodic and clear recitation' },
     short_takbeer: { label: 'Short Takbeer (Allahu Akbar 2x)', sub: 'Brief and subtle notification' },
+    abdul_ghaffar: { label: 'Sheikh Abdul Ghaffar', sub: 'Calm and classical cadence' },
+    abdul_hakam: { label: 'Sheikh Mahmoud Abdul Hakam', sub: 'Warm golden age Egyptian broadcast' },
+    al_hussaini: { label: 'Sheikh Al-Hussaini', sub: 'Resonant and solemn tone' },
+    bakir_bash: { label: 'Sheikh Bakir Bash', sub: 'Traditional Ottoman makam' },
+    hafez: { label: 'Sheikh Mustafa Hafez', sub: 'Melodic and heartfelt call' },
+    halab: { label: 'Adhan of Aleppo (Syria)', sub: 'Traditional Levantine melodic adhan' },
+    naghshbandi: { label: 'Sayed Al-Naghshbandi', sub: 'Iconic spiritual resonance' },
+    saber: { label: 'Sheikh Saber', sub: 'Vibrant and expressive call' },
+    sharif_doman: { label: 'Sheikh Sharif Doman', sub: 'Majestic traditional echo' },
+  },
+  fr: {
+    makkah: { label: 'Adhan de La Mecque (Al-Masjid Al-Haram)', sub: 'Voix majestueuse du Muadhin de La Mecque' },
+    madinah: { label: 'Adhan de Médine (Masjid An-Nabawi)', sub: "Douceur et sérénité de Médine l'Illuminée" },
+    quds: { label: "Adhan d'Al-Quds (Mosquée Al-Aqsa)", sub: 'Tonalité traditionnelle palestinienne' },
+    abdul_basit: { label: 'Cheikh Abdul Basit Abdus Samad', sub: "Makam traditionnel d'Égypte" },
+    minshawi: { label: 'Cheikh Mohamed Siddiq El-Minshawi', sub: 'Élévation spirituelle et recueillement' },
+    egypt: { label: 'Radio du Caire (Égypte)', sub: "Adhan historique de la radio égyptienne" },
+    yusuf_islam: { label: 'Yusuf Islam (Cat Stevens)', sub: 'Voix douce et mélodieuse' },
+    short_takbeer: { label: 'Takbeer Court (Allahu Akbar 2x)', sub: 'Annonce brève et discrète' },
+    abdul_ghaffar: { label: 'Cheikh Abdul Ghaffar', sub: 'Tonalité classique et posée' },
+    abdul_hakam: { label: 'Cheikh Mahmoud Abdul Hakam', sub: "Voix chaleureuse de l'âge d'or égyptien" },
+    al_hussaini: { label: 'Cheikh Al-Hussaini', sub: 'Clarté et résonance solennelle' },
+    bakir_bash: { label: 'Cheikh Bakir Bash', sub: 'Récitation ottomane traditionnelle' },
+    hafez: { label: 'Cheikh Mustafa Hafez', sub: 'Mélodie douce et émouvante' },
+    halab: { label: "Adhan d'Alep (Syrie)", sub: 'Makam levantin traditionnel de Syrie' },
+    naghshbandi: { label: 'Sayed Al-Naghshbandi', sub: 'Pureté vocale et invocation céleste' },
+    saber: { label: 'Cheikh Saber', sub: 'Tonalité pure et vibrante' },
+    sharif_doman: { label: 'Cheikh Sharif Doman', sub: 'Écho traditionnel et majestueux' },
+  },
+};
+
+const PRAYER_NAMES_MAP: Record<string, Record<string, string>> = {
+  fr: {
+    fajr: 'Fajr',
+    sunrise: 'Chourouq',
+    dhuhr: 'Dhouhr',
+    asr: 'Asr',
+    maghrib: 'Maghrib',
+    isha: 'Icha',
+    middleOfTheNight: 'Milieu de la nuit',
+    lastThirdOfTheNight: 'Dernier 1/3 (Tahajjud)',
+  },
+  en: {
+    fajr: 'Fajr',
+    sunrise: 'Sunrise',
+    dhuhr: 'Dhuhr',
+    asr: 'Asr',
+    maghrib: 'Maghrib',
+    isha: 'Isha',
+    middleOfTheNight: 'Midnight',
+    lastThirdOfTheNight: 'Last Third (Tahajjud)',
+  },
+  ar: {
+    fajr: 'الفجر',
+    sunrise: 'الشروق',
+    dhuhr: 'الظهر',
+    asr: 'العصر',
+    maghrib: 'المغرب',
+    isha: 'العشاء',
+    middleOfTheNight: 'منتصف الليل',
+    lastThirdOfTheNight: 'ثلث الليل الأخير (التهجد)',
   },
 };
 
@@ -535,8 +738,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const SETTINGS_TABS = useMemo<Array<{ key: TabType; icon: keyof typeof Ionicons.glyphMap; label: string }>>(() => [
     { key: 'location', icon: 'location-outline', label: t.settingsTabLocation },
     { key: 'prayer', icon: 'time-outline', label: t.settingsTabPrayers },
-    { key: 'theme', icon: 'color-palette-outline', label: t.settingsTabTheme },
-    { key: 'audio', icon: 'volume-high-outline', label: t.settingsTabAudio },
+    { key: 'audio', icon: 'notifications-outline', label: t.settingsTabAudio },
     { key: 'quran', icon: 'book-outline', label: t.settingsTabQuran },
     { key: 'widgets', icon: 'grid-outline', label: t.settingsTabWidgets },
     { key: 'about', icon: 'information-circle-outline', label: t.settingsTabAbout },
@@ -569,9 +771,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [manualCoordsError, setManualCoordsError] = useState<string | null>(null);
   const [currentlyPlayingKey, setCurrentlyPlayingKey] = useState<string | null>(null);
   const [isTestingAdhan, setIsTestingAdhan] = useState(false);
+  const [isTestingFajr, setIsTestingFajr] = useState(false);
+  const [voicePickerPrayer, setVoicePickerPrayer] = useState<NotificationPrayerKey | null>(null);
   const [isUploadingAudio, setIsUploadingAudio] = useState(false);
   const [isSyncingWidget, setIsSyncingWidget] = useState(false);
   const [widgetSyncSuccess, setWidgetSyncSuccess] = useState(false);
+  const [health, setHealth] = useState<NotificationHealth | null>(null);
+  const [isCheckingHealth, setIsCheckingHealth] = useState(false);
 
   const syncWidgetsWithSettings = React.useCallback(async (newSettings: AppSettings) => {
     try {
@@ -688,6 +894,51 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     });
     return () => unsub();
   }, []);
+
+  const checkHealth = useCallback(async () => {
+    try {
+      setIsCheckingHealth(true);
+      const h = await getNotificationHealth();
+      setHealth(h);
+    } catch (e) {
+      console.warn('Error fetching notification health:', e);
+    } finally {
+      setIsCheckingHealth(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (visible && activeTab === 'audio') {
+      checkHealth();
+    }
+  }, [visible, activeTab, checkHealth]);
+
+  React.useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active' && visible && activeTab === 'audio') {
+        checkHealth();
+      }
+    });
+    return () => sub.remove();
+  }, [visible, activeTab, checkHealth]);
+
+  // Auto-reset test buttons when audio playback ends
+  React.useEffect(() => {
+    if (!isTestingAdhan && !isTestingFajr) return;
+    const interval = setInterval(async () => {
+      try {
+        const playing = await AdhanPlayer.isPlaying();
+        if (!playing) {
+          setIsTestingAdhan(false);
+          setIsTestingFajr(false);
+        }
+      } catch {
+        setIsTestingAdhan(false);
+        setIsTestingFajr(false);
+      }
+    }, 800);
+    return () => clearInterval(interval);
+  }, [isTestingAdhan, isTestingFajr]);
 
   const [onlineResults, setOnlineResults] = useState<CityConfig[]>([]);
   const [isSearchingOnline, setIsSearchingOnline] = useState(false);
@@ -991,41 +1242,65 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     onSaveSettings(updated);
   };
 
-  const toggleUseSpecificFajrSound = () => {
-    const currentVal = !!localSettings.adhanAudio?.useSpecificFajrSound;
+  const setPrayerAudioMode = (
+    prayerKey: NotificationPrayerKey,
+    mode: 'adhan' | 'system'
+  ) => {
+    stopAudioPreview();
+    const currentSounds = { ...(localSettings.adhanAudio.prayerSounds || {}) };
+    if (mode === 'system') {
+      currentSounds[prayerKey] = 'system_default';
+    } else {
+      const prev = currentSounds[prayerKey];
+      currentSounds[prayerKey] =
+        prev && prev !== 'system_default'
+          ? prev
+          : localSettings.adhanAudio.soundType || 'makkah';
+    }
     const updated: AppSettings = {
       ...localSettings,
       adhanAudio: {
         ...localSettings.adhanAudio,
-        useSpecificFajrSound: !currentVal,
+        prayerSounds: currentSounds,
       },
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
   };
 
-  const setSoundType = (type: string) => {
+  const setPrayerVoice = (
+    prayerKey: NotificationPrayerKey,
+    soundKey: string,
+    applyToAll: boolean = false
+  ) => {
+    const currentSounds = { ...(localSettings.adhanAudio.prayerSounds || {}) };
+    if (applyToAll) {
+      (['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'lastThirdOfTheNight'] as const).forEach((pk) => {
+        currentSounds[pk] = soundKey;
+      });
+    } else {
+      currentSounds[prayerKey] = soundKey;
+    }
     const updated: AppSettings = {
       ...localSettings,
       adhanAudio: {
         ...localSettings.adhanAudio,
-        soundType: type,
+        soundType: soundKey,
+        prayerSounds: currentSounds,
       },
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
   };
 
-  const setFajrSoundType = (type: string) => {
-    const updated: AppSettings = {
-      ...localSettings,
-      adhanAudio: {
-        ...localSettings.adhanAudio,
-        fajrSoundType: type,
-      },
-    };
-    setLocalSettings(updated);
-    onSaveSettings(updated);
+  const getVoiceDisplayName = (soundKey: string): string => {
+    if (soundKey === 'custom' && localSettings.adhanAudio.customAudio) {
+      return localSettings.adhanAudio.customAudio.name;
+    }
+    const stdInfo = STANDARD_VOICES_I18N[lang]?.[soundKey] || STANDARD_VOICES_I18N['fr'][soundKey];
+    if (stdInfo) return stdInfo.label;
+    const catalogItem = SOUND_CATALOG.find((s) => s.key === soundKey);
+    return catalogItem ? catalogItem.label : soundKey;
   };
 
   const handlePickCustomAudio = async () => {
@@ -1045,13 +1320,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const file = result.assets[0];
+        // Copy out of the cache directory (purgeable by Android) into private storage.
+        const persistedUri = await AdhanPlayer.persistCustomAudio(file.uri);
         const updated: AppSettings = {
           ...localSettings,
           adhanAudio: {
             ...localSettings.adhanAudio,
             soundType: 'custom',
             customAudio: {
-              uri: file.uri,
+              uri: persistedUri,
               name: file.name || 'Adhan_personnalise.mp3',
             },
           },
@@ -1066,13 +1343,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
+  const setPreReminderMinutes = (minutes: number) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      adhanAudio: {
+        ...localSettings.adhanAudio,
+        preReminderMinutes: minutes,
+      },
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
   const handleRemoveCustomAudio = () => {
     stopAudioPreview();
     const updated: AppSettings = {
       ...localSettings,
       adhanAudio: {
         ...localSettings.adhanAudio,
-        soundType: 'makkah',
+        soundType: localSettings.adhanAudio.soundType === 'custom' ? 'makkah' : localSettings.adhanAudio.soundType,
+        fajrSoundType: localSettings.adhanAudio.fajrSoundType === 'custom' ? 'fajr_makkah' : localSettings.adhanAudio.fajrSoundType,
         customAudio: null,
       },
     };
@@ -1903,205 +2193,246 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </View>
             )}
 
-            {/* TAB 4: THEME / APPEARANCE */}
-            {activeTab === 'theme' && (
-              <View style={styles.tabContent}>
-                {/* 1. THÈME */}
-                <Text style={styles.sectionTitle}>{i18n.themeTitle}</Text>
-                <View style={[styles.horizontalTilesRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                  {[
-                    {
-                      key: 'auto',
-                      icon: 'contrast-outline',
-                      activeIcon: 'contrast',
-                      label: lang === 'ar' ? 'تلقائي' : lang === 'en' ? 'System' : 'Système',
-                    },
-                    {
-                      key: 'dark',
-                      icon: 'moon-outline',
-                      activeIcon: 'moon',
-                      label: lang === 'ar' ? 'داكن' : lang === 'en' ? 'Dark' : 'Sombre',
-                    },
-                    {
-                      key: 'light',
-                      icon: 'sunny-outline',
-                      activeIcon: 'sunny',
-                      label: lang === 'ar' ? 'فاتح' : lang === 'en' ? 'Light' : 'Clair',
-                    },
-                  ].map((tOpt) => {
-                    const isSelected = localSettings.themeMode === tOpt.key;
-                    return (
-                      <TouchableOpacity
-                        key={tOpt.key}
-                        style={{ flex: 1 }}
-                        onPress={() => handleSelectTheme(tOpt.key as any)}
-                        activeOpacity={0.8}
-                      >
-                        <GoldBorderCard
-                          borderWidth={isSelected ? 1.8 : 1}
-                          borderRadius={16}
-                          angle="diagonal"
-                          glow={isSelected}
-                          innerBackgroundColor={
-                            isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F3EFEA')
-                          }
-                          contentStyle={styles.horizontalTileContent}
-                        >
-                          <Ionicons
-                            name={(isSelected ? tOpt.activeIcon : tOpt.icon) as any}
-                            size={24}
-                            color={isSelected ? '#F2E7D2' : (isDark ? '#CFAE68' : '#835E24')}
-                          />
-                          <Text
-                            style={[
-                              styles.horizontalTileLabel,
-                              isSelected ? styles.horizontalTileLabelSelected : (isDark ? { color: 'rgba(242, 231, 210, 0.75)' } : { color: '#475569' }),
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {tOpt.label}
-                          </Text>
-                        </GoldBorderCard>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-                {/* 2. LANGUE DE L'APPLICATION */}
-                <Text style={[styles.sectionTitle, { marginTop: 14 }]}>{i18n.themeLangTitle}</Text>
-                <View style={[styles.horizontalTilesRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                  {[
-                    {
-                      key: 'fr',
-                      flag: '🇫🇷',
-                      label: 'Français',
-                    },
-                    {
-                      key: 'en',
-                      flag: '🇬🇧',
-                      label: 'English',
-                    },
-                    {
-                      key: 'ar',
-                      flag: '🇸🇦',
-                      label: 'العربية',
-                    },
-                  ].map((lOpt) => {
-                    const isSelected = (localSettings.language || 'fr') === lOpt.key;
-                    return (
-                      <TouchableOpacity
-                        key={lOpt.key}
-                        style={{ flex: 1 }}
-                        onPress={() => handleSelectLanguage(lOpt.key as any)}
-                        activeOpacity={0.8}
-                      >
-                        <GoldBorderCard
-                          borderWidth={isSelected ? 1.8 : 1}
-                          borderRadius={16}
-                          angle="diagonal"
-                          glow={isSelected}
-                          innerBackgroundColor={
-                            isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F3EFEA')
-                          }
-                          contentStyle={styles.horizontalTileContent}
-                        >
-                          <Text style={styles.horizontalTileFlag}>{lOpt.flag}</Text>
-                          <Text
-                            style={[
-                              styles.horizontalTileLabel,
-                              isSelected ? styles.horizontalTileLabelSelected : (isDark ? { color: 'rgba(242, 231, 210, 0.75)' } : { color: '#475569' }),
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {lOpt.label}
-                          </Text>
-                        </GoldBorderCard>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-                {/* 3. MAINTIEN DE L'ÉCRAN ALLUMÉ */}
-                <Text style={[styles.sectionTitle, { marginTop: 14 }]}>{t.keepAwakeTitle}</Text>
-                <View style={[styles.horizontalTilesRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                  {[
-                    {
-                      key: 'reading_and_listening',
-                      icon: 'book-outline',
-                      activeIcon: 'book',
-                      label: lang === 'ar' ? 'القرآن والصوت' : lang === 'en' ? 'Quran & Audio' : 'Coran & Audio',
-                    },
-                    {
-                      key: 'always',
-                      icon: 'sunny-outline',
-                      activeIcon: 'sunny',
-                      label: lang === 'ar' ? 'دائماً' : lang === 'en' ? 'Always' : 'Toujours',
-                    },
-                    {
-                      key: 'never',
-                      icon: 'timer-outline',
-                      activeIcon: 'timer',
-                      label: lang === 'ar' ? 'قياسي' : lang === 'en' ? 'Standard' : 'Standard',
-                    },
-                  ].map((item) => {
-                    const isSelected = (localSettings.keepAwakeMode || 'reading_and_listening') === item.key;
-                    return (
-                      <TouchableOpacity
-                        key={item.key}
-                        style={{ flex: 1 }}
-                        onPress={() => {
-                          const updated: AppSettings = {
-                            ...localSettings,
-                            keepAwakeMode: item.key as any,
-                          };
-                          setLocalSettings(updated);
-                          onSaveSettings(updated);
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <GoldBorderCard
-                          borderWidth={isSelected ? 1.8 : 1}
-                          borderRadius={16}
-                          angle="diagonal"
-                          glow={isSelected}
-                          innerBackgroundColor={
-                            isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : '#F3EFEA')
-                          }
-                          contentStyle={styles.horizontalTileContent}
-                        >
-                          <Ionicons
-                            name={(isSelected ? item.activeIcon : item.icon) as any}
-                            size={24}
-                            color={isSelected ? '#F2E7D2' : (isDark ? '#CFAE68' : '#835E24')}
-                          />
-                          <Text
-                            style={[
-                              styles.horizontalTileLabel,
-                              isSelected ? styles.horizontalTileLabelSelected : (isDark ? { color: 'rgba(242, 231, 210, 0.75)' } : { color: '#475569' }),
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {item.label}
-                          </Text>
-                        </GoldBorderCard>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-            )}
-
             {/* TAB 3: AUDIO & ADHAN */}
             {activeTab === 'audio' && (
               <View style={styles.tabContent}>
-                {/* 1. ACTIVATION PAR PRIÈRE & CHOUROUQ */}
+                {/* CARTES DÉDIÉES : PRIÈRES & REPÈRES NOCTURNES */}
                 <Text style={styles.sectionTitle}>{i18n.audioTitle}</Text>
+                {[
+                  { key: 'fajr', label: i18n.audioFajrLabel },
+                  { key: 'sunrise', label: i18n.audioSunriseLabel },
+                  { key: 'dhuhr', label: i18n.audioDhuhrLabel },
+                  { key: 'asr', label: i18n.audioAsrLabel },
+                  { key: 'maghrib', label: i18n.audioMaghribLabel },
+                  { key: 'isha', label: i18n.audioIshaLabel },
+                  { key: 'middleOfTheNight', label: i18n.audioMiddleOfTheNightLabel },
+                  { key: 'lastThirdOfTheNight', label: i18n.audioLastThirdLabel },
+                ].map((p) => {
+                  const isEnabled = !!localSettings.adhanAudio[p.key as keyof AppSettings['adhanAudio']];
+                  const isSunrise = p.key === 'sunrise';
+                  const currentSound =
+                    localSettings.adhanAudio.prayerSounds?.[p.key as NotificationPrayerKey] ||
+                    (isSunrise ? 'system_default' : (localSettings.adhanAudio.soundType || 'makkah'));
+                  const isSystemSound = isSunrise || currentSound === 'system_default';
+                  const isPlayingThisVoice =
+                    currentlyPlayingKey === (currentSound === 'custom' ? 'custom' : currentSound);
+                  const voiceName = getVoiceDisplayName(currentSound);
+
+                  return (
+                    <GoldBorderCard
+                      key={p.key}
+                      borderWidth={isEnabled ? 1.5 : 1}
+                      borderRadius={16}
+                      angle="diagonal"
+                      glow={isEnabled}
+                      innerBackgroundColor={colors.card}
+                      style={{ marginBottom: 12 }}
+                    >
+                      <View style={styles.prayerCardInner}>
+                        {/* Header: Title + Switch */}
+                        <View style={[styles.prayerCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text
+                            style={[
+                              styles.prayerCardTitle,
+                              !isEnabled && styles.prayerCardTitleDisabled,
+                              isRTL && { textAlign: 'right' },
+                            ]}
+                          >
+                            {p.label}
+                          </Text>
+                          <Switch
+                            value={isEnabled}
+                            onValueChange={() =>
+                              toggleAdhanPrayer(p.key as keyof AppSettings['adhanAudio'])
+                            }
+                            trackColor={{
+                              false: isDark ? '#334155' : '#CBD5E1',
+                              true: isDark ? '#0F4D44' : '#00798E',
+                            }}
+                            thumbColor={isDark ? '#F2E7D2' : '#FFFFFF'}
+                          />
+                        </View>
+
+                        {/* Body if enabled */}
+                        {isEnabled && (
+                          <View style={styles.prayerCardBody}>
+                            <View style={styles.prayerCardDivider} />
+
+                            {isSunrise ? (
+                              /* Chourouq: notification système uniquement */
+                              <View style={[styles.prayerSystemBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                                <Ionicons
+                                  name="notifications-outline"
+                                  size={16}
+                                  color={isDark ? '#CFAE68' : colors.emerald}
+                                />
+                                <Text style={[styles.prayerSystemBadgeText, isRTL && { textAlign: 'right' }]}>
+                                  {i18n.audioChourouqSystemOnly}
+                                </Text>
+                              </View>
+                            ) : (
+                              /* Prières et repères : Choix Audio (Système vs Adhan) */
+                              <>
+                                <View style={[styles.prayerAudioModeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                                  <TouchableOpacity
+                                    style={[
+                                      styles.prayerAudioModeBtn,
+                                      isSystemSound
+                                        ? styles.prayerAudioModeBtnActive
+                                        : styles.prayerAudioModeBtnInactive,
+                                      isRTL && { flexDirection: 'row-reverse' },
+                                    ]}
+                                    onPress={() =>
+                                      setPrayerAudioMode(p.key as NotificationPrayerKey, 'system')
+                                    }
+                                    activeOpacity={0.8}
+                                  >
+                                    <Ionicons
+                                      name={isSystemSound ? 'radio-button-on' : 'radio-button-off'}
+                                      size={15}
+                                      color={
+                                        isSystemSound
+                                          ? '#F2E7D2'
+                                          : (isDark ? 'rgba(242, 231, 210, 0.5)' : '#64748B')
+                                      }
+                                    />
+                                    <Text
+                                      style={[
+                                        styles.prayerAudioModeText,
+                                        isSystemSound
+                                          ? styles.prayerAudioModeTextActive
+                                          : styles.prayerAudioModeTextInactive,
+                                      ]}
+                                      numberOfLines={1}
+                                    >
+                                      {i18n.audioModeSystem}
+                                    </Text>
+                                  </TouchableOpacity>
+
+                                  <TouchableOpacity
+                                    style={[
+                                      styles.prayerAudioModeBtn,
+                                      !isSystemSound
+                                        ? styles.prayerAudioModeBtnActive
+                                        : styles.prayerAudioModeBtnInactive,
+                                      isRTL && { flexDirection: 'row-reverse' },
+                                    ]}
+                                    onPress={() =>
+                                      setPrayerAudioMode(p.key as NotificationPrayerKey, 'adhan')
+                                    }
+                                    activeOpacity={0.8}
+                                  >
+                                    <Ionicons
+                                      name={!isSystemSound ? 'radio-button-on' : 'radio-button-off'}
+                                      size={15}
+                                      color={
+                                        !isSystemSound
+                                          ? '#F2E7D2'
+                                          : (isDark ? 'rgba(242, 231, 210, 0.5)' : '#64748B')
+                                      }
+                                    />
+                                    <Text
+                                      style={[
+                                        styles.prayerAudioModeText,
+                                        !isSystemSound
+                                          ? styles.prayerAudioModeTextActive
+                                          : styles.prayerAudioModeTextInactive,
+                                      ]}
+                                      numberOfLines={1}
+                                    >
+                                      {i18n.audioModeAdhan}
+                                    </Text>
+                                  </TouchableOpacity>
+                                </View>
+
+                                {/* If Adhan audio: display voice name, preview and modify buttons */}
+                                {!isSystemSound && (
+                                  <View style={[styles.prayerVoiceRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                                    <View
+                                      style={[
+                                        { flex: 1 },
+                                        isRTL ? { marginLeft: 8, alignItems: 'flex-end' } : { marginRight: 8 },
+                                      ]}
+                                    >
+                                      <Text style={[styles.prayerVoicePrefix, isRTL && { textAlign: 'right' }]}>
+                                        {i18n.audioCurrentVoice}
+                                      </Text>
+                                      <Text
+                                        style={[styles.prayerVoiceLabel, isRTL && { textAlign: 'right' }]}
+                                        numberOfLines={1}
+                                      >
+                                        {voiceName}
+                                      </Text>
+                                    </View>
+
+                                    <View
+                                      style={[
+                                        styles.prayerVoiceActions,
+                                        isRTL && { flexDirection: 'row-reverse' },
+                                      ]}
+                                    >
+                                      <TouchableOpacity
+                                        style={[
+                                          styles.playStopBtn,
+                                          isPlayingThisVoice && styles.playStopBtnActive,
+                                          isRTL && { flexDirection: 'row-reverse' },
+                                        ]}
+                                        onPress={() =>
+                                          toggleAudioPreview(
+                                            currentSound === 'custom' ? 'custom' : currentSound,
+                                            currentSound === 'custom'
+                                              ? localSettings.adhanAudio.customAudio?.uri
+                                              : undefined
+                                          )
+                                        }
+                                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                                      >
+                                        <Ionicons
+                                          name={isPlayingThisVoice ? 'stop' : 'play'}
+                                          size={13}
+                                          color={isPlayingThisVoice ? '#FFFFFF' : colors.emerald}
+                                        />
+                                        <Text
+                                          style={[
+                                            styles.playStopText,
+                                            isPlayingThisVoice && styles.playStopTextActive,
+                                          ]}
+                                        >
+                                          {isPlayingThisVoice ? i18n.audioStopBtn : i18n.audioPlayBtn}
+                                        </Text>
+                                      </TouchableOpacity>
+
+                                      <TouchableOpacity
+                                        style={[
+                                          styles.prayerModifyBtn,
+                                          isRTL && { flexDirection: 'row-reverse' },
+                                        ]}
+                                        onPress={() => {
+                                          stopAudioPreview();
+                                          setVoicePickerPrayer(p.key as NotificationPrayerKey);
+                                        }}
+                                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                                      >
+                                        <Ionicons name="pencil" size={13} color="#F2E7D2" />
+                                        <Text style={styles.prayerModifyBtnText}>
+                                          {i18n.audioModifyVoice}
+                                        </Text>
+                                      </TouchableOpacity>
+                                    </View>
+                                  </View>
+                                )}
+                              </>
+                            )}
+                          </View>
+                        )}
+                      </View>
+                    </GoldBorderCard>
+                  );
+                })}
+
+                {/* 2. RAPPEL AVANT LA PRIÈRE */}
+                <Text style={[styles.sectionTitle, { marginTop: 14 }]}>{i18n.audioPreReminderTitle}</Text>
+                <Text style={styles.sectionHelp}>{i18n.audioPreReminderSub}</Text>
                 <GoldBorderCard
                   borderWidth={1.5}
                   borderRadius={16}
@@ -2109,520 +2440,170 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   innerBackgroundColor={colors.card}
                   style={{ marginBottom: 16 }}
                 >
-                  <View style={styles.adhanTogglesContent}>
-                    {[
-                      {
-                        key: 'fajr',
-                        label: i18n.audioFajrLabel,
-                        sub: i18n.audioFajrSub,
-                        badge: 'الصلاة خير من النوم',
-                      },
-                      {
-                        key: 'sunrise',
-                        label: i18n.audioSunriseLabel,
-                        sub: i18n.audioSunriseSub,
-                      },
-                      { key: 'dhuhr', label: i18n.audioDhuhrLabel, sub: i18n.audioDhuhrSub },
-                      { key: 'asr', label: i18n.audioAsrLabel, sub: i18n.audioAsrSub },
-                      { key: 'maghrib', label: i18n.audioMaghribLabel, sub: i18n.audioMaghribSub },
-                      { key: 'isha', label: i18n.audioIshaLabel, sub: i18n.audioIshaSub },
-                    ].map((p, idx, arr) => {
-                      const enabled =
-                        localSettings.adhanAudio[p.key as keyof AppSettings['adhanAudio']];
-                      const isLast = idx === arr.length - 1;
-                      return (
-                        <View
-                          key={p.key}
-                          style={[
-                            styles.adhanRow,
-                            isLast && { borderBottomWidth: 0 },
-                            isRTL && { flexDirection: 'row-reverse' },
-                          ]}
-                        >
-                          <View style={[{ flex: 1 }, isRTL ? { paddingLeft: 10, alignItems: 'flex-end' } : { paddingRight: 10 }]}>
-                            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                              <Text style={styles.adhanLabel}>{p.label}</Text>
-                              {p.badge && (
-                                <View style={styles.fajrTathwibBadge}>
-                                  <Text style={styles.fajrTathwibBadgeText}>{p.badge}</Text>
-                                </View>
-                              )}
-                            </View>
-                            <Text style={styles.adhanSub}>{p.sub}</Text>
-                          </View>
-                          <Switch
-                            value={!!enabled}
-                            onValueChange={() =>
-                              toggleAdhanPrayer(p.key as keyof AppSettings['adhanAudio'])
-                            }
-                            trackColor={{ false: colors.bgCard, true: colors.emerald }}
-                            thumbColor={colors.textPrimary}
-                          />
-                        </View>
-                      );
-                    })}
-                  </View>
-                </GoldBorderCard>
-
-                {/* 2. ADHAN DU FAJR (VOIX AVEC TATHWIB) */}
-                <View style={{ marginTop: 14 }}>
-                  <View style={[styles.fajrSectionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <Ionicons name="moon" size={18} color={colors.emerald} />
-                    <Text style={styles.sectionTitleWithoutMargin}>{i18n.audioFajrSpecificTitle}</Text>
-                  </View>
-
-                  <View style={styles.soundTypesContainer}>
-                      {[
-                        {
-                          key: 'fajr_makkah',
-                          label: 'Fajr · La Mecque (Al-Masjid Al-Haram)',
-                          sub: 'Appel de l\'aube avec Tathwib à la Grande Mosquée',
-                        },
-                        {
-                          key: 'fajr_madinah',
-                          label: 'Fajr · Médine (Masjid An-Nabawi)',
-                          sub: 'Douceur sereine de Médine avec Tathwib',
-                        },
-                        {
-                          key: 'fajr_abdul_basit',
-                          label: 'Fajr · Cheikh Abdul Basit',
-                          sub: 'Makam traditionnel égyptien avec formule du réveil',
-                        },
-                        {
-                          key: 'fajr_aqsa',
-                          label: 'Fajr · Mosquée Al-Aqsa (Al-Quds)',
-                          sub: 'Aube sacrée sur Al-Quds avec appel au réveil',
-                        },
-                      ].map((s) => {
-                        const isSelected = localSettings.adhanAudio.fajrSoundType === s.key;
-                        const isPlaying = currentlyPlayingKey === s.key;
-                        const voiceInfo = FAJR_VOICES_I18N[lang]?.[s.key] || { label: s.label, sub: s.sub };
+                  <View style={{ padding: 14 }}>
+                    <View style={[styles.reminderChipsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {[0, 5, 10, 15, 20].map((mins) => {
+                        const isSelected = (localSettings.adhanAudio.preReminderMinutes ?? 0) === mins;
+                        const chipLabel = mins === 0 ? i18n.audioPreReminderOff : `${formatDigits(mins, isRTL)} min`;
                         return (
                           <TouchableOpacity
-                            key={s.key}
-                            onPress={() => setFajrSoundType(s.key)}
-                            activeOpacity={0.8}
+                            key={mins}
+                            style={[
+                              styles.reminderChip,
+                              isSelected ? styles.reminderChipActive : styles.reminderChipInactive,
+                            ]}
+                            onPress={() => setPreReminderMinutes(mins)}
+                            activeOpacity={0.75}
                           >
-                            <GoldBorderCard
-                              borderWidth={isSelected ? 1.8 : 1}
-                              borderRadius={14}
-                              angle="diagonal"
-                              glow={isSelected}
-                              innerBackgroundColor={
-                                isSelected
-                                  ? (isDark ? '#0F4D44' : '#00798e')
-                                  : (isDark ? '#1C1E22' : colors.card)
-                              }
-                              contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
+                            <Text
+                              style={[
+                                styles.reminderChipText,
+                                isSelected ? styles.reminderChipTextActive : styles.reminderChipTextInactive,
+                              ]}
                             >
-                              <Ionicons
-                                name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                                size={20}
-                                color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
-                              />
-                              <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
-                                <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{voiceInfo.label}</Text>
-                                <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{voiceInfo.sub}</Text>
-                              </View>
-
-                              <TouchableOpacity
-                                style={[
-                                  styles.playStopBtn,
-                                  isPlaying && styles.playStopBtnActive,
-                                  isRTL && { flexDirection: 'row-reverse' },
-                                ]}
-                                onPress={() => toggleAudioPreview(s.key)}
-                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                              >
-                                <Ionicons
-                                  name={isPlaying ? 'stop' : 'play'}
-                                  size={14}
-                                  color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
-                                />
-                                <Text
-                                  style={[
-                                    styles.playStopText,
-                                    isPlaying && styles.playStopTextActive,
-                                    isSelected && !isPlaying && { color: '#F2E7D2' },
-                                  ]}
-                                >
-                                  {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
-                                </Text>
-                              </TouchableOpacity>
-                            </GoldBorderCard>
+                              {chipLabel}
+                            </Text>
                           </TouchableOpacity>
                         );
                       })}
                     </View>
+                  </View>
+                </GoldBorderCard>
+
+                {/* Notice avertissement volume alarme (Audit Point 3) */}
+                <View style={[styles.volumeNoticeCard, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="volume-medium-outline" size={18} color={colors.emerald} />
+                  <Text style={[styles.volumeNoticeText, isRTL && { textAlign: 'right' }]}>
+                    {i18n.audioVolumeNotice}
+                  </Text>
                 </View>
 
-                {/* 3. ADHANS STANDARDS (Dhouhr, Asr, Maghrib, Icha) */}
-                <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
-                  {i18n.audioMuadhinTitle}
-                </Text>
-                <View style={styles.soundTypesContainer}>
-                  {[
-                    {
-                      key: 'makkah',
-                      label: 'Adhan de La Mecque (Al-Masjid Al-Haram)',
-                      sub: 'Voix majestueuse du Muadhin de La Mecque',
-                    },
-                    {
-                      key: 'madinah',
-                      label: 'Adhan de Médine (Masjid An-Nabawi)',
-                      sub: 'Douceur et sérénité de Médine l\'Illuminée',
-                    },
-                    {
-                      key: 'quds',
-                      label: 'Adhan d\'Al-Quds (Mosquée Al-Aqsa)',
-                      sub: 'Tonalité traditionnelle palestinienne',
-                    },
-                    {
-                      key: 'abdul_basit',
-                      label: 'Adhan Cheikh Abdul Basit Abdus Samad',
-                      sub: 'Makam traditionnel d\'Égypte',
-                    },
-                    {
-                      key: 'minshawi',
-                      label: 'Adhan Cheikh Mohamed Siddiq El-Minshawi',
-                      sub: 'Élévation spirituelle et recueillement',
-                    },
-                    {
-                      key: 'short_takbeer',
-                      label: 'Takbeer Court (Allahu Akbar 2x)',
-                      sub: 'Annonce brève et discrète',
-                    },
-                  ].map((s) => {
-                    const isSelected = localSettings.adhanAudio.soundType === s.key;
-                    const isPlaying = currentlyPlayingKey === s.key;
-                    const stdInfo = STANDARD_VOICES_I18N[lang]?.[s.key] || { label: s.label, sub: s.sub };
-                    return (
-                      <TouchableOpacity
-                        key={s.key}
-                        onPress={() => setSoundType(s.key)}
-                        activeOpacity={0.8}
-                      >
-                        <GoldBorderCard
-                          borderWidth={isSelected ? 1.8 : 1}
-                          borderRadius={14}
-                          angle="diagonal"
-                          glow={isSelected}
-                          innerBackgroundColor={
-                            isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : colors.card)
-                          }
-                          contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
-                        >
-                          <Ionicons
-                            name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                            size={20}
-                            color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
-                          />
-                          <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
-                            <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{stdInfo.label}</Text>
-                            <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{stdInfo.sub}</Text>
-                          </View>
-
-                          <TouchableOpacity
-                            style={[
-                              styles.playStopBtn,
-                              isPlaying && styles.playStopBtnActive,
-                              isRTL && { flexDirection: 'row-reverse' },
-                            ]}
-                            onPress={() => toggleAudioPreview(s.key)}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          >
-                            <Ionicons
-                              name={isPlaying ? 'stop' : 'play'}
-                              size={14}
-                              color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
-                            />
-                            <Text
-                              style={[
-                                styles.playStopText,
-                                isPlaying && styles.playStopTextActive,
-                                isSelected && !isPlaying && { color: '#F2E7D2' },
-                              ]}
-                            >
-                              {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
-                            </Text>
-                          </TouchableOpacity>
-                        </GoldBorderCard>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-                {/* 4. NOTIFICATIONS DE L'APPAREIL */}
-                <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
-                  {i18n.audioDeviceTitle}
-                </Text>
-                <View style={styles.soundTypesContainer}>
-                  {[
-                    {
-                      key: 'system_default',
-                      label: i18n.audioDeviceDefaultLabel,
-                      sub: i18n.audioDeviceDefaultSub,
-                    },
-                    {
-                      key: 'beep',
-                      label: i18n.audioBeepLabel,
-                      sub: i18n.audioBeepSub,
-                    },
-                  ].map((s) => {
-                    const isSelected = localSettings.adhanAudio.soundType === s.key;
-                    const isPlaying = currentlyPlayingKey === s.key;
-                    return (
-                      <TouchableOpacity
-                        key={s.key}
-                        onPress={() => setSoundType(s.key)}
-                        activeOpacity={0.8}
-                      >
-                        <GoldBorderCard
-                          borderWidth={isSelected ? 1.8 : 1}
-                          borderRadius={14}
-                          angle="diagonal"
-                          glow={isSelected}
-                          innerBackgroundColor={
-                            isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
-                              : (isDark ? '#1C1E22' : colors.card)
-                          }
-                          contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
-                        >
-                          <Ionicons
-                            name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                            size={20}
-                            color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
-                          />
-                          <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
-                            <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>{s.label}</Text>
-                            <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>{s.sub}</Text>
-                          </View>
-
-                          <TouchableOpacity
-                            style={[
-                              styles.playStopBtn,
-                              isPlaying && styles.playStopBtnActive,
-                              isRTL && { flexDirection: 'row-reverse' },
-                            ]}
-                            onPress={() => toggleAudioPreview(s.key)}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          >
-                            <Ionicons
-                              name={isPlaying ? 'stop' : 'play'}
-                              size={14}
-                              color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
-                            />
-                            <Text
-                              style={[
-                                styles.playStopText,
-                                isPlaying && styles.playStopTextActive,
-                                isSelected && !isPlaying && { color: '#F2E7D2' },
-                              ]}
-                            >
-                              {isPlaying ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
-                            </Text>
-                          </TouchableOpacity>
-                        </GoldBorderCard>
-                      </TouchableOpacity>
-                    );
-                  })}
-
-                  {/* Bouton pour ouvrir les paramètres système Android */}
+                {/* 8. ÉTAT DES NOTIFICATIONS & FIABILITÉ (Audit Point 10) */}
+                <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, marginBottom: 8 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.sectionTitleWithoutMargin]}>
+                    {i18n.audioHealthTitle}
+                  </Text>
                   <TouchableOpacity
-                    onPress={() => Linking.openSettings()}
-                    activeOpacity={0.8}
+                    onPress={checkHealth}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    disabled={isCheckingHealth}
                   >
-                    <GoldBorderCard
-                      borderWidth={1.5}
-                      borderRadius={14}
-                      angle="diagonal"
-                      innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                      contentStyle={[styles.openDeviceSettingsContent, isRTL && { flexDirection: 'row-reverse' }]}
-                      style={{ marginTop: 4 }}
-                    >
-                      <Ionicons name="settings-outline" size={18} color={colors.emerald} />
-                      <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
-                        <Text style={styles.openDeviceSettingsTitle}>{i18n.audioOpenDeviceSettingsTitle}</Text>
-                        <Text style={styles.openDeviceSettingsSub}>
-                          {i18n.audioOpenDeviceSettingsSub}
-                        </Text>
-                      </View>
-                      <Ionicons name={isRTL ? "arrow-back-outline" : "open-outline"} size={16} color={colors.textSecondary} />
-                    </GoldBorderCard>
+                    <Ionicons
+                      name="refresh-outline"
+                      size={18}
+                      color={isCheckingHealth ? colors.emerald : colors.textSecondary}
+                    />
                   </TouchableOpacity>
                 </View>
+                <Text style={styles.sectionHelp}>{i18n.audioHealthSub}</Text>
 
-                {/* 5. TÉLÉVERSEMENT FICHIER AUDIO PERSONNALISÉ */}
-                <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
-                  {i18n.audioCustomTitle}
-                </Text>
-                {localSettings.adhanAudio.customAudio ? (
-                  <GoldBorderCard
-                    borderWidth={1.5}
-                    borderRadius={14}
-                    angle="diagonal"
-                    innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                    contentStyle={styles.customAudioCardContent}
-                  >
-                    <View style={[styles.customAudioActiveRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                      <View style={[{ flex: 1 }, isRTL ? { marginLeft: 8, alignItems: 'flex-end' } : { marginRight: 8 }]}>
-                        <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Ionicons name="musical-notes" size={18} color={colors.emerald} />
-                          <Text style={styles.customAudioName} numberOfLines={1}>
-                            {localSettings.adhanAudio.customAudio.name}
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={colors.card}
+                  style={{ marginBottom: 20 }}
+                >
+                  <View style={styles.healthCardContent}>
+                    {/* Item 1: Notifications d'alerte */}
+                    <View style={[styles.healthRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={[styles.healthRowLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <Ionicons
+                          name={health?.notificationsAllowed ? 'checkmark-circle' : 'alert-circle'}
+                          size={20}
+                          color={health?.notificationsAllowed ? '#10B981' : '#EF4444'}
+                        />
+                        <View style={[styles.healthTextCol, isRTL && { alignItems: 'flex-end' }]}>
+                          <Text style={styles.healthTitleText}>{i18n.audioHealthNotifTitle}</Text>
+                          <Text style={styles.healthSubText}>
+                            {health?.notificationsAllowed ? i18n.audioHealthNotifOk : i18n.audioHealthNotifWarn}
                           </Text>
                         </View>
-                        <Text style={styles.customAudioSub}>{i18n.audioCustomImported}</Text>
                       </View>
-
-                      <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                      {!health?.notificationsAllowed && (
                         <TouchableOpacity
-                          style={[
-                            styles.playStopBtn,
-                            currentlyPlayingKey === 'custom' && styles.playStopBtnActive,
-                            isRTL && { flexDirection: 'row-reverse' },
-                          ]}
-                          onPress={() =>
-                            toggleAudioPreview('custom', localSettings.adhanAudio.customAudio?.uri)
-                          }
+                          style={styles.healthActionBtn}
+                          onPress={openNotificationSettings}
                         >
-                          <Ionicons
-                            name={currentlyPlayingKey === 'custom' ? 'stop' : 'play'}
-                            size={14}
-                            color={currentlyPlayingKey === 'custom' ? '#FFFFFF' : colors.emerald}
-                          />
-                          <Text
-                            style={[
-                              styles.playStopText,
-                              currentlyPlayingKey === 'custom' && styles.playStopTextActive,
-                            ]}
-                          >
-                            {currentlyPlayingKey === 'custom' ? (lang === 'ar' ? 'إيقاف' : 'Stop') : (lang === 'ar' ? 'استماع' : 'Play')}
-                          </Text>
+                          <Text style={styles.healthActionText}>{i18n.audioHealthActionFix}</Text>
                         </TouchableOpacity>
-
-                        <TouchableOpacity
-                          style={[
-                            styles.soundSelectBtn,
-                            localSettings.adhanAudio.soundType === 'custom' &&
-                            styles.soundSelectBtnActive,
-                          ]}
-                          onPress={() => setSoundType('custom')}
-                        >
-                          <Text
-                            style={[
-                              styles.soundSelectText,
-                              localSettings.adhanAudio.soundType === 'custom' &&
-                              styles.soundSelectTextActive,
-                            ]}
-                          >
-                            {localSettings.adhanAudio.soundType === 'custom'
-                              ? i18n.audioCustomSelected
-                              : i18n.audioCustomChoose}
-                          </Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                          style={styles.trashBtn}
-                          onPress={handleRemoveCustomAudio}
-                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                        >
-                          <Ionicons name="trash-outline" size={16} color="#EF4444" />
-                        </TouchableOpacity>
-                      </View>
+                      )}
                     </View>
 
-                    <TouchableOpacity
-                      style={styles.uploadBtn}
-                      onPress={handlePickCustomAudio}
-                      disabled={isUploadingAudio}
-                      activeOpacity={0.8}
-                    >
-                      {isUploadingAudio ? (
-                        <ActivityIndicator size="small" color={colors.emerald} />
-                      ) : (
-                        <>
-                          <Ionicons name="cloud-upload-outline" size={18} color={colors.emerald} />
-                          <Text style={styles.uploadBtnText}>
-                            {i18n.audioCustomReplace}
+                    {/* Item 2: Alarmes exactes */}
+                    <View style={[styles.healthRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={[styles.healthRowLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <Ionicons
+                          name={health?.exactAlarms ? 'checkmark-circle' : 'alert-circle'}
+                          size={20}
+                          color={health?.exactAlarms ? '#10B981' : '#F59E0B'}
+                        />
+                        <View style={[styles.healthTextCol, isRTL && { alignItems: 'flex-end' }]}>
+                          <Text style={styles.healthTitleText}>{i18n.audioHealthAlarmTitle}</Text>
+                          <Text style={styles.healthSubText}>
+                            {health?.exactAlarms ? i18n.audioHealthAlarmOk : i18n.audioHealthAlarmWarn}
                           </Text>
-                        </>
+                        </View>
+                      </View>
+                      {!health?.exactAlarms && (
+                        <TouchableOpacity
+                          style={styles.healthActionBtn}
+                          onPress={openAlarmPermissionSettings}
+                        >
+                          <Text style={styles.healthActionText}>{i18n.audioHealthActionFix}</Text>
+                        </TouchableOpacity>
                       )}
-                    </TouchableOpacity>
-                  </GoldBorderCard>
-                ) : (
-                  <TouchableOpacity
-                    onPress={handlePickCustomAudio}
-                    disabled={isUploadingAudio}
-                    activeOpacity={0.8}
-                  >
-                    <GoldBorderCard
-                      borderWidth={1.5}
-                      borderRadius={14}
-                      angle="diagonal"
-                      innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                      contentStyle={[styles.uploadBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
-                    >
-                      {isUploadingAudio ? (
-                        <ActivityIndicator size="small" color={colors.emerald} />
-                      ) : (
-                        <>
-                          <Ionicons name="cloud-upload-outline" size={20} color={colors.emerald} />
-                          <Text style={styles.uploadBtnText}>
-                            {i18n.audioCustomUpload}
-                          </Text>
-                        </>
-                      )}
-                    </GoldBorderCard>
-                  </TouchableOpacity>
-                )}
+                    </View>
 
-                {/* 6. TEST DE L'APPEL À LA PRIÈRE EN DIRECT */}
-                <Text style={[styles.sectionTitle, { marginTop: 22 }]}>
-                  {lang === 'ar' ? 'اختبار الأذان' : lang === 'en' ? 'Test Adhan' : "Test de l'Adhan"}
-                </Text>
-                <TouchableOpacity
-                  style={{ width: '100%', marginTop: 8 }}
-                  onPress={async () => {
-                    try {
-                      if (isTestingAdhan) {
-                        setIsTestingAdhan(false);
-                        await stopTestAdhanNotification();
-                        await stopAudioPreview();
-                      } else {
-                        setIsTestingAdhan(true);
-                        await triggerTestAdhanNotification(localSettings, lang);
-                      }
-                    } catch (e) {
-                      console.warn('Error triggering test adhan:', e);
-                    }
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <GoldBorderCard
-                    borderWidth={1.5}
-                    borderRadius={14}
-                    angle="diagonal"
-                    innerBackgroundColor={isTestingAdhan ? '#881337' : (isDark ? '#0F4D44' : '#00798e')}
-                    contentStyle={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      paddingVertical: 13,
-                    }}
-                  >
-                    <Ionicons name={isTestingAdhan ? 'stop-circle' : 'notifications'} size={18} color="#F2E7D2" />
-                    <Text style={[styles.uploadBtnText, { color: '#F2E7D2' }]}>
-                      {isTestingAdhan
-                        ? (lang === 'ar' ? 'إيقاف تجربة الأذان' : lang === 'en' ? 'Stop Adhan' : "Arrêter l'Adhan")
-                        : (lang === 'ar' ? 'تجربة نداء الأذان' : lang === 'en' ? 'Test Adhan Notification' : "Tester l'Adhan")}
-                    </Text>
-                  </GoldBorderCard>
-                </TouchableOpacity>
+                    {/* Item 3: Optimisation de la batterie */}
+                    <View style={[styles.healthRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={[styles.healthRowLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <Ionicons
+                          name={!health?.batteryOptimized ? 'checkmark-circle' : 'warning'}
+                          size={20}
+                          color={!health?.batteryOptimized ? '#10B981' : '#F59E0B'}
+                        />
+                        <View style={[styles.healthTextCol, isRTL && { alignItems: 'flex-end' }]}>
+                          <Text style={styles.healthTitleText}>{i18n.audioHealthBatteryTitle}</Text>
+                          <Text style={styles.healthSubText}>
+                            {!health?.batteryOptimized ? i18n.audioHealthBatteryOk : i18n.audioHealthBatteryWarn}
+                          </Text>
+                        </View>
+                      </View>
+                      {health?.batteryOptimized && (
+                        <TouchableOpacity
+                          style={styles.healthActionBtn}
+                          onPress={openBatteryOptimizationSettings}
+                        >
+                          <Text style={styles.healthActionText}>{i18n.audioHealthActionFix}</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+
+                    {/* Item 4: Gestionnaire constructeur (OEM) */}
+                    {Platform.OS === 'android' && (
+                      <View style={[styles.healthRow, { borderBottomWidth: 0 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <View style={[styles.healthRowLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Ionicons
+                            name="hardware-chip-outline"
+                            size={20}
+                            color="#CFAE68"
+                          />
+                          <View style={[styles.healthTextCol, isRTL && { alignItems: 'flex-end' }]}>
+                            <Text style={styles.healthTitleText}>{i18n.audioHealthPowerTitle}</Text>
+                            <Text style={styles.healthSubText}>{i18n.audioHealthPowerSub}</Text>
+                          </View>
+                        </View>
+                        <TouchableOpacity
+                          style={styles.healthActionBtn}
+                          onPress={openPowerManagerSettings}
+                        >
+                          <Text style={styles.healthActionText}>{i18n.audioHealthActionOpen}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </View>
+                </GoldBorderCard>
               </View>
             )}
 
@@ -3534,6 +3515,290 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <View style={{ height: 40 }} />
           </ScrollView>
+
+          {/* VOICE PICKER OVERLAY */}
+          {voicePickerPrayer && (
+            <View style={[styles.voicePickerOverlay, { backgroundColor: colors.bgSecondary }]}>
+              {/* Header */}
+              <View style={[styles.voicePickerHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                <TouchableOpacity
+                  onPress={() => {
+                    stopAudioPreview();
+                    setVoicePickerPrayer(null);
+                  }}
+                  style={styles.voicePickerBackBtn}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color="#F2E7D2" />
+                </TouchableOpacity>
+
+                <View style={[styles.voicePickerHeaderTitles, isRTL && { alignItems: 'flex-end' }]}>
+                  <Text style={[styles.voicePickerTitle, isRTL && { textAlign: 'right' }]}>
+                    {i18n.audioSelectVoiceTitle}
+                  </Text>
+                  <Text style={[styles.voicePickerSub, isRTL && { textAlign: 'right' }]}>
+                    {PRAYER_NAMES_MAP[lang]?.[voicePickerPrayer] || voicePickerPrayer}
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    stopAudioPreview();
+                    setVoicePickerPrayer(null);
+                  }}
+                  style={styles.voicePickerCloseBtn}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Ionicons name="close" size={22} color="#F2E7D2" />
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={{ padding: 16, paddingBottom: 60 }}
+                showsVerticalScrollIndicator={false}
+              >
+                {/* Option: Appliquer cette voix à toutes les prières */}
+                {(() => {
+                  const currentSelectedVoice =
+                    localSettings.adhanAudio.prayerSounds?.[voicePickerPrayer] ||
+                    localSettings.adhanAudio.soundType ||
+                    'makkah';
+                  return (
+                    <TouchableOpacity
+                      style={{ marginBottom: 14 }}
+                      onPress={() => {
+                        setPrayerVoice(voicePickerPrayer, currentSelectedVoice, true);
+                        alert(
+                          lang === 'en'
+                            ? 'Voice applied to all prayers!'
+                            : lang === 'ar'
+                            ? 'تم تطبيق الصوت على كافة الصلوات!'
+                            : "Voix appliquée à l'ensemble des prières !"
+                        );
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <GoldBorderCard
+                        borderWidth={1.2}
+                        borderRadius={12}
+                        angle="horizontal"
+                        innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
+                        contentStyle={[styles.applyAllBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
+                      >
+                        <Ionicons name="duplicate-outline" size={17} color="#F2E7D2" />
+                        <Text style={styles.applyAllBtnText}>
+                          {i18n.audioApplyToAllPrayers}
+                        </Text>
+                      </GoldBorderCard>
+                    </TouchableOpacity>
+                  );
+                })()}
+
+                {/* 17 Voix de l'Adhan */}
+                <Text style={[styles.sectionTitle, { marginTop: 4, marginBottom: 10 }]}>
+                  {i18n.audioMuadhinTitle}
+                </Text>
+                <View style={styles.soundTypesContainer}>
+                  {SOUND_CATALOG.filter((s) => s.category === 'standard').map((s) => {
+                    const isSelected =
+                      (localSettings.adhanAudio.prayerSounds?.[voicePickerPrayer] ||
+                        localSettings.adhanAudio.soundType ||
+                        'makkah') === s.key;
+                    const isPlaying = currentlyPlayingKey === s.key;
+                    const stdInfo =
+                      STANDARD_VOICES_I18N[lang]?.[s.key] ||
+                      STANDARD_VOICES_I18N['fr'][s.key] || { label: s.label, sub: s.sub };
+
+                    return (
+                      <TouchableOpacity
+                        key={s.key}
+                        onPress={() => setPrayerVoice(voicePickerPrayer, s.key, false)}
+                        activeOpacity={0.8}
+                      >
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={14}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={
+                            isSelected
+                              ? (isDark ? '#0F4D44' : '#00798e')
+                              : (isDark ? '#1C1E22' : colors.card)
+                          }
+                          contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
+                        >
+                          <Ionicons
+                            name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                            size={20}
+                            color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
+                          />
+                          <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
+                            <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>
+                              {stdInfo.label}
+                            </Text>
+                            <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>
+                              {stdInfo.sub}
+                            </Text>
+                          </View>
+
+                          <TouchableOpacity
+                            style={[
+                              styles.playStopBtn,
+                              isPlaying && styles.playStopBtnActive,
+                              isRTL && { flexDirection: 'row-reverse' },
+                            ]}
+                            onPress={() => toggleAudioPreview(s.key)}
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          >
+                            <Ionicons
+                              name={isPlaying ? 'stop' : 'play'}
+                              size={14}
+                              color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : colors.emerald)}
+                            />
+                            <Text
+                              style={[
+                                styles.playStopText,
+                                isPlaying && styles.playStopTextActive,
+                                isSelected && !isPlaying && { color: '#F2E7D2' },
+                              ]}
+                            >
+                              {isPlaying ? i18n.audioStopBtn : i18n.audioPlayBtn}
+                            </Text>
+                          </TouchableOpacity>
+                        </GoldBorderCard>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {/* Audio Personnalisé */}
+                <Text style={[styles.sectionTitle, { marginTop: 22, marginBottom: 10 }]}>
+                  {i18n.audioCustomTitle}
+                </Text>
+                {localSettings.adhanAudio.customAudio ? (
+                  <GoldBorderCard
+                    borderWidth={1.5}
+                    borderRadius={14}
+                    angle="diagonal"
+                    innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                    contentStyle={styles.customAudioCardContent}
+                  >
+                    <View style={[styles.customAudioActiveRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={[{ flex: 1 }, isRTL ? { marginLeft: 8, alignItems: 'flex-end' } : { marginRight: 8 }]}>
+                        <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Ionicons name="musical-notes" size={18} color={colors.emerald} />
+                          <Text style={styles.customAudioName} numberOfLines={1}>
+                            {localSettings.adhanAudio.customAudio.name}
+                          </Text>
+                        </View>
+                        <Text style={styles.customAudioSub}>{i18n.audioCustomImported}</Text>
+                      </View>
+
+                      <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <TouchableOpacity
+                          style={[
+                            styles.playStopBtn,
+                            currentlyPlayingKey === 'custom' && styles.playStopBtnActive,
+                            isRTL && { flexDirection: 'row-reverse' },
+                          ]}
+                          onPress={() =>
+                            toggleAudioPreview('custom', localSettings.adhanAudio.customAudio?.uri)
+                          }
+                        >
+                          <Ionicons
+                            name={currentlyPlayingKey === 'custom' ? 'stop' : 'play'}
+                            size={14}
+                            color={currentlyPlayingKey === 'custom' ? '#FFFFFF' : colors.emerald}
+                          />
+                          <Text
+                            style={[
+                              styles.playStopText,
+                              currentlyPlayingKey === 'custom' && styles.playStopTextActive,
+                            ]}
+                          >
+                            {currentlyPlayingKey === 'custom' ? i18n.audioStopBtn : i18n.audioPlayBtn}
+                          </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          style={[
+                            styles.soundSelectBtn,
+                            localSettings.adhanAudio.prayerSounds?.[voicePickerPrayer] === 'custom' &&
+                              styles.soundSelectBtnActive,
+                          ]}
+                          onPress={() => setPrayerVoice(voicePickerPrayer, 'custom', false)}
+                        >
+                          <Text
+                            style={[
+                              styles.soundSelectText,
+                              localSettings.adhanAudio.prayerSounds?.[voicePickerPrayer] === 'custom' &&
+                                styles.soundSelectTextActive,
+                            ]}
+                          >
+                            {localSettings.adhanAudio.prayerSounds?.[voicePickerPrayer] === 'custom'
+                              ? i18n.audioCustomSelected
+                              : i18n.audioApplyToPrayer}
+                          </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          style={styles.trashBtn}
+                          onPress={handleRemoveCustomAudio}
+                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        >
+                          <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+
+                    <TouchableOpacity
+                      style={styles.uploadBtn}
+                      onPress={handlePickCustomAudio}
+                      disabled={isUploadingAudio}
+                      activeOpacity={0.8}
+                    >
+                      {isUploadingAudio ? (
+                        <ActivityIndicator size="small" color={colors.emerald} />
+                      ) : (
+                        <>
+                          <Ionicons name="cloud-upload-outline" size={18} color={colors.emerald} />
+                          <Text style={styles.uploadBtnText}>
+                            {i18n.audioCustomReplace}
+                          </Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  </GoldBorderCard>
+                ) : (
+                  <TouchableOpacity
+                    onPress={handlePickCustomAudio}
+                    disabled={isUploadingAudio}
+                    activeOpacity={0.8}
+                  >
+                    <GoldBorderCard
+                      borderWidth={1.5}
+                      borderRadius={14}
+                      angle="diagonal"
+                      innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                      contentStyle={[styles.uploadBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
+                    >
+                      {isUploadingAudio ? (
+                        <ActivityIndicator size="small" color={colors.emerald} />
+                      ) : (
+                        <>
+                          <Ionicons name="cloud-upload-outline" size={20} color={colors.emerald} />
+                          <Text style={styles.uploadBtnText}>
+                            {i18n.audioCustomUpload}
+                          </Text>
+                        </>
+                      )}
+                    </GoldBorderCard>
+                  </TouchableOpacity>
+                )}
+              </ScrollView>
+            </View>
+          )}
         </Animated.View>
       </View>
   );
@@ -4349,6 +4614,114 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     color: colors.emerald,
     textAlign: isRTL ? 'right' : 'left',
   },
+  reminderChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 10,
+  },
+  reminderChip: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reminderChipActive: {
+    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+    borderColor: '#CFAE68',
+  },
+  reminderChipInactive: {
+    backgroundColor: isDark ? '#1C1E22' : colors.card,
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.25)' : colors.border,
+  },
+  reminderChipText: {
+    fontSize: 12.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+  },
+  reminderChipTextActive: {
+    color: '#F2E7D2',
+  },
+  reminderChipTextInactive: {
+    color: colors.textSecondary,
+  },
+  healthCardContent: {
+    padding: 14,
+    gap: 12,
+  },
+  healthRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.06)' : colors.border,
+    gap: 10,
+  },
+  healthRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  healthTextCol: {
+    flex: 1,
+  },
+  healthActionBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.15)' : 'rgba(0, 121, 142, 0.12)',
+    borderWidth: 1,
+    borderColor: '#CFAE68',
+    flexShrink: 0,
+    alignSelf: 'center',
+  },
+  healthActionText: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: isDark ? '#F2E7D2' : colors.textPrimary,
+  },
+  healthTitleText: {
+    fontSize: 13,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  healthSubText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_400Regular',
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  testButtonsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 8,
+  },
+  testButtonHalf: {
+    flex: 1,
+  },
+  volumeNoticeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    marginTop: 10,
+    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.08)' : 'rgba(0, 121, 142, 0.06)',
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.2)' : 'rgba(0, 121, 142, 0.15)',
+  },
+  volumeNoticeText: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_400Regular',
+    color: isDark ? 'rgba(242, 231, 210, 0.85)' : colors.textSecondary,
+    flex: 1,
+  },
   footer: {
     paddingHorizontal: 20,
     paddingVertical: 14,
@@ -4838,5 +5211,186 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 11,
+  },
+  // Dedicated prayer & night cards styles
+  prayerCardInner: {
+    padding: 12,
+  },
+  prayerCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  prayerCardTitle: {
+    fontSize: 14.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  prayerCardTitleDisabled: {
+    color: colors.textMuted,
+    opacity: 0.6,
+  },
+  prayerCardBody: {
+    marginTop: 10,
+  },
+  prayerCardDivider: {
+    height: 1,
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.border,
+    marginBottom: 10,
+  },
+  prayerSystemBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: isDark ? 'rgba(242, 231, 210, 0.06)' : 'rgba(0, 121, 142, 0.06)',
+  },
+  prayerSystemBadgeText: {
+    fontSize: 12,
+    fontFamily: 'Outfit_500Medium',
+    color: isDark ? '#F2E7D2' : colors.emerald,
+    flex: 1,
+  },
+  prayerAudioModeRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 8,
+  },
+  prayerAudioModeBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  prayerAudioModeBtnActive: {
+    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+    borderColor: '#CFAE68',
+  },
+  prayerAudioModeBtnInactive: {
+    backgroundColor: isDark ? '#1C1E22' : colors.card,
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.2)' : colors.border,
+  },
+  prayerAudioModeText: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+  },
+  prayerAudioModeTextActive: {
+    color: '#F2E7D2',
+  },
+  prayerAudioModeTextInactive: {
+    color: colors.textSecondary,
+  },
+  prayerVoiceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.03)',
+    borderWidth: 1,
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.15)' : 'rgba(0, 121, 142, 0.1)',
+  },
+  prayerVoicePrefix: {
+    fontSize: 10,
+    fontFamily: 'Outfit_400Regular',
+    color: colors.textMuted,
+  },
+  prayerVoiceLabel: {
+    fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginTop: 1,
+  },
+  prayerVoiceActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  prayerModifyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+    borderWidth: 1,
+    borderColor: '#CFAE68',
+  },
+  prayerModifyBtnText: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: '#F2E7D2',
+  },
+  voicePickerOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 100,
+  },
+  voicePickerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.border,
+    backgroundColor: isDark ? '#16191D' : colors.bgPrimary,
+  },
+  voicePickerHeaderTitles: {
+    flex: 1,
+    marginHorizontal: 10,
+  },
+  voicePickerTitle: {
+    fontSize: 16,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  voicePickerSub: {
+    fontSize: 12,
+    fontFamily: 'Outfit_500Medium',
+    color: colors.emerald,
+    marginTop: 2,
+  },
+  voicePickerBackBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: isDark ? '#25282F' : 'rgba(0, 121, 142, 0.1)',
+  },
+  voicePickerCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: isDark ? '#25282F' : 'rgba(0, 121, 142, 0.1)',
+  },
+  applyAllBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 11,
+  },
+  applyAllBtnText: {
+    fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: '#F2E7D2',
   },
 });

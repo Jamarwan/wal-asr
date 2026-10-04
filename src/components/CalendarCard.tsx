@@ -304,10 +304,10 @@ export function CalendarCard({
                 {!showConcordance
                   ? (language === 'ar' ? '±يوم' : language === 'en' ? '±1d' : '±1j')
                   : concordanceMode === 'month'
-                  ? (language === 'ar' ? '±شهر' : '±1m')
-                  : concordanceMode === 'year'
-                  ? (language === 'ar' ? '±سنة' : '±1an')
-                  : (language === 'ar' ? '±يوم' : '±1j')}
+                    ? (language === 'ar' ? '±شهر' : '±1m')
+                    : concordanceMode === 'year'
+                      ? (language === 'ar' ? '±سنة' : '±1an')
+                      : (language === 'ar' ? '±يوم' : '±1j')}
               </Text>
             </View>
           </GoldBorderCard>
@@ -530,256 +530,256 @@ export function CalendarCard({
             {/* ── Section Concordance Optimisée : Mois par Mois & Année par Année ── */}
             {showConcordance && (
               <View style={styles.concordanceSection}>
-              <View style={[styles.concordanceHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Text style={[styles.concordanceTitleText, { color: theme.textSecondary }]}>
-                  {concordanceMode === 'month'
-                    ? (language === 'ar' ? 'التوافق شهراً بشهر' : language === 'en' ? 'MONTH-BY-MONTH CONCORDANCE' : 'CONCORDANCE MOIS PAR MOIS')
-                    : (language === 'ar' ? 'التوافق سنة بسنة' : language === 'en' ? 'YEAR-BY-YEAR CONCORDANCE' : 'CONCORDANCE ANNÉE PAR ANNÉE')}
-                </Text>
+                <View style={[styles.concordanceHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.concordanceTitleText, { color: theme.textSecondary }]}>
+                    {concordanceMode === 'month'
+                      ? (language === 'ar' ? 'التوافق شهراً بشهر' : language === 'en' ? 'MONTH-BY-MONTH CONCORDANCE' : 'CONCORDANCE MOIS PAR MOIS')
+                      : (language === 'ar' ? 'التوافق سنة بسنة' : language === 'en' ? 'YEAR-BY-YEAR CONCORDANCE' : 'CONCORDANCE ANNÉE PAR ANNÉE')}
+                  </Text>
 
-                {/* Sélecteur compact Mois / Année - Boutons d'action harmonisés */}
-                <View style={[styles.modeToggleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <GoldBorderCard
-                    borderWidth={1.5}
-                    borderRadius={10}
-                    angle="diagonal"
-                    innerBackgroundColor={
-                      concordanceMode === 'month'
-                        ? '#f2e7d2'
-                        : (isDark ? '#0f4d44' : '#00798e')
-                    }
-                  >
-                    <TouchableOpacity
-                      style={styles.modeActionBtn}
-                      onPress={() => setConcordanceMode('month')}
-                      activeOpacity={0.7}
+                  {/* Sélecteur compact Mois / Année - Boutons d'action harmonisés */}
+                  <View style={[styles.modeToggleRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <GoldBorderCard
+                      borderWidth={1.5}
+                      borderRadius={10}
+                      angle="diagonal"
+                      innerBackgroundColor={
+                        concordanceMode === 'month'
+                          ? '#f2e7d2'
+                          : (isDark ? '#0f4d44' : '#00798e')
+                      }
                     >
-                      <Text
-                        style={[
-                          styles.modeActionText,
-                          {
-                            color: concordanceMode === 'month'
-                              ? (isDark ? '#059669' : '#00798e')
-                              : '#f2e7d2',
-                            fontWeight: concordanceMode === 'month' ? '800' : '600',
-                          },
-                        ]}
+                      <TouchableOpacity
+                        style={styles.modeActionBtn}
+                        onPress={() => setConcordanceMode('month')}
+                        activeOpacity={0.7}
                       >
-                        {language === 'ar' ? '١٢ شهراً' : language === 'en' ? '12 Months' : '12 Mois'}
-                      </Text>
-                    </TouchableOpacity>
-                  </GoldBorderCard>
+                        <Text
+                          style={[
+                            styles.modeActionText,
+                            {
+                              color: concordanceMode === 'month'
+                                ? (isDark ? '#059669' : '#00798e')
+                                : '#f2e7d2',
+                              fontWeight: concordanceMode === 'month' ? '800' : '600',
+                            },
+                          ]}
+                        >
+                          {language === 'ar' ? '١٢ شهراً' : language === 'en' ? '12 Months' : '12 Mois'}
+                        </Text>
+                      </TouchableOpacity>
+                    </GoldBorderCard>
 
-                  <GoldBorderCard
-                    borderWidth={1.5}
-                    borderRadius={10}
-                    angle="diagonal"
-                    innerBackgroundColor={
-                      concordanceMode === 'year'
-                        ? '#f2e7d2'
-                        : (isDark ? '#0f4d44' : '#00798e')
-                    }
-                  >
-                    <TouchableOpacity
-                      style={styles.modeActionBtn}
-                      onPress={() => setConcordanceMode('year')}
-                      activeOpacity={0.7}
+                    <GoldBorderCard
+                      borderWidth={1.5}
+                      borderRadius={10}
+                      angle="diagonal"
+                      innerBackgroundColor={
+                        concordanceMode === 'year'
+                          ? '#f2e7d2'
+                          : (isDark ? '#0f4d44' : '#00798e')
+                      }
                     >
-                      <Text
-                        style={[
-                          styles.modeActionText,
-                          {
-                            color: concordanceMode === 'year'
-                              ? (isDark ? '#059669' : '#00798e')
-                              : '#f2e7d2',
-                            fontWeight: concordanceMode === 'year' ? '800' : '600',
-                          },
-                        ]}
+                      <TouchableOpacity
+                        style={styles.modeActionBtn}
+                        onPress={() => setConcordanceMode('year')}
+                        activeOpacity={0.7}
                       >
-                        {language === 'ar' ? 'سنوات' : language === 'en' ? 'Years' : 'Années'}
-                      </Text>
-                    </TouchableOpacity>
-                  </GoldBorderCard>
+                        <Text
+                          style={[
+                            styles.modeActionText,
+                            {
+                              color: concordanceMode === 'year'
+                                ? (isDark ? '#059669' : '#00798e')
+                                : '#f2e7d2',
+                              fontWeight: concordanceMode === 'year' ? '800' : '600',
+                            },
+                          ]}
+                        >
+                          {language === 'ar' ? 'سنوات' : language === 'en' ? 'Years' : 'Années'}
+                        </Text>
+                      </TouchableOpacity>
+                    </GoldBorderCard>
+                  </View>
                 </View>
-              </View>
 
-              {/* Ruban 1 : Concordance Mois par Mois */}
-              {concordanceMode === 'month' && hijriYearOverview && (
-                <ScrollView
-                  ref={monthScrollRef}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={[styles.concordanceScroll, isRTL && { flexDirection: 'row-reverse' }]}
-                >
-                  {hijriYearOverview.months.map((m) => {
-                    const isSelected = m.monthIndex === hijri.monthIndex;
-                    const startStr = `${m.startDate.getDate()} ${monthsShort[m.startDate.getMonth()]}`;
-                    const endStr = `${m.endDate.getDate()} ${monthsShort[m.endDate.getMonth()]}`;
-                    const monthName = language === 'ar' ? m.monthNameAr : language === 'en' ? m.monthNameEn : m.monthNameFr;
-                    const daysLabel = language === 'ar' ? `${toArabicDigits(m.daysInMonth)} ج` : `${m.daysInMonth} j`;
+                {/* Ruban 1 : Concordance Mois par Mois */}
+                {concordanceMode === 'month' && hijriYearOverview && (
+                  <ScrollView
+                    ref={monthScrollRef}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={[styles.concordanceScroll, isRTL && { flexDirection: 'row-reverse' }]}
+                  >
+                    {hijriYearOverview.months.map((m) => {
+                      const isSelected = m.monthIndex === hijri.monthIndex;
+                      const startStr = `${m.startDate.getDate()} ${monthsShort[m.startDate.getMonth()]}`;
+                      const endStr = `${m.endDate.getDate()} ${monthsShort[m.endDate.getMonth()]}`;
+                      const monthName = language === 'ar' ? m.monthNameAr : language === 'en' ? m.monthNameEn : m.monthNameFr;
+                      const daysLabel = language === 'ar' ? `${toArabicDigits(m.daysInMonth)} ج` : `${m.daysInMonth} j`;
 
-                    const handleMonthLayout = (e: any) => {
-                      const { x, width } = e.nativeEvent.layout;
-                      monthPositions.current[m.monthIndex] = { x, width };
-                      if (m.monthIndex === hijri.monthIndex) {
-                        setTimeout(() => scrollToActiveMonth(false), 20);
-                      }
-                    };
+                      const handleMonthLayout = (e: any) => {
+                        const { x, width } = e.nativeEvent.layout;
+                        monthPositions.current[m.monthIndex] = { x, width };
+                        if (m.monthIndex === hijri.monthIndex) {
+                          setTimeout(() => scrollToActiveMonth(false), 20);
+                        }
+                      };
 
-                    const pillContent = (
-                      <>
-                        <View style={[styles.pillTopRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text
-                            style={[
-                              styles.pillMonthName,
-                              { color: isSelected ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textPrimary },
-                            ]}
-                            numberOfLines={1}
+                      const pillContent = (
+                        <>
+                          <View style={[styles.pillTopRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text
+                              style={[
+                                styles.pillMonthName,
+                                { color: isSelected ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textPrimary },
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {language === 'ar' ? toArabicDigits(m.monthIndex) : m.monthIndex}. {monthName}
+                            </Text>
+                            <Text style={[styles.pillDaysBadge, { color: isSelected ? theme.emerald : theme.textMuted }]}>
+                              {daysLabel}
+                            </Text>
+                          </View>
+                          <Text style={[styles.pillGregSpan, { color: isSelected ? theme.textPrimary : theme.textSecondary }]}>
+                            {startStr} – {endStr}
+                          </Text>
+                        </>
+                      );
+
+                      if (isSelected) {
+                        return (
+                          <GoldBorderCard
+                            key={m.monthIndex}
+                            borderWidth={1.5}
+                            borderRadius={10}
+                            angle="diagonal"
+                            innerBackgroundColor={theme.cardAlt}
+                            onLayout={handleMonthLayout}
                           >
-                            {language === 'ar' ? toArabicDigits(m.monthIndex) : m.monthIndex}. {monthName}
-                          </Text>
-                          <Text style={[styles.pillDaysBadge, { color: isSelected ? theme.emerald : theme.textMuted }]}>
-                            {daysLabel}
-                          </Text>
-                        </View>
-                        <Text style={[styles.pillGregSpan, { color: isSelected ? theme.textPrimary : theme.textSecondary }]}>
-                          {startStr} – {endStr}
-                        </Text>
-                      </>
-                    );
+                            <TouchableOpacity
+                              style={styles.concordanceMonthPillContent}
+                              onPress={() => {
+                                setSelectedDate(m.startDate);
+                                onSelectDate?.(m.startDate);
+                              }}
+                              activeOpacity={0.75}
+                            >
+                              {pillContent}
+                            </TouchableOpacity>
+                          </GoldBorderCard>
+                        );
+                      }
 
-                    if (isSelected) {
                       return (
-                        <GoldBorderCard
+                        <TouchableOpacity
                           key={m.monthIndex}
-                          borderWidth={1.5}
-                          borderRadius={10}
-                          angle="diagonal"
-                          innerBackgroundColor={theme.cardAlt}
+                          style={[
+                            styles.concordanceMonthPill,
+                            { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                          ]}
                           onLayout={handleMonthLayout}
+                          onPress={() => {
+                            setSelectedDate(m.startDate);
+                            onSelectDate?.(m.startDate);
+                          }}
+                          activeOpacity={0.75}
                         >
-                          <TouchableOpacity
-                            style={styles.concordanceMonthPillContent}
-                            onPress={() => {
-                              setSelectedDate(m.startDate);
-                              onSelectDate?.(m.startDate);
-                            }}
-                            activeOpacity={0.75}
-                          >
-                            {pillContent}
-                          </TouchableOpacity>
-                        </GoldBorderCard>
+                          {pillContent}
+                        </TouchableOpacity>
                       );
-                    }
+                    })}
+                  </ScrollView>
+                )}
 
-                    return (
-                      <TouchableOpacity
-                        key={m.monthIndex}
-                        style={[
-                          styles.concordanceMonthPill,
-                          { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-                        ]}
-                        onLayout={handleMonthLayout}
-                        onPress={() => {
-                          setSelectedDate(m.startDate);
-                          onSelectDate?.(m.startDate);
-                        }}
-                        activeOpacity={0.75}
-                      >
-                        {pillContent}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-              )}
+                {/* Ruban 2 : Concordance Année par Année */}
+                {concordanceMode === 'year' && (
+                  <ScrollView
+                    ref={yearScrollRef}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={[styles.concordanceScroll, isRTL && { flexDirection: 'row-reverse' }]}
+                  >
+                    {yearsOverview.map((item) => {
+                      const isSelected = item.isSelected;
+                      const yearStr = language === 'ar' ? `${toArabicDigits(item.year)} هـ` : `${item.year} AH`;
+                      const daysStr = language === 'ar' ? `${toArabicDigits(item.totalDays)} يوماً` : `${item.totalDays} jours`;
 
-              {/* Ruban 2 : Concordance Année par Année */}
-              {concordanceMode === 'year' && (
-                <ScrollView
-                  ref={yearScrollRef}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={[styles.concordanceScroll, isRTL && { flexDirection: 'row-reverse' }]}
-                >
-                  {yearsOverview.map((item) => {
-                    const isSelected = item.isSelected;
-                    const yearStr = language === 'ar' ? `${toArabicDigits(item.year)} هـ` : `${item.year} AH`;
-                    const daysStr = language === 'ar' ? `${toArabicDigits(item.totalDays)} يوماً` : `${item.totalDays} jours`;
+                      const handleYearLayout = (e: any) => {
+                        const { x, width } = e.nativeEvent.layout;
+                        yearPositions.current[item.year] = { x, width };
+                        if (item.isSelected) {
+                          setTimeout(() => scrollToActiveYear(false), 20);
+                        }
+                      };
 
-                    const handleYearLayout = (e: any) => {
-                      const { x, width } = e.nativeEvent.layout;
-                      yearPositions.current[item.year] = { x, width };
-                      if (item.isSelected) {
-                        setTimeout(() => scrollToActiveYear(false), 20);
+                      const yearContent = (
+                        <>
+                          <View style={[styles.pillTopRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Text
+                              style={[
+                                styles.pillYearTitle,
+                                { color: isSelected ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textPrimary },
+                              ]}
+                            >
+                              {yearStr}
+                            </Text>
+                            <Text style={[styles.pillDaysBadge, { color: isSelected ? theme.emerald : theme.textMuted }]}>
+                              {daysStr}
+                            </Text>
+                          </View>
+                          <Text style={[styles.pillGregSpan, { color: isSelected ? theme.textPrimary : theme.textSecondary }]}>
+                            {item.gregSpan}
+                          </Text>
+                        </>
+                      );
+
+                      if (isSelected) {
+                        return (
+                          <GoldBorderCard
+                            key={item.year}
+                            borderWidth={1.5}
+                            borderRadius={10}
+                            angle="diagonal"
+                            innerBackgroundColor={theme.cardAlt}
+                            onLayout={handleYearLayout}
+                          >
+                            <TouchableOpacity
+                              style={styles.concordanceYearPillContent}
+                              onPress={() => {
+                                setSelectedDate(item.anchorDate);
+                                onSelectDate?.(item.anchorDate);
+                              }}
+                              activeOpacity={0.75}
+                            >
+                              {yearContent}
+                            </TouchableOpacity>
+                          </GoldBorderCard>
+                        );
                       }
-                    };
 
-                    const yearContent = (
-                      <>
-                        <View style={[styles.pillTopRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                          <Text
-                            style={[
-                              styles.pillYearTitle,
-                              { color: isSelected ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textPrimary },
-                            ]}
-                          >
-                            {yearStr}
-                          </Text>
-                          <Text style={[styles.pillDaysBadge, { color: isSelected ? theme.emerald : theme.textMuted }]}>
-                            {daysStr}
-                          </Text>
-                        </View>
-                        <Text style={[styles.pillGregSpan, { color: isSelected ? theme.textPrimary : theme.textSecondary }]}>
-                          {item.gregSpan}
-                        </Text>
-                      </>
-                    );
-
-                    if (isSelected) {
                       return (
-                        <GoldBorderCard
+                        <TouchableOpacity
                           key={item.year}
-                          borderWidth={1.5}
-                          borderRadius={10}
-                          angle="diagonal"
-                          innerBackgroundColor={theme.cardAlt}
+                          style={[
+                            styles.concordanceYearPill,
+                            { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
+                          ]}
                           onLayout={handleYearLayout}
+                          onPress={() => {
+                            setSelectedDate(item.anchorDate);
+                            onSelectDate?.(item.anchorDate);
+                          }}
+                          activeOpacity={0.75}
                         >
-                          <TouchableOpacity
-                            style={styles.concordanceYearPillContent}
-                            onPress={() => {
-                              setSelectedDate(item.anchorDate);
-                              onSelectDate?.(item.anchorDate);
-                            }}
-                            activeOpacity={0.75}
-                          >
-                            {yearContent}
-                          </TouchableOpacity>
-                        </GoldBorderCard>
+                          {yearContent}
+                        </TouchableOpacity>
                       );
-                    }
-
-                    return (
-                      <TouchableOpacity
-                        key={item.year}
-                        style={[
-                          styles.concordanceYearPill,
-                          { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-                        ]}
-                        onLayout={handleYearLayout}
-                        onPress={() => {
-                          setSelectedDate(item.anchorDate);
-                          onSelectDate?.(item.anchorDate);
-                        }}
-                        activeOpacity={0.75}
-                      >
-                        {yearContent}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-              )}
-            </View>
+                    })}
+                  </ScrollView>
+                )}
+              </View>
             )}
           </>
         );
