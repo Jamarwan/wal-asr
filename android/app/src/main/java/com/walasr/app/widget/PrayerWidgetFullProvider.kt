@@ -100,6 +100,9 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_full_metric_visibility, "👁 -- km")
                 views.setTextViewText(R.id.widget_full_metric_pressure, "⏲ 1013 hPa")
                 views.setTextViewText(R.id.widget_full_metric_rain, "☂ 0%")
+                views.setTextViewText(R.id.widget_full_metric_dew_point, "💧 Pt de rosée --°")
+                views.setTextViewText(R.id.widget_full_metric_soil_temp, "🌡️ Sol 0 cm --°")
+                views.setTextViewText(R.id.widget_full_metric_cloud_cover, "☁️ Nuages --%")
                 views.setTextViewText(R.id.widget_full_next_label, "PROCHAINE PRIÈRE")
                 views.setTextViewText(R.id.widget_full_next_name_fr, "Fajr")
                 views.setTextViewText(R.id.widget_full_next_name_ar, "الفجر")
@@ -175,6 +178,15 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_full_metric_pressure, "⏲ $pressureVal hPa")
                 views.setTextViewText(R.id.widget_full_metric_rain, "☂ $rainVal%")
 
+                // 3b. Pastilles Métriques Thermiques & Ciel (Point de rosée, Sol 0 cm, Couverture nuageuse)
+                val dewPointStr = json.optString("weatherDewPointStr", "💧 Pt de rosée 24°C")
+                val soilTempStr = json.optString("weatherSoilTempStr", "🌡️ Sol 0 cm 26°C")
+                val cloudCoverStr = json.optString("weatherCloudCoverStr", "☁️ Nuages 85%")
+
+                views.setTextViewText(R.id.widget_full_metric_dew_point, dewPointStr)
+                views.setTextViewText(R.id.widget_full_metric_soil_temp, soilTempStr)
+                views.setTextViewText(R.id.widget_full_metric_cloud_cover, cloudCoverStr)
+
                 // 4. Section Prochaine Prière (Miroir exact de PrayerHeroCard)
                 val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
 
@@ -239,6 +251,9 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_full_metric_visibility, "setBackgroundResource", metricPillRes)
             views.setInt(R.id.widget_full_metric_pressure, "setBackgroundResource", metricPillRes)
             views.setInt(R.id.widget_full_metric_rain, "setBackgroundResource", metricPillRes)
+            views.setInt(R.id.widget_full_metric_dew_point, "setBackgroundResource", metricPillRes)
+            views.setInt(R.id.widget_full_metric_soil_temp, "setBackgroundResource", metricPillRes)
+            views.setInt(R.id.widget_full_metric_cloud_cover, "setBackgroundResource", metricPillRes)
 
             // Tokens de couleurs officiels Wal-Asr (ThemeContext / CHARTE_GRAPHIQUE.md)
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
@@ -251,10 +266,8 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             val pillTextColor = Color.parseColor("#F2E7D2") // Toujours Crème sur fond émeraude/bleu
 
             // Top Header
-            views.setTextColor(R.id.widget_full_location_icon, pillTextColor)
             views.setTextColor(R.id.widget_full_location, pillTextColor)
             views.setTextColor(R.id.widget_full_refresh_btn, pillTextColor)
-            views.setTextColor(R.id.widget_full_dates_icon, pillTextColor)
             views.setTextColor(R.id.widget_full_dates, pillTextColor)
 
             // Weather Section
@@ -268,6 +281,9 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_full_metric_visibility, mutedTextColor)
             views.setTextColor(R.id.widget_full_metric_pressure, mutedTextColor)
             views.setTextColor(R.id.widget_full_metric_rain, mutedTextColor)
+            views.setTextColor(R.id.widget_full_metric_dew_point, mutedTextColor)
+            views.setTextColor(R.id.widget_full_metric_soil_temp, mutedTextColor)
+            views.setTextColor(R.id.widget_full_metric_cloud_cover, mutedTextColor)
 
             views.setInt(R.id.widget_full_divider, "setColorFilter", dividerColor)
 

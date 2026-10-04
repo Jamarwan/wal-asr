@@ -94,6 +94,56 @@ export async function syncPrayerWidget(params: {
     ? `💧 ${language === 'ar' ? toArabicDigits(Math.round(weather.humidity)) : Math.round(weather.humidity)}%  •  💨 ${language === 'ar' ? toArabicDigits(Math.round(weather.windKph)) : Math.round(weather.windKph)} km/h  •  ${visStr}`
     : undefined;
 
+  // Point de rosée, Température du sol (0 cm) & Couverture nuageuse
+  const dewVal = weather?.dewPointC != null ? Math.round(weather.dewPointC) : null;
+  const soilVal = weather?.soilTemp0cmC != null ? Math.round(weather.soilTemp0cmC) : null;
+  const cloudVal = weather?.cloudCoverPct != null ? Math.round(weather.cloudCoverPct) : null;
+
+  let dewComfortShort = '';
+  if (dewVal != null) {
+    if (dewVal < 10) dewComfortShort = language === 'ar' ? 'منعش' : language === 'en' ? 'Fresh' : 'Frais';
+    else if (dewVal <= 15) dewComfortShort = language === 'ar' ? 'مثالي' : language === 'en' ? 'Ideal' : 'Idéal';
+    else if (dewVal <= 19) dewComfortShort = language === 'ar' ? 'رطب' : language === 'en' ? 'Humid' : 'Moiteur';
+    else if (dewVal <= 23) dewComfortShort = language === 'ar' ? 'ثقيل' : language === 'en' ? 'Heavy' : 'Lourd';
+    else dewComfortShort = language === 'ar' ? 'خانق' : language === 'en' ? 'Oppressive' : 'Étouff.';
+  }
+
+  const weatherDewPointStr = dewVal != null
+    ? language === 'ar'
+      ? `💧 نقطة الندى ${toArabicDigits(dewVal)}° (${dewComfortShort})`
+      : language === 'en'
+      ? `💧 Dew Pt ${dewVal}°C (${dewComfortShort})`
+      : `💧 Pt de rosée ${dewVal}°C (${dewComfortShort})`
+    : language === 'ar'
+      ? `💧 نقطة الندى --°`
+      : language === 'en'
+      ? `💧 Dew Pt --°`
+      : `💧 Pt de rosée --°`;
+
+  const weatherSoilTempStr = soilVal != null
+    ? language === 'ar'
+      ? `🌡️ حرارة الأرض ${toArabicDigits(soilVal)}°`
+      : language === 'en'
+      ? `🌡️ Soil 0 cm ${soilVal}°C`
+      : `🌡️ Sol 0 cm ${soilVal}°C`
+    : language === 'ar'
+      ? `🌡️ حرارة الأرض --°`
+      : language === 'en'
+      ? `🌡️ Soil 0 cm --°`
+      : `🌡️ Sol 0 cm --°`;
+
+  const weatherCloudCoverStr = cloudVal != null
+    ? language === 'ar'
+      ? `☁️ الغيوم ${toArabicDigits(cloudVal)}٪`
+      : language === 'en'
+      ? `☁️ Clouds ${cloudVal}%`
+      : `☁️ Nuages ${cloudVal}%`
+    : language === 'ar'
+      ? `☁️ الغيوم --٪`
+      : language === 'en'
+      ? `☁️ Clouds --%`
+      : `☁️ Nuages --%`;
+
   // Weather icon mapping
   let weatherIcon = 'clear_day';
   if (weather) {
@@ -198,6 +248,12 @@ export async function syncPrayerWidget(params: {
     weatherVisibility: visKm,
     weatherPressure: weather?.surfacePressureHpa ? Math.round(weather.surfacePressureHpa) : 1010,
     weatherPrecip: weather?.precipitationProbabilityPct != null ? Math.round(weather.precipitationProbabilityPct) : 5,
+    weatherDewPoint: dewVal,
+    weatherSoilTemp: soilVal,
+    weatherCloudCover: cloudVal,
+    weatherDewPointStr,
+    weatherSoilTempStr,
+    weatherCloudCoverStr,
     weatherIcon,
     weatherCode: weather?.conditionCode ?? 800,
     isDay: weather?.isDay ?? true,

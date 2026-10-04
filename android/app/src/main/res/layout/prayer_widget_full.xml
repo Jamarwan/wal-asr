@@ -47,14 +47,6 @@
                 android:paddingVertical="3.5dp">
 
                 <TextView
-                    android:id="@+id/widget_full_location_icon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="📍 "
-                    android:textColor="#F2E7D2"
-                    android:textSize="10sp" />
-
-                <TextView
                     android:id="@+id/widget_full_location"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -91,14 +83,6 @@
                 android:background="@drawable/widget_pill_gold_dark"
                 android:paddingHorizontal="9dp"
                 android:paddingVertical="3.5dp">
-
-                <TextView
-                    android:id="@+id/widget_full_dates_icon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="📅 "
-                    android:textColor="#F2E7D2"
-                    android:textSize="10sp" />
 
                 <TextView
                     android:id="@+id/widget_full_dates"
@@ -267,6 +251,63 @@
                     android:textSize="10sp"
                     android:fontFamily="@font/outfit_medium"
                     android:maxLines="1" />
+            </LinearLayout>
+
+            <!-- Ligne 2 Métriques Thermiques & Ciel : Point de Rosée, Température Sol 0cm, Couverture Nuageuse -->
+            <LinearLayout
+                android:id="@+id/widget_full_thermal_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="3dp">
+
+                <TextView
+                    android:id="@+id/widget_full_metric_dew_point"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:background="@drawable/widget_metric_pill_dark"
+                    android:paddingVertical="3dp"
+                    android:layout_marginEnd="3dp"
+                    android:text="💧 Pt rosée 24°C"
+                    android:textColor="#C5BEB3"
+                    android:textSize="9.5sp"
+                    android:fontFamily="@font/outfit_medium"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/widget_full_metric_soil_temp"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:background="@drawable/widget_metric_pill_dark"
+                    android:paddingVertical="3dp"
+                    android:layout_marginEnd="3dp"
+                    android:text="🌡️ Sol 0 cm 26°C"
+                    android:textColor="#C5BEB3"
+                    android:textSize="9.5sp"
+                    android:fontFamily="@font/outfit_medium"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/widget_full_metric_cloud_cover"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:background="@drawable/widget_metric_pill_dark"
+                    android:paddingVertical="3dp"
+                    android:text="☁️ Nuages 85%"
+                    android:textColor="#C5BEB3"
+                    android:textSize="9.5sp"
+                    android:fontFamily="@font/outfit_medium"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
             </LinearLayout>
         </LinearLayout>
 
