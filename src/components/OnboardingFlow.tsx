@@ -1354,37 +1354,54 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             </View>
             <Text style={[styles.stepDesc, isRTL && { textAlign: 'right' }]}>{t.stepAdhanDesc}</Text>
 
-            {/* Prayer Times Summary / Location Pill */}
+            {/* Location & Calculation Method Info Card */}
             <GoldBorderCard
               borderWidth={1.2}
               borderRadius={16}
               angle="diagonal"
               innerBackgroundColor={BRAND.card}
               style={{ width: '100%', marginBottom: 16 }}
-              contentStyle={{ padding: 14 }}
+              contentStyle={{ paddingHorizontal: 16, paddingVertical: 12 }}
             >
-              <View style={[styles.prayerPreviewHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                <View style={[styles.prayerPreviewHeaderLeft, isRTL && { alignItems: 'flex-end' }]}>
-                  <Text style={styles.prayerPreviewCity}>
-                    {selectedCity.flag} {getCityDisplayName(selectedCity, lang)}
-                  </Text>
-                  <Text style={styles.prayerPreviewSub}>
-                    {getMethodDisplayName(method, lang)} · {madhab === 'hanafi' ? t.madhabHanafi : t.madhabStandard}
+              {/* Top Row: Location Flag & City (Left) + Today Badge (Right) */}
+              <View style={[styles.locationCardTopRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={[styles.locationCardCityWrap, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={styles.locationCardFlag}>{selectedCity.flag}</Text>
+                  <Text style={[styles.locationCardCityText, isRTL && { textAlign: 'right' }]}>
+                    {getCityDisplayName(selectedCity, lang)}
                   </Text>
                 </View>
+
                 <GoldBorderCard
                   borderWidth={1.2}
                   borderRadius={8}
                   angle="diagonal"
                   innerBackgroundColor={BRAND.blue}
                 >
-                  <View style={[styles.prayerPreviewBadge, { backgroundColor: 'transparent', borderWidth: 0 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <View style={[styles.locationCardBadge, { backgroundColor: 'transparent', borderWidth: 0 }, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Ionicons name="time-outline" size={13} color="#F2E7D2" />
-                    <Text style={styles.prayerPreviewBadgeText}>
+                    <Text style={styles.locationCardBadgeText}>
                       {t.recapTodayTimes}
                     </Text>
                   </View>
                 </GoldBorderCard>
+              </View>
+
+              {/* Subtle Divider */}
+              <View style={styles.locationCardDivider} />
+
+              {/* Bottom Row: Calculation Method & Madhab full width */}
+              <View style={[styles.locationCardBottomRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="compass-outline" size={14} color={BRAND.gold} />
+                <Text
+                  style={[
+                    styles.locationCardSubText,
+                    isRTL && { textAlign: 'right', marginRight: 6, marginLeft: 0 },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {getMethodDisplayName(method, lang)} · {madhab === 'hanafi' ? t.madhabHanafi : t.madhabStandard}
+                </Text>
               </View>
             </GoldBorderCard>
 
@@ -3376,6 +3393,55 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
   },
   prayerGridTimeNext: {
     color: BRAND.cream,
+  },
+  locationCardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  locationCardCityWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  locationCardFlag: {
+    fontSize: 18,
+  },
+  locationCardCityText: {
+    fontSize: 16,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    color: '#F2E7D2',
+  },
+  locationCardBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  locationCardBadgeText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    color: '#F2E7D2',
+  },
+  locationCardDivider: {
+    height: 1,
+    backgroundColor: 'rgba(242, 231, 210, 0.12)',
+    marginVertical: 8,
+  },
+  locationCardBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  locationCardSubText: {
+    fontFamily: 'Outfit_400Regular',
+    fontSize: 12,
+    color: 'rgba(242, 231, 210, 0.8)',
+    flex: 1,
   },
   prayerCardTopRow: {
     flexDirection: 'row',
