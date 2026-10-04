@@ -744,7 +744,7 @@ function MainScreen({
     {
       key: 'moon' as const,
       label: t.tabMoon,
-      image: require('./assets/icones-menus/calendar_cream.png'),
+      image: require('./assets/icones-menus/moon_star_cream.png'),
       isActive: activeTab === 'moon' && !quranModalVisible,
       onPress: () => handleSelectTab('moon'),
     },
