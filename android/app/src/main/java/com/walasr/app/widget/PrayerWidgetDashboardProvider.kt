@@ -288,23 +288,18 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     val sunTitle = if (language == "ar") "الشمس" else if (language == "en") "Sun" else "Soleil"
                     val sunRiseLabel = if (language == "ar") "الشروق" else if (language == "en") "Rise" else "Lever"
                     val sunSetLabel = if (language == "ar") "الغروب" else if (language == "en") "Set" else "Coucher"
-                    val sunFooter = if (language == "ar") "← المسار والشفق" else if (language == "en") "Trajectory & Twilights →" else "Trajectoire & Crépuscules →"
-
                     views.setTextViewText(R.id.widget_dashboard_sun_title, sunTitle)
                     views.setTextViewText(R.id.widget_dashboard_sun_rise_label, sunRiseLabel)
                     views.setTextViewText(R.id.widget_dashboard_sun_set_label, sunSetLabel)
-                    views.setTextViewText(R.id.widget_dashboard_sun_footer, sunFooter)
 
                     // Carte Lune
                     val moonTitle = if (language == "ar") "القمر" else if (language == "en") "Moon" else "Lune"
                     val moonPhaseName = json.optString("moonPhaseName", if (language == "ar") "هلال متناقص" else if (language == "en") "Waning Crescent" else "Dernier croissant")
                     val moonIllumStr = json.optString("moonIllumStr", json.optString("ephemMoonClean", if (language == "ar") "٢٧٪ مضاءة" else "27% illuminée"))
-                    val moonFooter = if (language == "ar") "← الدورة والأطوار" else if (language == "en") "Cycle & Phases →" else "Cycle & Éphémérides →"
 
                     views.setTextViewText(R.id.widget_dashboard_moon_title, moonTitle)
                     views.setTextViewText(R.id.widget_dashboard_moon_phase_name, moonPhaseName)
                     views.setTextViewText(R.id.widget_dashboard_moon_illum, moonIllumStr)
-                    views.setTextViewText(R.id.widget_dashboard_moon_footer, moonFooter)
 
                     // Phase réelle de la Lune (calcul synodique NASA frame 1..236 & angle parallactique)
                     val moonFrameIndex = json.optInt("moonFrameIndex", 216)
@@ -454,22 +449,18 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
 
             val goldAccentColor = if (isDark) Color.parseColor("#CFAE68") else Color.parseColor("#B18336")
             views.setTextColor(R.id.widget_dashboard_sun_title, primaryTextColor)
-            views.setTextColor(R.id.widget_dashboard_sun_chevron, goldAccentColor)
             views.setTextColor(R.id.widget_dashboard_sun_rise_label, subMutedColor)
             views.setTextColor(R.id.widget_dashboard_sun_rise_time, primaryTextColor)
             views.setTextColor(R.id.widget_dashboard_sun_set_label, subMutedColor)
             views.setTextColor(R.id.widget_dashboard_sun_set_time, primaryTextColor)
-            views.setTextColor(R.id.widget_dashboard_sun_footer, goldAccentColor)
 
             val dividerColor = if (isDark) Color.parseColor("#2E323B") else Color.parseColor("#EDE8DF")
             views.setInt(R.id.widget_dashboard_sun_divider, "setBackgroundColor", dividerColor)
 
             views.setTextColor(R.id.widget_dashboard_moon_title, primaryTextColor)
-            views.setTextColor(R.id.widget_dashboard_moon_chevron, goldAccentColor)
             val moonPhaseColor = if (isDark) Color.parseColor("#38BDF8") else Color.parseColor("#00798E")
             views.setTextColor(R.id.widget_dashboard_moon_phase_name, moonPhaseColor)
             views.setTextColor(R.id.widget_dashboard_moon_illum, subMutedColor)
-            views.setTextColor(R.id.widget_dashboard_moon_footer, goldAccentColor)
         }
 
         private fun highlightActivePrayerCell(views: RemoteViews, activeKey: String, isDark: Boolean = true) {

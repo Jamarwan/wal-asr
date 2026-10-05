@@ -225,7 +225,7 @@ export function MoonPhaseIcon({
   lat,
   lon,
   date,
-  skyOrientation = false,
+  skyOrientation = true,
   size = 18,
   colorTop,
   colorBottom,

@@ -48,7 +48,7 @@ import { SettingsModal, GpsDetails } from './src/components/SettingsModal';
 import { OnboardingFlow } from './src/components/OnboardingFlow';
 import { MihrabSplashScreen } from './src/components/MihrabSplashScreen';
 import { SunDetailView } from './src/components/SunDetailView';
-import { MoonDetailView } from './src/components/MoonDetailView';
+import { MoonTabContainer } from './src/components/MoonTabContainer';
 import { QuranModal } from './src/components/quran/QuranModal';
 import { HeaderShortcutPill } from './src/components/HeaderShortcutPill';
 import { QuranMiniPlayer } from './src/components/quran/QuranMiniPlayer';
@@ -1025,25 +1025,16 @@ function MainScreen({
           )}
 
           {activeTab === 'moon' && (
-            <>
-              <CalendarCard
-                initialDate={now}
-                language={settings.language}
-                onSelectDate={() => { }}
-                style={{ marginTop: 0 }}
-              />
-              <MoonDetailView
-                lat={activeLat}
-                lon={activeLon}
-                cityName={activeCityName}
-                ephem={ephem}
-                prayer={prayer}
-                language={settings.language}
-                hijriAdjustment={settings.hijriAdjustment}
-                timezone={settings.locationMode === 'city' ? settings.selectedCity.timezone : (settings.selectedCity?.timezone || undefined)}
-                utcOffsetSeconds={weather?.utcOffsetSeconds}
-              />
-            </>
+            <MoonTabContainer
+              now={now}
+              settings={settings}
+              activeLat={activeLat}
+              activeLon={activeLon}
+              activeCityName={activeCityName}
+              ephem={ephem}
+              prayer={prayer}
+              weather={weather}
+            />
           )}
 
           {activeTab === 'qibla' && (

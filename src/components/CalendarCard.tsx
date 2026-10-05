@@ -93,8 +93,9 @@ export function CalendarCard({
     }
   }, [selectedDate]);
 
-  // Liste pluriannuelle pour la concordance année par année
+  // Liste pluriannuelle pour la concordance année par année (calculé uniquement en mode 'year')
   const yearsOverview = useMemo(() => {
+    if (concordanceMode !== 'year') return [];
     const list = [1444, 1445, 1446, 1447, 1448, 1449, 1450, 1451, 1452];
     return list.map((y) => {
       try {
@@ -122,7 +123,7 @@ export function CalendarCard({
         };
       }
     });
-  }, [hijri.year]);
+  }, [concordanceMode, hijri.year]);
 
   // Références et positionnement automatique du mois et de l'année actifs
   const monthScrollRef = useRef<ScrollView>(null);

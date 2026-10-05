@@ -673,23 +673,13 @@
 
                     <TextView
                         android:id="@+id/widget_dashboard_sun_title"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:text="Soleil"
                         android:textColor="#F2E7D2"
                         android:textSize="11sp"
                         android:fontFamily="@font/outfit_bold"
                         android:paddingStart="5dp" />
-
-                    <TextView
-                        android:id="@+id/widget_dashboard_sun_chevron"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="›"
-                        android:textColor="#CFAE68"
-                        android:textSize="13sp"
-                        android:fontFamily="@font/outfit_bold" />
                 </LinearLayout>
 
                 <!-- Corps : Lever & Coucher -->
@@ -755,19 +745,6 @@
                             android:fontFamily="@font/outfit_bold" />
                     </LinearLayout>
                 </LinearLayout>
-
-                <!-- Lien bas : Trajectoire & Crépuscules -->
-                <TextView
-                    android:id="@+id/widget_dashboard_sun_footer"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Trajectoire &amp; Crépuscules →"
-                    android:textColor="#CFAE68"
-                    android:textSize="8sp"
-                    android:fontFamily="@font/outfit_medium"
-                    android:layout_marginTop="3dp"
-                    android:singleLine="true"
-                    android:ellipsize="end" />
             </LinearLayout>
 
             <!-- CARTE LUNE (Phase réelle dynamique) -->
@@ -781,7 +758,7 @@
                 android:padding="7dp"
                 android:layout_marginStart="3dp">
 
-                <!-- En-tête : Vraie photo de la Lune + Titre + Chevron -->
+                <!-- En-tête : Vraie photo de la Lune + Titre -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -799,23 +776,13 @@
 
                     <TextView
                         android:id="@+id/widget_dashboard_moon_title"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:text="Lune"
                         android:textColor="#F2E7D2"
                         android:textSize="11sp"
                         android:fontFamily="@font/outfit_bold"
                         android:paddingStart="5dp" />
-
-                    <TextView
-                        android:id="@+id/widget_dashboard_moon_chevron"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="›"
-                        android:textColor="#CFAE68"
-                        android:textSize="13sp"
-                        android:fontFamily="@font/outfit_bold" />
                 </LinearLayout>
 
                 <!-- Corps : Nom de phase et % d'illumination -->
@@ -847,19 +814,6 @@
                         android:singleLine="true"
                         android:ellipsize="end" />
                 </LinearLayout>
-
-                <!-- Lien bas : Cycle & Éphémérides -->
-                <TextView
-                    android:id="@+id/widget_dashboard_moon_footer"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Cycle &amp; Éphémérides →"
-                    android:textColor="#CFAE68"
-                    android:textSize="8sp"
-                    android:fontFamily="@font/outfit_medium"
-                    android:layout_marginTop="3dp"
-                    android:singleLine="true"
-                    android:ellipsize="end" />
             </LinearLayout>
         </LinearLayout>
 

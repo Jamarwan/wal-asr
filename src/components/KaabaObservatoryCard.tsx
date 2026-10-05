@@ -574,9 +574,10 @@ export function KaabaObservatoryCard({
               <View style={styles.weatherHeroIconContainer}>
                 {!kaabaWeather.isDay && CLEAR_NIGHT_CODES.includes(kaabaWeather.conditionCode) ? (
                   <MoonPhaseIcon
-                    size={96}
+                    size={76}
                     lat={KAABA_LAT}
                     lon={KAABA_LON}
+                    skyOrientation={true}
                     colorTop="#86C3DB"
                     colorBottom="#72B9D5"
                   />

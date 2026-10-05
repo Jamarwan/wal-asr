@@ -106,7 +106,7 @@ export function WeatherSummaryCard({
           <View style={styles.weatherHeroIconContainer}>
             {showMoonPhase ? (
               // Nuit dégagée : Lune dessinée avec sa vraie phase (position du mobile si connue)
-              <MoonPhaseIcon size={92} lat={weather.lat} lon={weather.lon} colorTop="#86C3DB" colorBottom="#72B9D5" />
+              <MoonPhaseIcon size={76} lat={weather.lat} lon={weather.lon} colorTop="#86C3DB" colorBottom="#72B9D5" />
             ) : (
               <WeatherLottieIcon
                 conditionCode={weather.conditionCode}

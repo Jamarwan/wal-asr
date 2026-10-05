@@ -302,12 +302,17 @@ export const MoonDetailView: React.FC<Props> = ({
       : `Kaaba ${kaabaClock.time}`;
   }, [isRTL, viewMode, kaabaClock]);
 
-  // Recalcul en direct de toutes les métriques astronomiques de la Lune pour la position sélectionnée
+  // Clés temporelles pour éviter de recalculer inutilement des fonctions astronomiques lourdes chaque seconde
+  const minuteKey = Math.floor(now.getTime() / 60000);
+  const hourKey = Math.floor(now.getTime() / 3600000);
+  const dayKey = now.toDateString();
+
+  // Recalcul en direct de toutes les métriques astronomiques de la Lune pour la position sélectionnée (rafraîchi chaque minute)
   const moon = useMemo(() => {
     return getMoonAstronomicalData(activeLat, activeLon, now, activeOffsetMinutes);
-  }, [activeLat, activeLon, now, activeOffsetMinutes]);
+  }, [activeLat, activeLon, minuteKey, activeOffsetMinutes]);
 
-  // Éphémérides physiques complètes recalculées pour l'observateur actif
+  // Éphémérides physiques complètes recalculées pour l'observateur actif (rafraîchi chaque minute)
   const activeEphem = useMemo(() => {
     return calculateEphemeris(
       activeLat,
@@ -326,7 +331,7 @@ export const MoonDetailView: React.FC<Props> = ({
         : undefined,
       activeOffsetMinutes
     );
-  }, [activeLat, activeLon, now, activeOffsetMinutes, weatherCache]);
+  }, [activeLat, activeLon, minuteKey, activeOffsetMinutes, weatherCache]);
   const currentFractionDisplay = moon.fractionPct
     ? moon.fractionPct.replace('%', '')
     : (moon.illumFraction * 100).toFixed(1).replace('.', ',');
@@ -339,7 +344,7 @@ export const MoonDetailView: React.FC<Props> = ({
     return Math.min(100, Math.max(0, prog));
   }, [moon.phaseAngle]);
 
-  // 4 prochaines phases majeures du cycle lunaire avec date et heure précise
+  // 4 prochaines phases majeures du cycle lunaire avec date et heure précise (rafraîchi chaque heure)
   const upcomingQuarters = useMemo(() => {
     try {
       const quarters = [];
@@ -360,12 +365,12 @@ export const MoonDetailView: React.FC<Props> = ({
     } catch {
       return [];
     }
-  }, [now]);
+  }, [hourKey]);
 
-  // Calcul de la date hégirienne d'Oumm al-Qura
+  // Calcul de la date hégirienne d'Oumm al-Qura (rafraîchi chaque jour)
   const hijri = useMemo(() => {
     return formatHijriUmmAlQura(now, language, hijriAdjustment);
-  }, [now, language, hijriAdjustment]);
+  }, [dayKey, language, hijriAdjustment]);
 
   // Période d'observation du nouveau croissant : uniquement au 29e soir du mois hégirien
   const isObservationPeriod = hijri.day === 29;
@@ -392,16 +397,14 @@ export const MoonDetailView: React.FC<Props> = ({
   // Affichage strictement conditionnel : uniquement pendant la période d'observation (29e soir) et non confirmé
   const showCrescentNotification = isObservationPeriod && !isStatusConfirmed;
 
-
-
-  // Calcul en direct des données de visibilité du nouveau croissant pour la position active
+  // Calcul en direct des données de visibilité du nouveau croissant pour la position active (rafraîchi chaque jour)
   const crescent = useMemo(() => {
     return calculateCrescentVisibility(activeLat, activeLon, now, language, {
       aod550: weatherCache?.aerosolOpticalDepth,
       dustUgM3: weatherCache?.dustUgM3,
       visibilityM: weatherCache?.visibilityM,
     });
-  }, [activeLat, activeLon, now, language, weatherCache]);
+  }, [activeLat, activeLon, dayKey, language, weatherCache]);
 
 
   return (
