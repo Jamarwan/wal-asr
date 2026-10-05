@@ -98,26 +98,79 @@ export function AlwaysOnDisplayModal({
     }, 4500);
   }, []);
 
+  const isRTL = language === 'ar';
+
   // Formatage de l'heure
   const hours = now.getHours().toString().padStart(2, '0');
   const minutes = now.getMinutes().toString().padStart(2, '0');
   const seconds = now.getSeconds().toString().padStart(2, '0');
 
-  const formattedHours = language === 'ar' ? toArabicDigits(hours) : hours;
-  const formattedMinutes = language === 'ar' ? toArabicDigits(minutes) : minutes;
-  const formattedSeconds = language === 'ar' ? toArabicDigits(seconds) : seconds;
+  const formattedHours = isRTL ? toArabicDigits(hours) : hours;
+  const formattedMinutes = isRTL ? toArabicDigits(minutes) : minutes;
+  const formattedSeconds = isRTL ? toArabicDigits(seconds) : seconds;
 
   // Prochaine prière & progression
-  const nextPrayer = prayer?.nextPrayer;
-  const nextPrayerName = useMemo(() => {
-    if (!nextPrayer) return '—';
-    if (language === 'ar') return nextPrayer.nameAr || nextPrayer.name;
-    if (language === 'en') return nextPrayer.nameEn || nextPrayer.name;
-    return nextPrayer.name;
-  }, [nextPrayer, language]);
+  const nextPrayerItem = useMemo(() => {
+    return prayer?.prayers?.find((p: any) => p.isNext) || null;
+  }, [prayer]);
 
-  const nextPrayerTime = nextPrayer?.time || '--:--';
-  const nextPrayerCountdown = prayer?.countdown?.text || '';
+  const nextPrayerName = useMemo(() => {
+    if (isRTL) {
+      return prayer?.nextPrayerNameAr || nextPrayerItem?.nameAr || prayer?.nextPrayerName || '—';
+    }
+    if (language === 'en') {
+      return prayer?.nextPrayerNameEn || nextPrayerItem?.nameEn || prayer?.nextPrayerName || '—';
+    }
+    return prayer?.nextPrayerNameLocalized || prayer?.nextPrayerName || nextPrayerItem?.name || '—';
+  }, [prayer, nextPrayerItem, language, isRTL]);
+
+  const nextPrayerTime = prayer?.nextPrayerTime || nextPrayerItem?.time || '--:--';
+
+  // Cible de la prochaine prière pour calcul dynamique du décompte chaque seconde
+  const targetPrayerDate = useMemo(() => {
+    if (nextPrayerItem?.date) {
+      const d = new Date(nextPrayerItem.date);
+      // Si la date est antérieure à maintenant, c'est la prière de demain (ex: Fajr)
+      if (prayer?.nextIsTomorrow || d.getTime() <= now.getTime() - 60000) {
+        if (d.getTime() < now.getTime()) {
+          d.setDate(d.getDate() + 1);
+        }
+      }
+      return d;
+    }
+    return null;
+  }, [nextPrayerItem, prayer?.nextIsTomorrow, now]);
+
+  const liveCountdown = useMemo(() => {
+    if (!targetPrayerDate) {
+      return prayer?.timeRemainingStr || '';
+    }
+    const diffMs = targetPrayerDate.getTime() - now.getTime();
+    if (diffMs <= 0) {
+      return isRTL ? 'حان الوقت' : language === 'en' ? 'Now' : 'Maintenant';
+    }
+    const totalSecs = Math.floor(diffMs / 1000);
+    const h = Math.floor(totalSecs / 3600);
+    const m = Math.floor((totalSecs % 3600) / 60);
+    const s = totalSecs % 60;
+
+    if (isRTL) {
+      if (h > 0) {
+        return `خلال ${toArabicDigits(h)} س و ${toArabicDigits(m)} د و ${toArabicDigits(s)} ث`;
+      }
+      return `خلال ${toArabicDigits(m)} د و ${toArabicDigits(s)} ث`;
+    }
+    if (language === 'en') {
+      if (h > 0) {
+        return `in ${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+      }
+      return `in ${m}m ${String(s).padStart(2, '0')}s`;
+    }
+    if (h > 0) {
+      return `dans ${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+    }
+    return `dans ${m}m ${String(s).padStart(2, '0')}s`;
+  }, [targetPrayerDate, now, language, isRTL, prayer?.timeRemainingStr]);
 
   // Dates
   const hijriStr = hijri?.formatted || '';
@@ -259,19 +312,21 @@ export function AlwaysOnDisplayModal({
             <View style={styles.goldDivider} />
 
             {/* Prochaine Prière : Héros AOD */}
-            {nextPrayer && (
-              <View style={styles.nextPrayerContainer}>
-                <View style={styles.nextPrayerHeaderRow}>
+            {(!!prayer?.nextPrayer || !!nextPrayerItem) && (
+              <View style={[styles.nextPrayerContainer, isRTL && { direction: 'rtl' }]}>
+                <View style={[styles.nextPrayerHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                   <Text style={styles.nextPrayerLabel}>
-                    {language === 'ar' ? 'الصلاة القادمة' : language === 'en' ? 'NEXT PRAYER' : 'PROCHAINE PRIÈRE'}
+                    {isRTL ? 'الصلاة القادمة' : language === 'en' ? 'NEXT PRAYER' : 'PROCHAINE PRIÈRE'}
                   </Text>
-                  <Text style={styles.nextPrayerCountdown}>{nextPrayerCountdown}</Text>
+                  {!!liveCountdown && (
+                    <Text style={styles.nextPrayerCountdown}>{liveCountdown}</Text>
+                  )}
                 </View>
 
-                <View style={styles.nextPrayerMainRow}>
+                <View style={[styles.nextPrayerMainRow, isRTL && { flexDirection: 'row-reverse' }]}>
                   <Text style={styles.nextPrayerName}>{nextPrayerName}</Text>
                   <Text style={styles.nextPrayerTime}>
-                    {language === 'ar' ? toArabicDigits(nextPrayerTime) : nextPrayerTime}
+                    {isRTL ? toArabicDigits(nextPrayerTime) : nextPrayerTime}
                   </Text>
                 </View>
               </View>
@@ -279,10 +334,10 @@ export function AlwaysOnDisplayModal({
 
             {/* Phase Lunaire / Télémétrie Céleste discrète */}
             {!!ephemeris?.moonPhase && (
-              <View style={styles.moonTelemetryRow}>
+              <View style={[styles.moonTelemetryRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Ionicons name="moon-outline" size={13} color="#CFAE68" />
                 <Text style={styles.moonPhaseText}>
-                  {ephemeris.moonPhase} • {Math.round((ephemeris.moonFraction || 0) * 100)}%
+                  {ephemeris.moonPhase} • {isRTL ? `${toArabicDigits(Math.round(ephemeris.moonFraction || 0))}٪` : `${Math.round(ephemeris.moonFraction || 0)}%`}
                 </Text>
               </View>
             )}
@@ -334,7 +389,7 @@ const styles = StyleSheet.create({
   },
   controlPillText: {
     color: '#F2E7D2',
-    fontFamily: 'Outfit-Medium',
+    fontFamily: 'Outfit_500Medium',
     fontSize: 12,
   },
   contentWrapper: {
@@ -350,21 +405,21 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   cityName: {
-    color: 'rgba(242, 231, 210, 0.55)',
-    fontFamily: 'Outfit-Medium',
+    color: 'rgba(242, 231, 210, 0.65)',
+    fontFamily: 'Outfit_600SemiBold',
     fontSize: 13,
-    letterSpacing: 0.8,
+    letterSpacing: 1.0,
     textTransform: 'uppercase',
   },
   weatherBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
   },
   weatherText: {
-    color: 'rgba(203, 213, 225, 0.7)',
-    fontFamily: 'Outfit-Medium',
-    fontSize: 12.5,
+    color: 'rgba(203, 213, 225, 0.8)',
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 13,
   },
   clockRow: {
     flexDirection: 'row',
@@ -374,43 +429,43 @@ const styles = StyleSheet.create({
   },
   clockDigits: {
     color: '#F2E7D2',
-    fontFamily: 'Outfit-Light',
-    fontSize: SCREEN_WIDTH < 380 ? 74 : 88,
+    fontFamily: 'Outfit_400Regular',
+    fontSize: SCREEN_WIDTH < 380 ? 76 : 92,
     includeFontPadding: false,
     fontVariant: ['tabular-nums'],
     letterSpacing: -1,
   },
   clockSeparator: {
     color: '#CFAE68',
-    fontFamily: 'Outfit-Light',
-    fontSize: SCREEN_WIDTH < 380 ? 68 : 82,
+    fontFamily: 'Outfit_400Regular',
+    fontSize: SCREEN_WIDTH < 380 ? 70 : 86,
     includeFontPadding: false,
     marginHorizontal: 2,
     opacity: 0.85,
   },
   clockSeconds: {
-    color: 'rgba(207, 174, 104, 0.75)',
-    fontFamily: 'Outfit-Light',
+    color: 'rgba(207, 174, 104, 0.85)',
+    fontFamily: 'Outfit_500Medium',
     fontSize: 26,
     fontVariant: ['tabular-nums'],
-    marginLeft: 2,
+    marginLeft: 4,
   },
   datesContainer: {
     alignItems: 'center',
     marginTop: 8,
     marginBottom: 20,
-    gap: 3,
+    gap: 4,
   },
   hijriDateText: {
     color: '#CFAE68',
-    fontFamily: 'Outfit-Medium',
-    fontSize: 14,
-    letterSpacing: 0.3,
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 15,
+    letterSpacing: 0.4,
   },
   gregorianDateText: {
-    color: 'rgba(242, 231, 210, 0.45)',
-    fontFamily: 'Outfit-Regular',
-    fontSize: 12,
+    color: 'rgba(242, 231, 210, 0.55)',
+    fontFamily: 'Outfit_400Regular',
+    fontSize: 12.5,
   },
   goldDivider: {
     width: 60,
@@ -422,30 +477,30 @@ const styles = StyleSheet.create({
   },
   nextPrayerContainer: {
     width: '100%',
-    backgroundColor: 'rgba(18, 20, 24, 0.7)',
+    backgroundColor: 'rgba(15, 20, 24, 0.85)',
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(207, 174, 104, 0.25)',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    borderWidth: 1.2,
+    borderColor: 'rgba(207, 174, 104, 0.35)',
+    paddingVertical: 14,
+    paddingHorizontal: 18,
     marginVertical: 6,
   },
   nextPrayerHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   nextPrayerLabel: {
-    color: '#38BDF8',
-    fontFamily: 'Outfit-Bold',
-    fontSize: 10,
-    letterSpacing: 0.8,
+    color: '#CFAE68',
+    fontFamily: 'Outfit_700Bold',
+    fontSize: 11,
+    letterSpacing: 1.0,
   },
   nextPrayerCountdown: {
-    color: '#CFAE68',
-    fontFamily: 'Outfit-Bold',
-    fontSize: 11.5,
+    color: '#62B89A',
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 12.5,
   },
   nextPrayerMainRow: {
     flexDirection: 'row',
@@ -454,13 +509,13 @@ const styles = StyleSheet.create({
   },
   nextPrayerName: {
     color: '#F2E7D2',
-    fontFamily: 'Outfit-Bold',
-    fontSize: 20,
+    fontFamily: 'Outfit_700Bold',
+    fontSize: 22,
   },
   nextPrayerTime: {
-    color: '#62B89A',
-    fontFamily: 'Outfit-Bold',
-    fontSize: 22,
+    color: '#CFAE68',
+    fontFamily: 'Outfit_700Bold',
+    fontSize: 24,
     fontVariant: ['tabular-nums'],
   },
   moonTelemetryRow: {
@@ -468,19 +523,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     marginTop: 18,
-    opacity: 0.7,
+    opacity: 0.85,
   },
   moonPhaseText: {
-    color: 'rgba(242, 231, 210, 0.5)',
-    fontFamily: 'Outfit-Medium',
-    fontSize: 11,
+    color: 'rgba(242, 231, 210, 0.65)',
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 12,
   },
   bottomHint: {
     position: 'absolute',
     bottom: 24,
-    color: 'rgba(242, 231, 210, 0.2)',
-    fontFamily: 'Outfit-Regular',
-    fontSize: 10.5,
+    color: 'rgba(242, 231, 210, 0.35)',
+    fontFamily: 'Outfit_400Regular',
+    fontSize: 11,
     textAlign: 'center',
   },
 });
