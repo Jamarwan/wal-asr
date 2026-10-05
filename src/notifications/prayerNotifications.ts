@@ -134,6 +134,15 @@ const ADHAN_CHANNEL_LABELS: Record<string, string> = {
   adhan_naghshbandi: 'Adhan Naghshbandi',
   adhan_saber: 'Adhan Saber',
   adhan_sharif_doman: 'Adhan Sharif Doman',
+  adhan_islam_sobhi: 'Adhan Islam Sobhi',
+  adhan_alafasy_tvquran: 'Adhan Mishary Alafasy',
+  adhan_nasser_qatami: 'Adhan Nasser Al-Qatami',
+  adhan_alafasy_duaa: 'Adhan Alafasy (avec Duaa)',
+  adhan_majid_hamthany: 'Adhan Majid Al-Hamthany',
+  adhan_ghazi_asaadoun: 'Adhan Ghazi Asaadoun',
+  adhan_ibrahim_arkani: 'Adhan Ibrahim Al-Arkani',
+  adhan_takbeer_ali_mulla: 'Takbeerat Al-Eid (Ali Mulla)',
+  adhan_hamad_daghriry: 'Adhan Hamad Daghriry',
   adhan_fajr_makkah: 'Adhan Fajr La Mecque',
   adhan_fajr_madina: 'Adhan Fajr Médine',
   adhan_fajr_kuwait_0: 'Adhan Fajr Koweït (1)',
@@ -141,6 +150,10 @@ const ADHAN_CHANNEL_LABELS: Record<string, string> = {
   adhan_fajr_egypt: 'Adhan Fajr Égypte',
   adhan_fajr_algerie: 'Adhan Fajr Algérie',
   adhan_fajr_umm_al_quwain: 'Adhan Fajr Umm Al-Quwain',
+  adhan_fajr_mansoor_zahrani: 'Adhan Fajr Mansoor Az-Zahrani',
+  adhan_fajr_malek_hamd: 'Adhan Fajr Malek Chibat Al-Hamd',
+  adhan_fajr_alafasy_duaa: 'Adhan Fajr Alafasy (avec Duaa)',
+  adhan_fajr_ahmed_darar: 'Adhan Fajr Ahmed Darar',
 };
 
 function usesNativeScheduling(): boolean {

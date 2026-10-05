@@ -618,6 +618,15 @@ const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: 
     naghshbandi: { label: 'الشيخ سيد النقشبندي', sub: 'ابتهال وتكبير بصفاء صوتي فريد' },
     saber: { label: 'الشيخ صابر', sub: 'أداء معبر ونقي' },
     sharif_doman: { label: 'الشيخ شريف دومان', sub: 'صدى شجي ونبرة وقورة' },
+    islam_sobhi: { label: 'الشيخ إسلام صبحي', sub: 'صوت خاشع شجي ومؤثر' },
+    alafasy_tvquran: { label: 'الشيخ مشاري العفاسي (تسجيل TVQuran)', sub: 'أداء ندي عذب ومتقن' },
+    nasser_qatami: { label: 'الشيخ ناصر القطامي', sub: 'صوت جهوري خاشع ومهيب' },
+    alafasy_duaa: { label: 'الشيخ مشاري العفاسي (مع الدعاء)', sub: 'الأذان كاملاً مع دعاء ما بعد الأذان' },
+    majid_hamthany: { label: 'الشيخ ماجد الهمذاني', sub: 'نغم حجازي أصيل وهادئ' },
+    ghazi_asaadoun: { label: 'الشيخ غازي السعدون', sub: 'نبرة وقورة وأداء كلاسيكي' },
+    ibrahim_arkani: { label: 'الشيخ إبراهيم الأركاني', sub: 'أذان حجازي شجي ومؤثر' },
+    takbeer_ali_mulla: { label: 'تكبيرات العيد (الشيخ علي ملا)', sub: 'تكبيرات العيد المهيبة من الحرم المكي الشريف' },
+    hamad_daghriry: { label: 'الشيخ حمد دغريري (المسجد الحرام)', sub: 'مؤذن المسجد الحرام الشريف بمكة المكرمة' },
 
     // Adhans spécifiques au Fajr
     fajr_makkah: { label: 'أذان فجر مكة المكرمة (المسجد الحرام)', sub: 'الصلاة خير من النوم من رحاب الحرم المكي الشريف' },
@@ -628,6 +637,10 @@ const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: 
     fajr_egypt: { label: 'أذان فجر مصر (القاهرة)', sub: 'نغم مصري أصيل وتراثي لنداء الفجر' },
     fajr_algerie: { label: 'أذان فجر الجزائر', sub: 'نغم مغاربي أصيل لنداء صلاة الصبح' },
     fajr_umm_al_quwain: { label: 'أذان فجر أم القيوين (الإمارات)', sub: 'نداء خاشع وهادئ من دولة الإمارات' },
+    fajr_mansoor_zahrani: { label: 'أذان فجر الشيخ منصور الزهراني', sub: 'نداء الفجر الخاشع (الصلاة خير من النوم)' },
+    fajr_malek_hamd: { label: 'أذان فجر الشيخ مالك شيبة الحمد', sub: 'أذان الفجر بنبرة هادئة ومباركة' },
+    fajr_alafasy_duaa: { label: 'أذان فجر مشاري العفاسي (مع الدعاء)', sub: 'أذان الفجر متبوعاً بدعاء الوسيلة والفضيلة' },
+    fajr_ahmed_darar: { label: 'أذان فجر أحمد عبد الرحمن ضرار', sub: 'أذان فجر ندي بمقام سوداني خاشع' },
   },
   en: {
     makkah: { label: 'Adhan of Makkah (Al-Masjid Al-Haram)', sub: 'Majestic voice from the Grand Mosque' },
@@ -647,6 +660,15 @@ const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: 
     naghshbandi: { label: 'Sayed Al-Naghshbandi', sub: 'Iconic spiritual resonance' },
     saber: { label: 'Sheikh Saber', sub: 'Vibrant and expressive call' },
     sharif_doman: { label: 'Sheikh Sharif Doman', sub: 'Majestic traditional echo' },
+    islam_sobhi: { label: 'Sheikh Islam Sobhi', sub: 'Contemporary, deeply emotional voice' },
+    alafasy_tvquran: { label: 'Sheikh Mishary Alafasy (TVQuran)', sub: 'Harmonious and melodious recitation' },
+    nasser_qatami: { label: 'Sheikh Nasser Al-Qatami', sub: 'Powerful and solemn tone from Riyadh' },
+    alafasy_duaa: { label: 'Mishary Alafasy (with Post-Adhan Duaa)', sub: 'Full adhan followed by the prophetic duaa' },
+    majid_hamthany: { label: 'Sheikh Majid Al-Hamthany', sub: 'Traditional Hijazi/Yemeni tone' },
+    ghazi_asaadoun: { label: 'Sheikh Ghazi Asaadoun', sub: 'Poised voice with classic cadence' },
+    ibrahim_arkani: { label: 'Sheikh Ibrahim Al-Arkani', sub: 'Vibrant Hijazi melodic call' },
+    takbeer_ali_mulla: { label: 'Eid Takbeerat (Sheikh Ali Mulla)', sub: 'Solemn Makkah Eid takbeers by Sheikh Ali Mulla' },
+    hamad_daghriry: { label: 'Sheikh Hamad Daghriry (Masjid Al-Haram)', sub: 'Official Muadhin of the Grand Mosque of Makkah' },
 
     // Specific Fajr adhans
     fajr_makkah: { label: 'Fajr · Makkah (Al-Masjid Al-Haram)', sub: 'Dawn call with "As-Salatu Khayrun Minan-Nawm"' },
@@ -657,6 +679,10 @@ const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: 
     fajr_egypt: { label: 'Fajr · Egypt (Cairo)', sub: 'Traditional Egyptian dawn adhan from Cairo' },
     fajr_algerie: { label: 'Fajr · Algeria', sub: 'Authentic North African Maghrebi dawn call' },
     fajr_umm_al_quwain: { label: 'Fajr · Umm Al-Quwain (UAE)', sub: 'Peaceful and spiritual dawn call from the Emirates' },
+    fajr_mansoor_zahrani: { label: 'Fajr · Mansoor Az-Zahrani', sub: 'Solemn dawn call with "As-Salatu Khayrun Minan-Nawm"' },
+    fajr_malek_hamd: { label: 'Fajr · Malek Chibat Al-Hamd', sub: 'Serene and gentle dawn call' },
+    fajr_alafasy_duaa: { label: 'Fajr · Mishary Alafasy (with Duaa)', sub: 'Dawn call followed by the prophetic duaa' },
+    fajr_ahmed_darar: { label: 'Fajr · Ahmed AbduRahman Darar', sub: 'Deeply moving Sudanese dawn melody' },
   },
   fr: {
     makkah: { label: 'Adhan de La Mecque (Al-Masjid Al-Haram)', sub: 'Voix majestueuse du Muadhin de La Mecque' },
@@ -676,6 +702,15 @@ const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: 
     naghshbandi: { label: 'Sayed Al-Naghshbandi', sub: 'Pureté vocale et invocation céleste' },
     saber: { label: 'Cheikh Saber', sub: 'Tonalité pure et vibrante' },
     sharif_doman: { label: 'Cheikh Sharif Doman', sub: 'Écho traditionnel et majestueux' },
+    islam_sobhi: { label: 'Cheikh Islam Sobhi', sub: 'Voix contemporaine, douce et émouvante' },
+    alafasy_tvquran: { label: 'Cheikh Mishary Alafasy (TVQuran)', sub: 'Récitation harmonieuse et mélodieuse' },
+    nasser_qatami: { label: 'Cheikh Nasser Al-Qatami', sub: 'Tonalité puissante et solennelle de Riyad' },
+    alafasy_duaa: { label: 'Mishary Alafasy (avec Invocation)', sub: 'Adhan complet suivi du Duaa de l’Adhan' },
+    majid_hamthany: { label: 'Cheikh Majid Al-Hamthany', sub: 'Makam traditionnel yéménite/hijazi' },
+    ghazi_asaadoun: { label: 'Cheikh Ghazi Asaadoun', sub: 'Voix posée et cadence classique' },
+    ibrahim_arkani: { label: 'Cheikh Ibrahim Al-Arkani', sub: 'Appel vibrant au makam hijazi' },
+    takbeer_ali_mulla: { label: 'Takbeerat Al-Eid (Ali Mulla)', sub: 'Takbeers solennels de La Mecque (Cheikh Ali Mulla)' },
+    hamad_daghriry: { label: 'Cheikh Hamad Daghriry (Masjid Al-Haram)', sub: 'Muadhin officiel de La Mecque' },
 
     // Adhans spécifiques au Fajr
     fajr_makkah: { label: 'Fajr · La Mecque (Al-Masjid Al-Haram)', sub: 'Appel de l’Aube avec « As-Salatu Khayrun Minan-Nawm »' },
@@ -686,6 +721,10 @@ const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: 
     fajr_egypt: { label: 'Fajr · Égypte (Le Caire)', sub: 'Makam égyptien traditionnel de l’Aube' },
     fajr_algerie: { label: 'Fajr · Algérie', sub: 'Appel de l’Aube au makam maghrébin traditionnel' },
     fajr_umm_al_quwain: { label: 'Fajr · Umm Al-Quwain (Émirats)', sub: 'Appel apaisant et spirituel des Émirats' },
+    fajr_mansoor_zahrani: { label: 'Fajr · Mansoor Az-Zahrani', sub: 'Appel solennel de l’Aube avec « As-Salatu Khayrun Minan-Nawm »' },
+    fajr_malek_hamd: { label: 'Fajr · Malek Chibat Al-Hamd', sub: 'Appel doux et apaisant de l’Aube' },
+    fajr_alafasy_duaa: { label: 'Fajr · Mishary Alafasy (avec Invocation)', sub: 'Adhan de l’Aube suivi de l’invocation prophétique' },
+    fajr_ahmed_darar: { label: 'Fajr · Ahmed Darar', sub: 'Mélodie soudanaise / nubienne émouvante de l’Aube' },
   },
 };
 

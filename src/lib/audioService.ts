@@ -33,8 +33,17 @@ export const SOUND_ASSETS: Record<string, any> = {
   naghshbandi: require('../assets/audio/adhan_naghshbandi.mp3'),
   saber: require('../assets/audio/adhan_saber.mp3'),
   sharif_doman: require('../assets/audio/adhan_sharif_doman.mp3'),
+  islam_sobhi: require('../assets/audio/adhan_islam_sobhi.mp3'),
+  alafasy_tvquran: require('../assets/audio/adhan_alafasy_tvquran.mp3'),
+  nasser_qatami: require('../assets/audio/adhan_nasser_qatami.mp3'),
+  alafasy_duaa: require('../assets/audio/adhan_alafasy_duaa.mp3'),
+  majid_hamthany: require('../assets/audio/adhan_majid_hamthany.mp3'),
+  ghazi_asaadoun: require('../assets/audio/adhan_ghazi_asaadoun.mp3'),
+  ibrahim_arkani: require('../assets/audio/adhan_ibrahim_arkani.mp3'),
+  takbeer_ali_mulla: require('../assets/audio/adhan_takbeer_ali_mulla.mp3'),
+  hamad_daghriry: require('../assets/audio/adhan_hamad_daghriry.mp3'),
 
-  // 7 Adhans dédiés au Fajr (avec « As-Salatu Khayrun Minan-Nawm »)
+  // Adhans dédiés au Fajr (avec « As-Salatu Khayrun Minan-Nawm »)
   fajr_makkah: require('../assets/audio/adhan_fajr_makkah.mp3'),
   fajr_madinah: require('../assets/audio/adhan_fajr_madina.mp3'),
   fajr_madina: require('../assets/audio/adhan_fajr_madina.mp3'),
@@ -43,6 +52,10 @@ export const SOUND_ASSETS: Record<string, any> = {
   fajr_egypt: require('../assets/audio/adhan_fajr_egypt.mp3'),
   fajr_algerie: require('../assets/audio/adhan_fajr_algerie.mp3'),
   fajr_umm_al_quwain: require('../assets/audio/adhan_fajr_umm_al_quwain.mp3'),
+  fajr_mansoor_zahrani: require('../assets/audio/adhan_fajr_mansoor_zahrani.mp3'),
+  fajr_malek_hamd: require('../assets/audio/adhan_fajr_malek_hamd.mp3'),
+  fajr_alafasy_duaa: require('../assets/audio/adhan_fajr_alafasy_duaa.mp3'),
+  fajr_ahmed_darar: require('../assets/audio/adhan_fajr_ahmed_darar.mp3'),
 
   // Aliases pour rétrocompatibilité
   fajr_abdul_basit: require('../assets/audio/adhan_abdul_basit.mp3'),
@@ -160,8 +173,62 @@ export const SOUND_CATALOG: SoundOptionItem[] = [
     sub: 'Makam traditionnel levantin',
     category: 'standard',
   },
+  {
+    key: 'islam_sobhi',
+    label: 'Islam Sobhi',
+    sub: 'Voix contemporaine, douce et émouvante',
+    category: 'standard',
+  },
+  {
+    key: 'alafasy_tvquran',
+    label: 'Mishary Alafasy (TVQuran)',
+    sub: 'Récitation harmonieuse et mélodieuse',
+    category: 'standard',
+  },
+  {
+    key: 'nasser_qatami',
+    label: 'Nasser Al-Qatami',
+    sub: 'Tonalité puissante et solennelle de Riyad',
+    category: 'standard',
+  },
+  {
+    key: 'alafasy_duaa',
+    label: 'Mishary Alafasy (avec Invocation)',
+    sub: 'Adhan complet suivi du Duaa de l\'Adhan',
+    category: 'standard',
+  },
+  {
+    key: 'majid_hamthany',
+    label: 'Majid Al-Hamthany',
+    sub: 'Makam traditionnel yéménite/hijazi',
+    category: 'standard',
+  },
+  {
+    key: 'ghazi_asaadoun',
+    label: 'Ghazi Asaadoun',
+    sub: 'Voix posée et cadence classique',
+    category: 'standard',
+  },
+  {
+    key: 'ibrahim_arkani',
+    label: 'Ibrahim Al-Arkani',
+    sub: 'Appel vibrant au makam hijazi',
+    category: 'standard',
+  },
+  {
+    key: 'takbeer_ali_mulla',
+    label: 'Takbeerat Al-Eid (Ali Mulla)',
+    sub: 'Takbeers solennels de La Mecque (Cheikh Ali Mulla)',
+    category: 'standard',
+  },
+  {
+    key: 'hamad_daghriry',
+    label: 'Hamad Daghriry (Masjid Al-Haram)',
+    sub: 'Muadhin officiel de La Mecque',
+    category: 'standard',
+  },
 
-  // 7 ADHANS DÉDIÉS AU FAJR (avec « As-Salatu Khayrun Minan-Nawm »)
+  // ADHANS DÉDIÉS AU FAJR (avec « As-Salatu Khayrun Minan-Nawm »)
   {
     key: 'fajr_makkah',
     label: 'La Mecque · Al-Masjid Al-Haram (Fajr)',
@@ -202,6 +269,30 @@ export const SOUND_CATALOG: SoundOptionItem[] = [
     key: 'fajr_umm_al_quwain',
     label: 'Umm Al-Quwain · Émirats (Fajr)',
     sub: 'Appel apaisant et spirituel des Émirats',
+    category: 'fajr',
+  },
+  {
+    key: 'fajr_mansoor_zahrani',
+    label: 'Mansoor Az-Zahrani (Fajr)',
+    sub: 'Appel solennel de l\'Aube avec « As-Salatu Khayrun Minan-Nawm »',
+    category: 'fajr',
+  },
+  {
+    key: 'fajr_malek_hamd',
+    label: 'Malek Chibat Al-Hamd (Fajr)',
+    sub: 'Appel doux et apaisant de l\'Aube',
+    category: 'fajr',
+  },
+  {
+    key: 'fajr_alafasy_duaa',
+    label: 'Mishary Alafasy (Fajr + Invocation)',
+    sub: 'Adhan de l\'Aube suivi de l\'invocation prophétique',
+    category: 'fajr',
+  },
+  {
+    key: 'fajr_ahmed_darar',
+    label: 'Ahmed Darar (Fajr)',
+    sub: 'Mélodie soudanaise / nubienne émouvante de l\'Aube',
     category: 'fajr',
   },
 

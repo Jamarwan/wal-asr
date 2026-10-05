@@ -68,6 +68,15 @@ const SOUND_KEY_TO_RAW: Record<string, string> = {
   naghshbandi: 'adhan_naghshbandi',
   saber: 'adhan_saber',
   sharif_doman: 'adhan_sharif_doman',
+  islam_sobhi: 'adhan_islam_sobhi',
+  alafasy_tvquran: 'adhan_alafasy_tvquran',
+  nasser_qatami: 'adhan_nasser_qatami',
+  alafasy_duaa: 'adhan_alafasy_duaa',
+  majid_hamthany: 'adhan_majid_hamthany',
+  ghazi_asaadoun: 'adhan_ghazi_asaadoun',
+  ibrahim_arkani: 'adhan_ibrahim_arkani',
+  takbeer_ali_mulla: 'adhan_takbeer_ali_mulla',
+  hamad_daghriry: 'adhan_hamad_daghriry',
 
   // Fajr dedicated adhans (avec « As-Salatu Khayrun Minan-Nawm »)
   fajr_makkah: 'adhan_fajr_makkah',
@@ -78,6 +87,10 @@ const SOUND_KEY_TO_RAW: Record<string, string> = {
   fajr_egypt: 'adhan_fajr_egypt',
   fajr_algerie: 'adhan_fajr_algerie',
   fajr_umm_al_quwain: 'adhan_fajr_umm_al_quwain',
+  fajr_mansoor_zahrani: 'adhan_fajr_mansoor_zahrani',
+  fajr_malek_hamd: 'adhan_fajr_malek_hamd',
+  fajr_alafasy_duaa: 'adhan_fajr_alafasy_duaa',
+  fajr_ahmed_darar: 'adhan_fajr_ahmed_darar',
 
   // Anciens alias rétrocompatibles
   fajr_aqsa: 'adhan_aqsa',
