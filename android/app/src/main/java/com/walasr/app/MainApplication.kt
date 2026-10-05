@@ -28,6 +28,7 @@ class MainApplication : Application(), ReactApplication {
           add(com.walasr.app.widget.PrayerWidgetPackage())
           add(com.walasr.app.volume.VolumePackage())
           add(com.walasr.app.adhan.AdhanPlayerPackage())
+          add(com.walasr.app.aod.AodPackage())
         }
     )
   }

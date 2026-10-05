@@ -56,6 +56,7 @@ import {
   openPowerManagerSettings,
 } from '../notifications/prayerNotifications';
 import { AdhanPlayer } from '../lib/adhanPlayer';
+import { getAodModule } from '../native/AodModule';
 
 import {
   AppSettings,
@@ -118,6 +119,7 @@ interface SettingsModalProps {
   gpsError?: string | null;
   weather?: CurrentWeather | null;
   ephemeris?: EphemerisData | null;
+  onOpenAod?: () => void;
 }
 
 type TabType = 'location' | 'prayer' | 'audio' | 'quran' | 'widgets' | 'theme' | 'about';
@@ -788,6 +790,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   gpsError = null,
   weather = null,
   ephemeris = null,
+  onOpenAod,
 }) => {
   const { theme: colors, isDark } = useTheme();
 
@@ -4048,6 +4051,200 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         : 'Synchronisation instantanée : Votre parure s’applique en direct à tous les écrans, au Mushaf, aux alertes d’adhan et à l’ensemble des 7 widgets Android.'}
                     </Text>
                   </View>
+                </GoldBorderCard>
+
+                {/* 4. ALWAYS-ON DISPLAY & VEILLEUSE OLED */}
+                <GoldBorderCard
+                  palette={WALASR_GOLD_PALETTE}
+                  borderWidth={1.5}
+                  borderRadius={18}
+                  angle="diagonal"
+                  innerBackgroundColor={isDark ? '#0c1214' : colors.bgCard}
+                  style={{ marginTop: 12, marginBottom: 16 }}
+                  contentStyle={{ padding: 18 }}
+                >
+                  <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 12,
+                        backgroundColor: 'rgba(207, 174, 104, 0.16)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderWidth: 1,
+                        borderColor: WALASR_GOLD_PALETTE.radiant,
+                      }}>
+                        <Ionicons name="moon" size={22} color={WALASR_GOLD_PALETTE.radiant} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 16, fontWeight: '700', color: colors.textPrimary }}>
+                          {lang === 'ar' ? 'ساعة العرض الدائم (AOD)' : lang === 'en' ? 'Always-On Display (OLED)' : 'Veilleuse OLED & Always-On'}
+                        </Text>
+                        <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted }}>
+                          {lang === 'ar' ? 'شاشة سوداء ١٠٠٪ وحماية ضد الاحتراق' : lang === 'en' ? 'Pure 100% OLED black & anti-burn-in' : 'Noir pur 100% OLED & anti-marquage'}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 13, color: colors.textSecondary, lineHeight: 19, marginBottom: 16, textAlign: isRTL ? 'right' : 'left' }}>
+                    {lang === 'ar'
+                      ? 'تحويل الهاتف إلى شاشة مراقبة ليلية موفرة للطاقة مع إظهار أوقات الصلاة والتقويم الفلكي مع حركة بكسل دورية لحماية شاشات OLED.'
+                      : lang === 'en'
+                      ? 'Transform your phone into an ultra-low-power bedside clock featuring prayer times, astronomical telemetry, and periodic pixel shifting to prevent burn-in.'
+                      : 'Transforme votre téléphone en veilleuse de chevet économe : écran noir pur OLED, horloge céleste, décompte de prière et décalage régulier des pixels anti-marquage.'}
+                  </Text>
+
+                  {/* Bouton lancer l'AOD */}
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => {
+                      onClose();
+                      setTimeout(() => {
+                        onOpenAod?.();
+                      }, 250);
+                    }}
+                    style={{
+                      flexDirection: isRTL ? 'row-reverse' : 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8,
+                      backgroundColor: '#0F4D44',
+                      paddingVertical: 12,
+                      paddingHorizontal: 16,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: WALASR_GOLD_PALETTE.radiant,
+                      marginBottom: 16,
+                    }}
+                  >
+                    <Ionicons name="play" size={16} color="#F2E7D2" />
+                    <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 14, color: '#F2E7D2' }}>
+                      {lang === 'ar' ? 'تشغيل وضع الشاشة الدائمة الآن' : lang === 'en' ? 'Launch Always-On Display Now' : 'Lancer la veilleuse OLED maintenant'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {/* Switch 1 : Auto on charger */}
+                  <View style={[{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 10,
+                    borderTopWidth: 1,
+                    borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  }, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={{ flex: 1, paddingRight: isRTL ? 0 : 12, paddingLeft: isRTL ? 12 : 0 }}>
+                      <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 14, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }}>
+                        {lang === 'ar' ? 'تشغيل تلقائي عند الشحن' : lang === 'en' ? 'Auto-start when charging' : 'Activer au branchement du chargeur'}
+                      </Text>
+                      <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
+                        {lang === 'ar'
+                          ? 'يفتح شاشة AOD تلقائياً بمجرد توصيل كابل الشاحن (AC/USB).'
+                          : lang === 'en'
+                          ? 'Automatically opens AOD screen whenever a charger (AC/USB) is connected.'
+                          : 'Ouvre automatiquement la veilleuse OLED dès le branchement du chargeur (secteur ou USB).'}
+                      </Text>
+                    </View>
+                    <Switch
+                      value={!!localSettings.aodAutoOnCharging}
+                      onValueChange={(val) => {
+                        const updated: AppSettings = {
+                          ...localSettings,
+                          aodAutoOnCharging: val,
+                        };
+                        setLocalSettings(updated);
+                        onSaveSettings(updated);
+                      }}
+                      trackColor={{ false: isDark ? '#333' : '#ddd', true: '#0F4D44' }}
+                      thumbColor={localSettings.aodAutoOnCharging ? '#CFAE68' : '#fff'}
+                    />
+                  </View>
+
+                  {/* Switch 2 : Show seconds */}
+                  <View style={[{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 10,
+                    borderTopWidth: 1,
+                    borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  }, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <View style={{ flex: 1, paddingRight: isRTL ? 0 : 12, paddingLeft: isRTL ? 12 : 0 }}>
+                      <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 14, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }}>
+                        {lang === 'ar' ? 'إظهار عداد الثواني' : lang === 'en' ? 'Show live seconds' : 'Afficher les secondes'}
+                      </Text>
+                      <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
+                        {lang === 'ar'
+                          ? 'عرض نبض الثواني المباشر بجانب الساعة الكبيرة.'
+                          : lang === 'en'
+                          ? 'Display live seconds next to the main digital clock.'
+                          : 'Affiche le décompte dynamique des secondes à côté de la grande horloge.'}
+                      </Text>
+                    </View>
+                    <Switch
+                      value={!!localSettings.aodShowSeconds}
+                      onValueChange={(val) => {
+                        const updated: AppSettings = {
+                          ...localSettings,
+                          aodShowSeconds: val,
+                        };
+                        setLocalSettings(updated);
+                        onSaveSettings(updated);
+                      }}
+                      trackColor={{ false: isDark ? '#333' : '#ddd', true: '#0F4D44' }}
+                      thumbColor={localSettings.aodShowSeconds ? '#CFAE68' : '#fff'}
+                    />
+                  </View>
+
+                  {/* Option 3 : Android DreamService ScreenSaver */}
+                  {Platform.OS === 'android' && (
+                    <View style={[{
+                      paddingVertical: 10,
+                      borderTopWidth: 1,
+                      borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                    }]}>
+                      <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <View style={{ flex: 1, paddingRight: isRTL ? 0 : 12, paddingLeft: isRTL ? 12 : 0 }}>
+                          <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 14, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }}>
+                            {lang === 'ar' ? 'شاشة توفير الطاقة لنظام أندرويد' : lang === 'en' ? 'Android System Screensaver' : 'Écran de veille système Android'}
+                          </Text>
+                          <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
+                            {lang === 'ar'
+                              ? 'اختيار Wal-Asr كشاشة توقف رسمية للنظام في إعدادات أندرويد (DreamService).'
+                              : lang === 'en'
+                              ? 'Configure Wal-Asr as the official native system screensaver (DreamService).'
+                              : 'Définissez Wal-Asr comme économiseur d\'écran officiel dans les paramètres système.'}
+                          </Text>
+                        </View>
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => {
+                            const aod = getAodModule();
+                            if (aod) {
+                              aod.openScreensaverSettings().catch(() => {});
+                            }
+                          }}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                            paddingHorizontal: 12,
+                            paddingVertical: 8,
+                            borderRadius: 10,
+                            backgroundColor: isDark ? 'rgba(207, 174, 104, 0.15)' : 'rgba(207, 174, 104, 0.20)',
+                            borderWidth: 1,
+                            borderColor: WALASR_GOLD_PALETTE.radiant,
+                          }}
+                        >
+                          <Ionicons name="settings-outline" size={14} color={WALASR_GOLD_PALETTE.radiant} />
+                          <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 12, color: WALASR_GOLD_PALETTE.radiant }}>
+                            {lang === 'ar' ? 'إعدادات النظام' : lang === 'en' ? 'Settings' : 'Ouvrir'}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  )}
                 </GoldBorderCard>
               </View>
             )}

@@ -1,0 +1,486 @@
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import {
+  Modal,
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+  StatusBar,
+  Animated,
+  Dimensions,
+  Platform,
+} from 'react-native';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { Ionicons } from '@expo/vector-icons';
+import { CurrentWeather } from '../lib/weatherService';
+import { EphemerisData } from '../lib/ephemeris';
+import { toArabicDigits } from '../lib/i18n/translations';
+
+interface AlwaysOnDisplayModalProps {
+  visible: boolean;
+  onClose: () => void;
+  prayer?: any;
+  cityName?: string;
+  hijri?: any;
+  language?: string;
+  weather?: CurrentWeather | null;
+  ephemeris?: EphemerisData | null;
+  showSecondsDefault?: boolean;
+}
+
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+export function AlwaysOnDisplayModal({
+  visible,
+  onClose,
+  prayer,
+  cityName = 'Wal-Asr',
+  hijri,
+  language = 'fr',
+  weather,
+  ephemeris,
+  showSecondsDefault = false,
+}: AlwaysOnDisplayModalProps) {
+  const [now, setNow] = useState(new Date());
+  const [showControls, setShowControls] = useState(false);
+  const [dimLevel, setDimLevel] = useState<'normal' | 'night' | 'minimal'>('normal');
+  const [showSeconds, setShowSeconds] = useState(showSecondsDefault);
+
+  // Anti-Burn-In Pixel Shifter (déplace subtilement le contenu de quelques pixels chaque minute)
+  const [pixelShift, setPixelShift] = useState({ x: 0, y: 0 });
+
+  const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  // Gestion du Keep Awake (maintien de l'écran allumé pendant le mode AOD)
+  useEffect(() => {
+    if (visible) {
+      activateKeepAwakeAsync('walasr-aod').catch(() => {});
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 400,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      deactivateKeepAwake('walasr-aod').catch(() => {});
+    }
+    return () => {
+      deactivateKeepAwake('walasr-aod').catch(() => {});
+    };
+  }, [visible, fadeAnim]);
+
+  // Horloge en direct (rafraîchissement chaque seconde pour l'heure et le décompte)
+  useEffect(() => {
+    if (!visible) return;
+    const interval = setInterval(() => {
+      const d = new Date();
+      setNow(d);
+
+      // Si la minute vient de changer, appliquer un déplacement anti-marquage (pixel shift)
+      if (d.getSeconds() === 0) {
+        const offsets = [-8, -5, -2, 0, 3, 6, 8];
+        const nextX = offsets[Math.floor(Math.random() * offsets.length)];
+        const nextY = offsets[Math.floor(Math.random() * offsets.length)];
+        setPixelShift({ x: nextX, y: nextY });
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [visible]);
+
+  // Masquer automatiquement les contrôles après 4 secondes d'inactivité
+  const revealControls = useCallback(() => {
+    setShowControls(true);
+    if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+    controlsTimeoutRef.current = setTimeout(() => {
+      setShowControls(false);
+    }, 4500);
+  }, []);
+
+  // Formatage de l'heure
+  const hours = now.getHours().toString().padStart(2, '0');
+  const minutes = now.getMinutes().toString().padStart(2, '0');
+  const seconds = now.getSeconds().toString().padStart(2, '0');
+
+  const formattedHours = language === 'ar' ? toArabicDigits(hours) : hours;
+  const formattedMinutes = language === 'ar' ? toArabicDigits(minutes) : minutes;
+  const formattedSeconds = language === 'ar' ? toArabicDigits(seconds) : seconds;
+
+  // Prochaine prière & progression
+  const nextPrayer = prayer?.nextPrayer;
+  const nextPrayerName = useMemo(() => {
+    if (!nextPrayer) return '—';
+    if (language === 'ar') return nextPrayer.nameAr || nextPrayer.name;
+    if (language === 'en') return nextPrayer.nameEn || nextPrayer.name;
+    return nextPrayer.name;
+  }, [nextPrayer, language]);
+
+  const nextPrayerTime = nextPrayer?.time || '--:--';
+  const nextPrayerCountdown = prayer?.countdown?.text || '';
+
+  // Dates
+  const hijriStr = hijri?.formatted || '';
+  const gregorianStr = useMemo(() => {
+    try {
+      const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
+      return now.toLocaleDateString(locale, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    } catch {
+      return '';
+    }
+  }, [now, language]);
+
+  // Météo minimale
+  const weatherTemp = weather?.tempC != null ? `${Math.round(weather.tempC)}°` : '';
+  const weatherIcon = useMemo(() => {
+    if (!weather) return null;
+    const c = weather.conditionCode ?? 800;
+    if (c >= 200 && c < 300) return 'thunderstorm-outline';
+    if (c >= 300 && c < 600) return 'rainy-outline';
+    if (c >= 600 && c < 700) return 'snow-outline';
+    if (c >= 801) return 'partly-sunny-outline';
+    return weather.isDay ? 'sunny-outline' : 'moon-outline';
+  }, [weather]);
+
+  // Niveaux d'opacité de l'écran (protection oculaire de nuit)
+  const opacityMultiplier = dimLevel === 'minimal' ? 0.35 : dimLevel === 'night' ? 0.65 : 1.0;
+
+  if (!visible) return null;
+
+  return (
+    <Modal
+      visible={visible}
+      transparent={false}
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <StatusBar hidden={true} />
+      <TouchableWithoutFeedback onPress={revealControls}>
+        <View style={styles.container}>
+          {/* Barre de contrôle supérieure (s'affiche au toucher, disparaît seule) */}
+          {showControls && (
+            <View style={styles.topControlBar}>
+              <TouchableOpacity
+                style={styles.controlPill}
+                onPress={() => {
+                  setDimLevel((prev) =>
+                    prev === 'normal' ? 'night' : prev === 'night' ? 'minimal' : 'normal'
+                  );
+                  revealControls();
+                }}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name={dimLevel === 'minimal' ? 'contrast' : dimLevel === 'night' ? 'moon' : 'sunny'}
+                  size={15}
+                  color="#F2E7D2"
+                />
+                <Text style={styles.controlPillText}>
+                  {dimLevel === 'minimal' ? 'Eco OLED' : dimLevel === 'night' ? 'Nuit' : 'Normal'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.controlPill}
+                onPress={() => {
+                  setShowSeconds((prev) => !prev);
+                  revealControls();
+                }}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="time-outline" size={15} color="#F2E7D2" />
+                <Text style={styles.controlPillText}>
+                  {showSeconds ? 'Sec : ON' : 'Sec : OFF'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.controlPill, styles.closePill]}
+                onPress={onClose}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="close-circle-outline" size={16} color="#F2E7D2" />
+                <Text style={styles.controlPillText}>Quitter</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Contenu central avec protection anti-burn-in par déplacement de pixels */}
+          <Animated.View
+            style={[
+              styles.contentWrapper,
+              {
+                opacity: opacityMultiplier,
+                transform: [
+                  { translateX: pixelShift.x },
+                  { translateY: pixelShift.y },
+                ],
+              },
+            ]}
+          >
+            {/* Ville & Météo discrète */}
+            <View style={styles.headerRow}>
+              <Text style={styles.cityName}>{cityName}</Text>
+              {weatherTemp !== '' && (
+                <View style={styles.weatherBadge}>
+                  {weatherIcon && <Ionicons name={weatherIcon as any} size={13} color="#CBD5E1" />}
+                  <Text style={styles.weatherText}>{weatherTemp}</Text>
+                </View>
+              )}
+            </View>
+
+            {/* Horloge géante ultra-épurée */}
+            <View style={styles.clockRow}>
+              <Text style={styles.clockDigits}>{formattedHours}</Text>
+              <Text style={styles.clockSeparator}>:</Text>
+              <Text style={styles.clockDigits}>{formattedMinutes}</Text>
+              {showSeconds && (
+                <Text style={styles.clockSeconds}> {formattedSeconds}</Text>
+              )}
+            </View>
+
+            {/* Dates : Hégirienne & Grégorienne */}
+            <View style={styles.datesContainer}>
+              {hijriStr !== '' && (
+                <Text style={styles.hijriDateText}>{hijriStr}</Text>
+              )}
+              {gregorianStr !== '' && (
+                <Text style={styles.gregorianDateText}>{gregorianStr}</Text>
+              )}
+            </View>
+
+            {/* Séparateur or métallique fin */}
+            <View style={styles.goldDivider} />
+
+            {/* Prochaine Prière : Héros AOD */}
+            {nextPrayer && (
+              <View style={styles.nextPrayerContainer}>
+                <View style={styles.nextPrayerHeaderRow}>
+                  <Text style={styles.nextPrayerLabel}>
+                    {language === 'ar' ? 'الصلاة القادمة' : language === 'en' ? 'NEXT PRAYER' : 'PROCHAINE PRIÈRE'}
+                  </Text>
+                  <Text style={styles.nextPrayerCountdown}>{nextPrayerCountdown}</Text>
+                </View>
+
+                <View style={styles.nextPrayerMainRow}>
+                  <Text style={styles.nextPrayerName}>{nextPrayerName}</Text>
+                  <Text style={styles.nextPrayerTime}>
+                    {language === 'ar' ? toArabicDigits(nextPrayerTime) : nextPrayerTime}
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {/* Phase Lunaire / Télémétrie Céleste discrète */}
+            {!!ephemeris?.moonPhase && (
+              <View style={styles.moonTelemetryRow}>
+                <Ionicons name="moon-outline" size={13} color="#CFAE68" />
+                <Text style={styles.moonPhaseText}>
+                  {ephemeris.moonPhase} • {Math.round((ephemeris.moonFraction || 0) * 100)}%
+                </Text>
+              </View>
+            )}
+          </Animated.View>
+
+          {/* Indication discrète en bas de l'écran */}
+          <Text style={styles.bottomHint}>
+            {showControls ? 'Touchez l\'écran pour fermer les réglages' : 'Touchez pour afficher les options • Wal-Asr AOD'}
+          </Text>
+        </View>
+      </TouchableWithoutFeedback>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#000000', // Noir absolu 100% OLED (aucun rétroéclairage = 0% conso)
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  topControlBar: {
+    position: 'absolute',
+    top: Platform.OS === 'android' ? 24 : 48,
+    left: 20,
+    right: 20,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 100,
+    gap: 10,
+  },
+  controlPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(30, 33, 40, 0.85)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(207, 174, 104, 0.3)',
+    gap: 6,
+  },
+  closePill: {
+    backgroundColor: 'rgba(15, 77, 68, 0.85)',
+    borderColor: '#CFAE68',
+  },
+  controlPillText: {
+    color: '#F2E7D2',
+    fontFamily: 'Outfit-Medium',
+    fontSize: 12,
+  },
+  contentWrapper: {
+    alignItems: 'center',
+    width: '100%',
+    maxWidth: 380,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginBottom: 16,
+  },
+  cityName: {
+    color: 'rgba(242, 231, 210, 0.55)',
+    fontFamily: 'Outfit-Medium',
+    fontSize: 13,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  weatherBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  weatherText: {
+    color: 'rgba(203, 213, 225, 0.7)',
+    fontFamily: 'Outfit-Medium',
+    fontSize: 12.5,
+  },
+  clockRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'center',
+    marginVertical: 4,
+  },
+  clockDigits: {
+    color: '#F2E7D2',
+    fontFamily: 'Outfit-Light',
+    fontSize: SCREEN_WIDTH < 380 ? 74 : 88,
+    includeFontPadding: false,
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -1,
+  },
+  clockSeparator: {
+    color: '#CFAE68',
+    fontFamily: 'Outfit-Light',
+    fontSize: SCREEN_WIDTH < 380 ? 68 : 82,
+    includeFontPadding: false,
+    marginHorizontal: 2,
+    opacity: 0.85,
+  },
+  clockSeconds: {
+    color: 'rgba(207, 174, 104, 0.75)',
+    fontFamily: 'Outfit-Light',
+    fontSize: 26,
+    fontVariant: ['tabular-nums'],
+    marginLeft: 2,
+  },
+  datesContainer: {
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 20,
+    gap: 3,
+  },
+  hijriDateText: {
+    color: '#CFAE68',
+    fontFamily: 'Outfit-Medium',
+    fontSize: 14,
+    letterSpacing: 0.3,
+  },
+  gregorianDateText: {
+    color: 'rgba(242, 231, 210, 0.45)',
+    fontFamily: 'Outfit-Regular',
+    fontSize: 12,
+  },
+  goldDivider: {
+    width: 60,
+    height: 1.5,
+    backgroundColor: '#CFAE68',
+    opacity: 0.35,
+    marginVertical: 14,
+    borderRadius: 1,
+  },
+  nextPrayerContainer: {
+    width: '100%',
+    backgroundColor: 'rgba(18, 20, 24, 0.7)',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(207, 174, 104, 0.25)',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    marginVertical: 6,
+  },
+  nextPrayerHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  nextPrayerLabel: {
+    color: '#38BDF8',
+    fontFamily: 'Outfit-Bold',
+    fontSize: 10,
+    letterSpacing: 0.8,
+  },
+  nextPrayerCountdown: {
+    color: '#CFAE68',
+    fontFamily: 'Outfit-Bold',
+    fontSize: 11.5,
+  },
+  nextPrayerMainRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
+  nextPrayerName: {
+    color: '#F2E7D2',
+    fontFamily: 'Outfit-Bold',
+    fontSize: 20,
+  },
+  nextPrayerTime: {
+    color: '#62B89A',
+    fontFamily: 'Outfit-Bold',
+    fontSize: 22,
+    fontVariant: ['tabular-nums'],
+  },
+  moonTelemetryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 18,
+    opacity: 0.7,
+  },
+  moonPhaseText: {
+    color: 'rgba(242, 231, 210, 0.5)',
+    fontFamily: 'Outfit-Medium',
+    fontSize: 11,
+  },
+  bottomHint: {
+    position: 'absolute',
+    bottom: 24,
+    color: 'rgba(242, 231, 210, 0.2)',
+    fontFamily: 'Outfit-Regular',
+    fontSize: 10.5,
+    textAlign: 'center',
+  },
+});

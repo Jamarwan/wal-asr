@@ -158,6 +158,8 @@ export interface AppSettings {
   quranSettings: QuranSettings;
   widgetSettings: WidgetSettings;
   ongoingNotification: boolean;
+  aodAutoOnCharging?: boolean;
+  aodShowSeconds?: boolean;
 }
 
 export type KeepAwakeMode = 'reading_and_listening' | 'always' | 'never';
@@ -750,6 +752,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
     prayerWidgetCelestial: { theme: 'auto', opacity: 100 },
     prayerWidgetDashboard: { theme: 'auto', opacity: 100 },
   },
+  aodAutoOnCharging: false,
+  aodShowSeconds: false,
 };
 
 const SETTINGS_KEY = 'wal_asr_settings_v1';
@@ -788,6 +792,8 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
         ...DEFAULT_SETTINGS,
         ...parsed,
         ongoingNotification: parsed.ongoingNotification !== undefined ? parsed.ongoingNotification : true,
+        aodAutoOnCharging: parsed.aodAutoOnCharging !== undefined ? parsed.aodAutoOnCharging : false,
+        aodShowSeconds: parsed.aodShowSeconds !== undefined ? parsed.aodShowSeconds : false,
         offsets: {
           ...DEFAULT_SETTINGS.offsets,
           ...(parsed.offsets || {}),

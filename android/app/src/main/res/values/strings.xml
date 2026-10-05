@@ -17,4 +17,5 @@
   <string name="widget_desc_hijri_square">Carte carrée avec grand jour hégirien (Umm al-Qura) et date grégorienne.</string>
   <string name="widget_name_verse">Verset du Jour (4x2)</string>
   <string name="widget_desc_verse">Verset inspirant du Saint Coran avec calligraphie arabe, traduction et actions rapides.</string>
+  <string name="dream_service_name">Wal-Asr Always-On Display</string>
 </resources>

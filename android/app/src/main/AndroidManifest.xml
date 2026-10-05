@@ -248,5 +248,21 @@
       </intent-filter>
     </receiver>
 
+    <!-- Wal-Asr DreamService (Écran de veille système Always-On Display) -->
+    <service
+      android:name=".aod.WalAsrDreamService"
+      android:exported="true"
+      android:icon="@mipmap/ic_launcher"
+      android:label="@string/dream_service_name"
+      android:permission="android.permission.BIND_DREAM_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.dreams.DreamService" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+      <meta-data
+        android:name="android.service.dream"
+        android:resource="@xml/dream_service_info" />
+    </service>
+
   </application>
 </manifest>

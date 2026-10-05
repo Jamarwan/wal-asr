@@ -54,6 +54,8 @@ import { HeaderShortcutPill } from './src/components/HeaderShortcutPill';
 import { QuranMiniPlayer } from './src/components/quran/QuranMiniPlayer';
 import { SurahPickerModal } from './src/components/quran/SurahPickerModal';
 import { VerseOfTheDayCard } from './src/components/quran/VerseOfTheDayCard';
+import { AlwaysOnDisplayModal } from './src/components/AlwaysOnDisplayModal';
+import { aodEventEmitter } from './src/native/AodModule';
 import { useQuranAudio } from './src/quran/useQuranAudio';
 import { togglePlaySingleAyah, setCurrentAyah } from './src/quran/quranService';
 import { syncPrayerWidget } from './src/widget/syncPrayerWidget';
@@ -276,9 +278,23 @@ function MainScreen({
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [quranModalVisible, setQuranModalVisible] = useState(false);
   const [surahPickerVisible, setSurahPickerVisible] = useState(false);
+  const [aodVisible, setAodVisible] = useState(false);
   const quranAudio = useQuranAudio();
   const [floatingDismissed, setFloatingDismissed] = useState(false);
   const lastActiveSurahAyah = useRef<string | null>(null);
+
+  // Détection du branchement chargeur pour déclenchement automatique de la Veilleuse OLED (AOD)
+  useEffect(() => {
+    if (!aodEventEmitter) return;
+    const sub = aodEventEmitter.addListener('onPowerConnected', () => {
+      if (settings.aodAutoOnCharging) {
+        setAodVisible(true);
+      }
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [settings.aodAutoOnCharging]);
 
   // Re-enable floating player whenever a new recitation starts (unless standalone)
   useEffect(() => {
@@ -873,6 +889,31 @@ function MainScreen({
                         />
                       )}
                     </View>
+                    {/* Bouton Veilleuse OLED / Always-On Display */}
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setAodVisible(true)}
+                      accessibilityLabel="Always-On Display"
+                      style={{
+                        position: 'absolute',
+                        top: 13,
+                        right: 14,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        backgroundColor: 'rgba(207, 174, 104, 0.18)',
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 20,
+                        borderWidth: 1,
+                        borderColor: 'rgba(207, 174, 104, 0.45)',
+                      }}
+                    >
+                      <Ionicons name="moon" size={13} color="#CFAE68" />
+                      <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 11, color: '#F2E7D2' }}>
+                        {settings.language === 'ar' ? 'ساعة ليلية' : settings.language === 'en' ? 'AOD' : 'Veilleuse'}
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 );
               }}
@@ -1118,6 +1159,7 @@ function MainScreen({
         gpsError={gpsError}
         weather={weather}
         ephemeris={ephem}
+        onOpenAod={() => setAodVisible(true)}
       />
 
       {/* Saint Coran - Module de Lecture et d'Écoute */}
@@ -1144,6 +1186,19 @@ function MainScreen({
         }}
         onClose={() => setSurahPickerVisible(false)}
         language={settings.language}
+      />
+
+      {/* ── Always-On Display (Veilleuse OLED) Modal ── */}
+      <AlwaysOnDisplayModal
+        visible={aodVisible}
+        onClose={() => setAodVisible(false)}
+        prayer={prayer}
+        cityName={activeCityName}
+        hijri={hijri}
+        language={settings.language}
+        weather={weather}
+        ephemeris={ephem}
+        showSecondsDefault={settings.aodShowSeconds}
       />
       {/* ── Pastille flottante en bas (style FloatingTabPill YO) ── */}
       {/* box-none : l'enveloppe plein-écran ne capture aucun touch, */}
