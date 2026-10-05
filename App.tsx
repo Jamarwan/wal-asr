@@ -767,7 +767,7 @@ function MainScreen({
       key: 'quran' as const,
       label: t.tabQuran,
       image: require('./assets/icones-menus/quran_cream.png'),
-      iconStyle: { width: 42, height: 42 },
+      iconStyle: { width: 50, height: 38 },
       isActive: quranModalVisible,
       onPress: () => {
         dismissQibla();
