@@ -68,9 +68,9 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_full_shell, pendingLaunch)
 
-            // Refresh action
-            val refreshIntent = Intent(context, PrayerWidgetFullProvider::class.java).apply {
-                action = ACTION_REFRESH
+            // Refresh action (rafraîchit tous les widgets)
+            val refreshIntent = Intent(context, PrayerWidgetProvider::class.java).apply {
+                action = PrayerWidgetProvider.ACTION_REFRESH
             }
             val pendingRefresh = PendingIntent.getBroadcast(
                 context,
@@ -79,6 +79,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_full_refresh_btn, pendingRefresh)
+            views.setOnClickPendingIntent(R.id.widget_full_location_pill, pendingRefresh)
 
             var themePref = "auto"
             var opacityVal = 100
