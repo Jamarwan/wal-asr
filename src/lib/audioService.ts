@@ -34,9 +34,17 @@ export const SOUND_ASSETS: Record<string, any> = {
   saber: require('../assets/audio/adhan_saber.mp3'),
   sharif_doman: require('../assets/audio/adhan_sharif_doman.mp3'),
 
-  // Aliases for backward compatibility
-  fajr_makkah: require('../assets/audio/adhan_makkah.mp3'),
-  fajr_madinah: require('../assets/audio/adhan_madina.mp3'),
+  // 7 Adhans dédiés au Fajr (avec « As-Salatu Khayrun Minan-Nawm »)
+  fajr_makkah: require('../assets/audio/adhan_fajr_makkah.mp3'),
+  fajr_madinah: require('../assets/audio/adhan_fajr_madina.mp3'),
+  fajr_madina: require('../assets/audio/adhan_fajr_madina.mp3'),
+  fajr_kuwait_0: require('../assets/audio/adhan_fajr_kuwait_0.mp3'),
+  fajr_kuwait_1: require('../assets/audio/adhan_fajr_kuwait_1.mp3'),
+  fajr_egypt: require('../assets/audio/adhan_fajr_egypt.mp3'),
+  fajr_algerie: require('../assets/audio/adhan_fajr_algerie.mp3'),
+  fajr_umm_al_quwain: require('../assets/audio/adhan_fajr_umm_al_quwain.mp3'),
+
+  // Aliases pour rétrocompatibilité
   fajr_abdul_basit: require('../assets/audio/adhan_abdul_basit.mp3'),
   fajr_aqsa: require('../assets/audio/adhan_aqsa.mp3'),
 };
@@ -45,7 +53,7 @@ export interface SoundOptionItem {
   key: string;
   label: string;
   sub: string;
-  category: 'standard' | 'device' | 'custom';
+  category: 'standard' | 'fajr' | 'device' | 'custom';
 }
 
 export const SOUND_CATALOG: SoundOptionItem[] = [
@@ -151,6 +159,50 @@ export const SOUND_CATALOG: SoundOptionItem[] = [
     label: 'Cheikh Sharif Doman',
     sub: 'Makam traditionnel levantin',
     category: 'standard',
+  },
+
+  // 7 ADHANS DÉDIÉS AU FAJR (avec « As-Salatu Khayrun Minan-Nawm »)
+  {
+    key: 'fajr_makkah',
+    label: 'La Mecque · Al-Masjid Al-Haram (Fajr)',
+    sub: 'Appel de l\'Aube avec « As-Salatu Khayrun Minan-Nawm »',
+    category: 'fajr',
+  },
+  {
+    key: 'fajr_madinah',
+    label: 'Médine · Masjid An-Nabawi (Fajr)',
+    sub: 'Douceur et sérénité de Médine l\'Illuminée à l\'Aube',
+    category: 'fajr',
+  },
+  {
+    key: 'fajr_kuwait_0',
+    label: 'Koweït (Fajr · Voix 1)',
+    sub: 'Makam koweïtien mélodieux de l\'Aube',
+    category: 'fajr',
+  },
+  {
+    key: 'fajr_kuwait_1',
+    label: 'Koweït (Fajr · Voix 2)',
+    sub: 'Tonalité solennelle et profonde du Koweït',
+    category: 'fajr',
+  },
+  {
+    key: 'fajr_egypt',
+    label: 'Égypte · Le Caire (Fajr)',
+    sub: 'Makam égyptien traditionnel de l\'Aube',
+    category: 'fajr',
+  },
+  {
+    key: 'fajr_algerie',
+    label: 'Algérie (Fajr)',
+    sub: 'Appel de l\'Aube au makam maghrébin traditionnel',
+    category: 'fajr',
+  },
+  {
+    key: 'fajr_umm_al_quwain',
+    label: 'Umm Al-Quwain · Émirats (Fajr)',
+    sub: 'Appel apaisant et spirituel des Émirats',
+    category: 'fajr',
   },
 
   // NOTIFICATION SYSTÈME DU TÉLÉPHONE

@@ -650,7 +650,7 @@ export function computeDynamicBannerState(
     }
 
     return {
-        xml: recolor(lightXml, sky, darkMix, weather, altKey, bodiesSvg),
+        xml: recolor(lightXml, sky, darkMix, weather ?? null, altKey, bodiesSvg),
         isNight: night,
         skyTop: sky.top,
         cycleTheme: {

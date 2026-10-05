@@ -50,14 +50,11 @@ const native: AdhanPlayerNative | undefined =
  * -> res/raw filename (without extension). Used by notification channels AND playback.
  */
 const SOUND_KEY_TO_RAW: Record<string, string> = {
+  // Regular / standard adhans
   makkah: 'adhan_makkah',
-  fajr_makkah: 'adhan_makkah',
   madinah: 'adhan_madina',
-  fajr_madinah: 'adhan_madina',
   quds: 'adhan_aqsa',
-  fajr_aqsa: 'adhan_aqsa',
   abdul_basit: 'adhan_abdul_basit',
-  fajr_abdul_basit: 'adhan_abdul_basit',
   minshawi: 'adhan_minshawi',
   egypt: 'adhan_egypt',
   yusuf_islam: 'adhan_yusuf_islam',
@@ -71,6 +68,20 @@ const SOUND_KEY_TO_RAW: Record<string, string> = {
   naghshbandi: 'adhan_naghshbandi',
   saber: 'adhan_saber',
   sharif_doman: 'adhan_sharif_doman',
+
+  // Fajr dedicated adhans (avec « As-Salatu Khayrun Minan-Nawm »)
+  fajr_makkah: 'adhan_fajr_makkah',
+  fajr_madinah: 'adhan_fajr_madina',
+  fajr_madina: 'adhan_fajr_madina',
+  fajr_kuwait_0: 'adhan_fajr_kuwait_0',
+  fajr_kuwait_1: 'adhan_fajr_kuwait_1',
+  fajr_egypt: 'adhan_fajr_egypt',
+  fajr_algerie: 'adhan_fajr_algerie',
+  fajr_umm_al_quwain: 'adhan_fajr_umm_al_quwain',
+
+  // Anciens alias rétrocompatibles
+  fajr_aqsa: 'adhan_aqsa',
+  fajr_abdul_basit: 'adhan_abdul_basit',
 };
 
 /** Every bundled res/raw adhan (one notification channel each). */

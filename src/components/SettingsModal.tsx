@@ -618,6 +618,16 @@ const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: 
     naghshbandi: { label: 'الشيخ سيد النقشبندي', sub: 'ابتهال وتكبير بصفاء صوتي فريد' },
     saber: { label: 'الشيخ صابر', sub: 'أداء معبر ونقي' },
     sharif_doman: { label: 'الشيخ شريف دومان', sub: 'صدى شجي ونبرة وقورة' },
+
+    // Adhans spécifiques au Fajr
+    fajr_makkah: { label: 'أذان فجر مكة المكرمة (المسجد الحرام)', sub: 'الصلاة خير من النوم من رحاب الحرم المكي الشريف' },
+    fajr_madinah: { label: 'أذان فجر المدينة المنورة (المسجد النبوي)', sub: 'سكينة فجرية من رحاب الروضة الشريفة' },
+    fajr_madina: { label: 'أذان فجر المدينة المنورة (المسجد النبوي)', sub: 'سكينة فجرية من رحاب الروضة الشريفة' },
+    fajr_kuwait_0: { label: 'أذان فجر الكويت (الصوت الأول)', sub: 'أداء كويتي ندي ومؤثر لآذان الصبح' },
+    fajr_kuwait_1: { label: 'أذان فجر الكويت (الصوت الثاني)', sub: 'نبرة فجرية وقورة وخاشعة من الكويت' },
+    fajr_egypt: { label: 'أذان فجر مصر (القاهرة)', sub: 'نغم مصري أصيل وتراثي لنداء الفجر' },
+    fajr_algerie: { label: 'أذان فجر الجزائر', sub: 'نغم مغاربي أصيل لنداء صلاة الصبح' },
+    fajr_umm_al_quwain: { label: 'أذان فجر أم القيوين (الإمارات)', sub: 'نداء خاشع وهادئ من دولة الإمارات' },
   },
   en: {
     makkah: { label: 'Adhan of Makkah (Al-Masjid Al-Haram)', sub: 'Majestic voice from the Grand Mosque' },
@@ -637,6 +647,16 @@ const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: 
     naghshbandi: { label: 'Sayed Al-Naghshbandi', sub: 'Iconic spiritual resonance' },
     saber: { label: 'Sheikh Saber', sub: 'Vibrant and expressive call' },
     sharif_doman: { label: 'Sheikh Sharif Doman', sub: 'Majestic traditional echo' },
+
+    // Specific Fajr adhans
+    fajr_makkah: { label: 'Fajr · Makkah (Al-Masjid Al-Haram)', sub: 'Dawn call with "As-Salatu Khayrun Minan-Nawm"' },
+    fajr_madinah: { label: 'Fajr · Madinah (Masjid An-Nabawi)', sub: 'Serene dawn call from the Prophet’s Mosque' },
+    fajr_madina: { label: 'Fajr · Madinah (Masjid An-Nabawi)', sub: 'Serene dawn call from the Prophet’s Mosque' },
+    fajr_kuwait_0: { label: 'Fajr · Kuwait (Voice 1)', sub: 'Melodic Kuwaiti dawn adhan' },
+    fajr_kuwait_1: { label: 'Fajr · Kuwait (Voice 2)', sub: 'Solemn and resonant Kuwaiti dawn call' },
+    fajr_egypt: { label: 'Fajr · Egypt (Cairo)', sub: 'Traditional Egyptian dawn adhan from Cairo' },
+    fajr_algerie: { label: 'Fajr · Algeria', sub: 'Authentic North African Maghrebi dawn call' },
+    fajr_umm_al_quwain: { label: 'Fajr · Umm Al-Quwain (UAE)', sub: 'Peaceful and spiritual dawn call from the Emirates' },
   },
   fr: {
     makkah: { label: 'Adhan de La Mecque (Al-Masjid Al-Haram)', sub: 'Voix majestueuse du Muadhin de La Mecque' },
@@ -656,6 +676,16 @@ const STANDARD_VOICES_I18N: Record<string, Record<string, { label: string; sub: 
     naghshbandi: { label: 'Sayed Al-Naghshbandi', sub: 'Pureté vocale et invocation céleste' },
     saber: { label: 'Cheikh Saber', sub: 'Tonalité pure et vibrante' },
     sharif_doman: { label: 'Cheikh Sharif Doman', sub: 'Écho traditionnel et majestueux' },
+
+    // Adhans spécifiques au Fajr
+    fajr_makkah: { label: 'Fajr · La Mecque (Al-Masjid Al-Haram)', sub: 'Appel de l’Aube avec « As-Salatu Khayrun Minan-Nawm »' },
+    fajr_madinah: { label: 'Fajr · Médine (Masjid An-Nabawi)', sub: 'Douceur et sérénité de Médine l’Illuminée à l’Aube' },
+    fajr_madina: { label: 'Fajr · Médine (Masjid An-Nabawi)', sub: 'Douceur et sérénité de Médine l’Illuminée à l’Aube' },
+    fajr_kuwait_0: { label: 'Fajr · Koweït (Voix 1)', sub: 'Makam koweïtien mélodieux de l’Aube' },
+    fajr_kuwait_1: { label: 'Fajr · Koweït (Voix 2)', sub: 'Tonalité solennelle et profonde du Koweït' },
+    fajr_egypt: { label: 'Fajr · Égypte (Le Caire)', sub: 'Makam égyptien traditionnel de l’Aube' },
+    fajr_algerie: { label: 'Fajr · Algérie', sub: 'Appel de l’Aube au makam maghrébin traditionnel' },
+    fajr_umm_al_quwain: { label: 'Fajr · Umm Al-Quwain (Émirats)', sub: 'Appel apaisant et spirituel des Émirats' },
   },
 };
 
@@ -1277,7 +1307,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       currentSounds[prayerKey] =
         prev && prev !== 'system_default'
           ? prev
-          : localSettings.adhanAudio.soundType || 'makkah';
+          : prayerKey === 'fajr'
+            ? localSettings.adhanAudio.fajrSoundType || 'fajr_makkah'
+            : localSettings.adhanAudio.soundType || 'makkah';
     }
     const updated: AppSettings = {
       ...localSettings,
@@ -1297,7 +1329,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   ) => {
     const currentSounds = { ...(localSettings.adhanAudio.prayerSounds || {}) };
     if (applyToAll) {
-      (['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'lastThirdOfTheNight'] as const).forEach((pk) => {
+      (['dhuhr', 'asr', 'maghrib', 'isha', 'lastThirdOfTheNight'] as const).forEach((pk) => {
         currentSounds[pk] = soundKey;
       });
     } else {
@@ -1307,8 +1339,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       ...localSettings,
       adhanAudio: {
         ...localSettings.adhanAudio,
-        soundType: soundKey,
+        soundType: applyToAll ? soundKey : localSettings.adhanAudio.soundType,
         prayerSounds: currentSounds,
+        ...(prayerKey === 'fajr' ? { fajrSoundType: soundKey } : {}),
       },
     };
     setLocalSettings(updated);
@@ -2238,6 +2271,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     p.key === 'lastThirdOfTheNight';
                   const currentSound =
                     localSettings.adhanAudio.prayerSounds?.[p.key as NotificationPrayerKey] ||
+                    (p.key === 'fajr' ? (localSettings.adhanAudio.fajrSoundType || 'fajr_makkah') : undefined) ||
                     (isSystemOnly ? 'system_default' : (localSettings.adhanAudio.soundType || 'makkah'));
                   const isSystemSound = isSystemOnly || currentSound === 'system_default';
                   const isPlayingThisPrayer =
@@ -3843,8 +3877,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 contentContainerStyle={{ padding: 16, paddingBottom: 160 }}
                 showsVerticalScrollIndicator={false}
               >
-                {/* Option: Appliquer cette voix à toutes les prières */}
+                {/* Option: Appliquer cette voix à toutes les prières (masqué pour le Fajr car ses adhans sont spécifiques) */}
                 {(() => {
+                  const isFajrPicker = voicePickerPrayer === 'fajr';
+                  if (isFajrPicker) return null;
                   const currentSelectedVoice =
                     localSettings.adhanAudio.prayerSounds?.[voicePickerPrayer] ||
                     localSettings.adhanAudio.soundType ||
@@ -3856,9 +3892,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         setPrayerVoice(voicePickerPrayer, currentSelectedVoice, true);
                         alert(
                           lang === 'en'
-                            ? 'Voice applied to all prayers!'
+                            ? 'Voice applied to all regular prayers!'
                             : lang === 'ar'
-                            ? 'تم تطبيق الصوت على كافة الصلوات!'
+                            ? 'تم تطبيق الصوت على كافة الصلوات العادية!'
                             : "Voix appliquée à l'ensemble des prières !"
                         );
                       }}
@@ -3880,20 +3916,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   );
                 })()}
 
-                {/* 17 Voix de l'Adhan */}
-                <Text style={[styles.sectionTitle, { marginTop: 4, marginBottom: 10 }]}>
-                  {i18n.audioMuadhinTitle}
-                </Text>
-                <View style={styles.soundTypesContainer}>
-                  {SOUND_CATALOG.filter((s) => s.category === 'standard').map((s) => {
-                    const isSelected =
-                      (localSettings.adhanAudio.prayerSounds?.[voicePickerPrayer] ||
-                        localSettings.adhanAudio.soundType ||
-                        'makkah') === s.key;
-                    const isPlaying = currentlyPlayingKey === s.key;
-                    const stdInfo =
-                      STANDARD_VOICES_I18N[lang]?.[s.key] ||
-                      STANDARD_VOICES_I18N['fr'][s.key] || { label: s.label, sub: s.sub };
+                {/* Titre dynamique et catalogue filtré : Adhans spécifiques au Fajr vs Voix de l'Adhan standard */}
+                {(() => {
+                  const isFajrPicker = voicePickerPrayer === 'fajr';
+                  const sectionTitle = isFajrPicker
+                    ? (lang === 'ar'
+                        ? 'أصوات أذان الفجر (الصلاة خير من النوم)'
+                        : lang === 'en'
+                          ? 'Fajr Adhans (As-Salatu Khayrun Minan-Nawm)'
+                          : 'Adhans du Fajr (avec « As-Salatu Khayrun Minan-Nawm »)')
+                    : i18n.audioMuadhinTitle;
+
+                  const filteredCatalog = isFajrPicker
+                    ? SOUND_CATALOG.filter((s) => s.category === 'fajr')
+                    : SOUND_CATALOG.filter((s) => s.category === 'standard');
+
+                  return (
+                    <>
+                      <Text style={[styles.sectionTitle, { marginTop: 4, marginBottom: 10 }]}>
+                        {sectionTitle}
+                      </Text>
+                      <View style={styles.soundTypesContainer}>
+                        {filteredCatalog.map((s) => {
+                          const isSelected =
+                            (localSettings.adhanAudio.prayerSounds?.[voicePickerPrayer] ||
+                              (isFajrPicker ? (localSettings.adhanAudio.fajrSoundType || 'fajr_makkah') : undefined) ||
+                              localSettings.adhanAudio.soundType ||
+                              (isFajrPicker ? 'fajr_makkah' : 'makkah')) === s.key;
+                          const isPlaying = currentlyPlayingKey === s.key;
+                          const stdInfo =
+                            STANDARD_VOICES_I18N[lang]?.[s.key] ||
+                            STANDARD_VOICES_I18N['fr'][s.key] || { label: s.label, sub: s.sub };
 
                     return (
                       <TouchableOpacity
@@ -3960,6 +4013,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     );
                   })}
                 </View>
+              </>
+            );
+          })()}
 
                 {/* Audio Personnalisé */}
                 <Text style={[styles.sectionTitle, { marginTop: 22, marginBottom: 10 }]}>

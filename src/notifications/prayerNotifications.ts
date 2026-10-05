@@ -134,6 +134,13 @@ const ADHAN_CHANNEL_LABELS: Record<string, string> = {
   adhan_naghshbandi: 'Adhan Naghshbandi',
   adhan_saber: 'Adhan Saber',
   adhan_sharif_doman: 'Adhan Sharif Doman',
+  adhan_fajr_makkah: 'Adhan Fajr La Mecque',
+  adhan_fajr_madina: 'Adhan Fajr Médine',
+  adhan_fajr_kuwait_0: 'Adhan Fajr Koweït (1)',
+  adhan_fajr_kuwait_1: 'Adhan Fajr Koweït (2)',
+  adhan_fajr_egypt: 'Adhan Fajr Égypte',
+  adhan_fajr_algerie: 'Adhan Fajr Algérie',
+  adhan_fajr_umm_al_quwain: 'Adhan Fajr Umm Al-Quwain',
 };
 
 function usesNativeScheduling(): boolean {
