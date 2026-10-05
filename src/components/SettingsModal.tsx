@@ -3791,14 +3791,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </GoldBorderCard>
                 </TouchableOpacity>
 
-                {/* OPTION 2: OR ROSE & TERRACOTTA IMPÉRIAL */}
+                {/* OPTION 2: OR 24K TERRACOTTA */}
                 <TouchableOpacity
                   activeOpacity={0.88}
                   onPress={() => handleSelectGoldTheme('rose_gold')}
                   style={{ marginBottom: 14 }}
                 >
                   <GoldBorderCard
-                    palette={WALASR_ROSE_GOLD_PALETTE}
+                    palette={WALASR_GOLD_PALETTE}
                     borderWidth={localSettings.goldTheme === 'rose_gold' ? 2.5 : 1.2}
                     borderRadius={18}
                     angle="diagonal"
@@ -3812,21 +3812,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           width: 38,
                           height: 38,
                           borderRadius: 12,
-                          backgroundColor: 'rgba(214, 166, 157, 0.20)',
+                          backgroundColor: 'rgba(207, 174, 104, 0.16)',
                           alignItems: 'center',
                           justifyContent: 'center',
                           borderWidth: 1,
-                          borderColor: WALASR_ROSE_GOLD_PALETTE.radiant,
+                          borderColor: WALASR_GOLD_PALETTE.radiant,
                           flexShrink: 0,
                         }}>
-                          <Ionicons name="sparkles" size={20} color={WALASR_ROSE_GOLD_PALETTE.radiant} />
+                          <Ionicons name="sparkles" size={20} color={WALASR_GOLD_PALETTE.radiant} />
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 16, fontWeight: '700', color: colors.textPrimary }} numberOfLines={1}>
-                            {lang === 'ar' ? 'الذهب الوردي والصلصال الإمبراطوري' : lang === 'en' ? 'Imperial Rose Gold & Terracotta' : 'Or Rose & Terracotta Impérial'}
+                            {lang === 'ar' ? 'الذهب عيار 24 والصلصال' : lang === 'en' ? '24K Gold & Terracotta' : 'Or 24K Terracotta'}
                           </Text>
                           <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted }} numberOfLines={1} ellipsizeMode="tail">
-                            {lang === 'ar' ? 'جوهرة ملكية · صلصال إمبراطوري' : lang === 'en' ? 'Haute Joaillerie · Imperial Terracotta' : 'Haute Joaillerie · Terracotta Impérial'}
+                            {lang === 'ar' ? 'ذهب عيار 24 · صلصال إمبراطوري' : lang === 'en' ? '24K Gold · Imperial Terracotta' : 'Or 24K Céleste · Terracotta Impérial'}
                           </Text>
                         </View>
                       </View>
@@ -3840,14 +3840,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           paddingHorizontal: 10,
                           height: 28,
                           borderRadius: 14,
-                          backgroundColor: 'rgba(214, 166, 157, 0.24)',
+                          backgroundColor: 'rgba(207, 174, 104, 0.22)',
                           borderWidth: 1,
-                          borderColor: WALASR_ROSE_GOLD_PALETTE.radiant,
+                          borderColor: WALASR_GOLD_PALETTE.radiant,
                           flexShrink: 0,
                           minWidth: 74,
                         }}>
-                          <Ionicons name="checkmark-circle" size={13} color={WALASR_ROSE_GOLD_PALETTE.radiant} />
-                          <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11, fontWeight: '700', color: WALASR_ROSE_GOLD_PALETTE.radiant }}>
+                          <Ionicons name="checkmark-circle" size={13} color={WALASR_GOLD_PALETTE.radiant} />
+                          <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11, fontWeight: '700', color: WALASR_GOLD_PALETTE.radiant }}>
                             {lang === 'ar' ? 'نشط' : lang === 'en' ? 'ACTIVE' : 'ACTIF'}
                           </Text>
                         </View>
@@ -3873,10 +3873,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       )}
                     </View>
 
-                    {/* Dégradé or rose 7-stops visual preview */}
+                    {/* Dégradé or 24K 7-stops visual preview */}
                     <LinearGradient
-                      colors={[...WALASR_ROSE_GOLD_PALETTE.colors]}
-                      locations={[...WALASR_ROSE_GOLD_PALETTE.locations]}
+                      colors={[...WALASR_GOLD_PALETTE.colors]}
+                      locations={[...WALASR_GOLD_PALETTE.locations]}
                       start={{ x: 0, y: 0.5 }}
                       end={{ x: 1, y: 0.5 }}
                       style={{ height: 10, borderRadius: 5, marginVertical: 10, width: '100%' }}
@@ -3893,7 +3893,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         borderRadius: 10,
                         backgroundColor: '#0F4D44',
                         borderWidth: 1,
-                        borderColor: WALASR_ROSE_GOLD_PALETTE.radiant,
+                        borderColor: WALASR_GOLD_PALETTE.radiant,
                       }}>
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
                           {lang === 'ar' ? '🌙 الوضع الليلي' : lang === 'en' ? '🌙 Dark' : '🌙 Sombre'}
@@ -3912,7 +3912,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         borderRadius: 10,
                         backgroundColor: '#77433F',
                         borderWidth: 1,
-                        borderColor: WALASR_ROSE_GOLD_PALETTE.radiant,
+                        borderColor: WALASR_GOLD_PALETTE.radiant,
                       }}>
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
                           {lang === 'ar' ? '☀️ الوضع النهاري' : lang === 'en' ? '☀️ Light' : '☀️ Clair'}

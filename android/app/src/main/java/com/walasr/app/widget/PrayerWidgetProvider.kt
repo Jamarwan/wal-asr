@@ -230,18 +230,10 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
 
         private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false, context: Context? = null) {
             // Card background & opacity
-            val cardRes = if (isRoseGold) {
-                if (isDark) {
-                    if (context != null) getDrawableRes(context, "widget_card_rosegold_dark", R.drawable.widget_card_rosegold_dark) else R.drawable.widget_card_rosegold_dark
-                } else {
-                    if (context != null) getDrawableRes(context, "widget_card_rosegold_light", R.drawable.widget_card_rosegold_light) else R.drawable.widget_card_rosegold_light
-                }
+            val cardRes = if (isDark) {
+                if (context != null) getDrawableRes(context, "widget_card_dark", R.drawable.widget_card_dark) else R.drawable.widget_card_dark
             } else {
-                if (isDark) {
-                    if (context != null) getDrawableRes(context, "widget_card_dark", R.drawable.widget_card_dark) else R.drawable.widget_card_dark
-                } else {
-                    if (context != null) getDrawableRes(context, "widget_card_light", R.drawable.widget_card_light) else R.drawable.widget_card_light
-                }
+                if (context != null) getDrawableRes(context, "widget_card_light", R.drawable.widget_card_light) else R.drawable.widget_card_light
             }
             views.setImageViewResource(R.id.widget_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
@@ -249,7 +241,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
 
             // Header colors
             val subColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
-            val goldColor = if (isRoseGold) Color.parseColor("#D6A69D") else Color.parseColor("#CFAE68")
+            val goldColor = Color.parseColor("#CFAE68")
             views.setTextColor(R.id.widget_location, subColor)
             views.setTextColor(R.id.widget_refresh_btn, subColor)
             views.setTextColor(R.id.widget_hijri, goldColor)

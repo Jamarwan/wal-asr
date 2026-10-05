@@ -134,8 +134,7 @@ export const Colors = DarkColors;
 export const colors = DarkColors;
 
 export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_24k'): ThemeColors {
-  const isRose = goldTheme === 'rose_gold';
-  const borderPalette = isRose ? WALASR_ROSE_GOLD_PALETTE : WALASR_GOLD_PALETTE;
+  const isTerracotta = goldTheme === 'rose_gold';
 
   if (isDark) {
     return {
@@ -146,9 +145,9 @@ export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_
       goldText: WALASR_GOLD_PALETTE.specular,
       goldWarm: WALASR_GOLD_PALETTE.warm,
       goldDeep: WALASR_GOLD_PALETTE.deep,
-      goldPalette: borderPalette,
-      sectionBadgeBorder: borderPalette.radiant,
-      borderGold: borderPalette.radiant,
+      goldPalette: WALASR_GOLD_PALETTE,
+      sectionBadgeBorder: WALASR_GOLD_PALETTE.radiant,
+      borderGold: WALASR_GOLD_PALETTE.radiant,
       badgeBg: '#0f4d44',
       sectionBadgeBg: '#0f4d44',
     };
@@ -157,20 +156,20 @@ export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_
   // Mode Clair
   return {
     ...LightColors,
-    emerald: isRose ? '#77433F' : '#00798e',
-    emeraldLight: isRose ? '#8F524C' : '#0097b2',
-    emeraldMuted: isRose ? 'rgba(119, 67, 63, 0.16)' : 'rgba(0, 121, 142, 0.14)',
-    emeraldTint: isRose ? 'rgba(119, 67, 63, 0.08)' : 'rgba(0, 121, 142, 0.08)',
-    badgeBg: isRose ? '#77433F' : '#00798e',
-    sectionBadgeBg: isRose ? '#77433F' : '#00798e',
+    emerald: isTerracotta ? '#77433F' : '#00798e',
+    emeraldLight: isTerracotta ? '#8F524C' : '#0097b2',
+    emeraldMuted: isTerracotta ? 'rgba(119, 67, 63, 0.16)' : 'rgba(0, 121, 142, 0.14)',
+    emeraldTint: isTerracotta ? 'rgba(119, 67, 63, 0.08)' : 'rgba(0, 121, 142, 0.08)',
+    badgeBg: isTerracotta ? '#77433F' : '#00798e',
+    sectionBadgeBg: isTerracotta ? '#77433F' : '#00798e',
     gold: WALASR_GOLD_PALETTE.warm, // Or chaud officiel Wal-Asr (#B18336) - éclat doré haute lisibilité
     goldLight: WALASR_GOLD_PALETTE.specular,
     goldMuted: 'rgba(207, 174, 104, 0.16)',
     goldText: WALASR_GOLD_PALETTE.warm,
     goldWarm: WALASR_GOLD_PALETTE.warm,
     goldDeep: WALASR_GOLD_PALETTE.deep,
-    goldPalette: borderPalette,
-    sectionBadgeBorder: borderPalette.radiant,
-    borderGold: borderPalette.radiant,
+    goldPalette: WALASR_GOLD_PALETTE,
+    sectionBadgeBorder: WALASR_GOLD_PALETTE.radiant,
+    borderGold: WALASR_GOLD_PALETTE.radiant,
   };
 }

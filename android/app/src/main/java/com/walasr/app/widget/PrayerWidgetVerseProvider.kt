@@ -233,11 +233,7 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
         }
 
         private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false) {
-            val cardRes = if (isRoseGold) {
-                if (isDark) R.drawable.widget_card_rosegold_dark else R.drawable.widget_card_rosegold_light
-            } else {
-                if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
-            }
+            val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
             views.setImageViewResource(R.id.widget_verse_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_verse_card, "setImageAlpha", alpha255)
@@ -267,7 +263,7 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             // Couleurs de texte officielles Wal-Asr (ThemeContext / CHARTE_GRAPHIQUE.md)
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
             val secondaryTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
-            val goldColor = if (isRoseGold) Color.parseColor("#D6A69D") else Color.parseColor("#CFAE68")
+            val goldColor = Color.parseColor("#CFAE68")
             val subMutedColor = if (isDark) Color.parseColor("#8E887E") else Color.parseColor("#6B6660")
             val dividerColor = if (isDark) Color.parseColor("#2E323B") else Color.parseColor("#EDE8DF")
             val badgeTextColor = Color.parseColor("#F2E7D2")

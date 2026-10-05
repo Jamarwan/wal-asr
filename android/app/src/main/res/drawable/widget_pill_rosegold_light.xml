@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Bordure Or Rose Métallique Diagonale Wal-Asr -->
+    <!-- Bordure Or 24K Métallique Diagonale Wal-Asr (GoldBorderCard) -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:type="linear"
                 android:angle="315"
-                android:startColor="#A9554C"
-                android:centerColor="#FFF1E8"
-                android:endColor="#A9554C" />
+                android:startColor="#835E24"
+                android:centerColor="#F8E8AC"
+                android:endColor="#835E24" />
             <corners android:radius="14dp" />
         </shape>
     </item>

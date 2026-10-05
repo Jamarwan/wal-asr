@@ -113,11 +113,7 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
         }
 
         private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false) {
-            val cardRes = if (isRoseGold) {
-                if (isDark) R.drawable.widget_card_rosegold_dark else R.drawable.widget_card_rosegold_light
-            } else {
-                if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
-            }
+            val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
             views.setImageViewResource(R.id.widget_small_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_small_card, "setImageAlpha", alpha255)
@@ -133,7 +129,7 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
                 R.drawable.widget_badge_emerald_light
             }
             val countdownTextColor = if (isDark) Color.parseColor("#F2E7D2") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
-            val hijriColor = if (isRoseGold) Color.parseColor("#D6A69D") else Color.parseColor("#CFAE68")
+            val hijriColor = Color.parseColor("#CFAE68")
 
             views.setTextColor(R.id.small_widget_location, locationColor)
             views.setTextColor(R.id.small_widget_name, nameColor)

@@ -253,11 +253,7 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
         }
 
         private fun applyCardTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false) {
-            val cardRes = if (isRoseGold) {
-                if (isDark) R.drawable.widget_card_rosegold_dark else R.drawable.widget_card_rosegold_light
-            } else {
-                if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
-            }
+            val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
             views.setImageViewResource(R.id.widget_celestial_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_celestial_card, "setImageAlpha", alpha255)
