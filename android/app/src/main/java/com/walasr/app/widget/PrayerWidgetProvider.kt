@@ -30,6 +30,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 PrayerWidgetFullProvider.requestUpdate(context)
                 PrayerWidgetVerseProvider.requestUpdate(context)
                 PrayerWidgetCelestialProvider.requestUpdate(context)
+                PrayerWidgetDashboardProvider.requestUpdate(context)
                 PrayerNotificationManager.updateOngoingNotification(context)
             }
         }

@@ -135,6 +135,7 @@ export interface WidgetSettings {
   prayerWidgetFull?: WidgetConfig;
   prayerWidgetVerse?: WidgetConfig;
   prayerWidgetCelestial?: WidgetConfig;
+  prayerWidgetDashboard?: WidgetConfig;
 }
 
 export interface AppSettings {
@@ -747,6 +748,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     prayerWidgetFull: { theme: 'auto', opacity: 100 },
     prayerWidgetVerse: { theme: 'auto', opacity: 100 },
     prayerWidgetCelestial: { theme: 'auto', opacity: 100 },
+    prayerWidgetDashboard: { theme: 'auto', opacity: 100 },
   },
 };
 

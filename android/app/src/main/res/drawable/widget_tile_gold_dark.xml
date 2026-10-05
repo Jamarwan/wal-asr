@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Bordure or métallique 24K diagonale (315°) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="315"
+                android:startColor="#835E24"
+                android:centerColor="#F8E8AC"
+                android:endColor="#835E24" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+    <!-- Fond Dark #151C24 (theme.cardAlt officiel Wal-Asr) avec inset de 1dp -->
+    <item
+        android:top="1dp"
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#151C24" />
+            <corners android:radius="13dp" />
+        </shape>
+    </item>
+</layer-list>

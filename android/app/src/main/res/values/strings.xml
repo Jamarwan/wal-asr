@@ -1,18 +1,20 @@
 <resources>
   <string name="app_name">Wal-Asr</string>
   <string name="expo_system_ui_user_interface_style" translatable="false">automatic</string>
-  <string name="widget_name_medium">Wal-Asr · Horaires (4x2)</string>
-  <string name="widget_desc_medium">Horaires canoniques du jour et décompte de la prochaine prière.</string>
-  <string name="widget_name_small">Wal-Asr · Prochaine Prière (2x2)</string>
+  <string name="widget_name_dashboard">Wal-Asr Dashboard (Tout-en-un)</string>
+  <string name="widget_desc_dashboard">Dashboard complet Wal-Asr : Bannière céleste dynamique, météo complète avec 8 métriques, prochaine prière, horaires et éphémérides Soleil &amp; Lune avec phase réelle.</string>
+  <string name="widget_name_celestial">Bannière Céleste &amp; Prières (4x4)</string>
+  <string name="widget_desc_celestial">Bannière céleste dynamique en temps réel avec météo live, prochaine prière et grille des 6 horaires avec Chourouq.</string>
+  <string name="widget_name_full">Météo Atmosphérique &amp; Prière (4x4)</string>
+  <string name="widget_desc_full">Météo détaillée avec 8 métriques atmosphériques, carte de la prochaine prière et jauge de progression.</string>
+  <string name="widget_name_medium">Horaires de Prière (4x2)</string>
+  <string name="widget_desc_medium">Grille horizontale des horaires canoniques et décompte de la prochaine prière.</string>
+  <string name="widget_name_small">Prochaine Prière (2x2)</string>
   <string name="widget_desc_small">Carte compacte avec décompte et prochaine prière.</string>
-  <string name="widget_name_hijri_square">Wal-Asr · Date Hégirienne (2x2)</string>
-  <string name="widget_desc_hijri_square">Date hégirienne carrée (KACST) et date grégorienne.</string>
-  <string name="widget_name_hijri">Wal-Asr · Date Hégirienne (4x1)</string>
-  <string name="widget_desc_hijri">Bandeau horizontal hégirien (KACST) et date grégorienne.</string>
-  <string name="widget_name_full">Wal-Asr · Météo, Éphémérides &amp; Prière (4x4)</string>
-  <string name="widget_desc_full">Grand widget dashboard : Météo en direct, éphémérides et prochaine prière avec curseur de progression.</string>
-  <string name="widget_name_verse">Wal-Asr · Verset du Jour (4x2)</string>
+  <string name="widget_name_hijri">Bandeau Hégirien (4x1)</string>
+  <string name="widget_desc_hijri">Bandeau horizontal avec calendrier hégirien officiel (Umm al-Qura) et date grégorienne.</string>
+  <string name="widget_name_hijri_square">Calendrier Hégirien (2x2)</string>
+  <string name="widget_desc_hijri_square">Carte carrée avec grand jour hégirien (Umm al-Qura) et date grégorienne.</string>
+  <string name="widget_name_verse">Verset du Jour (4x2)</string>
   <string name="widget_desc_verse">Verset inspirant du Saint Coran avec calligraphie arabe, traduction et actions rapides.</string>
-  <string name="widget_name_celestial">Wal-Asr · Dashboard Céleste (4x4)</string>
-  <string name="widget_desc_celestial">Bannière céleste dynamique avec météo en direct, prochaine prière et grille des prières avec Chourouq.</string>
 </resources>

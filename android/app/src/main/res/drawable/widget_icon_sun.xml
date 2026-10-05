@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Halo extérieur ambré (rgba(245, 190, 56, 0.35)) -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#59F5BE38" />
+            <size android:width="22dp" android:height="22dp" />
+        </shape>
+    </item>
+    <!-- Disque solaire doré intérieur (#E3B34C ceinturé de #FFF9E6) -->
+    <item
+        android:top="3.5dp"
+        android:bottom="3.5dp"
+        android:left="3.5dp"
+        android:right="3.5dp">
+        <shape android:shape="oval">
+            <solid android:color="#E3B34C" />
+            <stroke android:width="1dp" android:color="#FFF9E6" />
+        </shape>
+    </item>
+</layer-list>

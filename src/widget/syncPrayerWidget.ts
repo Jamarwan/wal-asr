@@ -1,7 +1,7 @@
 import { getPrayerWidgetModule } from '../native/PrayerWidget';
 import { PrayerSummary } from '../lib/prayerService';
 import { HijriDateInfo } from '../lib/hijri';
-import { SupportedLanguage, toArabicDigits, getWeatherConditionDesc } from '../lib/i18n/translations';
+import { SupportedLanguage, toArabicDigits, getWeatherConditionDesc, getMoonPhaseName } from '../lib/i18n/translations';
 import { AppSettings, GoldThemeKey } from '../lib/settingsService';
 import { CurrentWeather } from '../lib/weatherService';
 import { EphemerisData } from '../lib/ephemeris';
@@ -210,6 +210,34 @@ export async function syncPrayerWidget(params: {
   const ephemMoon = moonClean ? `🌙 ${moonClean}` : undefined;
   const ephemMoonClean = moonClean;
 
+  const ephemSunriseTime = ephemeris?.sunriseTime || prayer.sunrise;
+  const ephemSunsetTime = ephemeris?.sunsetTime || prayer.maghrib;
+  const moonPhaseName = ephemeris
+    ? getMoonPhaseName(ephemeris.moonPhaseCode, language)
+    : (language === 'ar' ? 'هلال متناقص' : language === 'en' ? 'Waning Crescent' : 'Dernier croissant');
+
+  const rawMoonPct = ephemeris?.moonFraction != null
+    ? (ephemeris.moonFraction > 1 ? ephemeris.moonFraction : ephemeris.moonFraction * 100)
+    : 27;
+  const formattedMoonPct = rawMoonPct >= 99.95 ? '100' : rawMoonPct >= 99.0 || (rawMoonPct > 0 && rawMoonPct < 1.0) ? rawMoonPct.toFixed(1) : Math.round(rawMoonPct).toString();
+  const moonIllumStr = language === 'ar'
+    ? `${toArabicDigits(formattedMoonPct)}٪ مضاءة`
+    : `${formattedMoonPct}% illuminée`;
+
+  let targetMoonAngle = 290;
+  if (ephemeris?.phaseAngle != null) {
+    targetMoonAngle = ephemeris.phaseAngle;
+  } else if (ephemeris?.moonAgeDays != null) {
+    targetMoonAngle = (ephemeris.moonAgeDays / 29.5305882) * 360;
+  }
+  const normMoonAngle = ((targetMoonAngle % 360) + 360) % 360;
+  const moonFrameIndex = (Math.round((normMoonAngle / 360) * 236) % 236) + 1;
+  const moonParallacticAngle = ephemeris?.parallacticAngle ?? 0;
+  const moonPhaseAngle = ephemeris?.phaseAngle ?? 290;
+  const moonFraction = ephemeris?.moonFraction != null
+    ? (ephemeris.moonFraction > 1 ? ephemeris.moonFraction / 100 : ephemeris.moonFraction)
+    : 0.27;
+
   const ephemSky = ephemeris?.skyConditions
     ? `${ephemeris.skyConditions.label} (${ephemeris.horizonRefractionArcmin.toFixed(0)}')`
     : undefined;
@@ -333,8 +361,16 @@ export async function syncPrayerWidget(params: {
     isDay: weather?.isDay ?? true,
     ephemSun,
     ephemSunClean,
+    ephemSunriseTime,
+    ephemSunsetTime,
     ephemMoon,
     ephemMoonClean,
+    moonPhaseName,
+    moonIllumStr,
+    moonFrameIndex,
+    moonParallacticAngle,
+    moonPhaseAngle,
+    moonFraction,
     ephemSky,
     ongoingNotification,
     isDark,
@@ -356,6 +392,7 @@ export async function syncPrayerWidget(params: {
       prayerWidgetFull: { theme: 'auto', opacity: 100 },
       prayerWidgetVerse: { theme: 'auto', opacity: 100 },
       prayerWidgetCelestial: { theme: 'auto', opacity: 100 },
+      prayerWidgetDashboard: { theme: 'auto', opacity: 100 },
     },
   };
 
