@@ -51,13 +51,17 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
         const val PREFS_KEY_PAYLOAD = "widget_payload"
         const val ACTION_REFRESH = "com.walasr.app.widget.ACTION_REFRESH"
 
-        fun resolveIsDark(context: Context, themePref: String?): Boolean {
+        fun resolveIsDark(context: Context, themePref: String?, json: JSONObject? = null): Boolean {
             return when (themePref?.lowercase()) {
                 "dark" -> true
                 "light" -> false
                 else -> {
-                    val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-                    nightMask == Configuration.UI_MODE_NIGHT_YES
+                    if (json != null && json.has("isDark")) {
+                        json.optBoolean("isDark")
+                    } else {
+                        val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                        nightMask == Configuration.UI_MODE_NIGHT_YES
+                    }
                 }
             }
         }
@@ -131,7 +135,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                     opacityVal = prayerWidgetConfig.optInt("opacity", 100)
                 }
 
-                val isDark = resolveIsDark(context, themePref)
+                val isDark = resolveIsDark(context, themePref, json)
                 applyTheme(views, isDark, opacityVal, context)
 
                 val cityName = json.optString("cityName", "Wal-Asr")

@@ -568,6 +568,100 @@ function recolor(
     return out;
 }
 
+export function computeDynamicBannerState(
+    lightXml: string,
+    now: Date,
+    lat?: number,
+    lon?: number,
+    weather?: CurrentWeather | null,
+    testAltitude?: number | null,
+    sunrise?: Date | null,
+    sunset?: Date | null
+) {
+    let altitude: number;
+    if (testAltitude !== null && testAltitude !== undefined) {
+        altitude = testAltitude;
+    } else if (lat !== undefined && lon !== undefined) {
+        altitude = getApparentAltitude(
+            getSunAltitude(now, lat, lon),
+            weather?.surfacePressureHpa ?? DEFAULT_ATMOSPHERE.pressureHpa,
+            weather?.tempC ?? DEFAULT_ATMOSPHERE.tempC
+        );
+    } else {
+        altitude = altitudeFromSunTimes(now, sunrise, sunset);
+    }
+
+    const altKey = Math.round(altitude * 4) / 4;
+
+    const extinction = calculateAtmosphericExtinction(
+        altKey,
+        weather?.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
+        weather?.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3
+    );
+
+    const sky = getSkyPalette(altKey, weather, extinction.sunsetWarmthFactor);
+    let darkMix = getDarkMix(altKey);
+    const night = altKey <= NIGHT_ALT;
+
+    if (altKey < 0 && lat !== undefined && lon !== undefined) {
+        try {
+            const obs = new Astronomy.Observer(lat, lon, 0);
+            const mEq = Astronomy.Equator(Astronomy.Body.Moon, now, obs, true, true);
+            const mHor = Astronomy.Horizon(now, obs, mEq.ra, mEq.dec, "normal");
+            const mIllum = Astronomy.Illumination(Astronomy.Body.Moon, now);
+            if (mHor.altitude > 0 && mIllum.phase_fraction > 0.5) {
+                const moonClarity =
+                    (mIllum.phase_fraction - 0.5) *
+                    0.25 *
+                    Math.sin(mHor.altitude * (Math.PI / 180));
+                const moonWeight = clamp01(-altKey / 6);
+                darkMix = Math.max(0, darkMix - moonClarity * darkMix * moonWeight);
+            }
+        } catch { }
+    }
+
+    let phase: BannerCyclePhase;
+    let textPrimary: string;
+    let textSecondary: string;
+
+    if (altKey >= DAY_ALT) {
+        phase = "day";
+        textPrimary = "#F2E7D2";
+        textSecondary = "#F8E8AC";
+    } else if (altKey > NIGHT_ALT) {
+        phase = "twilight";
+        textPrimary = "#FFF7ED";
+        textSecondary = "#F8E8AC";
+    } else {
+        phase = "night";
+        textPrimary = "#F2E7D2";
+        textSecondary = "#CFAE68";
+    }
+
+    let bodiesSvg = "";
+    if (lat !== undefined && lon !== undefined) {
+        try {
+            bodiesSvg = buildSkyBodiesSvg(computeSkyBodies(now, lat, lon), {
+                sunAlt: altKey,
+                cloudCoverPct: weather?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
+                warmth: extinction.sunsetWarmthFactor,
+            });
+        } catch { }
+    }
+
+    return {
+        xml: recolor(lightXml, sky, darkMix, weather, altKey, bodiesSvg),
+        isNight: night,
+        skyTop: sky.top,
+        cycleTheme: {
+            phase,
+            textPrimary,
+            textSecondary,
+            isNight: night,
+        },
+    };
+}
+
 // ───────────────────────── Composant ─────────────────────────
 export default function DynamicBanner({
     lightXml,
@@ -610,96 +704,9 @@ export default function DynamicBanner({
 
     const activeWeather = propWeather ?? cachedWeather;
 
-    // Hauteur APPARENTE du soleil : hauteur géométrique + réfraction (Bennett) avec la pression / température réelles
-    const altitude = useMemo(() => {
-        if (testAltitude !== null && testAltitude !== undefined) return testAltitude;
-
-        if (lat !== undefined && lon !== undefined) {
-            return getApparentAltitude(
-                getSunAltitude(now, lat, lon),
-                activeWeather?.surfacePressureHpa ?? DEFAULT_ATMOSPHERE.pressureHpa,
-                activeWeather?.tempC ?? DEFAULT_ATMOSPHERE.tempC
-            );
-        }
-        // Repli approximatif (pas de réfraction : l'estimation est déjà grossière)
-        return altitudeFromSunTimes(now, sunrise, sunset);
-    }, [now, lat, lon, sunrise?.getTime(), sunset?.getTime(), testAltitude, activeWeather?.surfacePressureHpa, activeWeather?.tempC]);
-
-    const altKey = Math.round(altitude * 4) / 4;
-
     const { xml, isNight, skyTop, cycleTheme } = useMemo(() => {
-        // Rougeoiement lié au trajet optique (masse d'air + aérosols)
-        const extinction = calculateAtmosphericExtinction(
-            altKey,
-            activeWeather?.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
-            activeWeather?.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3
-        );
-
-        const sky = getSkyPalette(altKey, activeWeather, extinction.sunsetWarmthFactor);
-        let darkMix = getDarkMix(altKey);
-        const night = altKey <= NIGHT_ALT;
-
-        // Clarté lunaire : éclaircit le paysage (jamais plus sombre), fondu continu sous l'horizon
-        if (altKey < 0 && lat !== undefined && lon !== undefined) {
-            try {
-                const obs = new Astronomy.Observer(lat, lon, 0);
-                const mEq = Astronomy.Equator(Astronomy.Body.Moon, now, obs, true, true);
-                const mHor = Astronomy.Horizon(now, obs, mEq.ra, mEq.dec, "normal");
-                const mIllum = Astronomy.Illumination(Astronomy.Body.Moon, now);
-                if (mHor.altitude > 0 && mIllum.phase_fraction > 0.5) {
-                    const moonClarity =
-                        (mIllum.phase_fraction - 0.5) *
-                        0.25 *
-                        Math.sin(mHor.altitude * (Math.PI / 180));
-                    const moonWeight = clamp01(-altKey / 6);
-                    darkMix = Math.max(0, darkMix - moonClarity * darkMix * moonWeight);
-                }
-            } catch { }
-        }
-
-        // Cycle jour / crépuscules / nuit (mêmes seuils que isNight)
-        let phase: BannerCyclePhase;
-        let textPrimary: string;
-        let textSecondary: string;
-
-        if (altKey >= DAY_ALT) {
-            phase = "day";
-            textPrimary = "#F2E7D2"; // Crème officiel Wal-Asr
-            textSecondary = "#F8E8AC"; // Or éclat zénithal Wal-Asr
-        } else if (altKey > NIGHT_ALT) {
-            phase = "twilight";
-            textPrimary = "#FFF7ED"; // Blanc chaud / crème lumineux
-            textSecondary = "#F8E8AC";
-        } else {
-            phase = "night";
-            textPrimary = "#F2E7D2";
-            textSecondary = "#CFAE68"; // Or rayonnant officiel Wal-Asr
-        }
-
-        // Soleil, Lune (phase + inclinaison) et trajectoires : dépendent de la position
-        let bodiesSvg = "";
-        if (lat !== undefined && lon !== undefined) {
-            try {
-                bodiesSvg = buildSkyBodiesSvg(computeSkyBodies(now, lat, lon), {
-                    sunAlt: altKey,
-                    cloudCoverPct: activeWeather?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
-                    warmth: extinction.sunsetWarmthFactor,
-                });
-            } catch { }
-        }
-
-        return {
-            xml: recolor(lightXml, sky, darkMix, activeWeather, altKey, bodiesSvg),
-            isNight: night,
-            skyTop: sky.top,
-            cycleTheme: {
-                phase,
-                textPrimary,
-                textSecondary,
-                isNight: night,
-            },
-        };
-    }, [altKey, lightXml, activeWeather, lat, lon, now]);
+        return computeDynamicBannerState(lightXml, now, lat, lon, activeWeather, testAltitude, sunrise, sunset);
+    }, [lightXml, now, lat, lon, activeWeather, testAltitude, sunrise?.getTime(), sunset?.getTime()]);
 
     return (
         <View

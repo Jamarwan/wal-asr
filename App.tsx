@@ -666,8 +666,10 @@ function MainScreen({
       weather,
       ephemeris: ephem,
       isDark,
+      latitude: activeLat,
+      longitude: activeLon,
     });
-  }, [prayer, activeCityName, hijri, settings.language, settings.widgetSettings, weather, ephem, isDark]);
+  }, [prayer, activeCityName, hijri, settings.language, settings.widgetSettings, weather, ephem, isDark, activeLat, activeLon]);
 
   useEffect(() => {
     syncWidgets();

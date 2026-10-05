@@ -47,6 +47,7 @@ if (-not $SkipClean) {
     Push-Location "$projectRoot\android"
     try {
         .\gradlew.bat --stop | Out-Null
+        Start-Sleep -Seconds 2
     }
     finally {
         Pop-Location
@@ -146,6 +147,9 @@ if (-not $SkipInstall) {
     Where-Object { $_ -match "\bdevice$" }).Count -gt 0
 
     if ($hasDevice) {
+
+        Write-Host "  - Arret de l'ancienne instance de l'application..." -ForegroundColor Cyan
+        adb shell am force-stop com.walasr.app
 
         Write-Host "  - Installation de walasr.apk..." -ForegroundColor Cyan
 

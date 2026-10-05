@@ -78,26 +78,22 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             var surahNum = 2
             var ayahNum = 152
 
+            var parsedJson: JSONObject? = null
             if (!rawJson.isNullOrEmpty()) {
                 try {
                     val json = JSONObject(rawJson)
+                    parsedJson = json
 
                     val widgetSettings = json.optJSONObject("widgetSettings")
                     val configVerse = widgetSettings?.optJSONObject("prayerWidgetVerse")
                     val configMedium = widgetSettings?.optJSONObject("prayerWidget")
 
-                    val verseTheme = configVerse?.optString("theme", "auto") ?: "auto"
-                    val verseOpacity = configVerse?.optInt("opacity", 100) ?: 100
-
-                    if (verseTheme != "auto" || verseOpacity != 100) {
-                        themePref = verseTheme
-                        opacityVal = verseOpacity
+                    if (configVerse != null) {
+                        themePref = configVerse.optString("theme", "auto")
+                        opacityVal = configVerse.optInt("opacity", 100)
                     } else if (configMedium != null) {
                         themePref = configMedium.optString("theme", "auto")
                         opacityVal = configMedium.optInt("opacity", 100)
-                    } else {
-                        themePref = verseTheme
-                        opacityVal = verseOpacity
                     }
 
                     val language = json.optString("language", "fr").lowercase()
@@ -147,7 +143,7 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             }
 
             // Application du thème et des couleurs
-            val isDark = resolveIsDark(context, themePref)
+            val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, parsedJson)
             applyTheme(views, isDark, opacityVal)
 
             // Injection des textes
@@ -233,17 +229,6 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_verse_btn_share, pendingShare)
 
             return views
-        }
-
-        private fun resolveIsDark(context: Context, themePref: String): Boolean {
-            return when (themePref.lowercase()) {
-                "dark" -> true
-                "light" -> false
-                else -> {
-                    val nightModeFlags = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-                    nightModeFlags == Configuration.UI_MODE_NIGHT_YES
-                }
-            }
         }
 
         private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int) {

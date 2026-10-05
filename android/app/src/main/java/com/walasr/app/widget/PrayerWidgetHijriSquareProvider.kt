@@ -83,7 +83,7 @@ class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
                         opacityVal = config.optInt("opacity", 100)
                     }
 
-                    val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
+                    val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
                     applyTheme(views, isDark, opacityVal)
 
                     val hijriBadge = json.optString("hijriBadge", "Oumm al-Qura · KACST")

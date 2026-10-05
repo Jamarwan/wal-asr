@@ -84,7 +84,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             var opacityVal = 100
 
             if (rawJson.isNullOrEmpty()) {
-                val isDark = resolveIsDark(context, themePref)
+                val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
                 applyTheme(views, isDark, opacityVal)
                 views.setTextViewText(R.id.widget_full_location, "Grand Yoff")
                 views.setTextViewText(R.id.widget_full_dates, "Wal-Asr")
@@ -122,21 +122,15 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 val configFull = widgetSettings?.optJSONObject("prayerWidgetFull")
                 val configMedium = widgetSettings?.optJSONObject("prayerWidget")
 
-                val fullTheme = configFull?.optString("theme", "auto") ?: "auto"
-                val fullOpacity = configFull?.optInt("opacity", 100) ?: 100
-
-                if (fullTheme != "auto" || fullOpacity != 100) {
-                    themePref = fullTheme
-                    opacityVal = fullOpacity
+                if (configFull != null) {
+                    themePref = configFull.optString("theme", "auto")
+                    opacityVal = configFull.optInt("opacity", 100)
                 } else if (configMedium != null) {
                     themePref = configMedium.optString("theme", "auto")
                     opacityVal = configMedium.optInt("opacity", 100)
-                } else {
-                    themePref = fullTheme
-                    opacityVal = fullOpacity
                 }
 
-                val isDark = resolveIsDark(context, themePref)
+                val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
                 applyTheme(views, isDark, opacityVal, context)
 
                 val cityName = json.optString("cityName", "Grand Yoff")
@@ -220,17 +214,6 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             }
 
             return views
-        }
-
-        private fun resolveIsDark(context: Context, themePref: String): Boolean {
-            return when (themePref.lowercase()) {
-                "dark" -> true
-                "light" -> false
-                else -> {
-                    val nightModeFlags = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-                    nightModeFlags == Configuration.UI_MODE_NIGHT_YES
-                }
-            }
         }
 
         fun getDrawableRes(context: Context, name: String, fallback: Int): Int {

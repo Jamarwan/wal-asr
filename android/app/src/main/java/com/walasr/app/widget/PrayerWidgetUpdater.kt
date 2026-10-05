@@ -16,7 +16,10 @@ data class DynamicPrayerState(
     val millisUntilNext: Long,
     val activeHeader: String = "PROCHAINE PRIÈRE",
     val activeNameBilingual: String = "",
-    val activeNameAr: String = ""
+    val activeNameAr: String = "",
+    val dynamicProgressPercent: Int = 50,
+    val previousPrayerSummary: String = "",
+    val progressPercentText: String = ""
 )
 
 object PrayerWidgetUpdater {
@@ -64,7 +67,9 @@ object PrayerWidgetUpdater {
                 activeTime = "",
                 countdownText = fallbackCountdown,
                 millisUntilNext = 60000L,
-                activeHeader = fallbackHeader
+                activeHeader = fallbackHeader,
+                previousPrayerSummary = json.optString("previousPrayerSummary", ""),
+                progressPercentText = json.optString("progressPercentText", "")
             )
         }
 
@@ -106,6 +111,25 @@ object PrayerWidgetUpdater {
         }
 
         val millisUntilNext = ((diffMinutes * 60) - nowSeconds).coerceAtLeast(1) * 1000L
+
+        // Calcul dynamique et autonome de la progression (%) entre prière précédente et suivante
+        val nextIdx = prayerKeys.indexOf(nextKey)
+        val (prevMinute, totalSpan) = if (!isTomorrow) {
+            if (nextIdx > 0) {
+                val pMin = prayerMinutes[nextIdx - 1].second ?: (nextMinute - 180)
+                Pair(pMin, (nextMinute - pMin).coerceAtLeast(1))
+            } else {
+                val ishaMin = prayerMinutes.lastOrNull { it.first == "isha" }?.second ?: (20 * 60 + 30)
+                val pMin = ishaMin - 24 * 60
+                Pair(pMin, (nextMinute - pMin).coerceAtLeast(1))
+            }
+        } else {
+            val ishaMin = prayerMinutes.lastOrNull { it.first == "isha" }?.second ?: (20 * 60 + 30)
+            val fajrTomorrowMin = 24 * 60 + nextMinute
+            Pair(ishaMin, (fajrTomorrowMin - ishaMin).coerceAtLeast(1))
+        }
+        val elapsed = (nowMinute - prevMinute).coerceIn(0, totalSpan)
+        val dynamicProgressPercent = ((elapsed.toFloat() / totalSpan.toFloat()) * 100).toInt().coerceIn(0, 100)
 
         // Localized prayer name
         val prayerName = labelsObj?.optString(nextKey)?.takeIf { it.isNotEmpty() }
@@ -177,6 +201,29 @@ object PrayerWidgetUpdater {
             prayerName
         }
 
+        val prevIdx = if (nextIdx > 0) nextIdx - 1 else (prayerKeys.size - 1)
+        val prevKey = prayerKeys[prevIdx]
+        val prevName = labelsObj?.optString(prevKey)?.takeIf { it.isNotEmpty() }
+            ?: when (prevKey) {
+                "fajr" -> if (language == "ar") "الفجر" else "Fajr"
+                "sunrise" -> if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq"
+                "dhuhr" -> if (language == "ar") "الظهر" else if (language == "en") "Dhuhr" else "Dhouhr"
+                "asr" -> if (language == "ar") "العصر" else "Asr"
+                "maghrib" -> if (language == "ar") "المغرب" else "Maghrib"
+                "isha" -> if (language == "ar") "العشاء" else if (language == "en") "Isha" else "Icha"
+                else -> "Fajr"
+            }
+        val prevTime = timesObj.optString(prevKey, "")
+        val computedPrevSummary = if (prevTime.isNotEmpty() && prevTime != "--:--") "$prevName · $prevTime" else prevName
+        val finalPrevSummary = json.optString("previousPrayerSummary").takeIf { it.isNotEmpty() } ?: computedPrevSummary
+
+        val computedPercentText = when (language) {
+            "ar" -> "${toArabicDigits(dynamicProgressPercent.toString())}% منقضٍ"
+            "en" -> "$dynamicProgressPercent% elapsed"
+            else -> "$dynamicProgressPercent% écoulé"
+        }
+        val finalPercentText = json.optString("progressPercentText").takeIf { it.isNotEmpty() } ?: computedPercentText
+
         return DynamicPrayerState(
             activeKey = nextKey,
             activeName = prayerName,
@@ -185,7 +232,10 @@ object PrayerWidgetUpdater {
             millisUntilNext = millisUntilNext,
             activeHeader = activeHeader,
             activeNameBilingual = activeNameBilingual,
-            activeNameAr = arName
+            activeNameAr = arName,
+            dynamicProgressPercent = dynamicProgressPercent,
+            previousPrayerSummary = finalPrevSummary,
+            progressPercentText = finalPercentText
         )
     }
 

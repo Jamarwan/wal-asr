@@ -6,83 +6,367 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RadialGradient
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Shader
+import com.caverock.androidsvg.PreserveAspectRatio
+import com.caverock.androidsvg.RenderOptions
+import com.caverock.androidsvg.SVG
 import org.json.JSONObject
+import java.io.InputStreamReader
 import java.util.Calendar
 import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * BannerWidgetRenderer — Moteur de rendu natif Android Canvas pour la Bannière Céleste Dynamique.
- * Reproduit fidèlement le composant DynamicBanner de l'application :
- *  - Ciel astronomique dynamique selon la hauteur du soleil (aube, zénith, crépuscule, nuit obsidienne).
- *  - Astres célestes (Soleil étincelant le jour, Lune & étoiles étincelantes la nuit).
- *  - Silhouettes vectorielles des dunes sahariennes et de l'architecture islamique (BANNER_BG1).
- *  - Dégradé protecteur pour garantir la lisibilité des textes et pastilles météo/prière.
+ * BannerWidgetRenderer — Moteur de rendu officiel et fidèle de la Bannière Céleste Wal-Asr.
+ * Utilise la véritable illustration vectorielle (BANNER_BG1 / banner_bg1.svg) et AndroidSVG
+ * pour un rendu 100% identique au composant DynamicBanner de l'application :
+ *  - Ciel astronomique dynamique avec dégradé continu et palette officielle.
+ *  - Astres célestes réels (Soleil avec disque doré et Lune selon sa phase).
+ *  - Architecture islamique (mosquée, dôme, minaret à rayures, fenêtres illuminées) et dunes officielles de BANNER_BG1.
+ *  - Alignement xMidYMax meet avec fond skyTop pour une intégration parfaite.
  */
 object BannerWidgetRenderer {
 
-    // Cache pour éviter de recalculer inutilement le Bitmap dans la même tranche horaire
     private var cachedBitmap: Bitmap? = null
     private var lastRenderSlot: Long = -1L
     private var lastRenderWidth: Int = 0
     private var lastRenderHeight: Int = 0
+    private var lastSvgHash: Int = 0
 
-    // Paliers de ciel selon la hauteur du soleil (degrés d'élévation) - Tableau officiel de DynamicBanner
-    private data class SkyStep(val alt: Float, val top: Int, val mid: Int, val bot: Int, val starAlpha: Float)
+    // Paliers de ciel officiels selon la hauteur du soleil (SKY_KEYFRAMES de DynamicBanner.tsx)
+    private data class SkyStep(val alt: Float, val top: String, val mid: String, val bot: String, val star: Float)
 
     private val SKY_STEPS = arrayOf(
-        SkyStep(50f, Color.parseColor("#0D47A1"), Color.parseColor("#1976D2"), Color.parseColor("#90CAF9"), 0.0f),
-        SkyStep(20f, Color.parseColor("#1565C0"), Color.parseColor("#2196F3"), Color.parseColor("#B3E5FC"), 0.0f),
-        SkyStep(6f,  Color.parseColor("#1A4F8C"), Color.parseColor("#4A97D0"), Color.parseColor("#FCE4A0"), 0.0f),
-        SkyStep(1f,  Color.parseColor("#0F2044"), Color.parseColor("#C0561A"), Color.parseColor("#FF8C00"), 0.08f),
-        SkyStep(0f,  Color.parseColor("#0C1A3A"), Color.parseColor("#8B2E0A"), Color.parseColor("#E85C0A"), 0.20f),
-        SkyStep(-3f, Color.parseColor("#090F2A"), Color.parseColor("#5A2050"), Color.parseColor("#C04028"), 0.35f),
-        SkyStep(-6f, Color.parseColor("#060A20"), Color.parseColor("#2A1A48"), Color.parseColor("#6A2030"), 0.55f),
-        SkyStep(-12f, Color.parseColor("#05091A"), Color.parseColor("#0A1428"), Color.parseColor("#111D38"), 0.85f),
-        SkyStep(-18f, Color.parseColor("#0B131E"), Color.parseColor("#0B131E"), Color.parseColor("#0B131E"), 1.0f)
+        SkyStep(50f, "#0d47a1", "#1976d2", "#90caf9", 0.0f),
+        SkyStep(20f, "#1565c0", "#2196f3", "#b3e5fc", 0.0f),
+        SkyStep(6f,  "#1a4f8c", "#4a97d0", "#fce4a0", 0.0f),
+        SkyStep(1f,  "#0f2044", "#c0561a", "#ff8c00", 0.04f),
+        SkyStep(0f,  "#0c1a3a", "#8b2e0a", "#e85c0a", 0.1f),
+        SkyStep(-3f, "#090f2a", "#5a2050", "#c04028", 0.2f),
+        SkyStep(-6f, "#060a20", "#2a1a48", "#6a2030", 0.35f),
+        SkyStep(-12f, "#05091a", "#0a1428", "#111d38", 0.8f),
+        SkyStep(-18f, "#0B131E", "#0B131E", "#0B131E", 1.0f)
     )
 
-    private fun lerpColor(c1: Int, c2: Int, t: Float): Int {
-        val clampedT = t.coerceIn(0f, 1f)
-        val a = (Color.alpha(c1) + (Color.alpha(c2) - Color.alpha(c1)) * clampedT).toInt()
-        val r = (Color.red(c1) + (Color.red(c2) - Color.red(c1)) * clampedT).toInt()
-        val g = (Color.green(c1) + (Color.green(c2) - Color.green(c1)) * clampedT).toInt()
-        val b = (Color.blue(c1) + (Color.blue(c2) - Color.blue(c1)) * clampedT).toInt()
-        return Color.argb(a, r, g, b)
+    // Palette paysage officielle (LANDSCAPE de DynamicBanner.tsx)
+    private val LANDSCAPE = arrayOf(
+        Pair("#fbd7b2", "#0B131E"),
+        Pair("#eebe8b", "#132132"),
+        Pair("#b9864f", "#1A2D42"),
+        Pair("#ad6e2e", "#0E1825"),
+        Pair("#a36325", "#080E17")
+    )
+
+    // Palette accents officiels (ACCENTS de DynamicBanner.tsx)
+    private val ACCENTS = arrayOf(
+        Pair("#088575", "#0D4F49"), // minaret / dôme vert
+        Pair("#098375", "#0B4A45"),
+        Pair("#045963", "#0B2F38"), // portes
+        Pair("#026666", "#0A3A3A"),
+        Pair("#004649", "#03282B"), // toits et rayures
+        Pair("#cae3e1", "#26414A"), // bande claire du minaret
+        Pair("#ffcf00", "#FBBF24"), // lune
+        Pair("#fdb63d", "#A77A24"), // or des bâtiments
+        Pair("#f5aa2e", "#8A5A14"),
+        Pair("#ffbf00", "#F59E0B")
+    )
+
+    private val DARK_POINTS = arrayOf(
+        Pair(6f, 0.0f),
+        Pair(0f, 0.3f),
+        Pair(-6f, 0.65f),
+        Pair(-12f, 0.9f),
+        Pair(-18f, 1.0f)
+    )
+
+    private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
+
+    private fun parseHex(hex: String): IntArray {
+        val h = hex.replace("#", "")
+        return intArrayOf(
+            h.substring(0, 2).toInt(16),
+            h.substring(2, 4).toInt(16),
+            h.substring(4, 6).toInt(16)
+        )
     }
 
-    private fun interpolateSky(alt: Float): Triple<Int, Int, Int> {
-        if (alt >= SKY_STEPS.first().alt) {
-            val s = SKY_STEPS.first()
-            return Triple(s.top, s.mid, s.bot)
+    private fun toHex(c: IntArray): String {
+        return "#" + c.joinToString("") { it.coerceIn(0, 255).toString(16).padStart(2, '0') }
+    }
+
+    private fun lerpHex(a: String, b: String, t: Float): String {
+        val pa = parseHex(a)
+        val pb = parseHex(b)
+        val clampedT = t.coerceIn(0f, 1f)
+        val res = IntArray(3) { i ->
+            (pa[i] + (pb[i] - pa[i]) * clampedT).toInt()
         }
-        if (alt <= SKY_STEPS.last().alt) {
-            val s = SKY_STEPS.last()
-            return Triple(s.top, s.mid, s.bot)
-        }
-        for (i in 0 until SKY_STEPS.size - 1) {
-            val hi = SKY_STEPS[i]
-            val lo = SKY_STEPS[i + 1]
-            if (alt <= hi.alt && alt >= lo.alt) {
-                val t = (hi.alt - alt) / (hi.alt - lo.alt)
-                val top = lerpColor(hi.top, lo.top, t)
-                val mid = lerpColor(hi.mid, lo.mid, t)
-                val bot = lerpColor(hi.bot, lo.bot, t)
-                return Triple(top, mid, bot)
+        return toHex(res)
+    }
+
+    private fun getDarkMix(alt: Float): Float {
+        val p = DARK_POINTS
+        if (alt >= p.first().first) return p.first().second
+        if (alt <= p.last().first) return p.last().second
+        for (i in 0 until p.size - 1) {
+            val (a1, v1) = p[i]
+            val (a2, v2) = p[i + 1]
+            if (alt <= a1 && alt >= a2) {
+                return lerp(v1, v2, (a1 - alt) / (a1 - a2))
             }
         }
-        val last = SKY_STEPS.last()
-        return Triple(last.top, last.mid, last.bot)
+        return 1.0f
+    }
+
+    private fun getSkyPalette(alt: Float): Triple<String, String, String> {
+        val kf = SKY_STEPS
+        if (alt >= kf.first().alt) {
+            val s = kf.first()
+            return Triple(s.top, s.mid, s.bot)
+        }
+        if (alt <= kf.last().alt) {
+            val s = kf.last()
+            return Triple(s.top, s.mid, s.bot)
+        }
+        for (i in 0 until kf.size - 1) {
+            val hi = kf[i]
+            val lo = kf[i + 1]
+            if (alt <= hi.alt && alt >= lo.alt) {
+                val t = (hi.alt - alt) / (hi.alt - lo.alt)
+                return Triple(
+                    lerpHex(hi.top, lo.top, t),
+                    lerpHex(hi.mid, lo.mid, t),
+                    lerpHex(hi.bot, lo.bot, t)
+                )
+            }
+        }
+        val s = kf.last()
+        return Triple(s.top, s.mid, s.bot)
     }
 
     /**
-     * Calcule la hauteur solaire continue (-25° à +60°) à partir des heures de prière réelles.
+     * Lit banner_bg1.svg depuis les assets Android.
+     */
+    private fun loadBaseSvg(context: Context): String {
+        return try {
+            context.assets.open("banner_bg1.svg").use { stream ->
+                InputStreamReader(stream, Charsets.UTF_8).readText()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            ""
+        }
+    }
+
+    /**
+     * Moteur de recoloration vectorielle Kotlin, miroir exact de recolor() dans DynamicBanner.tsx
+     */
+    fun recolorBaseSvg(
+        baseSvg: String,
+        sunAlt: Float,
+        astronomyJson: JSONObject? = null
+    ): Pair<String, String> {
+        val (skyTop, skyMid, skyBot) = getSkyPalette(sunAlt)
+        val darkMix = getDarkMix(sunAlt)
+
+        // 1. Corps célestes (Soleil / Lune)
+        val bodiesSvg = buildBodiesSvg(sunAlt, astronomyJson)
+
+        // 2. Dégradé de ciel
+        val skyGradient = """
+            <defs><linearGradient id="wa-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="$skyTop"/>
+            <stop offset="0.5" stop-color="$skyMid"/>
+            <stop offset="0.78" stop-color="$skyBot"/>
+            <stop offset="1" stop-color="$skyBot"/>
+            </linearGradient></defs>
+            <rect x="0" y="0" width="1470" height="500" fill="url(#wa-sky)"/>
+            $bodiesSvg
+        """.trimIndent()
+
+        val skyRectRegex = Regex("""<rect\b(?=[^>]*\bwidth="1470")(?=[^>]*\bheight="500")(?=[^>]*fill="#fbd7b2")[^>]*/>""", RegexOption.IGNORE_CASE)
+        var out = baseSvg.replace(skyRectRegex, skyGradient)
+
+        // 3. Collines abaissées (règle officielle de DynamicBanner.tsx : matrix 0.62 -> 0.45)
+        out = out.replace(
+            """transform="matrix(1, 0, 0, 0.62, 0, 142.5)"""",
+            """transform="matrix(1, 0, 0, 0.45, 0, 223.2)""""
+        )
+
+        // 4. Teintes paysages & architecture selon le darkMix
+        val colorMap = mutableMapOf<String, String>()
+        for ((day, night) in LANDSCAPE) {
+            colorMap[day.lowercase()] = lerpHex(day, night, darkMix)
+        }
+        for ((day, night) in ACCENTS) {
+            colorMap[day.lowercase()] = lerpHex(day, night, darkMix)
+        }
+
+        // Murs blancs de la mosquée
+        val wallColor = lerpHex("#ffffff", "#4a5d75", darkMix)
+        val wallRectRegex = Regex("""<rect\b[^>]*fill="#fff"[^>]*/>""")
+        out = out.replace(wallRectRegex) { it.value.replace("""fill="#fff"""", """fill="$wallColor"""") }
+
+        val colorPattern = Regex("""#(?:fbd7b2|eebe8b|b9864f|ad6e2e|a36325|088575|098375|045963|026666|ffcf00|fdb63d|f5aa2e|ffbf00|004649|cae3e1)\b""", RegexOption.IGNORE_CASE)
+        out = out.replace(colorPattern) { match ->
+            colorMap[match.value.lowercase()] ?: match.value
+        }
+
+        return Pair(out, skyTop)
+    }
+
+    private fun buildBodiesSvg(sunAlt: Float, astronomyJson: JSONObject?): String {
+        val sb = StringBuilder()
+        if (astronomyJson != null) {
+            val sunX = (astronomyJson.optDouble("sunNormalizedX", 0.70) * 1470.0).toFloat()
+            val sunY = (astronomyJson.optDouble("sunNormalizedY", 0.40) * 500.0).toFloat()
+            val moonAlt = astronomyJson.optDouble("moonAlt", -30.0).toFloat()
+            val moonX = (astronomyJson.optDouble("moonNormalizedX", 0.22) * 1470.0).toFloat()
+            val moonY = (astronomyJson.optDouble("moonNormalizedY", 0.28) * 500.0).toFloat()
+            val moonFraction = astronomyJson.optDouble("moonFraction", 0.5).toFloat()
+            val moonRotationDeg = astronomyJson.optDouble("moonRotationDeg", 0.0).toFloat()
+
+            // Soleil
+            if (sunAlt >= -6f) {
+                sb.append("""<g transform="translate($sunX, $sunY)">""")
+                sb.append("""<circle cx="0" cy="0" r="48" fill="#FFF9C4" opacity="0.30"/>""")
+                sb.append("""<circle cx="0" cy="0" r="30" fill="#FFF59D" opacity="0.55"/>""")
+                sb.append("""<circle cx="0" cy="0" r="18" fill="#FFFFFF"/>""")
+                sb.append("""</g>""")
+            }
+
+            // Lune
+            if (moonAlt >= -1.0f && !(sunAlt > 2f && moonAlt < 2f)) {
+                sb.append("""<g transform="translate($moonX, $moonY) rotate($moonRotationDeg)">""")
+                sb.append("""<circle cx="0" cy="0" r="28" fill="#86C3DB" opacity="0.18"/>""")
+                sb.append("""<circle cx="0" cy="0" r="18" fill="#F8FAFC"/>""")
+                // Ombre de phase
+                if (moonFraction < 0.92f) {
+                    val shadowOffset = (18f * (1f - moonFraction * 1.5f)).coerceIn(-14f, 14f)
+                    sb.append("""<circle cx="$shadowOffset" cy="0" r="16.5" fill="#0B131E" opacity="0.88"/>""")
+                }
+                sb.append("""</g>""")
+            }
+        } else {
+            // Repli standard si aucune télémétrie n'est fournie
+            if (sunAlt >= -6f) {
+                sb.append("""<g transform="translate(1020, 180)">""")
+                sb.append("""<circle cx="0" cy="0" r="48" fill="#FFF9C4" opacity="0.30"/>""")
+                sb.append("""<circle cx="0" cy="0" r="30" fill="#FFF59D" opacity="0.55"/>""")
+                sb.append("""<circle cx="0" cy="0" r="18" fill="#FFFFFF"/>""")
+                sb.append("""</g>""")
+            }
+        }
+        return sb.toString()
+    }
+
+    /**
+     * Point d'entrée principal : génère le Bitmap haute fidélité pour le widget RemoteViews.
+     */
+    fun renderBannerBitmap(
+        context: Context,
+        targetWidth: Int = 800,
+        targetHeight: Int = 360,
+        sunAlt: Float = 25f,
+        isNight: Boolean = false,
+        astronomyJson: JSONObject? = null,
+        json: JSONObject? = null
+    ): Bitmap {
+        val nowSlot = System.currentTimeMillis() / (5 * 60_000L) // Cache 5 minutes
+        val svgXmlFromPayload = if (json != null && json.has("bannerSvgXml") && !json.isNull("bannerSvgXml")) {
+            val s = json.optString("bannerSvgXml")
+            if (s.isNotEmpty()) s else null
+        } else {
+            null
+        }
+
+        val currentHash = svgXmlFromPayload?.hashCode() ?: (sunAlt.toInt() * 31 + if (isNight) 1 else 0)
+
+        if (cachedBitmap != null &&
+            lastRenderSlot == nowSlot &&
+            lastRenderWidth == targetWidth &&
+            lastRenderHeight == targetHeight &&
+            lastSvgHash == currentHash
+        ) {
+            return cachedBitmap!!
+        }
+
+        val (svgToRender, skyTopHex) = if (!svgXmlFromPayload.isNullOrEmpty()) {
+            Pair(svgXmlFromPayload, getSkyPalette(sunAlt).first)
+        } else {
+            val baseSvg = loadBaseSvg(context)
+            if (baseSvg.isNotEmpty()) {
+                recolorBaseSvg(baseSvg, sunAlt, astronomyJson)
+            } else {
+                Pair("", "#0B131E")
+            }
+        }
+
+        val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        // 1. Remplissage avec skyTop (miroir exact de styles.container background dans DynamicBanner.tsx)
+        try {
+            canvas.drawColor(Color.parseColor(skyTopHex))
+        } catch (_: Exception) {
+            canvas.drawColor(if (isNight) Color.parseColor("#0B131E") else Color.parseColor("#1565C0"))
+        }
+
+        // 2. Rendu vectoriel du SVG via AndroidSVG (xMidYMax meet)
+        if (svgToRender.isNotEmpty()) {
+            try {
+                val svg = SVG.getFromString(svgToRender)
+                val renderOptions = RenderOptions.create()
+                    .viewPort(0f, 0f, targetWidth.toFloat(), targetHeight.toFloat())
+                    .preserveAspectRatio(PreserveAspectRatio.BOTTOM)
+                svg.renderToCanvas(canvas, renderOptions)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+
+        // 3. Scrim subtil protecteur pour assurer la lisibilité des badges supérieurs & inférieurs
+        val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, targetHeight.toFloat(),
+                intArrayOf(Color.parseColor("#44000000"), Color.TRANSPARENT, Color.parseColor("#55000000")),
+                floatArrayOf(0f, 0.35f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRect(0f, 0f, targetWidth.toFloat(), targetHeight.toFloat(), scrimPaint)
+
+        // 4. Coins légèrement arrondis (12dp) avec découpe antialiasée pour s'intégrer harmonieusement dans la carte
+        val density = context.resources.displayMetrics.density
+        val cornerRadius = 12f * density
+
+        val roundedBitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
+        val roundCanvas = Canvas(roundedBitmap)
+        val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val rect = RectF(0f, 0f, targetWidth.toFloat(), targetHeight.toFloat())
+
+        maskPaint.color = Color.BLACK
+        roundCanvas.drawRoundRect(rect, cornerRadius, cornerRadius, maskPaint)
+
+        maskPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        roundCanvas.drawBitmap(bitmap, 0f, 0f, maskPaint)
+        bitmap.recycle()
+
+        // Mise en cache
+        cachedBitmap = roundedBitmap
+        lastRenderSlot = nowSlot
+        lastRenderWidth = targetWidth
+        lastRenderHeight = targetHeight
+        lastSvgHash = currentHash
+
+        return roundedBitmap
+    }
+
+    /**
+     * Estimation continue de la hauteur du soleil selon les prières si la géolocalisation manque.
      */
     fun computeSunAltitude(now: Calendar, json: JSONObject): Float {
         val times = json.optJSONObject("times")
@@ -95,258 +379,22 @@ object BannerWidgetRenderer {
         val ishaMin = PrayerWidgetUpdater.parseTimeToMinutes(times?.optString("isha")) ?: (20 * 60 + 30)
 
         return when {
-            // Plein jour : entre lever et coucher du soleil
             currentMinutes in sunriseMin..maghribMin -> {
-                val daySpan = (maghribMin - sunriseMin).toFloat().coerceAtLeast(1f)
-                val progress = (currentMinutes - sunriseMin).toFloat() / daySpan
-                // Courbe sinusoïdale culminant au zénith à 60°
-                (60f * sin(progress * PI)).toFloat()
+                val daySpan = maghribMin - sunriseMin
+                val progress = (currentMinutes - sunriseMin).toFloat() / daySpan.coerceAtLeast(1)
+                (55f * sin(progress * PI)).toFloat().coerceAtLeast(1f)
             }
-            // Aube / Fajr jusqu'au lever : transition de -18° à 0°
             currentMinutes in fajrMin until sunriseMin -> {
-                val dawnSpan = (sunriseMin - fajrMin).toFloat().coerceAtLeast(1f)
-                val progress = (currentMinutes - fajrMin).toFloat() / dawnSpan
-                -18f + 18f * progress
+                val twilightSpan = sunriseMin - fajrMin
+                val progress = (currentMinutes - fajrMin).toFloat() / twilightSpan.coerceAtLeast(1)
+                -12f + (13f * progress)
             }
-            // Crépuscule / Maghrib jusqu'à Icha : transition de 0° à -18°
             currentMinutes in maghribMin..ishaMin -> {
-                val duskSpan = (ishaMin - maghribMin).toFloat().coerceAtLeast(1f)
-                val progress = (currentMinutes - maghribMin).toFloat() / duskSpan
-                -18f * progress
+                val duskSpan = ishaMin - maghribMin
+                val progress = (currentMinutes - maghribMin).toFloat() / duskSpan.coerceAtLeast(1)
+                0f - (15f * progress)
             }
-            // Nuit profonde (après Icha ou avant Fajr)
-            else -> -22f
+            else -> -25f
         }
-    }
-
-    /**
-     * Génère le Bitmap de la bannière céleste dynamique avec dunes et astres.
-     */
-    @Synchronized
-    fun renderBannerBitmap(
-        context: Context,
-        targetWidth: Int = 800,
-        targetHeight: Int = 360,
-        sunAlt: Float,
-        isNight: Boolean
-    ): Bitmap {
-        // Cache par créneau de 5 minutes pour optimiser batterie et mémoire
-        val timeSlot = System.currentTimeMillis() / (5 * 60 * 1000L)
-        if (cachedBitmap != null && lastRenderSlot == timeSlot && lastRenderWidth == targetWidth && lastRenderHeight == targetHeight) {
-            return cachedBitmap!!
-        }
-
-        val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val w = targetWidth.toFloat()
-        val h = targetHeight.toFloat()
-
-        // 1. Fond de ciel dynamique
-        val (topColor, midColor, botColor) = interpolateSky(sunAlt)
-        val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, 0f, 0f, h * 0.95f,
-                intArrayOf(topColor, midColor, botColor),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(0f, 0f, w, h, skyPaint)
-
-        // 2. Étoiles étincelantes si nuit ou crépuscule
-        if (sunAlt < 0f) {
-            val starAlphaFactor = ((-sunAlt) / 18f).coerceIn(0f, 1f)
-            val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-            }
-            // Positions pseudo-aléatoires déterministes d'étoiles
-            val starCoordinates = arrayOf(
-                floatArrayOf(0.08f, 0.12f, 1.8f), floatArrayOf(0.18f, 0.22f, 1.4f), floatArrayOf(0.28f, 0.08f, 2.2f),
-                floatArrayOf(0.38f, 0.18f, 1.6f), floatArrayOf(0.48f, 0.10f, 2.0f), floatArrayOf(0.58f, 0.25f, 1.5f),
-                floatArrayOf(0.68f, 0.14f, 2.4f), floatArrayOf(0.78f, 0.20f, 1.8f), floatArrayOf(0.88f, 0.09f, 2.0f),
-                floatArrayOf(0.94f, 0.22f, 1.6f), floatArrayOf(0.12f, 0.35f, 1.5f), floatArrayOf(0.84f, 0.38f, 1.9f),
-                floatArrayOf(0.24f, 0.40f, 2.0f), floatArrayOf(0.72f, 0.42f, 1.7f), floatArrayOf(0.52f, 0.32f, 1.4f)
-            )
-            for (st in starCoordinates) {
-                val sx = st[0] * w
-                val sy = st[1] * h
-                val sr = st[2]
-                starPaint.alpha = (255 * starAlphaFactor * (0.6f + 0.4f * sin(sx + sy))).toInt().coerceIn(0, 255)
-                canvas.drawCircle(sx, sy, sr, starPaint)
-            }
-        }
-
-        // 3. Soleil le jour ou Lune la nuit
-        if (sunAlt >= 0f) {
-            // SOLEIL ÉTINCELANT
-            val sunProgress = ((sunAlt) / 60f).coerceIn(0f, 1f)
-            val sunX = w * 0.78f
-            val sunY = h * (0.50f - 0.32f * sunProgress)
-            val sunRadius = 24f
-
-            // Halo corona
-            val coronaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(
-                    sunX, sunY, sunRadius * 3.5f,
-                    intArrayOf(Color.parseColor("#55FBBF24"), Color.parseColor("#22F59E0B"), Color.TRANSPARENT),
-                    floatArrayOf(0f, 0.45f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawCircle(sunX, sunY, sunRadius * 3.5f, coronaPaint)
-
-            // Disque solaire rayonnant
-            val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#FEF08A")
-            }
-            canvas.drawCircle(sunX, sunY, sunRadius, sunPaint)
-        } else {
-            // LUNE CRÉPUSCULAIRE / NOCTURNE
-            val moonX = w * 0.82f
-            val moonY = h * 0.24f
-            val moonRadius = 20f
-
-            // Halo doux de la lune
-            val moonHalo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(
-                    moonX, moonY, moonRadius * 2.8f,
-                    intArrayOf(Color.parseColor("#44E2E8F0"), Color.TRANSPARENT),
-                    floatArrayOf(0f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawCircle(moonX, moonY, moonRadius * 2.8f, moonHalo)
-
-            // Croissant de lune Wal-Asr
-            val moonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#F1F5F9")
-            }
-            val moonPath = Path().apply {
-                addCircle(moonX, moonY, moonRadius, Path.Direction.CW)
-            }
-            val shadowPath = Path().apply {
-                addCircle(moonX + moonRadius * 0.55f, moonY - moonRadius * 0.2f, moonRadius * 0.95f, Path.Direction.CW)
-            }
-            moonPath.op(shadowPath, Path.Op.DIFFERENCE)
-            canvas.drawPath(moonPath, moonPaint)
-        }
-
-        // 4. Teinte des Dunes selon l'heure
-        val duneBackDay = Color.parseColor("#EEBE8B")
-        val duneBackDusk = Color.parseColor("#B45309")
-        val duneBackNight = Color.parseColor("#15232A")
-
-        val duneMidDay = Color.parseColor("#B9864F")
-        val duneMidDusk = Color.parseColor("#78350F")
-        val duneMidNight = Color.parseColor("#0E171C")
-
-        val duneFrontDay = Color.parseColor("#8C532B")
-        val duneFrontDusk = Color.parseColor("#451A03")
-        val duneFrontNight = Color.parseColor("#070B0E")
-
-        val (backDuneColor, midDuneColor, frontDuneColor) = when {
-            sunAlt >= 10f -> Triple(duneBackDay, duneMidDay, duneFrontDay)
-            sunAlt in -6f..10f -> {
-                val t = (10f - sunAlt) / 16f
-                Triple(
-                    lerpColor(duneBackDay, duneBackDusk, t),
-                    lerpColor(duneMidDay, duneMidDusk, t),
-                    lerpColor(duneFrontDay, duneFrontDusk, t)
-                )
-            }
-            else -> {
-                val t = ((-6f - sunAlt) / 12f).coerceIn(0f, 1f)
-                Triple(
-                    lerpColor(duneBackDusk, duneBackNight, t),
-                    lerpColor(duneMidDusk, duneMidNight, t),
-                    lerpColor(duneFrontDusk, duneFrontNight, t)
-                )
-            }
-        }
-
-        // 5. Dune arrière (collines douces distantes)
-        val backDunePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = backDuneColor
-        }
-        val backDunePath = Path().apply {
-            moveTo(0f, h * 0.62f)
-            cubicTo(w * 0.25f, h * 0.52f, w * 0.55f, h * 0.68f, w * 0.78f, h * 0.58f)
-            cubicTo(w * 0.90f, h * 0.52f, w * 0.98f, h * 0.55f, w, h * 0.54f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
-        canvas.drawPath(backDunePath, backDunePaint)
-
-        // 6. Silhouette de Mosquée et Minaret au loin (droite)
-        val mosquePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = midDuneColor
-        }
-        val mosqueX = w * 0.68f
-        val mosqueBaseY = h * 0.68f
-
-        // Dôme
-        val domeRect = RectF(mosqueX - 28f, mosqueBaseY - 38f, mosqueX + 28f, mosqueBaseY)
-        canvas.drawArc(domeRect, 180f, 180f, true, mosquePaint)
-        // Flèche du dôme
-        canvas.drawRect(mosqueX - 1.5f, mosqueBaseY - 48f, mosqueX + 1.5f, mosqueBaseY - 38f, mosquePaint)
-
-        // Minaret gauche
-        val minX = mosqueX - 44f
-        canvas.drawRect(minX - 5f, mosqueBaseY - 60f, minX + 5f, mosqueBaseY, mosquePaint)
-        canvas.drawRect(minX - 7f, mosqueBaseY - 62f, minX + 7f, mosqueBaseY - 60f, mosquePaint)
-        val minCap = Path().apply {
-            moveTo(minX - 5f, mosqueBaseY - 62f)
-            lineTo(minX, mosqueBaseY - 76f)
-            lineTo(minX + 5f, mosqueBaseY - 62f)
-            close()
-        }
-        canvas.drawPath(minCap, mosquePaint)
-
-        // 7. Dune intermédiaire (grandes ondulations sahariennes de BANNER_BG1)
-        val midDunePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = midDuneColor
-        }
-        val midDunePath = Path().apply {
-            moveTo(0f, h * 0.74f)
-            cubicTo(w * 0.20f, h * 0.64f, w * 0.42f, h * 0.78f, w * 0.65f, h * 0.70f)
-            cubicTo(w * 0.85f, h * 0.63f, w * 0.95f, h * 0.75f, w, h * 0.72f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
-        canvas.drawPath(midDunePath, midDunePaint)
-
-        // 8. Dune avant-plan (plancher de sol minéral)
-        val frontDunePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = frontDuneColor
-        }
-        val frontDunePath = Path().apply {
-            moveTo(0f, h * 0.88f)
-            cubicTo(w * 0.35f, h * 0.82f, w * 0.70f, h * 0.92f, w, h * 0.86f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
-        canvas.drawPath(frontDunePath, frontDunePaint)
-
-        // 9. Scrim protecteur supérieur & inférieur (assure la lisibilité parfaite du texte blanc/crème)
-        val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, 0f, 0f, h,
-                intArrayOf(Color.parseColor("#44000000"), Color.TRANSPARENT, Color.parseColor("#66000000")),
-                floatArrayOf(0f, 0.35f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(0f, 0f, w, h, scrimPaint)
-
-        // Mettre en cache
-        cachedBitmap = bitmap
-        lastRenderSlot = timeSlot
-        lastRenderWidth = targetWidth
-        lastRenderHeight = targetHeight
-
-        return bitmap
     }
 }

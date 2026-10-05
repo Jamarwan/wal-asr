@@ -6,6 +6,14 @@ import { AppSettings } from '../lib/settingsService';
 import { CurrentWeather } from '../lib/weatherService';
 import { EphemerisData } from '../lib/ephemeris';
 import { getVerseOfTheDay } from '../quran/verseOfTheDayService';
+import { computeSkyBodies } from '../lib/skyBodies';
+import {
+  DEFAULT_ATMOSPHERE,
+  getApparentAltitude,
+  calculateAtmosphericExtinction,
+} from '../lib/astronomyPhysics';
+import { getSunAltitude, computeDynamicBannerState } from '../components/DynamicBanner';
+import { BANNER_BG1_SVG_LIGHT } from '../assets/bannerBg1Svg';
 
 export async function syncPrayerWidget(params: {
   prayer: PrayerSummary;
@@ -17,6 +25,8 @@ export async function syncPrayerWidget(params: {
   weather?: CurrentWeather | null;
   ephemeris?: EphemerisData | null;
   isDark?: boolean;
+  latitude?: number;
+  longitude?: number;
 }): Promise<void> {
   const mod = getPrayerWidgetModule();
   if (!mod) return;
@@ -31,6 +41,8 @@ export async function syncPrayerWidget(params: {
     weather,
     ephemeris,
     isDark = false,
+    latitude,
+    longitude,
   } = params;
 
   const nextPrayerKey = prayer.nextPrayer || 'dhuhr';
@@ -220,12 +232,69 @@ export async function syncPrayerWidget(params: {
     ? `${progressPercent}% elapsed`
     : `${progressPercent}% écoulé`;
 
+  // Éphéméride & télémétrie céleste exacte (alignée sur DynamicBanner)
+  let astronomyTelemetry: any = null;
+  if (typeof latitude === 'number' && typeof longitude === 'number') {
+    try {
+      const geoSunAlt = getSunAltitude(now, latitude, longitude);
+      const apparentSunAlt = getApparentAltitude(
+        geoSunAlt,
+        weather?.surfacePressureHpa ?? DEFAULT_ATMOSPHERE.pressureHpa,
+        weather?.tempC ?? DEFAULT_ATMOSPHERE.tempC
+      );
+      const skyBodies = computeSkyBodies(now, latitude, longitude);
+      const extinction = calculateAtmosphericExtinction(
+        apparentSunAlt,
+        weather?.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
+        weather?.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3
+      );
+      astronomyTelemetry = {
+        sunAlt: Math.round(apparentSunAlt * 10) / 10,
+        moonAlt: Math.round(skyBodies.moon.alt * 10) / 10,
+        moonFraction: Math.round(skyBodies.moon.illuminatedFraction * 100) / 100,
+        moonRotationDeg: Math.round(skyBodies.moon.rotationDeg),
+        moonNormalizedX: Math.round((skyBodies.moon.x / 1470) * 1000) / 1000,
+        moonNormalizedY: Math.round((skyBodies.moon.y / 500) * 1000) / 1000,
+        sunNormalizedX: Math.round((skyBodies.sun.x / 1470) * 1000) / 1000,
+        sunNormalizedY: Math.round((skyBodies.sun.y / 500) * 1000) / 1000,
+        cloudCoverPct: weather?.cloudCoverPct ?? 0,
+        dustUgM3: weather?.dustUgM3 ?? 0,
+        sunsetWarmth: Math.round(extinction.sunsetWarmthFactor * 100) / 100,
+        isNight: apparentSunAlt < -6,
+        isTwilight: apparentSunAlt >= -6 && apparentSunAlt < 1,
+        isDay: apparentSunAlt >= 1,
+      };
+    } catch (e) {
+      console.warn('[syncPrayerWidget] Astronomy calculation error:', e);
+    }
+  }
+
+  // Exact DynamicBanner vector SVG mirror
+  let bannerSvgXml = '';
+  let bannerIsNight = false;
+  try {
+    const bannerState = computeDynamicBannerState(
+      BANNER_BG1_SVG_LIGHT,
+      now,
+      latitude,
+      longitude,
+      weather
+    );
+    bannerSvgXml = bannerState.xml;
+    bannerIsNight = bannerState.isNight;
+  } catch (e) {
+    console.warn('[syncPrayerWidget] Banner SVG generation error:', e);
+  }
+
   const payload = {
     language,
     cityName,
     hijriBadge,
     nextPrayerHeader,
     prayerLabels,
+    bannerSvgXml,
+    bannerIsNight,
+    astronomy: astronomyTelemetry,
     hijriDate: hijri.formatted,
     hijriDay: language === 'ar' ? toArabicDigits(hijri.day) : String(hijri.day),
     hijriMonthYear:

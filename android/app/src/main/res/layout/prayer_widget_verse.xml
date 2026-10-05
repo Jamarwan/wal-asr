@@ -199,8 +199,8 @@
 
                     <ImageView
                         android:id="@+id/widget_verse_icon_read"
-                        android:layout_width="13dp"
-                        android:layout_height="13dp"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
                         android:layout_gravity="center"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_quran_book"
@@ -217,8 +217,8 @@
 
                     <ImageView
                         android:id="@+id/widget_verse_icon_share"
-                        android:layout_width="13dp"
-                        android:layout_height="13dp"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
                         android:layout_gravity="center"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_quran_share"

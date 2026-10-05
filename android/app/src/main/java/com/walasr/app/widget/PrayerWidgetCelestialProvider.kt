@@ -24,10 +24,32 @@ import java.util.Calendar
 class PrayerWidgetCelestialProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        val views = buildViews(context)
+        val density = context.resources.displayMetrics.density
         for (appWidgetId in appWidgetIds) {
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
+            val maxHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 250)
+            val targetW = (minWidthDp * density).toInt().coerceIn(400, 1400)
+            val targetH = ((maxHeightDp * 0.58f) * density).toInt().coerceIn(240, 600)
+            val views = buildViews(context, targetW, targetH)
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        val density = context.resources.displayMetrics.density
+        val minWidthDp = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
+        val maxHeightDp = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 250)
+        val targetW = (minWidthDp * density).toInt().coerceIn(400, 1400)
+        val targetH = ((maxHeightDp * 0.58f) * density).toInt().coerceIn(240, 600)
+        val views = buildViews(context, targetW, targetH)
+        appWidgetManager.updateAppWidget(appWidgetId, views)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -53,15 +75,21 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             val mgr = AppWidgetManager.getInstance(context)
             val cn = ComponentName(context, PrayerWidgetCelestialProvider::class.java)
             val ids = mgr.getAppWidgetIds(cn)
+            val density = context.resources.displayMetrics.density
             if (ids.isNotEmpty()) {
-                val views = buildViews(context)
                 for (id in ids) {
+                    val options = mgr.getAppWidgetOptions(id)
+                    val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
+                    val maxHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 250)
+                    val targetW = (minWidthDp * density).toInt().coerceIn(400, 1400)
+                    val targetH = ((maxHeightDp * 0.58f) * density).toInt().coerceIn(240, 600)
+                    val views = buildViews(context, targetW, targetH)
                     mgr.updateAppWidget(id, views)
                 }
             }
         }
 
-        fun buildViews(context: Context): RemoteViews {
+        fun buildViews(context: Context, targetWidth: Int = 800, targetHeight: Int = 360): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.prayer_widget_celestial)
             val prefs = context.getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
             val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null)
@@ -78,7 +106,7 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_celestial_shell, pendingLaunch)
 
-            // 2. Action de rafraîchissement manuel via le bouton ↻ agrandi et accessible
+            // 2. Action de rafraîchissement manuel via le bouton ↻
             val refreshIntent = Intent(context, PrayerWidgetProvider::class.java).apply {
                 action = PrayerWidgetProvider.ACTION_REFRESH
             }
@@ -93,11 +121,12 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
 
             var themePref = "auto"
             var opacityVal = 100
+            var nextAlarmDelay = 15 * 60_000L
 
             val now = Calendar.getInstance()
 
-            if (!rawJson.isNullOrEmpty()) {
-                try {
+            try {
+                if (!rawJson.isNullOrEmpty()) {
                     val json = JSONObject(rawJson)
 
                     val widgetSettings = json.optJSONObject("widgetSettings")
@@ -113,97 +142,113 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                         ?: configFull?.optInt("opacity", 100)
                         ?: configMedium?.optInt("opacity", 100) ?: 100
 
-                    val isDark = resolveIsDark(context, themePref)
+                    val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
                     applyCardTheme(views, isDark, opacityVal)
 
-                    val cityName = json.optString("cityName", "Grand Yoff")
-                    val widgetDates = json.optString("widgetDates", json.optString("hijriDate", "13 Rabia ath-Thani 1448"))
+                    val cityName = json.optString("cityName", "—")
+                    val widgetDates = json.optString("widgetDates", json.optString("hijriDate", "—"))
                     val language = json.optString("language", "fr").lowercase()
 
                     views.setTextViewText(R.id.widget_celestial_location, cityName)
                     views.setTextViewText(R.id.widget_celestial_dates, widgetDates)
 
-                    // 3. Calcul de la hauteur solaire et Rendu de la Bannière Céleste Dynamique
-                    val sunAlt = BannerWidgetRenderer.computeSunAltitude(now, json)
-                    val isNight = sunAlt < -3f
+                    // 3. Télémétrie astronomique & Rendu de la Bannière Céleste Dynamique
+                    val astronomyJson = json.optJSONObject("astronomy")
+                    val sunAlt = astronomyJson?.optDouble("sunAlt")?.toFloat()
+                        ?: BannerWidgetRenderer.computeSunAltitude(now, json)
+                    val isNight = astronomyJson?.optBoolean("isNight") ?: (sunAlt < -6f)
+
                     val bannerBitmap = BannerWidgetRenderer.renderBannerBitmap(
                         context = context,
-                        targetWidth = 800,
-                        targetHeight = 360,
+                        targetWidth = targetWidth,
+                        targetHeight = targetHeight,
                         sunAlt = sunAlt,
-                        isNight = isNight
+                        isNight = isNight,
+                        astronomyJson = astronomyJson,
+                        json = json
                     )
                     views.setImageViewBitmap(R.id.widget_celestial_banner, bannerBitmap)
 
-                    // 4. Météo en direct
-                    val weatherTemp = json.optString("weatherTemp", "28°")
-                    val weatherCondition = json.optString("weatherCondition", if (language == "ar") "صافٍ" else if (language == "en") "Clear" else "Ciel dégagé")
-                    val weatherFeelsLike = json.optString("weatherFeelsLike", if (language == "ar") "المحسوسة 33°" else if (language == "en") "Feels like 33°" else "Ressenti 33°")
+                    // 4. Météo en direct & Icône Lottie Meteocons
+                    val weatherTemp = json.optString("weatherTemp", "")
+                    val weatherCondition = json.optString("weatherCondition", "")
+                    val weatherFeelsLike = json.optString("weatherFeelsLike", "")
 
-                    views.setTextViewText(R.id.widget_celestial_temp, weatherTemp)
+                    views.setTextViewText(R.id.widget_celestial_temp, if (weatherTemp.isNotEmpty()) weatherTemp else "—°")
                     views.setTextViewText(R.id.widget_celestial_condition, weatherCondition)
                     views.setTextViewText(R.id.widget_celestial_feels_like, weatherFeelsLike)
 
-                    // 5. Prochaine Prière & Progression
+                    val weatherCode = json.optInt("weatherCode", 800)
+                    val isDayWeather = json.optBoolean("isDay", !isNight)
+                    val lottieWeatherName = LottieWidgetHelper.resolveWeatherLottieName(weatherCode, isDayWeather)
+                    val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieWeatherName, 180)
+                        ?: LottieWidgetHelper.renderLottieBitmap(context, if (isDayWeather) "clear-day" else "clear-night", 180)
+                    if (weatherBmp != null) {
+                        views.setImageViewBitmap(R.id.widget_celestial_weather_icon, weatherBmp)
+                    }
+
+                    // 5. Prochaine Prière & Progression recalculée en temps réel
                     val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
+                    nextAlarmDelay = dynamicState.millisUntilNext
 
                     views.setTextViewText(R.id.widget_celestial_next_label, dynamicState.activeHeader)
                     views.setTextViewText(R.id.widget_celestial_next_name, dynamicState.activeName)
                     views.setTextViewText(R.id.widget_celestial_next_time, dynamicState.activeTime)
                     views.setTextViewText(R.id.widget_celestial_countdown, dynamicState.countdownText)
 
-                    val progressPercent = json.optInt("progressPercent", 60).coerceIn(0, 100)
-                    views.setProgressBar(R.id.widget_celestial_progress_bar, 100, progressPercent, false)
+                    // Curseur de progression en direct (entre prière passée et future) & Libellés
+                    views.setProgressBar(R.id.widget_celestial_progress_bar_dark, 100, dynamicState.dynamicProgressPercent, false)
+                    views.setProgressBar(R.id.widget_celestial_progress_bar_light, 100, dynamicState.dynamicProgressPercent, false)
+                    views.setTextViewText(R.id.widget_celestial_progress_sub, dynamicState.previousPrayerSummary)
+                    views.setTextViewText(R.id.widget_celestial_progress_percent, dynamicState.progressPercentText)
 
-                    // 6. Horaires des 5 Prières canoniques & Chourouq dans la grille du bas
+                    // 6. Horaires des 5 Prières canoniques & Chourouq
                     val times = json.optJSONObject("times")
-                    val fajrTime = times?.optString("fajr", "05:49") ?: "05:49"
-                    val sunriseTime = times?.optString("sunrise", "07:05") ?: "07:05"
-                    val dhuhrTime = times?.optString("dhuhr", "13:12") ?: "13:12"
-                    val asrTime = times?.optString("asr", "16:32") ?: "16:32"
-                    val maghribTime = times?.optString("maghrib", "19:15") ?: "19:15"
-                    val ishaTime = times?.optString("isha", "20:28") ?: "20:28"
+                    views.setTextViewText(R.id.time_celestial_fajr, times?.optString("fajr", "--:--") ?: "--:--")
+                    views.setTextViewText(R.id.time_celestial_sunrise, times?.optString("sunrise", "--:--") ?: "--:--")
+                    views.setTextViewText(R.id.time_celestial_dhuhr, times?.optString("dhuhr", "--:--") ?: "--:--")
+                    views.setTextViewText(R.id.time_celestial_asr, times?.optString("asr", "--:--") ?: "--:--")
+                    views.setTextViewText(R.id.time_celestial_maghrib, times?.optString("maghrib", "--:--") ?: "--:--")
+                    views.setTextViewText(R.id.time_celestial_isha, times?.optString("isha", "--:--") ?: "--:--")
 
-                    views.setTextViewText(R.id.time_celestial_fajr, fajrTime)
-                    views.setTextViewText(R.id.time_celestial_sunrise, sunriseTime)
-                    views.setTextViewText(R.id.time_celestial_dhuhr, dhuhrTime)
-                    views.setTextViewText(R.id.time_celestial_asr, asrTime)
-                    views.setTextViewText(R.id.time_celestial_maghrib, maghribTime)
-                    views.setTextViewText(R.id.time_celestial_isha, ishaTime)
+                    val labels = json.optJSONObject("prayerLabels")
+                    if (labels != null) {
+                        views.setTextViewText(R.id.name_celestial_fajr, labels.optString("fajr", "Fajr"))
+                        views.setTextViewText(R.id.name_celestial_sunrise, labels.optString("sunrise", "Chourouq"))
+                        views.setTextViewText(R.id.name_celestial_dhuhr, labels.optString("dhuhr", "Dhouhr"))
+                        views.setTextViewText(R.id.name_celestial_asr, labels.optString("asr", "Asr"))
+                        views.setTextViewText(R.id.name_celestial_maghrib, labels.optString("maghrib", "Maghrib"))
+                        views.setTextViewText(R.id.name_celestial_isha, labels.optString("isha", "Icha"))
+                    }
 
-                    // Mise en avant de la prière active
-                    highlightActivePrayerCell(views, dynamicState.activeKey)
+                    highlightActivePrayerCell(views, dynamicState.activeKey, isDark)
 
-                    // Programmer la prochaine alarme (au changement de prière ou 15 min max)
-                    PrayerWidgetUpdater.scheduleNextAlarm(context, dynamicState.millisUntilNext)
-
-                } catch (e: Exception) {
-                    e.printStackTrace()
+                } else {
+                    // Repli neutre si aucun payload n'a encore été écrit
+                    val bannerBitmap = BannerWidgetRenderer.renderBannerBitmap(
+                        context = context,
+                        targetWidth = targetWidth,
+                        targetHeight = targetHeight,
+                        sunAlt = 25f,
+                        isNight = false
+                    )
+                    views.setImageViewBitmap(R.id.widget_celestial_banner, bannerBitmap)
+                    views.setTextViewText(R.id.widget_celestial_location, "Wal-Asr")
+                    views.setTextViewText(R.id.widget_celestial_dates, "—")
+                    views.setTextViewText(R.id.widget_celestial_temp, "—°")
+                    val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, "clear-day", 180)
+                    if (weatherBmp != null) {
+                        views.setImageViewBitmap(R.id.widget_celestial_weather_icon, weatherBmp)
+                    }
                 }
-            } else {
-                // Rendu initial par défaut hors données locales
-                val bannerBitmap = BannerWidgetRenderer.renderBannerBitmap(
-                    context = context,
-                    targetWidth = 800,
-                    targetHeight = 360,
-                    sunAlt = 25f,
-                    isNight = false
-                )
-                views.setImageViewBitmap(R.id.widget_celestial_banner, bannerBitmap)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                // Chaîne d'alarmes protégée : toujours réarmée même en cas d'erreur de parsing
+                PrayerWidgetUpdater.scheduleNextAlarm(context, nextAlarmDelay)
             }
 
             return views
-        }
-
-        private fun resolveIsDark(context: Context, themePref: String): Boolean {
-            return when (themePref.lowercase()) {
-                "dark" -> true
-                "light" -> false
-                else -> {
-                    val nightModeFlags = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-                    nightModeFlags == Configuration.UI_MODE_NIGHT_YES
-                }
-            }
         }
 
         private fun applyCardTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int) {
@@ -217,9 +262,33 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_celestial_dates_pill, "setBackgroundResource", pillRes)
 
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val subMutedColor = if (isDark) Color.parseColor("#8E887E") else Color.parseColor("#6B6660")
-            val dividerColor = if (isDark) Color.parseColor("#2E323B") else Color.parseColor("#EDE8DF")
+            val subMutedColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
+            val nextStripRes = if (isDark) R.drawable.widget_badge_emerald_dark else R.drawable.widget_badge_emerald_light
+            views.setInt(R.id.widget_celestial_next_strip, "setBackgroundResource", nextStripRes)
 
+            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else Color.parseColor("#0F4D44")
+            val nextNameColor = if (isDark) Color.WHITE else Color.parseColor("#0F4D44")
+            val nextTimeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#00798E")
+            val countdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+
+            views.setTextColor(R.id.widget_celestial_next_label, nextLabelColor)
+            views.setTextColor(R.id.widget_celestial_next_name, nextNameColor)
+            views.setTextColor(R.id.widget_celestial_next_time, nextTimeColor)
+            views.setTextColor(R.id.widget_celestial_countdown, countdownColor)
+
+            views.setTextColor(R.id.widget_celestial_progress_sub, subMutedColor)
+            views.setTextColor(R.id.widget_celestial_progress_percent, subMutedColor)
+
+            // Curseur de progression selon le thème (Sombre : piste #2E323B / Clair : piste #EDE8DF + remplissage #00798E)
+            if (isDark) {
+                views.setViewVisibility(R.id.widget_celestial_progress_bar_dark, android.view.View.VISIBLE)
+                views.setViewVisibility(R.id.widget_celestial_progress_bar_light, android.view.View.GONE)
+            } else {
+                views.setViewVisibility(R.id.widget_celestial_progress_bar_dark, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_celestial_progress_bar_light, android.view.View.VISIBLE)
+            }
+
+            val dividerColor = if (isDark) Color.parseColor("#2E323B") else Color.parseColor("#EDE8DF")
             views.setInt(R.id.widget_celestial_divider, "setColorFilter", dividerColor)
 
             // Labels prières du bas (5 prières & Chourouq)
@@ -238,25 +307,39 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             views.setTextColor(R.id.time_celestial_isha, primaryTextColor)
         }
 
-        private fun highlightActivePrayerCell(views: RemoteViews, activeKey: String) {
-            // Réinitialiser les cellules par défaut
-            val defaultCellBg = R.drawable.widget_badge_anthracite_dark
-            views.setInt(R.id.cell_celestial_fajr, "setBackgroundResource", defaultCellBg)
-            views.setInt(R.id.cell_celestial_sunrise, "setBackgroundResource", defaultCellBg)
-            views.setInt(R.id.cell_celestial_dhuhr, "setBackgroundResource", defaultCellBg)
-            views.setInt(R.id.cell_celestial_asr, "setBackgroundResource", defaultCellBg)
-            views.setInt(R.id.cell_celestial_maghrib, "setBackgroundResource", defaultCellBg)
-            views.setInt(R.id.cell_celestial_isha, "setBackgroundResource", defaultCellBg)
+        private fun highlightActivePrayerCell(views: RemoteViews, activeKey: String, isDark: Boolean = true) {
+            val cells = mapOf(
+                "fajr" to Triple(R.id.cell_celestial_fajr, R.id.name_celestial_fajr, R.id.time_celestial_fajr),
+                "sunrise" to Triple(R.id.cell_celestial_sunrise, R.id.name_celestial_sunrise, R.id.time_celestial_sunrise),
+                "dhuhr" to Triple(R.id.cell_celestial_dhuhr, R.id.name_celestial_dhuhr, R.id.time_celestial_dhuhr),
+                "asr" to Triple(R.id.cell_celestial_asr, R.id.name_celestial_asr, R.id.time_celestial_asr),
+                "maghrib" to Triple(R.id.cell_celestial_maghrib, R.id.name_celestial_maghrib, R.id.time_celestial_maghrib),
+                "isha" to Triple(R.id.cell_celestial_isha, R.id.name_celestial_isha, R.id.time_celestial_isha)
+            )
 
-            val activeBg = R.drawable.widget_row_highlight_dark
+            val inactiveBg = if (isDark) R.drawable.widget_badge_anthracite_dark else R.drawable.widget_badge_anthracite_light
+            val activeBg = if (isDark) R.drawable.widget_row_highlight_dark else R.drawable.widget_row_highlight_light
+            val inactiveNameColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
+            val inactiveTimeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
 
-            when (activeKey.lowercase()) {
-                "fajr" -> views.setInt(R.id.cell_celestial_fajr, "setBackgroundResource", activeBg)
-                "sunrise", "chourouq" -> views.setInt(R.id.cell_celestial_sunrise, "setBackgroundResource", activeBg)
-                "dhuhr", "dhouhr" -> views.setInt(R.id.cell_celestial_dhuhr, "setBackgroundResource", activeBg)
-                "asr" -> views.setInt(R.id.cell_celestial_asr, "setBackgroundResource", activeBg)
-                "maghrib" -> views.setInt(R.id.cell_celestial_maghrib, "setBackgroundResource", activeBg)
-                "isha", "icha" -> views.setInt(R.id.cell_celestial_isha, "setBackgroundResource", activeBg)
+            val normalizedKey = when (activeKey.lowercase()) {
+                "chourouq" -> "sunrise"
+                "dhouhr" -> "dhuhr"
+                "icha" -> "isha"
+                else -> activeKey.lowercase()
+            }
+
+            for ((key, triple) in cells) {
+                val (cellId, nameId, timeId) = triple
+                if (key == normalizedKey) {
+                    views.setInt(cellId, "setBackgroundResource", activeBg)
+                    views.setTextColor(nameId, Color.WHITE)
+                    views.setTextColor(timeId, Color.WHITE)
+                } else {
+                    views.setInt(cellId, "setBackgroundResource", inactiveBg)
+                    views.setTextColor(nameId, inactiveNameColor)
+                    views.setTextColor(timeId, inactiveTimeColor)
+                }
             }
         }
     }
