@@ -4,37 +4,7 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingHorizontal="12dp"
-    android:paddingVertical="8dp">
-
-    <!-- Top Header: City & Hijri Date -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingBottom="5dp">
-
-        <TextView
-            android:id="@+id/notif_collapsed_location"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Grand Yoff"
-            android:textColor="@color/widget_text_secondary"
-            android:textSize="11sp"
-            android:fontFamily="@font/outfit_medium"
-            android:maxLines="1"
-            android:ellipsize="end" />
-
-        <TextView
-            android:id="@+id/notif_collapsed_hijri"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="16 Rabia ath-Thani 1448 AH"
-            android:textColor="#CFAE68"
-            android:textSize="10.5sp"
-            android:fontFamily="@font/outfit_medium" />
-    </LinearLayout>
+    android:paddingVertical="6dp">
 
     <!-- Next Prayer Hero Strip (Identical to 4x2 Widget) -->
     <LinearLayout

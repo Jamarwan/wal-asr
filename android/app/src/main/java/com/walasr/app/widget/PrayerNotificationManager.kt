@@ -104,12 +104,8 @@ object PrayerNotificationManager {
         val heroNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
         val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#00798E")
 
-        // 1. Collapsed RemoteViews: City + Hijri Date + Next Prayer Hero Strip
+        // 1. Collapsed RemoteViews: Next Prayer Hero Strip épuré (sans en-tête de date/ville)
         val collapsedViews = RemoteViews(context.packageName, R.layout.notification_prayer_collapsed)
-        collapsedViews.setTextViewText(R.id.notif_collapsed_location, cityName)
-        collapsedViews.setTextColor(R.id.notif_collapsed_location, subColor)
-        collapsedViews.setTextViewText(R.id.notif_collapsed_hijri, hijriDate)
-        collapsedViews.setTextColor(R.id.notif_collapsed_hijri, goldColor)
         collapsedViews.setInt(R.id.notif_collapsed_next_strip, "setBackgroundResource", heroBgRes)
         collapsedViews.setTextViewText(R.id.notif_collapsed_next_label, nextPrayerHeader)
         collapsedViews.setTextColor(R.id.notif_collapsed_next_label, heroLabelColor)
