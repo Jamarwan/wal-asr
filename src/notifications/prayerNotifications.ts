@@ -677,7 +677,6 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
   const nativeAlarms: Parameters<typeof AdhanPlayer.setSchedule>[0] = [];
   const items: PlannedItem[] = [];
   const stopLabel = tr(language, 'Arrêter', 'Stop', 'إيقاف');
-  const snoozeLabel = tr(language, 'Rappeler', 'Snooze', 'إعادة التنبيه');
 
   for (const p of future) {
     const prayerKey = p.id as NotificationPrayerKey;
@@ -709,10 +708,8 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
     const nextP = allPrayers.find(
       (item) => item.date.getTime() > prayerMs && item.id !== 'middleOfTheNight' && item.id !== 'lastThirdOfTheNight'
     );
-    const nextAt = nextP?.date.getTime();
-    const timeoutAfterMs = nextAt
-      ? Math.max(60_000, Math.min(nextAt - prayerMs, 12 * 3600 * 1000))
-      : 12 * 3600 * 1000;
+    // Notification configurée pour disparaître automatiquement après 10 minutes
+    const timeoutAfterMs = 10 * 60 * 1000;
 
     const label = prayerLabel(p, language);
     const nextLine = nextP && !isNightEvent
@@ -780,7 +777,6 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
             pressAction: { id: 'default' },
             actions: playsAdhan
               ? [
-                { title: snoozeLabel, pressAction: { id: 'snooze_adhan' } },
                 { title: stopLabel, pressAction: { id: 'stop_adhan' } },
               ]
               : [],

@@ -160,6 +160,17 @@
                             android:fontFamily="@font/outfit_medium"
                             android:layout_marginTop="1dp"
                             android:maxLines="1" />
+
+                        <TextView
+                            android:id="@+id/widget_full_min_max"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Auj. 23° / 31°"
+                            android:textColor="#CBD5E1"
+                            android:textSize="11sp"
+                            android:fontFamily="@font/outfit_medium"
+                            android:layout_marginTop="1dp"
+                            android:maxLines="1" />
                     </LinearLayout>
                 </LinearLayout>
 

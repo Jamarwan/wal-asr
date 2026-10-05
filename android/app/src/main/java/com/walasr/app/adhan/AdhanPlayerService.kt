@@ -393,10 +393,6 @@ class AdhanPlayerService : Service() {
             this, 1, stopIntent(this),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val pendingSnooze = PendingIntent.getService(
-            this, 2, snoozeIntent(this),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
 
         val title = prayerName.ifBlank { l.title }
         val body = prayerBody.ifBlank { l.body }
@@ -408,10 +404,10 @@ class AdhanPlayerService : Service() {
             .setContentText(body.substringBefore('\n'))
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(pendingOpen)
-            .addAction(android.R.drawable.ic_lock_idle_alarm, l.snooze, pendingSnooze)
-            .addAction(android.R.drawable.ic_delete, l.stop, pendingStop)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, l.stop, pendingStop)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true)
+            .setTimeoutAfter(10 * 60 * 1000L) // Disparaît automatiquement après 10 minutes
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
@@ -437,8 +433,8 @@ class AdhanPlayerService : Service() {
             Intent(this, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_SINGLE_TOP },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val pendingSnooze = PendingIntent.getService(
-            this, 2, snoozeIntent(this),
+        val pendingStop = PendingIntent.getService(
+            this, 1, stopIntent(this),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val title = currentPrayer.ifBlank { l.title }
@@ -451,10 +447,11 @@ class AdhanPlayerService : Service() {
             .setContentText(body.substringBefore('\n'))
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(pendingOpen)
-            .addAction(android.R.drawable.ic_lock_idle_alarm, l.snooze, pendingSnooze)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, l.stop, pendingStop)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(false)
             .setAutoCancel(true)
+            .setTimeoutAfter(10 * 60 * 1000L) // Disparaît automatiquement après 10 minutes
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()

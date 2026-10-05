@@ -162,6 +162,26 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_full_condition, weatherCondition)
                 views.setTextViewText(R.id.widget_full_feels_like, weatherFeelsLike)
 
+                val weatherMinMax = json.optString("weatherTodayMinMax", "")
+                val displayMinMax = if (weatherMinMax.isNotEmpty()) {
+                    weatherMinMax
+                } else {
+                    val minT = json.optInt("weatherMinTemp", 0)
+                    val maxT = json.optInt("weatherMaxTemp", 0)
+                    if (minT != 0 || maxT != 0) {
+                        val prefix = if (language == "ar") "اليوم" else if (language == "en") "Today" else "Auj."
+                        "$prefix $minT° / $maxT°"
+                    } else {
+                        ""
+                    }
+                }
+                if (displayMinMax.isNotEmpty()) {
+                    views.setTextViewText(R.id.widget_full_min_max, displayMinMax)
+                    views.setViewVisibility(R.id.widget_full_min_max, android.view.View.VISIBLE)
+                } else {
+                    views.setViewVisibility(R.id.widget_full_min_max, android.view.View.GONE)
+                }
+
                 // 3. Pastilles Métriques Météo (Humidité, Vent, Visibilité, Pression, Précipitations)
                 val humidityVal = json.optInt("weatherHumidity", 82)
                 val windVal = json.optInt("weatherWind", 12)
@@ -285,6 +305,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_full_temp, primaryTextColor)
             views.setTextColor(R.id.widget_full_condition, cyanColor)
             views.setTextColor(R.id.widget_full_feels_like, subMutedColor)
+            views.setTextColor(R.id.widget_full_min_max, subMutedColor)
 
             // Weather Metric Pills
             views.setTextColor(R.id.widget_full_metric_humidity, mutedTextColor)
