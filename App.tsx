@@ -876,7 +876,7 @@ function MainScreen({
                 const coloredLogoSvg = WALASR_LOGO_DARK_SVG.replace(/fill="#f2e7d2"/gi, `fill="${logoColor}"`);
                 return (
                   <View style={[styles.appHeader, { position: 'relative' }]}>
-                    <View style={{ position: 'absolute', top: 14, left: 14 }}>
+                    <View style={{ position: 'absolute', top: 14, ...(settings.language === 'ar' ? { right: 14 } : { left: 14 }) }}>
                       {settings.language === 'ar' ? (
                         <Text style={[styles.brandTitle, { color: logoColor }]}>
                           {'العَصْر'}
@@ -889,28 +889,28 @@ function MainScreen({
                         />
                       )}
                     </View>
-                    {/* Bouton Veilleuse OLED / Always-On Display */}
+                    {/* Bouton Veilleuse OLED / Always-On Display compact */}
                     <TouchableOpacity
                       activeOpacity={0.8}
                       onPress={() => setAodVisible(true)}
                       accessibilityLabel="Always-On Display"
                       style={{
                         position: 'absolute',
-                        top: 13,
-                        right: 14,
-                        flexDirection: 'row',
+                        top: 14,
+                        ...(settings.language === 'ar' ? { left: 14 } : { right: 14 }),
+                        flexDirection: settings.language === 'ar' ? 'row-reverse' : 'row',
                         alignItems: 'center',
-                        gap: 6,
-                        backgroundColor: 'rgba(207, 174, 104, 0.18)',
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                        borderRadius: 20,
+                        gap: 4,
+                        backgroundColor: 'rgba(207, 174, 104, 0.14)',
+                        paddingHorizontal: 7,
+                        paddingVertical: 3,
+                        borderRadius: 12,
                         borderWidth: 1,
-                        borderColor: 'rgba(207, 174, 104, 0.45)',
+                        borderColor: 'rgba(207, 174, 104, 0.35)',
                       }}
                     >
-                      <Ionicons name="moon" size={13} color="#CFAE68" />
-                      <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 11, color: '#F2E7D2' }}>
+                      <Ionicons name="moon" size={10.5} color="#CFAE68" />
+                      <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 9.5, color: '#F2E7D2', letterSpacing: 0.2 }}>
                         {settings.language === 'ar' ? 'ساعة ليلية' : settings.language === 'en' ? 'AOD' : 'Veilleuse'}
                       </Text>
                     </TouchableOpacity>
