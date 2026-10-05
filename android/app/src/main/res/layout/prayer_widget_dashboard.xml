@@ -29,7 +29,7 @@
             android:id="@+id/widget_dashboard_banner_frame"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1.15">
+            android:layout_weight="1.2">
 
             <!-- Bitmap de la bannière céleste dynamique (ciel + soleil/lune + dunes) -->
             <ImageView
@@ -118,7 +118,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- 1.2 Espace libre céleste + Météo discrète en bas à gauche de la bannière -->
+                <!-- 1.2 Espace libre céleste + Météo mise en valeur en bas à gauche de la bannière -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
@@ -131,15 +131,15 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:paddingBottom="1dp">
+                        android:paddingBottom="2dp">
 
-                        <!-- Icône Météo Lottie Meteocons -->
+                        <!-- Icône Météo Lottie Meteocons (agrandie) -->
                         <ImageView
                             android:id="@+id/widget_dashboard_weather_icon"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
                             android:scaleType="fitCenter"
-                            android:layout_marginEnd="5dp"
+                            android:layout_marginEnd="6dp"
                             android:contentDescription="@null"
                             android:importantForAccessibility="no" />
 
@@ -149,10 +149,10 @@
                             android:layout_height="wrap_content"
                             android:text="28°"
                             android:textColor="#F2E7D2"
-                            android:textSize="24sp"
+                            android:textSize="32sp"
                             android:fontFamily="@font/outfit_black"
                             android:includeFontPadding="false"
-                            android:paddingEnd="5dp" />
+                            android:paddingEnd="6dp" />
 
                         <LinearLayout
                             android:layout_width="wrap_content"
@@ -165,7 +165,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="Partiellement nuageux"
                                 android:textColor="#38BDF8"
-                                android:textSize="10.5sp"
+                                android:textSize="12.5sp"
                                 android:fontFamily="@font/outfit_bold"
                                 android:maxLines="1" />
 
@@ -175,7 +175,17 @@
                                 android:layout_height="wrap_content"
                                 android:text="Ressenti 32°"
                                 android:textColor="#E2E8F0"
-                                android:textSize="9sp"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/outfit_medium"
+                                android:maxLines="1" />
+
+                            <TextView
+                                android:id="@+id/widget_dashboard_min_max"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Auj. 23° / 31°"
+                                android:textColor="#CBD5E1"
+                                android:textSize="9.5sp"
                                 android:fontFamily="@font/outfit_medium"
                                 android:maxLines="1" />
                         </LinearLayout>

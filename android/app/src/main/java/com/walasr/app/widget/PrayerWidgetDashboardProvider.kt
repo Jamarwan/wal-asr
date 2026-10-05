@@ -188,10 +188,30 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     val weatherTemp = json.optString("weatherTemp", "")
                     val weatherCondition = json.optString("weatherCondition", "")
                     val weatherFeelsLike = json.optString("weatherFeelsLike", "")
+                    val weatherMinMax = json.optString("weatherTodayMinMax", "")
 
                     views.setTextViewText(R.id.widget_dashboard_temp, if (weatherTemp.isNotEmpty()) weatherTemp else "—°")
                     views.setTextViewText(R.id.widget_dashboard_condition, weatherCondition)
                     views.setTextViewText(R.id.widget_dashboard_feels_like, weatherFeelsLike)
+
+                    val displayMinMax = if (weatherMinMax.isNotEmpty()) {
+                        weatherMinMax
+                    } else {
+                        val minT = json.optInt("weatherMinTemp", 0)
+                        val maxT = json.optInt("weatherMaxTemp", 0)
+                        if (minT != 0 || maxT != 0) {
+                            val prefix = if (language == "ar") "اليوم" else if (language == "en") "Today" else "Auj."
+                            "$prefix $minT° / $maxT°"
+                        } else {
+                            ""
+                        }
+                    }
+                    if (displayMinMax.isNotEmpty()) {
+                        views.setTextViewText(R.id.widget_dashboard_min_max, displayMinMax)
+                        views.setViewVisibility(R.id.widget_dashboard_min_max, android.view.View.VISIBLE)
+                    } else {
+                        views.setViewVisibility(R.id.widget_dashboard_min_max, android.view.View.GONE)
+                    }
 
                     val weatherCode = json.optInt("weatherCode", 800)
                     val isDayWeather = json.optBoolean("isDay", !isNight)
@@ -374,6 +394,11 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
 
             views.setTextColor(R.id.widget_dashboard_progress_sub, subMutedColor)
             views.setTextColor(R.id.widget_dashboard_progress_percent, subMutedColor)
+
+            // Textes météo sur la bannière céleste
+            val bannerMutedColor = if (isDark) Color.parseColor("#CBD5E1") else Color.parseColor("#E2E8F0")
+            views.setTextColor(R.id.widget_dashboard_feels_like, if (isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#F1F5F9"))
+            views.setTextColor(R.id.widget_dashboard_min_max, bannerMutedColor)
 
             // Curseur de progression selon le thème
             if (isDark) {

@@ -134,11 +134,11 @@
                         android:gravity="center_vertical"
                         android:paddingBottom="2dp">
 
-                        <!-- Icône Météo Lottie Meteocons -->
+                        <!-- Icône Météo Lottie Meteocons (agrandie) -->
                         <ImageView
                             android:id="@+id/widget_celestial_weather_icon"
-                            android:layout_width="38dp"
-                            android:layout_height="38dp"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
                             android:scaleType="fitCenter"
                             android:layout_marginEnd="6dp"
                             android:contentDescription="@null"
@@ -150,7 +150,7 @@
                             android:layout_height="wrap_content"
                             android:text="28°"
                             android:textColor="#F2E7D2"
-                            android:textSize="28sp"
+                            android:textSize="32sp"
                             android:fontFamily="@font/outfit_black"
                             android:includeFontPadding="false"
                             android:paddingEnd="6dp" />
@@ -166,7 +166,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="Ciel dégagé"
                                 android:textColor="#38BDF8"
-                                android:textSize="11.5sp"
+                                android:textSize="12.5sp"
                                 android:fontFamily="@font/outfit_bold"
                                 android:maxLines="1" />
 
@@ -176,6 +176,16 @@
                                 android:layout_height="wrap_content"
                                 android:text="Ressenti 33°"
                                 android:textColor="#E2E8F0"
+                                android:textSize="10sp"
+                                android:fontFamily="@font/outfit_medium"
+                                android:maxLines="1" />
+
+                            <TextView
+                                android:id="@+id/widget_celestial_min_max"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Auj. 23° / 31°"
+                                android:textColor="#CBD5E1"
                                 android:textSize="9.5sp"
                                 android:fontFamily="@font/outfit_medium"
                                 android:maxLines="1" />

@@ -100,6 +100,36 @@ export async function syncPrayerWidget(params: {
       ? `Feels like ${Math.round(weather.feelsLikeC)}°`
       : `Ressenti ${Math.round(weather.feelsLikeC)}°`
     : undefined;
+
+  // Calcul tendance du jour (min/max) "Auj. °min/°max"
+  let minTemp: number | undefined;
+  let maxTemp: number | undefined;
+
+  if (weather?.daily && weather.daily.length > 0) {
+    minTemp = Math.round(weather.daily[0].minTempC);
+    maxTemp = Math.round(weather.daily[0].maxTempC);
+  } else if (weather?.hourly && weather.hourly.length > 0) {
+    const hourlyTemps = weather.hourly
+      .map(h => h.tempC)
+      .filter((t): t is number => typeof t === 'number' && !isNaN(t));
+    if (hourlyTemps.length > 0) {
+      minTemp = Math.round(Math.min(...hourlyTemps));
+      maxTemp = Math.round(Math.max(...hourlyTemps));
+    }
+  }
+
+  if (minTemp == null && weather?.tempC != null) {
+    minTemp = Math.round(weather.tempC - 3);
+    maxTemp = Math.round(weather.tempC + 4);
+  }
+
+  const weatherTodayMinMax = minTemp != null && maxTemp != null
+    ? language === 'ar'
+      ? `اليوم ${toArabicDigits(minTemp)}° / ${toArabicDigits(maxTemp)}°`
+      : language === 'en'
+      ? `Today ${minTemp}° / ${maxTemp}°`
+      : `Auj. ${minTemp}° / ${maxTemp}°`
+    : undefined;
   const visKm = weather?.visibilityM != null
     ? Math.round(weather.visibilityM / 1000)
     : 25;
@@ -344,6 +374,9 @@ export async function syncPrayerWidget(params: {
     weatherTemp,
     weatherCondition,
     weatherFeelsLike,
+    weatherTodayMinMax,
+    weatherMinTemp: minTemp,
+    weatherMaxTemp: maxTemp,
     weatherMetrics,
     weatherHumidity: weather ? Math.round(weather.humidity) : 82,
     weatherWind: weather ? Math.round(weather.windKph) : 12,
