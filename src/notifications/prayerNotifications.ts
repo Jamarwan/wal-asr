@@ -786,7 +786,7 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
               : [],
           },
           ios: {
-            sound: 'default',
+            sound: playsAdhan && rawSound ? `${rawSound}.mp3` : 'default',
             categoryId: playsAdhan ? 'prayer_category' : 'reminder_category',
           },
         },
