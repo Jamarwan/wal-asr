@@ -80,6 +80,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_full_refresh_btn, pendingRefresh)
             views.setOnClickPendingIntent(R.id.widget_full_location_pill, pendingRefresh)
+            views.setOnClickPendingIntent(R.id.widget_full_location, pendingRefresh)
 
             var themePref = "auto"
             var opacityVal = 100

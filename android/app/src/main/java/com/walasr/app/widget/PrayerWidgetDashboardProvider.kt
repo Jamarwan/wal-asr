@@ -129,6 +129,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_dashboard_refresh_btn, pendingRefresh)
             views.setOnClickPendingIntent(R.id.widget_dashboard_location_pill, pendingRefresh)
+            views.setOnClickPendingIntent(R.id.widget_dashboard_location, pendingRefresh)
 
             var themePref = "auto"
             var opacityVal = 100

@@ -112,6 +112,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_refresh_btn, pendingRefresh)
+            views.setOnClickPendingIntent(R.id.widget_location, pendingRefresh)
 
             var themePref = "auto"
             var opacityVal = 100
