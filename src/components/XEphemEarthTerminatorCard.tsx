@@ -220,14 +220,14 @@ export function XEphemEarthTerminatorCard({
           style={[
             styles.utcBadge,
             {
-              backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
+              backgroundColor: isDark ? '#064E3B' : theme.emeraldMuted,
               borderColor: theme.emerald,
               borderWidth: 1,
             },
           ]}
         >
-          <Feather name="clock" size={11} color={isDark ? '#6EE7B7' : '#00798e'} />
-          <Text style={[styles.utcText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
+          <Feather name="clock" size={11} color={isDark ? '#6EE7B7' : theme.emerald} />
+          <Text style={[styles.utcText, { color: isDark ? '#6EE7B7' : theme.emerald }]}>
             {isRTL ? toArabicDigits(timeUtcStr) : timeUtcStr}
           </Text>
         </View>
@@ -459,7 +459,7 @@ export function XEphemEarthTerminatorCard({
           borderWidth={1.5}
           borderRadius={10}
           angle="diagonal"
-          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+          innerBackgroundColor={theme.badgeBg}
         >
           <TouchableOpacity
             style={styles.toggleBtnContent}
@@ -483,18 +483,18 @@ export function XEphemEarthTerminatorCard({
           style={[
             styles.cloudPill,
             {
-              backgroundColor: showClouds ? (isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)') : theme.card,
+              backgroundColor: showClouds ? (isDark ? '#064E3B' : theme.emeraldMuted) : theme.card,
               borderColor: showClouds ? theme.emerald : theme.cardBorder,
             },
           ]}
           onPress={() => setShowClouds(!showClouds)}
           activeOpacity={0.7}
         >
-          <Feather name="cloud" size={12} color={showClouds ? (isDark ? theme.emerald : '#00798e') : theme.textMuted} />
+          <Feather name="cloud" size={12} color={showClouds ? theme.emerald : theme.textMuted} />
           <Text
             style={[
               styles.cloudPillText,
-              { color: showClouds ? (isDark ? '#6EE7B7' : '#00798e') : theme.textSecondary, fontWeight: '600' },
+              { color: showClouds ? (isDark ? '#6EE7B7' : theme.emerald) : theme.textSecondary, fontWeight: '600' },
             ]}
           >
             {cloudCoverPct != null

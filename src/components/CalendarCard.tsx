@@ -264,7 +264,7 @@ export function CalendarCard({
           borderWidth={1.5}
           borderRadius={10}
           angle="diagonal"
-          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+          innerBackgroundColor={theme.badgeBg}
         >
           <View
             style={[
@@ -290,7 +290,7 @@ export function CalendarCard({
               borderWidth={1.5}
               borderRadius={10}
               angle="diagonal"
-              innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+              innerBackgroundColor={theme.badgeBg}
             >
               <TouchableOpacity
                 style={styles.todayBadgeContent}
@@ -307,7 +307,7 @@ export function CalendarCard({
             borderWidth={1.5}
             borderRadius={10}
             angle="diagonal"
-            innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <View
               style={[
@@ -328,7 +328,7 @@ export function CalendarCard({
             borderWidth={1.5}
             borderRadius={10}
             angle="diagonal"
-            innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <TouchableOpacity
               style={styles.navBtnContent}
@@ -343,7 +343,7 @@ export function CalendarCard({
             borderWidth={1.5}
             borderRadius={10}
             angle="diagonal"
-            innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <TouchableOpacity
               style={styles.navBtnContent}
@@ -515,7 +515,7 @@ export function CalendarCard({
                           borderWidth={1.5}
                           borderRadius={12}
                           angle="diagonal"
-                          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+                          innerBackgroundColor={theme.badgeBg}
                           style={styles.stripPillGoldWrapper}
                           contentStyle={styles.stripPillGoldContent}
                         >
@@ -610,7 +610,7 @@ export function CalendarCard({
                       innerBackgroundColor={
                         concordanceMode === 'month'
                           ? '#f2e7d2'
-                          : (isDark ? '#0f4d44' : '#00798e')
+                          : (theme.badgeBg)
                       }
                     >
                       <TouchableOpacity
@@ -641,7 +641,7 @@ export function CalendarCard({
                       innerBackgroundColor={
                         concordanceMode === 'year'
                           ? '#f2e7d2'
-                          : (isDark ? '#0f4d44' : '#00798e')
+                          : (theme.badgeBg)
                       }
                     >
                       <TouchableOpacity

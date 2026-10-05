@@ -300,6 +300,7 @@ const MushafLineComponent = React.memo<LineProps>(
     textColor,
     isDark,
   }) => {
+    const { theme } = useTheme();
     const spaceEm = lineSpaceEm(line, measureEm, { framed });
     const space = spaceEm * fontSize;
     const lineWidth = line.natural * fontSize + space * lineGapCount(line);
@@ -354,9 +355,7 @@ const MushafLineComponent = React.memo<LineProps>(
           {
             height: lineHeight,
             backgroundColor: hasActiveAyah
-              ? isDark
-                ? '#0F4D44'
-                : '#00798E'
+              ? theme.badgeBg
               : 'transparent',
             borderColor: hasActiveAyah
               ? isDark

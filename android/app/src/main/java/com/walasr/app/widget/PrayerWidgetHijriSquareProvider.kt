@@ -83,8 +83,9 @@ class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
                         opacityVal = config.optInt("opacity", 100)
                     }
 
+                    val isRoseGold = json.optString("goldTheme", "gold_24k") == "rose_gold"
                     val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
-                    applyTheme(views, isDark, opacityVal)
+                    applyTheme(views, isDark, opacityVal, isRoseGold)
 
                     val hijriBadge = json.optString("hijriBadge", "Oumm al-Qura · KACST")
                     val hijriDay = json.optString("hijriDay", "16")
@@ -100,19 +101,23 @@ class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
                 }
             } else {
                 val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
-                applyTheme(views, isDark, opacityVal)
+                applyTheme(views, isDark, opacityVal, false)
             }
             return views
         }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int) {
-            val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false) {
+            val cardRes = if (isRoseGold) {
+                if (isDark) R.drawable.widget_card_rosegold_dark else R.drawable.widget_card_rosegold_light
+            } else {
+                if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+            }
             views.setImageViewResource(R.id.widget_hijri_square_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_hijri_square_card, "setImageAlpha", alpha255)
 
-            val goldColor = Color.parseColor("#CFAE68") // WALASR_GOLD_PALETTE.radiant in BOTH modes
-            val emeraldColor = if (isDark) Color.parseColor("#46A081") else Color.parseColor("#00798E")
+            val goldColor = if (isRoseGold) Color.parseColor("#D6A69D") else Color.parseColor("#CFAE68")
+            val emeraldColor = if (isDark) Color.parseColor("#46A081") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
             val secondaryTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
 

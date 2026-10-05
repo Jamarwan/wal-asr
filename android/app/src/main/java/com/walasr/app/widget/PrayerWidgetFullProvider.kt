@@ -130,8 +130,9 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                     opacityVal = configMedium.optInt("opacity", 100)
                 }
 
+                val isRoseGold = json.optString("goldTheme", "gold_24k") == "rose_gold"
                 val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
-                applyTheme(views, isDark, opacityVal, context)
+                applyTheme(views, isDark, opacityVal, isRoseGold, context)
 
                 val cityName = json.optString("cityName", "Grand Yoff")
                 val language = json.optString("language", "fr").lowercase()
@@ -221,21 +222,37 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             return if (id != 0) id else fallback
         }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, context: Context? = null) {
-            val cardRes = if (isDark) {
-                if (context != null) getDrawableRes(context, "widget_card_dark", R.drawable.widget_card_dark) else R.drawable.widget_card_dark
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false, context: Context? = null) {
+            val cardRes = if (isRoseGold) {
+                if (isDark) {
+                    if (context != null) getDrawableRes(context, "widget_card_rosegold_dark", R.drawable.widget_card_rosegold_dark) else R.drawable.widget_card_rosegold_dark
+                } else {
+                    if (context != null) getDrawableRes(context, "widget_card_rosegold_light", R.drawable.widget_card_rosegold_light) else R.drawable.widget_card_rosegold_light
+                }
             } else {
-                if (context != null) getDrawableRes(context, "widget_card_light", R.drawable.widget_card_light) else R.drawable.widget_card_light
+                if (isDark) {
+                    if (context != null) getDrawableRes(context, "widget_card_dark", R.drawable.widget_card_dark) else R.drawable.widget_card_dark
+                } else {
+                    if (context != null) getDrawableRes(context, "widget_card_light", R.drawable.widget_card_light) else R.drawable.widget_card_light
+                }
             }
             views.setImageViewResource(R.id.widget_full_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_full_card, "setImageAlpha", alpha255)
 
-            // Pastilles dorées du haut (Fond #0F4D44 en dark, #00798E en light, bordure dorée)
-            val pillRes = if (isDark) {
-                if (context != null) getDrawableRes(context, "widget_pill_gold_dark", R.drawable.widget_pill_gold_dark) else R.drawable.widget_pill_gold_dark
+            // Pastilles dorées du haut (Fond #0F4D44 en dark, #00798E ou #77433F en light, bordure dorée)
+            val pillRes = if (isRoseGold) {
+                if (isDark) {
+                    if (context != null) getDrawableRes(context, "widget_pill_rosegold_dark", R.drawable.widget_pill_rosegold_dark) else R.drawable.widget_pill_rosegold_dark
+                } else {
+                    if (context != null) getDrawableRes(context, "widget_pill_rosegold_light", R.drawable.widget_pill_rosegold_light) else R.drawable.widget_pill_rosegold_light
+                }
             } else {
-                if (context != null) getDrawableRes(context, "widget_pill_gold_light", R.drawable.widget_pill_gold_light) else R.drawable.widget_pill_gold_light
+                if (isDark) {
+                    if (context != null) getDrawableRes(context, "widget_pill_gold_dark", R.drawable.widget_pill_gold_dark) else R.drawable.widget_pill_gold_dark
+                } else {
+                    if (context != null) getDrawableRes(context, "widget_pill_gold_light", R.drawable.widget_pill_gold_light) else R.drawable.widget_pill_gold_light
+                }
             }
             views.setInt(R.id.widget_full_location_pill, "setBackgroundResource", pillRes)
             views.setInt(R.id.widget_full_dates_pill, "setBackgroundResource", pillRes)
@@ -257,13 +274,13 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
 
             // Tokens de couleurs officiels Wal-Asr (ThemeContext / CHARTE_GRAPHIQUE.md)
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val emeraldColor = if (isDark) Color.parseColor("#46A081") else Color.parseColor("#00798E")
+            val emeraldColor = if (isDark) Color.parseColor("#46A081") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
             val cyanColor = if (isDark) Color.parseColor("#38BDF8") else Color.parseColor("#0284C7")
-            val goldColor = Color.parseColor("#CFAE68") // WALASR_GOLD_PALETTE.radiant
+            val goldColor = if (isRoseGold) Color.parseColor("#D6A69D") else Color.parseColor("#CFAE68")
             val mutedTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
             val subMutedColor = if (isDark) Color.parseColor("#8E887E") else Color.parseColor("#6B6660")
             val dividerColor = if (isDark) Color.parseColor("#2E323B") else Color.parseColor("#EDE8DF")
-            val pillTextColor = Color.parseColor("#F2E7D2") // Toujours Crème sur fond émeraude/bleu
+            val pillTextColor = Color.parseColor("#F2E7D2") // Toujours Crème sur fond émeraude/bleu/terracotta
 
             // Top Header
             views.setTextColor(R.id.widget_full_location, pillTextColor)

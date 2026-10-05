@@ -541,13 +541,13 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
             style={[
               styles.yearDaysBadge,
               {
-                backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
+                backgroundColor: isDark ? '#064E3B' : theme.emeraldMuted,
                 borderColor: theme.emerald,
                 borderWidth: 1,
               },
             ]}
           >
-            <Text style={[styles.yearDaysText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
+            <Text style={[styles.yearDaysText, { color: isDark ? '#6EE7B7' : theme.emerald }]}>
               {language === 'ar'
                 ? `${toArabicDigits(yearOverview.year)} هـ · ${toArabicDigits(yearOverview.totalDays)} يوماً`
                 : language === 'en'
@@ -591,8 +591,8 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
                 isSelected
                   ? '#f2e7d2'
                   : isCurrent
-                  ? (isDark ? '#0f4d44' : '#00798e')
-                  : (isDark ? '#1C1E22' : '#00798e')
+                  ? (theme.badgeBg)
+                  : (isDark ? '#1C1E22' : theme.badgeBg)
               }
               onLayout={(e) => handlePillLayout(m.monthIndex, e)}
             >
@@ -613,7 +613,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
                   styles.monthPillNum,
                   {
                     color: isSelected
-                      ? (isDark ? '#0f4d44' : '#00798e')
+                      ? (theme.badgeBg)
                       : '#f2e7d2',
                   },
                 ]}
@@ -626,7 +626,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
                   styles.monthPillName,
                   {
                     color: isSelected
-                      ? (isDark ? '#0f4d44' : '#00798e')
+                      ? (theme.badgeBg)
                       : '#f2e7d2',
                     fontWeight: isSelected || isCurrent ? '800' : '600',
                   },
@@ -640,20 +640,20 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
                 <View
                   style={[
                     styles.currentDot,
-                    { backgroundColor: isSelected ? (isDark ? '#0f4d44' : '#00798e') : '#f2e7d2' },
+                    { backgroundColor: isSelected ? (theme.badgeBg) : '#f2e7d2' },
                   ]}
                 />
               ) : isPast ? (
                 <Ionicons
                   name="checkmark-circle"
                   size={12}
-                  color={isSelected ? (isDark ? '#0f4d44' : '#00798e') : '#f2e7d2'}
+                  color={isSelected ? (theme.badgeBg) : '#f2e7d2'}
                 />
               ) : m.authorityAudit.isReligiousObservationMonth ? (
                 <MaterialCommunityIcons
                   name="star-crescent"
                   size={11}
-                  color={isSelected ? (isDark ? '#0f4d44' : '#00798e') : '#f2e7d2'}
+                  color={isSelected ? (theme.badgeBg) : '#f2e7d2'}
                 />
               ) : null}
             </TouchableOpacity>
@@ -688,7 +688,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
             style={[
               styles.cycleBadge,
               {
-                backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
+                backgroundColor: isDark ? '#064E3B' : theme.emeraldMuted,
                 borderColor: theme.emerald,
               },
             ]}
@@ -698,7 +698,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
                 fontSize: 10.5,
                 fontFamily: 'Outfit_600SemiBold',
                 fontWeight: '600',
-                color: isDark ? '#6EE7B7' : '#00798e',
+                color: isDark ? '#6EE7B7' : theme.emerald,
               }}
             >
               {selectedMonth.lifecycleStatus === 'current'
@@ -916,7 +916,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
         borderWidth={1.5}
         borderRadius={10}
         angle="horizontal"
-        innerBackgroundColor={isDark ? theme.card : '#00798e'}
+        innerBackgroundColor={isDark ? theme.card : theme.badgeBg}
         style={{ marginTop: 6 }}
       >
         <TouchableOpacity
@@ -1061,7 +1061,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
         borderWidth={1.5}
         borderRadius={10}
         angle="horizontal"
-        innerBackgroundColor={isDark ? theme.card : '#00798e'}
+        innerBackgroundColor={isDark ? theme.card : theme.badgeBg}
         style={{ marginTop: 6 }}
       >
         <TouchableOpacity

@@ -72,6 +72,7 @@ export type HighLatitudeRuleKey =
   | 'twilightangle';
 
 export type ThemeModeKey = 'auto' | 'dark' | 'light';
+export type GoldThemeKey = 'gold_24k' | 'rose_gold';
 
 export type PolarCircleResolutionKey =
   | 'AqrabBalad'
@@ -144,6 +145,7 @@ export interface AppSettings {
   highLatitudeRule: HighLatitudeRuleKey;
   polarCircleResolution: PolarCircleResolutionKey;
   themeMode: ThemeModeKey;
+  goldTheme: GoldThemeKey;
   offsets: PrayerOffsets;
   adhanAudio: AdhanSoundConfig;
   temperatureUnit: 'C' | 'F';
@@ -690,6 +692,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   highLatitudeRule: 'middleofthenight',
   polarCircleResolution: 'AqrabBalad',
   themeMode: 'auto',
+  goldTheme: 'gold_24k',
   offsets: {
     fajr: 0,
     sunrise: 0,
@@ -800,6 +803,7 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
           ...DEFAULT_SETTINGS.widgetSettings,
           ...(parsed.widgetSettings || {}),
         },
+        goldTheme: parsed.goldTheme || 'gold_24k',
         keepAwakeMode: parsed.keepAwakeMode || 'reading_and_listening',
       };
     }

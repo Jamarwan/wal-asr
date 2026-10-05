@@ -89,7 +89,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                 <View
                   style={[
                     styles.tagBadge,
-                    { backgroundColor: isDark ? '#0f4d44' : '#00798e' },
+                    { backgroundColor: theme.badgeBg },
                   ]}
                 >
                   <Ionicons name="flag" size={14} color="#F2E7D2" />
@@ -136,9 +136,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                             styles.optionCard,
                             {
                               backgroundColor: isSelected
-                                ? isDark
-                                  ? '#0f4d44'
-                                  : '#00798e'
+                                ? theme.badgeBg
                                 : isDark
                                 ? '#25282F'
                                 : '#E5DFD5',
@@ -189,7 +187,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                   </View>
 
                   <TouchableOpacity
-                    style={[styles.primaryButton, { backgroundColor: isDark ? '#0f4d44' : '#00798e' }]}
+                    style={[styles.primaryButton, { backgroundColor: theme.badgeBg }]}
                     onPress={() => handleStartPlan(selectedDays)}
                     activeOpacity={0.8}
                   >
@@ -232,7 +230,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                       <View
                         style={[
                           styles.percentBadge,
-                          { backgroundColor: isDark ? '#0f4d44' : '#00798e' },
+                          { backgroundColor: theme.badgeBg },
                         ]}
                       >
                         <Text style={styles.percentText}>{stats.progressPercent}%</Text>
@@ -311,7 +309,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
 
                   {/* Action Buttons */}
                   <TouchableOpacity
-                    style={[styles.primaryButton, { backgroundColor: isDark ? '#0f4d44' : '#00798e' }]}
+                    style={[styles.primaryButton, { backgroundColor: theme.badgeBg }]}
                     onPress={() => {
                       onClose();
                       onNavigateToPage(stats.currentPage);

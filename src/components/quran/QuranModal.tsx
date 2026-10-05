@@ -157,7 +157,7 @@ const JuzCardRow = React.memo<JuzCardRowProps>(
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
-            innerBackgroundColor={theme.isDark ? '#0f4d44' : '#00798e'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <View style={styles.readPillInner}>
               <Text style={[styles.readPillText, { color: '#f2e7d2' }]}>
@@ -220,7 +220,7 @@ const HizbCardRow = React.memo<HizbCardRowProps>(
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
-            innerBackgroundColor={theme.isDark ? '#0f4d44' : '#00798e'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <View style={styles.readPillInner}>
               <Text style={[styles.readPillText, { color: '#f2e7d2' }]}>
@@ -296,7 +296,7 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
                     styles.sajdaTypePillText,
                     {
                       color: item.isObligatory
-                        ? (theme.isDark ? '#6ee7b7' : '#00798e')
+                        ? (theme.isDark ? '#6ee7b7' : theme.emerald)
                         : (theme.isDark ? '#cbd5e1' : '#475569'),
                     },
                   ]}
@@ -368,7 +368,7 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
               innerBackgroundColor={
                 isPlayingThis
                   ? (theme.isDark ? '#059669' : '#10b981')
-                  : (theme.isDark ? '#0f4d44' : '#00798e')
+                  : theme.badgeBg
               }
             >
               <TouchableOpacity
@@ -465,7 +465,7 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
             innerBackgroundColor={theme.isDark ? '#14382C' : '#E0F2EE'}
           >
             <View style={styles.structureBadgeInner}>
-              <Text style={[styles.structureBadgeText, { color: theme.isDark ? '#6EE7B7' : '#00798e' }]}>
+              <Text style={[styles.structureBadgeText, { color: theme.isDark ? '#6EE7B7' : theme.emerald }]}>
                 {item.surahName} {item.ayahNumber}
               </Text>
             </View>
@@ -499,7 +499,7 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
-            innerBackgroundColor={theme.isDark ? '#0f4d44' : '#00798e'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <TouchableOpacity
               style={styles.favActionBtnInner}
@@ -1366,7 +1366,7 @@ export const QuranModal: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1.5}
             borderRadius={18}
-            innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
+            innerBackgroundColor={theme.badgeBg}
             glow={true}
           >
             <TouchableOpacity
@@ -1393,7 +1393,7 @@ export const QuranModal: React.FC<Props> = ({
                 style={[
                   styles.modeToggleTab,
                   readingMode === 'mushaf' && styles.modeToggleTabActive,
-                  readingMode === 'mushaf' && { backgroundColor: isDark ? '#0F4D44' : '#00798e' },
+                  readingMode === 'mushaf' && { backgroundColor: theme.badgeBg },
                 ]}
                 onPress={() => setReadingMode('mushaf')}
                 activeOpacity={0.8}
@@ -1422,7 +1422,7 @@ export const QuranModal: React.FC<Props> = ({
                 style={[
                   styles.modeToggleTab,
                   readingMode === 'translation' && styles.modeToggleTabActive,
-                  readingMode === 'translation' && { backgroundColor: isDark ? '#0F4D44' : '#00798e' },
+                  readingMode === 'translation' && { backgroundColor: theme.badgeBg },
                 ]}
                 onPress={() => setReadingMode('translation')}
                 activeOpacity={0.8}
@@ -1474,7 +1474,7 @@ export const QuranModal: React.FC<Props> = ({
             <GoldBorderCard
               borderWidth={1.5}
               borderRadius={18}
-              innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
+              innerBackgroundColor={theme.badgeBg}
               glow={true}
               style={{ marginLeft: 6 }}
             >
@@ -1516,7 +1516,7 @@ export const QuranModal: React.FC<Props> = ({
                 <GoldBorderCard
                   borderWidth={1.5}
                   borderRadius={12}
-                  innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
+                  innerBackgroundColor={theme.badgeBg}
                   glow={true}
                   contentStyle={styles.mushafBadgeContent}
                 >
@@ -1591,7 +1591,7 @@ export const QuranModal: React.FC<Props> = ({
                   glow={isActive}
                   innerBackgroundColor={
                     isActive
-                      ? (isDark ? '#0F4D44' : '#00798e')
+                      ? theme.badgeBg
                       : theme.card
                   }
                 >
@@ -1901,7 +1901,7 @@ export const QuranModal: React.FC<Props> = ({
                               <GoldBorderCard
                                 borderWidth={1}
                                 borderRadius={8}
-                                innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+                                innerBackgroundColor={theme.badgeBg}
                               >
                                 <View style={[styles.heroTypeBadgeInner, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
                                   <Text style={[styles.heroTypeBadgeText, { color: '#f2e7d2' }]}>
@@ -1937,7 +1937,7 @@ export const QuranModal: React.FC<Props> = ({
                             <GoldBorderCard
                               borderWidth={1}
                               borderRadius={8}
-                              innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+                              innerBackgroundColor={theme.badgeBg}
                             >
                               <View style={styles.heroTypeBadgeInner}>
                                 <Text style={[styles.heroTypeBadgeText, { color: '#f2e7d2' }]}>
@@ -1956,7 +1956,7 @@ export const QuranModal: React.FC<Props> = ({
 
                         {!isRTL && (
                           <>
-                            <Text style={[styles.heroFrenchTitle, { color: isDark ? '#f2e7d2' : '#00798e' }]}>
+                            <Text style={[styles.heroFrenchTitle, { color: isDark ? '#f2e7d2' : theme.badgeBg }]}>
                               {translationLang === 'en' ? surahMeta.english : surahMeta.french}
                             </Text>
 
@@ -1971,7 +1971,7 @@ export const QuranModal: React.FC<Props> = ({
                           borderWidth={1.5}
                           borderRadius={14}
                           glow={true}
-                          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+                          innerBackgroundColor={theme.badgeBg}
                         >
                           <TouchableOpacity
                             style={[

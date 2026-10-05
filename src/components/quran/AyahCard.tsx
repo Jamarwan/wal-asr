@@ -192,7 +192,7 @@ const AyahCardComponent: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1}
             borderRadius={16}
-            innerBackgroundColor={isPlaying ? theme.gold : (isDark ? '#0f4d44' : '#00798e')}
+            innerBackgroundColor={isPlaying ? theme.gold : theme.badgeBg}
           >
             <TouchableOpacity
               style={styles.actionBtnInner}
@@ -217,7 +217,7 @@ const AyahCardComponent: React.FC<Props> = ({
         style={[
           styles.arabicContainer,
           isPlaying && {
-            backgroundColor: isDark ? '#0F4D44' : '#00798E',
+            backgroundColor: theme.badgeBg,
             borderRadius: 12,
             paddingHorizontal: 12,
             paddingVertical: 8,

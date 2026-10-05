@@ -419,7 +419,7 @@ export function PrayerTimesList({
           borderWidth={1.5}
           borderRadius={14}
           angle="diagonal"
-          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+          innerBackgroundColor={theme.badgeBg}
         >
           <View
             style={[
@@ -462,7 +462,7 @@ export function PrayerTimesList({
           borderWidth={1.5}
           borderRadius={14}
           angle="diagonal"
-          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+          innerBackgroundColor={theme.badgeBg}
         >
           <View
             style={[
@@ -495,7 +495,7 @@ export function PrayerTimesList({
                     styles.modeBtnText,
                     {
                       color: isActive
-                        ? (isDark ? '#0f4d44' : '#00798e')
+                        ? theme.badgeBg
                         : '#f2e7d2',
                     },
                     isActive && { fontWeight: '800' },
@@ -605,7 +605,7 @@ export function PrayerTimesList({
                       borderWidth={1.5}
                       borderRadius={999}
                       angle="diagonal"
-                      innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+                      innerBackgroundColor={theme.badgeBg}
                     >
                       <View
                         style={[

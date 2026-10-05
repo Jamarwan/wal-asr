@@ -362,17 +362,17 @@ export const SunDetailView: React.FC<Props> = ({
                 style={[
                   styles.twilightRowHighlight,
                   {
-                    backgroundColor: isDark ? 'rgba(70, 160, 129, 0.16)' : 'rgba(0, 121, 142, 0.10)',
+                    backgroundColor: isDark ? theme.emeraldMuted : theme.emeraldTint,
                     borderWidth: 1,
-                    borderColor: isDark ? 'rgba(70, 160, 129, 0.35)' : 'rgba(0, 121, 142, 0.22)',
+                    borderColor: isDark ? 'rgba(70, 160, 129, 0.35)' : theme.emeraldMuted,
                   },
                   isRTL && { flexDirection: 'row-reverse' },
                 ]}
               >
-                <Text style={[styles.twilightRowLabelHighlight, { color: isDark ? theme.emeraldLight : '#006272' }]}>
+                <Text style={[styles.twilightRowLabelHighlight, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
                   {isRTL ? 'شروق (٠°)' : language === 'en' ? 'Rise (0°)' : 'Lever (0°)'}
                 </Text>
-                <Text style={[styles.twilightRowValueHighlight, { color: isDark ? theme.emeraldLight : '#006272' }]}>
+                <Text style={[styles.twilightRowValueHighlight, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
                   {isRTL ? toArabicDigits(sun.twilights.morning.sunrise) : sun.twilights.morning.sunrise}
                 </Text>
               </View>

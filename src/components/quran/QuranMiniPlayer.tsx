@@ -394,7 +394,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1.2}
             borderRadius={10}
-            innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <TouchableOpacity
               style={[
@@ -420,7 +420,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1.2}
             borderRadius={14}
-            innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <TouchableOpacity
               style={styles.closeCornerBtnInner}
@@ -443,7 +443,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1.2}
             borderRadius={14}
-            innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <TouchableOpacity
               style={styles.closeCornerBtnInner}
@@ -463,7 +463,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         <GoldBorderCard
           borderWidth={1.2}
           borderRadius={8}
-          innerBackgroundColor={isDark ? '#09362F' : '#006577'}
+          innerBackgroundColor={theme.badgeBg}
         >
           <View style={styles.ayahPillInner}>
             <Text style={[styles.ayahPillText, { color: theme.gold }]}>
@@ -503,9 +503,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             borderRadius={8}
             innerBackgroundColor={
               sleepTimerMode
-                ? isDark
-                  ? '#0f4d44'
-                  : '#00798e'
+                ? theme.badgeBg
                 : isDark
                 ? '#25282F'
                 : '#E5DFD5'
@@ -548,7 +546,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1.2}
             borderRadius={16}
-            innerBackgroundColor={isDark ? '#09362F' : '#006577'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <TouchableOpacity
               style={styles.eyeCenterBtnInner}
@@ -578,7 +576,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1.2}
             borderRadius={16}
-            innerBackgroundColor={isDark ? '#09362F' : '#006577'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <TouchableOpacity
               style={styles.eyeCenterBtnInner}
@@ -606,7 +604,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         <GoldBorderCard
           borderWidth={1.2}
           borderRadius={16}
-          innerBackgroundColor={isDark ? '#09362F' : '#006577'}
+          innerBackgroundColor={theme.badgeBg}
         >
           <TouchableOpacity
             style={styles.smallBtnInner}
@@ -645,7 +643,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         <GoldBorderCard
           borderWidth={1.2}
           borderRadius={16}
-          innerBackgroundColor={isDark ? '#09362F' : '#006577'}
+          innerBackgroundColor={theme.badgeBg}
         >
           <TouchableOpacity
             style={styles.smallBtnInner}
@@ -784,9 +782,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                       styles.timerOptionItem,
                       {
                         backgroundColor: isActive
-                          ? isDark
-                            ? '#0F4D44'
-                            : '#00798E'
+                          ? theme.badgeBg
                           : isDark
                           ? '#25282F'
                           : '#EAE5DC',

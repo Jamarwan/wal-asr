@@ -1,5 +1,57 @@
-import { WALASR_GOLD_PALETTE } from '../components/GoldBorderCard';
-export { WALASR_GOLD_PALETTE };
+import { GoldThemeKey } from '../lib/settingsService';
+
+export interface WalAsrGoldPalette {
+  colors: readonly [string, string, string, string, string, string, string];
+  locations: readonly [number, number, number, number, number, number, number];
+  specular: string; // Éclat spéculaire zénithal
+  radiant: string;  // Teinte or principale
+  warm: string;     // Or chaud intermédiaire
+  deep: string;     // Or profond d'ombre
+}
+
+/**
+ * Palette dorée 24K Céleste (03_walasr-logo-gold.svg)
+ * 7 points d'arrêt (stops) pour un rendu métallique haute fidélité
+ */
+export const WALASR_GOLD_PALETTE: WalAsrGoldPalette = {
+  colors: [
+    '#835e24',
+    '#b18336',
+    '#cfae68',
+    '#f8e8ac',
+    '#d4b672',
+    '#bb8b39',
+    '#835e24',
+  ] as const,
+  locations: [0, 0.16, 0.34, 0.51, 0.69, 0.84, 1.0] as const,
+  specular: '#f8e8ac',
+  radiant: '#cfae68',
+  warm: '#b18336',
+  deep: '#835e24',
+};
+
+/**
+ * Palette Or Rose Impérial extraite de Fichier 3.svg
+ * 7 points d'arrêt (stops) pour un rendu haute joaillerie
+ */
+export const WALASR_ROSE_GOLD_PALETTE: WalAsrGoldPalette = {
+  colors: [
+    '#a9554c',
+    '#c2837a',
+    '#d6a69d',
+    '#fff1e8',
+    '#dfb0a6',
+    '#c47a70',
+    '#a9554c',
+  ] as const,
+  locations: [0, 0.16, 0.34, 0.51, 0.69, 0.84, 1.0] as const,
+  specular: '#fff1e8',
+  radiant: '#d6a69d',
+  warm: '#c2837a',
+  deep: '#a9554c',
+};
+
+export { WALASR_GOLD_PALETTE as defaultGoldPalette };
 
 export const DarkColors = {
   bg: '#121316',
@@ -48,10 +100,10 @@ export const LightColors = {
   emeraldLight: '#0097b2',
   emeraldMuted: 'rgba(0, 121, 142, 0.14)',
   emeraldTint: 'rgba(0, 121, 142, 0.08)',
-  gold: WALASR_GOLD_PALETTE.radiant, // Or rayonnant officiel Wal-Asr (identique en mode clair et sombre)
+  gold: WALASR_GOLD_PALETTE.warm, // Or chaud officiel Wal-Asr (#B18336) pour lisibilité et éclat doré sur fond ivoire/sable
   goldLight: WALASR_GOLD_PALETTE.specular, // Éclat or blanc zénithal
   goldMuted: 'rgba(207, 174, 104, 0.16)',
-  goldText: WALASR_GOLD_PALETTE.radiant,
+  goldText: WALASR_GOLD_PALETTE.warm,
   goldWarm: WALASR_GOLD_PALETTE.warm,
   goldDeep: WALASR_GOLD_PALETTE.deep,
   goldPalette: WALASR_GOLD_PALETTE, // Dégradé or métallique complet (7 stops)
@@ -81,6 +133,44 @@ export type ThemeColors = typeof DarkColors;
 export const Colors = DarkColors;
 export const colors = DarkColors;
 
-export function getThemeColors(isDark: boolean): ThemeColors {
-  return isDark ? DarkColors : LightColors;
+export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_24k'): ThemeColors {
+  const isRose = goldTheme === 'rose_gold';
+  const borderPalette = isRose ? WALASR_ROSE_GOLD_PALETTE : WALASR_GOLD_PALETTE;
+
+  if (isDark) {
+    return {
+      ...DarkColors,
+      gold: WALASR_GOLD_PALETTE.radiant,
+      goldLight: WALASR_GOLD_PALETTE.specular,
+      goldMuted: 'rgba(207, 174, 104, 0.16)',
+      goldText: WALASR_GOLD_PALETTE.specular,
+      goldWarm: WALASR_GOLD_PALETTE.warm,
+      goldDeep: WALASR_GOLD_PALETTE.deep,
+      goldPalette: borderPalette,
+      sectionBadgeBorder: borderPalette.radiant,
+      borderGold: borderPalette.radiant,
+      badgeBg: '#0f4d44',
+      sectionBadgeBg: '#0f4d44',
+    };
+  }
+
+  // Mode Clair
+  return {
+    ...LightColors,
+    emerald: isRose ? '#77433F' : '#00798e',
+    emeraldLight: isRose ? '#8F524C' : '#0097b2',
+    emeraldMuted: isRose ? 'rgba(119, 67, 63, 0.16)' : 'rgba(0, 121, 142, 0.14)',
+    emeraldTint: isRose ? 'rgba(119, 67, 63, 0.08)' : 'rgba(0, 121, 142, 0.08)',
+    badgeBg: isRose ? '#77433F' : '#00798e',
+    sectionBadgeBg: isRose ? '#77433F' : '#00798e',
+    gold: WALASR_GOLD_PALETTE.warm, // Or chaud officiel Wal-Asr (#B18336) - éclat doré haute lisibilité
+    goldLight: WALASR_GOLD_PALETTE.specular,
+    goldMuted: 'rgba(207, 174, 104, 0.16)',
+    goldText: WALASR_GOLD_PALETTE.warm,
+    goldWarm: WALASR_GOLD_PALETTE.warm,
+    goldDeep: WALASR_GOLD_PALETTE.deep,
+    goldPalette: borderPalette,
+    sectionBadgeBorder: borderPalette.radiant,
+    borderGold: borderPalette.radiant,
+  };
 }

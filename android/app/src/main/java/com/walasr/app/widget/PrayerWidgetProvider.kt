@@ -135,8 +135,9 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                     opacityVal = prayerWidgetConfig.optInt("opacity", 100)
                 }
 
+                val isRoseGold = json.optString("goldTheme", "gold_24k") == "rose_gold"
                 val isDark = resolveIsDark(context, themePref, json)
-                applyTheme(views, isDark, opacityVal, context)
+                applyTheme(views, isDark, opacityVal, isRoseGold, context)
 
                 val cityName = json.optString("cityName", "Wal-Asr")
                 val hijriDate = json.optString("hijriDate", "")
@@ -199,6 +200,8 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 }
                 val activeBg = if (isDark) {
                     getDrawableRes(context, "widget_row_highlight_dark", R.drawable.widget_row_highlight_dark)
+                } else if (isRoseGold) {
+                    getDrawableRes(context, "widget_row_highlight_terracotta_light", R.drawable.widget_row_highlight_terracotta_light)
                 } else {
                     getDrawableRes(context, "widget_row_highlight_light", R.drawable.widget_row_highlight_light)
                 }
@@ -225,12 +228,20 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, context: Context? = null) {
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false, context: Context? = null) {
             // Card background & opacity
-            val cardRes = if (isDark) {
-                if (context != null) getDrawableRes(context, "widget_card_dark", R.drawable.widget_card_dark) else R.drawable.widget_card_dark
+            val cardRes = if (isRoseGold) {
+                if (isDark) {
+                    if (context != null) getDrawableRes(context, "widget_card_rosegold_dark", R.drawable.widget_card_rosegold_dark) else R.drawable.widget_card_rosegold_dark
+                } else {
+                    if (context != null) getDrawableRes(context, "widget_card_rosegold_light", R.drawable.widget_card_rosegold_light) else R.drawable.widget_card_rosegold_light
+                }
             } else {
-                if (context != null) getDrawableRes(context, "widget_card_light", R.drawable.widget_card_light) else R.drawable.widget_card_light
+                if (isDark) {
+                    if (context != null) getDrawableRes(context, "widget_card_dark", R.drawable.widget_card_dark) else R.drawable.widget_card_dark
+                } else {
+                    if (context != null) getDrawableRes(context, "widget_card_light", R.drawable.widget_card_light) else R.drawable.widget_card_light
+                }
             }
             views.setImageViewResource(R.id.widget_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
@@ -238,7 +249,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
 
             // Header colors
             val subColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
-            val goldColor = Color.parseColor("#CFAE68") // WALASR_GOLD_PALETTE.radiant in BOTH modes
+            val goldColor = if (isRoseGold) Color.parseColor("#D6A69D") else Color.parseColor("#CFAE68")
             views.setTextColor(R.id.widget_location, subColor)
             views.setTextColor(R.id.widget_refresh_btn, subColor)
             views.setTextColor(R.id.widget_hijri, goldColor)
@@ -246,14 +257,16 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             // Next Prayer Hero Strip background & texts
             val heroBgRes = if (isDark) {
                 if (context != null) getDrawableRes(context, "widget_badge_emerald_dark", R.drawable.widget_badge_emerald_dark) else R.drawable.widget_badge_emerald_dark
+            } else if (isRoseGold) {
+                if (context != null) getDrawableRes(context, "widget_badge_terracotta_light", R.drawable.widget_badge_terracotta_light) else R.drawable.widget_badge_terracotta_light
             } else {
                 if (context != null) getDrawableRes(context, "widget_badge_emerald_light", R.drawable.widget_badge_emerald_light) else R.drawable.widget_badge_emerald_light
             }
             views.setInt(R.id.widget_next_strip, "setBackgroundResource", heroBgRes)
 
-            val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else Color.parseColor("#00798E")
+            val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
             val heroNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#00798E")
+            val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
 
             views.setTextColor(R.id.widget_next_label, heroLabelColor)
             views.setTextColor(R.id.widget_next_dot, heroLabelColor)

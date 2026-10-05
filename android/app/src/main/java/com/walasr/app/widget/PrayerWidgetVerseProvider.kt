@@ -143,8 +143,9 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             }
 
             // Application du thème et des couleurs
+            val isRoseGold = parsedJson?.optString("goldTheme", "gold_24k") == "rose_gold"
             val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, parsedJson)
-            applyTheme(views, isDark, opacityVal)
+            applyTheme(views, isDark, opacityVal, isRoseGold)
 
             // Injection des textes
             views.setTextViewText(R.id.widget_verse_arabic, arabicText)
@@ -231,18 +232,32 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int) {
-            val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false) {
+            val cardRes = if (isRoseGold) {
+                if (isDark) R.drawable.widget_card_rosegold_dark else R.drawable.widget_card_rosegold_light
+            } else {
+                if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+            }
             views.setImageViewResource(R.id.widget_verse_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_verse_card, "setImageAlpha", alpha255)
 
             // Pastille Badge en haut à gauche
-            val badgeRes = if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
+            val badgeRes = if (isRoseGold) {
+                if (isDark) R.drawable.widget_pill_rosegold_dark else R.drawable.widget_pill_rosegold_light
+            } else {
+                if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
+            }
             views.setInt(R.id.widget_verse_badge, "setBackgroundResource", badgeRes)
 
             // Boutons d'action circulaires
-            val playBtnRes = if (isDark) R.drawable.widget_btn_circle_emerald_dark else R.drawable.widget_btn_circle_emerald_light
+            val playBtnRes = if (isDark) {
+                R.drawable.widget_btn_circle_emerald_dark
+            } else if (isRoseGold) {
+                R.drawable.widget_row_highlight_terracotta_light
+            } else {
+                R.drawable.widget_btn_circle_emerald_light
+            }
             views.setInt(R.id.widget_verse_btn_play, "setBackgroundResource", playBtnRes)
 
             val actionBtnRes = if (isDark) R.drawable.widget_btn_circle_cardalt_dark else R.drawable.widget_btn_circle_cardalt_light
@@ -252,7 +267,7 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             // Couleurs de texte officielles Wal-Asr (ThemeContext / CHARTE_GRAPHIQUE.md)
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
             val secondaryTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
-            val goldColor = Color.parseColor("#CFAE68")
+            val goldColor = if (isRoseGold) Color.parseColor("#D6A69D") else Color.parseColor("#CFAE68")
             val subMutedColor = if (isDark) Color.parseColor("#8E887E") else Color.parseColor("#6B6660")
             val dividerColor = if (isDark) Color.parseColor("#2E323B") else Color.parseColor("#EDE8DF")
             val badgeTextColor = Color.parseColor("#F2E7D2")

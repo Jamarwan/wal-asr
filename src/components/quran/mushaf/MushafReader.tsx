@@ -223,7 +223,7 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
             <GoldBorderCard
               borderWidth={1.5}
               borderRadius={12}
-              innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
+              innerBackgroundColor={theme.badgeBg}
               glow={true}
               contentStyle={styles.badgeContent}
             >

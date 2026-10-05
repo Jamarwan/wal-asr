@@ -95,7 +95,7 @@ export function HeaderDatePill({
       borderWidth={1.5}
       borderRadius={14}
       angle="diagonal"
-      innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+      innerBackgroundColor={theme.badgeBg}
       style={pillStyle}
     >
       <TouchableOpacity

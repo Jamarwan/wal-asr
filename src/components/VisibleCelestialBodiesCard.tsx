@@ -417,7 +417,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
                 innerBackgroundColor={
                   isDark
                     ? (isSelected ? theme.emerald : theme.cardAlt)
-                    : (isSelected ? '#f2e7d2' : '#00798e')
+                    : (isSelected ? '#f2e7d2' : theme.badgeBg)
                 }
               >
                 <TouchableOpacity
@@ -437,7 +437,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
                       {
                         color: isDark
                           ? (isSelected ? '#FFFFFF' : theme.textSecondary)
-                          : (isSelected ? '#00798e' : '#f2e7d2'),
+                          : (isSelected ? theme.badgeBg : '#f2e7d2'),
                       },
                       isSelected && { fontWeight: '800' },
                     ]}
@@ -455,7 +455,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
           borderWidth={1.5}
           borderRadius={14}
           angle="diagonal"
-          innerBackgroundColor={isDark ? theme.cardAlt : '#00798e'}
+          innerBackgroundColor={isDark ? theme.cardAlt : theme.badgeBg}
         >
           <TouchableOpacity
             style={[

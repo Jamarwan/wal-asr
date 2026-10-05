@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GoldBorderCard } from './GoldBorderCard';
+import { useTheme } from '../theme/ThemeContext';
 
 /**
  * HeaderShortcutPill
@@ -58,6 +59,7 @@ export function HeaderShortcutPill({
   accentLight = '#4ADE80',
   style,
 }: HeaderShortcutPillProps) {
+  const { theme } = useTheme();
   if (!items.length) return null;
 
   return (
@@ -65,7 +67,7 @@ export function HeaderShortcutPill({
       borderWidth={1.5}
       borderRadius={PILL_HEIGHT / 2}
       angle="diagonal"
-      innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+      innerBackgroundColor={theme.badgeBg}
       glow={true}
       style={style}
     >
@@ -87,13 +89,8 @@ export function HeaderShortcutPill({
           const isLast = index === items.length - 1;
           const isIconOnly = !item.label || item.label === '';
 
-          const iconColor = isDark
-            ? (item.active ? '#059669' : '#f2e7d2')
-            : (item.active ? '#00798e' : '#f2e7d2');
-
-          const labelColor = isDark
-            ? (item.active ? '#059669' : '#f2e7d2')
-            : (item.active ? '#00798e' : '#f2e7d2');
+          const iconColor = item.active ? theme.gold : '#f2e7d2';
+          const labelColor = item.active ? theme.gold : '#f2e7d2';
 
           return (
             <React.Fragment key={item.id}>

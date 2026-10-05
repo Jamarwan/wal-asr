@@ -122,7 +122,7 @@ export const TafsirModal: React.FC<TafsirModalProps> = ({
                 <View
                   style={[
                     styles.tagBadge,
-                    { backgroundColor: isDark ? '#0f4d44' : '#00798e' },
+                    { backgroundColor: theme.badgeBg },
                   ]}
                 >
                   <Text style={styles.tagText}>
@@ -184,9 +184,7 @@ export const TafsirModal: React.FC<TafsirModalProps> = ({
                         styles.editionPill,
                         {
                           backgroundColor: isSelected
-                            ? isDark
-                              ? '#0f4d44'
-                              : '#00798e'
+                            ? theme.badgeBg
                             : isDark
                             ? '#25282F'
                             : '#E3DDD3',
@@ -274,7 +272,7 @@ export const TafsirModal: React.FC<TafsirModalProps> = ({
                 style={[
                   styles.actionButton,
                   {
-                    backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                    backgroundColor: theme.badgeBg,
                   },
                 ]}
                 onPress={handleShare}

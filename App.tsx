@@ -668,8 +668,9 @@ function MainScreen({
       isDark,
       latitude: activeLat,
       longitude: activeLon,
+      goldTheme: settings.goldTheme,
     });
-  }, [prayer, activeCityName, hijri, settings.language, settings.widgetSettings, weather, ephem, isDark, activeLat, activeLon]);
+  }, [prayer, activeCityName, hijri, settings.language, settings.widgetSettings, settings.goldTheme, weather, ephem, isDark, activeLat, activeLon]);
 
   useEffect(() => {
     syncWidgets();
@@ -802,7 +803,7 @@ function MainScreen({
     onSaveSettings({ language: nextLang });
   }, [settings.language, onSaveSettings]);
 
-  const pillBg = isDark ? '#0f4d44' : '#00798e';
+  const pillBg = theme.badgeBg;
   const pillFg = '#f2e7d2';
   const pillFgSoft = 'rgba(242, 231, 210, 0.70)';
   const pillSeparator = 'rgba(207, 174, 104, 0.35)';
@@ -1388,7 +1389,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider themeMode={settings.themeMode}>
+      <ThemeProvider themeMode={settings.themeMode} goldTheme={settings.goldTheme}>
         {!isSplashDone || !isSettingsLoaded || !fontsLoaded ? (
           <MihrabSplashScreen onFinish={() => setIsSplashDone(true)} />
         ) : !settings.hasCompletedOnboarding ? (

@@ -82,8 +82,9 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
                         opacityVal = config.optInt("opacity", 100)
                     }
 
+                    val isRoseGold = json.optString("goldTheme", "gold_24k") == "rose_gold"
                     val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
-                    applyTheme(views, isDark, opacityVal)
+                    applyTheme(views, isDark, opacityVal, isRoseGold)
 
                     val cityName = json.optString("cityName", "Wal-Asr")
                     val hijriDate = json.optString("hijriDate", "")
@@ -106,23 +107,33 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
                 }
             } else {
                 val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
-                applyTheme(views, isDark, opacityVal)
+                applyTheme(views, isDark, opacityVal, false)
             }
             return views
         }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int) {
-            val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false) {
+            val cardRes = if (isRoseGold) {
+                if (isDark) R.drawable.widget_card_rosegold_dark else R.drawable.widget_card_rosegold_light
+            } else {
+                if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+            }
             views.setImageViewResource(R.id.widget_small_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_small_card, "setImageAlpha", alpha255)
 
             val locationColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
-            val nameColor = if (isDark) Color.parseColor("#46A081") else Color.parseColor("#00798E")
+            val nameColor = if (isDark) Color.parseColor("#46A081") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
             val timeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val countdownBgRes = if (isDark) R.drawable.widget_badge_emerald_dark else R.drawable.widget_badge_emerald_light
-            val countdownTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#00798E")
-            val hijriColor = Color.parseColor("#CFAE68") // WALASR_GOLD_PALETTE.radiant in BOTH modes
+            val countdownBgRes = if (isDark) {
+                R.drawable.widget_badge_emerald_dark
+            } else if (isRoseGold) {
+                R.drawable.widget_badge_terracotta_light
+            } else {
+                R.drawable.widget_badge_emerald_light
+            }
+            val countdownTextColor = if (isDark) Color.parseColor("#F2E7D2") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
+            val hijriColor = if (isRoseGold) Color.parseColor("#D6A69D") else Color.parseColor("#CFAE68")
 
             views.setTextColor(R.id.small_widget_location, locationColor)
             views.setTextColor(R.id.small_widget_name, nameColor)

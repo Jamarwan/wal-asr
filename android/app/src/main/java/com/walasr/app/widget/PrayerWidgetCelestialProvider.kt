@@ -142,8 +142,9 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                         ?: configFull?.optInt("opacity", 100)
                         ?: configMedium?.optInt("opacity", 100) ?: 100
 
+                    val isRoseGold = json.optString("goldTheme", "gold_24k") == "rose_gold"
                     val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
-                    applyCardTheme(views, isDark, opacityVal)
+                    applyCardTheme(views, isDark, opacityVal, isRoseGold)
 
                     val cityName = json.optString("cityName", "—")
                     val widgetDates = json.optString("widgetDates", json.optString("hijriDate", "—"))
@@ -251,24 +252,38 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun applyCardTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int) {
-            val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+        private fun applyCardTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false) {
+            val cardRes = if (isRoseGold) {
+                if (isDark) R.drawable.widget_card_rosegold_dark else R.drawable.widget_card_rosegold_light
+            } else {
+                if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
+            }
             views.setImageViewResource(R.id.widget_celestial_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_celestial_card, "setImageAlpha", alpha255)
 
-            val pillRes = if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
+            val pillRes = if (isRoseGold) {
+                if (isDark) R.drawable.widget_pill_rosegold_dark else R.drawable.widget_pill_rosegold_light
+            } else {
+                if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
+            }
             views.setInt(R.id.widget_celestial_location_pill, "setBackgroundResource", pillRes)
             views.setInt(R.id.widget_celestial_dates_pill, "setBackgroundResource", pillRes)
 
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
             val subMutedColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
-            val nextStripRes = if (isDark) R.drawable.widget_badge_emerald_dark else R.drawable.widget_badge_emerald_light
+            val nextStripRes = if (isDark) {
+                R.drawable.widget_badge_emerald_dark
+            } else if (isRoseGold) {
+                R.drawable.widget_badge_terracotta_light
+            } else {
+                R.drawable.widget_badge_emerald_light
+            }
             views.setInt(R.id.widget_celestial_next_strip, "setBackgroundResource", nextStripRes)
 
-            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else Color.parseColor("#0F4D44")
-            val nextNameColor = if (isDark) Color.WHITE else Color.parseColor("#0F4D44")
-            val nextTimeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#00798E")
+            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#0F4D44")
+            val nextNameColor = if (isDark) Color.WHITE else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#0F4D44")
+            val nextTimeColor = if (isDark) Color.parseColor("#F2E7D2") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
             val countdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
 
             views.setTextColor(R.id.widget_celestial_next_label, nextLabelColor)

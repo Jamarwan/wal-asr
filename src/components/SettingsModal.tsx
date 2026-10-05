@@ -30,7 +30,7 @@ import { inlineGradientHrefs } from '../assets/svgUtils';
 import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
 
 import DynamicBanner from './DynamicBanner';
-import { GoldBorderCard, WALASR_GOLD_PALETTE } from './GoldBorderCard';
+import { GoldBorderCard, WALASR_GOLD_PALETTE, WALASR_ROSE_GOLD_PALETTE } from './GoldBorderCard';
 import WalAsrLocationMap from './WalAsrLocationMap';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -75,6 +75,7 @@ import {
   getCountryFlag,
   getAutomatedPrayerProfile,
   AutomatedPrayerProfile,
+  GoldThemeKey,
 } from '../lib/settingsService';
 
 import { getTranslation, formatDigits, toArabicDigits } from '../lib/i18n/translations';
@@ -119,7 +120,7 @@ interface SettingsModalProps {
   ephemeris?: EphemerisData | null;
 }
 
-type TabType = 'location' | 'prayer' | 'audio' | 'quran' | 'widgets' | 'about';
+type TabType = 'location' | 'prayer' | 'audio' | 'quran' | 'widgets' | 'theme' | 'about';
 
 const SETTINGS_I18N = {
   fr: {
@@ -813,6 +814,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     { key: 'audio', icon: 'notifications-outline', label: t.settingsTabAudio },
     { key: 'quran', icon: 'book-outline', label: t.settingsTabQuran },
     { key: 'widgets', icon: 'grid-outline', label: t.settingsTabWidgets },
+    { key: 'theme', icon: 'color-palette-outline', label: t.settingsTabTheme },
     { key: 'about', icon: 'information-circle-outline', label: t.settingsTabAbout },
   ], [t]);
 
@@ -878,6 +880,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         widgetSettings: newSettings.widgetSettings,
         weather,
         ephemeris,
+        goldTheme: newSettings.goldTheme,
       });
     } catch (e) {
       console.warn('Auto widget sync error:', e);
@@ -1154,10 +1157,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     return filteredLocalCities;
   }, [searchQuery, onlineResults, filteredLocalCities]);
 
-  const handleSelectTheme = (theme: AppSettings['themeMode']) => {
+  const handleSelectGoldTheme = (goldTheme: GoldThemeKey) => {
     const updated: AppSettings = {
       ...localSettings,
-      themeMode: theme,
+      goldTheme,
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
@@ -1562,7 +1565,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     angle="diagonal"
                     innerBackgroundColor={
                       isActive
-                        ? (isDark ? '#0F4D44' : '#00798e')
+                        ? colors.badgeBg
                         : (isDark ? '#1C1E22' : '#F3EFEA')
                     }
                   >
@@ -1761,7 +1764,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         borderWidth={1.5}
                         borderRadius={12}
                         angle="diagonal"
-                        innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
+                        innerBackgroundColor={colors.badgeBg}
                         contentStyle={[styles.gpsRefreshBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
                       >
                         <Ionicons
@@ -1821,7 +1824,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <View style={styles.citiesContainer}>
                     {isSearchingOnline && (
                       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14 }}>
-                        <ActivityIndicator size="small" color={isDark ? '#0F4D44' : '#00798e'} />
+                        <ActivityIndicator size="small" color={colors.badgeBg} />
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 12.5, color: '#CFAE68', fontWeight: '600' }}>
                           {isRTL ? 'جاري البحث في مدن العالم...' : lang === 'en' ? 'Searching worldwide cities...' : 'Recherche mondiale en cours...'}
                         </Text>
@@ -1848,7 +1851,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             </View>
                           </View>
                           {isSelected && (
-                            <Ionicons name="checkmark-circle" size={22} color={isDark ? '#0F4D44' : '#00798e'} />
+                            <Ionicons name="checkmark-circle" size={22} color={colors.badgeBg} />
                           )}
                         </TouchableOpacity>
                       );
@@ -1977,7 +1980,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       borderWidth={1.5}
                       borderRadius={12}
                       angle="diagonal"
-                      innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
+                      innerBackgroundColor={colors.badgeBg}
                       contentStyle={[styles.manualApplyBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
                     >
                       <Ionicons name="checkmark" size={16} color="#F2E7D2" />
@@ -2015,7 +2018,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           glow={isSelected}
                           innerBackgroundColor={
                             isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
+                              ? colors.badgeBg
                               : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.goldCardInnerPadding}
@@ -2074,7 +2077,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           glow={isSelected}
                           innerBackgroundColor={
                             isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
+                              ? colors.badgeBg
                               : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.horizontalTileContent}
@@ -2129,7 +2132,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           glow={isSelected}
                           innerBackgroundColor={
                             isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
+                              ? colors.badgeBg
                               : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.goldCardInnerPadding}
@@ -2169,7 +2172,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           glow={isSelected}
                           innerBackgroundColor={
                             isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
+                              ? colors.badgeBg
                               : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.goldCardInnerPadding}
@@ -2265,7 +2268,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             glow={isSelected}
                             innerBackgroundColor={
                               isSelected
-                                ? (isDark ? '#0F4D44' : '#00798e')
+                                ? colors.badgeBg
                                 : (isDark ? '#1C1E22' : colors.card)
                             }
                             contentStyle={{ paddingVertical: 10, alignItems: 'center', justifyContent: 'center' }}
@@ -2346,7 +2349,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             }
                             trackColor={{
                               false: isDark ? '#334155' : '#CBD5E1',
-                              true: isDark ? '#0F4D44' : '#00798E',
+                              true: colors.badgeBg,
                             }}
                             thumbColor={isDark ? '#F2E7D2' : '#FFFFFF'}
                           />
@@ -2742,7 +2745,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           glow={isSelected}
                           innerBackgroundColor={
                             isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
+                              ? colors.badgeBg
                               : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.goldCardInnerPadding}
@@ -2788,7 +2791,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           glow={isSelected}
                           innerBackgroundColor={
                             isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
+                              ? colors.badgeBg
                               : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={styles.goldCardInnerPadding}
@@ -2845,7 +2848,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             glow={isSelected}
                             innerBackgroundColor={
                               isSelected
-                                ? (isDark ? '#0F4D44' : '#00798e')
+                                ? colors.badgeBg
                                 : (isDark ? '#1C1E22' : colors.card)
                             }
                             contentStyle={styles.goldCardInnerPadding}
@@ -3640,6 +3643,311 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </View>
             )}
 
+            {/* TAB: THÈME / APPARENCE */}
+            {activeTab === 'theme' && (
+              <View style={styles.tabContent}>
+                <Text style={styles.sectionTitle}>
+                  {lang === 'ar' ? 'المظهر والسمات البصرية' : lang === 'en' ? 'Visual Theme & Adornments' : 'Thèmes & Parures Métalliques'}
+                </Text>
+                <Text style={styles.widgetSub}>
+                  {lang === 'ar'
+                    ? 'تخصيص فوري للمظهر الجمالي للتطبيق وعناصر الشاشة الرئيسية (الويدجت). اختر طابعك المفضل بنقرة واحدة.'
+                    : lang === 'en'
+                    ? 'Instantly customize the aesthetic style of the app and home screen widgets. Choose your preferred palette in one click.'
+                    : "Personnalisez l'esthétique générale de l'application et de tous vos widgets Android. Chaque choix s'applique instantanément."}
+                </Text>
+
+                {/* OPTION 1: OR 24K CÉLESTE */}
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  onPress={() => handleSelectGoldTheme('gold_24k')}
+                  style={{ marginBottom: 14 }}
+                >
+                  <GoldBorderCard
+                    palette={WALASR_GOLD_PALETTE}
+                    borderWidth={localSettings.goldTheme === 'gold_24k' ? 2.5 : 1.2}
+                    borderRadius={18}
+                    angle="diagonal"
+                    glow={localSettings.goldTheme === 'gold_24k'}
+                    innerBackgroundColor={isDark ? colors.bgCard : colors.card}
+                    contentStyle={{ padding: 18 }}
+                  >
+                    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <View style={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 12,
+                          backgroundColor: 'rgba(207, 174, 104, 0.16)',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderWidth: 1,
+                          borderColor: WALASR_GOLD_PALETTE.radiant,
+                          flexShrink: 0,
+                        }}>
+                          <Ionicons name="sparkles" size={20} color={WALASR_GOLD_PALETTE.radiant} />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 16, fontWeight: '700', color: colors.textPrimary }} numberOfLines={1}>
+                            {lang === 'ar' ? 'الذهب عيار ٢٤ السماوي' : lang === 'en' ? '24K Celestial Gold' : 'Or 24K Céleste'}
+                          </Text>
+                          <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted }} numberOfLines={1} ellipsizeMode="tail">
+                            {lang === 'ar' ? 'الأصالة السماوية · شعار والـعصر' : lang === 'en' ? 'Celestial Classic · Official Wal-Asr Logo' : 'Classique Céleste · Logo officiel Wal-Asr'}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {localSettings.goldTheme === 'gold_24k' ? (
+                        <View style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 4,
+                          paddingHorizontal: 10,
+                          height: 28,
+                          borderRadius: 14,
+                          backgroundColor: 'rgba(207, 174, 104, 0.20)',
+                          borderWidth: 1,
+                          borderColor: WALASR_GOLD_PALETTE.radiant,
+                          flexShrink: 0,
+                          minWidth: 74,
+                        }}>
+                          <Ionicons name="checkmark-circle" size={13} color={WALASR_GOLD_PALETTE.radiant} />
+                          <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11, fontWeight: '700', color: WALASR_GOLD_PALETTE.radiant }}>
+                            {lang === 'ar' ? 'نشط' : lang === 'en' ? 'ACTIVE' : 'ACTIF'}
+                          </Text>
+                        </View>
+                      ) : (
+                        <View style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 4,
+                          paddingHorizontal: 10,
+                          height: 28,
+                          borderRadius: 14,
+                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                          borderWidth: 1,
+                          borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.10)',
+                          flexShrink: 0,
+                          minWidth: 74,
+                        }}>
+                          <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 11, fontWeight: '600', color: colors.textMuted }}>
+                            {lang === 'ar' ? 'اختيار' : lang === 'en' ? 'SELECT' : 'CHOISIR'}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+
+                    {/* Dégradé or 24K 7-stops visual preview */}
+                    <LinearGradient
+                      colors={[...WALASR_GOLD_PALETTE.colors]}
+                      locations={[...WALASR_GOLD_PALETTE.locations]}
+                      start={{ x: 0, y: 0.5 }}
+                      end={{ x: 1, y: 0.5 }}
+                      style={{ height: 10, borderRadius: 5, marginVertical: 10, width: '100%' }}
+                    />
+
+                    {/* Fonds d'accentuation compacts & harmonisés */}
+                    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={{
+                        flex: 1,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingHorizontal: 6,
+                        borderRadius: 10,
+                        backgroundColor: '#0F4D44',
+                        borderWidth: 1,
+                        borderColor: WALASR_GOLD_PALETTE.radiant,
+                      }}>
+                        <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
+                          {lang === 'ar' ? '🌙 الوضع الليلي' : lang === 'en' ? '🌙 Dark' : '🌙 Sombre'}
+                        </Text>
+                        <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
+                          {lang === 'ar' ? 'زمردي داكن' : lang === 'en' ? 'Night Emerald' : 'Vert Émeraude'}
+                        </Text>
+                      </View>
+
+                      <View style={{
+                        flex: 1,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingHorizontal: 6,
+                        borderRadius: 10,
+                        backgroundColor: '#00798E',
+                        borderWidth: 1,
+                        borderColor: WALASR_GOLD_PALETTE.radiant,
+                      }}>
+                        <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
+                          {lang === 'ar' ? '☀️ الوضع النهاري' : lang === 'en' ? '☀️ Light' : '☀️ Clair'}
+                        </Text>
+                        <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
+                          {lang === 'ar' ? 'أزرق بترولي' : lang === 'en' ? 'Petrol Blue' : 'Bleu Pétrole'}
+                        </Text>
+                      </View>
+                    </View>
+                  </GoldBorderCard>
+                </TouchableOpacity>
+
+                {/* OPTION 2: OR ROSE & TERRACOTTA IMPÉRIAL */}
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  onPress={() => handleSelectGoldTheme('rose_gold')}
+                  style={{ marginBottom: 14 }}
+                >
+                  <GoldBorderCard
+                    palette={WALASR_ROSE_GOLD_PALETTE}
+                    borderWidth={localSettings.goldTheme === 'rose_gold' ? 2.5 : 1.2}
+                    borderRadius={18}
+                    angle="diagonal"
+                    glow={localSettings.goldTheme === 'rose_gold'}
+                    innerBackgroundColor={isDark ? colors.bgCard : colors.card}
+                    contentStyle={{ padding: 18 }}
+                  >
+                    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <View style={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 12,
+                          backgroundColor: 'rgba(214, 166, 157, 0.20)',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderWidth: 1,
+                          borderColor: WALASR_ROSE_GOLD_PALETTE.radiant,
+                          flexShrink: 0,
+                        }}>
+                          <Ionicons name="sparkles" size={20} color={WALASR_ROSE_GOLD_PALETTE.radiant} />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 16, fontWeight: '700', color: colors.textPrimary }} numberOfLines={1}>
+                            {lang === 'ar' ? 'الذهب الوردي والصلصال الإمبراطوري' : lang === 'en' ? 'Imperial Rose Gold & Terracotta' : 'Or Rose & Terracotta Impérial'}
+                          </Text>
+                          <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted }} numberOfLines={1} ellipsizeMode="tail">
+                            {lang === 'ar' ? 'جوهرة ملكية · صلصال إمبراطوري' : lang === 'en' ? 'Haute Joaillerie · Imperial Terracotta' : 'Haute Joaillerie · Terracotta Impérial'}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {localSettings.goldTheme === 'rose_gold' ? (
+                        <View style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 4,
+                          paddingHorizontal: 10,
+                          height: 28,
+                          borderRadius: 14,
+                          backgroundColor: 'rgba(214, 166, 157, 0.24)',
+                          borderWidth: 1,
+                          borderColor: WALASR_ROSE_GOLD_PALETTE.radiant,
+                          flexShrink: 0,
+                          minWidth: 74,
+                        }}>
+                          <Ionicons name="checkmark-circle" size={13} color={WALASR_ROSE_GOLD_PALETTE.radiant} />
+                          <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11, fontWeight: '700', color: WALASR_ROSE_GOLD_PALETTE.radiant }}>
+                            {lang === 'ar' ? 'نشط' : lang === 'en' ? 'ACTIVE' : 'ACTIF'}
+                          </Text>
+                        </View>
+                      ) : (
+                        <View style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 4,
+                          paddingHorizontal: 10,
+                          height: 28,
+                          borderRadius: 14,
+                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                          borderWidth: 1,
+                          borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.10)',
+                          flexShrink: 0,
+                          minWidth: 74,
+                        }}>
+                          <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 11, fontWeight: '600', color: colors.textMuted }}>
+                            {lang === 'ar' ? 'اختيار' : lang === 'en' ? 'SELECT' : 'CHOISIR'}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+
+                    {/* Dégradé or rose 7-stops visual preview */}
+                    <LinearGradient
+                      colors={[...WALASR_ROSE_GOLD_PALETTE.colors]}
+                      locations={[...WALASR_ROSE_GOLD_PALETTE.locations]}
+                      start={{ x: 0, y: 0.5 }}
+                      end={{ x: 1, y: 0.5 }}
+                      style={{ height: 10, borderRadius: 5, marginVertical: 10, width: '100%' }}
+                    />
+
+                    {/* Fonds d'accentuation compacts & harmonisés */}
+                    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={{
+                        flex: 1,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingHorizontal: 6,
+                        borderRadius: 10,
+                        backgroundColor: '#0F4D44',
+                        borderWidth: 1,
+                        borderColor: WALASR_ROSE_GOLD_PALETTE.radiant,
+                      }}>
+                        <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
+                          {lang === 'ar' ? '🌙 الوضع الليلي' : lang === 'en' ? '🌙 Dark' : '🌙 Sombre'}
+                        </Text>
+                        <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
+                          {lang === 'ar' ? 'زمردي داكن' : lang === 'en' ? 'Night Emerald' : 'Vert Émeraude'}
+                        </Text>
+                      </View>
+
+                      <View style={{
+                        flex: 1,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingHorizontal: 6,
+                        borderRadius: 10,
+                        backgroundColor: '#77433F',
+                        borderWidth: 1,
+                        borderColor: WALASR_ROSE_GOLD_PALETTE.radiant,
+                      }}>
+                        <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
+                          {lang === 'ar' ? '☀️ الوضع النهاري' : lang === 'en' ? '☀️ Light' : '☀️ Clair'}
+                        </Text>
+                        <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
+                          {lang === 'ar' ? 'صلصال إمبراطوري' : lang === 'en' ? 'Imperial Terracotta' : 'Terracotta Impérial'}
+                        </Text>
+                      </View>
+                    </View>
+                  </GoldBorderCard>
+                </TouchableOpacity>
+
+                {/* 3. CARTE SYNCHRONISATION INSTANTANÉE */}
+                <GoldBorderCard
+                  borderWidth={1}
+                  borderRadius={14}
+                  angle="horizontal"
+                  innerBackgroundColor={isDark ? 'rgba(28, 30, 34, 0.7)' : 'rgba(243, 239, 234, 0.7)'}
+                  style={{ marginTop: 4, marginBottom: 16 }}
+                  contentStyle={{ padding: 14 }}
+                >
+                  <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Ionicons name="flash-outline" size={20} color={colors.gold} />
+                    <Text style={{ flex: 1, fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textSecondary, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
+                      {lang === 'ar'
+                        ? 'تطبيق فوري وتلقائي: ينعكس اختيارك لحظياً على كافة شاشات التطبيق، المصحف الشريف، لوحة الإشعارات وجميع عناصر الويدجت السبعة دون الحاجة لإعادة التشغيل.'
+                        : lang === 'en'
+                        ? 'Instant synchronization: Your selection applies immediately across all app screens, the Quran mushaf, adhan notifications, and all 7 Android widgets without restart.'
+                        : 'Synchronisation instantanée : Votre parure s’applique en direct à tous les écrans, au Mushaf, aux alertes d’adhan et à l’ensemble des 7 widgets Android.'}
+                    </Text>
+                  </View>
+                </GoldBorderCard>
+              </View>
+            )}
+
             {/* TAB 6: ABOUT / À PROPOS */}
             {activeTab === 'about' && (
               <View style={styles.tabContent}>
@@ -3686,7 +3994,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderWidth={1.5}
                   borderRadius={18}
                   angle="diagonal"
-                  innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
+                  innerBackgroundColor={colors.badgeBg}
                   style={{ marginBottom: 14 }}
                   contentStyle={{
                     paddingHorizontal: 20,
@@ -3943,7 +4251,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         borderWidth={1.2}
                         borderRadius={12}
                         angle="horizontal"
-                        innerBackgroundColor={isDark ? '#0F4D44' : '#00798E'}
+                        innerBackgroundColor={colors.badgeBg}
                         contentStyle={[styles.applyAllBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
                       >
                         <Ionicons name="duplicate-outline" size={17} color="#F2E7D2" />
@@ -4000,7 +4308,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           glow={isSelected}
                           innerBackgroundColor={
                             isSelected
-                              ? (isDark ? '#0F4D44' : '#00798e')
+                              ? colors.badgeBg
                               : (isDark ? '#1C1E22' : colors.card)
                           }
                           contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
@@ -4260,7 +4568,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     opacity: 0.85,
   },
   headerLangTextActive: {
-    color: isDark ? '#0F4D44' : '#00798e',
+    color: colors.badgeBg,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     opacity: 1,
@@ -4283,7 +4591,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 6,
   },
   aboutSourateCard: {
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
     borderRadius: 16,
     paddingHorizontal: 20,
     paddingTop: 20,
@@ -4544,7 +4852,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     marginTop: 1,
   },
   activeBadge: {
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
     paddingHorizontal: 8,
     paddingVertical: 2.5,
     borderRadius: 6,
@@ -4633,7 +4941,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     padding: 14,
   },
   methodCardSelected: {
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
   },
   methodHeader: {
     flexDirection: 'row',
@@ -4709,7 +5017,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -4717,7 +5025,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 13,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: isDark ? '#F2E7D2' : '#00798e',
+    color: isDark ? '#F2E7D2' : colors.emerald,
     minWidth: 55,
     textAlign: 'center',
   },
@@ -4753,7 +5061,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     textAlign: isRTL ? 'right' : 'left',
   },
   fajrTathwibBadge: {
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -4836,7 +5144,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 8,
   },
   soundCardSelected: {
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
   },
   soundLeft: {
     flex: 1,
@@ -4870,7 +5178,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderRadius: 8,
     backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.10)',
     borderWidth: 1,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.45)' : '#00798E',
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.45)' : colors.emerald,
   },
   playStopBtnSelected: {
     backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 255, 255, 0.18)',
@@ -5015,7 +5323,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
   },
   reminderChipActive: {
-    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+    backgroundColor: colors.badgeBg,
     borderColor: '#CFAE68',
   },
   reminderChipInactive: {
@@ -5116,7 +5424,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     backgroundColor: colors.bgSecondary,
   },
   saveBtn: {
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
     height: 48,
     borderRadius: 14,
     alignItems: 'center',
@@ -5269,7 +5577,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
     paddingVertical: 10,
     borderRadius: 10,
     marginTop: 4,
@@ -5297,7 +5605,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
   },
   hijriAdjustChipSelected: {
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
   },
   hijriAdjustChipText: {
     fontSize: 12,
@@ -5327,7 +5635,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     gap: 8,
   },
   horizontalTileSelected: {
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
   },
   horizontalTileLabel: {
     fontSize: 12,
@@ -5401,7 +5709,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     backgroundColor: isDark ? '#1C1E22' : colors.bgCard,
   },
   widgetPillActive: {
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
   },
   widgetPillText: {
     fontSize: 12,
@@ -5500,14 +5808,14 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
-    color: isDark ? '#F2E7D2' : '#00798e',
+    color: isDark ? '#F2E7D2' : colors.emerald,
   },
   manualApplyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: isDark ? '#0F4D44' : '#00798e',
+    backgroundColor: colors.badgeBg,
     paddingVertical: 11,
     borderRadius: 10,
     marginTop: 4,
@@ -5624,7 +5932,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderWidth: 1,
   },
   prayerAudioModeBtnActive: {
-    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+    backgroundColor: colors.badgeBg,
     borderColor: '#CFAE68',
   },
   prayerAudioModeBtnInactive: {
@@ -5677,7 +5985,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingHorizontal: 9,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+    backgroundColor: colors.badgeBg,
     borderWidth: 1,
     borderColor: '#CFAE68',
   },
@@ -5723,7 +6031,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+    backgroundColor: colors.badgeBg,
     borderWidth: 1,
     borderColor: '#CFAE68',
   },
@@ -5733,7 +6041,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+    backgroundColor: colors.badgeBg,
     borderWidth: 1,
     borderColor: '#CFAE68',
   },

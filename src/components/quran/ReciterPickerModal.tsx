@@ -87,7 +87,7 @@ export const ReciterPickerModal: React.FC<Props> = ({
                   glow={isSelected}
                   innerBackgroundColor={
                     isSelected
-                      ? (theme.isDark ? '#0F4D44' : '#00798e')
+                      ? theme.badgeBg
                       : theme.card
                   }
                   style={{ marginBottom: 8 }}
@@ -105,7 +105,7 @@ export const ReciterPickerModal: React.FC<Props> = ({
                   >
                     <View style={[styles.reciterInfo, isRTL ? { paddingRight: 0, paddingLeft: 10, alignItems: 'flex-end' } : undefined]}>
                       <View style={[styles.nameRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                        <Text style={[styles.reciterName, { color: isSelected ? theme.gold : theme.textPrimary }]}>
+                        <Text style={[styles.reciterName, { color: isSelected ? '#F2E7D2' : theme.textPrimary }]}>
                           {isRTL ? item.arabicName : item.name}
                         </Text>
                         {item.riwayah === 'warsh' && (
@@ -122,18 +122,18 @@ export const ReciterPickerModal: React.FC<Props> = ({
                           </GoldBorderCard>
                         )}
                       </View>
-                      <Text style={[styles.reciterSub, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                      <Text style={[styles.reciterSub, { color: isSelected ? 'rgba(242, 231, 210, 0.85)' : theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                         {isRTL ? (item.riwayah === 'warsh' ? 'برواية ورش عن نافع' : 'برواية حفص عن عاصم') : item.sub}
                       </Text>
                       {!isRTL && (
-                        <Text style={[styles.arabicName, { color: theme.textSecondary }]}>
+                        <Text style={[styles.arabicName, { color: isSelected ? '#F2E7D2' : theme.textSecondary }]}>
                           {item.arabicName}
                         </Text>
                       )}
                     </View>
 
                     {isSelected ? (
-                      <Ionicons name="checkmark-circle" size={24} color={theme.gold} />
+                      <Ionicons name="checkmark-circle" size={24} color="#F2E7D2" />
                     ) : (
                       <Ionicons name="radio-button-off" size={22} color={theme.textSecondary} />
                     )}

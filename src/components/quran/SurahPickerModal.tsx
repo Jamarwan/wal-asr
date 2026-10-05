@@ -43,7 +43,7 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
         glow={isSelected}
         innerBackgroundColor={
           isSelected
-            ? (theme.isDark ? '#0F4D44' : '#00798e')
+            ? theme.badgeBg
             : theme.card
         }
         style={{ marginBottom: 8 }}
@@ -78,7 +78,7 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
         {/* Name & Translation */}
         <View style={[styles.surahInfo, isRTL && { alignItems: 'flex-end', marginHorizontal: 8 }]}>
           <View style={[styles.titleRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.surahRomanized, { color: theme.textPrimary }]}>
+            <Text style={[styles.surahRomanized, { color: isSelected ? '#F2E7D2' : theme.textPrimary }]}>
               {isRTL ? item.arabic : item.romanized}
             </Text>
             <GoldBorderCard
@@ -106,12 +106,12 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
           </View>
 
           {!isRTL && (
-            <Text style={[styles.frenchName, { color: theme.textSecondary }]}>
+            <Text style={[styles.frenchName, { color: isSelected ? 'rgba(242, 231, 210, 0.85)' : theme.textSecondary }]}>
               {language === 'en' ? item.english : item.french}
             </Text>
           )}
 
-          <Text style={[styles.metaRow, { color: theme.textSecondary }]}>
+          <Text style={[styles.metaRow, { color: isSelected ? 'rgba(242, 231, 210, 0.75)' : theme.textSecondary }]}>
             {isRTL
               ? `${toArabicDigits(item.ayahCount)} آيات · الجزء ${toArabicDigits(item.juz)}`
               : language === 'en'
@@ -122,7 +122,7 @@ const SurahItemRow = React.memo<SurahItemRowProps>(
 
         {/* Arabic Calligraphy Name */}
         {!isRTL && (
-          <Text style={[styles.arabicTitle, { color: theme.textPrimary }]}>
+          <Text style={[styles.arabicTitle, { color: isSelected ? '#F2E7D2' : theme.textPrimary }]}>
             {item.arabic}
           </Text>
         )}
@@ -267,7 +267,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                 <Text
                   style={[
                     styles.filterChipText,
-                    { color: filterType === 'all' ? (theme.isDark ? '#6EE7B7' : '#00798E') : theme.textPrimary },
+                    { color: filterType === 'all' ? (theme.isDark ? '#6EE7B7' : theme.emerald) : theme.textPrimary },
                     filterType === 'all' && { fontWeight: '800' },
                   ]}
                 >
@@ -280,7 +280,7 @@ export const SurahPickerModal: React.FC<Props> = ({
               borderWidth={filterType === 'meccan' ? 1.5 : 1}
               borderRadius={16}
               glow={filterType === 'meccan'}
-              innerBackgroundColor={filterType === 'meccan' ? (theme.isDark ? '#13382C' : '#D9F0EA') : theme.card}
+              innerBackgroundColor={filterType === 'meccan' ? theme.emeraldTint : theme.card}
             >
               <TouchableOpacity
                 style={styles.filterChipInner}
@@ -289,7 +289,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                 <Text
                   style={[
                     styles.filterChipText,
-                    { color: filterType === 'meccan' ? (theme.isDark ? '#6EE7B7' : '#00798E') : theme.textPrimary },
+                    { color: filterType === 'meccan' ? (theme.isDark ? '#6EE7B7' : theme.emerald) : theme.textPrimary },
                     filterType === 'meccan' && { fontWeight: '800' },
                   ]}
                 >
@@ -302,7 +302,7 @@ export const SurahPickerModal: React.FC<Props> = ({
               borderWidth={filterType === 'medinan' ? 1.5 : 1}
               borderRadius={16}
               glow={filterType === 'medinan'}
-              innerBackgroundColor={filterType === 'medinan' ? (theme.isDark ? '#13382C' : '#D9F0EA') : theme.card}
+              innerBackgroundColor={filterType === 'medinan' ? theme.emeraldTint : theme.card}
             >
               <TouchableOpacity
                 style={styles.filterChipInner}
@@ -311,7 +311,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                 <Text
                   style={[
                     styles.filterChipText,
-                    { color: filterType === 'medinan' ? (theme.isDark ? '#6EE7B7' : '#00798E') : theme.textPrimary },
+                    { color: filterType === 'medinan' ? (theme.isDark ? '#6EE7B7' : theme.emerald) : theme.textPrimary },
                     filterType === 'medinan' && { fontWeight: '800' },
                   ]}
                 >

@@ -67,7 +67,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
       border: '#B89248',
       arabicText: '#2C2518',
       translationText: '#594F3B',
-      badgeBg: '#00798e',
+      badgeBg: theme.badgeBg,
       badgeText: '#F2E7D2',
       subText: '#877B66',
     },
@@ -144,9 +144,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                       styles.themePill,
                       {
                         backgroundColor: isSelected
-                          ? isDark
-                            ? '#0f4d44'
-                            : '#00798e'
+                          ? theme.badgeBg
                           : isDark
                           ? '#25282F'
                           : '#E3DDD3',
@@ -247,7 +245,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
               <TouchableOpacity
                 style={[
                   styles.shareBtn,
-                  { backgroundColor: isDark ? '#0f4d44' : '#00798e' },
+                  { backgroundColor: theme.badgeBg },
                 ]}
                 onPress={handleShareText}
                 activeOpacity={0.8}

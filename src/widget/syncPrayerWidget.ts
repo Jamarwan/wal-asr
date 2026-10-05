@@ -2,7 +2,7 @@ import { getPrayerWidgetModule } from '../native/PrayerWidget';
 import { PrayerSummary } from '../lib/prayerService';
 import { HijriDateInfo } from '../lib/hijri';
 import { SupportedLanguage, toArabicDigits, getWeatherConditionDesc } from '../lib/i18n/translations';
-import { AppSettings } from '../lib/settingsService';
+import { AppSettings, GoldThemeKey } from '../lib/settingsService';
 import { CurrentWeather } from '../lib/weatherService';
 import { EphemerisData } from '../lib/ephemeris';
 import { getVerseOfTheDay } from '../quran/verseOfTheDayService';
@@ -27,6 +27,7 @@ export async function syncPrayerWidget(params: {
   isDark?: boolean;
   latitude?: number;
   longitude?: number;
+  goldTheme?: GoldThemeKey;
 }): Promise<void> {
   const mod = getPrayerWidgetModule();
   if (!mod) return;
@@ -43,6 +44,7 @@ export async function syncPrayerWidget(params: {
     isDark = false,
     latitude,
     longitude,
+    goldTheme = 'gold_24k',
   } = params;
 
   const nextPrayerKey = prayer.nextPrayer || 'dhuhr';
@@ -336,6 +338,7 @@ export async function syncPrayerWidget(params: {
     ephemSky,
     ongoingNotification,
     isDark,
+    goldTheme,
     verseOfTheDay: getVerseOfTheDay(now),
     times: {
       fajr: prayer.fajr,

@@ -62,7 +62,7 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
             borderWidth={1.5}
             borderRadius={12}
             angle="diagonal"
-            innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <View
               style={[
@@ -143,9 +143,7 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
                 innerBackgroundColor={
                   isPlaying
                     ? theme.gold
-                    : isDark
-                    ? '#0F4D44'
-                    : '#00798E'
+                    : theme.badgeBg
                 }
               >
                 <TouchableOpacity

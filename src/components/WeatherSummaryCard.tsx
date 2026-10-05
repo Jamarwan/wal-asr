@@ -40,7 +40,7 @@ export function WeatherSummaryCard({
           borderWidth={1.5}
           borderRadius={12}
           angle="diagonal"
-          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+          innerBackgroundColor={theme.badgeBg}
         >
           <View
             style={[
@@ -248,13 +248,13 @@ export function WeatherSummaryCard({
                   style={[
                     styles.ratingBadge,
                     {
-                      backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)',
+                      backgroundColor: isDark ? '#064E3B' : theme.emeraldMuted,
                       borderColor: theme.emerald,
                     },
                     isRTL && { flexDirection: 'row-reverse' },
                   ]}
                 >
-                  <Text style={[styles.ratingBadgeText, { color: isDark ? '#6EE7B7' : '#00798e' }]}>
+                  <Text style={[styles.ratingBadgeText, { color: isDark ? '#6EE7B7' : theme.emerald }]}>
                     {getSkyConditionRatingLabel(rating, language)}
                   </Text>
                 </View>

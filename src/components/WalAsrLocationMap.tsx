@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { GoldBorderCard, WALASR_GOLD_PALETTE } from './GoldBorderCard';
 import { DarkColors } from '../theme/colors';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
+import { useTheme } from '../theme/ThemeContext';
 
 interface WalAsrLocationMapProps {
   latitude: number;
@@ -62,6 +63,7 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
   height = 290,
   isRTL = false,
 }) => {
+  const { theme } = useTheme();
   const [zoom, setZoom] = useState<number>(14);
   const [dimensions, setDimensions] = useState<{ width: number; height: number }>({
     width: 340,
@@ -264,7 +266,7 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
           {/* Static Satellite Accuracy Glow */}
           <View style={styles.accuracyRing} />
           {/* Core Target Pin */}
-          <View style={[styles.pinOuter, { backgroundColor: isDark ? '#0F4D44' : '#00798e' }]}>
+          <View style={[styles.pinOuter, { backgroundColor: theme.badgeBg }]}>
             <View style={styles.pinInner} />
           </View>
         </View>
@@ -308,7 +310,7 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
               borderWidth={1.2}
               borderRadius={10}
               angle="diagonal"
-              innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
+              innerBackgroundColor={theme.badgeBg}
               contentStyle={styles.floatingSquareBtnContent}
             >
               <Ionicons
@@ -328,7 +330,7 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
               borderWidth={1.2}
               borderRadius={10}
               angle="diagonal"
-              innerBackgroundColor={hasPanned ? (isDark ? 'rgba(15, 77, 68, 0.95)' : 'rgba(0, 121, 142, 0.95)') : (isDark ? '#0F4D44' : '#00798e')}
+              innerBackgroundColor={theme.badgeBg}
               contentStyle={styles.floatingSquareBtnContent}
             >
               <Ionicons
@@ -344,7 +346,7 @@ export const WalAsrLocationMap: React.FC<WalAsrLocationMapProps> = ({
             borderWidth={1.2}
             borderRadius={10}
             angle="diagonal"
-            innerBackgroundColor={isDark ? '#0F4D44' : '#00798e'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <TouchableOpacity
               style={styles.zoomBtn}

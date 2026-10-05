@@ -42,7 +42,7 @@ export function EphemerisSummaryCard({
           borderWidth={1.5}
           borderRadius={12}
           angle="diagonal"
-          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+          innerBackgroundColor={theme.badgeBg}
         >
           <View
             style={[

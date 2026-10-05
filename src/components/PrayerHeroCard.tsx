@@ -62,7 +62,7 @@ export function PrayerHeroCard({
           borderWidth={1.5}
           borderRadius={14}
           angle="diagonal"
-          innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+          innerBackgroundColor={theme.badgeBg}
         >
           <View
             style={[
@@ -89,7 +89,7 @@ export function PrayerHeroCard({
             borderWidth={1.5}
             borderRadius={14}
             angle="diagonal"
-            innerBackgroundColor={isDark ? '#0f4d44' : '#00798e'}
+            innerBackgroundColor={theme.badgeBg}
           >
             <View
               style={[
