@@ -28,13 +28,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
 
 import { WALASR_SVG_INLINED } from '../assets/walasrSvg';
-import { WALASR_LOGO_GOLD_SVG } from '../assets/walasrLogoSvg';
+import { WALASR_LOGO_DARK_SVG, WALASR_LOGO_PETROL_SVG } from '../assets/walasrLogoSvg';
 import { inlineGradientHrefs } from '../assets/svgUtils';
 import { BANNER_BG2_SVG_LIGHT } from '../assets/bannerSvg';
 import { HOME_BANNERS, HomeBannerKey } from '../assets/bannersCatalog';
 
 import DynamicBanner from './DynamicBanner';
 import { GoldBorderCard, WALASR_GOLD_PALETTE, WALASR_ROSE_GOLD_PALETTE } from './GoldBorderCard';
+import { QuranSpaceTimeCorrelationCard } from './QuranSpaceTimeCorrelationCard';
 import WalAsrLocationMap from './WalAsrLocationMap';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -98,7 +99,8 @@ import { formatHijriUmmAlQura } from '../lib/hijri';
 
 // react-native-svg ne supporte pas xlink:href sur les dégradés : on recopie les stops
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
-const ABOUT_LOGO_GOLD_XML = inlineGradientHrefs(WALASR_LOGO_GOLD_SVG);
+const ABOUT_LOGO_DARK_XML = inlineGradientHrefs(WALASR_LOGO_DARK_SVG);
+const ABOUT_LOGO_LIGHT_XML = inlineGradientHrefs(WALASR_LOGO_PETROL_SVG);
 
 export interface GpsDetails {
   latitude: number;
@@ -4849,7 +4851,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     />
                   </View>
                   <SvgXml
-                    xml={ABOUT_LOGO_GOLD_XML}
+                    xml={isDark ? ABOUT_LOGO_DARK_XML : ABOUT_LOGO_LIGHT_XML}
                     width={150}
                     height={Math.round(150 / 5.1)}
                     style={{ marginVertical: 10 }}
@@ -4892,7 +4894,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     paddingVertical: 3,
                     marginBottom: 14,
                   }}>
-                    <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 10.5, fontWeight: '700', color: '#CFAE68', letterSpacing: 0.5 }}>
+                    <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 10.5, fontWeight: '700', color: colors.gold, letterSpacing: 0.5 }}>
                       {lang === 'ar' ? 'سورة العصر · ١٠٣' : lang === 'en' ? 'Surah Al-ʿAsr · 103' : 'Sourate Al-ʿAsr · 103'}
                     </Text>
                   </View>
@@ -5014,7 +5016,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </View>
                 </GoldBorderCard>
 
-
+                {/* Section Corrélation Coranique : La Direction de la Qibla (l'Espace) et le Temps */}
+                <QuranSpaceTimeCorrelationCard language={lang} />
 
                 {/* Section 3: Copyright Banner Card (aligné sur les dimensions et le style de la bannière App.tsx) */}
                 <GoldBorderCard
@@ -5690,7 +5693,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: '#CFAE68',
+    color: colors.gold,
   },
   aboutAppTagline: {
     fontSize: 12.5,
@@ -5709,7 +5712,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: isDark ? '#CFAE68' : '#1F5F4A',
+    color: colors.textPrimary,
     letterSpacing: 0.6,
   },
   aboutFeatureRow: {

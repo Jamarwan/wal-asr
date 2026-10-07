@@ -139,18 +139,20 @@ export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_
   const isCafe = goldTheme === 'cafe' || goldTheme === 'soft_pink';
   const isSoftPink = isCafe;
 
+  const currentGoldPalette = isBordeaux ? WALASR_ROSE_GOLD_PALETTE : WALASR_GOLD_PALETTE;
+
   if (isDark) {
     return {
       ...DarkColors,
-      gold: WALASR_GOLD_PALETTE.radiant,
-      goldLight: WALASR_GOLD_PALETTE.specular,
+      gold: currentGoldPalette.radiant,
+      goldLight: currentGoldPalette.specular,
       goldMuted: 'rgba(207, 174, 104, 0.16)',
-      goldText: WALASR_GOLD_PALETTE.specular,
-      goldWarm: WALASR_GOLD_PALETTE.warm,
-      goldDeep: WALASR_GOLD_PALETTE.deep,
-      goldPalette: WALASR_GOLD_PALETTE,
-      sectionBadgeBorder: WALASR_GOLD_PALETTE.radiant,
-      borderGold: WALASR_GOLD_PALETTE.radiant,
+      goldText: currentGoldPalette.specular,
+      goldWarm: currentGoldPalette.warm,
+      goldDeep: currentGoldPalette.deep,
+      goldPalette: currentGoldPalette,
+      sectionBadgeBorder: currentGoldPalette.radiant,
+      borderGold: currentGoldPalette.radiant,
       badgeBg: '#0f4d44',
       sectionBadgeBg: '#0f4d44',
     };
@@ -178,14 +180,14 @@ export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_
     emeraldTint: accentTint,
     badgeBg: accentColor,
     sectionBadgeBg: accentColor,
-    gold: WALASR_GOLD_PALETTE.warm, // Or chaud officiel Wal-Asr (#B18336) - éclat doré haute lisibilité
-    goldLight: WALASR_GOLD_PALETTE.specular,
+    gold: currentGoldPalette.warm, // Or chaud officiel Wal-Asr (#B18336) - éclat doré haute lisibilité
+    goldLight: currentGoldPalette.specular,
     goldMuted: 'rgba(207, 174, 104, 0.16)',
-    goldText: WALASR_GOLD_PALETTE.warm,
-    goldWarm: WALASR_GOLD_PALETTE.warm,
-    goldDeep: WALASR_GOLD_PALETTE.deep,
-    goldPalette: WALASR_GOLD_PALETTE,
-    sectionBadgeBorder: WALASR_GOLD_PALETTE.radiant,
-    borderGold: WALASR_GOLD_PALETTE.radiant,
+    goldText: currentGoldPalette.warm,
+    goldWarm: currentGoldPalette.warm,
+    goldDeep: currentGoldPalette.deep,
+    goldPalette: currentGoldPalette,
+    sectionBadgeBorder: currentGoldPalette.radiant,
+    borderGold: currentGoldPalette.radiant,
   };
 }

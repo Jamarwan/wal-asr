@@ -8,9 +8,9 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-MIT-0F4D44.svg?style=for-the-badge)](LICENSE)
 
-**Application mobile d'une précision astronomique millimétrique réunissant les Prières canoniques, le Saint Coran avec récitation audio, les Widgets Android, les Éphémérides célestes, la Boussole Qibla gyroscopique et la Météo en temps réel.**
+**Observatoire céleste, Horaires de prière islamiques de très haute précision, Saint Coran avec récitation audio, 8 Widgets Android, Cosmologie coranique et Alignement solaire de la Qibla (*Ta'āmud*).**
 
-[Fonctionnalités](#-fonctionnalités-majeures) • [Saint Coran](#-module-saint-coran-complet) • [Widgets Android](#-widgets-écran-daccueil-android) • [Architecture](#-architecture-du-projet) • [Design System](#-charte-graphique--design-system) • [Commandes](#-scripts-et-outils)
+[Fonctionnalités](#-fonctionnalités-majeures) • [Coran & Cosmologie](#-module-saint-coran--cosmologie) • [8 Widgets Android](#-les-8-widgets-android-natifs) • [Design System](#-charte-graphique--design-system) • [Architecture](#-architecture-du-projet) • [Scripts & Outils](#-scripts-et-outils)
 
 </div>
 
@@ -20,99 +20,132 @@
 
 Inspirée par la noble sourate éponyme *« Par le Temps »* (وَالْعَصْرِ), **Wal-Asr** réconcilie la rigueur astronomique la plus exigeante et l'élégance d'une interface mobile contemporaine.
 
-Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de manière **100% autonome et hors-ligne** pour tous ses calculs de prières et de mécanique céleste, **sans publicité, sans tracking invasif et sans clé d'API payante**.
+Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de manière **100% autonome et hors-ligne** pour tous ses calculs de prières, d'éphémérides et de géodésie céleste, **sans publicité, sans tracking invasif et sans clé d'API payante**.
 
 ---
 
 ## ✨ Fonctionnalités Majeures
 
 ### 🕌 1. Horaires de Prière & Précision Astronomique
-- **Moteur de calcul local** : Port TypeScript pur d'`adhan-js` exécutant tous les calculs astronomiques en local sur l'appareil.
-- **Prières canoniques & Sunnah** : Fajr, Shourouq (lever du soleil), Dhuhr, Asr, Maghrib, Isha, ainsi que le milieu de la nuit et le dernier tiers (Tahajjud).
-- **Méthodes de calcul internationales reconnues** :
+- **Moteur de calcul local** : Port TypeScript natif d'`adhan-js` exécutant tous les calculs astronomiques directement sur le processeur de l'appareil.
+- **Prières canoniques & Sunnah** : Fajr, Shourouq (lever du soleil), Dhuhr, Asr, Maghrib, Isha, ainsi que le milieu de la nuit et le dernier tiers pour Tahajjud.
+- **Méthodes de calcul internationales certifiées** :
   - Ligue Islamique Mondiale (MWL)
-  - Umm Al-Qura (La Mecque)
+  - Umm Al-Qura (La Mecque / Cité du Roi Abdulaziz KACST)
   - Autorité Générale Égyptienne de l'Arpentage (EGAS)
   - Union des Organisations Islamiques de France (UOIF / 12°, 15°, 18°)
   - Présidence des Affaires Religieuses de Turquie (Diyanet)
   - Société Islamique d'Amérique du Nord (ISNA)
   - Université des Sciences Islamiques de Karachi
-  - Institut de Géophysique de Téhéran, conventions du Golfe, etc.
-- **Écoles juridiques (Madhhab pour l'Asr)** : Standard (Shafi'i, Maliki, Hanbali - ombre égale à 1) ou Hanafi (ombre égale à 2).
+  - Institut de Géophysique de Téhéran, conventions du Golfe, Algérie, Maroc, Tunisie, etc.
+- **Écoles juridiques (Madhhab pour l'Asr)** : Standard (Shafi'i, Maliki, Hanbali – ombre = 1x) ou Hanafi (ombre = 2x).
 - **Compte à rebours dynamique** vers la prochaine prière et barre de progression temporelle interactive.
 
-### 🔄 2. Synchronisation & Vérification AlAdhan
-- Carte interactive intégrée (**AlAdhanPrayerVerificationCard**) permettant de comparer instantanément les calculs astronomiques locaux avec l'API officielle AlAdhan.
-- Affichage des concordances et écarts minute par minute.
-- Réconciliation intelligente et application d'ajustements fins au besoin.
+### ☀️ 2. Observatoire Solaire & Alignement Qibla (*Ta'āmud*)
+- **Phénomène céleste de la Qibla (`TaamudSunQiblaCard`)** : Calcul trigonométrique en temps réel du passage du Soleil pile au zénith de la Sainte Kaaba (les **28 mai** à 12h18 et **16 juillet** à 12h27 heure de La Mecque).
+- **Haute précision astronomique DMS** : Télémétrie en degrés, minutes et secondes d'arc :
+  - Hauteur solaire zénithale : $89^\circ 58' 16''$ ($89.9712^\circ$)
+  - Déclinaison solaire : $+21^\circ 27' 04''$
+  - Écart au zénith parfait : $0^\circ 01' 44''$
+  - Ombre projetée : $< 0.5\text{ mm}$ (absence totale d'ombre)
+- **Graphique vectoriel interactif SVG** : Modélisation en direct de l'axe solaire, de l'azimut et de l'alignement universel de la Qibla par l'ombre inversée.
 
-### 📖 3. Module Saint Coran Complet (القرآن الكريم)
+### 🌌 3. Cosmologie Coranique · Espace & Temps
+- Traité interactif (`QuranSpaceTimeCorrelationCard`) documentant les 5 grandes correspondances célestes et théologiques où le Coran unifie la **direction** ($l'\text{Espace}$ / la Qibla) et le **temps** ($le\text{ Mīqāt}$ / les heures de prière) :
+  1. **L'Ombre et le Soleil** : La mesure du temps qui révèle la direction *(Sourate Al-Furqān 25:45-46)*.
+  2. **Al-Mashriq et Al-Maghrib** : La fusion de l'espace et du temps *(Sourate Al-Baqarah 2:115 & 2:144)*.
+  3. **Les Étoiles** : Horloges de la nuit et boussoles de la Qibla *(Sourates An-Nahl 16:16 & Al-An'ām 6:97)*.
+  4. **Le Mīqāt et le Shatr** : Les deux coordonnées cosmiques inséparables de la Prière *(Sourates An-Nisā' 4:103 & Al-Baqarah 2:144)*.
+  5. **Le Seigneur des deux Levants et des deux Couchants** : Le cycle des saisons et l'angle azimutal *(Sourate Ar-Rahmān 55:17)*.
+
+### 📖 4. Module Saint Coran Complet (القرآن الكريم)
 - **114 sourates complètes intégrées en local** (6 236 versets) dans `assets/quran/surahs/`.
-- **Texte arabe Uthmanique pur**, préservé sans altération.
-- **Traduction française par défaut** : Texte intégral du Pr. Muhammad Hamidullah vérifié verset par verset.
-- **Traduction anglaise alternative** : Sahih International disponible en bascule instantanée.
-- **Catalogue mondial de récitateurs de renom** :
+- **Texte arabe Uthmanique pur** conforme aux standards du Complexe du Roi Fahd.
+- **Traductions complètes** :
+  - Traduction française intégrale du Pr. Muhammad Hamidullah vérifiée verset par verset.
+  - Traduction anglaise Sahih International en bascule instantanée.
+- **Catalogue de récitateurs de renom** :
   - Mishary Rashid Alafasy (مشاري راشد العفاسي)
   - Abdul Basit Abdul Samad (عبد الباسط عبد الصمد - Murattal & Mujawwad)
   - Mahmoud Khalil Al-Husary (محمود خليل الحصري)
   - Saad Al-Ghamdi (سعد الغامدي)
   - Maher Al-Muaiqly (ماهر المعيقلي)
   - Abu Bakr Al-Shatri (أبو بكر الشاطري)
-- **Streaming audio haute fidélité (`expo-audio`)** avec lecture continue verset par verset ou sourate entière.
-- **Mini-lecteur audio persistant (`QuranMiniPlayer`)** flottant au bas de l'écran avec reprise, pause, pistes suivante/précédente et fermeture.
-- **Modale de lecture immersive (`QuranModal`)** avec bascule de vue (arabe, traduction, phonétique), sélecteur de sourate (`SurahPickerModal`) et sélecteur de récitateur (`ReciterPickerModal`).
+- **Lecteur audio fluide (`expo-audio`)** :
+  - Streaming audio haute fidélité avec lecture continue verset par verset ou sourate entière.
+  - Mini-lecteur persistant flottant (`QuranMiniPlayer`) avec reprise, pause, navigation et fermeture.
+  - Modale de lecture immersive (`QuranModal`) avec surlignage synchronisé du verset en cours d'écoute.
 
-### 📱 4. Widgets Écran d'Accueil Android (Home Screen)
-- Intégration native de widgets Android sous la charte **Émeraude & Anthracite** :
-  - **Widget Standard (4x2)** : Prochaine prière en grand format avec compte à rebours, tableau complet des 5 prières du jour, date grégorienne et date hégirienne.
-  - **Widget Compact (2x2)** : Vue essentielle de la prière imminente et de son horaire.
-  - **Widget Hijri** : Calendrier islamique avec synchronisation automatique.
-- Service de mise à jour instantanée (`syncPrayerWidget`) synchronisant les données du widget à chaque recalcul.
+### 🌙 5. Mode AOD (Always-On Display) / Veilleuse Céleste
+- Module natif AOD (`AlwaysOnDisplayModal`) transformant le smartphone en station de chevet céleste nocturne.
+- Horloge astronomique grand format, compte à rebours de prière et protection anti-burn-in par micro-déplacements d'affichage.
+- Maintien actif de l'écran avec gestion intelligente de l'énergie (`expo-keep-awake`).
 
-### 🔔 5. Notifications & Adhan Haute Priorité
-- Gestionnaire de notifications propulsé par **Notifee** (`@notifee/react-native`).
-- Canaux Android dédiés avec priorité maximale (`HIGH_IMPORTANCE`), réveil de l'écran et sonnerie d'Adhan personnalisée.
-- Catégories de notifications iOS compatibles.
-- Rappels configurables avant la prière et à l'heure exacte de l'Adhan.
+### 🧭 6. Boussole Qibla Gyroscopique WGS 84
+- Détection magnétique et inertielle en temps réel via les capteurs matériels (`expo-sensors`).
+- Calcul géodésique grand-cercle (orthodromique) vers les coordonnées de la Sainte Kaaba ($21.4225^\circ\text{ N}, 39.8262^\circ\text{ E}$).
+- Déclinaison magnétique mondiale corrigée en direct (`geomagnetism`).
+- Retour haptique tactile (`expo-haptics`) dès l'alignement exact avec l'axe de la Mecque.
 
-### 🧭 6. Boussole Qibla Gyroscopique
-- Détection magnétique et gyroscopique temps réel via les capteurs matériels (`expo-sensors`).
-- Calcul trigonométrique orthodromique précis de la direction de la Kaaba (La Mecque).
-- Retours haptiques (`expo-haptics`) et feedback visuel dès que l'alignement avec la Qibla est atteint.
+### ☀️🌙 7. Éphémérides Célestes & Mécanique Lunaire
+- Moteur géocentrique propulsé par **astronomy-engine** :
+  - Course solaire : Lever, zénith, coucher, durée du jour et crépuscules civils, nautiques et astronomiques.
+  - Phases de la Lune : Âge lunaire, pourcentage d'illumination, calcul dynamique du terminateur SVG (`MoonPhaseIcon`) et prévision des prochaines phases.
+  - Calendrier Hégirien Umm Al-Qura dynamique avec suivi des 12 lunaisons et ajustement fin ($\pm 1, \pm 2\text{ jours}$).
 
-### ☀️🌙 7. Éphémérides & Mécanique Céleste
-- Calculs astronomiques géocentriques propulsés par **astronomy-engine** :
-  - Course du soleil : Lever, zénith, coucher, durée d'ensoleillement et crépuscules (civil, nautique, astronomique).
-  - Phases de la lune : Âge lunaire, pourcentage d'illumination, calcul dynamique du terminateur SVG (`MoonPhaseIcon`) et prévision de la prochaine phase.
-  - Calendrier Hégirien / Umm Al-Qura complet avec ajustement astronomique ou manuel (+/- jours).
+### 🌤️ 8. Météo Ouverte & Animations Lottie
+- Météo en direct et prévisions horaires 24h via l'API ouverte **Open-Meteo** (WMO standard, 0 clé requise).
+- 43 animations vectorielles fluides de la collection **Meteocons** adaptées au cycle jour/nuit.
+- Cartes de versets thématiques reliant le temps céleste aux passages coraniques (`CelestialVerseCard`, `WeatherVerseCard`, `VerseOfTheDayCard`).
 
-### 🌤️ 8. Météo Précise & Animations Lottie
-- Météo en direct et prévisions horaires 24h via l'API ouverte **Open-Meteo** (haute précision WMO, 0 clé requise).
-- 43 animations vectorielles Lottie fluides de la collection **Meteocons** adaptées à l'heure du jour et de la nuit.
+### 🔔 9. Notifications & Notification Permanente
+- Moteur de notification propulsé par **Notifee** (`@notifee/react-native`) avec canaux d'importance maximale (`HIGH_IMPORTANCE`).
+- Notification permanente de la prière en cours avec barre de progression temporelle et dégradé métallique du thème actif.
+- Gestion d'Adhans complets et pré-écoute interactive scrubbable (`AudioScrubberBar`).
+
+---
+
+## 📱 Les 8 Widgets Android Natifs
+
+Wal-Asr intègre **8 widgets écran d'accueil natifs**, adaptables aux thèmes Sombre et Clair, avec contours dorés et pastilles thématiques :
+
+| Widget | Format | Description |
+| :--- | :---: | :--- |
+| **1. Standard** | `4×2` | Vue de référence : Prochaine prière en grand format, compte à rebours, tableau complet des 5 prières, date grégorienne et hégirienne. |
+| **2. Compact** | `2×2` | Format carré épuré : Prière imminente, compte à rebours dynamique et heure exacte. |
+| **3. Hijri** | `2×2` | Calendrier lunaire islamique : Date hégirienne Umm Al-Qura, nom du mois islamique et phase lunaire en direct. |
+| **4. Celestial** | `4×2` | Données astronomiques complètes : Azimut, élévation solaire, heures des crépuscules et liseré doré métallisé. |
+| **5. Dashboard** | `4×3` | Station de bord panoramique : Fusion des horaires de prière, météo locale en direct, éphémérides et calendrier hégirien. |
+| **6. Banner** | `4×1` | Bandeau ultra-fin pour tête d'écran : Prière imminente et compte à rebours sur une seule ligne discrète. |
+| **7. Vertical** | `2×3` | Grille en colonne : Idéal pour les configurations d'écran d'accueil organisées verticalement. |
+| **8. Minimal** | `2×1` | Capsule essentielle : La prière imminente et son horaire dans un format passe-partout. |
 
 ---
 
 ## 🎨 Charte Graphique & Design System
 
-Wal-asr s'appuie sur une identité visuelle signature alliant spiritualité, contraste noble et pureté :
+L'application s'appuie sur une identité visuelle signature alliant spiritualité, contraste noble et pureté :
 
-| Token | Couleur | Description |
+### 🏛️ Les 4 Piliers Chromatiques Inviolables
+
+| Nom | Valeur HEX | Rôle dans l'application |
 | :--- | :--- | :--- |
-| **Emerald Primary** | `#0F4D44` | Vert émeraude profond, identité majeure de Wal-asr et Mihrab |
-| **Emerald Light** | `#46A081` | Vert émeraude lumineux pour contrastes et éléments actifs |
-| **Emerald Tint** | `#13382C` | Fond d'accent doux pour conteneurs et badges |
-| **Anthracite Background** | `#2C3437` | Gris anthracite noble texturé pour cartes et widgets |
-| **Warm Paper (Clair)** | `#FAF7F2` | Parchemin chaud naturel pour le mode jour |
-| **Cream Text** | `#F2E7D2` | Crème délicat pour la lisibilité typographique optimale |
-| **Celestial Gold** | `#F59E0B` | Or céleste pour les comptes à rebours et états d'alerte |
+| **Crème Wal-Asr** | `#F2E7D2` | **Calligraphie arabe**, textes principaux en mode sombre, titres de cartes et chiffres sacrés. |
+| **Émeraude Nuit** | `#0F4D44` | **Signature Mode Sombre** : Fond de verset récité, boutons d'action, capsules, badges de sourate. |
+| **Bleu Pétrole** | `#00798E` | **Signature Mode Clair** : Fond de verset récité, boutons d'action, accents diurnes. |
+| **Or Métallique** | `WALASR_GOLD_PALETTE` | **Dégradé 7-stops métallisé** : Encadrement officiel de toutes les grandes cartes (`GoldBorderCard`). |
 
-### 🖼️ Privilège Vectoriel SVG pour le Splash Screen
-Le splash screen (`MihrabSplashScreen.tsx`) utilise les vecteurs SVG inlinés (`src/assets/mihrabSvg.ts`), garantissant un affichage parfaitement net, sans perte de résolution ni pixellisation, quelle que soit la densité d'écran de l'appareil.
+### ✨ Dégradé d'Or 7-Stops (`GoldBorderCard`)
+Toutes les cartes majeures utilisent un dégradé métallique extrait du logo officiel, évitant toute teinte d'or plate :
+```
+#835e24 (0.00) ➔ #b18336 (0.16) ➔ #cfae68 (0.34) ➔ #f8e8ac (0.51) ➔ #d4b672 (0.69) ➔ #bb8b39 (0.84) ➔ #835e24 (1.00)
+```
 
-### 📱 Icônes Adaptatives & Multiplateformes
-- **Android** : Icônes WebP matricielles (mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi) et icône adaptative vectorielle moderne `mipmap-anydpi-v26` (`ic_launcher.xml` avec fond `#0F4D44`).
-- **iOS** : Ensemble d'icônes complet généré dans `assets/ios/AppIcon.appiconset/` avec son fichier officiel `Contents.json`.
-- **Notifications** : Icône monochrome blanche transparente (`ic_stat_mihrab_notification.png`) optimisée pour la barre d'état Android.
+### 🎭 Variantes Thématiques d'Or
+- **Or 24K Céleste** (`gold_24k`) : Éclat jaune or classique.
+- **Or Rose Impérial** (`rose_gold`) : Nuances haute joaillerie cuivrées/rosées.
+- **Café** (`cafe`) : Tonalités chaleureuses cuir et terre d'Orient.
+- **Soft Pink** (`soft_pink`) : Harmonie douce et pastel.
 
 ---
 
@@ -122,58 +155,54 @@ Le splash screen (`MihrabSplashScreen.tsx`) utilise les vecteurs SVG inlinés (`
 wal-asr/
 ├── android/                         # Configuration et code natif Android
 │   └── app/src/main/
-│       ├── java/.../widget/         # Providers et récepteurs des widgets Android
-│       └── res/                     # Mipmaps WebP, drawables et layouts de widgets
+│       ├── java/.../widget/         # Providers et gestionnaires des 8 widgets Android
+│       │   ├── PrayerWidgetProvider.kt
+│       │   ├── PrayerWidgetCelestialProvider.kt
+│       │   └── ...
+│       └── res/                     # Layouts XML des 8 widgets, drawables et mipmaps
 ├── assets/                          # Ressources statiques de l'application
-│   ├── 01_mihrab.png / .svg         # Visuels maîtres de l'application
-│   ├── adaptive-icon.png            # Icône adaptative Expo / Android
-│   ├── mihrab_splash.png            # Visuel de démarrage
-│   ├── notification-icon.png        # Icône de notification système
-│   ├── ios/AppIcon.appiconset/      # Jeu d'icônes officielles iOS
+│   ├── 01_walasr.png / .svg         # Visuels maîtres haute résolution
+│   ├── adaptive-icon.png            # Icône adaptative Android
+│   ├── walasr_splash.png            # Visuel de démarrage
+│   ├── logos/                       # Logos officiels (Crème, Pétrole, Or 24K)
 │   ├── quran/surahs/                # 114 fichiers JSON du Coran (Arabe, FR, EN)
 │   └── weather-lottie/              # 43 animations vectorielles Meteocons
-├── branding/                        # Fichiers sources haute résolution maîtres
-├── scripts/                         # Outils de maintenance et génération automatisée
-│   ├── sync-app-icons.mjs           # Synchronisation des icônes Android/iOS et SVG
-│   ├── verify-quran.mjs             # Vérification d'intégrité des 114 sourates
-│   └── patches/                     # Scripts d'automatisation et correctifs historiques
-├── src/                             # Code source TypeScript de l'application
-│   ├── assets/                      # Exports vectoriels SVG inlinés (mihrabSvg.ts)
+├── scripts/                         # Outils de build, thème et maintenance
+│   ├── build-and-deploy-apk.ps1     # Pipeline de compilation Release & déploiement ADB
+│   ├── theme-studio.mjs             # Theme Studio CLI pour inspecter et tester les palettes
+│   ├── generate-widget-previews.mjs # Générateur des 8 rendus de widgets
+│   └── verify-quran.mjs             # Vérification d'intégrité des 114 sourates
+├── src/                             # Code source TypeScript
+│   ├── assets/                      # Exports vectoriels inlinés (walasrSvg.ts, walasrLogoSvg.ts)
 │   ├── components/                  # Composants visuels React Native
-│   │   ├── quran/                   # Composants du Coran (lecteur, modales, versets)
-│   │   ├── compass/                 # Composants visuels de la boussole Qibla
-│   │   ├── AlAdhanPrayerVerificationCard.tsx  # Comparateur et vérification AlAdhan
-│   │   ├── MihrabSplashScreen.tsx   # Écran de démarrage vectoriel SVG
-│   │   ├── PrayerHeroCard.tsx       # Carte principale de prière imminente
-│   │   ├── PrayerTimesList.tsx      # Liste détaillée des horaires du jour
-│   │   ├── QiblaCompass.tsx         # Boussole interactive
-│   │   ├── WeatherCard.tsx          # Carte météo 24h avec animations Lottie
-│   │   ├── MoonCard.tsx / MoonDetailView.tsx # Phases et détails lunaires
+│   │   ├── quran/                   # Lecteur, modales de sourates et récitateurs
+│   │   ├── compass/                 # Boussole Qibla gyroscopique
+│   │   ├── TaamudSunQiblaCard.tsx   # Observatoire solaire du Ta'āmud (DMS & SVG)
+│   │   ├── QuranSpaceTimeCorrelationCard.tsx # Cosmologie Coranique Espace & Temps
+│   │   ├── AlwaysOnDisplayModal.tsx # Mode AOD / Veilleuse astronomique
+│   │   ├── DynamicBanner.tsx        # Bannières dynamiques du désert (jour/nuit)
+│   │   ├── GoldBorderCard.tsx       # Composant de contour métallisé 7-stops
+│   │   ├── PrayerHeroCard.tsx       # Carte principale de la prière imminente
+│   │   ├── PrayerTimesList.tsx      # Grille des 5 prières quotidiennes
+│   │   ├── WeatherCard.tsx          # Météo 24h avec animations Lottie
+│   │   ├── MoonCard.tsx / MoonDetailView.tsx # Phases et terminateur lunaire
 │   │   ├── SunDetailView.tsx        # Trajectoire solaire et éphémérides
 │   │   └── SettingsModal.tsx        # Modalité des paramètres complets
-│   ├── hooks/                       # Hooks personnalisés (prières, météo, capteurs)
-│   ├── lib/                         # Moteurs de calcul et services métier
-│   │   ├── adhan/                   # Implémentation locale des horaires de prière
-│   │   ├── aladhanSyncService.ts    # Service de comparaison AlAdhan API
-│   │   ├── astronomyMetrics.ts      # Calculs astronomiques et géocentriques
-│   │   ├── audioService.ts          # Gestionnaire de lecture audio
-│   │   ├── ephemeris.ts             # Éphémérides solaires et lunaires
-│   │   ├── hijri.ts / hijriUmmAlQura.ts # Calendrier hégirien et Umm al-Qura
-│   │   ├── prayerService.ts         # Orchestration des prières
-│   │   ├── settingsService.ts       # Sauvegarde et persistance AsyncStorage
+│   ├── lib/                         # Moteurs de calcul et services
+│   │   ├── adhan/                   # Calculs astronomiques des prières (local)
+│   │   ├── taamudService.ts         # Calculs géodésiques du zénith à La Mecque
+│   │   ├── astronomyMetrics.ts      # Éphémérides et mécanique céleste
+│   │   ├── audioService.ts          # Moteur de lecture audio
+│   │   ├── hijri.ts                 # Calendrier hégirien Umm Al-Qura
+│   │   ├── prayerService.ts         # Orchestration des horaires
+│   │   ├── settingsService.ts       # Sauvegarde et persistance des réglages
 │   │   └── weatherService.ts        # Client Open-Meteo
-│   ├── native/                      # Ponts natifs React Native (PrayerWidget)
-│   ├── notifications/               # Service de notifications Notifee
-│   ├── quran/                       # Cœur du module Coran (catalogue, audio, types)
-│   │   ├── quranService.ts          # Service d'accès aux versets et streaming
-│   │   ├── recitersCatalog.ts       # Liste des récitateurs certifiés
-│   │   ├── surahLoaders.ts          # Chargeurs statiques des 114 sourates
-│   │   └── surahsCatalog.ts         # Métadonnées complètes des sourates
-│   ├── theme/                       # Design tokens, couleurs et ThemeContext
-│   └── widget/                      # Synchronisation des widgets Android
-├── App.tsx                          # Composant racine et routage principal
-├── app.json                         # Configuration Expo, permissions et plugins
-├── index.js                         # Point d'entrée natif et écouteurs d'arrière-plan
+│   ├── notifications/               # Service Notifee et notification permanente
+│   ├── quran/                       # Modèles, streaming et chargeurs du Coran
+│   ├── theme/                       # Design tokens (colors.ts) et ThemeContext
+│   └── widget/                      # Synchronisation instantanée des 8 widgets
+├── App.tsx                          # Composant racine, cycle de vie et état global
+├── app.json                         # Configuration Expo SDK 55
 ├── package.json                     # Dépendances et scripts de développement
 └── tsconfig.json                    # Configuration stricte TypeScript
 ```
@@ -185,49 +214,54 @@ wal-asr/
 | Domaine | Technologies |
 | :--- | :--- |
 | **Plateforme** | [React Native 0.83](https://reactnative.dev/) avec [Expo SDK 55](https://expo.dev/) (Nouvelle Architecture Fabric) |
-| **Langage** | [TypeScript 5.3](https://www.typescriptlang.org/) (Typage strict sans omission) |
-| **Moteurs Célestes** | `adhan-js` (port TypeScript natif) & `astronomy-engine` (calculs géocentriques haute précision) |
-| **Notifications** | [@notifee/react-native](https://notifee.app/) (Canaux d'importance haute et déclencheurs programmés) |
-| **Audio** | `expo-audio` (Streaming et lecture fluide des récitations coraniques) |
-| **Capteurs & Localisation**| `expo-sensors` (Magnétomètre/Gyroscope), `expo-location` (GPS & géocodage inversé), `expo-haptics` |
-| **Animations & Graphismes** | `lottie-react-native` (Meteocons), `react-native-svg`, `expo-linear-gradient` |
-| **Stockage Local** | `@react-native-async-storage/async-storage` |
+| **Langage** | [TypeScript 5.3](https://www.typescriptlang.org/) (Typage strict `noImplicitAny`) |
+| **Moteurs Célestes** | `adhan-js` (calculs locaux), `astronomy-engine` (éphémérides) & `geomagnetism` (WGS 84) |
+| **Notifications** | [@notifee/react-native](https://notifee.app/) (Haute priorité & notification continue avec barre de progression) |
+| **Audio** | `expo-audio` (Streaming et lecture continue des récitations coraniques) |
+| **Capteurs & Écran** | `expo-sensors`, `expo-location`, `expo-haptics`, `expo-keep-awake` |
+| **Graphismes & SVG** | `react-native-svg`, `lottie-react-native` (Meteocons), `expo-linear-gradient` |
+| **Persistance** | `@react-native-async-storage/async-storage` |
 
 ---
 
 ## 🚀 Scripts et Outils
 
-Le projet dispose de commandes de scripts automatisées pour la maintenance et la validation :
+Le projet dispose d'une suite complète de scripts automatisés pour le développement, la compilation et la maintenance :
 
 ```bash
 # Lancer le serveur de développement Metro
 npm start
 
-# Compiler et lancer l'application sur un appareil/émulateur Android
+# Compiler et lancer en mode Debug sur appareil Android
 npm run android
 
-# Compiler et lancer l'application sur simulateur iOS
+# Compiler et lancer sur simulateur iOS
 npm run ios
 
 # Vérifier la rigueur du typage TypeScript dans tout le projet
 npm run typecheck
 
-# Synchroniser automatiquement tous les formats d'icônes et SVG (Android + iOS + Expo)
+# Compiler l'APK Release optimisé et l'installer directement sur l'appareil connecté via ADB
+npm run build:apk
+
+# Compiler l'APK Release sans vider les caches (déploiement ultra-rapide)
+npm run build:apk:noclean
+
+# Compiler l'APK Release vers builds/walasr.apk sans installation ADB
+npm run build:apk:noinstall
+
+# Synchroniser l'ensemble des formats d'icônes et SVG (Android + iOS + Expo)
 npm run sync:icons
 
-# Vérifier l'intégrité intégrale des 114 sourates et 6 236 versets du Coran
+# Générer les aperçus visuels des 8 widgets Android
+npm run widgets:previews
+
+# Lancer le Theme Studio interactif CLI (palettes Dark/Light, Or 24K, Or Rose, etc.)
+node scripts/theme-studio.mjs
+
+# Vérifier l'intégrité des 114 sourates et 6 236 versets du Coran
 npm run verify:quran
 ```
-
-### Détail des scripts personnalisés :
-- **`npm run sync:icons`** : Lit les ressources maîtresses dans `branding/` et génère instantanément :
-  - Les SVG inlinés pour React Native dans `assets/` et `src/assets/mihrabSvg.ts`.
-  - Les PNG maîtres Expo dans `assets/` (`01_mihrab.png`, `adaptive-icon.png`, `mihrab_splash.png`).
-  - Les icônes matricielles Android WebP (`res/mipmap-*`).
-  - Les icônes adaptatives Android XML (`mipmap-anydpi-v26/ic_launcher.xml` et `ic_launcher_round.xml`).
-  - Les icônes de notification Android (`res/drawable-*/notification_icon.png`).
-  - La suite complète de 18 icônes iOS dans `assets/ios/AppIcon.appiconset/` avec son fichier `Contents.json`.
-- **`npm run verify:quran`** : Parcourt les 114 fichiers de sourates dans `assets/quran/surahs/`, s'assure de la cohérence des 6 236 versets, vérifie le texte arabe uthmanique et valide la correspondance bijective avec les traductions française (Hamidullah) et anglaise (Sahih International).
 
 ---
 
@@ -244,7 +278,7 @@ npm run verify:quran
    npm install
    ```
 
-3. **Vérifier l'environnement** :
+3. **Vérifier l'intégrité du code** :
    ```bash
    npm run typecheck
    npm run verify:quran
@@ -252,11 +286,11 @@ npm run verify:quran
 
 4. **Lancer l'application** :
    ```bash
-   # Sur Android
+   # Sur Android (Appareil connecté ou émulateur)
    npm run android
 
-   # Ou via le menu interactif Expo
-   npm start
+   # Ou directement compiler l'APK Release
+   npm run build:apk
    ```
 
 ---

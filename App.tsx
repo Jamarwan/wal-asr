@@ -1097,6 +1097,14 @@ function MainScreen({
                 ephem={ephem}
                 language={settings.language}
                 weather={weather}
+                onOpenQuranToAyah={(surah, ayah) => {
+                  setFloatingDismissed(false);
+                  setQuranModalVisible(true);
+                  quranAudio.setCurrentAyah(surah, ayah);
+                }}
+                onPlayAyah={(surah, ayah) => {
+                  quranAudio.togglePlaySingleAyah(surah, ayah);
+                }}
               />
             </>
           )}

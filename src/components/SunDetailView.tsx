@@ -6,6 +6,7 @@ import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { AstroLottie } from './AstroLottie';
 import { GoldBorderCard } from './GoldBorderCard';
 import { VisibleCelestialBodiesCard } from './VisibleCelestialBodiesCard';
+import { TaamudSunQiblaCard } from './TaamudSunQiblaCard';
 import { EphemerisData } from '../lib/ephemeris';
 import {
   SupportedLanguage,
@@ -36,6 +37,8 @@ interface Props {
   ephem?: EphemerisData;
   language?: SupportedLanguage;
   weather?: CurrentWeather;
+  onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
+  onPlayAyah?: (surahNumber: number, ayahNumber: number) => void;
 }
 
 export const SunDetailView: React.FC<Props> = ({
@@ -45,6 +48,8 @@ export const SunDetailView: React.FC<Props> = ({
   ephem,
   language = 'fr',
   weather,
+  onOpenQuranToAyah,
+  onPlayAyah,
 }) => {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
@@ -438,6 +443,16 @@ export const SunDetailView: React.FC<Props> = ({
           </View>
         </GoldBorderCard>
       </View>
+
+      {/* L'Ombre et le Soleil : La mesure du temps qui révèle la direction (Sourate Al-Furqān 25:45-46 & Phénomène Ta'āmud) */}
+      <TaamudSunQiblaCard
+        lat={lat}
+        lon={lon}
+        cityName={cityName}
+        language={language}
+        onOpenQuranToAyah={onOpenQuranToAyah}
+        onPlayAyah={onPlayAyah}
+      />
 
       {/* Section unifiée : Carte du ciel et astres visibles au-dessus de l'horizon */}
       <VisibleCelestialBodiesCard lat={lat} lon={lon} date={now} language={language} />

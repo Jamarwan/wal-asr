@@ -24,6 +24,9 @@ export const WALASR_LOGO_LIGHT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" vi
 <path d="M831.54,586.41v-101.3h31.89v101.3h-31.89ZM863.43,530.76l-13.34-10.42c2.64-11.81,7.09-20.98,13.34-27.51,6.25-6.53,14.94-9.8,26.06-9.8,4.86,0,9.14.73,12.82,2.19,3.68,1.46,6.91,3.72,9.69,6.77l-18.97,23.97c-1.39-1.53-3.13-2.71-5.21-3.54s-4.45-1.25-7.09-1.25c-5.28,0-9.48,1.64-12.61,4.9-3.13,3.27-4.69,8.17-4.69,14.7Z" fill="#00798e" stroke-width="0"/>
 </svg>`;
 
+// --- 04 : Logo bleu pétrole — fond clair (Source : assets/logos/04_walasr-logo-petrol.svg) ---
+export const WALASR_LOGO_PETROL_SVG = WALASR_LOGO_LIGHT_SVG;
+
 // --- 03 : Logo or métallique — dégradés horizontaux par lettre ---
 export const WALASR_LOGO_GOLD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 192.28">
 <defs>
