@@ -29,6 +29,7 @@ import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
 import { BANNER_BG1_SVG_LIGHT } from './src/assets/bannerBg1Svg';
+import { getHomeBannerXml } from './src/assets/bannersCatalog';
 import { WALASR_LOGO_DARK_SVG, WALASR_LOGO_LIGHT_SVG } from './src/assets/walasrLogoSvg';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -54,6 +55,8 @@ import { HeaderShortcutPill } from './src/components/HeaderShortcutPill';
 import { QuranMiniPlayer } from './src/components/quran/QuranMiniPlayer';
 import { SurahPickerModal } from './src/components/quran/SurahPickerModal';
 import { VerseOfTheDayCard } from './src/components/quran/VerseOfTheDayCard';
+import { CelestialVerseCard } from './src/components/CelestialVerseCard';
+import { WeatherVerseCard } from './src/components/WeatherVerseCard';
 import { AlwaysOnDisplayModal } from './src/components/AlwaysOnDisplayModal';
 import { aodEventEmitter } from './src/native/AodModule';
 import { useQuranAudio } from './src/quran/useQuranAudio';
@@ -685,8 +688,9 @@ function MainScreen({
       latitude: activeLat,
       longitude: activeLon,
       goldTheme: settings.goldTheme,
+      homeBanner: settings.homeBanner,
     });
-  }, [prayer, activeCityName, hijri, settings.language, settings.widgetSettings, settings.goldTheme, weather, ephem, isDark, activeLat, activeLon]);
+  }, [prayer, activeCityName, hijri, settings.language, settings.widgetSettings, settings.goldTheme, settings.homeBanner, weather, ephem, isDark, activeLat, activeLon]);
 
   useEffect(() => {
     syncWidgets();
@@ -864,7 +868,7 @@ function MainScreen({
             style={[styles.appHeaderWrapper, { width: 'auto' }]}
           >
             <DynamicBanner
-              lightXml={BANNER_BG1_SVG_LIGHT}
+              lightXml={getHomeBannerXml(settings.homeBanner)}
               lat={activeLat}
               lon={activeLon}
               weather={weather}
@@ -974,7 +978,7 @@ function MainScreen({
                 onSelectDate={() => { }}
                 showWeekStrip={false}
                 showConcordance={false}
-                style={{ marginTop: 26 }}
+                style={{ marginTop: 16 }}
               />
               <EphemerisSummaryCard
                 ephem={ephem}
@@ -1000,6 +1004,17 @@ function MainScreen({
                 cityName={activeCityName}
                 hijriFormatted={hijri.formatted}
               />
+              <CelestialVerseCard
+                language={settings.language}
+                onOpenQuranToAyah={(surah, ayah) => {
+                  setFloatingDismissed(false);
+                  setQuranModalVisible(true);
+                  quranAudio.setCurrentAyah(surah, ayah);
+                }}
+                onPlayAyah={(surah, ayah) => {
+                  quranAudio.togglePlaySingleAyah(surah, ayah);
+                }}
+              />
               <SunDetailView
                 lat={activeLat}
                 lon={activeLon}
@@ -1012,16 +1027,29 @@ function MainScreen({
           )}
 
           {activeTab === 'weather' && (
-            <WeatherCard
-              weather={weather}
-              ephem={ephem}
-              scrollRef={mainScrollRef}
-              language={settings.language}
-              lat={activeLat}
-              lon={activeLon}
-              cityName={activeCityName}
-              hijriFormatted={hijri.formatted}
-            />
+            <>
+              <WeatherCard
+                weather={weather}
+                ephem={ephem}
+                scrollRef={mainScrollRef}
+                language={settings.language}
+                lat={activeLat}
+                lon={activeLon}
+                cityName={activeCityName}
+                hijriFormatted={hijri.formatted}
+              />
+              <WeatherVerseCard
+                language={settings.language}
+                onOpenQuranToAyah={(surah, ayah) => {
+                  setFloatingDismissed(false);
+                  setQuranModalVisible(true);
+                  quranAudio.setCurrentAyah(surah, ayah);
+                }}
+                onPlayAyah={(surah, ayah) => {
+                  quranAudio.togglePlaySingleAyah(surah, ayah);
+                }}
+              />
+            </>
           )}
 
           {activeTab === 'moon' && (
@@ -1034,6 +1062,14 @@ function MainScreen({
               ephem={ephem}
               prayer={prayer}
               weather={weather}
+              onOpenQuranToAyah={(surah, ayah) => {
+                setFloatingDismissed(false);
+                setQuranModalVisible(true);
+                quranAudio.setCurrentAyah(surah, ayah);
+              }}
+              onPlayAyah={(surah, ayah) => {
+                quranAudio.togglePlaySingleAyah(surah, ayah);
+              }}
             />
           )}
 

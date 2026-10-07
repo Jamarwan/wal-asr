@@ -73,6 +73,8 @@ export type HighLatitudeRuleKey =
 
 export type ThemeModeKey = 'auto' | 'dark' | 'light';
 export type GoldThemeKey = 'gold_24k' | 'rose_gold';
+export type { HomeBannerKey } from '../assets/bannersCatalog';
+import type { HomeBannerKey } from '../assets/bannersCatalog';
 
 export type PolarCircleResolutionKey =
   | 'AqrabBalad'
@@ -98,6 +100,12 @@ export type NotificationPrayerKey =
   | 'middleOfTheNight'
   | 'lastThirdOfTheNight';
 
+export interface ReplacedVoiceItem {
+  uri: string;
+  name: string;
+  dateAdded?: number;
+}
+
 export interface AdhanSoundConfig {
   fajr: boolean;
   sunrise: boolean;
@@ -113,6 +121,8 @@ export interface AdhanSoundConfig {
   useSpecificFajrSound: boolean;
   customAudio?: { uri: string; name: string } | null;
   preReminderMinutes: number; // 0 = off, 10, 15
+  replacedVoices?: Record<string, ReplacedVoiceItem>;
+  deletedVoices?: string[];
 }
 
 export interface QuranSettings {
@@ -147,6 +157,7 @@ export interface AppSettings {
   polarCircleResolution: PolarCircleResolutionKey;
   themeMode: ThemeModeKey;
   goldTheme: GoldThemeKey;
+  homeBanner?: HomeBannerKey;
   offsets: PrayerOffsets;
   adhanAudio: AdhanSoundConfig;
   temperatureUnit: 'C' | 'F';
@@ -696,6 +707,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   polarCircleResolution: 'AqrabBalad',
   themeMode: 'auto',
   goldTheme: 'gold_24k',
+  homeBanner: 'bg-4',
   offsets: {
     fajr: 0,
     sunrise: 0,
@@ -728,6 +740,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
     useSpecificFajrSound: true,
     customAudio: null,
     preReminderMinutes: 0,
+    replacedVoices: {},
+    deletedVoices: [],
   },
   temperatureUnit: 'C',
   timeFormat24h: true,
@@ -812,6 +826,7 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
           ...(parsed.widgetSettings || {}),
         },
         goldTheme: parsed.goldTheme || 'gold_24k',
+        homeBanner: parsed.homeBanner || 'bg-4',
         keepAwakeMode: parsed.keepAwakeMode || 'reading_and_listening',
       };
     }
@@ -836,6 +851,12 @@ export function saveSettings(newSettings: Partial<AppSettings>): AppSettings {
         ...(currentSettings.adhanAudio.prayerSounds || {}),
         ...(newSettings.adhanAudio?.prayerSounds || {}),
       },
+      replacedVoices: newSettings.adhanAudio?.replacedVoices !== undefined
+        ? newSettings.adhanAudio.replacedVoices
+        : (currentSettings.adhanAudio.replacedVoices || {}),
+      deletedVoices: newSettings.adhanAudio?.deletedVoices !== undefined
+        ? newSettings.adhanAudio.deletedVoices
+        : (currentSettings.adhanAudio.deletedVoices || []),
     },
     quranSettings: {
       ...currentSettings.quranSettings,

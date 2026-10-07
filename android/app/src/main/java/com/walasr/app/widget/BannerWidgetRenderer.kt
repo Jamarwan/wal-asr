@@ -276,14 +276,15 @@ object BannerWidgetRenderer {
         json: JSONObject? = null
     ): Bitmap {
         val nowSlot = System.currentTimeMillis() / (5 * 60_000L) // Cache 5 minutes
+        val payloadIsNight = json?.optBoolean("bannerIsNight", false) ?: false
         val svgXmlFromPayload = if (json != null && json.has("bannerSvgXml") && !json.isNull("bannerSvgXml")) {
             val s = json.optString("bannerSvgXml")
-            if (s.isNotEmpty()) s else null
+            if (s.isNotEmpty() && payloadIsNight == isNight) s else null
         } else {
             null
         }
 
-        val currentHash = svgXmlFromPayload?.hashCode() ?: (sunAlt.toInt() * 31 + if (isNight) 1 else 0)
+        val currentHash = (svgXmlFromPayload?.hashCode() ?: 0) * 31 + (sunAlt.toInt() * 31 + if (isNight) 1 else 0)
 
         if (cachedBitmap != null &&
             lastRenderSlot == nowSlot &&

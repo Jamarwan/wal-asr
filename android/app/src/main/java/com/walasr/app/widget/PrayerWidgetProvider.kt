@@ -15,23 +15,21 @@ import org.json.JSONObject
 
 open class PrayerWidgetProvider : AppWidgetProvider() {
 
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        PrayerWidgetSyncManager.register(context)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
+        PrayerWidgetSyncManager.register(context)
         when (intent.action) {
             Intent.ACTION_USER_PRESENT,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
             ACTION_REFRESH -> {
-                requestUpdate(context)
-                PrayerWidgetSmallProvider.requestUpdate(context)
-                PrayerWidgetHijriSquareProvider.requestUpdate(context)
-                PrayerWidgetHijriProvider.requestUpdate(context)
-                PrayerWidgetFullProvider.requestUpdate(context)
-                PrayerWidgetVerseProvider.requestUpdate(context)
-                PrayerWidgetCelestialProvider.requestUpdate(context)
-                PrayerWidgetDashboardProvider.requestUpdate(context)
-                PrayerNotificationManager.updateOngoingNotification(context)
+                PrayerWidgetSyncManager.refreshAllWidgets(context)
             }
         }
     }

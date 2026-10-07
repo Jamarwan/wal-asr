@@ -413,9 +413,9 @@ export function KaabaObservatoryCard({
             <Ionicons
               name={showDetails ? 'chevron-up-outline' : 'chevron-down-outline'}
               size={14}
-              color="#f2e7d2"
+              color={theme.sectionBadgeIcon}
             />
-            <Text style={[styles.toggleBtnText, { color: '#f2e7d2' }]}>
+            <Text style={[styles.toggleBtnText, { color: theme.sectionBadgeText }]}>
               {showDetails
                 ? (isRTL ? 'إخفاء التلسكوب الفلكي' : language === 'en' ? 'Hide Telemetry' : 'Masquer la télémétrie')
                 : (isRTL ? 'عرض التلسكوب الفلكي' : language === 'en' ? 'Show Telemetry' : 'Télémétrie céleste')}
@@ -988,8 +988,9 @@ const styles = StyleSheet.create({
   weatherHeroTemp: {
     fontSize: 38,
     fontFamily: 'Outfit_700Bold',
-    fontWeight: '900',
-    letterSpacing: -1,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    paddingRight: 6,
   },
   weatherDescWrap: {
     flex: 1,

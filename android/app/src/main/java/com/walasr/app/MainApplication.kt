@@ -43,6 +43,7 @@ class MainApplication : Application(), ReactApplication {
     loadReactNative(this)
     ApplicationLifecycleDispatcher.onApplicationCreate(this)
     initOutfitFonts()
+    com.walasr.app.widget.PrayerWidgetSyncManager.register(this)
   }
 
   private fun initOutfitFonts() {

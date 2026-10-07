@@ -74,7 +74,7 @@ const AyahCardComponent: React.FC<Props> = ({
               <Text
                 style={[
                   styles.ayahBadgeText,
-                  { color: isPlaying ? '#081c15' : (isDark ? '#f8e8ac' : '#835e24') },
+                  { color: isPlaying ? theme.bg : (isDark ? theme.goldLight : theme.goldDeep) },
                 ]}
               >
                 {translationLang === 'ar_only' ? toArabicDigits(ayah.ayahNumber) : ayah.ayahNumber}
@@ -141,7 +141,7 @@ const AyahCardComponent: React.FC<Props> = ({
                 <Ionicons
                   name="book-outline"
                   size={15}
-                  color={isDark ? '#F2E7D2' : '#1A1814'}
+                  color={theme.textPrimary}
                 />
               </TouchableOpacity>
             </GoldBorderCard>
@@ -162,7 +162,7 @@ const AyahCardComponent: React.FC<Props> = ({
                 <Ionicons
                   name="share-social-outline"
                   size={15}
-                  color={isDark ? '#F2E7D2' : '#1A1814'}
+                  color={theme.textPrimary}
                 />
               </TouchableOpacity>
             </GoldBorderCard>
@@ -183,7 +183,7 @@ const AyahCardComponent: React.FC<Props> = ({
                 <Ionicons
                   name={isFavorite ? 'bookmark' : 'bookmark-outline'}
                   size={16}
-                  color={isFavorite ? '#f8e8ac' : (isDark ? '#F2E7D2' : '#1A1814')}
+                  color={isFavorite ? theme.goldLight : theme.textPrimary}
                 />
               </TouchableOpacity>
             </GoldBorderCard>
@@ -201,11 +201,11 @@ const AyahCardComponent: React.FC<Props> = ({
               accessibilityLabel={isPlaying ? 'Pause' : 'Écouter ce verset'}
             >
               {isLoading ? (
-                <Ionicons name="reload" size={16} color={isPlaying ? '#081c15' : '#f2e7d2'} />
+                <Ionicons name="reload" size={16} color={isPlaying ? theme.bg : theme.sectionBadgeIcon} />
               ) : isPlaying ? (
-                <Ionicons name="pause" size={16} color="#081c15" />
+                <Ionicons name="pause" size={16} color={theme.bg} />
               ) : (
-                <Ionicons name="play" size={16} color="#f2e7d2" style={{ marginLeft: 1 }} />
+                <Ionicons name="play" size={16} color={theme.sectionBadgeIcon} style={{ marginLeft: 1 }} />
               )}
             </TouchableOpacity>
           </GoldBorderCard>

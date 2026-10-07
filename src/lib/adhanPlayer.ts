@@ -38,6 +38,7 @@ type AdhanPlayerNative = {
   scheduledCount?(): Promise<number>;
   canScheduleExactAlarms?(): Promise<boolean>;
   persistCustomAudio?(uri: string): Promise<string>;
+  persistCustomAudioWithKey?(uri: string, key?: string): Promise<string>;
 };
 
 const native: AdhanPlayerNative | undefined =
@@ -192,8 +193,14 @@ export const AdhanPlayer = {
   },
 
   /** Copy a picked file into private storage; returns the original URI on failure. */
-  async persistCustomAudio(uri: string): Promise<string> {
+  async persistCustomAudio(uri: string, key?: string): Promise<string> {
     if (!native?.persistCustomAudio) return uri;
+    if (native.persistCustomAudioWithKey && key) {
+      return native.persistCustomAudioWithKey(uri, key).catch((e) => {
+        console.warn('[adhan] persistCustomAudioWithKey failed:', e);
+        return uri;
+      });
+    }
     return native.persistCustomAudio(uri).catch((e) => {
       console.warn('[adhan] persistCustomAudio failed:', e);
       return uri;

@@ -52,8 +52,8 @@ export function WeatherSummaryCard({
               isRTL && { flexDirection: 'row-reverse' },
             ]}
           >
-            <Ionicons name="partly-sunny-outline" size={13} color="#f2e7d2" />
-            <Text style={[styles.badgeText, { color: '#f2e7d2' }]}>
+            <Ionicons name="partly-sunny-outline" size={13} color={theme.sectionBadgeIcon} />
+            <Text style={[styles.badgeText, { color: theme.sectionBadgeText }]}>
               {isRTL ? 'الطقس الحالي' : language === 'en' ? 'CURRENT WEATHER' : 'MÉTÉO ACTUELLE'}
             </Text>
           </View>
@@ -316,7 +316,7 @@ export function WeatherSummaryCard({
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    marginTop: 20,
+    marginTop: 16,
     marginBottom: 0,
   },
   weatherTileContent: {
@@ -377,8 +377,9 @@ const styles = StyleSheet.create({
     fontSize: 42,
     lineHeight: 46,
     fontFamily: 'Outfit_700Bold',
-    fontWeight: '900',
-    letterSpacing: -1,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    paddingRight: 6,
     includeFontPadding: false,
   },
   weatherDescWrap: {

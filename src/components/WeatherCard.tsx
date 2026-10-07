@@ -1681,8 +1681,9 @@ const styles = StyleSheet.create({
   heroTemp: {
     fontSize: 42,
     fontFamily: 'Outfit_700Bold',
-    fontWeight: '900',
-    letterSpacing: -1,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    paddingRight: 6,
   },
   descWrap: {
     flex: 1,

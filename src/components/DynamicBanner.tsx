@@ -272,6 +272,15 @@ const LANDSCAPE: Array<[string, string]> = [
     ["#ab6306", "#1C180E"],
     ["#bbb1a8", "#23262D"],
     ["#d1c7b6", "#262A32"],
+
+    // bg4 (caravane & dunes sahariennes)
+    ["#ffe7c7", "#1E293B"], // crêtes lumineuses des dunes
+    ["#f7d5a4", "#172033"], // dunes éclairées
+    ["#e8c47c", "#131B2E"], // dunes intermédiaires
+    ["#d8b76c", "#0F172A"], // dunes d'arrière-plan & palmiers dorés
+    ["#c19356", "#0C1322"], // avant-plan & base des dunes
+    ["#ad7e45", "#080E1A"], // silhouettes de palmiers & dunes profondes
+    ["#dbccaf", "#060A14"], // ombres du sable & traces
 ];
 
 const ACCENTS: Array<[string, string]> = [
@@ -497,7 +506,7 @@ function buildAtmosphericSvgLayers(
 const SKY_RECT_RE =
     /<rect\b(?=[^>]*\bwidth="1470")(?=[^>]*\bheight="500")(?=[^>]*fill="#fbd7b2")[^>]*\/>/i;
 const COLOR_RE =
-    /#(?:fbd7b2|eebe8b|b9864f|ad6e2e|a36325|088575|098375|045963|026666|ffcf00|fdb63d|f5aa2e|ffbf00|004649|cae3e1|f1c774|f4c764|e8b25d|e4ae57|eed89e|ddc997|c29676|86705c|91624c|b99a7e|964f35|a99fa1|949ea2|93817a|7e5738|9d5b0f|76450f|ab6306|bbb1a8|d1c7b6|a6d5d4|284e19|505919|2d6424|2b551e|214b1c|1d3a14|6a7933|59652a|285422|2f5b1d|6fb03e|305f21|375121|4e5925|5e4c13)\b/gi;
+    /#(?:fbd7b2|eebe8b|b9864f|ad6e2e|a36325|088575|098375|045963|026666|ffcf00|fdb63d|f5aa2e|ffbf00|004649|cae3e1|f1c774|f4c764|e8b25d|e4ae57|eed89e|ddc997|c29676|86705c|91624c|b99a7e|964f35|a99fa1|949ea2|93817a|7e5738|9d5b0f|76450f|ab6306|bbb1a8|d1c7b6|a6d5d4|284e19|505919|2d6424|2b551e|214b1c|1d3a14|6a7933|59652a|285422|2f5b1d|6fb03e|305f21|375121|4e5925|5e4c13|ffe7c7|f7d5a4|e8c47c|d8b76c|c19356|ad7e45|dbccaf)\b/gi;
 const PATH_RE = /<path\b[^>]*\/>/g;
 const STAR_D_RE =
     /\bd="M-?[\d.]+,-?[\d.]+c(?:0,(?:\.52|1\.4|1\.16)|\.23-\.05|\.38-\.08)/;

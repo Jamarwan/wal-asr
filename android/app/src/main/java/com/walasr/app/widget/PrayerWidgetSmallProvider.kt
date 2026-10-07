@@ -14,8 +14,14 @@ import org.json.JSONObject
 
 class PrayerWidgetSmallProvider : AppWidgetProvider() {
 
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        PrayerWidgetSyncManager.register(context)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
+        PrayerWidgetSyncManager.register(context)
         when (intent.action) {
             Intent.ACTION_USER_PRESENT,
             Intent.ACTION_BOOT_COMPLETED,

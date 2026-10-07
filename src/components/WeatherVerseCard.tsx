@@ -1,0 +1,256 @@
+import React, { useState } from 'react';
+import {
+  StyleSheet,
+  View,
+  Text,
+  TouchableOpacity,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme/ThemeContext';
+import { GoldBorderCard } from './GoldBorderCard';
+import { VerseShareModal } from './quran/VerseShareModal';
+import { useQuranAudio } from '../quran/useQuranAudio';
+
+const SURAH_NUMBER = 2;
+const AYAH_NUMBER = 265;
+
+const ARABIC_TEXT =
+  'وَمَثَلُ ٱلَّذِينَ يُنفِقُونَ أَمْوَٰلَهُمُ ٱبْتِغَآءَ مَرْضَاتِ ٱللَّهِ وَتَثْبِيتًۭا مِّنْ أَنفُسِهِمْ كَمَثَلِ جَنَّةٍۭ بِرَبْوَةٍ أَصَابَهَا وَابِلٌۭ فَـَٔاتَتْ أُكُلَهَا ضِعْفَيْنِ فَإِن لَّمْ يُصِبْهَا وَابِلٌۭ فَطَلٌّۭ ۗ وَٱللَّهُ بِمَا تَعْمَلُونَ بَصِيرٌ';
+
+const TRANSLATION_FR =
+  'Et l\'exemple de ceux qui dépensent leurs biens pour plaire à Allah et par certitude dans leur âme, est semblable à un verger sur une colline : qu\'une forte averse l\'atteigne, il donne le double de sa récolte ; et même si ce n\'est pas une forte averse, une ondée fine lui suffit. Et Allah est Clairvoyant sur ce que vous faites.';
+
+const TRANSLATION_EN =
+  'And the example of those who spend their wealth seeking the pleasure of Allah and assuring [reward for] themselves is like a garden on high ground: if heavy rain falls on it, it brings forth double its yield of harvest. And if it is not heavy rain, then a drizzle [is sufficient]. And Allah is Seeing of what you do.';
+
+interface WeatherVerseCardProps {
+  onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
+  onPlayAyah?: (surahNumber: number, ayahNumber: number) => void;
+  isPlaying?: boolean;
+  language?: string;
+  style?: any;
+}
+
+export const WeatherVerseCard: React.FC<WeatherVerseCardProps> = ({
+  onOpenQuranToAyah,
+  onPlayAyah,
+  isPlaying: isPlayingProp,
+  language = 'fr',
+  style,
+}) => {
+  const { theme } = useTheme();
+  const [shareModalVisible, setShareModalVisible] = useState<boolean>(false);
+  const quranAudio = useQuranAudio();
+
+  const isRTL = language === 'ar';
+
+  const isThisVerseCurrent =
+    quranAudio.surahNumber === SURAH_NUMBER &&
+    quranAudio.ayahNumber === AYAH_NUMBER;
+
+  const isPlaying =
+    isPlayingProp !== undefined
+      ? isPlayingProp
+      : (quranAudio.isPlaying && isThisVerseCurrent);
+
+  const isLoading = isThisVerseCurrent && quranAudio.isLoading;
+
+  const handlePlayToggle = () => {
+    if (onPlayAyah) {
+      onPlayAyah(SURAH_NUMBER, AYAH_NUMBER);
+    } else {
+      quranAudio.togglePlaySingleAyah(SURAH_NUMBER, AYAH_NUMBER);
+    }
+  };
+
+  return (
+    <>
+      <View style={[styles.card, style]}>
+        {/* Main Card with Wal-Asr Gold Border & theme.card background */}
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={18}
+          angle="diagonal"
+          innerBackgroundColor={theme.card}
+          contentStyle={styles.tileContent}
+        >
+          {/* Calligraphie arabe coranique */}
+          <View style={styles.arabicBox}>
+            <Text
+              style={[
+                styles.arabicText,
+                { color: theme.textPrimary },
+              ]}
+            >
+              ﴿ {ARABIC_TEXT} ﴾
+            </Text>
+          </View>
+
+          {/* Traduction */}
+          <View style={styles.translationBox}>
+            <Text
+              style={[
+                styles.translationText,
+                { color: theme.textSecondary },
+              ]}
+            >
+              « {language === 'en' ? TRANSLATION_EN : TRANSLATION_FR} »
+            </Text>
+          </View>
+
+          {/* Footer Row : Référence & Actions */}
+          <View style={[styles.footerRow, { borderTopColor: theme.line }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.refGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Text style={[styles.refSurah, { color: theme.gold }]}>
+                {language === 'ar' ? 'سورة البقرة' : 'Sourate Al-Baqarah'}
+              </Text>
+              <Text style={[styles.refAyah, { color: theme.textMuted }]}>
+                · {SURAH_NUMBER}:{AYAH_NUMBER}
+              </Text>
+            </View>
+
+            <View style={styles.actionsGroup}>
+              {/* Lecture audio */}
+              <GoldBorderCard
+                borderWidth={1}
+                borderRadius={16}
+                angle="diagonal"
+                innerBackgroundColor={
+                  isPlaying
+                    ? theme.gold
+                    : theme.badgeBg
+                }
+              >
+                <TouchableOpacity
+                  style={styles.iconActionBtn}
+                  onPress={handlePlayToggle}
+                  activeOpacity={0.75}
+                  accessibilityLabel={isPlaying ? 'Pause' : 'Écouter le verset'}
+                >
+                  <Ionicons
+                    name={isLoading ? 'reload' : isPlaying ? 'pause' : 'play'}
+                    size={14}
+                    color={isPlaying ? theme.bg : theme.sectionBadgeIcon}
+                    style={!isPlaying && !isLoading ? { marginLeft: 1 } : undefined}
+                  />
+                </TouchableOpacity>
+              </GoldBorderCard>
+
+              {/* Ouvrir dans le Coran */}
+              {onOpenQuranToAyah && (
+                <GoldBorderCard
+                  borderWidth={1}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={theme.cardAlt}
+                >
+                  <TouchableOpacity
+                    style={styles.iconActionBtn}
+                    onPress={() => onOpenQuranToAyah(SURAH_NUMBER, AYAH_NUMBER)}
+                    activeOpacity={0.75}
+                    accessibilityLabel="Lire dans le Saint Coran"
+                  >
+                    <Ionicons name="book-outline" size={14} color={theme.textPrimary} />
+                  </TouchableOpacity>
+                </GoldBorderCard>
+              )}
+
+              {/* Partager */}
+              <GoldBorderCard
+                borderWidth={1}
+                borderRadius={16}
+                angle="diagonal"
+                innerBackgroundColor={theme.cardAlt}
+              >
+                <TouchableOpacity
+                  style={styles.iconActionBtn}
+                  onPress={() => setShareModalVisible(true)}
+                  activeOpacity={0.75}
+                  accessibilityLabel="Partager le verset"
+                >
+                  <Ionicons name="share-social-outline" size={14} color={theme.textPrimary} />
+                </TouchableOpacity>
+              </GoldBorderCard>
+            </View>
+          </View>
+        </GoldBorderCard>
+      </View>
+
+      {/* Share Modal */}
+      <VerseShareModal
+        visible={shareModalVisible}
+        surahNumber={SURAH_NUMBER}
+        ayahNumber={AYAH_NUMBER}
+        arabicText={ARABIC_TEXT}
+        translationFr={TRANSLATION_FR}
+        translationEn={TRANSLATION_EN}
+        onClose={() => setShareModalVisible(false)}
+      />
+    </>
+  );
+};
+
+const styles = StyleSheet.create({
+  card: {
+    marginHorizontal: 16,
+    marginTop: 14,
+    marginBottom: 12,
+  },
+  tileContent: {
+    padding: 16,
+  },
+  arabicBox: {
+    paddingVertical: 6,
+    alignItems: 'center',
+  },
+  arabicText: {
+    fontFamily: 'KFGQPCHafs',
+    fontSize: 21,
+    lineHeight: 38,
+    textAlign: 'center',
+    writingDirection: 'rtl',
+  },
+  translationBox: {
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+  },
+  translationText: {
+    fontFamily: 'Outfit_400Regular',
+    fontSize: 13.5,
+    lineHeight: 20,
+    textAlign: 'center',
+    fontStyle: 'italic',
+  },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+    borderTopWidth: 1,
+    paddingTop: 10,
+  },
+  refGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  refSurah: {
+    fontFamily: 'Outfit_700Bold',
+    fontSize: 13,
+  },
+  refAyah: {
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 12,
+  },
+  actionsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  iconActionBtn: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

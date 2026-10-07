@@ -20,14 +20,8 @@ class PrayerWidgetModule(private val reactContext: ReactApplicationContext) :
             )
             prefs.edit().putString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, json).apply()
 
-            PrayerWidgetProvider.requestUpdate(reactContext)
-            PrayerWidgetSmallProvider.requestUpdate(reactContext)
-            PrayerWidgetHijriSquareProvider.requestUpdate(reactContext)
-            PrayerWidgetHijriProvider.requestUpdate(reactContext)
-            PrayerWidgetFullProvider.requestUpdate(reactContext)
-            PrayerWidgetVerseProvider.requestUpdate(reactContext)
-            PrayerWidgetCelestialProvider.requestUpdate(reactContext)
-            PrayerWidgetDashboardProvider.requestUpdate(reactContext)
+            PrayerWidgetSyncManager.register(reactContext)
+            PrayerWidgetSyncManager.refreshAllWidgets(reactContext)
 
             try {
                 val jsonObj = org.json.JSONObject(json)

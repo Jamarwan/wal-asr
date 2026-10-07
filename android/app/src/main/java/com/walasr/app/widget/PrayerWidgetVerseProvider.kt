@@ -31,8 +31,14 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        PrayerWidgetSyncManager.register(context)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
+        PrayerWidgetSyncManager.register(context)
         if (intent.action == ACTION_REFRESH ||
             intent.action == ACTION_REFRESH_VERSE ||
             intent.action == PrayerWidgetProvider.ACTION_REFRESH ||

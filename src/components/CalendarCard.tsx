@@ -277,8 +277,8 @@ export function CalendarCard({
               isRTL && { flexDirection: 'row-reverse' },
             ]}
           >
-            <Ionicons name="calendar-outline" size={13} color="#f2e7d2" />
-            <Text style={[styles.badgeText, { color: '#f2e7d2' }]}>
+            <Ionicons name="calendar-outline" size={13} color={theme.sectionBadgeIcon} />
+            <Text style={[styles.badgeText, { color: theme.sectionBadgeText }]}>
               {t.calendarCardTitle}
             </Text>
           </View>
@@ -869,7 +869,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   badge: {
     height: 28,
@@ -957,9 +957,11 @@ const styles = StyleSheet.create({
   largeDayNum: {
     fontSize: 34,
     fontFamily: 'Outfit_700Bold',
-    fontWeight: '900',
-    letterSpacing: -1,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    paddingHorizontal: 4,
     marginVertical: -2,
+    textAlign: 'center',
   },
   dateDetailTitle: {
     fontSize: 13,

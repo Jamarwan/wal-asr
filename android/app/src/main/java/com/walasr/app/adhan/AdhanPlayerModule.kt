@@ -123,16 +123,22 @@ class AdhanPlayerModule(reactContext: ReactApplicationContext) :
      */
     @ReactMethod
     fun persistCustomAudio(uri: String, promise: Promise) {
+        persistCustomAudioWithKey(uri, "custom", promise)
+    }
+
+    @ReactMethod
+    fun persistCustomAudioWithKey(uri: String, key: String?, promise: Promise) {
         try {
             val dir = File(appContext.filesDir, "adhan").apply { mkdirs() }
             val ext = uri.substringAfterLast('.', "mp3").substringBefore('?').take(5)
                 .takeIf { it.matches(Regex("[A-Za-z0-9]+")) } ?: "mp3"
-            val target = File(dir, "custom_${System.currentTimeMillis()}.$ext")
+            val safeKey = (key ?: "custom").replace(Regex("[^a-zA-Z0-9_]"), "")
+            val target = File(dir, "${safeKey}_${System.currentTimeMillis()}.$ext")
             val input = appContext.contentResolver.openInputStream(Uri.parse(uri))
                 ?: return promise.reject("adhan_persist_failed", "cannot open $uri")
             input.use { src -> target.outputStream().use { dst -> src.copyTo(dst) } }
-            // Remove previous custom files only once the new copy succeeded.
-            dir.listFiles()?.filter { it != target }?.forEach { it.delete() }
+            // Remove previous custom files of the SAME key prefix only
+            dir.listFiles()?.filter { it != target && it.name.startsWith("${safeKey}_") }?.forEach { it.delete() }
             promise.resolve(Uri.fromFile(target).toString())
         } catch (e: Exception) {
             promise.reject("adhan_persist_failed", e.message, e)

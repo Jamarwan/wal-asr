@@ -71,8 +71,8 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
                 isRTL && { flexDirection: 'row-reverse' },
               ]}
             >
-              <Ionicons name="sparkles" size={13} color="#f2e7d2" />
-              <Text style={[styles.badgeText, { color: '#f2e7d2' }]}>
+              <Ionicons name="sparkles" size={13} color={theme.sectionBadgeIcon} />
+              <Text style={[styles.badgeText, { color: theme.sectionBadgeText }]}>
                 {language === 'ar' ? 'آية اليوم' : 'VERSET DU JOUR'}
               </Text>
             </View>
@@ -123,7 +123,7 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
           </View>
 
           {/* Reference & Actions */}
-          <View style={[styles.footerRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.footerRow, { borderTopColor: theme.line }, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.refGroup, isRTL && { flexDirection: 'row-reverse' }]}>
               <Text style={[styles.refSurah, { color: theme.gold }]}>
                 {language === 'ar'
@@ -155,7 +155,7 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
                   <Ionicons
                     name={isLoading ? 'reload' : isPlaying ? 'pause' : 'play'}
                     size={14}
-                    color={isPlaying ? '#081c15' : '#F2E7D2'}
+                    color={isPlaying ? theme.bg : theme.sectionBadgeIcon}
                     style={!isPlaying && !isLoading ? { marginLeft: 1 } : undefined}
                   />
                 </TouchableOpacity>
@@ -216,14 +216,14 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    marginTop: 26,
+    marginTop: 16,
     marginBottom: 0,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   badge: {
     flexDirection: 'row',
@@ -234,7 +234,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   badgeText: {
-    color: '#F2E7D2',
     fontFamily: 'Outfit_700Bold',
     fontSize: 10.5,
     fontWeight: '800',
@@ -282,7 +281,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(207, 174, 104, 0.2)',
     paddingTop: 10,
   },
   refGroup: {

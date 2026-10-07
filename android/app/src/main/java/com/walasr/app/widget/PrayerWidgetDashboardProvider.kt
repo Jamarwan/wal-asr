@@ -63,8 +63,14 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
         appWidgetManager.updateAppWidget(appWidgetId, views)
     }
 
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        PrayerWidgetSyncManager.register(context)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
+        PrayerWidgetSyncManager.register(context)
         if (intent.action == ACTION_REFRESH ||
             intent.action == ACTION_REFRESH_DASHBOARD ||
             intent.action == PrayerWidgetProvider.ACTION_REFRESH ||
@@ -170,9 +176,9 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
 
                     // 3. Bannière Céleste Dynamique (Capture 1)
                     val astronomyJson = json.optJSONObject("astronomy")
-                    val sunAlt = astronomyJson?.optDouble("sunAlt")?.toFloat()
-                        ?: BannerWidgetRenderer.computeSunAltitude(now, json)
-                    val isNight = astronomyJson?.optBoolean("isNight") ?: (sunAlt < -6f)
+                    val computedSunAlt = BannerWidgetRenderer.computeSunAltitude(now, json)
+                    val sunAlt = computedSunAlt
+                    val isNight = sunAlt < -6f
 
                     val bannerBitmap = BannerWidgetRenderer.renderBannerBitmap(
                         context = context,

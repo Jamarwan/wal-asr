@@ -17,7 +17,9 @@ import {
   BackHandler,
   Dimensions,
   AppState,
+  Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -27,7 +29,8 @@ import { SvgXml } from 'react-native-svg';
 import { WALASR_SVG_INLINED } from '../assets/walasrSvg';
 import { WALASR_LOGO_GOLD_SVG } from '../assets/walasrLogoSvg';
 import { inlineGradientHrefs } from '../assets/svgUtils';
-import { BANNER_BG2_SVG_LIGHT, BANNER_BG2_SVG_DARK } from '../assets/bannerSvg';
+import { BANNER_BG2_SVG_LIGHT } from '../assets/bannerSvg';
+import { HOME_BANNERS, HomeBannerKey } from '../assets/bannersCatalog';
 
 import DynamicBanner from './DynamicBanner';
 import { GoldBorderCard, WALASR_GOLD_PALETTE, WALASR_ROSE_GOLD_PALETTE } from './GoldBorderCard';
@@ -41,9 +44,14 @@ import {
   toggleAudioPreview,
   stopAudioPreview,
   subscribeAudioState,
+  subscribeAudioProgress,
+  seekAudioPreview,
+  skipAudioPreview,
+  AudioProgressState,
   SOUND_CATALOG,
   SoundOptionItem,
 } from '../lib/audioService';
+import { AudioScrubberBar } from './AudioScrubberBar';
 
 import {
   triggerTestAdhanNotification,
@@ -257,6 +265,17 @@ const SETTINGS_I18N = {
     audioCurrentVoice: 'Voix :',
     audioMiddleOfTheNightLabel: 'Milieu de la nuit',
     audioLastThirdLabel: 'Dernier 1/3 (Tahajjud)',
+    audioReplaceVoice: 'Remplacer',
+    audioRestoreVoice: "Rétablir l'original",
+    audioDeleteVoice: 'Supprimer',
+    audioReplacedBadge: 'Audio personnalisé :',
+    audioConfirmDeleteTitle: 'Supprimer cet Adhan ?',
+    audioConfirmDeleteMsg: 'Cet Adhan sera masqué du catalogue. Vous pourrez le restaurer à tout moment.',
+    audioDeletedVoicesSection: 'Voix masquées du catalogue',
+    audioRestoreAllBtn: 'Restaurer tout',
+    audioRestoreItemBtn: 'Restaurer',
+    audioCancelBtn: 'Annuler',
+    audioDeleteBtn: 'Supprimer',
   },
   en: {
     locationGpsTitle: 'Ultra-Precise GPS Location',
@@ -390,6 +409,17 @@ const SETTINGS_I18N = {
     audioCurrentVoice: 'Voice:',
     audioMiddleOfTheNightLabel: 'Midnight',
     audioLastThirdLabel: 'Last Third (Tahajjud)',
+    audioReplaceVoice: 'Replace',
+    audioRestoreVoice: 'Restore original',
+    audioDeleteVoice: 'Remove',
+    audioReplacedBadge: 'Custom audio:',
+    audioConfirmDeleteTitle: 'Remove this Adhan?',
+    audioConfirmDeleteMsg: 'This Adhan will be hidden from the catalog. You can restore it anytime below.',
+    audioDeletedVoicesSection: 'Hidden catalog voices',
+    audioRestoreAllBtn: 'Restore all',
+    audioRestoreItemBtn: 'Restore',
+    audioCancelBtn: 'Cancel',
+    audioDeleteBtn: 'Remove',
   },
   ar: {
     locationGpsTitle: 'تحديد الموقع عبر GPS عالي الدقة',
@@ -523,6 +553,17 @@ const SETTINGS_I18N = {
     audioCurrentVoice: 'المؤذن:',
     audioMiddleOfTheNightLabel: 'منتصف الليل',
     audioLastThirdLabel: 'ثلث الليل الأخير (التهجد)',
+    audioReplaceVoice: 'استبدال',
+    audioRestoreVoice: 'استعادة الأصلي',
+    audioDeleteVoice: 'حذف',
+    audioReplacedBadge: 'صوت مخصص:',
+    audioConfirmDeleteTitle: 'حذف هذا الأذان؟',
+    audioConfirmDeleteMsg: 'سيتم إخفاء هذا الأذان من القائمة. يمكنك استعادته في أي وقت من الأسفل.',
+    audioDeletedVoicesSection: 'الأصوات المخفية من القائمة',
+    audioRestoreAllBtn: 'استعادة الكل',
+    audioRestoreItemBtn: 'استعادة',
+    audioCancelBtn: 'إلغاء',
+    audioDeleteBtn: 'حذف',
   },
 };
 
@@ -793,6 +834,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onOpenAod,
 }) => {
   const { theme: colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
+  const scrollBottomPadding = useMemo(() => Math.max(insets.bottom, 24) + 106, [insets.bottom]);
 
   // Local state for draft settings with complete adhanAudio defaults
   const sanitizedSettings = useMemo(() => ({
@@ -884,6 +927,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         weather,
         ephemeris,
         goldTheme: newSettings.goldTheme,
+        homeBanner: newSettings.homeBanner,
       });
     } catch (e) {
       console.warn('Auto widget sync error:', e);
@@ -953,11 +997,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     return () => backHandler.remove();
   }, [visible, onClose]);
 
-  // Listen to audio player state changes (playing key)
+  // Audio progress and scrubber state
+  const [audioProgress, setAudioProgress] = React.useState<AudioProgressState>({
+    playingKey: null,
+    isPlaying: false,
+    positionSec: 0,
+    durationSec: 0,
+  });
+
+  // Listen to audio player state and position changes
   React.useEffect(() => {
-    const unsub = subscribeAudioState((playingKey) => {
-      setCurrentlyPlayingKey(playingKey);
-      if (!playingKey) {
+    const unsub = subscribeAudioProgress((progress) => {
+      setAudioProgress(progress);
+      setCurrentlyPlayingKey(progress.playingKey);
+      if (!progress.playingKey) {
         setPlayingPrayerKey(null);
       }
     });
@@ -969,16 +1022,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     soundKey: string,
     customUri?: string
   ) => {
-    if (playingPrayerKey === prayerKey && currentlyPlayingKey) {
+    const isThisPrayerCurrentlyPlaying =
+      currentlyPlayingKey !== null &&
+      (playingPrayerKey === prayerKey || currentlyPlayingKey === soundKey);
+
+    if (isThisPrayerCurrentlyPlaying) {
       setPlayingPrayerKey(null);
       await stopAudioPreview();
-    } else {
-      if (currentlyPlayingKey) {
-        await stopAudioPreview();
-      }
-      setPlayingPrayerKey(prayerKey);
-      await toggleAudioPreview(soundKey, customUri);
+      return;
     }
+
+    setPlayingPrayerKey(prayerKey);
+    await toggleAudioPreview(soundKey, customUri);
+    setPlayingPrayerKey(prayerKey);
   };
 
   const checkHealth = useCallback(async () => {
@@ -1164,6 +1220,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const updated: AppSettings = {
       ...localSettings,
       goldTheme,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
+  };
+
+  const handleSelectHomeBanner = (homeBanner: HomeBannerKey) => {
+    const updated: AppSettings = {
+      ...localSettings,
+      homeBanner,
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
@@ -1397,6 +1463,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     if (soundKey === 'custom' && localSettings.adhanAudio.customAudio) {
       return localSettings.adhanAudio.customAudio.name;
     }
+    const replaced = localSettings.adhanAudio.replacedVoices?.[soundKey];
+    if (replaced) {
+      return replaced.name;
+    }
     const stdInfo = STANDARD_VOICES_I18N[lang]?.[soundKey] || STANDARD_VOICES_I18N['fr'][soundKey];
     if (stdInfo) return stdInfo.label;
     const catalogItem = SOUND_CATALOG.find((s) => s.key === soundKey);
@@ -1421,7 +1491,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const file = result.assets[0];
         // Copy out of the cache directory (purgeable by Android) into private storage.
-        const persistedUri = await AdhanPlayer.persistCustomAudio(file.uri);
+        const persistedUri = await AdhanPlayer.persistCustomAudio(file.uri, 'custom');
         const updated: AppSettings = {
           ...localSettings,
           adhanAudio: {
@@ -1441,6 +1511,145 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     } finally {
       setIsUploadingAudio(false);
     }
+  };
+
+  const handleReplaceCatalogVoice = async (voiceKey: string) => {
+    try {
+      setIsUploadingAudio(true);
+      const hasNative = !!(globalThis as any)?.expo?.modules?.ExpoDocumentPicker;
+      if (!hasNative) {
+        alert('Le sélecteur de fichiers nécessite l\'installation du nouvel APK.');
+        return;
+      }
+      const pickerMod = require('expo-document-picker');
+
+      const result = await pickerMod.getDocumentAsync({
+        type: ['audio/*'],
+        copyToCacheDirectory: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const file = result.assets[0];
+        const persistedUri = await AdhanPlayer.persistCustomAudio(file.uri, voiceKey);
+        const currentReplaced = { ...(localSettings.adhanAudio.replacedVoices || {}) };
+        currentReplaced[voiceKey] = {
+          uri: persistedUri,
+          name: file.name || `${voiceKey}.mp3`,
+          dateAdded: Date.now(),
+        };
+
+        const updated: AppSettings = {
+          ...localSettings,
+          adhanAudio: {
+            ...localSettings.adhanAudio,
+            replacedVoices: currentReplaced,
+          },
+        };
+        setLocalSettings(updated);
+        onSaveSettings(updated);
+
+        // If currently previewing this sound, switch preview to newly imported audio
+        if (currentlyPlayingKey === voiceKey) {
+          stopAudioPreview();
+          toggleAudioPreview(voiceKey, persistedUri);
+        }
+      }
+    } catch (err) {
+      console.warn('Erreur remplacement audio catalogue:', err);
+    } finally {
+      setIsUploadingAudio(false);
+    }
+  };
+
+  const handleRestoreOriginalVoice = (voiceKey: string) => {
+    const currentReplaced = { ...(localSettings.adhanAudio.replacedVoices || {}) };
+    delete currentReplaced[voiceKey];
+
+    const updated: AppSettings = {
+      ...localSettings,
+      adhanAudio: {
+        ...localSettings.adhanAudio,
+        replacedVoices: currentReplaced,
+      },
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+
+    if (currentlyPlayingKey === voiceKey) {
+      stopAudioPreview();
+    }
+  };
+
+  const handleDeleteCatalogVoice = (voiceKey: string, voiceLabel: string) => {
+    Alert.alert(
+      i18n.audioConfirmDeleteTitle,
+      `${voiceLabel}\n\n${i18n.audioConfirmDeleteMsg}`,
+      [
+        { text: i18n.audioCancelBtn, style: 'cancel' },
+        {
+          text: i18n.audioDeleteBtn,
+          style: 'destructive',
+          onPress: () => {
+            const currentDeleted = Array.from(
+              new Set([...(localSettings.adhanAudio.deletedVoices || []), voiceKey])
+            );
+            const currentReplaced = { ...(localSettings.adhanAudio.replacedVoices || {}) };
+            delete currentReplaced[voiceKey];
+
+            const isFajrPicker = voicePickerPrayer === 'fajr';
+            const defaultVoice = isFajrPicker ? 'fajr_makkah' : 'makkah';
+            const updatedPrayerSounds = { ...(localSettings.adhanAudio.prayerSounds || {}) };
+            if (voicePickerPrayer && updatedPrayerSounds[voicePickerPrayer] === voiceKey) {
+              updatedPrayerSounds[voicePickerPrayer] = defaultVoice;
+            }
+
+            const updated: AppSettings = {
+              ...localSettings,
+              adhanAudio: {
+                ...localSettings.adhanAudio,
+                deletedVoices: currentDeleted,
+                replacedVoices: currentReplaced,
+                prayerSounds: updatedPrayerSounds,
+                soundType: localSettings.adhanAudio.soundType === voiceKey ? 'makkah' : localSettings.adhanAudio.soundType,
+                fajrSoundType: localSettings.adhanAudio.fajrSoundType === voiceKey ? 'fajr_makkah' : localSettings.adhanAudio.fajrSoundType,
+              },
+            };
+
+            if (currentlyPlayingKey === voiceKey) {
+              stopAudioPreview();
+            }
+
+            setLocalSettings(updated);
+            onSaveSettings(updated);
+          },
+        },
+      ]
+    );
+  };
+
+  const handleRestoreDeletedVoice = (voiceKey: string) => {
+    const currentDeleted = (localSettings.adhanAudio.deletedVoices || []).filter((k) => k !== voiceKey);
+    const updated: AppSettings = {
+      ...localSettings,
+      adhanAudio: {
+        ...localSettings.adhanAudio,
+        deletedVoices: currentDeleted,
+      },
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+  };
+
+  const handleRestoreAllDeletedVoices = () => {
+    const updated: AppSettings = {
+      ...localSettings,
+      adhanAudio: {
+        ...localSettings.adhanAudio,
+        deletedVoices: [],
+      },
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
   };
 
   const setPreReminderMinutes = (minutes: number) => {
@@ -1616,13 +1825,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </View>
 
           {/* Content Body */}
-          <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: scrollBottomPadding }} showsVerticalScrollIndicator={false}>
             {/* TAB 1: LOCATION */}
             {activeTab === 'location' && (
               <View style={styles.tabContent}>
                 {/* GPS Auto Toggle Card */}
                 <TouchableOpacity
-                  style={{ width: '100%', marginBottom: localSettings.locationMode === 'gps' ? 10 : 16 }}
+                  style={{ width: '100%' }}
                   onPress={handleToggleGps}
                   activeOpacity={0.8}
                 >
@@ -2206,7 +2415,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={18}
                   angle="diagonal"
                   innerBackgroundColor={colors.card}
-                  style={{ marginBottom: 16 }}
                 >
                   <View style={styles.offsetsContainer}>
                     {[
@@ -2320,7 +2528,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     (isSystemOnly ? 'system_default' : (localSettings.adhanAudio.soundType || 'makkah'));
                   const isSystemSound = isSystemOnly || currentSound === 'system_default';
                   const isPlayingThisPrayer =
-                    playingPrayerKey === p.key && !!currentlyPlayingKey;
+                    currentlyPlayingKey !== null &&
+                    (playingPrayerKey === p.key || (playingPrayerKey === null && currentlyPlayingKey === currentSound));
                   const voiceName = getVoiceDisplayName(currentSound);
 
                   return (
@@ -2331,7 +2540,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       angle="diagonal"
                       glow={isEnabled}
                       innerBackgroundColor={colors.card}
-                      style={{ marginBottom: 12 }}
                     >
                       <View style={styles.prayerCardInner}>
                         {/* Header: Title + Switch */}
@@ -2452,80 +2660,101 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                                 {/* If Adhan audio: display voice name, preview and modify buttons */}
                                 {!isSystemSound && (
-                                  <View style={[styles.prayerVoiceRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                                    <View
-                                      style={[
-                                        { flex: 1 },
-                                        isRTL ? { marginLeft: 8, alignItems: 'flex-end' } : { marginRight: 8 },
-                                      ]}
-                                    >
-                                      <Text style={[styles.prayerVoicePrefix, isRTL && { textAlign: 'right' }]}>
-                                        {i18n.audioCurrentVoice}
-                                      </Text>
-                                      <Text
-                                        style={[styles.prayerVoiceLabel, isRTL && { textAlign: 'right' }]}
-                                        numberOfLines={1}
-                                      >
-                                        {voiceName}
-                                      </Text>
-                                    </View>
-
-                                    <View
-                                      style={[
-                                        styles.prayerVoiceActions,
-                                        isRTL && { flexDirection: 'row-reverse' },
-                                      ]}
-                                    >
-                                      <TouchableOpacity
+                                  <View style={styles.prayerVoiceContainer}>
+                                    <View style={[styles.prayerVoiceRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                                      <View
                                         style={[
-                                          styles.playStopBtn,
-                                          isPlayingThisPrayer && styles.playStopBtnActive,
-                                          isRTL && { flexDirection: 'row-reverse' },
+                                          { flex: 1 },
+                                          isRTL ? { marginLeft: 8, alignItems: 'flex-end' } : { marginRight: 8 },
                                         ]}
-                                        onPress={() =>
-                                          handleTogglePrayerPreview(
-                                            p.key,
-                                            currentSound === 'custom' ? 'custom' : currentSound,
-                                            currentSound === 'custom'
-                                              ? localSettings.adhanAudio.customAudio?.uri
-                                              : undefined
-                                          )
-                                        }
-                                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                                       >
-                                        <Ionicons
-                                          name={isPlayingThisPrayer ? 'stop' : 'play'}
-                                          size={13}
-                                          color={isPlayingThisPrayer ? '#FFFFFF' : (isDark ? '#F2E7D2' : colors.emerald)}
-                                        />
+                                        <Text style={[styles.prayerVoicePrefix, isRTL && { textAlign: 'right' }]}>
+                                          {i18n.audioCurrentVoice}
+                                        </Text>
                                         <Text
-                                          style={[
-                                            styles.playStopText,
-                                            isPlayingThisPrayer && styles.playStopTextActive,
-                                          ]}
+                                          style={[styles.prayerVoiceLabel, isRTL && { textAlign: 'right' }]}
+                                          numberOfLines={1}
                                         >
-                                          {isPlayingThisPrayer ? i18n.audioStopBtn : i18n.audioPlayBtn}
+                                          {voiceName}
                                         </Text>
-                                      </TouchableOpacity>
+                                      </View>
 
-                                      <TouchableOpacity
+                                      <View
                                         style={[
-                                          styles.prayerModifyBtn,
+                                          styles.prayerVoiceActions,
                                           isRTL && { flexDirection: 'row-reverse' },
                                         ]}
-                                        onPress={() => {
-                                          stopAudioPreview();
-                                          setPlayingPrayerKey(null);
-                                          setVoicePickerPrayer(p.key as NotificationPrayerKey);
-                                        }}
-                                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                                       >
-                                        <Ionicons name="pencil" size={13} color="#F2E7D2" />
-                                        <Text style={styles.prayerModifyBtnText}>
-                                          {i18n.audioModifyVoice}
-                                        </Text>
-                                      </TouchableOpacity>
+                                        <TouchableOpacity
+                                          style={[
+                                            styles.playStopBtn,
+                                            isPlayingThisPrayer && styles.playStopBtnActive,
+                                            isRTL && { flexDirection: 'row-reverse' },
+                                          ]}
+                                          onPress={() => {
+                                            const soundUri =
+                                              currentSound === 'custom'
+                                                ? localSettings.adhanAudio.customAudio?.uri
+                                                : localSettings.adhanAudio.replacedVoices?.[currentSound]?.uri;
+                                            handleTogglePrayerPreview(
+                                              p.key,
+                                              currentSound === 'custom' ? 'custom' : currentSound,
+                                              soundUri
+                                            );
+                                          }}
+                                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                                        >
+                                          <Ionicons
+                                            name={isPlayingThisPrayer ? 'stop' : 'play'}
+                                            size={13}
+                                            color={isPlayingThisPrayer ? colors.sectionBadgeIcon : (isDark ? colors.textPrimary : colors.emerald)}
+                                          />
+                                          <Text
+                                            style={[
+                                              styles.playStopText,
+                                              isPlayingThisPrayer && styles.playStopTextActive,
+                                            ]}
+                                            numberOfLines={1}
+                                          >
+                                            {isPlayingThisPrayer ? i18n.audioStopBtn : i18n.audioPlayBtn}
+                                          </Text>
+                                        </TouchableOpacity>
+
+                                        <TouchableOpacity
+                                          style={[
+                                            styles.prayerModifyBtn,
+                                            isRTL && { flexDirection: 'row-reverse' },
+                                          ]}
+                                          onPress={() => {
+                                            stopAudioPreview();
+                                            setPlayingPrayerKey(null);
+                                            setVoicePickerPrayer(p.key as NotificationPrayerKey);
+                                          }}
+                                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                                        >
+                                          <Ionicons name="pencil" size={13} color={colors.sectionBadgeIcon} />
+                                          <Text style={styles.prayerModifyBtnText} numberOfLines={1}>
+                                            {i18n.audioModifyVoice}
+                                          </Text>
+                                        </TouchableOpacity>
+                                      </View>
                                     </View>
+
+                                    {/* Barre de défilement audio pleine largeur sous la ligne */}
+                                    {isPlayingThisPrayer && (
+                                      <View style={styles.prayerScrubberWrapper}>
+                                        <AudioScrubberBar
+                                          positionSec={audioProgress.positionSec}
+                                          durationSec={audioProgress.durationSec}
+                                          onSeek={seekAudioPreview}
+                                          onSkip={skipAudioPreview}
+                                          isRTL={isRTL}
+                                          accentColor={isDark ? colors.borderGold : colors.emerald}
+                                          isDark={isDark}
+                                          isOnAccentBg={false}
+                                        />
+                                      </View>
+                                    )}
                                   </View>
                                 )}
                               </>
@@ -2545,7 +2774,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={16}
                   angle="diagonal"
                   innerBackgroundColor={colors.card}
-                  style={{ marginBottom: 16 }}
                 >
                   <View style={{ padding: 14 }}>
                     <View style={[styles.reminderChipsRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -2586,7 +2814,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </View>
 
                 {/* 8. ÉTAT DES NOTIFICATIONS & FIABILITÉ (Audit Point 10) */}
-                <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, marginBottom: 8 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }, isRTL && { flexDirection: 'row-reverse' }]}>
                   <Text style={[styles.sectionTitleWithoutMargin]}>
                     {i18n.audioHealthTitle}
                   </Text>
@@ -2609,7 +2837,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={16}
                   angle="diagonal"
                   innerBackgroundColor={colors.card}
-                  style={{ marginBottom: 20 }}
                 >
                   <View style={styles.healthCardContent}>
                     {/* Item 1: Notifications d'alerte */}
@@ -2889,7 +3116,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={16}
                   angle="diagonal"
                   innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  style={{ marginBottom: 14 }}
                   contentStyle={{ padding: 16 }}
                 >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -2993,7 +3219,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={16}
                   angle="diagonal"
                   innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  style={{ marginBottom: 14 }}
                   contentStyle={{ padding: 16 }}
                 >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -3097,7 +3322,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={16}
                   angle="diagonal"
                   innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  style={{ marginBottom: 14 }}
                   contentStyle={{ padding: 16 }}
                 >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -3201,7 +3425,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={16}
                   angle="diagonal"
                   innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  style={{ marginBottom: 14 }}
                   contentStyle={{ padding: 16 }}
                 >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -3301,7 +3524,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={16}
                   angle="diagonal"
                   innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  style={{ marginBottom: 14 }}
                   contentStyle={{ padding: 16 }}
                 >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -3400,7 +3622,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={16}
                   angle="diagonal"
                   innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  style={{ marginBottom: 14 }}
                   contentStyle={{ padding: 16 }}
                 >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -3499,7 +3720,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={16}
                   angle="diagonal"
                   innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  style={{ marginBottom: 14 }}
                   contentStyle={{ padding: 16 }}
                 >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -3598,7 +3818,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={16}
                   angle="diagonal"
                   innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  style={{ marginBottom: 14 }}
                   contentStyle={{ padding: 16 }}
                 >
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -3698,7 +3917,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={16}
                   angle="diagonal"
                   innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
-                  style={{ marginTop: 8, marginBottom: 20 }}
                   contentStyle={{ padding: 16 }}
                 >
                   <Text style={[styles.widgetTitle, { marginBottom: 12 }, isRTL && { textAlign: 'right' }]}>
@@ -3768,7 +3986,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <TouchableOpacity
                   activeOpacity={0.88}
                   onPress={() => handleSelectGoldTheme('gold_24k')}
-                  style={{ marginBottom: 14 }}
                 >
                   <GoldBorderCard
                     palette={WALASR_GOLD_PALETTE}
@@ -3902,7 +4119,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <TouchableOpacity
                   activeOpacity={0.88}
                   onPress={() => handleSelectGoldTheme('rose_gold')}
-                  style={{ marginBottom: 14 }}
                 >
                   <GoldBorderCard
                     palette={WALASR_GOLD_PALETTE}
@@ -4037,8 +4253,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderWidth={1}
                   borderRadius={14}
                   angle="horizontal"
-                  innerBackgroundColor={isDark ? 'rgba(28, 30, 34, 0.7)' : 'rgba(243, 239, 234, 0.7)'}
-                  style={{ marginTop: 4, marginBottom: 16 }}
+                  innerBackgroundColor={colors.card}
                   contentStyle={{ padding: 14 }}
                 >
                   <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -4053,14 +4268,149 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </View>
                 </GoldBorderCard>
 
-                {/* 4. ALWAYS-ON DISPLAY & VEILLEUSE OLED */}
+                {/* ══════════════════════════════════════════════════════════════════ */}
+                {/* 4. BANNIÈRES CÉLESTES D'ACCUEIL                                   */}
+                {/* ══════════════════════════════════════════════════════════════════ */}
+                <View style={{ marginTop: 4 }}>
+                  <Text style={styles.sectionTitle}>
+                    {lang === 'ar' ? 'شريط الشاشة الرئيسية السماوي' : lang === 'en' ? 'Home Celestial Banner' : 'Bannières Célestes d’Accueil'}
+                  </Text>
+                  <Text style={styles.widgetSub}>
+                    {lang === 'ar'
+                      ? 'اختر اللوحة الفنية التفاعلية لشريط الشاشة الرئيسية. يتفاعل كل مشهد في الوقت الحقيقي مع مسار الشمس، مراحل القمر، وتغيرات الطقس الحية.'
+                      : lang === 'en'
+                      ? 'Choose your favorite dynamic illustration for the home screen header. Each landscape reacts in real-time to the sun, moon phase and live weather.'
+                      : 'Choisissez l’illustration vectorielle animée de l’écran d’accueil. Chaque décor s’illumine et s’assombrit en temps réel selon le soleil, la lune et la météo.'}
+                  </Text>
+                </View>
+
+                {HOME_BANNERS.map((bannerItem) => {
+                  const isSelected = (localSettings.homeBanner || 'bg-4') === bannerItem.id;
+                  const bannerTitle = lang === 'ar' ? bannerItem.titleAr : lang === 'en' ? bannerItem.titleEn : bannerItem.titleFr;
+                  const bannerSubtitle = lang === 'ar' ? bannerItem.subtitleAr : lang === 'en' ? bannerItem.subtitleEn : bannerItem.subtitleFr;
+                  const bannerIcon: keyof typeof Ionicons.glyphMap =
+                    bannerItem.id === 'bg-4'
+                      ? 'compass-outline'
+                      : bannerItem.id === 'bg-1'
+                      ? 'business-outline'
+                      : bannerItem.id === 'bg-2'
+                      ? 'bonfire-outline'
+                      : 'water-outline';
+                  const activeBannerLat = localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.latitude : localSettings.selectedCity.latitude;
+                  const activeBannerLon = localSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.longitude : localSettings.selectedCity.longitude;
+
+                  return (
+                    <TouchableOpacity
+                      key={bannerItem.id}
+                      activeOpacity={0.88}
+                      onPress={() => handleSelectHomeBanner(bannerItem.id)}
+                    >
+                      <GoldBorderCard
+                        palette={WALASR_GOLD_PALETTE}
+                        borderWidth={isSelected ? 2.5 : 1.2}
+                        borderRadius={18}
+                        angle="diagonal"
+                        glow={isSelected}
+                        innerBackgroundColor={colors.card}
+                        contentStyle={{ padding: 16 }}
+                      >
+                        <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, gap: 8 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <View style={{
+                              width: 38,
+                              height: 38,
+                              borderRadius: 12,
+                              backgroundColor: 'rgba(207, 174, 104, 0.16)',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              borderWidth: 1,
+                              borderColor: WALASR_GOLD_PALETTE.radiant,
+                              flexShrink: 0,
+                            }}>
+                              <Ionicons name={bannerIcon} size={20} color={WALASR_GOLD_PALETTE.radiant} />
+                            </View>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 15, fontWeight: '700', color: colors.textPrimary }} numberOfLines={1}>
+                                {bannerTitle}
+                              </Text>
+                              <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted, marginTop: 1 }} numberOfLines={1} ellipsizeMode="tail">
+                                {bannerSubtitle}
+                              </Text>
+                            </View>
+                          </View>
+
+                          {isSelected ? (
+                            <View style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 4,
+                              paddingHorizontal: 10,
+                              height: 28,
+                              borderRadius: 14,
+                              backgroundColor: 'rgba(207, 174, 104, 0.20)',
+                              borderWidth: 1,
+                              borderColor: WALASR_GOLD_PALETTE.radiant,
+                              flexShrink: 0,
+                              minWidth: 74,
+                            }}>
+                              <Ionicons name="checkmark-circle" size={13} color={WALASR_GOLD_PALETTE.radiant} />
+                              <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11, fontWeight: '700', color: WALASR_GOLD_PALETTE.radiant }}>
+                                {lang === 'ar' ? 'نشط' : lang === 'en' ? 'ACTIVE' : 'ACTIF'}
+                              </Text>
+                            </View>
+                          ) : (
+                            <View style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 4,
+                              paddingHorizontal: 10,
+                              height: 28,
+                              borderRadius: 14,
+                              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                              borderWidth: 1,
+                              borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.10)',
+                              flexShrink: 0,
+                              minWidth: 74,
+                            }}>
+                              <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 11, fontWeight: '600', color: colors.textMuted }}>
+                                {lang === 'ar' ? 'اختيار' : lang === 'en' ? 'SELECT' : 'CHOISIR'}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+
+                        {/* Prévisualisation dynamique miniature */}
+                        <View style={{
+                          height: 68,
+                          borderRadius: 10,
+                          overflow: 'hidden',
+                          borderWidth: 1,
+                          borderColor: isSelected ? 'rgba(207, 174, 104, 0.4)' : 'rgba(255, 255, 255, 0.08)',
+                          backgroundColor: isDark ? '#0B131E' : '#fbd7b2',
+                        }}>
+                          <DynamicBanner
+                            lightXml={bannerItem.xml}
+                            lat={activeBannerLat}
+                            lon={activeBannerLon}
+                            weather={weather}
+                            fit="cover"
+                            style={{ width: '100%', height: '100%' }}
+                          />
+                        </View>
+                      </GoldBorderCard>
+                    </TouchableOpacity>
+                  );
+                })}
+
+                {/* 5. ALWAYS-ON DISPLAY & VEILLEUSE OLED */}
                 <GoldBorderCard
                   palette={WALASR_GOLD_PALETTE}
                   borderWidth={1.5}
                   borderRadius={18}
                   angle="diagonal"
-                  innerBackgroundColor={isDark ? '#0c1214' : colors.bgCard}
-                  style={{ marginTop: 12, marginBottom: 16 }}
+                  innerBackgroundColor={colors.card}
                   contentStyle={{ padding: 18 }}
                 >
                   <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -4110,17 +4460,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: 8,
-                      backgroundColor: '#0F4D44',
+                      backgroundColor: colors.badgeBg,
                       paddingVertical: 12,
                       paddingHorizontal: 16,
                       borderRadius: 12,
                       borderWidth: 1,
-                      borderColor: WALASR_GOLD_PALETTE.radiant,
+                      borderColor: colors.borderGold,
                       marginBottom: 16,
                     }}
                   >
-                    <Ionicons name="play" size={16} color="#F2E7D2" />
-                    <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 14, color: '#F2E7D2' }}>
+                    <Ionicons name="play" size={16} color={colors.sectionBadgeIcon} />
+                    <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 14, color: colors.sectionBadgeText }}>
                       {lang === 'ar' ? 'تشغيل وضع الشاشة الدائمة الآن' : lang === 'en' ? 'Launch Always-On Display Now' : 'Lancer la veilleuse OLED maintenant'}
                     </Text>
                   </TouchableOpacity>
@@ -4132,7 +4482,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     justifyContent: 'space-between',
                     paddingVertical: 10,
                     borderTopWidth: 1,
-                    borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                    borderTopColor: colors.line,
                   }, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={{ flex: 1, paddingRight: isRTL ? 0 : 12, paddingLeft: isRTL ? 12 : 0 }}>
                       <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 14, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }}>
@@ -4156,8 +4506,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         setLocalSettings(updated);
                         onSaveSettings(updated);
                       }}
-                      trackColor={{ false: isDark ? '#333' : '#ddd', true: '#0F4D44' }}
-                      thumbColor={localSettings.aodAutoOnCharging ? '#CFAE68' : '#fff'}
+                      trackColor={{ false: colors.cardBorder, true: colors.badgeBg }}
+                      thumbColor={localSettings.aodAutoOnCharging ? colors.gold : '#FFFFFF'}
                     />
                   </View>
 
@@ -4168,7 +4518,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     justifyContent: 'space-between',
                     paddingVertical: 10,
                     borderTopWidth: 1,
-                    borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                    borderTopColor: colors.line,
                   }, isRTL && { flexDirection: 'row-reverse' }]}>
                     <View style={{ flex: 1, paddingRight: isRTL ? 0 : 12, paddingLeft: isRTL ? 12 : 0 }}>
                       <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 14, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }}>
@@ -4192,8 +4542,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         setLocalSettings(updated);
                         onSaveSettings(updated);
                       }}
-                      trackColor={{ false: isDark ? '#333' : '#ddd', true: '#0F4D44' }}
-                      thumbColor={localSettings.aodShowSeconds ? '#CFAE68' : '#fff'}
+                      trackColor={{ false: colors.cardBorder, true: colors.badgeBg }}
+                      thumbColor={localSettings.aodShowSeconds ? colors.gold : '#FFFFFF'}
                     />
                   </View>
 
@@ -4258,7 +4608,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={18}
                   angle="diagonal"
                   innerBackgroundColor={isDark ? colors.bgCard : colors.card}
-                  style={{ marginBottom: 14 }}
                   contentStyle={styles.aboutHeroCard}
                 >
                   <View style={styles.aboutLogoWrap}>
@@ -4296,7 +4645,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   borderRadius={18}
                   angle="diagonal"
                   innerBackgroundColor={colors.badgeBg}
-                  style={{ marginBottom: 14 }}
                   contentStyle={{
                     paddingHorizontal: 20,
                     paddingTop: 20,
@@ -4477,8 +4825,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </GoldBorderCard>
               </View>
             )}
-
-            <View style={{ height: 40 }} />
           </ScrollView>
 
           {/* VOICE PICKER OVERLAY */}
@@ -4495,7 +4841,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   style={styles.voicePickerBackBtn}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={20} color="#F2E7D2" />
+                  <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={20} color={colors.sectionBadgeIcon} />
                 </TouchableOpacity>
 
                 <View style={[styles.voicePickerHeaderTitles, isRTL && { alignItems: 'flex-end' }]}>
@@ -4516,13 +4862,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   style={styles.voicePickerCloseBtn}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <Ionicons name="close" size={20} color="#F2E7D2" />
+                  <Ionicons name="close" size={20} color={colors.sectionBadgeIcon} />
                 </TouchableOpacity>
               </View>
 
               <ScrollView
                 style={{ flex: 1 }}
-                contentContainerStyle={{ padding: 16, paddingBottom: 160 }}
+                contentContainerStyle={{ padding: 16, paddingBottom: scrollBottomPadding }}
                 showsVerticalScrollIndicator={false}
               >
                 {/* Option: Appliquer cette voix à toutes les prières (masqué pour le Fajr car ses adhans sont spécifiques) */}
@@ -4555,7 +4901,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         innerBackgroundColor={colors.badgeBg}
                         contentStyle={[styles.applyAllBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
                       >
-                        <Ionicons name="duplicate-outline" size={17} color="#F2E7D2" />
+                        <Ionicons name="duplicate-outline" size={17} color={colors.sectionBadgeIcon} />
                         <Text style={styles.applyAllBtnText}>
                           {i18n.audioApplyToAllPrayers}
                         </Text>
@@ -4575,9 +4921,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           : 'Adhans du Fajr (avec « As-Salatu Khayrun Minan-Nawm »)')
                     : i18n.audioMuadhinTitle;
 
-                  const filteredCatalog = isFajrPicker
+                  const deletedVoices = localSettings.adhanAudio.deletedVoices || [];
+                  const replacedVoices = localSettings.adhanAudio.replacedVoices || {};
+
+                  const allCategoryVoices = isFajrPicker
                     ? SOUND_CATALOG.filter((s) => s.category === 'fajr')
                     : SOUND_CATALOG.filter((s) => s.category === 'standard');
+
+                  const filteredCatalog = allCategoryVoices.filter((s) => !deletedVoices.includes(s.key));
+                  const hiddenCategoryVoices = allCategoryVoices.filter((s) => deletedVoices.includes(s.key));
 
                   return (
                     <>
@@ -4592,6 +4944,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               localSettings.adhanAudio.soundType ||
                               (isFajrPicker ? 'fajr_makkah' : 'makkah')) === s.key;
                           const isPlaying = currentlyPlayingKey === s.key;
+                          const replacedInfo = replacedVoices[s.key];
                           const stdInfo =
                             STANDARD_VOICES_I18N[lang]?.[s.key] ||
                             STANDARD_VOICES_I18N['fr'][s.key] || { label: s.label, sub: s.sub };
@@ -4610,57 +4963,153 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           innerBackgroundColor={
                             isSelected
                               ? colors.badgeBg
-                              : (isDark ? '#1C1E22' : colors.card)
+                              : colors.card
                           }
-                          contentStyle={[styles.soundCardContent, isRTL && { flexDirection: 'row-reverse' }]}
+                          contentStyle={{ padding: 12 }}
                         >
-                          <Ionicons
-                            name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                            size={20}
-                            color={isSelected ? '#CFAE68' : (isDark ? 'rgba(207, 174, 104, 0.4)' : '#94A3B8')}
-                          />
-                          <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
-                            <Text style={[styles.soundLabel, isSelected && { color: '#F2E7D2' }]}>
-                              {stdInfo.label}
-                            </Text>
-                            <Text style={[styles.soundSub, isSelected && { color: 'rgba(242, 231, 210, 0.85)' }]}>
-                              {stdInfo.sub}
-                            </Text>
+                          <View style={[styles.soundCardRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <Ionicons
+                              name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                              size={20}
+                              color={isSelected ? colors.borderGold : colors.textMuted}
+                            />
+                            <View style={[styles.soundLeft, isRTL && { marginRight: 0, marginLeft: 10, alignItems: 'flex-end' }]}>
+                              <Text style={[styles.soundLabel, isSelected && { color: colors.sectionBadgeText }]}>
+                                {replacedInfo ? replacedInfo.name : stdInfo.label}
+                              </Text>
+                              <Text style={[styles.soundSub, isSelected && { color: colors.sectionBadgeText }]}>
+                                {replacedInfo ? stdInfo.label : stdInfo.sub}
+                              </Text>
+                              {replacedInfo && (
+                                <View style={[styles.replacedVoiceBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                                  <Ionicons name="sparkles" size={11} color={colors.gold} />
+                                  <Text style={styles.replacedVoiceBadgeText} numberOfLines={1}>
+                                    {i18n.audioReplacedBadge} {replacedInfo.name}
+                                  </Text>
+                                </View>
+                              )}
+                            </View>
+
+                            <TouchableOpacity
+                              style={[
+                                styles.playStopBtn,
+                                isSelected && styles.playStopBtnSelected,
+                                isPlaying && styles.playStopBtnActive,
+                                isRTL && { flexDirection: 'row-reverse' },
+                              ]}
+                              onPress={() => {
+                                setPlayingPrayerKey(null);
+                                toggleAudioPreview(s.key, replacedInfo?.uri);
+                              }}
+                              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                            >
+                              <Ionicons
+                                name={isPlaying ? 'stop' : 'play'}
+                                size={14}
+                                color={isPlaying ? colors.sectionBadgeIcon : (isSelected ? colors.sectionBadgeIcon : (isDark ? colors.textPrimary : colors.emerald))}
+                              />
+                              <Text
+                                style={[
+                                  styles.playStopText,
+                                  isSelected && !isPlaying && { color: colors.sectionBadgeText },
+                                  isPlaying && styles.playStopTextActive,
+                                ]}
+                                numberOfLines={1}
+                              >
+                                {isPlaying ? i18n.audioStopBtn : i18n.audioPlayBtn}
+                              </Text>
+                            </TouchableOpacity>
                           </View>
 
-                          <TouchableOpacity
-                            style={[
-                              styles.playStopBtn,
-                              isSelected && styles.playStopBtnSelected,
-                              isPlaying && styles.playStopBtnActive,
-                              isRTL && { flexDirection: 'row-reverse' },
-                            ]}
-                            onPress={() => {
-                              setPlayingPrayerKey(null);
-                              toggleAudioPreview(s.key);
-                            }}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          >
-                            <Ionicons
-                              name={isPlaying ? 'stop' : 'play'}
-                              size={14}
-                              color={isPlaying ? '#FFFFFF' : (isSelected ? '#F2E7D2' : (isDark ? '#F2E7D2' : colors.emerald))}
+                          {/* Curseur dynamique lors de l'écoute */}
+                          {isPlaying && (
+                            <AudioScrubberBar
+                              positionSec={audioProgress.positionSec}
+                              durationSec={audioProgress.durationSec}
+                              onSeek={seekAudioPreview}
+                              onSkip={skipAudioPreview}
+                              isRTL={isRTL}
+                              accentColor={isSelected ? colors.goldLight : (isDark ? colors.borderGold : colors.emerald)}
+                              isDark={isDark}
+                              isOnAccentBg={isSelected}
                             />
-                            <Text
-                              style={[
-                                styles.playStopText,
-                                isSelected && !isPlaying && { color: '#F2E7D2' },
-                                isPlaying && styles.playStopTextActive,
-                              ]}
+                          )}
+
+                          {/* Actions: Remplacer / Rétablir / Supprimer */}
+                          <View style={[styles.catalogItemActionsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                            <TouchableOpacity
+                              style={[styles.catalogItemActionBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                              onPress={() => handleReplaceCatalogVoice(s.key)}
+                              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                              activeOpacity={0.7}
                             >
-                              {isPlaying ? i18n.audioStopBtn : i18n.audioPlayBtn}
-                            </Text>
-                          </TouchableOpacity>
+                              <Ionicons name="swap-horizontal" size={13} color={isDark ? colors.textPrimary : colors.emerald} />
+                              <Text style={styles.catalogItemActionBtnText}>{i18n.audioReplaceVoice}</Text>
+                            </TouchableOpacity>
+
+                            {replacedInfo && (
+                              <TouchableOpacity
+                                style={[styles.catalogItemActionBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                                onPress={() => handleRestoreOriginalVoice(s.key)}
+                                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                                activeOpacity={0.7}
+                              >
+                                <Ionicons name="arrow-undo-outline" size={13} color={colors.gold} />
+                                <Text style={[styles.catalogItemActionBtnText, { color: colors.gold }]}>{i18n.audioRestoreVoice}</Text>
+                              </TouchableOpacity>
+                            )}
+
+                            <TouchableOpacity
+                              style={[styles.catalogItemActionBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                              onPress={() => handleDeleteCatalogVoice(s.key, stdInfo.label)}
+                              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                              activeOpacity={0.7}
+                            >
+                              <Ionicons name="trash-outline" size={13} color={colors.textSecondary} />
+                              <Text style={[styles.catalogItemActionBtnText, { color: colors.textSecondary }]}>{i18n.audioDeleteVoice}</Text>
+                            </TouchableOpacity>
+                          </View>
                         </GoldBorderCard>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
+
+                {/* Section des voix supprimées / masquées avec restauration */}
+                {hiddenCategoryVoices.length > 0 && (
+                  <View style={styles.hiddenVoicesSection}>
+                    <View style={[styles.hiddenVoicesHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <Text style={styles.hiddenVoicesTitle}>
+                        {i18n.audioDeletedVoicesSection} ({hiddenCategoryVoices.length})
+                      </Text>
+                      <TouchableOpacity
+                        style={[styles.restoreAllBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                        onPress={handleRestoreAllDeletedVoices}
+                        activeOpacity={0.7}
+                      >
+                        <Ionicons name="refresh-outline" size={13} color={colors.gold} />
+                        <Text style={styles.restoreAllBtnText}>{i18n.audioRestoreAllBtn}</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {hiddenCategoryVoices.map((hv) => {
+                      const hvInfo = STANDARD_VOICES_I18N[lang]?.[hv.key] || STANDARD_VOICES_I18N['fr'][hv.key] || { label: hv.label };
+                      return (
+                        <View key={hv.key} style={[styles.hiddenVoiceItem, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <Text style={[styles.hiddenVoiceLabel, isRTL && { textAlign: 'right' }]}>{hvInfo.label}</Text>
+                          <TouchableOpacity
+                            style={[styles.restoreItemBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                            onPress={() => handleRestoreDeletedVoice(hv.key)}
+                            activeOpacity={0.7}
+                          >
+                            <Ionicons name="arrow-undo-outline" size={13} color={colors.gold} />
+                            <Text style={styles.restoreItemBtnText}>{i18n.audioRestoreItemBtn}</Text>
+                          </TouchableOpacity>
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
               </>
             );
           })()}
@@ -4703,13 +5152,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <Ionicons
                             name={currentlyPlayingKey === 'custom' ? 'stop' : 'play'}
                             size={14}
-                            color={currentlyPlayingKey === 'custom' ? '#FFFFFF' : (isDark ? '#F2E7D2' : colors.emerald)}
+                            color={currentlyPlayingKey === 'custom' ? colors.sectionBadgeIcon : (isDark ? colors.textPrimary : colors.emerald)}
                           />
                           <Text
                             style={[
                               styles.playStopText,
                               currentlyPlayingKey === 'custom' && styles.playStopTextActive,
                             ]}
+                            numberOfLines={1}
                           >
                             {currentlyPlayingKey === 'custom' ? i18n.audioStopBtn : i18n.audioPlayBtn}
                           </Text>
@@ -4729,6 +5179,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               localSettings.adhanAudio.prayerSounds?.[voicePickerPrayer] === 'custom' &&
                                 styles.soundSelectTextActive,
                             ]}
+                            numberOfLines={1}
                           >
                             {localSettings.adhanAudio.prayerSounds?.[voicePickerPrayer] === 'custom'
                               ? i18n.audioCustomSelected
@@ -4741,10 +5192,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onPress={handleRemoveCustomAudio}
                           hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                         >
-                          <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                          <Ionicons name="trash-outline" size={16} color={colors.textSecondary} />
                         </TouchableOpacity>
                       </View>
                     </View>
+
+                    {currentlyPlayingKey === 'custom' && (
+                      <AudioScrubberBar
+                        positionSec={audioProgress.positionSec}
+                        durationSec={audioProgress.durationSec}
+                        onSeek={seekAudioPreview}
+                        onSkip={skipAudioPreview}
+                        isRTL={isRTL}
+                        accentColor={isDark ? colors.borderGold : colors.emerald}
+                        isDark={isDark}
+                        isOnAccentBg={false}
+                      />
+                    )}
 
                     <TouchableOpacity
                       style={styles.uploadBtn}
@@ -4790,7 +5254,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </GoldBorderCard>
                   </TouchableOpacity>
                 )}
-                <View style={{ height: 40 }} />
               </ScrollView>
             </View>
           )}
@@ -5092,18 +5555,18 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   body: {
     flex: 1,
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 14,
   },
   tabContent: {
-    gap: 16,
+    gap: 12,
   },
   sectionTitle: {
     fontSize: 14,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     color: colors.textPrimary,
-    marginTop: 8,
-    marginBottom: 2,
+    marginTop: 4,
+    marginBottom: -4,
     letterSpacing: 0.3,
     textAlign: isRTL ? 'right' : 'left',
   },
@@ -5112,7 +5575,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 12,
     lineHeight: 18,
     color: colors.textMuted,
-    marginTop: -8,
+    marginTop: -4,
+    marginBottom: 0,
     textAlign: isRTL ? 'right' : 'left',
   },
   gpsCardInner: {
@@ -5125,7 +5589,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     width: '100%',
   },
   gpsCardActive: {
-    backgroundColor: isDark ? '#0F4D44' : colors.emeraldMuted,
+    backgroundColor: colors.badgeBg,
   },
   gpsLeft: {
     flexDirection: 'row',
@@ -5428,6 +5892,12 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   soundTypesContainer: {
     gap: 10,
   },
+  soundCardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   soundCardContent: {
     padding: 12,
     flexDirection: 'row',
@@ -5477,27 +5947,133 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.10)',
+    backgroundColor: colors.emeraldTint,
     borderWidth: 1,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.45)' : colors.emerald,
+    borderColor: isDark ? colors.borderGold : colors.emeraldMuted,
+    flexShrink: 0,
   },
   playStopBtnSelected: {
-    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 255, 255, 0.22)',
     borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
   },
   playStopBtnActive: {
-    backgroundColor: '#881337',
-    borderColor: '#F43F5E',
+    backgroundColor: colors.badgeBg,
+    borderColor: colors.borderGold,
   },
   playStopText: {
     fontSize: 11.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: isDark ? '#F2E7D2' : colors.emerald,
+    color: isDark ? colors.textPrimary : colors.emerald,
   },
   playStopTextActive: {
-    color: '#FFFFFF',
+    color: colors.sectionBadgeText,
+  },
+  replacedVoiceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.goldMuted,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginTop: 4,
+    alignSelf: 'flex-start',
+    borderWidth: 0.8,
+    borderColor: colors.borderGold,
+  },
+  replacedVoiceBadgeText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
+    color: colors.gold,
+  },
+  catalogItemActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  catalogItemActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4.5,
+    borderRadius: 6,
+    backgroundColor: colors.emeraldTint,
+    borderWidth: 0.8,
+    borderColor: colors.emeraldMuted,
+  },
+  catalogItemActionBtnText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+    color: isDark ? colors.textPrimary : colors.emerald,
+  },
+  hiddenVoicesSection: {
+    marginTop: 18,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: colors.cardAlt,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+  },
+  hiddenVoicesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  hiddenVoicesTitle: {
+    fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
+    color: colors.textPrimary,
+  },
+  restoreAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: colors.goldMuted,
+  },
+  restoreAllBtnText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+    color: colors.gold,
+  },
+  hiddenVoiceItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    borderTopWidth: 0.8,
+    borderTopColor: colors.line,
+  },
+  hiddenVoiceLabel: {
+    fontSize: 12,
+    fontFamily: 'Outfit_500Medium',
+    color: colors.textSecondary,
+    flex: 1,
+    marginRight: 8,
+  },
+  restoreItemBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: colors.goldMuted,
+  },
+  restoreItemBtnText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+    color: colors.gold,
   },
   openDeviceSettingsContent: {
     flexDirection: 'row',
@@ -5584,7 +6160,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   trashBtn: {
     padding: 6,
     borderRadius: 6,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: colors.emeraldTint,
+    borderWidth: 0.8,
+    borderColor: colors.cardBorder,
   },
   uploadBtnContent: {
     flexDirection: 'row',
@@ -5625,11 +6203,11 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   reminderChipActive: {
     backgroundColor: colors.badgeBg,
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
   },
   reminderChipInactive: {
-    backgroundColor: isDark ? '#1C1E22' : colors.card,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.25)' : colors.border,
+    backgroundColor: colors.card,
+    borderColor: colors.cardBorder,
   },
   reminderChipText: {
     fontSize: 12.5,
@@ -5637,7 +6215,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontWeight: '600',
   },
   reminderChipTextActive: {
-    color: '#F2E7D2',
+    color: colors.sectionBadgeText,
   },
   reminderChipTextInactive: {
     color: colors.textSecondary,
@@ -5652,7 +6230,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'space-between',
     paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.06)' : colors.border,
+    borderBottomColor: colors.line,
     gap: 10,
   },
   healthRowLeft: {
@@ -5668,9 +6246,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.15)' : 'rgba(0, 121, 142, 0.12)',
+    backgroundColor: colors.goldMuted,
     borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
     flexShrink: 0,
     alignSelf: 'center',
   },
@@ -5678,7 +6256,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: isDark ? '#F2E7D2' : colors.textPrimary,
+    color: colors.gold,
   },
   healthTitleText: {
     fontSize: 13,
@@ -5966,7 +6544,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   widgetCard: {
     padding: 16,
-    marginBottom: 14,
   },
   widgetHeaderRow: {
     flexDirection: 'row',
@@ -5984,7 +6561,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: colors.textSecondary,
-    marginBottom: 12,
+    marginBottom: 0,
     lineHeight: 18,
   },
   widgetControlRow: {
@@ -6234,11 +6811,11 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
   },
   prayerAudioModeBtnActive: {
     backgroundColor: colors.badgeBg,
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
   },
   prayerAudioModeBtnInactive: {
-    backgroundColor: isDark ? '#1C1E22' : colors.card,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.2)' : colors.border,
+    backgroundColor: colors.card,
+    borderColor: colors.cardBorder,
   },
   prayerAudioModeText: {
     fontSize: 11.5,
@@ -6246,25 +6823,37 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontWeight: '600',
   },
   prayerAudioModeTextActive: {
-    color: '#F2E7D2',
+    color: colors.sectionBadgeText,
   },
   prayerAudioModeTextInactive: {
     color: colors.textSecondary,
+  },
+  prayerVoiceContainer: {
+    width: '100%',
+    borderRadius: 12,
+    backgroundColor: isDark ? colors.card : colors.cardAlt,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    overflow: 'hidden',
+    padding: 2,
   },
   prayerVoiceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.03)',
-    borderWidth: 1,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.15)' : 'rgba(0, 121, 142, 0.1)',
+    paddingVertical: 7,
+    paddingHorizontal: 8,
+    width: '100%',
+  },
+  prayerScrubberWrapper: {
+    width: '100%',
+    paddingHorizontal: 6,
+    paddingBottom: 6,
+    paddingTop: 2,
   },
   prayerVoicePrefix: {
     fontSize: 10,
-    fontFamily: 'Outfit_400Regular',
+    fontFamily: 'Outfit_500Medium',
     color: colors.textMuted,
   },
   prayerVoiceLabel: {
@@ -6278,23 +6867,27 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 0,
   },
   prayerModifyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
-    paddingHorizontal: 9,
+    paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     backgroundColor: colors.badgeBg,
     borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
+    flexShrink: 0,
   },
   prayerModifyBtnText: {
     fontSize: 11.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: '#F2E7D2',
+    color: colors.sectionBadgeText,
+    paddingRight: 2,
   },
   voicePickerOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -6307,8 +6900,8 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.border,
-    backgroundColor: isDark ? '#16191D' : colors.bgPrimary,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.bgPrimary,
   },
   voicePickerHeaderTitles: {
     flex: 1,
@@ -6334,7 +6927,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     backgroundColor: colors.badgeBg,
     borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
   },
   voicePickerCloseBtn: {
     width: 36,
@@ -6344,7 +6937,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     justifyContent: 'center',
     backgroundColor: colors.badgeBg,
     borderWidth: 1,
-    borderColor: '#CFAE68',
+    borderColor: colors.borderGold,
   },
   applyAllBtnContent: {
     flexDirection: 'row',
@@ -6357,6 +6950,6 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 12.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: '#F2E7D2',
+    color: colors.sectionBadgeText,
   },
 });

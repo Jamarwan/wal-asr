@@ -22,8 +22,14 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        PrayerWidgetSyncManager.register(context)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
+        PrayerWidgetSyncManager.register(context)
         if (intent.action == ACTION_REFRESH ||
             intent.action == PrayerWidgetProvider.ACTION_REFRESH ||
             intent.action == Intent.ACTION_USER_PRESENT ||
@@ -218,16 +224,11 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_full_next_time, dynamicState.activeTime)
 
                 // Curseur de progression dynamique
-                val progressPercent = json.optInt("progressPercent", 60).coerceIn(0, 100)
-                views.setProgressBar(R.id.widget_full_progress_bar_dark, 100, progressPercent, false)
-                views.setProgressBar(R.id.widget_full_progress_bar_light, 100, progressPercent, false)
+                views.setProgressBar(R.id.widget_full_progress_bar_dark, 100, dynamicState.dynamicProgressPercent, false)
+                views.setProgressBar(R.id.widget_full_progress_bar_light, 100, dynamicState.dynamicProgressPercent, false)
 
-                val prevPrayerSummary = json.optString("previousPrayerSummary",
-                    if (language == "ar") "العشاء · 20:05" else "Icha · 20:05")
-                val progressText = json.optString("progressPercentText", "$progressPercent% écoulé")
-
-                views.setTextViewText(R.id.widget_full_prev_prayer, prevPrayerSummary)
-                views.setTextViewText(R.id.widget_full_progress_text, progressText)
+                views.setTextViewText(R.id.widget_full_prev_prayer, dynamicState.previousPrayerSummary)
+                views.setTextViewText(R.id.widget_full_progress_text, dynamicState.progressPercentText)
 
                 // Schedule next alarm
                 PrayerWidgetUpdater.scheduleNextAlarm(context, dynamicState.millisUntilNext)

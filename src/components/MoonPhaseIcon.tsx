@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useState } from "react";
 import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from "react-native-svg";
 import { getMoonPhaseInfo, moonLitPath } from "../lib/skyBodies";
 
 // ── Interface ────────────────────────────────────────────────────────────────
 
 export interface MoonPhaseIconProps {
-  // --- Mode données externes (compatibilité existante) ---
+  // --- Données de phase (optionnelles ou transmises depuis ephem / météo) ---
 
   /** Code textuel de la phase ("NEW_MOON", "WAXING_CRESCENT", "FIRST_QUARTER", etc.). */
   code?: string | null;
@@ -19,11 +19,11 @@ export interface MoonPhaseIconProps {
   /** Thème sombre ou clair (palette crème/nuit). */
   isDark?: boolean;
 
-  // --- Mode temps réel (nécessite lat + lon) ---
+  // --- Observateur & Temps (mode astronomique temps réel) ---
 
-  /** Latitude de l'observateur. Active le mode temps réel si fournie avec lon. */
+  /** Latitude de l'observateur (-90..90). Permet l'orientation ciel réel ou l'inversion Sud. */
   lat?: number;
-  /** Longitude de l'observateur. */
+  /** Longitude de l'observateur (-180..180). */
   lon?: number;
   /**
    * Date affichée (défaut : maintenant, rafraîchie toutes les 60 s si lat/lon fournis
@@ -31,9 +31,9 @@ export interface MoonPhaseIconProps {
    */
   date?: Date;
   /**
-   * false (défaut) : orientation « carte » — éclairé à droite si croissante,
+   * false : orientation « carte » — éclairé à droite si croissante,
    * gauche si décroissante (inversé dans l'hémisphère Sud).
-   * true : inclinaison réelle dans le ciel local (comme sur la bannière).
+   * true (défaut) : inclinaison réelle dans le ciel local (par rapport au zénith).
    */
   skyOrientation?: boolean;
 
@@ -43,8 +43,8 @@ export interface MoonPhaseIconProps {
   size?: number;
   /**
    * Couleur haute du dégradé de la surface éclairée.
-   * En mode temps réel sans valeur : "#9ad7ee".
-   * En mode données externes sans valeur : crème "#f3ebd3".
+   * En mode ciel réel sans valeur : "#9ad7ee".
+   * En mode carte sans valeur : crème "#f3ebd3".
    */
   colorTop?: string;
   /** Couleur basse du dégradé. */
@@ -52,6 +52,15 @@ export interface MoonPhaseIconProps {
 }
 
 // ── Helpers publics (réutilisables par d'autres composants) ──────────────────
+
+/**
+ * Normalise une fraction d'illumination (0..1 ou 0..100) vers 0..1.
+ */
+export function normalizeMoonFraction(val?: number | null): number | null {
+  if (val == null || !Number.isFinite(val)) return null;
+  const raw = val > 1 ? val / 100 : val;
+  return Math.max(0, Math.min(1, raw));
+}
 
 /**
  * Retourne l'angle canonique (0..360) pour les codes de phase usuels.
@@ -71,7 +80,7 @@ export function getCanonicalPhaseAngle(code?: string | null): number {
   }
 }
 
-function isWaningCode(code?: string | null): boolean {
+export function isWaningCode(code?: string | null): boolean {
   if (!code) return false;
   const c = code.toUpperCase();
   return c.includes("WANING") || c === "LAST_QUARTER" || c === "THIRD_QUARTER";
@@ -88,15 +97,15 @@ export function resolvePhaseAngle(
   if (phaseAngle != null && Number.isFinite(phaseAngle)) {
     return ((phaseAngle % 360) + 360) % 360;
   }
-  if (moonFraction != null && Number.isFinite(moonFraction)) {
-    const f = Math.max(0, Math.min(100, moonFraction)) / 100;
+  const f = normalizeMoonFraction(moonFraction);
+  if (f != null) {
     const elongationDeg = Math.acos(Math.max(-1, Math.min(1, 1 - 2 * f))) * (180 / Math.PI);
     return isWaningCode(code) ? 360 - elongationDeg : elongationDeg;
   }
   return getCanonicalPhaseAngle(code);
 }
 
-function determineWaxing(phaseAngle?: number | null, code?: string | null): boolean {
+export function determineWaxing(phaseAngle?: number | null, code?: string | null): boolean {
   if (phaseAngle != null && Number.isFinite(phaseAngle)) {
     return ((phaseAngle % 360) + 360) % 360 < 180;
   }
@@ -104,18 +113,18 @@ function determineWaxing(phaseAngle?: number | null, code?: string | null): bool
   return true;
 }
 
-function determineFraction(
+export function determineFraction(
   moonFraction?: number | null,
   phaseAngle?: number | null,
   code?: string | null,
 ): number {
-  if (moonFraction != null && Number.isFinite(moonFraction)) {
-    const raw = moonFraction > 1 ? moonFraction / 100 : moonFraction;
-    return Math.max(0, Math.min(1, raw));
+  const norm = normalizeMoonFraction(moonFraction);
+  if (norm != null) {
+    return norm;
   }
   if (phaseAngle != null && Number.isFinite(phaseAngle)) {
-    const norm = ((phaseAngle % 360) + 360) % 360;
-    return (1 - Math.cos((norm * Math.PI) / 180)) / 2;
+    const angleNorm = ((phaseAngle % 360) + 360) % 360;
+    return (1 - Math.cos((angleNorm * Math.PI) / 180)) / 2;
   }
   if (code) {
     switch (code.toUpperCase()) {
@@ -136,7 +145,7 @@ function determineFraction(
 /**
  * Génère le tracé SVG de la partie éclairée (géométrie exacte Falak).
  * - f = 0.0 → nouvelle lune
- * - f = 0.5 → quartier (ellipse dégénérée)
+ * - f = 0.5 → quartier (ellipse dégénérée en segment droit)
  * - f = 1.0 → pleine lune
  */
 export function getFalakMoonPath(
@@ -175,8 +184,9 @@ export function getFalakMoonPath(
   const botY   = bot.y.toFixed(2);
   const cStr   = c.toFixed(2);
 
+  // Évite tout arc elliptique de rayon nul (rx < 0.08) au quartier exact
   const returnLeg =
-    rx < 0.06
+    rx < 0.08
       ? `L ${cStr} ${topY}`
       : `A ${rxStr} ${rStr} 0 0 ${termSweep} ${cStr} ${topY}`;
 
@@ -196,7 +206,7 @@ export function getMoonTerminatorPath(angle: number, R = 9.5): string | null {
   const isWaxing = norm < 180;
   const rad     = (norm * Math.PI) / 180;
   const f       = (1 - Math.cos(rad)) / 2;
-  const size    = R / 0.46;
+  const size    = R / 0.48;
   const res     = getFalakMoonPath(f, isWaxing, size);
   if (res.litPath === "FULL") return "FULL";
   return res.litPath;
@@ -207,15 +217,15 @@ export function getMoonTerminatorPath(angle: number, R = 9.5): string | null {
 /**
  * Icône de Lune vectorielle astronomique.
  *
- * **Mode temps réel** (lat + lon fournis) :
+ * **Mode temps réel / coordonnées** (`lat` + `lon` fournis) :
  *   - Calcule phase, fraction et orientation via `skyBodies.ts` (Astronomy Engine).
  *   - Se rafraîchit toutes les 60 s (sauf si `date` est fixée).
  *   - Supporte l'hémisphère Sud et l'orientation ciel réel (`skyOrientation`).
- *   - Rendu : dégradé bleu configurable (`colorTop` / `colorBottom`).
+ *   - Rendu : dégradé configurable (`colorTop` / `colorBottom`).
  *
- * **Mode données externes** (compatibilité existante, sans lat/lon) :
- *   - Alimenté par `phaseAngle`, `moonFraction` ou `code`.
- *   - Palette crème/nuit selon `isDark`.
+ * **Mode données externes** (`phaseAngle`, `moonFraction` ou `code`) :
+ *   - Utilise les paramètres fournis avec calcul unifié du limbe et de la rotation.
+ *   - Palette crème/nuit selon `isDark` ou personnalisée via `colorTop` / `colorBottom`.
  */
 export function MoonPhaseIcon({
   code,
@@ -232,80 +242,111 @@ export function MoonPhaseIcon({
 }: MoonPhaseIconProps) {
   const [now, setNow] = useState(() => new Date());
 
-  // Auto-refresh uniquement en mode temps réel sans date fixée
+  // Auto-refresh uniquement quand la date n'est pas passée en dur
   useEffect(() => {
-    if (lat == null || lon == null || date != null) return;
+    if (date != null) return;
     const id = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(id);
-  }, [lat, lon, date]);
+  }, [date]);
 
   const when = date ?? now;
 
-  // ── Mode temps réel (lat + lon) ──────────────────────────────────────────
-  const realtimeData = useMemo(() => {
-    if (lat == null || lon == null) return null;
-    const info  = getMoonPhaseInfo(when, lat, lon);
-    const south = lat < 0;
-    const rot   = skyOrientation
-      ? info.skyRotationDeg
-      : (info.waxing ? 90 : -90) * (south ? -1 : 1);
-    // moonLitPath dessine l'éclairé vers le haut ; on tourne ensuite via <G rotation>
-    const path  = moonLitPath(50, 50, 44, info.fraction);
-    return { path, rotation: rot, fraction: info.fraction };
-  }, [when.getTime(), lat, lon, skyOrientation]);
+  // Identifiant unique de dégradé par instance
+  const rawId = useId?.() ?? '';
+  const gradId = useMemo(() => {
+    const clean = rawId.replace(/[^a-zA-Z0-9]/g, '');
+    return `wa-moon-${clean || Math.random().toString(36).slice(2, 9)}`;
+  }, [rawId]);
 
-  if (realtimeData) {
-    const { path, rotation, fraction } = realtimeData;
-    const cTop = colorTop  ?? "#9ad7ee";
-    const cBot = colorBottom ?? "#68aad6";
-    return (
-      <Svg
-        width={size}
-        height={size}
-        viewBox="0 0 100 100"
-        accessibilityLabel={`Lune éclairée à ${Math.round(fraction * 100)} %`}
-      >
-        <Defs>
-          <LinearGradient id="wa-moon-grad" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={cTop} />
-            <Stop offset="1" stopColor={cBot} />
-          </LinearGradient>
-        </Defs>
-        {/* Côté nuit, très discret */}
-        <Circle cx={50} cy={50} r={44} fill={cBot} opacity={0.18} />
-        {path ? (
-          <G rotation={rotation} originX={50} originY={50}>
-            <Path d={path} fill="url(#wa-moon-grad)" />
-          </G>
-        ) : null}
-      </Svg>
-    );
-  }
+  // Résolution unifiée et rigoureuse des données astronomiques
+  const astroData = useMemo(() => {
+    const normFraction = normalizeMoonFraction(moonFraction);
 
-  // ── Mode données externes (compat. existante) ────────────────────────────
-  const isWaxing    = determineWaxing(phaseAngle, code);
-  const f           = determineFraction(moonFraction, phaseAngle, code);
-  const { c, r, litPath } = getFalakMoonPath(f, isWaxing, size);
+    // 1. Si les coordonnées géographiques sont connues
+    if (lat != null && lon != null && Number.isFinite(lat) && Number.isFinite(lon)) {
+      const info = getMoonPhaseInfo(when, lat, lon);
+      const frac = normFraction ?? info.fraction;
+      const angle = (phaseAngle != null && Number.isFinite(phaseAngle))
+        ? ((phaseAngle % 360) + 360) % 360
+        : info.phaseAngle;
+      const waxing = angle < 180;
+      const south = lat < 0;
 
-  const dark        = isDark ? "#121828" : "#1a2238";
-  const lit         = colorTop ?? "#f3ebd3";
-  const edge        = isDark ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.18)";
+      // Rotation : ciel réel (zénith local) vs carte (convention Est/Ouest)
+      const rot = skyOrientation
+        ? info.skyRotationDeg
+        : (waxing ? 90 : -90) * (south ? -1 : 1);
+
+      return {
+        fraction: frac,
+        rotation: rot,
+        hasCoords: true,
+      };
+    }
+
+    // 2. Mode sans coordonnées (données externes ou fallback de compatibilité)
+    const angle = resolvePhaseAngle(phaseAngle, moonFraction, code);
+    const frac = normFraction ?? determineFraction(moonFraction, phaseAngle, code);
+    const waxing = determineWaxing(phaseAngle, code);
+    const south = lat != null ? lat < 0 : false;
+
+    // Orientation cartographique standard avec prise en compte de l'hémisphère
+    const rot = (waxing ? 90 : -90) * (south ? -1 : 1);
+
+    return {
+      fraction: frac,
+      rotation: rot,
+      hasCoords: false,
+    };
+  }, [when.getTime(), lat, lon, skyOrientation, phaseAngle, moonFraction, code]);
+
+  const { fraction, rotation, hasCoords } = astroData;
+
+  // Couleurs adaptées au contexte
+  const isWeatherTheme = hasCoords || colorTop != null || colorBottom != null;
+  const cTop = colorTop ?? (isWeatherTheme ? "#9ad7ee" : (isDark ? "#f3ebd3" : "#f5edd6"));
+  const cBot = colorBottom ?? (isWeatherTheme ? "#68aad6" : (isDark ? "#d9cbab" : "#dfd1af"));
+  const darkDiskFill = isWeatherTheme
+    ? (colorBottom ? colorBottom : "#68aad6")
+    : (isDark ? "#121828" : "#1a2238");
+  const darkDiskOpacity = isWeatherTheme ? 0.22 : 1.0;
+  const edgeStroke = isWeatherTheme
+    ? (isDark ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.14)")
+    : (isDark ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.18)");
   const strokeWidth = Math.max(0.75, size * 0.012);
 
-  return (
-    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {/* 1. Disque côté nuit */}
-      <Circle cx={c} cy={c} r={r} fill={dark} />
+  // Rayon de 46 dans un viewBox de 100x100
+  const r = 46;
+  const path = moonLitPath(50, 50, r, fraction);
 
-      {/* 2. Surface éclairée */}
-      {litPath === "FULL" ? (
-        <Circle cx={c} cy={c} r={r} fill={lit} />
-      ) : litPath ? (
-        <Path d={litPath} fill={lit} />
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      accessibilityLabel={`Lune éclairée à ${Math.round(fraction * 100)} %`}
+    >
+      <Defs>
+        <LinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={cTop} />
+          <Stop offset="1" stopColor={cBot} />
+        </LinearGradient>
+      </Defs>
+
+      {/* 1. Disque côté nuit */}
+      <Circle cx={50} cy={50} r={r} fill={darkDiskFill} opacity={darkDiskOpacity} />
+
+      {/* 2. Surface éclairée orientée avec précision astronomique */}
+      {fraction >= 0.995 ? (
+        <Circle cx={50} cy={50} r={r} fill={`url(#${gradId})`} />
+      ) : path ? (
+        <G rotation={rotation} origin="50, 50" originX={50} originY={50}>
+          <Path d={path} fill={`url(#${gradId})`} />
+        </G>
       ) : null}
 
-      {/* 3. Contour du limbe */}
-      <Circle cx={c} cy={c} r={r} fill="none" stroke={edge} strokeWidth={strokeWidth} />
+      {/* 3. Contour subtil du limbe circulaire */}
+      <Circle cx={50} cy={50} r={r} fill="none" stroke={edgeStroke} strokeWidth={strokeWidth} />
     </Svg>
   );
 }

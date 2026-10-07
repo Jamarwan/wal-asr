@@ -54,8 +54,8 @@ export function EphemerisSummaryCard({
               isRTL && { flexDirection: 'row-reverse' },
             ]}
           >
-            <Ionicons name="planet-outline" size={13} color="#f2e7d2" />
-            <Text style={[styles.badgeText, { color: '#f2e7d2' }]}>
+            <Ionicons name="planet-outline" size={13} color={theme.sectionBadgeIcon} />
+            <Text style={[styles.badgeText, { color: theme.sectionBadgeText }]}>
               {isRTL ? 'الأفلاك السماوية' : language === 'en' ? 'CELESTIAL EPHEMERIS' : 'ÉPHÉMÉRIDES CÉLESTES'}
             </Text>
           </View>
@@ -265,14 +265,14 @@ export function EphemerisSummaryCard({
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
-    marginTop: 26,
+    marginTop: 16,
     marginBottom: 24,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   badge: {
     flexDirection: 'row',

@@ -698,7 +698,9 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
         || (prayerKey === 'fajr' ? audioCfg.fajrSoundType : undefined) // anciens réglages sans prayerSounds
         || (isNightEvent ? 'system_default' : (audioCfg.soundType || 'makkah')));
     const isSystemTone = SYSTEM_TONE_KEYS.has(chosenSound);
-    const customUri = chosenSound === 'custom' ? audioCfg.customAudio?.uri ?? null : null;
+    const customUri = chosenSound === 'custom'
+      ? audioCfg.customAudio?.uri ?? null
+      : (audioCfg.replacedVoices?.[chosenSound]?.uri ?? null);
     const rawSound = soundKeyToRaw(chosenSound);
     const playsAdhan = !isSunrise && !isSystemTone;
 
@@ -959,7 +961,9 @@ export async function triggerTestAdhanNotification(
   const audioCfg = settings.adhanAudio;
   const fajrSound = isFajr ? audioCfg.prayerSounds?.fajr || audioCfg.fajrSoundType : undefined;
   const chosenSound = fajrSound || audioCfg.soundType || 'makkah';
-  const customUri = chosenSound === 'custom' ? audioCfg.customAudio?.uri : undefined;
+  const customUri = chosenSound === 'custom'
+    ? audioCfg.customAudio?.uri
+    : audioCfg.replacedVoices?.[chosenSound]?.uri;
   const isSystemTone = SYSTEM_TONE_KEYS.has(chosenSound);
 
   // 1. Stop any existing audio preview or test notification to avoid simultaneous audio

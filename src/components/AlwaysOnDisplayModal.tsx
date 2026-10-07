@@ -13,6 +13,9 @@ import {
 } from 'react-native';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Ionicons } from '@expo/vector-icons';
+import { SvgXml } from 'react-native-svg';
+import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
+import { inlineGradientHrefs } from '../assets/svgUtils';
 import { CurrentWeather } from '../lib/weatherService';
 import { EphemerisData } from '../lib/ephemeris';
 import { toArabicDigits } from '../lib/i18n/translations';
@@ -30,6 +33,15 @@ interface AlwaysOnDisplayModalProps {
 }
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+// Recopie les stops des dégradés (résout le bug xlink:href sous Android qui décolorait le croissant)
+// et recadre parfaitement le médaillon circulaire à 100% sans bordures transparentes superflues
+const AOD_ICON_XML = inlineGradientHrefs(WALASR_FOREGROUND_SVG_INLINED).replace(
+  'viewBox="0 0 1024 1024"',
+  'viewBox="196 196 632 632"'
+);
+
+const AOD_ICON_SIZE = Math.min(Math.round(SCREEN_WIDTH * 0.32), 124);
 
 export function AlwaysOnDisplayModal({
   visible,
@@ -277,6 +289,15 @@ export function AlwaysOnDisplayModal({
               },
             ]}
           >
+            {/* Logo emblème officiel Wal-Asr */}
+            <View style={styles.brandIconContainer}>
+              <SvgXml
+                xml={AOD_ICON_XML}
+                width={AOD_ICON_SIZE}
+                height={AOD_ICON_SIZE}
+              />
+            </View>
+
             {/* Ville & Météo discrète */}
             <View style={styles.headerRow}>
               <Text style={styles.cityName}>{cityName}</Text>
@@ -396,6 +417,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
     maxWidth: 380,
+  },
+  brandIconContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
   },
   headerRow: {
     flexDirection: 'row',

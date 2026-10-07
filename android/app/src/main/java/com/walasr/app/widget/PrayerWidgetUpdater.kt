@@ -215,14 +215,14 @@ object PrayerWidgetUpdater {
             }
         val prevTime = timesObj.optString(prevKey, "")
         val computedPrevSummary = if (prevTime.isNotEmpty() && prevTime != "--:--") "$prevName · $prevTime" else prevName
-        val finalPrevSummary = json.optString("previousPrayerSummary").takeIf { it.isNotEmpty() } ?: computedPrevSummary
+        val finalPrevSummary = computedPrevSummary.ifEmpty { json.optString("previousPrayerSummary") }
 
         val computedPercentText = when (language) {
             "ar" -> "${toArabicDigits(dynamicProgressPercent.toString())}% منقضٍ"
             "en" -> "$dynamicProgressPercent% elapsed"
             else -> "$dynamicProgressPercent% écoulé"
         }
-        val finalPercentText = json.optString("progressPercentText").takeIf { it.isNotEmpty() } ?: computedPercentText
+        val finalPercentText = computedPercentText.ifEmpty { json.optString("progressPercentText") }
 
         return DynamicPrayerState(
             activeKey = nextKey,

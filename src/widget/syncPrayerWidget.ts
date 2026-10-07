@@ -14,6 +14,7 @@ import {
 } from '../lib/astronomyPhysics';
 import { getSunAltitude, computeDynamicBannerState } from '../components/DynamicBanner';
 import { BANNER_BG1_SVG_LIGHT } from '../assets/bannerBg1Svg';
+import { getHomeBannerXml, HomeBannerKey } from '../assets/bannersCatalog';
 
 export async function syncPrayerWidget(params: {
   prayer: PrayerSummary;
@@ -28,6 +29,7 @@ export async function syncPrayerWidget(params: {
   latitude?: number;
   longitude?: number;
   goldTheme?: GoldThemeKey;
+  homeBanner?: HomeBannerKey;
 }): Promise<void> {
   const mod = getPrayerWidgetModule();
   if (!mod) return;
@@ -45,6 +47,7 @@ export async function syncPrayerWidget(params: {
     latitude,
     longitude,
     goldTheme = 'gold_24k',
+    homeBanner,
   } = params;
 
   const nextPrayerKey = prayer.nextPrayer || 'dhuhr';
@@ -334,7 +337,7 @@ export async function syncPrayerWidget(params: {
   let bannerIsNight = false;
   try {
     const bannerState = computeDynamicBannerState(
-      BANNER_BG1_SVG_LIGHT,
+      getHomeBannerXml(homeBanner),
       now,
       latitude,
       longitude,

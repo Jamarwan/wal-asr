@@ -189,10 +189,14 @@ export function moonLitPath(cx: number, cy: number, r: number, k: number): strin
     if (k <= 0.005) return '';
     if (k >= 0.995) return `M${cx - r},${cy} A${r},${r} 0 1 1 ${cx + r},${cy} A${r},${r} 0 1 1 ${cx - r},${cy} Z`;
     const b = r * (1 - 2 * k);
+    const absB = Math.abs(b);
     const sweep = b > 0 ? 0 : 1;
+    const returnLeg = absB < 0.08
+        ? `L${cx - r},${cy}`
+        : `A${r},${absB.toFixed(2)} 0 0 ${sweep} ${cx - r},${cy}`;
     return (
         `M${cx - r},${cy} A${r},${r} 0 0 1 ${cx + r},${cy} ` +
-        `A${r},${Math.abs(b).toFixed(2)} 0 0 ${sweep} ${cx - r},${cy} Z`
+        `${returnLeg} Z`
     );
 }
 

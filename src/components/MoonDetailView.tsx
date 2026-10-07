@@ -14,6 +14,7 @@ import { MoonNasaImage } from './MoonNasaImage';        // photo NASA temps rée
 import { AstroLottie } from './AstroLottie';
 import { GoldBorderCard } from './GoldBorderCard';
 import { SaudiUmmAlQuraCard } from './SaudiUmmAlQuraCard';
+import { QiblaVerseCard } from './QiblaVerseCard';
 import { KAABA_COORDINATES } from './KaabaObservatoryCard';
 import {
   SupportedLanguage,
@@ -39,6 +40,8 @@ interface Props {
   hijriAdjustment?: number;
   timezone?: string;
   utcOffsetSeconds?: number;
+  onOpenQuranToAyah?: (surah: number, ayah: number) => void;
+  onPlayAyah?: (surah: number, ayah: number) => void;
 }
 
 function QuarterProgressBar({
@@ -217,6 +220,8 @@ export const MoonDetailView: React.FC<Props> = ({
   hijriAdjustment = 0,
   timezone,
   utcOffsetSeconds,
+  onOpenQuranToAyah,
+  onPlayAyah,
 }) => {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
@@ -972,6 +977,13 @@ export const MoonDetailView: React.FC<Props> = ({
           </View>
         )}
       </View>
+
+      {/* Verset 2:144 complet — L'injonction de la Qibla vers la Sainte Mosquée */}
+      <QiblaVerseCard
+        language={language}
+        onOpenQuranToAyah={onOpenQuranToAyah}
+        onPlayAyah={onPlayAyah}
+      />
 
       {/* Carte 2 : Algorithme officiel d'Arabie Saoudite (Oumm al-Qura) */}
       <SaudiUmmAlQuraCard language={language} currentDate={now} hijriAdjustment={hijriAdjustment} />

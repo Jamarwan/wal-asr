@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -7,8 +7,11 @@ import {
   TouchableOpacity,
   ScrollView,
   Share,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { captureRef } from 'react-native-view-shot';
+import * as Sharing from 'expo-sharing';
 import { useTheme } from '../../theme/ThemeContext';
 import { GoldBorderCard } from '../GoldBorderCard';
 import { getSurahMeta } from '../../quran/surahsCatalog';
@@ -24,6 +27,7 @@ interface VerseShareModalProps {
 }
 
 type CardThemeKey = 'dark' | 'emerald' | 'cream';
+type ShareMode = 'image' | 'text';
 
 export const VerseShareModal: React.FC<VerseShareModalProps> = ({
   visible,
@@ -35,9 +39,12 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
   onClose,
 }) => {
   const { theme, isDark } = useTheme();
+  const [shareMode, setShareMode] = useState<ShareMode>('image');
   const [cardTheme, setCardTheme] = useState<CardThemeKey>('dark');
   const [includeTranslation, setIncludeTranslation] = useState<boolean>(true);
+  const [isCapturing, setIsCapturing] = useState<boolean>(false);
 
+  const cardRef = useRef<View>(null);
   const surahMeta = getSurahMeta(surahNumber);
 
   const themeColors = {
@@ -89,7 +96,51 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
         message,
         title: `Verset - ${surahMeta.romanized} (${surahNumber}:${ayahNumber})`,
       });
-    } catch {}
+    } catch (err) {
+      console.warn('[VerseShareModal] Erreur partage texte:', err);
+    }
+  };
+
+  const handleShareImage = async () => {
+    if (!cardRef.current || isCapturing) return;
+
+    try {
+      setIsCapturing(true);
+
+      const uri = await captureRef(cardRef, {
+        format: 'png',
+        quality: 1.0,
+        result: 'tmpfile',
+      });
+
+      const isAvailable = await Sharing.isAvailableAsync();
+      if (isAvailable) {
+        await Sharing.shareAsync(uri, {
+          mimeType: 'image/png',
+          dialogTitle: `Sourate ${surahMeta?.romanized || ''} (${surahNumber}:${ayahNumber}) - Wal-Asr`,
+          UTI: 'public.png',
+        });
+      } else {
+        await Share.share({
+          url: uri,
+          message: `Sourate ${surahMeta?.romanized || ''} (${surahNumber}:${ayahNumber})\n✦ Partagé depuis Wal-Asr`,
+        });
+      }
+    } catch (error) {
+      console.warn('[VerseShareModal] Erreur capture image:', error);
+      // Fallback vers le partage texte si la capture échoue
+      await handleShareText();
+    } finally {
+      setIsCapturing(false);
+    }
+  };
+
+  const handleShare = () => {
+    if (shareMode === 'image') {
+      handleShareImage();
+    } else {
+      handleShareText();
+    }
   };
 
   if (!visible) return null;
@@ -107,7 +158,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
             borderWidth={1.5}
             borderRadius={24}
             glow={true}
-            innerBackgroundColor={isDark ? '#1C1E22' : '#F3EFEA'}
+            innerBackgroundColor={theme.card}
             contentStyle={styles.outerCard}
           >
             {/* Header */}
@@ -120,138 +171,266 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
               </View>
               <TouchableOpacity
                 onPress={onClose}
-                style={[styles.closeBtn, { backgroundColor: isDark ? '#2A2D33' : '#E5DFD5' }]}
+                style={[styles.closeBtn, { backgroundColor: theme.cardAlt }]}
                 activeOpacity={0.7}
               >
                 <Ionicons name="close" size={20} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
 
-            {/* Theme Selector Pills */}
-            <View style={styles.themeSelectorRow}>
-              {[
-                { key: 'dark', label: 'Nuit Dorée' },
-                { key: 'emerald', label: 'Émeraude' },
-                { key: 'cream', label: 'Parchemin' },
-              ].map((t) => {
-                const isSelected = cardTheme === t.key;
-                return (
-                  <TouchableOpacity
-                    key={t.key}
-                    onPress={() => setCardTheme(t.key as CardThemeKey)}
-                    activeOpacity={0.8}
-                    style={[
-                      styles.themePill,
-                      {
-                        backgroundColor: isSelected
-                          ? theme.badgeBg
-                          : isDark
-                          ? '#25282F'
-                          : '#E3DDD3',
-                        borderColor: isSelected ? '#CFAE68' : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.themePillText,
-                        {
-                          color: isSelected ? '#F2E7D2' : theme.textSecondary,
-                          fontWeight: isSelected ? '700' : '500',
-                        },
-                      ]}
-                    >
-                      {t.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Card Preview avec le contour or métallique authentique Wal-Asr */}
-            <ScrollView style={styles.cardPreviewScroll} showsVerticalScrollIndicator={false}>
-              <GoldBorderCard
-                borderWidth={1.5}
-                borderRadius={18}
-                angle="diagonal"
-                glow={true}
-                innerBackgroundColor={themeColors.cardBg}
-                style={styles.cardPreviewOuter}
-                contentStyle={styles.cardPreviewInner}
+            {/* Mode Selector: Carte Image vs Texte seul */}
+            <View style={styles.modeSelectorRow}>
+              <TouchableOpacity
+                onPress={() => setShareMode('image')}
+                activeOpacity={0.8}
+                style={[
+                  styles.modePill,
+                  {
+                    backgroundColor: shareMode === 'image' ? theme.badgeBg : theme.cardAlt,
+                    borderColor: shareMode === 'image' ? theme.borderGold : 'transparent',
+                  },
+                ]}
               >
-                {/* Ornamental Top Seal */}
-                <View style={styles.ornamentTop}>
-                  <Text style={[styles.bismillahArabic, { color: themeColors.border }]}>
-                    ﷽
-                  </Text>
-                </View>
-
-                {/* Arabic Text */}
+                <Ionicons
+                  name="image-outline"
+                  size={14}
+                  color={shareMode === 'image' ? theme.sectionBadgeIcon : theme.textSecondary}
+                />
                 <Text
                   style={[
-                    styles.arabicVerse,
+                    styles.modePillText,
                     {
-                      color: themeColors.arabicText,
+                      color: shareMode === 'image' ? theme.sectionBadgeText : theme.textSecondary,
+                      fontWeight: shareMode === 'image' ? '700' : '500',
                     },
                   ]}
                 >
-                  {arabicText}
+                  Carte Image
                 </Text>
+              </TouchableOpacity>
 
-                {/* French Translation */}
-                {includeTranslation && translationFr ? (
-                  <View style={[styles.translationDivider, { borderTopColor: 'rgba(207, 174, 104, 0.25)' }]}>
-                    <Text
+              <TouchableOpacity
+                onPress={() => setShareMode('text')}
+                activeOpacity={0.8}
+                style={[
+                  styles.modePill,
+                  {
+                    backgroundColor: shareMode === 'text' ? theme.badgeBg : theme.cardAlt,
+                    borderColor: shareMode === 'text' ? theme.borderGold : 'transparent',
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="document-text-outline"
+                  size={14}
+                  color={shareMode === 'text' ? theme.sectionBadgeIcon : theme.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.modePillText,
+                    {
+                      color: shareMode === 'text' ? theme.sectionBadgeText : theme.textSecondary,
+                      fontWeight: shareMode === 'text' ? '700' : '500',
+                    },
+                  ]}
+                >
+                  Texte seul
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Theme Selector Pills (affiché en mode Image) */}
+            {shareMode === 'image' && (
+              <View style={styles.themeSelectorRow}>
+                {[
+                  { key: 'dark', label: 'Nuit Dorée' },
+                  { key: 'emerald', label: 'Émeraude' },
+                  { key: 'cream', label: 'Parchemin' },
+                ].map((t) => {
+                  const isSelected = cardTheme === t.key;
+                  return (
+                    <TouchableOpacity
+                      key={t.key}
+                      onPress={() => setCardTheme(t.key as CardThemeKey)}
+                      activeOpacity={0.8}
                       style={[
-                        styles.translationVerse,
+                        styles.themePill,
                         {
-                          color: themeColors.translationText,
+                          backgroundColor: isSelected
+                            ? theme.badgeBg
+                            : theme.cardAlt,
+                          borderColor: isSelected ? theme.borderGold : 'transparent',
                         },
                       ]}
                     >
-                      « {translationFr} »
-                    </Text>
-                  </View>
-                ) : null}
+                      <Text
+                        style={[
+                          styles.themePillText,
+                          {
+                            color: isSelected ? theme.sectionBadgeText : theme.textSecondary,
+                            fontWeight: isSelected ? '700' : '500',
+                          },
+                        ]}
+                      >
+                        {t.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
 
-                {/* Bottom Reference & Wal-Asr watermark */}
-                <View style={styles.cardFooter}>
-                  <View
-                    style={[
-                      styles.surahTag,
-                      { backgroundColor: themeColors.badgeBg },
-                    ]}
+            {/* Preview Scrollable Area */}
+            <ScrollView style={styles.cardPreviewScroll} showsVerticalScrollIndicator={false}>
+              {shareMode === 'image' ? (
+                /* Capture Container pour générer l'image PNG haute fidélité */
+                <View ref={cardRef} collapsable={false} style={styles.captureContainer}>
+                  <GoldBorderCard
+                    borderWidth={1.5}
+                    borderRadius={18}
+                    angle="diagonal"
+                    glow={true}
+                    innerBackgroundColor={themeColors.cardBg}
+                    style={styles.cardPreviewOuter}
+                    contentStyle={styles.cardPreviewInner}
                   >
+                    {/* Ornamental Top Seal */}
+                    <View style={styles.ornamentTop}>
+                      <Text style={[styles.bismillahArabic, { color: themeColors.border }]}>
+                        ﷽
+                      </Text>
+                    </View>
+
+                    {/* Arabic Text */}
                     <Text
-                      style={[styles.surahTagText, { color: themeColors.badgeText }]}
-                      numberOfLines={1}
+                      style={[
+                        styles.arabicVerse,
+                        { color: themeColors.arabicText },
+                      ]}
                     >
-                      Sourate {surahMeta?.romanized || ''} · {surahNumber}:{ayahNumber}
+                      {arabicText}
                     </Text>
-                  </View>
 
-                  <Text
-                    style={[styles.watermarkText, { color: themeColors.subText }]}
-                    numberOfLines={1}
-                  >
-                    WAL-ASR · وَالعَصْر
-                  </Text>
+                    {/* French Translation */}
+                    {includeTranslation && translationFr ? (
+                      <View style={[styles.translationDivider, { borderTopColor: 'rgba(207, 174, 104, 0.25)' }]}>
+                        <Text
+                          style={[
+                            styles.translationVerse,
+                            { color: themeColors.translationText },
+                          ]}
+                        >
+                          « {translationFr} »
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {/* Bottom Reference & Wal-Asr watermark */}
+                    <View style={styles.cardFooter}>
+                      <View
+                        style={[
+                          styles.surahTag,
+                          { backgroundColor: themeColors.badgeBg },
+                        ]}
+                      >
+                        <Text
+                          style={[styles.surahTagText, { color: themeColors.badgeText }]}
+                          numberOfLines={1}
+                        >
+                          Sourate {surahMeta?.romanized || ''} · {surahNumber}:{ayahNumber}
+                        </Text>
+                      </View>
+
+                      <Text
+                        style={[styles.watermarkText, { color: themeColors.subText }]}
+                        numberOfLines={1}
+                      >
+                        WAL-ASR · وَالعَصْر
+                      </Text>
+                    </View>
+                  </GoldBorderCard>
                 </View>
-              </GoldBorderCard>
+              ) : (
+                /* Aperçu du Texte formaté */
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={18}
+                  angle="diagonal"
+                  innerBackgroundColor={theme.cardAlt}
+                  style={styles.cardPreviewOuter}
+                  contentStyle={styles.textPreviewInner}
+                >
+                  <Text style={[styles.textPreviewBismillah, { color: theme.gold }]}>
+                    ﷽
+                  </Text>
+                  <Text style={[styles.textPreviewArabic, { color: theme.textPrimary }]}>
+                    « {arabicText} »
+                  </Text>
+                  {includeTranslation && translationFr ? (
+                    <Text style={[styles.textPreviewTranslation, { color: theme.textSecondary }]}>
+                      "{translationFr}"
+                    </Text>
+                  ) : null}
+                  <View style={[styles.textPreviewDivider, { borderTopColor: theme.line }]} />
+                  <Text style={[styles.textPreviewMeta, { color: theme.gold }]}>
+                    — Sourate {surahMeta?.french} ({surahMeta?.romanized}) [{surahNumber}:{ayahNumber}]
+                  </Text>
+                  <Text style={[styles.textPreviewWatermark, { color: theme.textMuted }]}>
+                    ✦ Partagé depuis Wal-Asr
+                  </Text>
+                </GoldBorderCard>
+              )}
             </ScrollView>
 
-            {/* Actions */}
+            {/* Option Traduction Toggle */}
+            <TouchableOpacity
+              onPress={() => setIncludeTranslation(!includeTranslation)}
+              activeOpacity={0.7}
+              style={[
+                styles.translationToggleRow,
+                { backgroundColor: theme.cardAlt, borderColor: theme.line },
+              ]}
+            >
+              <Ionicons
+                name={includeTranslation ? 'checkbox' : 'square-outline'}
+                size={17}
+                color={includeTranslation ? theme.gold : theme.textMuted}
+              />
+              <Text style={[styles.translationToggleText, { color: theme.textPrimary }]}>
+                Inclure la traduction en français
+              </Text>
+            </TouchableOpacity>
+
+            {/* Actions CTA */}
             <View style={styles.actionsFooter}>
               <TouchableOpacity
                 style={[
                   styles.shareBtn,
                   { backgroundColor: theme.badgeBg },
                 ]}
-                onPress={handleShareText}
+                onPress={handleShare}
                 activeOpacity={0.8}
+                disabled={isCapturing}
               >
-                <Ionicons name="share-social" size={18} color="#F2E7D2" />
-                <Text style={styles.shareBtnText}>Partager maintenant</Text>
+                {isCapturing ? (
+                  <>
+                    <ActivityIndicator size="small" color={theme.sectionBadgeIcon} />
+                    <Text style={[styles.shareBtnText, { color: theme.sectionBadgeText }]}>
+                      Préparation de l'image...
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Ionicons
+                      name={shareMode === 'image' ? 'image-outline' : 'share-social'}
+                      size={18}
+                      color={theme.sectionBadgeIcon}
+                    />
+                    <Text style={[styles.shareBtnText, { color: theme.sectionBadgeText }]}>
+                      {shareMode === 'image' ? 'Partager l\'image' : 'Partager le texte'}
+                    </Text>
+                  </>
+                )}
               </TouchableOpacity>
             </View>
           </GoldBorderCard>
@@ -272,7 +451,7 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     maxWidth: 420,
-    maxHeight: '90%',
+    maxHeight: '92%',
   },
   outerCard: {
     padding: 18,
@@ -282,7 +461,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 10,
   },
   titleGroup: {
     flexDirection: 'row',
@@ -300,25 +479,48 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  modeSelectorRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
+  modePill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  modePillText: {
+    fontSize: 12.5,
+    fontFamily: 'Outfit_600SemiBold',
+  },
   themeSelectorRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 14,
+    marginBottom: 10,
   },
   themePill: {
     flex: 1,
-    paddingVertical: 7,
+    paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   themePillText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontFamily: 'Outfit_600SemiBold',
   },
   cardPreviewScroll: {
-    maxHeight: 380,
+    maxHeight: 340,
+  },
+  captureContainer: {
+    backgroundColor: 'transparent',
+    padding: 2,
   },
   cardPreviewOuter: {
     marginVertical: 4,
@@ -329,7 +531,7 @@ const styles = StyleSheet.create({
   },
   ornamentTop: {
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
   },
   bismillahArabic: {
     fontFamily: 'Amiri_Bold',
@@ -341,17 +543,17 @@ const styles = StyleSheet.create({
     lineHeight: 38,
     textAlign: 'center',
     writingDirection: 'rtl',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   translationDivider: {
     borderTopWidth: 1,
-    paddingTop: 12,
-    marginBottom: 14,
+    paddingTop: 10,
+    marginBottom: 12,
   },
   translationVerse: {
     fontFamily: 'Outfit_400Regular',
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 13.5,
+    lineHeight: 21,
     textAlign: 'center',
     fontStyle: 'italic',
   },
@@ -359,7 +561,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 8,
+    marginTop: 6,
     gap: 8,
   },
   surahTag: {
@@ -378,20 +580,70 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     flexShrink: 0,
   },
+  textPreviewInner: {
+    padding: 16,
+    gap: 10,
+  },
+  textPreviewBismillah: {
+    fontFamily: 'Amiri_Bold',
+    fontSize: 18,
+    textAlign: 'center',
+  },
+  textPreviewArabic: {
+    fontFamily: 'Amiri_Bold',
+    fontSize: 19,
+    lineHeight: 32,
+    textAlign: 'center',
+    writingDirection: 'rtl',
+  },
+  textPreviewTranslation: {
+    fontFamily: 'Outfit_400Regular',
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+    fontStyle: 'italic',
+  },
+  textPreviewDivider: {
+    borderTopWidth: 1,
+    marginVertical: 2,
+  },
+  textPreviewMeta: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  textPreviewWatermark: {
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 10.5,
+    textAlign: 'center',
+  },
+  translationToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 10,
+  },
+  translationToggleText: {
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 12,
+  },
   actionsFooter: {
-    marginTop: 14,
+    marginTop: 12,
   },
   shareBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 13,
+    paddingVertical: 12,
     borderRadius: 16,
   },
   shareBtnText: {
-    color: '#F2E7D2',
     fontFamily: 'Outfit_700Bold',
-    fontSize: 15,
+    fontSize: 14.5,
   },
 });

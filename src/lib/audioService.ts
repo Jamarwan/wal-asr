@@ -305,45 +305,61 @@ export const SOUND_CATALOG: SoundOptionItem[] = [
   },
 ];
 
+export interface AudioProgressState {
+  playingKey: string | null;
+  isPlaying: boolean;
+  positionSec: number;
+  durationSec: number;
+}
+
 let activePlayer: any = null;
 let currentPlayingKey: string | null = null;
-let pollTimer: any = null;
-const listeners = new Set<(playingKey: string | null) => void>();
+let isPlayingState = false;
+let currentPositionSec = 0;
+let currentDurationSec = 0;
 
-function notifyListeners() {
-  listeners.forEach((cb) => {
+const keyListeners = new Set<(playingKey: string | null) => void>();
+const progressListeners = new Set<(state: AudioProgressState) => void>();
+
+function notifyAll() {
+  keyListeners.forEach((cb) => {
     try {
       cb(currentPlayingKey);
     } catch {}
   });
-}
 
-function startPollingAdhanState() {
-  stopPollingAdhanState();
-  pollTimer = setInterval(async () => {
-    if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
-      const playing = await AdhanPlayer.isPlaying();
-      if (!playing) {
-        stopPollingAdhanState();
-        currentPlayingKey = null;
-        notifyListeners();
-      }
-    }
-  }, 500);
-}
+  const progress: AudioProgressState = {
+    playingKey: currentPlayingKey,
+    isPlaying: isPlayingState,
+    positionSec: currentPositionSec,
+    durationSec: currentDurationSec,
+  };
 
-function stopPollingAdhanState() {
-  if (pollTimer) {
-    clearInterval(pollTimer);
-    pollTimer = null;
-  }
+  progressListeners.forEach((cb) => {
+    try {
+      cb(progress);
+    } catch {}
+  });
 }
 
 export function subscribeAudioState(callback: (playingKey: string | null) => void): () => void {
-  listeners.add(callback);
+  keyListeners.add(callback);
   callback(currentPlayingKey);
   return () => {
-    listeners.delete(callback);
+    keyListeners.delete(callback);
+  };
+}
+
+export function subscribeAudioProgress(callback: (state: AudioProgressState) => void): () => void {
+  progressListeners.add(callback);
+  callback({
+    playingKey: currentPlayingKey,
+    isPlaying: isPlayingState,
+    positionSec: currentPositionSec,
+    durationSec: currentDurationSec,
+  });
+  return () => {
+    progressListeners.delete(callback);
   };
 }
 
@@ -351,13 +367,42 @@ export function getCurrentlyPlayingKey(): string | null {
   return currentPlayingKey;
 }
 
-export async function stopAudioPreview() {
-  stopPollingAdhanState();
+export function getCurrentAudioProgress(): AudioProgressState {
+  return {
+    playingKey: currentPlayingKey,
+    isPlaying: isPlayingState,
+    positionSec: currentPositionSec,
+    durationSec: currentDurationSec,
+  };
+}
 
-  if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
-    await AdhanPlayer.stop().catch(() => {});
+export function seekAudioPreview(targetSec: number) {
+  if (!activePlayer) return;
+  const max = currentDurationSec > 0 ? currentDurationSec : 600;
+  const clamped = Math.max(0, Math.min(targetSec, max));
+  currentPositionSec = clamped;
+  notifyAll();
+
+  try {
+    if (typeof activePlayer.seekTo === 'function') {
+      activePlayer.seekTo(clamped);
+    }
+  } catch (err) {
+    console.warn('[audioService] seekAudioPreview error:', err);
   }
+}
 
+export function seekAudioPreviewRatio(ratio: number) {
+  if (currentDurationSec <= 0) return;
+  const target = Math.max(0, Math.min(1, ratio)) * currentDurationSec;
+  seekAudioPreview(target);
+}
+
+export function skipAudioPreview(deltaSec: number) {
+  seekAudioPreview(currentPositionSec + deltaSec);
+}
+
+export async function stopAudioPreview() {
   if (activePlayer) {
     try {
       activePlayer.pause();
@@ -365,45 +410,41 @@ export async function stopAudioPreview() {
     } catch {}
     activePlayer = null;
   }
+
+  if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
+    await AdhanPlayer.stop().catch(() => {});
+  }
+
   currentPlayingKey = null;
-  notifyListeners();
+  isPlayingState = false;
+  currentPositionSec = 0;
+  currentDurationSec = 0;
+  notifyAll();
 }
 
 export async function toggleAudioPreview(key: string, customUri?: string) {
-  // If already playing this one, stop it
+  // If already playing this sound, stop it
   if (currentPlayingKey === key) {
     await stopAudioPreview();
     return;
   }
 
-  // Stop previous
-  await stopAudioPreview();
-
-  // Android: use native AdhanPlayer on STREAM_ALARM (exact alarm volume)
-  if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
+  // Stop previous playback without emitting transient null state
+  if (activePlayer) {
     try {
-      let ok = false;
-      if (key === 'custom' && customUri) {
-        ok = await AdhanPlayer.playUri(customUri, 'Aperçu Adhan');
-      } else if (key !== 'system_default' && key !== 'beep') {
-        ok = await AdhanPlayer.play(key, 'Aperçu Adhan');
-      }
-
-      if (ok) {
-        currentPlayingKey = key;
-        notifyListeners();
-        startPollingAdhanState();
-        return;
-      }
-    } catch (e) {
-      console.warn('[audioService] AdhanPlayer preview error:', e);
-    }
+      activePlayer.pause();
+      activePlayer.remove();
+    } catch {}
+    activePlayer = null;
+  }
+  if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
+    await AdhanPlayer.stop().catch(() => {});
   }
 
-  // Fallback: expo-audio (iOS or non-native environment)
+  // Try playing via modern expo-audio with full scrubbing & seek support
   try {
     let source: any = null;
-    if (key === 'custom' && customUri) {
+    if (customUri) {
       source = { uri: customUri };
     } else if (SOUND_ASSETS[key]) {
       source = SOUND_ASSETS[key];
@@ -415,39 +456,83 @@ export async function toggleAudioPreview(key: string, customUri?: string) {
     }
 
     const audioMod = getAudioModule();
-    if (!audioMod || !audioMod.createAudioPlayer) {
-      console.warn('Module expo-audio non disponible dans ce binaire');
+    if (audioMod && typeof audioMod.createAudioPlayer === 'function') {
+      try {
+        if (audioMod.setAudioModeAsync) {
+          await audioMod.setAudioModeAsync({
+            playsInSilentMode: true,
+            interruptionMode: 'doNotMix',
+            shouldPlayInBackground: true,
+            shouldRouteThroughEarpiece: false,
+            allowsRecording: false,
+          });
+        }
+      } catch (modeErr) {
+        console.warn('setAudioModeAsync non supporté:', modeErr);
+      }
+
+      const player = audioMod.createAudioPlayer(source);
+      activePlayer = player;
+      currentPlayingKey = key;
+      isPlayingState = true;
+      currentPositionSec = 0;
+      currentDurationSec = player.duration && player.duration > 0 ? player.duration : 0;
+      notifyAll();
+
+      player.addListener('playbackStatusUpdate', (status: any) => {
+        if (!status) return;
+
+        const posSec =
+          status.currentTime ??
+          (status.positionMillis !== undefined ? status.positionMillis / 1000 : undefined);
+        if (posSec !== undefined) {
+          currentPositionSec = Math.max(0, posSec);
+        }
+
+        const durSec =
+          status.duration ??
+          (status.durationMillis !== undefined ? status.durationMillis / 1000 : undefined);
+        if (durSec !== undefined && durSec > 0) {
+          currentDurationSec = durSec;
+        }
+
+        if (status.isPlaying !== undefined) {
+          isPlayingState = Boolean(status.isPlaying);
+        }
+
+        if (status.didJustFinish) {
+          stopAudioPreview();
+          return;
+        }
+
+        notifyAll();
+      });
+
+      player.play();
       return;
     }
-
-    const player = audioMod.createAudioPlayer(source);
-    activePlayer = player;
-    currentPlayingKey = key;
-    notifyListeners();
-
-    try {
-      if (audioMod.setAudioModeAsync) {
-        await audioMod.setAudioModeAsync({
-          playsInSilentMode: true,
-          interruptionMode: 'doNotMix',
-          shouldPlayInBackground: true,
-          shouldRouteThroughEarpiece: false,
-          allowsRecording: false,
-        });
-      }
-    } catch (modeErr) {
-      console.warn('setAudioModeAsync non supporté:', modeErr);
-    }
-
-    player.addListener('playbackStatusUpdate', (status: any) => {
-      if (status && status.didJustFinish) {
-        stopAudioPreview();
-      }
-    });
-
-    player.play();
   } catch (err) {
-    console.warn('Erreur lecture audio:', err);
-    await stopAudioPreview();
+    console.warn('[audioService] expo-audio failed, trying native AdhanPlayer fallback:', err);
+  }
+
+  // Native AdhanPlayer fallback (if expo-audio is unavailable)
+  if (Platform.OS === 'android' && AdhanPlayer.isSupported()) {
+    try {
+      let ok = false;
+      if (customUri) {
+        ok = await AdhanPlayer.playUri(customUri, 'Aperçu Adhan');
+      } else if (key !== 'system_default' && key !== 'beep') {
+        ok = await AdhanPlayer.play(key, 'Aperçu Adhan');
+      }
+
+      if (ok) {
+        currentPlayingKey = key;
+        isPlayingState = true;
+        notifyAll();
+      }
+    } catch (e) {
+      console.warn('[audioService] AdhanPlayer fallback error:', e);
+      await stopAudioPreview();
+    }
   }
 }
