@@ -1242,34 +1242,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     syncWidgetsWithSettings(updated);
   };
 
-  const cycleTheme = () => {
+  // Switch exclusif entre les modes clairs (Bleu Pétrole -> Bordeaux Impérial -> Soft Pink)
+  const cycleLightTheme = () => {
     try {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     } catch { }
-    let nextThemeMode: ThemeModeKey = 'light';
     let nextGoldTheme: GoldThemeKey = 'gold_24k';
 
-    if (isDark) {
-      // 1. Sombre -> Clair Bleu Pétrole
-      nextThemeMode = 'light';
-      nextGoldTheme = 'gold_24k';
-    } else if (localSettings.goldTheme === 'gold_24k') {
-      // 2. Clair Bleu Pétrole -> Clair Bordeaux Impérial
-      nextThemeMode = 'light';
+    if (localSettings.goldTheme === 'gold_24k') {
       nextGoldTheme = 'rose_gold';
     } else if (localSettings.goldTheme === 'rose_gold') {
-      // 3. Clair Bordeaux Impérial -> Clair Soft Pink
-      nextThemeMode = 'light';
       nextGoldTheme = 'soft_pink';
     } else {
-      // 4. Clair Soft Pink -> Sombre Vert Émeraude
-      nextThemeMode = 'dark';
       nextGoldTheme = 'gold_24k';
     }
 
     const updated: AppSettings = {
       ...localSettings,
-      themeMode: nextThemeMode,
+      themeMode: isDark ? 'light' : localSettings.themeMode,
       goldTheme: nextGoldTheme,
     };
     setLocalSettings(updated);
@@ -1803,34 +1793,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Bouton sobre circulaire sélecteur de thème */}
           <TouchableOpacity
             activeOpacity={0.75}
-            onPress={cycleTheme}
+            onPress={cycleLightTheme}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={
-              isDark
-                ? (lang === 'ar' ? 'المظهر: زمردي ليلي (انقر للتغيير)' : lang === 'en' ? 'Theme: Dark Night Emerald (tap to change)' : 'Thème : Sombre Vert Émeraude (toucher pour changer)')
-                : localSettings.goldTheme === 'soft_pink'
-                ? (lang === 'ar' ? 'المظهر: وردي ناعم (انقر للتغيير)' : lang === 'en' ? 'Theme: Soft Pink (tap to change)' : 'Thème : Clair Soft Pink (toucher pour changer)')
+              localSettings.goldTheme === 'soft_pink'
+                ? (lang === 'ar' ? 'المظهر النهاري: وردي ناعم (انقر للتغيير)' : lang === 'en' ? 'Light Theme: Soft Pink (tap to change)' : 'Thème clair : Soft Pink (toucher pour changer)')
                 : localSettings.goldTheme === 'rose_gold'
-                ? (lang === 'ar' ? 'المظهر: عنابي ملكي (انقر للتغيير)' : lang === 'en' ? 'Theme: Imperial Bordeaux (tap to change)' : 'Thème : Clair Bordeaux Impérial (toucher pour changer)')
-                : (lang === 'ar' ? 'المظهر: أزرق بترولي (انقر للتغيير)' : lang === 'en' ? 'Theme: Celestial Petrol Blue (tap to change)' : 'Thème : Clair Bleu Pétrole (toucher pour changer)')
+                ? (lang === 'ar' ? 'المظهر النهاري: عنابي ملكي (انقر للتغيير)' : lang === 'en' ? 'Light Theme: Imperial Bordeaux (tap to change)' : 'Thème clair : Bordeaux Impérial (toucher pour changer)')
+                : (lang === 'ar' ? 'المظهر النهاري: أزرق بترولي (انقر للتغيير)' : lang === 'en' ? 'Light Theme: Celestial Petrol Blue (tap to change)' : 'Thème clair : Bleu Pétrole (toucher pour changer)')
             }
             style={[
               styles.themeCycleBtn,
               {
-                backgroundColor: isDark
-                  ? '#0F4D44'
-                  : localSettings.goldTheme === 'soft_pink'
-                  ? '#FA5C97'
-                  : localSettings.goldTheme === 'rose_gold'
-                  ? '#7F1734'
-                  : '#00798E',
+                backgroundColor:
+                  localSettings.goldTheme === 'soft_pink'
+                    ? '#FA5C97'
+                    : localSettings.goldTheme === 'rose_gold'
+                    ? '#7F1734'
+                    : '#00798E',
                 borderColor: WALASR_GOLD_PALETTE.radiant,
               },
             ]}
           >
             <Ionicons
-              name={isDark ? 'moon' : 'sunny'}
+              name="sunny"
               size={17}
               color="#F2E7D2"
             />

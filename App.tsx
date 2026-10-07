@@ -826,33 +826,27 @@ function MainScreen({
     onSaveSettings({ language: nextLang });
   }, [settings.language, onSaveSettings]);
 
-  const cycleTheme = useCallback(() => {
+  // Switch exclusif entre les modes clairs (Bleu Pétrole -> Bordeaux Impérial -> Soft Pink)
+  const cycleLightTheme = useCallback(() => {
     try {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     } catch { }
-    let nextThemeMode: ThemeModeKey = 'light';
     let nextGoldTheme: GoldThemeKey = 'gold_24k';
 
-    if (isDark) {
-      // 1. Sombre -> Clair Bleu Pétrole
-      nextThemeMode = 'light';
-      nextGoldTheme = 'gold_24k';
-    } else if (settings.goldTheme === 'gold_24k') {
-      // 2. Clair Bleu Pétrole -> Clair Bordeaux Impérial
-      nextThemeMode = 'light';
+    if (settings.goldTheme === 'gold_24k') {
       nextGoldTheme = 'rose_gold';
     } else if (settings.goldTheme === 'rose_gold') {
-      // 3. Clair Bordeaux Impérial -> Clair Soft Pink
-      nextThemeMode = 'light';
       nextGoldTheme = 'soft_pink';
     } else {
-      // 4. Clair Soft Pink -> Sombre Vert Émeraude
-      nextThemeMode = 'dark';
       nextGoldTheme = 'gold_24k';
     }
 
-    onSaveSettings({ themeMode: nextThemeMode, goldTheme: nextGoldTheme });
-  }, [isDark, settings.goldTheme, onSaveSettings]);
+    const updates: Partial<AppSettings> = { goldTheme: nextGoldTheme };
+    if (isDark) {
+      updates.themeMode = 'light';
+    }
+    onSaveSettings(updates);
+  }, [settings.goldTheme, isDark, onSaveSettings]);
 
   const pillBg = theme.badgeBg;
   const pillFg = '#f2e7d2';
@@ -938,17 +932,15 @@ function MainScreen({
                       {/* Bouton sobre circulaire sélecteur de thème */}
                       <TouchableOpacity
                         activeOpacity={0.75}
-                        onPress={cycleTheme}
+                        onPress={cycleLightTheme}
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                         accessibilityRole="button"
                         accessibilityLabel={
-                          isDark
-                            ? (settings.language === 'ar' ? 'المظهر: زمردي ليلي' : settings.language === 'en' ? 'Theme: Dark Night Emerald' : 'Thème : Sombre Vert Émeraude')
-                            : settings.goldTheme === 'soft_pink'
-                            ? (settings.language === 'ar' ? 'المظهر: وردي ناعم' : settings.language === 'en' ? 'Theme: Soft Pink' : 'Thème : Clair Soft Pink')
+                          settings.goldTheme === 'soft_pink'
+                            ? (settings.language === 'ar' ? 'المظهر النهاري: وردي ناعم' : settings.language === 'en' ? 'Light Theme: Soft Pink' : 'Thème clair : Soft Pink')
                             : settings.goldTheme === 'rose_gold'
-                            ? (settings.language === 'ar' ? 'المظهر: عنابي ملكي' : settings.language === 'en' ? 'Theme: 24K Gold Bordeaux' : 'Thème : Clair Bordeaux Impérial')
-                            : (settings.language === 'ar' ? 'المظهر: أزرق بترولي' : settings.language === 'en' ? 'Theme: Celestial Petrol Blue' : 'Thème : Clair Bleu Pétrole')
+                            ? (settings.language === 'ar' ? 'المظهر النهاري: عنابي ملكي' : settings.language === 'en' ? 'Light Theme: 24K Gold Bordeaux' : 'Thème clair : Bordeaux Impérial')
+                            : (settings.language === 'ar' ? 'المظهر النهاري: أزرق بترولي' : settings.language === 'en' ? 'Light Theme: Celestial Petrol Blue' : 'Thème clair : Bleu Pétrole')
                         }
                         style={{
                           width: 28,
@@ -957,13 +949,12 @@ function MainScreen({
                           borderWidth: 1.2,
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor: isDark
-                            ? '#0F4D44'
-                            : settings.goldTheme === 'soft_pink'
-                            ? '#FA5C97'
-                            : settings.goldTheme === 'rose_gold'
-                            ? '#7F1734'
-                            : '#00798E',
+                          backgroundColor:
+                            settings.goldTheme === 'soft_pink'
+                              ? '#FA5C97'
+                              : settings.goldTheme === 'rose_gold'
+                              ? '#7F1734'
+                              : '#00798E',
                           borderColor: WALASR_GOLD_PALETTE.radiant,
                           shadowColor: '#000',
                           shadowOffset: { width: 0, height: 1 },
@@ -973,7 +964,7 @@ function MainScreen({
                         }}
                       >
                         <Ionicons
-                          name={isDark ? 'moon' : 'sunny'}
+                          name="sunny"
                           size={14}
                           color="#F2E7D2"
                         />
@@ -1378,17 +1369,28 @@ function MainScreen({
             },
             {
               id: 'theme',
-              icon: isDark ? 'moon-outline' : 'sunny-outline',
+              icon:
+                settings.themeMode === 'auto'
+                  ? 'phone-portrait-outline'
+                  : settings.themeMode === 'light'
+                    ? 'sunny-outline'
+                    : 'moon-outline',
               label: '',
               accessibilityLabel:
-                isDark
-                  ? (settings.language === 'ar' ? 'المظهر: زمردي ليلي' : settings.language === 'en' ? 'Dark mode' : 'Mode sombre (Vert Émeraude)')
-                  : settings.goldTheme === 'soft_pink'
-                  ? (settings.language === 'ar' ? 'المظهر: وردي ناعم' : settings.language === 'en' ? 'Soft Pink mode' : 'Mode clair (Soft Pink)')
-                  : settings.goldTheme === 'rose_gold'
-                  ? (settings.language === 'ar' ? 'المظهر: عنابي ملكي' : settings.language === 'en' ? 'Bordeaux mode' : 'Mode clair (Bordeaux Impérial)')
-                  : (settings.language === 'ar' ? 'المظهر: أزرق بترولي' : settings.language === 'en' ? 'Petrol Blue mode' : 'Mode clair (Bleu Pétrole)'),
-              onPress: cycleTheme,
+                settings.themeMode === 'auto'
+                  ? (settings.language === 'ar' ? 'الوضع التلقائي (حسب الهاتف)' : settings.language === 'en' ? 'Auto mode (system)' : 'Mode automatique (système)')
+                  : settings.themeMode === 'light'
+                    ? (settings.language === 'ar' ? 'الوضع النهاري' : settings.language === 'en' ? 'Light mode' : 'Mode clair')
+                    : (settings.language === 'ar' ? 'الوضع الليلي' : settings.language === 'en' ? 'Dark mode' : 'Mode sombre'),
+              onPress: () => {
+                const nextMode =
+                  settings.themeMode === 'auto'
+                    ? 'light'
+                    : settings.themeMode === 'light'
+                      ? 'dark'
+                      : 'auto';
+                onSaveSettings({ themeMode: nextMode });
+              },
             },
             {
               id: 'settings',
