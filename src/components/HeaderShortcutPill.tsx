@@ -126,10 +126,10 @@ export function HeaderShortcutPill({
                         styles.badge,
                         {
                           backgroundColor: item.active
-                            ? (isDark ? 'rgba(5, 150, 105, 0.18)' : 'rgba(0, 121, 142, 0.18)')
+                            ? theme.emeraldMuted
                             : 'rgba(242, 231, 210, 0.18)',
                           borderColor: item.active
-                            ? (isDark ? '#059669' : '#00798e')
+                            ? theme.emerald
                             : 'rgba(212, 175, 55, 0.45)',
                         },
                       ]}

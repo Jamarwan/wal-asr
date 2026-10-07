@@ -267,7 +267,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                 <Text
                   style={[
                     styles.filterChipText,
-                    { color: filterType === 'all' ? (theme.isDark ? '#6EE7B7' : theme.emerald) : theme.textPrimary },
+                    { color: filterType === 'all' ? (theme.isDark ? theme.emeraldLight : theme.emerald) : theme.textPrimary },
                     filterType === 'all' && { fontWeight: '800' },
                   ]}
                 >
@@ -289,7 +289,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                 <Text
                   style={[
                     styles.filterChipText,
-                    { color: filterType === 'meccan' ? (theme.isDark ? '#6EE7B7' : theme.emerald) : theme.textPrimary },
+                    { color: filterType === 'meccan' ? (theme.isDark ? theme.emeraldLight : theme.emerald) : theme.textPrimary },
                     filterType === 'meccan' && { fontWeight: '800' },
                   ]}
                 >
@@ -311,7 +311,7 @@ export const SurahPickerModal: React.FC<Props> = ({
                 <Text
                   style={[
                     styles.filterChipText,
-                    { color: filterType === 'medinan' ? (theme.isDark ? '#6EE7B7' : theme.emerald) : theme.textPrimary },
+                    { color: filterType === 'medinan' ? (theme.isDark ? theme.emeraldLight : theme.emerald) : theme.textPrimary },
                     filterType === 'medinan' && { fontWeight: '800' },
                   ]}
                 >

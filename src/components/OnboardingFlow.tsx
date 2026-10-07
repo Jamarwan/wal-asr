@@ -57,9 +57,9 @@ export const getBrandColors = (isDark: boolean) => {
     cardAlt: theme.cardAlt,                             // #25282F en dark, #F3EFEA en light (fond officiel des sous-cartes / tuiles)
     cardInner: theme.cardAlt,
     cardBorder: theme.cardBorder,                       // #2E323B en dark, #E5E0D8 en light (bordure sobre des inactifs)
-    blue: theme.badgeBg,                                // #0F4D44 en dark, #00798e en light (signature Wal-Asr)
-    blueSubtle: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.08)',
-    blueMuted: isDark ? 'rgba(15, 77, 68, 0.40)' : 'rgba(0, 121, 142, 0.16)',
+    blue: theme.badgeBg,                                // signature Wal-Asr
+    blueSubtle: theme.emeraldTint,
+    blueMuted: theme.emeraldMuted,
     cream: '#F2E7D2',                                   // Beige crème pierre Wal-Asr
     gold: WALASR_GOLD_PALETTE.radiant,                  // Or rayonnant officiel Wal-Asr (#cfae68)
     goldLight: WALASR_GOLD_PALETTE.specular,            // Éclat zénithal (#f8e8ac)
@@ -1515,7 +1515,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                         onValueChange={() => togglePrayerNotification(p.key)}
                         trackColor={{
                           false: isDark ? '#334155' : '#CBD5E1',
-                          true: isDark ? '#0F4D44' : '#00798E',
+                          true: BRAND.blue,
                         }}
                         thumbColor={isDark ? '#F2E7D2' : '#FFFFFF'}
                       />
@@ -3559,7 +3559,7 @@ const createStyles = (BRAND: ReturnType<typeof getBrandColors>) => StyleSheet.cr
     borderColor: 'rgba(242, 231, 210, 0.35)',
   },
   previewPlayBtnSmallActive: {
-    backgroundColor: '#0F4D44',
+    backgroundColor: BRAND.blue,
     borderColor: BRAND.gold,
   },
   previewPlayBtnSmallText: {

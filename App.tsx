@@ -79,11 +79,14 @@ import { formatHijriUmmAlQura } from './src/lib/hijri';
 import { fetchCurrentWeather, CurrentWeather } from './src/lib/weatherService';
 import {
   AppSettings,
+  ThemeModeKey,
+  GoldThemeKey,
   getSettings,
   saveSettings,
   loadSettingsFromStorage,
   getCityDisplayName,
 } from './src/lib/settingsService';
+import { WALASR_GOLD_PALETTE } from './src/theme/colors';
 import {
   SupportedLanguage,
   getTranslation,
@@ -823,6 +826,34 @@ function MainScreen({
     onSaveSettings({ language: nextLang });
   }, [settings.language, onSaveSettings]);
 
+  const cycleTheme = useCallback(() => {
+    try {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    } catch { }
+    let nextThemeMode: ThemeModeKey = 'light';
+    let nextGoldTheme: GoldThemeKey = 'gold_24k';
+
+    if (isDark) {
+      // 1. Sombre -> Clair Bleu Pétrole
+      nextThemeMode = 'light';
+      nextGoldTheme = 'gold_24k';
+    } else if (settings.goldTheme === 'gold_24k') {
+      // 2. Clair Bleu Pétrole -> Clair Terracotta
+      nextThemeMode = 'light';
+      nextGoldTheme = 'rose_gold';
+    } else if (settings.goldTheme === 'rose_gold') {
+      // 3. Clair Terracotta -> Clair Soft Pink
+      nextThemeMode = 'light';
+      nextGoldTheme = 'soft_pink';
+    } else {
+      // 4. Clair Soft Pink -> Sombre Vert Émeraude
+      nextThemeMode = 'dark';
+      nextGoldTheme = 'gold_24k';
+    }
+
+    onSaveSettings({ themeMode: nextThemeMode, goldTheme: nextGoldTheme });
+  }, [isDark, settings.goldTheme, onSaveSettings]);
+
   const pillBg = theme.badgeBg;
   const pillFg = '#f2e7d2';
   const pillFgSoft = 'rgba(242, 231, 210, 0.70)';
@@ -874,8 +905,8 @@ function MainScreen({
               weather={weather}
               style={{ width: '100%' }}
             >
-              {(_isNight, cycleTheme) => {
-                const logoColor = cycleTheme?.textPrimary ?? '#F2E7D2';
+              {(_isNight, bannerTheme) => {
+                const logoColor = bannerTheme?.textPrimary ?? '#F2E7D2';
                 // Le SVG logo a ses fills hardcodés (#f2e7d2) → on les remplace dynamiquement
                 const coloredLogoSvg = WALASR_LOGO_DARK_SVG.replace(/fill="#f2e7d2"/gi, `fill="${logoColor}"`);
                 return (
@@ -893,31 +924,84 @@ function MainScreen({
                         />
                       )}
                     </View>
-                    {/* Bouton Veilleuse OLED / Always-On Display compact */}
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      onPress={() => setAodVisible(true)}
-                      accessibilityLabel="Always-On Display"
+                    {/* Header Action Controls : Theme Selector + Veilleuse */}
+                    <View
                       style={{
                         position: 'absolute',
-                        top: 14,
+                        top: 10,
                         ...(settings.language === 'ar' ? { left: 14 } : { right: 14 }),
                         flexDirection: settings.language === 'ar' ? 'row-reverse' : 'row',
                         alignItems: 'center',
-                        gap: 4,
-                        backgroundColor: 'rgba(207, 174, 104, 0.14)',
-                        paddingHorizontal: 7,
-                        paddingVertical: 3,
-                        borderRadius: 12,
-                        borderWidth: 1,
-                        borderColor: 'rgba(207, 174, 104, 0.35)',
+                        gap: 7,
                       }}
                     >
-                      <Ionicons name="moon" size={10.5} color="#CFAE68" />
-                      <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 9.5, color: '#F2E7D2', letterSpacing: 0.2 }}>
-                        {settings.language === 'ar' ? 'ساعة ليلية' : settings.language === 'en' ? 'AOD' : 'Veilleuse'}
-                      </Text>
-                    </TouchableOpacity>
+                      {/* Bouton sobre circulaire sélecteur de thème */}
+                      <TouchableOpacity
+                        activeOpacity={0.75}
+                        onPress={cycleTheme}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          isDark
+                            ? (settings.language === 'ar' ? 'المظهر: زمردي ليلي' : settings.language === 'en' ? 'Theme: Dark Night Emerald' : 'Thème : Sombre Vert Émeraude')
+                            : settings.goldTheme === 'soft_pink'
+                            ? (settings.language === 'ar' ? 'المظهر: وردي ناعم' : settings.language === 'en' ? 'Theme: Soft Pink' : 'Thème : Clair Soft Pink')
+                            : settings.goldTheme === 'rose_gold'
+                            ? (settings.language === 'ar' ? 'المظهر: صلصال إمبراطوري' : settings.language === 'en' ? 'Theme: Imperial Terracotta' : 'Thème : Clair Terracotta Impérial')
+                            : (settings.language === 'ar' ? 'المظهر: أزرق بترولي' : settings.language === 'en' ? 'Theme: Celestial Petrol Blue' : 'Thème : Clair Bleu Pétrole')
+                        }
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 14,
+                          borderWidth: 1.2,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: isDark
+                            ? '#0F4D44'
+                            : settings.goldTheme === 'soft_pink'
+                            ? '#FA5C97'
+                            : settings.goldTheme === 'rose_gold'
+                            ? '#77433F'
+                            : '#00798E',
+                          borderColor: WALASR_GOLD_PALETTE.radiant,
+                          shadowColor: '#000',
+                          shadowOffset: { width: 0, height: 1 },
+                          shadowOpacity: 0.25,
+                          shadowRadius: 2,
+                          elevation: 2,
+                        }}
+                      >
+                        <Ionicons
+                          name={isDark ? 'moon' : 'sunny'}
+                          size={14}
+                          color="#F2E7D2"
+                        />
+                      </TouchableOpacity>
+
+                      {/* Bouton Veilleuse OLED / Always-On Display compact */}
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => setAodVisible(true)}
+                        accessibilityLabel="Always-On Display"
+                        style={{
+                          flexDirection: settings.language === 'ar' ? 'row-reverse' : 'row',
+                          alignItems: 'center',
+                          gap: 4,
+                          backgroundColor: 'rgba(207, 174, 104, 0.14)',
+                          paddingHorizontal: 7,
+                          paddingVertical: 3.5,
+                          borderRadius: 12,
+                          borderWidth: 1,
+                          borderColor: 'rgba(207, 174, 104, 0.35)',
+                        }}
+                      >
+                        <Ionicons name="moon" size={10.5} color="#CFAE68" />
+                        <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 9.5, color: '#F2E7D2', letterSpacing: 0.2 }}>
+                          {settings.language === 'ar' ? 'ساعة ليلية' : settings.language === 'en' ? 'AOD' : 'Veilleuse'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 );
               }}
@@ -1294,28 +1378,17 @@ function MainScreen({
             },
             {
               id: 'theme',
-              icon:
-                settings.themeMode === 'auto'
-                  ? 'phone-portrait-outline'
-                  : settings.themeMode === 'light'
-                    ? 'sunny-outline'
-                    : 'moon-outline',
+              icon: isDark ? 'moon-outline' : 'sunny-outline',
               label: '',
               accessibilityLabel:
-                settings.themeMode === 'auto'
-                  ? (settings.language === 'ar' ? 'الوضع التلقائي (حسب الهاتف)' : settings.language === 'en' ? 'Auto mode (system)' : 'Mode automatique (système)')
-                  : settings.themeMode === 'light'
-                    ? (settings.language === 'ar' ? 'الوضع النهاري' : settings.language === 'en' ? 'Light mode' : 'Mode clair')
-                    : (settings.language === 'ar' ? 'الوضع الليلي' : settings.language === 'en' ? 'Dark mode' : 'Mode sombre'),
-              onPress: () => {
-                const nextMode =
-                  settings.themeMode === 'auto'
-                    ? 'light'
-                    : settings.themeMode === 'light'
-                      ? 'dark'
-                      : 'auto';
-                onSaveSettings({ themeMode: nextMode });
-              },
+                isDark
+                  ? (settings.language === 'ar' ? 'المظهر: زمردي ليلي' : settings.language === 'en' ? 'Dark mode' : 'Mode sombre (Vert Émeraude)')
+                  : settings.goldTheme === 'soft_pink'
+                  ? (settings.language === 'ar' ? 'المظهر: وردي ناعم' : settings.language === 'en' ? 'Soft Pink mode' : 'Mode clair (Soft Pink)')
+                  : settings.goldTheme === 'rose_gold'
+                  ? (settings.language === 'ar' ? 'المظهر: صلصال إمبراطوري' : settings.language === 'en' ? 'Terracotta mode' : 'Mode clair (Terracotta Impérial)')
+                  : (settings.language === 'ar' ? 'المظهر: أزرق بترولي' : settings.language === 'en' ? 'Petrol Blue mode' : 'Mode clair (Bleu Pétrole)'),
+              onPress: cycleTheme,
             },
             {
               id: 'settings',

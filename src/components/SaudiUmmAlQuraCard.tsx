@@ -541,13 +541,13 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
             style={[
               styles.yearDaysBadge,
               {
-                backgroundColor: isDark ? '#064E3B' : theme.emeraldMuted,
+                backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted,
                 borderColor: theme.emerald,
                 borderWidth: 1,
               },
             ]}
           >
-            <Text style={[styles.yearDaysText, { color: isDark ? '#6EE7B7' : theme.emerald }]}>
+            <Text style={[styles.yearDaysText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
               {language === 'ar'
                 ? `${toArabicDigits(yearOverview.year)} هـ · ${toArabicDigits(yearOverview.totalDays)} يوماً`
                 : language === 'en'
@@ -688,7 +688,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
             style={[
               styles.cycleBadge,
               {
-                backgroundColor: isDark ? '#064E3B' : theme.emeraldMuted,
+                backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted,
                 borderColor: theme.emerald,
               },
             ]}
@@ -698,7 +698,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
                 fontSize: 10.5,
                 fontFamily: 'Outfit_600SemiBold',
                 fontWeight: '600',
-                color: isDark ? '#6EE7B7' : theme.emerald,
+                color: isDark ? theme.emeraldLight : theme.emerald,
               }}
             >
               {selectedMonth.lifecycleStatus === 'current'

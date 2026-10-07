@@ -72,7 +72,7 @@ export type HighLatitudeRuleKey =
   | 'twilightangle';
 
 export type ThemeModeKey = 'auto' | 'dark' | 'light';
-export type GoldThemeKey = 'gold_24k' | 'rose_gold';
+export type GoldThemeKey = 'gold_24k' | 'rose_gold' | 'soft_pink';
 export type { HomeBannerKey } from '../assets/bannersCatalog';
 import type { HomeBannerKey } from '../assets/bannersCatalog';
 

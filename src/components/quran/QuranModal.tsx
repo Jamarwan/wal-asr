@@ -296,7 +296,7 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
                     styles.sajdaTypePillText,
                     {
                       color: item.isObligatory
-                        ? (theme.isDark ? '#6ee7b7' : theme.emerald)
+                        ? (theme.isDark ? theme.emeraldLight : theme.emerald)
                         : (theme.isDark ? '#cbd5e1' : '#475569'),
                     },
                   ]}
@@ -367,7 +367,7 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
               borderRadius={10}
               innerBackgroundColor={
                 isPlayingThis
-                  ? (theme.isDark ? '#059669' : '#10b981')
+                  ? (theme.isDark ? theme.emeraldLight : theme.emerald)
                   : theme.badgeBg
               }
             >
@@ -405,7 +405,7 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
             <GoldBorderCard
               borderWidth={1}
               borderRadius={10}
-              innerBackgroundColor={theme.isDark ? '#14382C' : '#059669'}
+              innerBackgroundColor={theme.isDark ? theme.emeraldTint : theme.badgeBg}
             >
               <TouchableOpacity
                 style={styles.readPillInner}
@@ -462,10 +462,10 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
-            innerBackgroundColor={theme.isDark ? '#14382C' : '#E0F2EE'}
+            innerBackgroundColor={theme.isDark ? theme.emeraldTint : theme.emeraldMuted}
           >
             <View style={styles.structureBadgeInner}>
-              <Text style={[styles.structureBadgeText, { color: theme.isDark ? '#6EE7B7' : theme.emerald }]}>
+              <Text style={[styles.structureBadgeText, { color: theme.isDark ? theme.emeraldLight : theme.emerald }]}>
                 {item.surahName} {item.ayahNumber}
               </Text>
             </View>
@@ -515,7 +515,7 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
-            innerBackgroundColor={theme.isDark ? '#14382C' : '#059669'}
+            innerBackgroundColor={theme.isDark ? theme.emeraldTint : theme.badgeBg}
           >
             <TouchableOpacity
               style={styles.favActionBtnInner}
@@ -2173,9 +2173,17 @@ export const QuranModal: React.FC<Props> = ({
             {visitedTabs.has('favorites') ? (
               favorites.length === 0 ? (
                 <View style={styles.emptyFavoritesContainer}>
-                  <View style={[styles.emptyIconCircle, { backgroundColor: theme.badgeBg, borderColor: theme.borderGold, borderWidth: 1.5 }]}>
-                    <Ionicons name="bookmark-outline" size={36} color={theme.emerald} />
-                  </View>
+                  <GoldBorderCard
+                    borderWidth={1.5}
+                    borderRadius={36}
+                    angle="diagonal"
+                    innerBackgroundColor={theme.badgeBg}
+                    style={{ marginBottom: 16 }}
+                  >
+                    <View style={styles.emptyIconCircle}>
+                      <Ionicons name="bookmark-outline" size={32} color={theme.sectionBadgeIcon} />
+                    </View>
+                  </GoldBorderCard>
                   <Text style={[styles.emptyFavoritesTitle, { color: theme.textPrimary }]}>
                     {translationLang === 'ar_only'
                       ? 'لا توجد آيات في المفضلة'
@@ -2776,13 +2784,10 @@ const styles = StyleSheet.create({
     paddingVertical: 80,
   },
   emptyIconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 1,
+    width: 68,
+    height: 68,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
   },
   emptyFavoritesTitle: {
     fontSize: 17,

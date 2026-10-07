@@ -135,6 +135,7 @@ export const colors = DarkColors;
 
 export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_24k'): ThemeColors {
   const isTerracotta = goldTheme === 'rose_gold';
+  const isSoftPink = goldTheme === 'soft_pink';
 
   if (isDark) {
     return {
@@ -154,14 +155,27 @@ export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_
   }
 
   // Mode Clair
+  const accentColor = isSoftPink ? '#FA5C97' : isTerracotta ? '#77433F' : '#00798e';
+  const accentLight = isSoftPink ? '#FB7DAE' : isTerracotta ? '#8F524C' : '#0097b2';
+  const accentMuted = isSoftPink
+    ? 'rgba(250, 92, 151, 0.16)'
+    : isTerracotta
+    ? 'rgba(119, 67, 63, 0.16)'
+    : 'rgba(0, 121, 142, 0.14)';
+  const accentTint = isSoftPink
+    ? 'rgba(250, 92, 151, 0.08)'
+    : isTerracotta
+    ? 'rgba(119, 67, 63, 0.08)'
+    : 'rgba(0, 121, 142, 0.08)';
+
   return {
     ...LightColors,
-    emerald: isTerracotta ? '#77433F' : '#00798e',
-    emeraldLight: isTerracotta ? '#8F524C' : '#0097b2',
-    emeraldMuted: isTerracotta ? 'rgba(119, 67, 63, 0.16)' : 'rgba(0, 121, 142, 0.14)',
-    emeraldTint: isTerracotta ? 'rgba(119, 67, 63, 0.08)' : 'rgba(0, 121, 142, 0.08)',
-    badgeBg: isTerracotta ? '#77433F' : '#00798e',
-    sectionBadgeBg: isTerracotta ? '#77433F' : '#00798e',
+    emerald: accentColor,
+    emeraldLight: accentLight,
+    emeraldMuted: accentMuted,
+    emeraldTint: accentTint,
+    badgeBg: accentColor,
+    sectionBadgeBg: accentColor,
     gold: WALASR_GOLD_PALETTE.warm, // Or chaud officiel Wal-Asr (#B18336) - éclat doré haute lisibilité
     goldLight: WALASR_GOLD_PALETTE.specular,
     goldMuted: 'rgba(207, 174, 104, 0.16)',

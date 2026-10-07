@@ -220,14 +220,14 @@ export function XEphemEarthTerminatorCard({
           style={[
             styles.utcBadge,
             {
-              backgroundColor: isDark ? '#064E3B' : theme.emeraldMuted,
+              backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted,
               borderColor: theme.emerald,
               borderWidth: 1,
             },
           ]}
         >
-          <Feather name="clock" size={11} color={isDark ? '#6EE7B7' : theme.emerald} />
-          <Text style={[styles.utcText, { color: isDark ? '#6EE7B7' : theme.emerald }]}>
+          <Feather name="clock" size={11} color={isDark ? theme.emeraldLight : theme.emerald} />
+          <Text style={[styles.utcText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
             {isRTL ? toArabicDigits(timeUtcStr) : timeUtcStr}
           </Text>
         </View>
@@ -483,7 +483,7 @@ export function XEphemEarthTerminatorCard({
           style={[
             styles.cloudPill,
             {
-              backgroundColor: showClouds ? (isDark ? '#064E3B' : theme.emeraldMuted) : theme.card,
+              backgroundColor: showClouds ? (isDark ? theme.emeraldTint : theme.emeraldMuted) : theme.card,
               borderColor: showClouds ? theme.emerald : theme.cardBorder,
             },
           ]}
@@ -494,7 +494,7 @@ export function XEphemEarthTerminatorCard({
           <Text
             style={[
               styles.cloudPillText,
-              { color: showClouds ? (isDark ? '#6EE7B7' : theme.emerald) : theme.textSecondary, fontWeight: '600' },
+              { color: showClouds ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textSecondary, fontWeight: '600' },
             ]}
           >
             {cloudCoverPct != null

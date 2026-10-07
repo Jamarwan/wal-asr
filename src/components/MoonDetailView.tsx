@@ -441,7 +441,7 @@ export const MoonDetailView: React.FC<Props> = ({
                 viewMode === 'local' && [
                   styles.badgeSegmentActive,
                   {
-                    backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.16)',
+                    backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted,
                     borderColor: theme.emerald,
                   },
                 ],
@@ -454,13 +454,13 @@ export const MoonDetailView: React.FC<Props> = ({
               <Feather
                 name="clock"
                 size={11}
-                color={viewMode === 'local' ? (isDark ? '#6EE7B7' : '#00798e') : theme.textMuted}
+                color={viewMode === 'local' ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textMuted}
               />
               <Text
                 style={[
                   styles.badgeSegmentText,
                   {
-                    color: viewMode === 'local' ? (isDark ? '#6EE7B7' : '#00798e') : theme.textMuted,
+                    color: viewMode === 'local' ? (isDark ? theme.emeraldLight : theme.emerald) : theme.textMuted,
                     fontWeight: viewMode === 'local' ? '700' : '500',
                   },
                 ]}
@@ -477,7 +477,7 @@ export const MoonDetailView: React.FC<Props> = ({
                 viewMode === 'kaaba' && [
                   styles.badgeSegmentActive,
                   {
-                    backgroundColor: isDark ? '#064E3B' : 'rgba(201, 151, 0, 0.14)',
+                    backgroundColor: isDark ? theme.emeraldTint : theme.goldMuted,
                     borderColor: theme.gold,
                   },
                 ],
@@ -824,8 +824,8 @@ export const MoonDetailView: React.FC<Props> = ({
                 {isRTL ? 'الميسان السيلينوغرافي (ترنح القمر)' : language === 'en' ? 'SELENOGRAPHIC LIBRATIONS' : 'LIBRATIONS SÉLÉNOGRAPHIQUES'}
               </Text>
             </View>
-            <View style={[styles.librationBadge, { backgroundColor: isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.12)', borderColor: theme.emerald }]}>
-              <Text style={[styles.librationBadgeText, { color: isDark ? '#6EE7B7' : '#00798e' }]} numberOfLines={1}>
+            <View style={[styles.librationBadge, { backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted, borderColor: theme.emerald }]}>
+              <Text style={[styles.librationBadgeText, { color: isDark ? theme.emeraldLight : theme.emerald }]} numberOfLines={1}>
                 {isRTL ? '٥٩٪ مساحة مرئية' : language === 'en' ? '59% observable' : '59% observable'}
               </Text>
             </View>
@@ -927,15 +927,15 @@ export const MoonDetailView: React.FC<Props> = ({
                               style={[
                                 styles.nextBadge,
                                 {
-                                  backgroundColor: isDark ? '#064E3B' : 'rgba(2, 132, 199, 0.22)',
-                                  borderColor: isDark ? '#46A081' : '#38BDF8',
+                                  backgroundColor: isDark ? theme.emeraldTint : theme.cyanMuted,
+                                  borderColor: isDark ? theme.emerald : theme.cyan,
                                 },
                               ]}
                             >
                               <Text
                                 style={[
                                   styles.nextBadgeText,
-                                  { color: isDark ? '#6EE7B7' : '#38BDF8' },
+                                  { color: isDark ? theme.emeraldLight : theme.cyan },
                                 ]}
                                 numberOfLines={1}
                               >

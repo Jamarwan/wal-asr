@@ -624,8 +624,8 @@ export function CalendarCard({
                             styles.modeActionText,
                             {
                               color: concordanceMode === 'month'
-                                ? (isDark ? '#059669' : '#00798e')
-                                : '#f2e7d2',
+                                ? theme.badgeBg
+                                : theme.sectionBadgeText,
                               fontWeight: concordanceMode === 'month' ? '800' : '600',
                             },
                           ]}
@@ -655,8 +655,8 @@ export function CalendarCard({
                             styles.modeActionText,
                             {
                               color: concordanceMode === 'year'
-                                ? (isDark ? '#059669' : '#00798e')
-                                : '#f2e7d2',
+                                ? theme.badgeBg
+                                : theme.sectionBadgeText,
                               fontWeight: concordanceMode === 'year' ? '800' : '600',
                             },
                           ]}

@@ -242,17 +242,17 @@ export function KaabaObservatoryCard({
           style={[
             styles.utcBadge,
             {
-              backgroundColor: isDark ? '#064E3B' : theme.emeraldMuted,
+              backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted,
               borderColor: theme.emerald,
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
-          <Feather name="clock" size={11} color={isDark ? '#6EE7B7' : theme.emerald} />
+          <Feather name="clock" size={11} color={isDark ? theme.emeraldLight : theme.emerald} />
           <Text
             style={[
               styles.utcText,
-              { color: isDark ? '#6EE7B7' : theme.emerald },
+              { color: isDark ? theme.emeraldLight : theme.emerald },
             ]}
           >
             {isRTL ? toArabicDigits(makkahTimeStr) : makkahTimeStr}
@@ -428,7 +428,7 @@ export function KaabaObservatoryCard({
             styles.cloudPill,
             {
               backgroundColor: isDark
-                ? (showClouds ? '#064E3B' : theme.card)
+                ? (showClouds ? theme.emeraldTint : theme.card)
                 : (showClouds ? theme.emeraldMuted : theme.card),
               borderColor: showClouds ? theme.emerald : theme.cardBorder,
               borderWidth: 1,
@@ -442,7 +442,7 @@ export function KaabaObservatoryCard({
             size={12}
             color={
               showClouds
-                ? (isDark ? '#6EE7B7' : theme.emerald)
+                ? (isDark ? theme.emeraldLight : theme.emerald)
                 : theme.textMuted
             }
           />
@@ -451,7 +451,7 @@ export function KaabaObservatoryCard({
               styles.cloudPillText,
               {
                 color: showClouds
-                  ? (isDark ? '#6EE7B7' : theme.emerald)
+                  ? (isDark ? theme.emeraldLight : theme.emerald)
                   : theme.textSecondary,
                 fontWeight: '600',
               },
@@ -690,13 +690,13 @@ export function KaabaObservatoryCard({
                   style={[
                     styles.ratingBadge,
                     {
-                      backgroundColor: isDark ? '#064E3B' : theme.emeraldMuted,
+                      backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted,
                       borderColor: theme.emerald,
                     },
                     isRTL && { flexDirection: 'row-reverse' },
                   ]}
                 >
-                  <Text style={[styles.ratingBadgeText, { color: isDark ? '#6EE7B7' : theme.emerald }]}>
+                  <Text style={[styles.ratingBadgeText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
                     {getSkyConditionRatingLabel(rating, language)}
                   </Text>
                 </View>

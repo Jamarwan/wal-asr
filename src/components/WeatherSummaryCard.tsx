@@ -184,7 +184,7 @@ export function WeatherSummaryCard({
                 <Text style={[styles.thermalMetricVal, { color: theme.textPrimary }]}>
                   {isRTL ? `${toArabicDigits(weather.dewPointC)}°C` : `${weather.dewPointC}°C`}
                 </Text>
-                <Text style={[styles.thermalMetricSub, { color: isDark ? '#6EE7B7' : theme.emerald }]} numberOfLines={1}>
+                <Text style={[styles.thermalMetricSub, { color: isDark ? theme.emeraldLight : theme.emerald }]} numberOfLines={1}>
                   ({getDewPointComfortText(weather.dewPointC, language, isRTL)})
                 </Text>
               </View>
@@ -248,13 +248,13 @@ export function WeatherSummaryCard({
                   style={[
                     styles.ratingBadge,
                     {
-                      backgroundColor: isDark ? '#064E3B' : theme.emeraldMuted,
+                      backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted,
                       borderColor: theme.emerald,
                     },
                     isRTL && { flexDirection: 'row-reverse' },
                   ]}
                 >
-                  <Text style={[styles.ratingBadgeText, { color: isDark ? '#6EE7B7' : theme.emerald }]}>
+                  <Text style={[styles.ratingBadgeText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
                     {getSkyConditionRatingLabel(rating, language)}
                   </Text>
                 </View>

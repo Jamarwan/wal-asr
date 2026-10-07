@@ -18,6 +18,7 @@ import {
   Dimensions,
   AppState,
   Alert,
+  LayoutAnimation,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -84,6 +85,7 @@ import {
   getCountryFlag,
   getAutomatedPrayerProfile,
   AutomatedPrayerProfile,
+  ThemeModeKey,
   GoldThemeKey,
 } from '../lib/settingsService';
 
@@ -1226,6 +1228,55 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     syncWidgetsWithSettings(updated);
   };
 
+  const handleSelectThemeCombination = (mode: ThemeModeKey, goldTheme: GoldThemeKey) => {
+    try {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    } catch { }
+    const updated: AppSettings = {
+      ...localSettings,
+      themeMode: mode,
+      goldTheme,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
+  };
+
+  const cycleTheme = () => {
+    try {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    } catch { }
+    let nextThemeMode: ThemeModeKey = 'light';
+    let nextGoldTheme: GoldThemeKey = 'gold_24k';
+
+    if (isDark) {
+      // 1. Sombre -> Clair Bleu Pétrole
+      nextThemeMode = 'light';
+      nextGoldTheme = 'gold_24k';
+    } else if (localSettings.goldTheme === 'gold_24k') {
+      // 2. Clair Bleu Pétrole -> Clair Terracotta
+      nextThemeMode = 'light';
+      nextGoldTheme = 'rose_gold';
+    } else if (localSettings.goldTheme === 'rose_gold') {
+      // 3. Clair Terracotta -> Clair Soft Pink
+      nextThemeMode = 'light';
+      nextGoldTheme = 'soft_pink';
+    } else {
+      // 4. Clair Soft Pink -> Sombre Vert Émeraude
+      nextThemeMode = 'dark';
+      nextGoldTheme = 'gold_24k';
+    }
+
+    const updated: AppSettings = {
+      ...localSettings,
+      themeMode: nextThemeMode,
+      goldTheme: nextGoldTheme,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
+  };
+
   const handleSelectHomeBanner = (homeBanner: HomeBannerKey) => {
     const updated: AppSettings = {
       ...localSettings,
@@ -1749,7 +1800,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </Text>
           </View>
 
-
+          {/* Bouton sobre circulaire sélecteur de thème */}
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={cycleTheme}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={
+              isDark
+                ? (lang === 'ar' ? 'المظهر: زمردي ليلي (انقر للتغيير)' : lang === 'en' ? 'Theme: Dark Night Emerald (tap to change)' : 'Thème : Sombre Vert Émeraude (toucher pour changer)')
+                : localSettings.goldTheme === 'soft_pink'
+                ? (lang === 'ar' ? 'المظهر: وردي ناعم (انقر للتغيير)' : lang === 'en' ? 'Theme: Soft Pink (tap to change)' : 'Thème : Clair Soft Pink (toucher pour changer)')
+                : localSettings.goldTheme === 'rose_gold'
+                ? (lang === 'ar' ? 'المظهر: صلصال إمبراطوري (انقر للتغيير)' : lang === 'en' ? 'Theme: Imperial Terracotta (tap to change)' : 'Thème : Clair Terracotta Impérial (toucher pour changer)')
+                : (lang === 'ar' ? 'المظهر: أزرق بترولي (انقر للتغيير)' : lang === 'en' ? 'Theme: Celestial Petrol Blue (tap to change)' : 'Thème : Clair Bleu Pétrole (toucher pour changer)')
+            }
+            style={[
+              styles.themeCycleBtn,
+              {
+                backgroundColor: isDark
+                  ? '#0F4D44'
+                  : localSettings.goldTheme === 'soft_pink'
+                  ? '#FA5C97'
+                  : localSettings.goldTheme === 'rose_gold'
+                  ? '#77433F'
+                  : '#00798E',
+                borderColor: WALASR_GOLD_PALETTE.radiant,
+              },
+            ]}
+          >
+            <Ionicons
+              name={isDark ? 'moon' : 'sunny'}
+              size={17}
+              color="#F2E7D2"
+            />
+          </TouchableOpacity>
         </View>
 
           {/* Navigation Tabs - Horizontal Scrollable Pastilles */}
@@ -4074,43 +4159,51 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     {/* Fonds d'accentuation compacts & harmonisés */}
                     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                      <View style={{
-                        flex: 1,
-                        height: 44,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        paddingHorizontal: 6,
-                        borderRadius: 10,
-                        backgroundColor: '#0F4D44',
-                        borderWidth: 1,
-                        borderColor: WALASR_GOLD_PALETTE.radiant,
-                      }}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => handleSelectThemeCombination('dark', 'gold_24k')}
+                        style={{
+                          flex: 1,
+                          height: 44,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          paddingHorizontal: 6,
+                          borderRadius: 10,
+                          backgroundColor: '#0F4D44',
+                          borderWidth: (isDark && localSettings.goldTheme === 'gold_24k') ? 2 : 1,
+                          borderColor: (isDark && localSettings.goldTheme === 'gold_24k') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                        }}
+                      >
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
                           {lang === 'ar' ? '🌙 الوضع الليلي' : lang === 'en' ? '🌙 Dark' : '🌙 Sombre'}
                         </Text>
                         <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
                           {lang === 'ar' ? 'زمردي داكن' : lang === 'en' ? 'Night Emerald' : 'Vert Émeraude'}
                         </Text>
-                      </View>
+                      </TouchableOpacity>
 
-                      <View style={{
-                        flex: 1,
-                        height: 44,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        paddingHorizontal: 6,
-                        borderRadius: 10,
-                        backgroundColor: '#00798E',
-                        borderWidth: 1,
-                        borderColor: WALASR_GOLD_PALETTE.radiant,
-                      }}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => handleSelectThemeCombination('light', 'gold_24k')}
+                        style={{
+                          flex: 1,
+                          height: 44,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          paddingHorizontal: 6,
+                          borderRadius: 10,
+                          backgroundColor: '#00798E',
+                          borderWidth: (!isDark && localSettings.goldTheme === 'gold_24k') ? 2 : 1,
+                          borderColor: (!isDark && localSettings.goldTheme === 'gold_24k') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                        }}
+                      >
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
                           {lang === 'ar' ? '☀️ الوضع النهاري' : lang === 'en' ? '☀️ Light' : '☀️ Clair'}
                         </Text>
                         <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
                           {lang === 'ar' ? 'أزرق بترولي' : lang === 'en' ? 'Petrol Blue' : 'Bleu Pétrole'}
                         </Text>
-                      </View>
+                      </TouchableOpacity>
                     </View>
                   </GoldBorderCard>
                 </TouchableOpacity>
@@ -4207,43 +4300,193 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     {/* Fonds d'accentuation compacts & harmonisés */}
                     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                      <View style={{
-                        flex: 1,
-                        height: 44,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        paddingHorizontal: 6,
-                        borderRadius: 10,
-                        backgroundColor: '#0F4D44',
-                        borderWidth: 1,
-                        borderColor: WALASR_GOLD_PALETTE.radiant,
-                      }}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => handleSelectThemeCombination('dark', 'rose_gold')}
+                        style={{
+                          flex: 1,
+                          height: 44,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          paddingHorizontal: 6,
+                          borderRadius: 10,
+                          backgroundColor: '#0F4D44',
+                          borderWidth: (isDark && localSettings.goldTheme === 'rose_gold') ? 2 : 1,
+                          borderColor: (isDark && localSettings.goldTheme === 'rose_gold') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                        }}
+                      >
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
                           {lang === 'ar' ? '🌙 الوضع الليلي' : lang === 'en' ? '🌙 Dark' : '🌙 Sombre'}
                         </Text>
                         <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
                           {lang === 'ar' ? 'زمردي داكن' : lang === 'en' ? 'Night Emerald' : 'Vert Émeraude'}
                         </Text>
-                      </View>
+                      </TouchableOpacity>
 
-                      <View style={{
-                        flex: 1,
-                        height: 44,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        paddingHorizontal: 6,
-                        borderRadius: 10,
-                        backgroundColor: '#77433F',
-                        borderWidth: 1,
-                        borderColor: WALASR_GOLD_PALETTE.radiant,
-                      }}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => handleSelectThemeCombination('light', 'rose_gold')}
+                        style={{
+                          flex: 1,
+                          height: 44,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          paddingHorizontal: 6,
+                          borderRadius: 10,
+                          backgroundColor: '#77433F',
+                          borderWidth: (!isDark && localSettings.goldTheme === 'rose_gold') ? 2 : 1,
+                          borderColor: (!isDark && localSettings.goldTheme === 'rose_gold') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                        }}
+                      >
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
                           {lang === 'ar' ? '☀️ الوضع النهاري' : lang === 'en' ? '☀️ Light' : '☀️ Clair'}
                         </Text>
                         <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
                           {lang === 'ar' ? 'صلصال إمبراطوري' : lang === 'en' ? 'Imperial Terracotta' : 'Terracotta Impérial'}
                         </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </GoldBorderCard>
+                </TouchableOpacity>
+
+                {/* OPTION 3: OR 24K SOFT PINK */}
+                <TouchableOpacity
+                  activeOpacity={0.88}
+                  onPress={() => handleSelectGoldTheme('soft_pink')}
+                  style={{ marginTop: 12 }}
+                >
+                  <GoldBorderCard
+                    palette={WALASR_GOLD_PALETTE}
+                    borderWidth={localSettings.goldTheme === 'soft_pink' ? 2.5 : 1.2}
+                    borderRadius={18}
+                    angle="diagonal"
+                    glow={localSettings.goldTheme === 'soft_pink'}
+                    innerBackgroundColor={isDark ? colors.bgCard : colors.card}
+                    contentStyle={{ padding: 18 }}
+                  >
+                    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <View style={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 12,
+                          backgroundColor: 'rgba(250, 92, 151, 0.16)',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderWidth: 1,
+                          borderColor: WALASR_GOLD_PALETTE.radiant,
+                          flexShrink: 0,
+                        }}>
+                          <Ionicons name="sparkles" size={20} color={WALASR_GOLD_PALETTE.radiant} />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 16, fontWeight: '700', color: colors.textPrimary }} numberOfLines={1}>
+                            {lang === 'ar' ? 'الذهب عيار ٢٤ والوردي الناعم' : lang === 'en' ? '24K Gold Soft Pink' : 'Or 24K Soft Pink'}
+                          </Text>
+                          <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted }} numberOfLines={1} ellipsizeMode="tail">
+                            {lang === 'ar' ? 'ذهب عيار ٢٤ · وردي ناعم وأنيق' : lang === 'en' ? '24K Celestial Gold · Soft Pink Accent' : 'Or 24K Céleste · Rose Poudré Doux'}
+                          </Text>
+                        </View>
                       </View>
+
+                      {localSettings.goldTheme === 'soft_pink' ? (
+                        <View style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 4,
+                          paddingHorizontal: 10,
+                          height: 28,
+                          borderRadius: 14,
+                          backgroundColor: 'rgba(207, 174, 104, 0.22)',
+                          borderWidth: 1,
+                          borderColor: WALASR_GOLD_PALETTE.radiant,
+                          flexShrink: 0,
+                          minWidth: 74,
+                        }}>
+                          <Ionicons name="checkmark-circle" size={13} color={WALASR_GOLD_PALETTE.radiant} />
+                          <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11, fontWeight: '700', color: WALASR_GOLD_PALETTE.radiant }}>
+                            {lang === 'ar' ? 'نشط' : lang === 'en' ? 'ACTIVE' : 'ACTIF'}
+                          </Text>
+                        </View>
+                      ) : (
+                        <View style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 4,
+                          paddingHorizontal: 10,
+                          height: 28,
+                          borderRadius: 14,
+                          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+                          borderWidth: 1,
+                          borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.10)',
+                          flexShrink: 0,
+                          minWidth: 74,
+                        }}>
+                          <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 11, fontWeight: '600', color: colors.textMuted }}>
+                            {lang === 'ar' ? 'اختيار' : lang === 'en' ? 'SELECT' : 'CHOISIR'}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+
+                    {/* Dégradé or 24K 7-stops visual preview */}
+                    <LinearGradient
+                      colors={[...WALASR_GOLD_PALETTE.colors]}
+                      locations={[...WALASR_GOLD_PALETTE.locations]}
+                      start={{ x: 0, y: 0.5 }}
+                      end={{ x: 1, y: 0.5 }}
+                      style={{ height: 10, borderRadius: 5, marginVertical: 10, width: '100%' }}
+                    />
+
+                    {/* Fonds d'accentuation compacts & harmonisés */}
+                    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => handleSelectThemeCombination('dark', 'soft_pink')}
+                        style={{
+                          flex: 1,
+                          height: 44,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          paddingHorizontal: 6,
+                          borderRadius: 10,
+                          backgroundColor: '#0F4D44',
+                          borderWidth: (isDark && localSettings.goldTheme === 'soft_pink') ? 2 : 1,
+                          borderColor: (isDark && localSettings.goldTheme === 'soft_pink') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                        }}
+                      >
+                        <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
+                          {lang === 'ar' ? '🌙 الوضع الليلي' : lang === 'en' ? '🌙 Dark' : '🌙 Sombre'}
+                        </Text>
+                        <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
+                          {lang === 'ar' ? 'زمردي داكن' : lang === 'en' ? 'Night Emerald' : 'Vert Émeraude'}
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        onPress={() => handleSelectThemeCombination('light', 'soft_pink')}
+                        style={{
+                          flex: 1,
+                          height: 44,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          paddingHorizontal: 6,
+                          borderRadius: 10,
+                          backgroundColor: '#FA5C97',
+                          borderWidth: (!isDark && localSettings.goldTheme === 'soft_pink') ? 2 : 1,
+                          borderColor: (!isDark && localSettings.goldTheme === 'soft_pink') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                        }}
+                      >
+                        <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
+                          {lang === 'ar' ? '☀️ الوضع النهاري' : lang === 'en' ? '☀️ Light' : '☀️ Clair'}
+                        </Text>
+                        <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
+                          {lang === 'ar' ? 'وردي ناعم' : lang === 'en' ? 'Soft Pink' : 'Soft Pink'}
+                        </Text>
+                      </TouchableOpacity>
                     </View>
                   </GoldBorderCard>
                 </TouchableOpacity>
@@ -5036,20 +5279,49 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           )}
 
                           {/* Actions: Remplacer / Rétablir / Supprimer */}
-                          <View style={[styles.catalogItemActionsRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                          <View
+                            style={[
+                              styles.catalogItemActionsRow,
+                              isSelected && {
+                                borderTopColor: isDark
+                                  ? 'rgba(207, 174, 104, 0.35)'
+                                  : 'rgba(242, 231, 210, 0.35)',
+                              },
+                              isRTL && { flexDirection: 'row-reverse' },
+                            ]}
+                          >
                             <TouchableOpacity
-                              style={[styles.catalogItemActionBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                              style={[
+                                styles.catalogItemActionBtn,
+                                isSelected && styles.catalogItemActionBtnSelected,
+                                isRTL && { flexDirection: 'row-reverse' },
+                              ]}
                               onPress={() => handleReplaceCatalogVoice(s.key)}
                               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                               activeOpacity={0.7}
                             >
-                              <Ionicons name="swap-horizontal" size={13} color={isDark ? colors.textPrimary : colors.emerald} />
-                              <Text style={styles.catalogItemActionBtnText}>{i18n.audioReplaceVoice}</Text>
+                              <Ionicons
+                                name="swap-horizontal"
+                                size={13}
+                                color={isSelected ? colors.sectionBadgeIcon : (isDark ? colors.textPrimary : colors.emerald)}
+                              />
+                              <Text
+                                style={[
+                                  styles.catalogItemActionBtnText,
+                                  isSelected && { color: colors.sectionBadgeText },
+                                ]}
+                              >
+                                {i18n.audioReplaceVoice}
+                              </Text>
                             </TouchableOpacity>
 
                             {replacedInfo && (
                               <TouchableOpacity
-                                style={[styles.catalogItemActionBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                                style={[
+                                  styles.catalogItemActionBtn,
+                                  isSelected && styles.catalogItemActionBtnSelected,
+                                  isRTL && { flexDirection: 'row-reverse' },
+                                ]}
                                 onPress={() => handleRestoreOriginalVoice(s.key)}
                                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                                 activeOpacity={0.7}
@@ -5060,13 +5332,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             )}
 
                             <TouchableOpacity
-                              style={[styles.catalogItemActionBtn, isRTL && { flexDirection: 'row-reverse' }]}
+                              style={[
+                                styles.catalogItemActionBtn,
+                                isSelected && styles.catalogItemActionBtnSelected,
+                                isRTL && { flexDirection: 'row-reverse' },
+                              ]}
                               onPress={() => handleDeleteCatalogVoice(s.key, stdInfo.label)}
                               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                               activeOpacity={0.7}
                             >
-                              <Ionicons name="trash-outline" size={13} color={colors.textSecondary} />
-                              <Text style={[styles.catalogItemActionBtnText, { color: colors.textSecondary }]}>{i18n.audioDeleteVoice}</Text>
+                              <Ionicons
+                                name="trash-outline"
+                                size={13}
+                                color={isSelected ? colors.sectionBadgeIcon : colors.textSecondary}
+                              />
+                              <Text
+                                style={[
+                                  styles.catalogItemActionBtnText,
+                                  { color: isSelected ? colors.sectionBadgeText : colors.textSecondary },
+                                ]}
+                              >
+                                {i18n.audioDeleteVoice}
+                              </Text>
                             </TouchableOpacity>
                           </View>
                         </GoldBorderCard>
@@ -5123,7 +5410,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     borderWidth={1.5}
                     borderRadius={14}
                     angle="diagonal"
-                    innerBackgroundColor={isDark ? '#1C1E22' : colors.bgCard}
+                    innerBackgroundColor={colors.card}
                     contentStyle={styles.customAudioCardContent}
                   >
                     <View style={[styles.customAudioActiveRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -5309,6 +5596,19 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     backgroundColor: isDark ? colors.bgCard : colors.emeraldTint,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  themeCycleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: isDark ? '#000' : '#835E24',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    elevation: 3,
   },
   headerLangSelector: {
     flexDirection: 'row',
@@ -6008,6 +6308,11 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     borderWidth: 0.8,
     borderColor: colors.emeraldMuted,
   },
+  catalogItemActionBtnSelected: {
+    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 255, 255, 0.22)',
+    borderWidth: 1,
+    borderColor: colors.borderGold,
+  },
   catalogItemActionBtnText: {
     fontSize: 11,
     fontFamily: 'Outfit_600SemiBold',
@@ -6285,9 +6590,9 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     padding: 12,
     borderRadius: 12,
     marginTop: 10,
-    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.08)' : 'rgba(0, 121, 142, 0.06)',
+    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.08)' : colors.emeraldTint,
     borderWidth: 1,
-    borderColor: isDark ? 'rgba(207, 174, 104, 0.2)' : 'rgba(0, 121, 142, 0.15)',
+    borderColor: isDark ? 'rgba(207, 174, 104, 0.2)' : colors.emeraldMuted,
   },
   volumeNoticeText: {
     fontSize: 11.5,
@@ -6448,7 +6753,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontSize: 11.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
-    color: isDark ? '#A7F3D0' : '#064E3B',
+    color: isDark ? colors.emeraldLight : colors.emerald,
     fontVariant: ['tabular-nums'],
   },
   gpsRefreshBtn: {
@@ -6677,7 +6982,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.12)',
+    backgroundColor: colors.emeraldMuted,
     paddingVertical: 8,
     borderRadius: 8,
     marginBottom: 2,
@@ -6785,7 +7090,7 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     paddingVertical: 7,
     paddingHorizontal: 10,
     borderRadius: 8,
-    backgroundColor: isDark ? 'rgba(242, 231, 210, 0.06)' : 'rgba(0, 121, 142, 0.06)',
+    backgroundColor: isDark ? 'rgba(242, 231, 210, 0.06)' : colors.emeraldTint,
   },
   prayerSystemBadgeText: {
     fontSize: 12,

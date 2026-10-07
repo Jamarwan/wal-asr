@@ -205,7 +205,7 @@ function CompassDialImpl({
 
             {/* Center Pivot Pin */}
             <Circle cx={C} cy={C} r={6} fill={accent} />
-            <Circle cx={C} cy={C} r={2.5} fill="#0F4D44" />
+            <Circle cx={C} cy={C} r={2.5} fill={theme.emerald} />
           </G>
         </Svg>
 

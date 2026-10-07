@@ -465,7 +465,7 @@ export function WeatherCard({
                 ? (isRTL ? `${toArabicDigits(weather.dewPointC)}°C` : `${weather.dewPointC}°C`)
                 : '—'}
             </Text>
-            <Text style={[styles.heroThermalSub, { color: isDark ? '#6EE7B7' : theme.emerald }]} numberOfLines={1}>
+            <Text style={[styles.heroThermalSub, { color: isDark ? theme.emeraldLight : theme.emerald }]} numberOfLines={1}>
               {getDewPointComfortText(weather.dewPointC, language, isRTL)}
             </Text>
           </View>

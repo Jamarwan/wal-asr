@@ -101,7 +101,7 @@ export function QiblaCompass({
         </View>
 
         <View style={styles.bearingHero}>
-          <Text style={[styles.bearingValue, { color: isDark ? (isAligned ? theme.emerald : theme.textPrimary) : '#00798e' }]}>
+          <Text style={[styles.bearingValue, { color: isDark ? (isAligned ? theme.emerald : theme.textPrimary) : theme.emerald }]}>
             {isRTL ? toArabicDigits(calculatedQiblaDeg) : calculatedQiblaDeg}°
           </Text>
           <Text style={[styles.bearingSub, { color: theme.textMuted }]}>
@@ -114,11 +114,11 @@ export function QiblaCompass({
             styles.alignmentBadge,
             {
               backgroundColor: isAligned
-                ? (isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.14)')
-                : (isDark ? '#064E3B' : 'rgba(0, 121, 142, 0.10)'),
+                ? theme.emeraldMuted
+                : theme.emeraldTint,
               borderColor: isAligned
                 ? theme.borderGold
-                : (isDark ? theme.emerald : '#00798e'),
+                : theme.emerald,
             },
           ]}
         >
@@ -128,7 +128,7 @@ export function QiblaCompass({
               {
                 color: isAligned
                   ? (isDark ? theme.goldLight : theme.gold)
-                  : (isDark ? '#6EE7B7' : '#00798e'),
+                  : (isDark ? theme.emeraldLight : theme.emerald),
               },
             ]}
           >
@@ -165,7 +165,7 @@ export function QiblaCompass({
           <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2}>
             {t.phoneHeading}
           </Text>
-          <Text style={[styles.footerVal, { color: isDark ? theme.textPrimary : '#00798e' }]} numberOfLines={1}>
+          <Text style={[styles.footerVal, { color: isDark ? theme.textPrimary : theme.emerald }]} numberOfLines={1}>
             {isRTL ? toArabicDigits(Math.round(heading)) : Math.round(heading)}°
           </Text>
         </View>
@@ -182,7 +182,7 @@ export function QiblaCompass({
               {
                 color: isDark
                   ? (isAligned ? theme.emerald : theme.textPrimary)
-                  : '#00798e',
+                  : theme.emerald,
               },
             ]}
             numberOfLines={1}
@@ -204,7 +204,7 @@ export function QiblaCompass({
                 {
                   backgroundColor:
                     signalQuality === 'good'
-                      ? (isDark ? theme.emerald : '#00798e')
+                      ? theme.emerald
                       : signalQuality === 'weak'
                         ? '#E6A15C'
                         : '#E05D52',
@@ -219,7 +219,7 @@ export function QiblaCompass({
                 {
                   color:
                     signalQuality === 'good'
-                      ? (isDark ? theme.textPrimary : '#00798e')
+                      ? (isDark ? theme.textPrimary : theme.emerald)
                       : signalQuality === 'weak'
                         ? '#E6A15C'
                         : '#E05D52',
