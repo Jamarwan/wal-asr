@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@notifee/react-native": ["./mocks/notifee.ts"],
+      "react-native": ["./mocks/react-native.ts"],
+      "@react-native-async-storage/async-storage": ["./mocks/async-storage.ts"],
+      "react-native-svg": ["./mocks/universal.cjs"],
+      "lottie-react-native": ["./mocks/universal.cjs"],
+      "expo-audio": ["./mocks/universal.cjs"],
+      "expo-av": ["./mocks/universal.cjs"],
+      "expo-asset": ["./mocks/universal.cjs"],
+      "expo-constants": ["./mocks/universal.cjs"],
+      "expo-file-system": ["./mocks/universal.cjs"],
+      "expo-file-system/legacy": ["./mocks/universal.cjs"],
+      "expo-document-picker": ["./mocks/universal.cjs"],
+      "expo-haptics": ["./mocks/universal.cjs"],
+      "expo-linking": ["./mocks/universal.cjs"],
+      "expo-localization": ["./mocks/universal.cjs"],
+      "expo-location": ["./mocks/universal.cjs"],
+      "expo-notifications": ["./mocks/universal.cjs"],
+      "expo-sensors": ["./mocks/universal.cjs"],
+      "@expo/vector-icons": ["./mocks/universal.cjs"]
+    }
+  }
+}

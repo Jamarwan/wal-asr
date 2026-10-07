@@ -548,7 +548,7 @@ function collectPrayers(params: ScheduleParams): PrayerItem[] {
   const all: PrayerItem[] = [...prayers];
   if (latitude !== undefined && longitude !== undefined) {
     const today = new Date();
-    for (let d = 0; d <= PLAN_DAYS; d++) {
+    for (let d = 0; d <= PLAN_DAYS + 1; d++) {
       // Local noon of day +d (except d=0): immune to DST shifts around midnight.
       const day = d === 0 ? today : new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, 12, 0, 0);
       try {
@@ -656,9 +656,13 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
   const horizonEnd = new Date(
     todayStart.getFullYear(),
     todayStart.getMonth(),
-    todayStart.getDate() + PLAN_DAYS
+    todayStart.getDate() + PLAN_DAYS,
+    23,
+    59,
+    59,
+    999
   ).getTime();
-  const future = allPrayers.filter((p) => p.date.getTime() > nowMs && p.date.getTime() < horizonEnd);
+  const future = allPrayers.filter((p) => p.date.getTime() > nowMs && p.date.getTime() <= horizonEnd);
   const exactAlarms = await canUseExactAlarms();
   const nativeAdhan = usesNativeScheduling();
 
