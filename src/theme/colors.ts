@@ -136,7 +136,8 @@ export const colors = DarkColors;
 export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_24k'): ThemeColors {
   const isBordeaux = goldTheme === 'rose_gold';
   const isTerracotta = isBordeaux;
-  const isSoftPink = goldTheme === 'soft_pink';
+  const isCafe = goldTheme === 'cafe' || goldTheme === 'soft_pink';
+  const isSoftPink = isCafe;
 
   if (isDark) {
     return {
@@ -156,15 +157,15 @@ export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_
   }
 
   // Mode Clair
-  const accentColor = isSoftPink ? '#FA5C97' : isBordeaux ? '#7F1734' : '#00798e';
-  const accentLight = isSoftPink ? '#FB7DAE' : isBordeaux ? '#9E2345' : '#0097b2';
-  const accentMuted = isSoftPink
-    ? 'rgba(250, 92, 151, 0.16)'
+  const accentColor = isCafe ? '#6F4E37' : isBordeaux ? '#7F1734' : '#00798e';
+  const accentLight = isCafe ? '#8C6346' : isBordeaux ? '#9E2345' : '#0097b2';
+  const accentMuted = isCafe
+    ? 'rgba(111, 78, 55, 0.16)'
     : isBordeaux
     ? 'rgba(127, 23, 52, 0.16)'
     : 'rgba(0, 121, 142, 0.14)';
-  const accentTint = isSoftPink
-    ? 'rgba(250, 92, 151, 0.08)'
+  const accentTint = isCafe
+    ? 'rgba(111, 78, 55, 0.08)'
     : isBordeaux
     ? 'rgba(127, 23, 52, 0.08)'
     : 'rgba(0, 121, 142, 0.08)';

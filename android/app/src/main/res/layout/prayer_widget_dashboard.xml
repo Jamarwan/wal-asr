@@ -413,6 +413,26 @@
             android:visibility="gone"
             android:progressDrawable="@drawable/widget_progress_bar_light" />
 
+        <ProgressBar
+            android:id="@+id/widget_dashboard_progress_bar_terracotta_light"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:max="100"
+            android:progress="60"
+            android:visibility="gone"
+            android:progressDrawable="@drawable/widget_progress_bar_terracotta_light" />
+
+        <ProgressBar
+            android:id="@+id/widget_dashboard_progress_bar_cafe_light"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:max="100"
+            android:progress="60"
+            android:visibility="gone"
+            android:progressDrawable="@drawable/widget_progress_bar_cafe_light" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

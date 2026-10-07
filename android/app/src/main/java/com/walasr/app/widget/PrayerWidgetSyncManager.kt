@@ -78,24 +78,24 @@ object PrayerWidgetSyncManager {
         }
     }
 
+    private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     /**
      * Déclenche la mise à jour complète et dynamique de l'ensemble des widgets Wal-Asr
-     * ainsi que de la notification permanente.
+     * ainsi que de la notification permanente de manière asynchrone et isolée.
      */
     fun refreshAllWidgets(context: Context) {
-        try {
-            val appContext = context.applicationContext ?: context
-            PrayerWidgetProvider.requestUpdate(appContext)
-            PrayerWidgetSmallProvider.requestUpdate(appContext)
-            PrayerWidgetHijriSquareProvider.requestUpdate(appContext)
-            PrayerWidgetHijriProvider.requestUpdate(appContext)
-            PrayerWidgetFullProvider.requestUpdate(appContext)
-            PrayerWidgetVerseProvider.requestUpdate(appContext)
-            PrayerWidgetCelestialProvider.requestUpdate(appContext)
-            PrayerWidgetDashboardProvider.requestUpdate(appContext)
-            PrayerNotificationManager.updateOngoingNotification(appContext)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error during refreshAllWidgets", e)
+        val appContext = context.applicationContext ?: context
+        executor.execute {
+            try { PrayerWidgetProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Medium", e) }
+            try { PrayerWidgetSmallProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Small", e) }
+            try { PrayerWidgetHijriSquareProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err HijriSquare", e) }
+            try { PrayerWidgetHijriProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Hijri", e) }
+            try { PrayerWidgetFullProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Full", e) }
+            try { PrayerWidgetVerseProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Verse", e) }
+            try { PrayerWidgetCelestialProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Celestial", e) }
+            try { PrayerWidgetDashboardProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Dashboard", e) }
+            try { PrayerNotificationManager.updateOngoingNotification(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Notif", e) }
         }
     }
 }

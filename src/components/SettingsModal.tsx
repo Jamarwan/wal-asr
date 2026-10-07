@@ -1242,7 +1242,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     syncWidgetsWithSettings(updated);
   };
 
-  // Switch exclusif entre les modes clairs (Bleu Pétrole -> Bordeaux Impérial -> Soft Pink)
+  // Switch exclusif entre les modes clairs (Bleu Pétrole -> Bordeaux Impérial -> Café Précieux)
   const cycleLightTheme = () => {
     try {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -1252,7 +1252,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     if (localSettings.goldTheme === 'gold_24k') {
       nextGoldTheme = 'rose_gold';
     } else if (localSettings.goldTheme === 'rose_gold') {
-      nextGoldTheme = 'soft_pink';
+      nextGoldTheme = 'cafe';
     } else {
       nextGoldTheme = 'gold_24k';
     }
@@ -1797,8 +1797,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={
-              localSettings.goldTheme === 'soft_pink'
-                ? (lang === 'ar' ? 'المظهر النهاري: وردي ناعم (انقر للتغيير)' : lang === 'en' ? 'Light Theme: Soft Pink (tap to change)' : 'Thème clair : Soft Pink (toucher pour changer)')
+              (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')
+                ? (lang === 'ar' ? 'المظهر النهاري: قهوة ملكية (انقر للتغيير)' : lang === 'en' ? 'Light Theme: Precious Coffee (tap to change)' : 'Thème clair : Café Précieux (toucher pour changer)')
                 : localSettings.goldTheme === 'rose_gold'
                 ? (lang === 'ar' ? 'المظهر النهاري: عنابي ملكي (انقر للتغيير)' : lang === 'en' ? 'Light Theme: Imperial Bordeaux (tap to change)' : 'Thème clair : Bordeaux Impérial (toucher pour changer)')
                 : (lang === 'ar' ? 'المظهر النهاري: أزرق بترولي (انقر للتغيير)' : lang === 'en' ? 'Light Theme: Celestial Petrol Blue (tap to change)' : 'Thème clair : Bleu Pétrole (toucher pour changer)')
@@ -1807,8 +1807,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               styles.themeCycleBtn,
               {
                 backgroundColor:
-                  localSettings.goldTheme === 'soft_pink'
-                    ? '#FA5C97'
+                  (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')
+                    ? '#6F4E37'
                     : localSettings.goldTheme === 'rose_gold'
                     ? '#7F1734'
                     : '#00798E',
@@ -4336,18 +4336,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </GoldBorderCard>
                 </TouchableOpacity>
 
-                {/* OPTION 3: OR 24K SOFT PINK */}
+                {/* OPTION 3: OR 24K CAFÉ */}
                 <TouchableOpacity
                   activeOpacity={0.88}
-                  onPress={() => handleSelectGoldTheme('soft_pink')}
+                  onPress={() => handleSelectGoldTheme('cafe')}
                   style={{ marginTop: 12 }}
                 >
                   <GoldBorderCard
                     palette={WALASR_GOLD_PALETTE}
-                    borderWidth={localSettings.goldTheme === 'soft_pink' ? 2.5 : 1.2}
+                    borderWidth={(localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink') ? 2.5 : 1.2}
                     borderRadius={18}
                     angle="diagonal"
-                    glow={localSettings.goldTheme === 'soft_pink'}
+                    glow={localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink'}
                     innerBackgroundColor={isDark ? colors.bgCard : colors.card}
                     contentStyle={{ padding: 18 }}
                   >
@@ -4357,7 +4357,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           width: 38,
                           height: 38,
                           borderRadius: 12,
-                          backgroundColor: 'rgba(250, 92, 151, 0.16)',
+                          backgroundColor: 'rgba(111, 78, 55, 0.16)',
                           alignItems: 'center',
                           justifyContent: 'center',
                           borderWidth: 1,
@@ -4368,15 +4368,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 16, fontWeight: '700', color: colors.textPrimary }} numberOfLines={1}>
-                            {lang === 'ar' ? 'الذهب عيار ٢٤ والوردي الناعم' : lang === 'en' ? '24K Gold Soft Pink' : 'Or 24K Soft Pink'}
+                            {lang === 'ar' ? 'الذهب عيار 24 والبنّي' : lang === 'en' ? '24K Gold Coffee' : 'Or 24K Café'}
                           </Text>
                           <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted }} numberOfLines={1} ellipsizeMode="tail">
-                            {lang === 'ar' ? 'ذهب عيار ٢٤ · وردي ناعم وأنيق' : lang === 'en' ? '24K Celestial Gold · Soft Pink Accent' : 'Or 24K Céleste · Rose Poudré Doux'}
+                            {lang === 'ar' ? 'ذهب عيار 24 · قهوة ملكية' : lang === 'en' ? '24K Celestial Gold · Precious Coffee' : 'Or 24K Céleste · Café Précieux'}
                           </Text>
                         </View>
                       </View>
 
-                      {localSettings.goldTheme === 'soft_pink' ? (
+                      {(localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink') ? (
                         <View style={{
                           flexDirection: 'row',
                           alignItems: 'center',
@@ -4431,7 +4431,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }, isRTL && { flexDirection: 'row-reverse' }]}>
                       <TouchableOpacity
                         activeOpacity={0.8}
-                        onPress={() => handleSelectThemeCombination('dark', 'soft_pink')}
+                        onPress={() => handleSelectThemeCombination('dark', 'cafe')}
                         style={{
                           flex: 1,
                           height: 44,
@@ -4440,8 +4440,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           paddingHorizontal: 6,
                           borderRadius: 10,
                           backgroundColor: '#0F4D44',
-                          borderWidth: (isDark && localSettings.goldTheme === 'soft_pink') ? 2 : 1,
-                          borderColor: (isDark && localSettings.goldTheme === 'soft_pink') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                          borderWidth: (isDark && (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')) ? 2 : 1,
+                          borderColor: (isDark && (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')) ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
                         }}
                       >
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
@@ -4454,7 +4454,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                       <TouchableOpacity
                         activeOpacity={0.8}
-                        onPress={() => handleSelectThemeCombination('light', 'soft_pink')}
+                        onPress={() => handleSelectThemeCombination('light', 'cafe')}
                         style={{
                           flex: 1,
                           height: 44,
@@ -4462,16 +4462,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           justifyContent: 'center',
                           paddingHorizontal: 6,
                           borderRadius: 10,
-                          backgroundColor: '#FA5C97',
-                          borderWidth: (!isDark && localSettings.goldTheme === 'soft_pink') ? 2 : 1,
-                          borderColor: (!isDark && localSettings.goldTheme === 'soft_pink') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                          backgroundColor: '#6F4E37',
+                          borderWidth: (!isDark && (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')) ? 2 : 1,
+                          borderColor: (!isDark && (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')) ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
                         }}
                       >
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
                           {lang === 'ar' ? '☀️ الوضع النهاري' : lang === 'en' ? '☀️ Light' : '☀️ Clair'}
                         </Text>
                         <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
-                          {lang === 'ar' ? 'وردي ناعم' : lang === 'en' ? 'Soft Pink' : 'Soft Pink'}
+                          {lang === 'ar' ? 'قهوة ملكية' : lang === 'en' ? 'Precious Coffee' : 'Café Précieux'}
                         </Text>
                       </TouchableOpacity>
                     </View>

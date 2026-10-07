@@ -459,6 +459,26 @@
                     android:progress="60"
                     android:progressDrawable="@drawable/widget_progress_bar_light"
                     android:visibility="gone" />
+
+                <ProgressBar
+                    android:id="@+id/widget_full_progress_bar_terracotta_light"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:max="100"
+                    android:progress="60"
+                    android:progressDrawable="@drawable/widget_progress_bar_terracotta_light"
+                    android:visibility="gone" />
+
+                <ProgressBar
+                    android:id="@+id/widget_full_progress_bar_cafe_light"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:max="100"
+                    android:progress="60"
+                    android:progressDrawable="@drawable/widget_progress_bar_cafe_light"
+                    android:visibility="gone" />
             </FrameLayout>
 
             <!-- Ligne Prière précédente et % écoulé -->

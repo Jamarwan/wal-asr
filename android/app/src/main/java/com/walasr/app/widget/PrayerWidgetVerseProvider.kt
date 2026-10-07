@@ -149,9 +149,11 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             }
 
             // Application du thème et des couleurs
-            val isRoseGold = parsedJson?.optString("goldTheme", "gold_24k") == "rose_gold"
+            val goldTheme = parsedJson?.optString("goldTheme", "gold_24k")
+            val isRoseGold = goldTheme == "rose_gold"
+            val isCafe = goldTheme == "cafe" || goldTheme == "soft_pink"
             val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, parsedJson)
-            applyTheme(views, isDark, opacityVal, isRoseGold)
+            applyTheme(views, isDark, opacityVal, isRoseGold, isCafe)
 
             // Injection des textes
             views.setTextViewText(R.id.widget_verse_arabic, arabicText)
@@ -238,14 +240,16 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false) {
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false, isCafe: Boolean = false) {
             val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
             views.setImageViewResource(R.id.widget_verse_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_verse_card, "setImageAlpha", alpha255)
 
             // Pastille Badge en haut à gauche
-            val badgeRes = if (isRoseGold) {
+            val badgeRes = if (isCafe) {
+                if (isDark) R.drawable.widget_pill_rosegold_dark else R.drawable.widget_pill_cafe_light
+            } else if (isRoseGold) {
                 if (isDark) R.drawable.widget_pill_rosegold_dark else R.drawable.widget_pill_rosegold_light
             } else {
                 if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
@@ -255,6 +259,8 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             // Boutons d'action circulaires
             val playBtnRes = if (isDark) {
                 R.drawable.widget_btn_circle_emerald_dark
+            } else if (isCafe) {
+                R.drawable.widget_row_highlight_cafe_light
             } else if (isRoseGold) {
                 R.drawable.widget_row_highlight_terracotta_light
             } else {

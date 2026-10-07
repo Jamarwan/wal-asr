@@ -163,9 +163,11 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         ?: configFull?.optInt("opacity", 100)
                         ?: configMedium?.optInt("opacity", 100) ?: 100
 
-                    val isRoseGold = json.optString("goldTheme", "gold_24k") == "rose_gold"
+                    val goldTheme = json.optString("goldTheme", "gold_24k")
+                    val isRoseGold = goldTheme == "rose_gold"
+                    val isCafe = goldTheme == "cafe" || goldTheme == "soft_pink"
                     val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
-                    applyCardTheme(views, isDark, opacityVal, isRoseGold)
+                    applyCardTheme(views, isDark, opacityVal, isRoseGold, isCafe)
 
                     val cityName = json.optString("cityName", "Dakar")
                     val widgetDates = json.optString("widgetDates", json.optString("hijriDate", "—"))
@@ -261,6 +263,8 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
 
                     views.setProgressBar(R.id.widget_dashboard_progress_bar_dark, 100, dynamicState.dynamicProgressPercent, false)
                     views.setProgressBar(R.id.widget_dashboard_progress_bar_light, 100, dynamicState.dynamicProgressPercent, false)
+                    views.setProgressBar(R.id.widget_dashboard_progress_bar_terracotta_light, 100, dynamicState.dynamicProgressPercent, false)
+                    views.setProgressBar(R.id.widget_dashboard_progress_bar_cafe_light, 100, dynamicState.dynamicProgressPercent, false)
                     views.setTextViewText(R.id.widget_dashboard_progress_sub, dynamicState.previousPrayerSummary)
                     views.setTextViewText(R.id.widget_dashboard_progress_percent, dynamicState.progressPercentText)
 
@@ -283,7 +287,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.name_dashboard_isha, labels.optString("isha", "Icha"))
                     }
 
-                    highlightActivePrayerCell(views, dynamicState.activeKey, isDark)
+                    highlightActivePrayerCell(views, dynamicState.activeKey, isDark, isRoseGold, isCafe)
 
                     // 8. Éphémérides Soleil & Lune (Capture 3 — avec vraie phase lunaire photographique)
                     val sunRiseTime = json.optString("ephemSunriseTime", times?.optString("sunrise", "06:59") ?: "06:59")
@@ -361,13 +365,15 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun applyCardTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false) {
+        private fun applyCardTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false, isCafe: Boolean = false) {
             val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
             views.setImageViewResource(R.id.widget_dashboard_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_dashboard_card, "setImageAlpha", alpha255)
 
-            val pillRes = if (isRoseGold) {
+            val pillRes = if (isCafe) {
+                if (isDark) R.drawable.widget_pill_rosegold_dark else R.drawable.widget_pill_cafe_light
+            } else if (isRoseGold) {
                 if (isDark) R.drawable.widget_pill_rosegold_dark else R.drawable.widget_pill_rosegold_light
             } else {
                 if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
@@ -379,6 +385,8 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             val subMutedColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
             val nextStripRes = if (isDark) {
                 R.drawable.widget_badge_emerald_dark
+            } else if (isCafe) {
+                R.drawable.widget_badge_cafe_light
             } else if (isRoseGold) {
                 R.drawable.widget_badge_terracotta_light
             } else {
@@ -386,8 +394,8 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             }
             views.setInt(R.id.widget_dashboard_next_strip, "setBackgroundResource", nextStripRes)
 
-            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
-            val nextNameColor = if (isDark) Color.WHITE else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
+            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
+            val nextNameColor = if (isDark) Color.WHITE else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
             val countdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
 
             views.setTextColor(R.id.widget_dashboard_next_label, nextLabelColor)
@@ -406,9 +414,23 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             if (isDark) {
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_dark, android.view.View.VISIBLE)
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_cafe_light, android.view.View.GONE)
+            } else if (isCafe) {
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_dark, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_cafe_light, android.view.View.VISIBLE)
+            } else if (isRoseGold) {
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_dark, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_terracotta_light, android.view.View.VISIBLE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_cafe_light, android.view.View.GONE)
             } else {
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_dark, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_light, android.view.View.VISIBLE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_cafe_light, android.view.View.GONE)
             }
 
             // Pastilles météo atmosphériques (Row 1 & Row 2)
@@ -445,7 +467,9 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             views.setTextColor(R.id.time_dashboard_isha, primaryTextColor)
 
             // Tuiles Éphémérides Soleil & Lune
-            val tileRes = if (isRoseGold) {
+            val tileRes = if (isCafe) {
+                if (isDark) R.drawable.widget_tile_rosegold_dark else R.drawable.widget_tile_cafe_light
+            } else if (isRoseGold) {
                 if (isDark) R.drawable.widget_tile_rosegold_dark else R.drawable.widget_tile_rosegold_light
             } else {
                 if (isDark) R.drawable.widget_tile_gold_dark else R.drawable.widget_tile_gold_light
@@ -464,12 +488,18 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_dashboard_sun_divider, "setBackgroundColor", dividerColor)
 
             views.setTextColor(R.id.widget_dashboard_moon_title, primaryTextColor)
-            val moonPhaseColor = if (isDark) Color.parseColor("#38BDF8") else Color.parseColor("#00798E")
+            val moonPhaseColor = if (isDark) Color.parseColor("#38BDF8") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             views.setTextColor(R.id.widget_dashboard_moon_phase_name, moonPhaseColor)
             views.setTextColor(R.id.widget_dashboard_moon_illum, subMutedColor)
         }
 
-        private fun highlightActivePrayerCell(views: RemoteViews, activeKey: String, isDark: Boolean = true) {
+        private fun highlightActivePrayerCell(
+            views: RemoteViews,
+            activeKey: String,
+            isDark: Boolean = true,
+            isRoseGold: Boolean = false,
+            isCafe: Boolean = false
+        ) {
             val cells = mapOf(
                 "fajr" to Triple(R.id.cell_dashboard_fajr, R.id.name_dashboard_fajr, R.id.time_dashboard_fajr),
                 "sunrise" to Triple(R.id.cell_dashboard_sunrise, R.id.name_dashboard_sunrise, R.id.time_dashboard_sunrise),
@@ -480,7 +510,15 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             )
 
             val inactiveBg = if (isDark) R.drawable.widget_badge_anthracite_dark else R.drawable.widget_badge_anthracite_light
-            val activeBg = if (isDark) R.drawable.widget_row_highlight_dark else R.drawable.widget_row_highlight_light
+            val activeBg = if (isDark) {
+                R.drawable.widget_row_highlight_dark
+            } else if (isCafe) {
+                R.drawable.widget_row_highlight_cafe_light
+            } else if (isRoseGold) {
+                R.drawable.widget_row_highlight_terracotta_light
+            } else {
+                R.drawable.widget_row_highlight_light
+            }
             val inactiveNameColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
             val inactiveTimeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
 

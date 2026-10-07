@@ -826,7 +826,7 @@ function MainScreen({
     onSaveSettings({ language: nextLang });
   }, [settings.language, onSaveSettings]);
 
-  // Switch exclusif entre les modes clairs (Bleu Pétrole -> Bordeaux Impérial -> Soft Pink)
+  // Switch exclusif entre les modes clairs (Bleu Pétrole -> Bordeaux Impérial -> Café Précieux)
   const cycleLightTheme = useCallback(() => {
     try {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -836,7 +836,7 @@ function MainScreen({
     if (settings.goldTheme === 'gold_24k') {
       nextGoldTheme = 'rose_gold';
     } else if (settings.goldTheme === 'rose_gold') {
-      nextGoldTheme = 'soft_pink';
+      nextGoldTheme = 'cafe';
     } else {
       nextGoldTheme = 'gold_24k';
     }
@@ -936,8 +936,8 @@ function MainScreen({
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                         accessibilityRole="button"
                         accessibilityLabel={
-                          settings.goldTheme === 'soft_pink'
-                            ? (settings.language === 'ar' ? 'المظهر النهاري: وردي ناعم' : settings.language === 'en' ? 'Light Theme: Soft Pink' : 'Thème clair : Soft Pink')
+                          (settings.goldTheme === 'cafe' || settings.goldTheme === 'soft_pink')
+                            ? (settings.language === 'ar' ? 'المظهر النهاري: قهوة ملكية' : settings.language === 'en' ? 'Light Theme: Precious Coffee' : 'Thème clair : Café Précieux')
                             : settings.goldTheme === 'rose_gold'
                             ? (settings.language === 'ar' ? 'المظهر النهاري: عنابي ملكي' : settings.language === 'en' ? 'Light Theme: 24K Gold Bordeaux' : 'Thème clair : Bordeaux Impérial')
                             : (settings.language === 'ar' ? 'المظهر النهاري: أزرق بترولي' : settings.language === 'en' ? 'Light Theme: Celestial Petrol Blue' : 'Thème clair : Bleu Pétrole')
@@ -950,8 +950,8 @@ function MainScreen({
                           alignItems: 'center',
                           justifyContent: 'center',
                           backgroundColor:
-                            settings.goldTheme === 'soft_pink'
-                              ? '#FA5C97'
+                            (settings.goldTheme === 'cafe' || settings.goldTheme === 'soft_pink')
+                              ? '#6F4E37'
                               : settings.goldTheme === 'rose_gold'
                               ? '#7F1734'
                               : '#00798E',
