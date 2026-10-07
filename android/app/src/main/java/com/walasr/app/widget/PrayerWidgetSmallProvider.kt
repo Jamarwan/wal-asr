@@ -125,7 +125,7 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_small_card, "setImageAlpha", alpha255)
 
             val locationColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
-            val nameColor = if (isDark) Color.parseColor("#46A081") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
+            val nameColor = if (isDark) Color.parseColor("#46A081") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             val timeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
             val countdownBgRes = if (isDark) {
                 R.drawable.widget_badge_emerald_dark
@@ -134,7 +134,7 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
             } else {
                 R.drawable.widget_badge_emerald_light
             }
-            val countdownTextColor = if (isDark) Color.parseColor("#F2E7D2") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
+            val countdownTextColor = if (isDark) Color.parseColor("#F2E7D2") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             val hijriColor = Color.parseColor("#CFAE68")
 
             views.setTextColor(R.id.small_widget_location, locationColor)

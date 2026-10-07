@@ -255,7 +255,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_full_card, "setImageAlpha", alpha255)
 
-            // Pastilles dorées du haut (Fond #0F4D44 en dark, #00798E ou #77433F en light, bordure dorée)
+            // Pastilles dorées du haut (Fond #0F4D44 en dark, #00798E ou #7F1734 en light, bordure dorée)
             val pillRes = if (isRoseGold) {
                 if (isDark) {
                     if (context != null) getDrawableRes(context, "widget_pill_rosegold_dark", R.drawable.widget_pill_rosegold_dark) else R.drawable.widget_pill_rosegold_dark
@@ -289,13 +289,13 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
 
             // Tokens de couleurs officiels Wal-Asr (ThemeContext / CHARTE_GRAPHIQUE.md)
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val emeraldColor = if (isDark) Color.parseColor("#46A081") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
+            val emeraldColor = if (isDark) Color.parseColor("#46A081") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             val cyanColor = if (isDark) Color.parseColor("#38BDF8") else Color.parseColor("#0284C7")
             val goldColor = Color.parseColor("#CFAE68")
             val mutedTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
             val subMutedColor = if (isDark) Color.parseColor("#8E887E") else Color.parseColor("#6B6660")
             val dividerColor = if (isDark) Color.parseColor("#2E323B") else Color.parseColor("#EDE8DF")
-            val pillTextColor = Color.parseColor("#F2E7D2") // Toujours Crème sur fond émeraude/bleu/terracotta
+            val pillTextColor = Color.parseColor("#F2E7D2") // Toujours Crème sur fond émeraude/bleu/bordeaux
 
             // Top Header
             views.setTextColor(R.id.widget_full_location, pillTextColor)

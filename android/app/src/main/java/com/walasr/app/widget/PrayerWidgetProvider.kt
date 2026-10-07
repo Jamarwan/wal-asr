@@ -256,9 +256,9 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             }
             views.setInt(R.id.widget_next_strip, "setBackgroundResource", heroBgRes)
 
-            val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
+            val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             val heroNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
+            val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
 
             views.setTextColor(R.id.widget_next_label, heroLabelColor)
             views.setTextColor(R.id.widget_next_dot, heroLabelColor)

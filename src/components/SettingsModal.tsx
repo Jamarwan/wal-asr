@@ -1254,11 +1254,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       nextThemeMode = 'light';
       nextGoldTheme = 'gold_24k';
     } else if (localSettings.goldTheme === 'gold_24k') {
-      // 2. Clair Bleu Pétrole -> Clair Terracotta
+      // 2. Clair Bleu Pétrole -> Clair Bordeaux Impérial
       nextThemeMode = 'light';
       nextGoldTheme = 'rose_gold';
     } else if (localSettings.goldTheme === 'rose_gold') {
-      // 3. Clair Terracotta -> Clair Soft Pink
+      // 3. Clair Bordeaux Impérial -> Clair Soft Pink
       nextThemeMode = 'light';
       nextGoldTheme = 'soft_pink';
     } else {
@@ -1812,7 +1812,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 : localSettings.goldTheme === 'soft_pink'
                 ? (lang === 'ar' ? 'المظهر: وردي ناعم (انقر للتغيير)' : lang === 'en' ? 'Theme: Soft Pink (tap to change)' : 'Thème : Clair Soft Pink (toucher pour changer)')
                 : localSettings.goldTheme === 'rose_gold'
-                ? (lang === 'ar' ? 'المظهر: صلصال إمبراطوري (انقر للتغيير)' : lang === 'en' ? 'Theme: Imperial Terracotta (tap to change)' : 'Thème : Clair Terracotta Impérial (toucher pour changer)')
+                ? (lang === 'ar' ? 'المظهر: عنابي ملكي (انقر للتغيير)' : lang === 'en' ? 'Theme: Imperial Bordeaux (tap to change)' : 'Thème : Clair Bordeaux Impérial (toucher pour changer)')
                 : (lang === 'ar' ? 'المظهر: أزرق بترولي (انقر للتغيير)' : lang === 'en' ? 'Theme: Celestial Petrol Blue (tap to change)' : 'Thème : Clair Bleu Pétrole (toucher pour changer)')
             }
             style={[
@@ -1823,7 +1823,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   : localSettings.goldTheme === 'soft_pink'
                   ? '#FA5C97'
                   : localSettings.goldTheme === 'rose_gold'
-                  ? '#77433F'
+                  ? '#7F1734'
                   : '#00798E',
                 borderColor: WALASR_GOLD_PALETTE.radiant,
               },
@@ -4208,7 +4208,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </GoldBorderCard>
                 </TouchableOpacity>
 
-                {/* OPTION 2: OR 24K TERRACOTTA */}
+                {/* OPTION 2: OR 24K BORDEAUX */}
                 <TouchableOpacity
                   activeOpacity={0.88}
                   onPress={() => handleSelectGoldTheme('rose_gold')}
@@ -4239,10 +4239,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 16, fontWeight: '700', color: colors.textPrimary }} numberOfLines={1}>
-                            {lang === 'ar' ? 'الذهب عيار 24 والصلصال' : lang === 'en' ? '24K Gold & Terracotta' : 'Or 24K Terracotta'}
+                            {lang === 'ar' ? 'الذهب عيار 24 والعنابي' : lang === 'en' ? '24K Gold & Bordeaux' : 'Or 24K Bordeaux'}
                           </Text>
                           <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted }} numberOfLines={1} ellipsizeMode="tail">
-                            {lang === 'ar' ? 'ذهب عيار 24 · صلصال إمبراطوري' : lang === 'en' ? '24K Gold · Imperial Terracotta' : 'Or 24K Céleste · Terracotta Impérial'}
+                            {lang === 'ar' ? 'ذهب عيار 24 · عنابي ملكي' : lang === 'en' ? '24K Gold · Imperial Bordeaux' : 'Or 24K Céleste · Bordeaux Impérial'}
                           </Text>
                         </View>
                       </View>
@@ -4333,7 +4333,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           justifyContent: 'center',
                           paddingHorizontal: 6,
                           borderRadius: 10,
-                          backgroundColor: '#77433F',
+                          backgroundColor: '#7F1734',
                           borderWidth: (!isDark && localSettings.goldTheme === 'rose_gold') ? 2 : 1,
                           borderColor: (!isDark && localSettings.goldTheme === 'rose_gold') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
                         }}
@@ -4342,7 +4342,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           {lang === 'ar' ? '☀️ الوضع النهاري' : lang === 'en' ? '☀️ Light' : '☀️ Clair'}
                         </Text>
                         <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 11.5, color: '#F2E7D2', marginTop: 1 }} numberOfLines={1}>
-                          {lang === 'ar' ? 'صلصال إمبراطوري' : lang === 'en' ? 'Imperial Terracotta' : 'Terracotta Impérial'}
+                          {lang === 'ar' ? 'عنابي ملكي' : lang === 'en' ? 'Imperial Bordeaux' : 'Bordeaux Impérial'}
                         </Text>
                       </TouchableOpacity>
                     </View>

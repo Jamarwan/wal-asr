@@ -386,8 +386,8 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             }
             views.setInt(R.id.widget_dashboard_next_strip, "setBackgroundResource", nextStripRes)
 
-            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#0F4D44")
-            val nextNameColor = if (isDark) Color.WHITE else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#0F4D44")
+            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
+            val nextNameColor = if (isDark) Color.WHITE else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
             val countdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
 
             views.setTextColor(R.id.widget_dashboard_next_label, nextLabelColor)

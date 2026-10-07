@@ -134,7 +134,8 @@ export const Colors = DarkColors;
 export const colors = DarkColors;
 
 export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_24k'): ThemeColors {
-  const isTerracotta = goldTheme === 'rose_gold';
+  const isBordeaux = goldTheme === 'rose_gold';
+  const isTerracotta = isBordeaux;
   const isSoftPink = goldTheme === 'soft_pink';
 
   if (isDark) {
@@ -155,17 +156,17 @@ export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_
   }
 
   // Mode Clair
-  const accentColor = isSoftPink ? '#FA5C97' : isTerracotta ? '#77433F' : '#00798e';
-  const accentLight = isSoftPink ? '#FB7DAE' : isTerracotta ? '#8F524C' : '#0097b2';
+  const accentColor = isSoftPink ? '#FA5C97' : isBordeaux ? '#7F1734' : '#00798e';
+  const accentLight = isSoftPink ? '#FB7DAE' : isBordeaux ? '#9E2345' : '#0097b2';
   const accentMuted = isSoftPink
     ? 'rgba(250, 92, 151, 0.16)'
-    : isTerracotta
-    ? 'rgba(119, 67, 63, 0.16)'
+    : isBordeaux
+    ? 'rgba(127, 23, 52, 0.16)'
     : 'rgba(0, 121, 142, 0.14)';
   const accentTint = isSoftPink
     ? 'rgba(250, 92, 151, 0.08)'
-    : isTerracotta
-    ? 'rgba(119, 67, 63, 0.08)'
+    : isBordeaux
+    ? 'rgba(127, 23, 52, 0.08)'
     : 'rgba(0, 121, 142, 0.08)';
 
   return {

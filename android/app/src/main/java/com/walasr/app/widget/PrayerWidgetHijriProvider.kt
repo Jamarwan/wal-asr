@@ -118,7 +118,7 @@ class PrayerWidgetHijriProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_hijri_card, "setImageAlpha", alpha255)
 
             val goldColor = Color.parseColor("#CFAE68")
-            val emeraldColor = if (isDark) Color.parseColor("#46A081") else if (isRoseGold) Color.parseColor("#77433F") else Color.parseColor("#00798E")
+            val emeraldColor = if (isDark) Color.parseColor("#46A081") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
             val secondaryTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
 
