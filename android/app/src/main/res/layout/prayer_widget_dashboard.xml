@@ -414,14 +414,14 @@
             android:progressDrawable="@drawable/widget_progress_bar_light" />
 
         <ProgressBar
-            android:id="@+id/widget_dashboard_progress_bar_terracotta_light"
+            android:id="@+id/widget_dashboard_progress_bar_bordeaux_light"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="3dp"
             android:max="100"
             android:progress="60"
             android:visibility="gone"
-            android:progressDrawable="@drawable/widget_progress_bar_terracotta_light" />
+            android:progressDrawable="@drawable/widget_progress_bar_bordeaux_light" />
 
         <ProgressBar
             android:id="@+id/widget_dashboard_progress_bar_cafe_light"
@@ -655,8 +655,10 @@
         </LinearLayout>
 
         <!-- ============================================================ -->
-        <!-- 5. ÉPHÉMÉRIDES CÉLESTES : SOLEIL & LUNE (Capture 3)          -->
-        <!-- "ajoute à la fin les éphérides (lune montre sa phase réelle)"-->
+        <!-- 5. ÉPHÉMÉRIDE LUNE : PHASES DU CYCLE EN DÉFILEMENT CONTINU   -->
+        <!-- "supprimons ephemeride soleil et modifio,s la carte lune pour-->
+        <!-- y afficher les phases linéairement... défilement continue    -->
+        <!-- avec le même badge 'prochain'"                               -->
         <!-- ============================================================ -->
         <LinearLayout
             android:id="@+id/widget_dashboard_ephemeris_row"
@@ -665,175 +667,375 @@
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <!-- CARTE SOLEIL -->
+            <!-- CARTE LUNE PLEINE LARGEUR (PHASES DU CYCLE : Exactement la même que l'app en linéaire) -->
             <LinearLayout
-                android:id="@+id/widget_dashboard_sun_card"
-                android:layout_width="0dp"
+                android:id="@+id/widget_dashboard_moon_card"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:orientation="vertical"
                 android:background="@drawable/widget_tile_gold_dark"
-                android:padding="7dp"
-                android:layout_marginEnd="3dp">
+                android:paddingHorizontal="9dp"
+                android:paddingTop="5.5dp"
+                android:paddingBottom="5.5dp">
 
-                <!-- En-tête : Icône Soleil + Titre + Chevron -->
+                <!-- En-tête : Titre "PHASES DU CYCLE" à gauche + Badge [ Prochain ] à droite -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
-                    <ImageView
-                        android:id="@+id/widget_dashboard_sun_icon"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:src="@drawable/widget_icon_sun"
-                        android:scaleType="fitCenter"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no" />
+                    <TextView
+                        android:id="@+id/widget_dashboard_moon_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="PHASES DU CYCLE"
+                        android:textColor="#FFFFFF"
+                        android:textSize="9.5sp"
+                        android:fontFamily="@font/outfit_bold" />
 
                     <TextView
-                        android:id="@+id/widget_dashboard_sun_title"
-                        android:layout_width="match_parent"
+                        android:id="@+id/widget_dashboard_moon_next_badge"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Soleil"
-                        android:textColor="#F2E7D2"
-                        android:textSize="11sp"
+                        android:text="Prochain"
+                        android:textSize="7.5sp"
                         android:fontFamily="@font/outfit_bold"
-                        android:paddingStart="5dp" />
+                        android:textColor="#62B89A"
+                        android:background="@drawable/widget_badge_emerald_dark"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="1.5dp"
+                        android:singleLine="true" />
                 </LinearLayout>
 
-                <!-- Corps : Lever & Coucher -->
+                <!-- Barre de progression du quartier actuel : 7,4% ──●── 0% -->
                 <LinearLayout
+                    android:id="@+id/widget_dashboard_moon_progress_row"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="3dp">
+                    android:layout_marginTop="3dp"
+                    android:layout_marginBottom="4dp">
 
-                    <LinearLayout
-                        android:layout_width="0dp"
+                    <TextView
+                        android:id="@+id/widget_dashboard_moon_progress_current"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-                        <TextView
-                            android:id="@+id/widget_dashboard_sun_rise_label"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Lever"
-                            android:textColor="#C5BEB3"
-                            android:textSize="8.5sp"
-                            android:fontFamily="@font/outfit_medium" />
-                        <TextView
-                            android:id="@+id/widget_dashboard_sun_rise_time"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            tools:text="06:59"
-                            android:textColor="#F2E7D2"
-                            android:textSize="10.5sp"
-                            android:fontFamily="@font/outfit_bold" />
-                    </LinearLayout>
+                        tools:text="7,4%"
+                        android:textColor="#FFFFFF"
+                        android:textSize="8sp"
+                        android:fontFamily="@font/outfit_bold"
+                        android:paddingEnd="4dp" />
 
-                    <ImageView
-                        android:id="@+id/widget_dashboard_sun_divider"
-                        android:layout_width="1dp"
-                        android:layout_height="16dp"
-                        android:background="#2E323B"
-                        android:layout_marginHorizontal="4dp"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no" />
-
-                    <LinearLayout
+                    <ProgressBar
+                        android:id="@+id/widget_dashboard_moon_progress_bar_dark"
+                        style="?android:attr/progressBarStyleHorizontal"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="2.5dp"
                         android:layout_weight="1"
-                        android:orientation="vertical">
-                        <TextView
-                            android:id="@+id/widget_dashboard_sun_set_label"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Coucher"
-                            android:textColor="#C5BEB3"
-                            android:textSize="8.5sp"
-                            android:fontFamily="@font/outfit_medium" />
-                        <TextView
-                            android:id="@+id/widget_dashboard_sun_set_time"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            tools:text="18:56"
-                            android:textColor="#F2E7D2"
-                            android:textSize="10.5sp"
-                            android:fontFamily="@font/outfit_bold" />
-                    </LinearLayout>
+                        android:max="100"
+                        android:progress="60"
+                        android:progressDrawable="@drawable/widget_progress_bar" />
+
+                    <ProgressBar
+                        android:id="@+id/widget_dashboard_moon_progress_bar_light"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="0dp"
+                        android:layout_height="2.5dp"
+                        android:layout_weight="1"
+                        android:max="100"
+                        android:progress="60"
+                        android:visibility="gone"
+                        android:progressDrawable="@drawable/widget_progress_bar_light" />
+
+                    <ProgressBar
+                        android:id="@+id/widget_dashboard_moon_progress_bar_bordeaux_light"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="0dp"
+                        android:layout_height="2.5dp"
+                        android:layout_weight="1"
+                        android:max="100"
+                        android:progress="60"
+                        android:visibility="gone"
+                        android:progressDrawable="@drawable/widget_progress_bar_bordeaux_light" />
+
+                    <ProgressBar
+                        android:id="@+id/widget_dashboard_moon_progress_bar_cafe_light"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="0dp"
+                        android:layout_height="2.5dp"
+                        android:layout_weight="1"
+                        android:max="100"
+                        android:progress="60"
+                        android:visibility="gone"
+                        android:progressDrawable="@drawable/widget_progress_bar_cafe_light" />
+
+                    <TextView
+                        android:id="@+id/widget_dashboard_moon_progress_target"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        tools:text="0%"
+                        android:textColor="#62B89A"
+                        android:textSize="8sp"
+                        android:fontFamily="@font/outfit_bold"
+                        android:paddingStart="4dp" />
                 </LinearLayout>
-            </LinearLayout>
 
-            <!-- CARTE LUNE (Phase réelle dynamique) -->
-            <LinearLayout
-                android:id="@+id/widget_dashboard_moon_card"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:background="@drawable/widget_tile_gold_dark"
-                android:padding="7dp"
-                android:layout_marginStart="3dp">
-
-                <!-- En-tête : Vraie photo de la Lune + Titre -->
+                <!-- Frise linéaire des 4 phases : 4 colonnes régulières avec séparateurs fins -->
                 <LinearLayout
+                    android:id="@+id/widget_dashboard_moon_linear_phases"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:gravity="center_vertical"
+                    android:baselineAligned="false">
 
-                    <!-- Disque noir rogné affichant la phase réelle de la lune -->
-                    <ImageView
-                        android:id="@+id/widget_dashboard_moon_icon"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:scaleType="fitCenter"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no" />
-
-                    <TextView
-                        android:id="@+id/widget_dashboard_moon_title"
-                        android:layout_width="match_parent"
+                    <!-- Colonne 1 (Immédiatement prochaine) -->
+                    <LinearLayout
+                        android:id="@+id/widget_dashboard_moon_phase_1_col"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Lune"
-                        android:textColor="#F2E7D2"
-                        android:textSize="11sp"
-                        android:fontFamily="@font/outfit_bold"
-                        android:paddingStart="5dp" />
-                </LinearLayout>
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:padding="1.5dp">
 
-                <!-- Corps : Nom de phase et % d'illumination -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_marginTop="3dp">
+                        <ImageView
+                            android:id="@+id/widget_dashboard_moon_phase_1_icon"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no" />
 
-                    <TextView
-                        android:id="@+id/widget_dashboard_moon_phase_name"
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_1_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Nouvelle lune"
+                            android:textColor="#FFFFFF"
+                            android:textSize="8sp"
+                            android:fontFamily="@font/outfit_bold"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_1_date"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Sam. 10 oct."
+                            android:textColor="#62B89A"
+                            android:textSize="7sp"
+                            android:fontFamily="@font/outfit_bold"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_1_time"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="15:50"
+                            android:textColor="#62B89A"
+                            android:textSize="7sp"
+                            android:fontFamily="@font/outfit_bold"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+                    </LinearLayout>
+
+                    <!-- Séparateur 1 -->
+                    <View
+                        android:layout_width="0.75dp"
+                        android:layout_height="32dp"
+                        android:background="#1FFFFFFF"
+                        android:layout_gravity="center_vertical" />
+
+                    <!-- Colonne 2 -->
+                    <LinearLayout
+                        android:id="@+id/widget_dashboard_moon_phase_2_col"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Dernier croissant"
-                        android:textColor="#38BDF8"
-                        android:textSize="10sp"
-                        android:fontFamily="@font/outfit_bold"
-                        android:singleLine="true"
-                        android:ellipsize="end" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:padding="1.5dp">
 
-                    <TextView
-                        android:id="@+id/widget_dashboard_moon_illum"
-                        android:layout_width="wrap_content"
+                        <ImageView
+                            android:id="@+id/widget_dashboard_moon_phase_2_icon"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_2_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Premier quartier"
+                            android:textColor="#F2E7D2"
+                            android:textSize="8sp"
+                            android:fontFamily="@font/outfit_medium"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_2_date"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Dim. 18 oct."
+                            android:textColor="#C5BEB3"
+                            android:textSize="7sp"
+                            android:fontFamily="@font/outfit_medium"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_2_time"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="16:13"
+                            android:textColor="#C5BEB3"
+                            android:textSize="7sp"
+                            android:fontFamily="@font/outfit_medium"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+                    </LinearLayout>
+
+                    <!-- Séparateur 2 -->
+                    <View
+                        android:layout_width="0.75dp"
+                        android:layout_height="32dp"
+                        android:background="#1FFFFFFF"
+                        android:layout_gravity="center_vertical" />
+
+                    <!-- Colonne 3 -->
+                    <LinearLayout
+                        android:id="@+id/widget_dashboard_moon_phase_3_col"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        tools:text="27% illuminée"
-                        android:textColor="#C5BEB3"
-                        android:textSize="8.5sp"
-                        android:fontFamily="@font/outfit_medium"
-                        android:singleLine="true"
-                        android:ellipsize="end" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:padding="1.5dp">
+
+                        <ImageView
+                            android:id="@+id/widget_dashboard_moon_phase_3_icon"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_3_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Pleine lune"
+                            android:textColor="#F2E7D2"
+                            android:textSize="8sp"
+                            android:fontFamily="@font/outfit_medium"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_3_date"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Lun. 26 oct."
+                            android:textColor="#C5BEB3"
+                            android:textSize="7sp"
+                            android:fontFamily="@font/outfit_medium"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_3_time"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="04:12"
+                            android:textColor="#C5BEB3"
+                            android:textSize="7sp"
+                            android:fontFamily="@font/outfit_medium"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+                    </LinearLayout>
+
+                    <!-- Séparateur 3 -->
+                    <View
+                        android:layout_width="0.75dp"
+                        android:layout_height="32dp"
+                        android:background="#1FFFFFFF"
+                        android:layout_gravity="center_vertical" />
+
+                    <!-- Colonne 4 -->
+                    <LinearLayout
+                        android:id="@+id/widget_dashboard_moon_phase_4_col"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:padding="1.5dp">
+
+                        <ImageView
+                            android:id="@+id/widget_dashboard_moon_phase_4_icon"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no" />
+
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_4_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Dernier quartier"
+                            android:textColor="#F2E7D2"
+                            android:textSize="8sp"
+                            android:fontFamily="@font/outfit_medium"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_4_date"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Dim. 1 nov."
+                            android:textColor="#C5BEB3"
+                            android:textSize="7sp"
+                            android:fontFamily="@font/outfit_medium"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/widget_dashboard_moon_phase_4_time"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="20:28"
+                            android:textColor="#C5BEB3"
+                            android:textSize="7sp"
+                            android:fontFamily="@font/outfit_medium"
+                            android:gravity="center_horizontal"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

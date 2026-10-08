@@ -31,10 +31,10 @@ export const WALASR_GOLD_PALETTE: WalAsrGoldPalette = {
 };
 
 /**
- * Palette Or Rose Impérial extraite de Fichier 3.svg
+ * Palette Or Bordeaux Impérial
  * 7 points d'arrêt (stops) pour un rendu haute joaillerie
  */
-export const WALASR_ROSE_GOLD_PALETTE: WalAsrGoldPalette = {
+export const WALASR_BORDEAUX_PALETTE: WalAsrGoldPalette = {
   colors: [
     '#a9554c',
     '#c2837a',
@@ -134,12 +134,10 @@ export const Colors = DarkColors;
 export const colors = DarkColors;
 
 export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_24k'): ThemeColors {
-  const isBordeaux = goldTheme === 'rose_gold';
-  const isTerracotta = isBordeaux;
-  const isCafe = goldTheme === 'cafe' || goldTheme === 'soft_pink';
-  const isSoftPink = isCafe;
+  const isBordeaux = goldTheme === 'bordeaux';
+  const isCafe = goldTheme === 'cafe';
 
-  const currentGoldPalette = isBordeaux ? WALASR_ROSE_GOLD_PALETTE : WALASR_GOLD_PALETTE;
+  const currentGoldPalette = isBordeaux ? WALASR_BORDEAUX_PALETTE : WALASR_GOLD_PALETTE;
 
   if (isDark) {
     return {

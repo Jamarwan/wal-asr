@@ -34,7 +34,7 @@ import { BANNER_BG2_SVG_LIGHT } from '../assets/bannerSvg';
 import { HOME_BANNERS, HomeBannerKey } from '../assets/bannersCatalog';
 
 import DynamicBanner from './DynamicBanner';
-import { GoldBorderCard, WALASR_GOLD_PALETTE, WALASR_ROSE_GOLD_PALETTE } from './GoldBorderCard';
+import { GoldBorderCard, WALASR_GOLD_PALETTE } from './GoldBorderCard';
 import { QuranSpaceTimeCorrelationCard } from './QuranSpaceTimeCorrelationCard';
 import WalAsrLocationMap from './WalAsrLocationMap';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -1251,9 +1251,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     } catch { }
     let nextGoldTheme: GoldThemeKey = 'gold_24k';
 
-    if (localSettings.goldTheme === 'gold_24k') {
-      nextGoldTheme = 'rose_gold';
-    } else if (localSettings.goldTheme === 'rose_gold') {
+    if (localSettings.goldTheme === 'gold_24k' || localSettings.goldTheme === 'celeste') {
+      nextGoldTheme = 'bordeaux';
+    } else if (localSettings.goldTheme === 'bordeaux') {
       nextGoldTheme = 'cafe';
     } else {
       nextGoldTheme = 'gold_24k';
@@ -1799,9 +1799,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={
-              (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')
+              localSettings.goldTheme === 'cafe'
                 ? (lang === 'ar' ? 'المظهر النهاري: قهوة ملكية (انقر للتغيير)' : lang === 'en' ? 'Light Theme: Precious Coffee (tap to change)' : 'Thème clair : Café Précieux (toucher pour changer)')
-                : localSettings.goldTheme === 'rose_gold'
+                : localSettings.goldTheme === 'bordeaux'
                 ? (lang === 'ar' ? 'المظهر النهاري: عنابي ملكي (انقر للتغيير)' : lang === 'en' ? 'Light Theme: Imperial Bordeaux (tap to change)' : 'Thème clair : Bordeaux Impérial (toucher pour changer)')
                 : (lang === 'ar' ? 'المظهر النهاري: أزرق بترولي (انقر للتغيير)' : lang === 'en' ? 'Light Theme: Celestial Petrol Blue (tap to change)' : 'Thème clair : Bleu Pétrole (toucher pour changer)')
             }
@@ -1809,9 +1809,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               styles.themeCycleBtn,
               {
                 backgroundColor:
-                  (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')
+                  localSettings.goldTheme === 'cafe'
                     ? '#6F4E37'
-                    : localSettings.goldTheme === 'rose_gold'
+                    : localSettings.goldTheme === 'bordeaux'
                     ? '#7F1734'
                     : '#00798E',
                 borderColor: WALASR_GOLD_PALETTE.radiant,
@@ -4200,14 +4200,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {/* OPTION 2: OR 24K BORDEAUX */}
                 <TouchableOpacity
                   activeOpacity={0.88}
-                  onPress={() => handleSelectGoldTheme('rose_gold')}
+                  onPress={() => handleSelectGoldTheme('bordeaux')}
                 >
                   <GoldBorderCard
                     palette={WALASR_GOLD_PALETTE}
-                    borderWidth={localSettings.goldTheme === 'rose_gold' ? 2.5 : 1.2}
+                    borderWidth={localSettings.goldTheme === 'bordeaux' ? 2.5 : 1.2}
                     borderRadius={18}
                     angle="diagonal"
-                    glow={localSettings.goldTheme === 'rose_gold'}
+                    glow={localSettings.goldTheme === 'bordeaux'}
                     innerBackgroundColor={isDark ? colors.bgCard : colors.card}
                     contentStyle={{ padding: 18 }}
                   >
@@ -4236,7 +4236,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </View>
                       </View>
 
-                      {localSettings.goldTheme === 'rose_gold' ? (
+                      {localSettings.goldTheme === 'bordeaux' ? (
                         <View style={{
                           flexDirection: 'row',
                           alignItems: 'center',
@@ -4291,7 +4291,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }, isRTL && { flexDirection: 'row-reverse' }]}>
                       <TouchableOpacity
                         activeOpacity={0.8}
-                        onPress={() => handleSelectThemeCombination('dark', 'rose_gold')}
+                        onPress={() => handleSelectThemeCombination('dark', 'bordeaux')}
                         style={{
                           flex: 1,
                           height: 44,
@@ -4300,8 +4300,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           paddingHorizontal: 6,
                           borderRadius: 10,
                           backgroundColor: '#0F4D44',
-                          borderWidth: (isDark && localSettings.goldTheme === 'rose_gold') ? 2 : 1,
-                          borderColor: (isDark && localSettings.goldTheme === 'rose_gold') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                          borderWidth: (isDark && localSettings.goldTheme === 'bordeaux') ? 2 : 1,
+                          borderColor: (isDark && localSettings.goldTheme === 'bordeaux') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
                         }}
                       >
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
@@ -4314,7 +4314,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                       <TouchableOpacity
                         activeOpacity={0.8}
-                        onPress={() => handleSelectThemeCombination('light', 'rose_gold')}
+                        onPress={() => handleSelectThemeCombination('light', 'bordeaux')}
                         style={{
                           flex: 1,
                           height: 44,
@@ -4323,8 +4323,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           paddingHorizontal: 6,
                           borderRadius: 10,
                           backgroundColor: '#7F1734',
-                          borderWidth: (!isDark && localSettings.goldTheme === 'rose_gold') ? 2 : 1,
-                          borderColor: (!isDark && localSettings.goldTheme === 'rose_gold') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                          borderWidth: (!isDark && localSettings.goldTheme === 'bordeaux') ? 2 : 1,
+                          borderColor: (!isDark && localSettings.goldTheme === 'bordeaux') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
                         }}
                       >
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
@@ -4346,10 +4346,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   <GoldBorderCard
                     palette={WALASR_GOLD_PALETTE}
-                    borderWidth={(localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink') ? 2.5 : 1.2}
+                    borderWidth={localSettings.goldTheme === 'cafe' ? 2.5 : 1.2}
                     borderRadius={18}
                     angle="diagonal"
-                    glow={localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink'}
+                    glow={localSettings.goldTheme === 'cafe'}
                     innerBackgroundColor={isDark ? colors.bgCard : colors.card}
                     contentStyle={{ padding: 18 }}
                   >
@@ -4378,7 +4378,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </View>
                       </View>
 
-                      {(localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink') ? (
+                      {localSettings.goldTheme === 'cafe' ? (
                         <View style={{
                           flexDirection: 'row',
                           alignItems: 'center',
@@ -4442,8 +4442,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           paddingHorizontal: 6,
                           borderRadius: 10,
                           backgroundColor: '#0F4D44',
-                          borderWidth: (isDark && (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')) ? 2 : 1,
-                          borderColor: (isDark && (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')) ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                          borderWidth: (isDark && localSettings.goldTheme === 'cafe') ? 2 : 1,
+                          borderColor: (isDark && localSettings.goldTheme === 'cafe') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
                         }}
                       >
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>
@@ -4465,8 +4465,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           paddingHorizontal: 6,
                           borderRadius: 10,
                           backgroundColor: '#6F4E37',
-                          borderWidth: (!isDark && (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')) ? 2 : 1,
-                          borderColor: (!isDark && (localSettings.goldTheme === 'cafe' || localSettings.goldTheme === 'soft_pink')) ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
+                          borderWidth: (!isDark && localSettings.goldTheme === 'cafe') ? 2 : 1,
+                          borderColor: (!isDark && localSettings.goldTheme === 'cafe') ? WALASR_GOLD_PALETTE.specular : WALASR_GOLD_PALETTE.radiant,
                         }}
                       >
                         <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 10, color: 'rgba(242, 231, 210, 0.85)', letterSpacing: 0.2 }}>

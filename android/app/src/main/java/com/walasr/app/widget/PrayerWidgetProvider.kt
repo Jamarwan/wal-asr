@@ -136,10 +136,10 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 }
 
                 val goldTheme = json.optString("goldTheme", "gold_24k")
-                val isRoseGold = goldTheme == "rose_gold"
-                val isCafe = goldTheme == "cafe" || goldTheme == "soft_pink"
+                val isBordeaux = goldTheme == "bordeaux"
+                val isCafe = goldTheme == "cafe"
                 val isDark = resolveIsDark(context, themePref, json)
-                applyTheme(views, isDark, opacityVal, isRoseGold, isCafe, context)
+                applyTheme(views, isDark, opacityVal, isBordeaux, isCafe, context)
 
                 val cityName = json.optString("cityName", "Wal-Asr")
                 val hijriDate = json.optString("hijriDate", "")
@@ -204,8 +204,8 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                     getDrawableRes(context, "widget_row_highlight_dark", R.drawable.widget_row_highlight_dark)
                 } else if (isCafe) {
                     getDrawableRes(context, "widget_row_highlight_cafe_light", R.drawable.widget_row_highlight_cafe_light)
-                } else if (isRoseGold) {
-                    getDrawableRes(context, "widget_row_highlight_terracotta_light", R.drawable.widget_row_highlight_terracotta_light)
+                } else if (isBordeaux) {
+                    getDrawableRes(context, "widget_row_highlight_bordeaux_light", R.drawable.widget_row_highlight_bordeaux_light)
                 } else {
                     getDrawableRes(context, "widget_row_highlight_light", R.drawable.widget_row_highlight_light)
                 }
@@ -232,7 +232,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false, isCafe: Boolean = false, context: Context? = null) {
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isBordeaux: Boolean = false, isCafe: Boolean = false, context: Context? = null) {
             // Card background & opacity
             val cardRes = if (isDark) {
                 if (context != null) getDrawableRes(context, "widget_card_dark", R.drawable.widget_card_dark) else R.drawable.widget_card_dark
@@ -255,16 +255,16 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 if (context != null) getDrawableRes(context, "widget_badge_emerald_dark", R.drawable.widget_badge_emerald_dark) else R.drawable.widget_badge_emerald_dark
             } else if (isCafe) {
                 if (context != null) getDrawableRes(context, "widget_badge_cafe_light", R.drawable.widget_badge_cafe_light) else R.drawable.widget_badge_cafe_light
-            } else if (isRoseGold) {
-                if (context != null) getDrawableRes(context, "widget_badge_terracotta_light", R.drawable.widget_badge_terracotta_light) else R.drawable.widget_badge_terracotta_light
+            } else if (isBordeaux) {
+                if (context != null) getDrawableRes(context, "widget_badge_bordeaux_light", R.drawable.widget_badge_bordeaux_light) else R.drawable.widget_badge_bordeaux_light
             } else {
                 if (context != null) getDrawableRes(context, "widget_badge_emerald_light", R.drawable.widget_badge_emerald_light) else R.drawable.widget_badge_emerald_light
             }
             views.setInt(R.id.widget_next_strip, "setBackgroundResource", heroBgRes)
 
-            val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
+            val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             val heroNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
+            val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
 
             views.setTextColor(R.id.widget_next_label, heroLabelColor)
             views.setTextColor(R.id.widget_next_dot, heroLabelColor)

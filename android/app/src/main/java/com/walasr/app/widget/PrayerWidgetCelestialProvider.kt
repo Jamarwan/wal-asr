@@ -150,10 +150,10 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                         ?: configMedium?.optInt("opacity", 100) ?: 100
 
                     val goldTheme = json.optString("goldTheme", "gold_24k")
-                    val isRoseGold = goldTheme == "rose_gold"
-                    val isCafe = goldTheme == "cafe" || goldTheme == "soft_pink"
+                    val isBordeaux = goldTheme == "bordeaux"
+                    val isCafe = goldTheme == "cafe"
                     val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
-                    applyCardTheme(views, isDark, opacityVal, isRoseGold, isCafe)
+                    applyCardTheme(views, isDark, opacityVal, isBordeaux, isCafe)
 
                     val cityName = json.optString("cityName", "—")
                     val widgetDates = json.optString("widgetDates", json.optString("hijriDate", "—"))
@@ -229,7 +229,7 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                     // Curseur de progression en direct (entre prière passée et future) & Libellés
                     views.setProgressBar(R.id.widget_celestial_progress_bar_dark, 100, dynamicState.dynamicProgressPercent, false)
                     views.setProgressBar(R.id.widget_celestial_progress_bar_light, 100, dynamicState.dynamicProgressPercent, false)
-                    views.setProgressBar(R.id.widget_celestial_progress_bar_terracotta_light, 100, dynamicState.dynamicProgressPercent, false)
+                    views.setProgressBar(R.id.widget_celestial_progress_bar_bordeaux_light, 100, dynamicState.dynamicProgressPercent, false)
                     views.setProgressBar(R.id.widget_celestial_progress_bar_cafe_light, 100, dynamicState.dynamicProgressPercent, false)
                     views.setTextViewText(R.id.widget_celestial_progress_sub, dynamicState.previousPrayerSummary)
                     views.setTextViewText(R.id.widget_celestial_progress_percent, dynamicState.progressPercentText)
@@ -253,7 +253,7 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.name_celestial_isha, labels.optString("isha", "Icha"))
                     }
 
-                    highlightActivePrayerCell(views, dynamicState.activeKey, isDark, isRoseGold, isCafe)
+                    highlightActivePrayerCell(views, dynamicState.activeKey, isDark, isBordeaux, isCafe)
 
                 } else {
                     // Repli neutre si aucun payload n'a encore été écrit
@@ -283,16 +283,16 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun applyCardTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false, isCafe: Boolean = false) {
+        private fun applyCardTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isBordeaux: Boolean = false, isCafe: Boolean = false) {
             val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
             views.setImageViewResource(R.id.widget_celestial_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_celestial_card, "setImageAlpha", alpha255)
 
             val pillRes = if (isCafe) {
-                if (isDark) R.drawable.widget_pill_rosegold_dark else R.drawable.widget_pill_cafe_light
-            } else if (isRoseGold) {
-                if (isDark) R.drawable.widget_pill_rosegold_dark else R.drawable.widget_pill_rosegold_light
+                if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_cafe_light
+            } else if (isBordeaux) {
+                if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_bordeaux_light
             } else {
                 if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
             }
@@ -305,16 +305,16 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                 R.drawable.widget_badge_emerald_dark
             } else if (isCafe) {
                 R.drawable.widget_badge_cafe_light
-            } else if (isRoseGold) {
-                R.drawable.widget_badge_terracotta_light
+            } else if (isBordeaux) {
+                R.drawable.widget_badge_bordeaux_light
             } else {
                 R.drawable.widget_badge_emerald_light
             }
             views.setInt(R.id.widget_celestial_next_strip, "setBackgroundResource", nextStripRes)
 
-            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
-            val nextNameColor = if (isDark) Color.WHITE else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
-            val nextTimeColor = if (isDark) Color.parseColor("#F2E7D2") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
+            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
+            val nextNameColor = if (isDark) Color.WHITE else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
+            val nextTimeColor = if (isDark) Color.parseColor("#F2E7D2") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             val countdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
 
             views.setTextColor(R.id.widget_celestial_next_label, nextLabelColor)
@@ -334,22 +334,22 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             if (isDark) {
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_dark, android.view.View.VISIBLE)
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_light, android.view.View.GONE)
-                views.setViewVisibility(R.id.widget_celestial_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_celestial_progress_bar_bordeaux_light, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_cafe_light, android.view.View.GONE)
             } else if (isCafe) {
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_dark, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_light, android.view.View.GONE)
-                views.setViewVisibility(R.id.widget_celestial_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_celestial_progress_bar_bordeaux_light, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_cafe_light, android.view.View.VISIBLE)
-            } else if (isRoseGold) {
+            } else if (isBordeaux) {
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_dark, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_light, android.view.View.GONE)
-                views.setViewVisibility(R.id.widget_celestial_progress_bar_terracotta_light, android.view.View.VISIBLE)
+                views.setViewVisibility(R.id.widget_celestial_progress_bar_bordeaux_light, android.view.View.VISIBLE)
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_cafe_light, android.view.View.GONE)
             } else {
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_dark, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_light, android.view.View.VISIBLE)
-                views.setViewVisibility(R.id.widget_celestial_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_celestial_progress_bar_bordeaux_light, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_celestial_progress_bar_cafe_light, android.view.View.GONE)
             }
 
@@ -376,7 +376,7 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             views: RemoteViews,
             activeKey: String,
             isDark: Boolean = true,
-            isRoseGold: Boolean = false,
+            isBordeaux: Boolean = false,
             isCafe: Boolean = false
         ) {
             val cells = mapOf(
@@ -393,8 +393,8 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                 R.drawable.widget_row_highlight_dark
             } else if (isCafe) {
                 R.drawable.widget_row_highlight_cafe_light
-            } else if (isRoseGold) {
-                R.drawable.widget_row_highlight_terracotta_light
+            } else if (isBordeaux) {
+                R.drawable.widget_row_highlight_bordeaux_light
             } else {
                 R.drawable.widget_row_highlight_light
             }

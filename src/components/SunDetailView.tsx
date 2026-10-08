@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image } from 'react-native';
+import { View, Text, StyleSheet, Image } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
-import { getSunAstronomicalData, formatCoordinates } from '../lib/astronomyMetrics';
+import { getSunAstronomicalData, formatDMS } from '../lib/astronomyMetrics';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { AstroLottie } from './AstroLottie';
 import { GoldBorderCard } from './GoldBorderCard';
 import { VisibleCelestialBodiesCard } from './VisibleCelestialBodiesCard';
-import { TaamudSunQiblaCard } from './TaamudSunQiblaCard';
-import { EphemerisData } from '../lib/ephemeris';
 import {
   SupportedLanguage,
   toArabicDigits,
@@ -26,30 +24,21 @@ import {
   calculateAtmosphericExtinction,
 } from '../lib/astronomyPhysics';
 import { CurrentWeather } from '../lib/weatherService';
-import { formatDMS } from '../lib/astronomyMetrics';
 
 const SUN_IMAGE = require('../assets/sun_real.png');
 
 interface Props {
   lat: number;
   lon: number;
-  cityName?: string;
-  ephem?: EphemerisData;
   language?: SupportedLanguage;
   weather?: CurrentWeather;
-  onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
-  onPlayAyah?: (surahNumber: number, ayahNumber: number) => void;
 }
 
 export const SunDetailView: React.FC<Props> = ({
   lat,
   lon,
-  cityName = 'Position actuelle',
-  ephem,
   language = 'fr',
   weather,
-  onOpenQuranToAyah,
-  onPlayAyah,
 }) => {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
@@ -63,7 +52,6 @@ export const SunDetailView: React.FC<Props> = ({
   }, []);
 
   const sun = getSunAstronomicalData(lat, lon, now);
-  const coordStr = formatCoordinates(lat, lon);
 
   // Optique et physique atmosphérique de précision (Bennett 1982, Hardie 1962, CAMS)
   const apparentAlt = getApparentAltitude(
@@ -444,16 +432,6 @@ export const SunDetailView: React.FC<Props> = ({
         </GoldBorderCard>
       </View>
 
-      {/* L'Ombre et le Soleil : La mesure du temps qui révèle la direction (Sourate Al-Furqān 25:45-46 & Phénomène Ta'āmud) */}
-      <TaamudSunQiblaCard
-        lat={lat}
-        lon={lon}
-        cityName={cityName}
-        language={language}
-        onOpenQuranToAyah={onOpenQuranToAyah}
-        onPlayAyah={onPlayAyah}
-      />
-
       {/* Section unifiée : Carte du ciel et astres visibles au-dessus de l'horizon */}
       <VisibleCelestialBodiesCard lat={lat} lon={lon} date={now} language={language} />
     </View>
@@ -570,17 +548,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.6,
-  },
-  twilightPhaseBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  twilightPhaseText: {
-    fontSize: 10,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
   },
   twilightColumnsRow: {
     flexDirection: 'row',

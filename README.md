@@ -142,10 +142,9 @@ Toutes les cartes majeures utilisent un dégradé métallique extrait du logo of
 ```
 
 ### 🎭 Variantes Thématiques d'Or
-- **Or 24K Céleste** (`gold_24k`) : Éclat jaune or classique.
-- **Or Rose Impérial** (`rose_gold`) : Nuances haute joaillerie cuivrées/rosées.
-- **Café** (`cafe`) : Tonalités chaleureuses cuir et terre d'Orient.
-- **Soft Pink** (`soft_pink`) : Harmonie douce et pastel.
+- **Or 24K Céleste** (`gold_24k` / `celeste`) : Éclat jaune or classique et Bleu Pétrole.
+- **Bordeaux Impérial** (`bordeaux`) : Nuances profondes rubis et bordeaux noble.
+- **Café Précieux** (`cafe`) : Tonalités chaleureuses café et terre d'Orient.
 
 ---
 

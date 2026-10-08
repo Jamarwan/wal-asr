@@ -4,9 +4,10 @@ import { HijriDateInfo } from '../lib/hijri';
 import { SupportedLanguage, toArabicDigits, getWeatherConditionDesc, getMoonPhaseName } from '../lib/i18n/translations';
 import { AppSettings, GoldThemeKey } from '../lib/settingsService';
 import { CurrentWeather } from '../lib/weatherService';
-import { EphemerisData } from '../lib/ephemeris';
+import { EphemerisData, getPhaseTargetFraction } from '../lib/ephemeris';
 import { getVerseOfTheDay } from '../quran/verseOfTheDayService';
 import { computeSkyBodies } from '../lib/skyBodies';
+import * as Astronomy from 'astronomy-engine';
 import {
   DEFAULT_ATMOSPHERE,
   getApparentAltitude,
@@ -271,6 +272,128 @@ export async function syncPrayerWidget(params: {
     ? (ephemeris.moonFraction > 1 ? ephemeris.moonFraction / 100 : ephemeris.moonFraction)
     : 0.27;
 
+  const offsetMin = typeof weather?.utcOffsetSeconds === 'number'
+    ? Math.round(weather.utcOffsetSeconds / 60)
+    : -now.getTimezoneOffset();
+
+  // Titre et libellé du cycle
+  const moonCycleTitle = language === 'ar'
+    ? 'أطوار الدورة القمرية'
+    : language === 'en'
+    ? 'LUNAR PHASES'
+    : 'PHASES DU CYCLE';
+
+  const nextBadgeLabel = language === 'ar'
+    ? 'القادم'
+    : language === 'en'
+    ? 'Next'
+    : 'Prochain';
+
+  // Progression angulaire vers le prochain quartier majeur (0% à 100%)
+  const normAngle = ((moonPhaseAngle % 360) + 360) % 360;
+  const startAngle = Math.floor(normAngle / 90) * 90;
+  const rawProg = ((normAngle - startAngle) / 90) * 100;
+  const quarterProgress = Math.min(100, Math.max(0, Math.round(rawProg)));
+
+  // 4 prochaines phases majeures du cycle lunaire avec images NASA et défilement continu
+  const QUARTER_TO_CODE = ['NEW_MOON', 'FIRST_QUARTER', 'FULL_MOON', 'LAST_QUARTER'] as const;
+  const QUARTER_TO_FRAME: Record<string, number> = {
+    NEW_MOON: 1,
+    FIRST_QUARTER: 60,
+    FULL_MOON: 119,
+    LAST_QUARTER: 178,
+  };
+
+  let nextTargetFraction = 0;
+  const upcomingMoonPhases: Array<{
+    quarter: number;
+    code: string;
+    label: string;
+    dateStr: string;
+    timeStr: string;
+    frameIndex: number;
+    isNext: boolean;
+  }> = [];
+
+  try {
+    let mq = Astronomy.SearchMoonQuarter(now);
+    for (let i = 0; i < 4; i++) {
+      if (!mq || !mq.time?.date) break;
+      const qCode = QUARTER_TO_CODE[mq.quarter] ?? 'FULL_MOON';
+      const qDate = mq.time.date;
+
+      if (i === 0) {
+        nextTargetFraction = getPhaseTargetFraction(qCode);
+      }
+
+      let label = 'Quartier';
+      if (language === 'ar') {
+        if (qCode === 'NEW_MOON') label = 'محاق';
+        else if (qCode === 'FIRST_QUARTER') label = 'تربيع أول';
+        else if (qCode === 'FULL_MOON') label = 'بدر';
+        else if (qCode === 'LAST_QUARTER') label = 'تربيع أخير';
+      } else if (language === 'en') {
+        if (qCode === 'NEW_MOON') label = 'New Moon';
+        else if (qCode === 'FIRST_QUARTER') label = 'First Quarter';
+        else if (qCode === 'FULL_MOON') label = 'Full Moon';
+        else if (qCode === 'LAST_QUARTER') label = 'Last Quarter';
+      } else {
+        if (qCode === 'NEW_MOON') label = 'Nouvelle lune';
+        else if (qCode === 'FIRST_QUARTER') label = 'Premier quartier';
+        else if (qCode === 'FULL_MOON') label = 'Pleine lune';
+        else if (qCode === 'LAST_QUARTER') label = 'Dernier quartier';
+      }
+
+      const d = new Date(qDate.getTime() + offsetMin * 60000);
+      const dayOfWeek = d.getUTCDay();
+      const dateNum = d.getUTCDate();
+      const monthIdx = d.getUTCMonth();
+      const hours = d.getUTCHours();
+      const minutes = d.getUTCMinutes();
+      const hh = String(hours).padStart(2, '0');
+      const mm = String(minutes).padStart(2, '0');
+
+      let dateStr = '';
+      let timeStr = '';
+      if (language === 'ar') {
+        const dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        const monthNames = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        dateStr = `${dayNames[dayOfWeek]} ${toArabicDigits(dateNum)} ${monthNames[monthIdx]}`;
+        timeStr = `${toArabicDigits(hh)}:${toArabicDigits(mm)}`;
+      } else if (language === 'en') {
+        const dayNames = ['Sun.', 'Mon.', 'Tue.', 'Wed.', 'Thu.', 'Fri.', 'Sat.'];
+        const monthNames = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'Jun.', 'Jul.', 'Aug.', 'Sep.', 'Oct.', 'Nov.', 'Dec.'];
+        dateStr = `${dayNames[dayOfWeek]} ${dateNum} ${monthNames[monthIdx]}`;
+        timeStr = `${hh}:${mm}`;
+      } else {
+        const dayNames = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
+        const monthNames = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+        dateStr = `${dayNames[dayOfWeek]} ${dateNum} ${monthNames[monthIdx]}`;
+        timeStr = `${hh}:${mm}`;
+      }
+
+      upcomingMoonPhases.push({
+        quarter: mq.quarter,
+        code: qCode,
+        label,
+        dateStr,
+        timeStr,
+        frameIndex: QUARTER_TO_FRAME[qCode] ?? 1,
+        isNext: i === 0,
+      });
+      mq = Astronomy.NextMoonQuarter(mq);
+    }
+  } catch (e) {
+    // fallback
+  }
+
+  const moonProgressCurrent = language === 'ar'
+    ? `${toArabicDigits(formattedMoonPct)}٪`
+    : `${formattedMoonPct}%`;
+  const moonProgressTarget = language === 'ar'
+    ? `${toArabicDigits(nextTargetFraction)}٪`
+    : `${nextTargetFraction}%`;
+
   const ephemSky = ephemeris?.skyConditions
     ? `${ephemeris.skyConditions.label} (${ephemeris.horizonRefractionArcmin.toFixed(0)}')`
     : undefined;
@@ -407,6 +530,12 @@ export async function syncPrayerWidget(params: {
     moonParallacticAngle,
     moonPhaseAngle,
     moonFraction,
+    moonCycleTitle,
+    nextBadgeLabel,
+    moonProgressCurrent,
+    moonProgressTarget,
+    moonProgressPct: quarterProgress,
+    upcomingMoonPhases,
     ephemSky,
     ongoingNotification,
     isDark,

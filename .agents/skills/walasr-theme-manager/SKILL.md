@@ -57,7 +57,7 @@ Lors de tout ajout, renommage ou changement de coloris d'un thème, **aucun des 
 1. **Or 24K Céleste** (`gold_24k`)
    - Accent : Bleu Pétrole `#00798E`
    - Évocation : Clarté, pureté, ciel de jour
-2. **Or 24K Bordeaux** (`rose_gold`)
+2. **Or 24K Bordeaux** (`bordeaux`)
    - Accent : Bordeaux Impérial `#7F1734`
    - Évocation : Majesté, profondeur, parure royale
 3. **Or 24K Café** (`cafe`)
@@ -83,7 +83,7 @@ Les 5 fichiers créés dans `android/app/src/main/res/drawable/` :
 ### Étape 2 : Mettre à jour TypeScript (React Native)
 1. **`src/lib/settingsService.ts`** :
    ```typescript
-   export type GoldThemeKey = 'gold_24k' | 'rose_gold' | 'cafe' | '<nouvel_id>';
+   export type GoldThemeKey = 'gold_24k' | 'celeste' | 'bordeaux' | 'cafe' | '<nouvel_id>';
    ```
 2. **`src/theme/colors.ts`** :
    Ajouter la détection et les tokens chromatiques :

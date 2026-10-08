@@ -94,8 +94,8 @@ object PrayerNotificationManager {
         }
 
         val goldTheme = json.optString("goldTheme", "gold_24k")
-        val isRoseGold = goldTheme == "rose_gold"
-        val isCafe = goldTheme == "cafe" || goldTheme == "soft_pink"
+        val isBordeaux = goldTheme == "bordeaux"
+        val isCafe = goldTheme == "cafe"
 
         val subColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
         val goldColor = Color.parseColor("#CFAE68") // WALASR_GOLD_PALETTE.radiant in BOTH modes
@@ -103,14 +103,14 @@ object PrayerNotificationManager {
             getDrawableRes(context, "widget_badge_emerald_dark", R.drawable.widget_badge_emerald_dark)
         } else if (isCafe) {
             getDrawableRes(context, "widget_badge_cafe_light", R.drawable.widget_badge_cafe_light)
-        } else if (isRoseGold) {
-            getDrawableRes(context, "widget_badge_terracotta_light", R.drawable.widget_badge_terracotta_light)
+        } else if (isBordeaux) {
+            getDrawableRes(context, "widget_badge_bordeaux_light", R.drawable.widget_badge_bordeaux_light)
         } else {
             getDrawableRes(context, "widget_badge_emerald_light", R.drawable.widget_badge_emerald_light)
         }
-        val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
+        val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
         val heroNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-        val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
+        val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
 
         // 1. Collapsed RemoteViews: Next Prayer Hero Strip épuré (sans en-tête de date/ville)
         val collapsedViews = RemoteViews(context.packageName, R.layout.notification_prayer_collapsed)
@@ -169,8 +169,8 @@ object PrayerNotificationManager {
             getDrawableRes(context, "widget_row_highlight_dark", R.drawable.widget_row_highlight_dark)
         } else if (isCafe) {
             getDrawableRes(context, "widget_row_highlight_cafe_light", R.drawable.widget_row_highlight_cafe_light)
-        } else if (isRoseGold) {
-            getDrawableRes(context, "widget_row_highlight_terracotta_light", R.drawable.widget_row_highlight_terracotta_light)
+        } else if (isBordeaux) {
+            getDrawableRes(context, "widget_row_highlight_bordeaux_light", R.drawable.widget_row_highlight_bordeaux_light)
         } else {
             getDrawableRes(context, "widget_row_highlight_light", R.drawable.widget_row_highlight_light)
         }
@@ -214,7 +214,7 @@ object PrayerNotificationManager {
         }
 
         val smallIconRes = getDrawableRes(context, "notification_icon", R.drawable.notification_icon)
-        val accentColor = if (isDark) Color.parseColor("#0F4D44") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
+        val accentColor = if (isDark) Color.parseColor("#0F4D44") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(smallIconRes)
             .setColor(accentColor)

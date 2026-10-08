@@ -17,6 +17,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.widget.RemoteViews
+import android.view.View
 import com.walasr.app.MainActivity
 import com.walasr.app.R
 import org.json.JSONObject
@@ -164,10 +165,10 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         ?: configMedium?.optInt("opacity", 100) ?: 100
 
                     val goldTheme = json.optString("goldTheme", "gold_24k")
-                    val isRoseGold = goldTheme == "rose_gold"
-                    val isCafe = goldTheme == "cafe" || goldTheme == "soft_pink"
+                    val isBordeaux = goldTheme == "bordeaux"
+                    val isCafe = goldTheme == "cafe"
                     val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
-                    applyCardTheme(views, isDark, opacityVal, isRoseGold, isCafe)
+                    applyCardTheme(views, isDark, opacityVal, isBordeaux, isCafe)
 
                     val cityName = json.optString("cityName", "Dakar")
                     val widgetDates = json.optString("widgetDates", json.optString("hijriDate", "—"))
@@ -263,7 +264,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
 
                     views.setProgressBar(R.id.widget_dashboard_progress_bar_dark, 100, dynamicState.dynamicProgressPercent, false)
                     views.setProgressBar(R.id.widget_dashboard_progress_bar_light, 100, dynamicState.dynamicProgressPercent, false)
-                    views.setProgressBar(R.id.widget_dashboard_progress_bar_terracotta_light, 100, dynamicState.dynamicProgressPercent, false)
+                    views.setProgressBar(R.id.widget_dashboard_progress_bar_bordeaux_light, 100, dynamicState.dynamicProgressPercent, false)
                     views.setProgressBar(R.id.widget_dashboard_progress_bar_cafe_light, 100, dynamicState.dynamicProgressPercent, false)
                     views.setTextViewText(R.id.widget_dashboard_progress_sub, dynamicState.previousPrayerSummary)
                     views.setTextViewText(R.id.widget_dashboard_progress_percent, dynamicState.progressPercentText)
@@ -287,46 +288,10 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.name_dashboard_isha, labels.optString("isha", "Icha"))
                     }
 
-                    highlightActivePrayerCell(views, dynamicState.activeKey, isDark, isRoseGold, isCafe)
+                    highlightActivePrayerCell(views, dynamicState.activeKey, isDark, isBordeaux, isCafe)
 
-                    // 8. Éphémérides Soleil & Lune (Capture 3 — avec vraie phase lunaire photographique)
-                    val sunRiseTime = json.optString("ephemSunriseTime", times?.optString("sunrise", "06:59") ?: "06:59")
-                    val sunSetTime = json.optString("ephemSunsetTime", times?.optString("maghrib", "18:56") ?: "18:56")
-                    views.setTextViewText(R.id.widget_dashboard_sun_rise_time, sunRiseTime)
-                    views.setTextViewText(R.id.widget_dashboard_sun_set_time, sunSetTime)
-
-                    val sunTitle = if (language == "ar") "الشمس" else if (language == "en") "Sun" else "Soleil"
-                    val sunRiseLabel = if (language == "ar") "الشروق" else if (language == "en") "Rise" else "Lever"
-                    val sunSetLabel = if (language == "ar") "الغروب" else if (language == "en") "Set" else "Coucher"
-                    views.setTextViewText(R.id.widget_dashboard_sun_title, sunTitle)
-                    views.setTextViewText(R.id.widget_dashboard_sun_rise_label, sunRiseLabel)
-                    views.setTextViewText(R.id.widget_dashboard_sun_set_label, sunSetLabel)
-
-                    // Carte Lune
-                    val moonTitle = if (language == "ar") "القمر" else if (language == "en") "Moon" else "Lune"
-                    val moonPhaseName = json.optString("moonPhaseName", if (language == "ar") "هلال متناقص" else if (language == "en") "Waning Crescent" else "Dernier croissant")
-                    val moonIllumStr = json.optString("moonIllumStr", json.optString("ephemMoonClean", if (language == "ar") "٢٧٪ مضاءة" else "27% illuminée"))
-
-                    views.setTextViewText(R.id.widget_dashboard_moon_title, moonTitle)
-                    views.setTextViewText(R.id.widget_dashboard_moon_phase_name, moonPhaseName)
-                    views.setTextViewText(R.id.widget_dashboard_moon_illum, moonIllumStr)
-
-                    // Phase réelle de la Lune (calcul synodique NASA frame 1..236 & angle parallactique)
-                    val moonFrameIndex = json.optInt("moonFrameIndex", 216)
-                    val moonRotationDeg = json.optDouble("moonParallacticAngle", json.optDouble("moonRotationDeg", 0.0)).toFloat()
-                    val moonFraction = json.optDouble("moonFraction", 0.27).toFloat()
-                    val phaseAngle = json.optDouble("moonPhaseAngle", 290.0).toFloat()
-                    val isWaxing = phaseAngle < 180f
-
-                    val moonBmp = renderMoonBitmap(
-                        context = context,
-                        frameIndex = moonFrameIndex,
-                        rotationDeg = moonRotationDeg,
-                        fraction = moonFraction,
-                        isWaxing = isWaxing,
-                        sizePx = 96
-                    )
-                    views.setImageViewBitmap(R.id.widget_dashboard_moon_icon, moonBmp)
+                    // 8. Éphéméride Lune : PHASES DU CYCLE en défilement continu avec photos NASA & progression
+                    bindLinearMoonPhases(views, context, json, language)
 
                 } else {
                     // Repli neutre si aucun payload n'a encore été écrit
@@ -346,15 +311,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         views.setImageViewBitmap(R.id.widget_dashboard_weather_icon, weatherBmp)
                     }
 
-                    val defaultMoonBmp = renderMoonBitmap(
-                        context = context,
-                        frameIndex = 216,
-                        rotationDeg = 0f,
-                        fraction = 0.27f,
-                        isWaxing = false,
-                        sizePx = 96
-                    )
-                    views.setImageViewBitmap(R.id.widget_dashboard_moon_icon, defaultMoonBmp)
+                    bindLinearMoonPhases(views, context, null, "fr")
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -365,16 +322,16 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun applyCardTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false, isCafe: Boolean = false) {
+        private fun applyCardTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isBordeaux: Boolean = false, isCafe: Boolean = false) {
             val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
             views.setImageViewResource(R.id.widget_dashboard_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_dashboard_card, "setImageAlpha", alpha255)
 
             val pillRes = if (isCafe) {
-                if (isDark) R.drawable.widget_pill_rosegold_dark else R.drawable.widget_pill_cafe_light
-            } else if (isRoseGold) {
-                if (isDark) R.drawable.widget_pill_rosegold_dark else R.drawable.widget_pill_rosegold_light
+                if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_cafe_light
+            } else if (isBordeaux) {
+                if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_bordeaux_light
             } else {
                 if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
             }
@@ -387,15 +344,15 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 R.drawable.widget_badge_emerald_dark
             } else if (isCafe) {
                 R.drawable.widget_badge_cafe_light
-            } else if (isRoseGold) {
-                R.drawable.widget_badge_terracotta_light
+            } else if (isBordeaux) {
+                R.drawable.widget_badge_bordeaux_light
             } else {
                 R.drawable.widget_badge_emerald_light
             }
             views.setInt(R.id.widget_dashboard_next_strip, "setBackgroundResource", nextStripRes)
 
-            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
-            val nextNameColor = if (isDark) Color.WHITE else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
+            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
+            val nextNameColor = if (isDark) Color.WHITE else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
             val countdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
 
             views.setTextColor(R.id.widget_dashboard_next_label, nextLabelColor)
@@ -414,22 +371,22 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             if (isDark) {
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_dark, android.view.View.VISIBLE)
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_light, android.view.View.GONE)
-                views.setViewVisibility(R.id.widget_dashboard_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_bordeaux_light, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_cafe_light, android.view.View.GONE)
             } else if (isCafe) {
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_dark, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_light, android.view.View.GONE)
-                views.setViewVisibility(R.id.widget_dashboard_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_bordeaux_light, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_cafe_light, android.view.View.VISIBLE)
-            } else if (isRoseGold) {
+            } else if (isBordeaux) {
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_dark, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_light, android.view.View.GONE)
-                views.setViewVisibility(R.id.widget_dashboard_progress_bar_terracotta_light, android.view.View.VISIBLE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_bordeaux_light, android.view.View.VISIBLE)
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_cafe_light, android.view.View.GONE)
             } else {
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_dark, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_light, android.view.View.VISIBLE)
-                views.setViewVisibility(R.id.widget_dashboard_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_progress_bar_bordeaux_light, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_dashboard_progress_bar_cafe_light, android.view.View.GONE)
             }
 
@@ -466,38 +423,206 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             views.setTextColor(R.id.time_dashboard_maghrib, primaryTextColor)
             views.setTextColor(R.id.time_dashboard_isha, primaryTextColor)
 
-            // Tuiles Éphémérides Soleil & Lune
+            // Tuile Éphéméride Lune
             val tileRes = if (isCafe) {
-                if (isDark) R.drawable.widget_tile_rosegold_dark else R.drawable.widget_tile_cafe_light
-            } else if (isRoseGold) {
-                if (isDark) R.drawable.widget_tile_rosegold_dark else R.drawable.widget_tile_rosegold_light
+                if (isDark) R.drawable.widget_tile_gold_dark else R.drawable.widget_tile_cafe_light
+            } else if (isBordeaux) {
+                if (isDark) R.drawable.widget_tile_gold_dark else R.drawable.widget_tile_bordeaux_light
             } else {
                 if (isDark) R.drawable.widget_tile_gold_dark else R.drawable.widget_tile_gold_light
             }
-            views.setInt(R.id.widget_dashboard_sun_card, "setBackgroundResource", tileRes)
             views.setInt(R.id.widget_dashboard_moon_card, "setBackgroundResource", tileRes)
 
-            val goldAccentColor = if (isDark) Color.parseColor("#CFAE68") else Color.parseColor("#B18336")
-            views.setTextColor(R.id.widget_dashboard_sun_title, primaryTextColor)
-            views.setTextColor(R.id.widget_dashboard_sun_rise_label, subMutedColor)
-            views.setTextColor(R.id.widget_dashboard_sun_rise_time, primaryTextColor)
-            views.setTextColor(R.id.widget_dashboard_sun_set_label, subMutedColor)
-            views.setTextColor(R.id.widget_dashboard_sun_set_time, primaryTextColor)
+            // Tuile Éphéméride Lune : PHASES DU CYCLE (Crème #F2E7D2 pour tous les thèmes)
+            val moonCreamColor = Color.parseColor("#F2E7D2")
+            views.setTextColor(R.id.widget_dashboard_moon_title, moonCreamColor)
 
-            val dividerColor = if (isDark) Color.parseColor("#2E323B") else Color.parseColor("#EDE8DF")
-            views.setInt(R.id.widget_dashboard_sun_divider, "setBackgroundColor", dividerColor)
+            val badgeBgRes = if (isDark) {
+                R.drawable.widget_badge_emerald_dark
+            } else if (isCafe) {
+                R.drawable.widget_badge_cafe_light
+            } else if (isBordeaux) {
+                R.drawable.widget_badge_bordeaux_light
+            } else {
+                R.drawable.widget_badge_emerald_light
+            }
+            val badgeTextColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
 
-            views.setTextColor(R.id.widget_dashboard_moon_title, primaryTextColor)
-            val moonPhaseColor = if (isDark) Color.parseColor("#38BDF8") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
-            views.setTextColor(R.id.widget_dashboard_moon_phase_name, moonPhaseColor)
-            views.setTextColor(R.id.widget_dashboard_moon_illum, subMutedColor)
+            views.setInt(R.id.widget_dashboard_moon_next_badge, "setBackgroundResource", badgeBgRes)
+            views.setTextColor(R.id.widget_dashboard_moon_next_badge, badgeTextColor)
+
+            // Progression du quartier
+            views.setTextColor(R.id.widget_dashboard_moon_progress_current, moonCreamColor)
+            val targetColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
+            views.setTextColor(R.id.widget_dashboard_moon_progress_target, targetColor)
+
+            if (isDark) {
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_dark, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_light, View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_bordeaux_light, View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_cafe_light, View.GONE)
+            } else if (isCafe) {
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_dark, View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_light, View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_bordeaux_light, View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_cafe_light, View.VISIBLE)
+            } else if (isBordeaux) {
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_dark, View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_light, View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_bordeaux_light, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_cafe_light, View.GONE)
+            } else {
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_dark, View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_light, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_bordeaux_light, View.GONE)
+                views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_cafe_light, View.GONE)
+            }
+
+            // 4 colonnes linéaires : Noms en crème #F2E7D2 pour TOUS les thèmes
+            val phaseNameIds = intArrayOf(
+                R.id.widget_dashboard_moon_phase_1_name,
+                R.id.widget_dashboard_moon_phase_2_name,
+                R.id.widget_dashboard_moon_phase_3_name,
+                R.id.widget_dashboard_moon_phase_4_name
+            )
+            val phaseDateIds = intArrayOf(
+                R.id.widget_dashboard_moon_phase_1_date,
+                R.id.widget_dashboard_moon_phase_2_date,
+                R.id.widget_dashboard_moon_phase_3_date,
+                R.id.widget_dashboard_moon_phase_4_date
+            )
+            val phaseTimeIds = intArrayOf(
+                R.id.widget_dashboard_moon_phase_1_time,
+                R.id.widget_dashboard_moon_phase_2_time,
+                R.id.widget_dashboard_moon_phase_3_time,
+                R.id.widget_dashboard_moon_phase_4_time
+            )
+
+            for (i in 0..3) {
+                views.setTextColor(phaseNameIds[i], moonCreamColor)
+                if (i == 0) {
+                    views.setTextColor(phaseDateIds[i], targetColor)
+                    views.setTextColor(phaseTimeIds[i], targetColor)
+                } else {
+                    views.setTextColor(phaseDateIds[i], Color.parseColor("#C5BEB3"))
+                    views.setTextColor(phaseTimeIds[i], Color.parseColor("#C5BEB3"))
+                }
+            }
+        }
+
+        private fun bindLinearMoonPhases(
+            views: RemoteViews,
+            context: Context,
+            json: JSONObject?,
+            language: String
+        ) {
+            val title = json?.optString("moonCycleTitle", if (language == "ar") "أطوار الدورة القمرية" else if (language == "en") "LUNAR PHASES" else "PHASES DU CYCLE")
+                ?: (if (language == "ar") "أطوار الدورة القمرية" else if (language == "en") "LUNAR PHASES" else "PHASES DU CYCLE")
+            views.setTextViewText(R.id.widget_dashboard_moon_title, title)
+
+            val nextBadgeLabel = json?.optString("nextBadgeLabel", if (language == "ar") "القادم" else if (language == "en") "Next" else "Prochain")
+                ?: (if (language == "ar") "القادم" else if (language == "en") "Next" else "Prochain")
+            views.setTextViewText(R.id.widget_dashboard_moon_next_badge, nextBadgeLabel)
+
+            val currentPctStr = json?.optString("moonProgressCurrent", "—") ?: "—"
+            val targetPctStr = json?.optString("moonProgressTarget", "—") ?: "—"
+            val progressPct = json?.optInt("moonProgressPct", 0) ?: 0
+
+            views.setTextViewText(R.id.widget_dashboard_moon_progress_current, currentPctStr)
+            views.setTextViewText(R.id.widget_dashboard_moon_progress_target, targetPctStr)
+
+            val barIds = intArrayOf(
+                R.id.widget_dashboard_moon_progress_bar_dark,
+                R.id.widget_dashboard_moon_progress_bar_light,
+                R.id.widget_dashboard_moon_progress_bar_bordeaux_light,
+                R.id.widget_dashboard_moon_progress_bar_cafe_light
+            )
+            for (barId in barIds) {
+                views.setProgressBar(barId, 100, progressPct, false)
+            }
+
+            val upcomingPhases = json?.optJSONArray("upcomingMoonPhases")
+            val hasPhases = upcomingPhases != null && upcomingPhases.length() > 0
+
+            val iconIds = intArrayOf(
+                R.id.widget_dashboard_moon_phase_1_icon,
+                R.id.widget_dashboard_moon_phase_2_icon,
+                R.id.widget_dashboard_moon_phase_3_icon,
+                R.id.widget_dashboard_moon_phase_4_icon
+            )
+            val nameIds = intArrayOf(
+                R.id.widget_dashboard_moon_phase_1_name,
+                R.id.widget_dashboard_moon_phase_2_name,
+                R.id.widget_dashboard_moon_phase_3_name,
+                R.id.widget_dashboard_moon_phase_4_name
+            )
+            val dateIds = intArrayOf(
+                R.id.widget_dashboard_moon_phase_1_date,
+                R.id.widget_dashboard_moon_phase_2_date,
+                R.id.widget_dashboard_moon_phase_3_date,
+                R.id.widget_dashboard_moon_phase_4_date
+            )
+            val timeIds = intArrayOf(
+                R.id.widget_dashboard_moon_phase_1_time,
+                R.id.widget_dashboard_moon_phase_2_time,
+                R.id.widget_dashboard_moon_phase_3_time,
+                R.id.widget_dashboard_moon_phase_4_time
+            )
+
+            val defaultQuarters = arrayOf(
+                Triple(1, if (language == "ar") "محاق" else if (language == "en") "New Moon" else "Nouvelle lune", "—"),
+                Triple(60, if (language == "ar") "تربيع أول" else if (language == "en") "First Quarter" else "Premier quartier", "—"),
+                Triple(119, if (language == "ar") "بدر" else if (language == "en") "Full Moon" else "Pleine lune", "—"),
+                Triple(178, if (language == "ar") "تربيع أخير" else if (language == "en") "Last Quarter" else "Dernier quartier", "—")
+            )
+
+            for (i in 0..3) {
+                val frameIndex: Int
+                val label: String
+                val dateStr: String
+                val timeStr: String
+
+                if (hasPhases && i < upcomingPhases!!.length()) {
+                    val item = upcomingPhases.getJSONObject(i)
+                    frameIndex = item.optInt("frameIndex", defaultQuarters[i].first)
+                    label = item.optString("label", defaultQuarters[i].second)
+                    dateStr = item.optString("dateStr", "")
+                    timeStr = item.optString("timeStr", "")
+                } else {
+                    frameIndex = defaultQuarters[i].first
+                    label = defaultQuarters[i].second
+                    dateStr = defaultQuarters[i].third
+                    timeStr = ""
+                }
+
+                val targetFraction = when (frameIndex) {
+                    1 -> 0.0f
+                    60 -> 0.5f
+                    119 -> 1.0f
+                    178 -> 0.5f
+                    else -> 0.5f
+                }
+                val phaseBmp = renderMoonBitmap(
+                    context = context,
+                    frameIndex = frameIndex,
+                    rotationDeg = 0f,
+                    fraction = targetFraction,
+                    isWaxing = (frameIndex <= 119),
+                    sizePx = 72
+                )
+
+                views.setImageViewBitmap(iconIds[i], phaseBmp)
+                views.setTextViewText(nameIds[i], label)
+                views.setTextViewText(dateIds[i], dateStr)
+                views.setTextViewText(timeIds[i], timeStr)
+            }
         }
 
         private fun highlightActivePrayerCell(
             views: RemoteViews,
             activeKey: String,
             isDark: Boolean = true,
-            isRoseGold: Boolean = false,
+            isBordeaux: Boolean = false,
             isCafe: Boolean = false
         ) {
             val cells = mapOf(
@@ -514,8 +639,8 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 R.drawable.widget_row_highlight_dark
             } else if (isCafe) {
                 R.drawable.widget_row_highlight_cafe_light
-            } else if (isRoseGold) {
-                R.drawable.widget_row_highlight_terracotta_light
+            } else if (isBordeaux) {
+                R.drawable.widget_row_highlight_bordeaux_light
             } else {
                 R.drawable.widget_row_highlight_light
             }

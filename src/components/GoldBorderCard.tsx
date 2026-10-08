@@ -2,12 +2,11 @@ import { View, StyleSheet, StyleProp, ViewStyle, LayoutChangeEvent } from 'react
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   WALASR_GOLD_PALETTE,
-  WALASR_ROSE_GOLD_PALETTE,
   WalAsrGoldPalette,
 } from '../theme/colors';
 import { useTheme } from '../theme/ThemeContext';
 
-export { WALASR_GOLD_PALETTE, WALASR_ROSE_GOLD_PALETTE };
+export { WALASR_GOLD_PALETTE };
 export type { WalAsrGoldPalette };
 
 export type GoldGradientAngle = 'diagonal' | 'horizontal' | 'vertical' | 'radialReverse';
@@ -43,7 +42,7 @@ const GRADIENT_COORDS: Record<GoldGradientAngle, { start: { x: number; y: number
 
 /**
  * Composant de contour doré luxueux pour cartes, bannières et widgets.
- * Encadre fidèlement n'importe quel élément avec le dégradé d'or métallisé de Wal-Asr (24K ou Or Rose).
+ * Encadre fidèlement n'importe quel élément avec le dégradé d'or métallisé de Wal-Asr (24K ou Bordeaux).
  */
 export function GoldBorderCard({
   children,

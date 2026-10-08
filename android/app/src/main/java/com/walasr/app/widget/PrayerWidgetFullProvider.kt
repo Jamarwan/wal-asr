@@ -139,10 +139,10 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 }
 
                 val goldTheme = json.optString("goldTheme", "gold_24k")
-                val isRoseGold = goldTheme == "rose_gold"
-                val isCafe = goldTheme == "cafe" || goldTheme == "soft_pink"
+                val isBordeaux = goldTheme == "bordeaux"
+                val isCafe = goldTheme == "cafe"
                 val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
-                applyTheme(views, isDark, opacityVal, isRoseGold, isCafe, context)
+                applyTheme(views, isDark, opacityVal, isBordeaux, isCafe, context)
 
                 val cityName = json.optString("cityName", "Grand Yoff")
                 val language = json.optString("language", "fr").lowercase()
@@ -228,7 +228,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 // Curseur de progression dynamique
                 views.setProgressBar(R.id.widget_full_progress_bar_dark, 100, dynamicState.dynamicProgressPercent, false)
                 views.setProgressBar(R.id.widget_full_progress_bar_light, 100, dynamicState.dynamicProgressPercent, false)
-                views.setProgressBar(R.id.widget_full_progress_bar_terracotta_light, 100, dynamicState.dynamicProgressPercent, false)
+                views.setProgressBar(R.id.widget_full_progress_bar_bordeaux_light, 100, dynamicState.dynamicProgressPercent, false)
                 views.setProgressBar(R.id.widget_full_progress_bar_cafe_light, 100, dynamicState.dynamicProgressPercent, false)
 
                 views.setTextViewText(R.id.widget_full_prev_prayer, dynamicState.previousPrayerSummary)
@@ -249,7 +249,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             return if (id != 0) id else fallback
         }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isRoseGold: Boolean = false, isCafe: Boolean = false, context: Context? = null) {
+        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isBordeaux: Boolean = false, isCafe: Boolean = false, context: Context? = null) {
             val cardRes = if (isDark) {
                 if (context != null) getDrawableRes(context, "widget_card_dark", R.drawable.widget_card_dark) else R.drawable.widget_card_dark
             } else {
@@ -262,15 +262,15 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             // Pastilles dorées du haut (Fond #0F4D44 en dark, #00798E, #7F1734 ou #6F4E37 en light, bordure dorée)
             val pillRes = if (isCafe) {
                 if (isDark) {
-                    if (context != null) getDrawableRes(context, "widget_pill_rosegold_dark", R.drawable.widget_pill_rosegold_dark) else R.drawable.widget_pill_rosegold_dark
+                    if (context != null) getDrawableRes(context, "widget_pill_gold_dark", R.drawable.widget_pill_gold_dark) else R.drawable.widget_pill_gold_dark
                 } else {
                     if (context != null) getDrawableRes(context, "widget_pill_cafe_light", R.drawable.widget_pill_cafe_light) else R.drawable.widget_pill_cafe_light
                 }
-            } else if (isRoseGold) {
+            } else if (isBordeaux) {
                 if (isDark) {
-                    if (context != null) getDrawableRes(context, "widget_pill_rosegold_dark", R.drawable.widget_pill_rosegold_dark) else R.drawable.widget_pill_rosegold_dark
+                    if (context != null) getDrawableRes(context, "widget_pill_gold_dark", R.drawable.widget_pill_gold_dark) else R.drawable.widget_pill_gold_dark
                 } else {
-                    if (context != null) getDrawableRes(context, "widget_pill_rosegold_light", R.drawable.widget_pill_rosegold_light) else R.drawable.widget_pill_rosegold_light
+                    if (context != null) getDrawableRes(context, "widget_pill_bordeaux_light", R.drawable.widget_pill_bordeaux_light) else R.drawable.widget_pill_bordeaux_light
                 }
             } else {
                 if (isDark) {
@@ -299,7 +299,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
 
             // Tokens de couleurs officiels Wal-Asr (ThemeContext / CHARTE_GRAPHIQUE.md)
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val emeraldColor = if (isDark) Color.parseColor("#46A081") else if (isCafe) Color.parseColor("#6F4E37") else if (isRoseGold) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
+            val emeraldColor = if (isDark) Color.parseColor("#46A081") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             val cyanColor = if (isDark) Color.parseColor("#38BDF8") else Color.parseColor("#0284C7")
             val goldColor = Color.parseColor("#CFAE68")
             val mutedTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
@@ -344,22 +344,22 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             if (isDark) {
                 views.setViewVisibility(R.id.widget_full_progress_bar_dark, android.view.View.VISIBLE)
                 views.setViewVisibility(R.id.widget_full_progress_bar_light, android.view.View.GONE)
-                views.setViewVisibility(R.id.widget_full_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_full_progress_bar_bordeaux_light, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_full_progress_bar_cafe_light, android.view.View.GONE)
             } else if (isCafe) {
                 views.setViewVisibility(R.id.widget_full_progress_bar_dark, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_full_progress_bar_light, android.view.View.GONE)
-                views.setViewVisibility(R.id.widget_full_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_full_progress_bar_bordeaux_light, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_full_progress_bar_cafe_light, android.view.View.VISIBLE)
-            } else if (isRoseGold) {
+            } else if (isBordeaux) {
                 views.setViewVisibility(R.id.widget_full_progress_bar_dark, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_full_progress_bar_light, android.view.View.GONE)
-                views.setViewVisibility(R.id.widget_full_progress_bar_terracotta_light, android.view.View.VISIBLE)
+                views.setViewVisibility(R.id.widget_full_progress_bar_bordeaux_light, android.view.View.VISIBLE)
                 views.setViewVisibility(R.id.widget_full_progress_bar_cafe_light, android.view.View.GONE)
             } else {
                 views.setViewVisibility(R.id.widget_full_progress_bar_dark, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_full_progress_bar_light, android.view.View.VISIBLE)
-                views.setViewVisibility(R.id.widget_full_progress_bar_terracotta_light, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_full_progress_bar_bordeaux_light, android.view.View.GONE)
                 views.setViewVisibility(R.id.widget_full_progress_bar_cafe_light, android.view.View.GONE)
             }
         }

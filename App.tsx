@@ -45,6 +45,7 @@ import { PrayerTimesList } from './src/components/PrayerTimesList';
 import { EphemerisCard } from './src/components/EphemerisCard';
 import { MoonCard } from './src/components/MoonCard';
 import { QiblaCompass } from './src/components/QiblaCompass';
+import { TaamudSunQiblaCard } from './src/components/TaamudSunQiblaCard';
 import { SettingsModal, GpsDetails } from './src/components/SettingsModal';
 import { OnboardingFlow } from './src/components/OnboardingFlow';
 import { MihrabSplashScreen } from './src/components/MihrabSplashScreen';
@@ -833,9 +834,9 @@ function MainScreen({
     } catch { }
     let nextGoldTheme: GoldThemeKey = 'gold_24k';
 
-    if (settings.goldTheme === 'gold_24k') {
-      nextGoldTheme = 'rose_gold';
-    } else if (settings.goldTheme === 'rose_gold') {
+    if (settings.goldTheme === 'gold_24k' || settings.goldTheme === 'celeste') {
+      nextGoldTheme = 'bordeaux';
+    } else if (settings.goldTheme === 'bordeaux') {
       nextGoldTheme = 'cafe';
     } else {
       nextGoldTheme = 'gold_24k';
@@ -936,9 +937,9 @@ function MainScreen({
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                         accessibilityRole="button"
                         accessibilityLabel={
-                          (settings.goldTheme === 'cafe' || settings.goldTheme === 'soft_pink')
+                          settings.goldTheme === 'cafe'
                             ? (settings.language === 'ar' ? 'المظهر النهاري: قهوة ملكية' : settings.language === 'en' ? 'Light Theme: Precious Coffee' : 'Thème clair : Café Précieux')
-                            : settings.goldTheme === 'rose_gold'
+                            : settings.goldTheme === 'bordeaux'
                             ? (settings.language === 'ar' ? 'المظهر النهاري: عنابي ملكي' : settings.language === 'en' ? 'Light Theme: 24K Gold Bordeaux' : 'Thème clair : Bordeaux Impérial')
                             : (settings.language === 'ar' ? 'المظهر النهاري: أزرق بترولي' : settings.language === 'en' ? 'Light Theme: Celestial Petrol Blue' : 'Thème clair : Bleu Pétrole')
                         }
@@ -950,9 +951,9 @@ function MainScreen({
                           alignItems: 'center',
                           justifyContent: 'center',
                           backgroundColor:
-                            (settings.goldTheme === 'cafe' || settings.goldTheme === 'soft_pink')
+                            settings.goldTheme === 'cafe'
                               ? '#6F4E37'
-                              : settings.goldTheme === 'rose_gold'
+                              : settings.goldTheme === 'bordeaux'
                               ? '#7F1734'
                               : '#00798E',
                           borderColor: WALASR_GOLD_PALETTE.radiant,
@@ -1093,18 +1094,8 @@ function MainScreen({
               <SunDetailView
                 lat={activeLat}
                 lon={activeLon}
-                cityName={activeCityName}
-                ephem={ephem}
                 language={settings.language}
                 weather={weather}
-                onOpenQuranToAyah={(surah, ayah) => {
-                  setFloatingDismissed(false);
-                  setQuranModalVisible(true);
-                  quranAudio.setCurrentAyah(surah, ayah);
-                }}
-                onPlayAyah={(surah, ayah) => {
-                  quranAudio.togglePlaySingleAyah(surah, ayah);
-                }}
               />
             </>
           )}
@@ -1157,13 +1148,30 @@ function MainScreen({
           )}
 
           {activeTab === 'qibla' && (
-            <QiblaCompass
-              targetAngleDeg={prayer.qiblaAngleDeg}
-              latitude={activeLat}
-              longitude={activeLon}
-              language={settings.language}
-              onClose={dismissQibla}
-            />
+            <>
+              <QiblaCompass
+                targetAngleDeg={prayer.qiblaAngleDeg}
+                latitude={activeLat}
+                longitude={activeLon}
+                language={settings.language}
+                onClose={dismissQibla}
+              />
+              <View style={{ paddingHorizontal: 16, marginTop: 12 }}>
+                <TaamudSunQiblaCard
+                  lat={activeLat}
+                  lon={activeLon}
+                  cityName={activeCityName}
+                  language={settings.language}
+                  onOpenQuranToAyah={(surah, ayah) => {
+                    setQuranModalVisible(true);
+                    quranAudio.setCurrentAyah(surah, ayah);
+                  }}
+                  onPlayAyah={(surah, ayah) => {
+                    quranAudio.togglePlaySingleAyah(surah, ayah);
+                  }}
+                />
+              </View>
+            </>
           )}
         </ScrollView>
 

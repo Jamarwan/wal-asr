@@ -25,24 +25,24 @@ const KOTLIN_WIDGET_DIR = path.join(ROOT_DIR, 'android', 'app', 'src', 'main', '
 
 export const THEMES = [
   {
-    id: 'gold_24k',
+    id: 'celeste',
     name: 'Or 24K Céleste',
     accent: '#00798E',
-    badgeDrawable: 'widget_badge_emerald_light.xml',
-    pillDrawable: 'widget_pill_gold_light.xml',
-    highlightDrawable: 'widget_row_highlight_light.xml',
-    progressDrawable: 'widget_progress_bar_light.xml',
-    tileDrawable: 'widget_tile_gold_light.xml',
+    badgeDrawable: 'widget_badge_celeste_light.xml',
+    pillDrawable: 'widget_pill_celeste_light.xml',
+    highlightDrawable: 'widget_row_highlight_celeste_light.xml',
+    progressDrawable: 'widget_progress_bar_celeste_light.xml',
+    tileDrawable: 'widget_tile_celeste_light.xml',
   },
   {
-    id: 'rose_gold',
+    id: 'bordeaux',
     name: 'Or 24K Bordeaux',
     accent: '#7F1734',
-    badgeDrawable: 'widget_badge_terracotta_light.xml',
-    pillDrawable: 'widget_pill_rosegold_light.xml',
-    highlightDrawable: 'widget_row_highlight_terracotta_light.xml',
-    progressDrawable: 'widget_progress_bar_terracotta_light.xml',
-    tileDrawable: 'widget_tile_rosegold_light.xml',
+    badgeDrawable: 'widget_badge_bordeaux_light.xml',
+    pillDrawable: 'widget_pill_bordeaux_light.xml',
+    highlightDrawable: 'widget_row_highlight_bordeaux_light.xml',
+    progressDrawable: 'widget_progress_bar_bordeaux_light.xml',
+    tileDrawable: 'widget_tile_bordeaux_light.xml',
   },
   {
     id: 'cafe',
@@ -126,12 +126,12 @@ export function auditThemes() {
     }
     const content = fs.readFileSync(fullPath, 'utf8');
     const hasCafe = content.includes('isCafe') || content.includes('cafe');
-    const hasRoseGold = content.includes('isRoseGold') || content.includes('rose_gold');
+    const hasBordeaux = content.includes('isBordeaux') || content.includes('bordeaux');
 
-    if (hasCafe && hasRoseGold) {
+    if (hasCafe && hasBordeaux) {
       console.log(`  ✅ ${p.label.padEnd(22)} (${p.file}) supporte Bordeaux & Café`);
     } else {
-      console.log(`  ⚠️ ${p.label.padEnd(22)} (${p.file}) support partiel (Cafe: ${hasCafe}, RoseGold: ${hasRoseGold})`);
+      console.log(`  ⚠️ ${p.label.padEnd(22)} (${p.file}) support partiel (Cafe: ${hasCafe}, Bordeaux: ${hasBordeaux})`);
       allOk = false;
     }
   });
@@ -152,13 +152,13 @@ export function auditThemes() {
       return;
     }
     const content = fs.readFileSync(fullPath, 'utf8');
-    const hasTerracotta = content.includes('progress_bar_terracotta_light');
+    const hasBordeaux = content.includes('progress_bar_bordeaux_light');
     const hasCafe = content.includes('progress_bar_cafe_light');
 
-    if (hasTerracotta && hasCafe) {
+    if (hasBordeaux && hasCafe) {
       console.log(`  ✅ ${l.label.padEnd(20)} (${l.file}) intègre Bordeaux & Café`);
     } else {
-      console.log(`  ⚠️ ${l.label.padEnd(20)} (${l.file}) barres manquantes (Terracotta: ${hasTerracotta}, Cafe: ${hasCafe})`);
+      console.log(`  ⚠️ ${l.label.padEnd(20)} (${l.file}) barres manquantes (Bordeaux: ${hasBordeaux}, Cafe: ${hasCafe})`);
       allOk = false;
     }
   });

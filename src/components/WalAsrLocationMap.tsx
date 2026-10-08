@@ -11,7 +11,7 @@ import {
   LayoutChangeEvent,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { GoldBorderCard, WALASR_GOLD_PALETTE } from './GoldBorderCard';
+import { GoldBorderCard } from './GoldBorderCard';
 import { DarkColors } from '../theme/colors';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
 import { useTheme } from '../theme/ThemeContext';
