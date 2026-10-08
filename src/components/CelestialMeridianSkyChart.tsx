@@ -326,6 +326,10 @@ export function CelestialMeridianSkyChart({
       }
     }
 
+    // Altitude et position solaire pour piloter le réalisme optique diurne et crépusculaire
+    const sunEntry = list.find((b) => b.key === 'sun');
+    const sunAltitude = sunEntry ? sunEntry.alt : -90;
+
     // ── Calcul astronomique en direct pour chaque étoile visible au-dessus de l'horizon ──
     const starList: Array<{
       key: string;
@@ -345,6 +349,7 @@ export function CelestialMeridianSkyChart({
       glowColor: string;
       tintColor: string;
       isSuper: boolean;
+      opacity: number;
       labelPlacement: 'top' | 'bottom';
       labelX: number;
       labelY: number;
@@ -359,6 +364,27 @@ export function CelestialMeridianSkyChart({
           const y = Y_HORIZON - h0.altitude * PX_PER_ALT_DEG;
 
           if (x >= 14 && x <= 326 && y >= 15 && y <= 512) {
+            // Réalisme optique absolu :
+            // 1. Plein jour (sunAltitude >= 0°) : les étoiles s'estompent et disparaissent totalement (opacité = 0).
+            // 2. Crépuscule (0° > sunAltitude > -12°) : émergence graduelle selon la magnitude apparente de chaque étoile.
+            // 3. Nuit noire (sunAltitude <= -12°) : opacité et rayonnement à 100%.
+            let starOpacity = 0;
+            if (sunAltitude < 0) {
+              const altStart = Math.min(-0.5, -1.0 - (s.mag + 1.5) * 1.5);
+              const altFull = -12.0;
+              if (sunAltitude <= altFull) {
+                starOpacity = 1.0;
+              } else if (sunAltitude < altStart) {
+                const t = (altStart - sunAltitude) / (altStart - altFull);
+                starOpacity = Math.min(1.0, Math.max(0, 0.5 - 0.5 * Math.cos(t * Math.PI)));
+              }
+            }
+
+            // En plein jour ou avant leur seuil d'émergence, les étoiles sont totalement masquées
+            if (starOpacity <= 0.01) {
+              continue;
+            }
+
             const spec = STAR_SPECTRA[s.key] || {
               core: '#FFFFFF',
               glow: '#E2E8F0',
@@ -402,6 +428,7 @@ export function CelestialMeridianSkyChart({
               glowColor: spec.glow,
               tintColor: spec.tint,
               isSuper,
+              opacity: starOpacity,
               labelPlacement: 'top',
               labelX: Math.max(24, Math.min(316, x)),
               labelY: y - glowR - 4,
@@ -485,10 +512,6 @@ export function CelestialMeridianSkyChart({
     // Cliché NASA de la phase lunaire temps réel
     const moonPhaseAngle = Astronomy.MoonPhase(now);
     const currentMoonPhoto = getMoonPhaseImage(moonPhaseAngle);
-
-    // Altitude et position solaire pour orienter fidèlement le limbe lunaire vers le Soleil
-    const sunEntry = list.find((b) => b.key === 'sun');
-    const sunAltitude = sunEntry ? sunEntry.alt : -90;
 
     // Calcul de l'orientation exacte du limbe éclairé sur la sphère céleste
     let moonRotationDeg = 0;
@@ -663,12 +686,13 @@ export function CelestialMeridianSkyChart({
           {/* Ligne d'horizon inférieure (Alt = 0°) */}
           <Line x1="28" y1="510" x2="312" y2="510" stroke="#FFFFFF" strokeWidth="1.2" opacity="0.75" />
 
-          {/* ── 3. Étoiles réelles au-dessus de l'horizon (Mix Proximité & Magnitude, activables/désactivables avec Noms) ── */}
+          {/* ── 3. Étoiles réelles au-dessus de l'horizon (Mix Proximité & Magnitude, réalisme diurne absolu) ── */}
           {visibleStars.map((st) => {
             const isSelected = selectedKey === st.key;
             return (
               <G
                 key={st.key}
+                opacity={st.opacity}
                 onPress={() => setSelectedKey(isSelected ? null : st.key)}
               >
                 {/* Halo externe diffus de la couleur spectrale Harvard */}
