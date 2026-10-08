@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
   mainCard: {
     width: '100%',
     alignItems: 'center',
-    marginBottom: 26,
+    marginBottom: 12,
   },
   sunSpaceCard: {
     width: '100%',

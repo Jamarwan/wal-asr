@@ -115,11 +115,8 @@ export const YunusVerseCard: React.FC<YunusVerseCardProps> = ({
                 borderWidth={1}
                 borderRadius={16}
                 angle="diagonal"
-                innerBackgroundColor={
-                  isPlaying
-                    ? theme.gold
-                    : theme.badgeBg
-                }
+                glow={isPlaying}
+                innerGradient={true}
               >
                 <TouchableOpacity
                   style={styles.iconActionBtn}
@@ -130,7 +127,7 @@ export const YunusVerseCard: React.FC<YunusVerseCardProps> = ({
                   <Ionicons
                     name={isLoading ? 'reload' : isPlaying ? 'pause' : 'play'}
                     size={14}
-                    color={isPlaying ? theme.bg : theme.sectionBadgeIcon}
+                    color="#081c15"
                     style={!isPlaying && !isLoading ? { marginLeft: 1 } : undefined}
                   />
                 </TouchableOpacity>

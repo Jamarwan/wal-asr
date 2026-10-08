@@ -582,7 +582,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
 
 const styles = StyleSheet.create({
   card: {
-    marginTop: 26,
+    marginTop: 2,
     marginBottom: 20,
   },
   cardHeader: {

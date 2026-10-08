@@ -314,7 +314,8 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 borderWidth={1}
                 borderRadius={14}
                 angle="diagonal"
-                innerBackgroundColor={isPlaying ? theme.gold : theme.badgeBg}
+                glow={isPlaying}
+                innerGradient={true}
               >
                 <TouchableOpacity
                   style={styles.iconActionBtn}
@@ -325,7 +326,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   <Ionicons
                     name={isLoading ? 'reload' : isPlaying ? 'pause' : 'play'}
                     size={14}
-                    color={isPlaying ? theme.bg : theme.sectionBadgeText}
+                    color="#081c15"
                     style={!isPlaying && !isLoading ? { marginLeft: 1 } : undefined}
                   />
                 </TouchableOpacity>
