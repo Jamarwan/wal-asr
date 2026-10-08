@@ -32,7 +32,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
       angle="diagonal"
       innerBackgroundColor={theme.card}
       contentStyle={styles.aboutSectionCard}
-      style={[{ marginTop: 12, marginBottom: 24 }, style]}
+      style={[{ marginTop: 18, marginBottom: 28 }, style]}
     >
       {/* ── EN-TÊTE PRINCIPAL ── */}
       <Text style={[styles.aboutSectionHeader, { color: theme.textPrimary }, isRTL && { textAlign: 'right' }]}>
