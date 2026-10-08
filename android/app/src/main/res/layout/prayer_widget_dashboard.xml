@@ -849,11 +849,13 @@
                     </LinearLayout>
 
                     <!-- Séparateur 1 -->
-                    <View
+                    <ImageView
                         android:layout_width="0.75dp"
                         android:layout_height="32dp"
                         android:background="#1FFFFFFF"
-                        android:layout_gravity="center_vertical" />
+                        android:layout_gravity="center_vertical"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no" />
 
                     <!-- Colonne 2 -->
                     <LinearLayout
@@ -912,11 +914,13 @@
                     </LinearLayout>
 
                     <!-- Séparateur 2 -->
-                    <View
+                    <ImageView
                         android:layout_width="0.75dp"
                         android:layout_height="32dp"
                         android:background="#1FFFFFFF"
-                        android:layout_gravity="center_vertical" />
+                        android:layout_gravity="center_vertical"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no" />
 
                     <!-- Colonne 3 -->
                     <LinearLayout
@@ -975,11 +979,13 @@
                     </LinearLayout>
 
                     <!-- Séparateur 3 -->
-                    <View
+                    <ImageView
                         android:layout_width="0.75dp"
                         android:layout_height="32dp"
                         android:background="#1FFFFFFF"
-                        android:layout_gravity="center_vertical" />
+                        android:layout_gravity="center_vertical"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no" />
 
                     <!-- Colonne 4 -->
                     <LinearLayout
