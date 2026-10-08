@@ -57,26 +57,26 @@
       <stop offset="85%" stop-color="#64B5F6"/>
       <stop offset="100%" stop-color="#B3E5FC"/>
     </linearGradient>
+    <!-- Ciel Crépuscule / Coucher de Soleil Doré (Dark Mode) -->
+    <linearGradient id="duskSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0F2044"/>
+      <stop offset="45%" stop-color="#8B2E0A"/>
+      <stop offset="85%" stop-color="#FF8C00"/>
+      <stop offset="100%" stop-color="#FCE4A0"/>
+    </linearGradient>
     <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.18"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.25"/>
     </filter>
   </defs>
 
-  <!-- Card Background -->
   <rect x="14" y="14" width="372" height="372" rx="26" ry="26" fill="#FAF7F2" stroke="url(#goldGrad)" stroke-width="2.2" filter="url(#shadow)"/>
 
-  <!-- Header: ☾ LUNAIRE / HÉGIRIEN -->
   <g transform="translate(200, 75)">
     <path d="M-92,-10 A7,7 0 1,1 -84,-3 A5.5,5.5 0 0,0 -92,-10 Z" fill="none" stroke="#B45309" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="-70" y="-3" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#B45309" letter-spacing="0.5">LUNAIRE / HÉGIRIEN</text>
   </g>
 
-  <!-- Big Day Number in GOLD -->
   <text x="200" y="200" font-family="'Outfit', sans-serif" font-weight="700" font-size="108" fill="#B45309" text-anchor="middle">27</text>
-
-  <!-- Day Name: Al-Khamis -->
   <text x="200" y="260" font-family="'Outfit', sans-serif" font-weight="700" font-size="28" fill="#1A1814" text-anchor="middle">Al-Khamis</text>
-
-  <!-- Month & Year: Rabia ath-Thani 1448 -->
   <text x="200" y="305" font-family="'Outfit', sans-serif" font-weight="500" font-size="22" fill="#64748B" text-anchor="middle">Rabia ath-Thani 1448</text>
 </svg>

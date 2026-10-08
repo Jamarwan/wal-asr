@@ -57,15 +57,20 @@
       <stop offset="85%" stop-color="#64B5F6"/>
       <stop offset="100%" stop-color="#B3E5FC"/>
     </linearGradient>
+    <!-- Ciel Crépuscule / Coucher de Soleil Doré (Dark Mode) -->
+    <linearGradient id="duskSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0F2044"/>
+      <stop offset="45%" stop-color="#8B2E0A"/>
+      <stop offset="85%" stop-color="#FF8C00"/>
+      <stop offset="100%" stop-color="#FCE4A0"/>
+    </linearGradient>
     <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.18"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.25"/>
     </filter>
   </defs>
 
-  <!-- Card Background -->
   <rect x="16" y="16" width="768" height="768" rx="28" ry="28" fill="#FAF7F2" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
 
-  <!-- Top Header Pills -->
   <g transform="translate(42, 42)">
     <rect width="180" height="36" rx="18" fill="#00798E" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
     <text x="90" y="24" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#F2E7D2" text-anchor="middle">Grand Yoff  ↻</text>
@@ -75,12 +80,11 @@
     <text x="135" y="24" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#F2E7D2" text-anchor="middle">sam. 3 oct. • 22 Rabia 1448</text>
   </g>
 
-  <!-- Weather Section (Avec icône Lottie Meteocons agrandie 78dp) -->
+  <!-- Weather Section (Icône Lottie agrandie 78dp) -->
   <text x="44" y="170" font-family="'Outfit', sans-serif" font-weight="900" font-size="76" fill="#1A1814">28°</text>
   <text x="210" y="138" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="#0284C7">Ciel dégagé</text>
   <text x="210" y="172" font-family="'Outfit', sans-serif" font-weight="500" font-size="19" fill="#64748B">Ressenti 33°</text>
 
-  <!-- Stylized Sun / Weather Icon Agrandie (78dp) -->
   <g transform="translate(685, 142)">
     <circle cx="0" cy="0" r="38" fill="#F59E0B" opacity="0.22"/>
     <circle cx="0" cy="0" r="28" fill="#FBBF24"/>
@@ -96,7 +100,7 @@
     </g>
   </g>
 
-  <!-- Weather Metrics Row 1 (5 pills) -->
+  <!-- Weather Metrics Row 1 -->
   <g transform="translate(42, 210)">
     <g transform="translate(0, 0)"><rect width="138" height="38" rx="10" fill="#EDE8DF"/><text x="69" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#1A1814" text-anchor="middle">💧 82%</text></g>
     <g transform="translate(144, 0)"><rect width="138" height="38" rx="10" fill="#EDE8DF"/><text x="69" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#1A1814" text-anchor="middle">💨 12 km/h</text></g>
@@ -105,21 +109,19 @@
     <g transform="translate(580, 0)"><rect width="136" height="38" rx="10" fill="#EDE8DF"/><text x="68" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#1A1814" text-anchor="middle">☂ 5%</text></g>
   </g>
 
-  <!-- Weather Metrics Row 2 (3 pills) -->
+  <!-- Weather Metrics Row 2 -->
   <g transform="translate(42, 260)">
     <g transform="translate(0, 0)"><rect width="234" height="38" rx="10" fill="#EDE8DF"/><text x="117" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#1A1814" text-anchor="middle">💧 Rosée 24°</text></g>
     <g transform="translate(242, 0)"><rect width="234" height="38" rx="10" fill="#EDE8DF"/><text x="117" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#1A1814" text-anchor="middle">🌡️ Sol 26°</text></g>
     <g transform="translate(484, 0)"><rect width="232" height="38" rx="10" fill="#EDE8DF"/><text x="116" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#1A1814" text-anchor="middle">☁️ Nuages 85%</text></g>
   </g>
 
-  <!-- Thin Divider 1 -->
   <line x1="42" y1="322" x2="758" y2="322" stroke="#E2D9CC" stroke-width="1.2"/>
 
   <!-- Next Prayer Section -->
   <text x="44" y="360" font-family="'Outfit', sans-serif" font-weight="700" font-size="17" fill="#64748B" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
   <text x="756" y="360" font-family="'Outfit', sans-serif" font-weight="700" font-size="20" fill="#B45309" text-anchor="end">dans 3 h 55 min</text>
 
-  <!-- Hero Prayer Line -->
   <text x="44" y="420" font-family="'Outfit', sans-serif" font-weight="900" font-size="44" fill="#1A1814">Fajr</text>
   <text x="156" y="418" font-family="'KFGQPC', serif" font-size="36" fill="#00798E">الفجر</text>
   <text x="756" y="422" font-family="'Outfit', sans-serif" font-weight="900" font-size="46" fill="#00798E" text-anchor="end">05:49</text>
@@ -128,50 +130,42 @@
   <rect x="42" y="445" width="716" height="8" rx="4" fill="#EDE8DF"/>
   <rect x="42" y="445" width="430" height="8" rx="4" fill="url(#petroleGrad)"/>
 
-  <!-- Previous Prayer / Progress Text -->
   <text x="44" y="482" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#64748B">Prière passée : Icha · 21:03</text>
   <text x="756" y="482" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#64748B" text-anchor="end">60% écoulé</text>
 
-  <!-- Thin Divider 2 -->
   <line x1="42" y1="510" x2="758" y2="510" stroke="#E2D9CC" stroke-width="1.2"/>
 
-  <!-- 6 Prayer Columns Grid (Bottom) -->
-  <!-- Fajr (ACTIVE) -->
+  <!-- 6 Prayer Columns Grid -->
   <g transform="translate(42, 532)">
     <rect width="114" height="215" rx="14" ry="14" fill="#00798E" stroke="#46A081" stroke-width="2"/>
     <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="700" font-size="18" fill="#A7F3D0" text-anchor="middle">Fajr</text>
     <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="900" font-size="26" fill="#F2E7D2" text-anchor="middle">05:49</text>
     <text x="57" y="174" font-family="'KFGQPC', serif" font-size="21" fill="#A7F3D0" text-anchor="middle">الفجر</text>
   </g>
-  <!-- Chourouq -->
   <g transform="translate(162, 532)">
     <rect width="114" height="215" rx="14" ry="14" fill="#EDE8DF"/>
     <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#64748B" text-anchor="middle">Chourouq</text>
     <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#1A1814" text-anchor="middle">07:05</text>
     <text x="57" y="174" font-family="'KFGQPC', serif" font-size="19" fill="#64748B" text-anchor="middle">الشروق</text>
   </g>
-  <!-- Dhouhr -->
   <g transform="translate(282, 532)">
     <rect width="114" height="215" rx="14" ry="14" fill="#EDE8DF"/>
     <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#64748B" text-anchor="middle">Dhouhr</text>
     <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#1A1814" text-anchor="middle">13:12</text>
     <text x="57" y="174" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">الظهر</text>
   </g>
-  <!-- Asr -->
   <g transform="translate(402, 532)">
     <rect width="114" height="215" rx="14" ry="14" fill="#EDE8DF"/>
     <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#64748B" text-anchor="middle">Asr</text>
     <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#1A1814" text-anchor="middle">16:32</text>
     <text x="57" y="174" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">العصر</text>
   </g>
-  <!-- Maghrib -->
   <g transform="translate(522, 532)">
     <rect width="114" height="215" rx="14" ry="14" fill="#EDE8DF"/>
     <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#64748B" text-anchor="middle">Maghrib</text>
     <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#1A1814" text-anchor="middle">19:15</text>
     <text x="57" y="174" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">المغرب</text>
   </g>
-  <!-- Icha -->
   <g transform="translate(642, 532)">
     <rect width="114" height="215" rx="14" ry="14" fill="#EDE8DF"/>
     <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#64748B" text-anchor="middle">Icha</text>

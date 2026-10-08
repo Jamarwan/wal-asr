@@ -57,8 +57,15 @@
       <stop offset="85%" stop-color="#64B5F6"/>
       <stop offset="100%" stop-color="#B3E5FC"/>
     </linearGradient>
+    <!-- Ciel Crépuscule / Coucher de Soleil Doré (Dark Mode) -->
+    <linearGradient id="duskSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0F2044"/>
+      <stop offset="45%" stop-color="#8B2E0A"/>
+      <stop offset="85%" stop-color="#FF8C00"/>
+      <stop offset="100%" stop-color="#FCE4A0"/>
+    </linearGradient>
     <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.18"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.25"/>
     </filter>
   </defs>
 
@@ -68,10 +75,8 @@
     </clipPath>
   </defs>
 
-  <!-- Card Background -->
   <rect x="16" y="16" width="768" height="968" rx="28" ry="28" fill="#FAF7F2" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
 
-  <!-- Top Header Pills -->
   <g transform="translate(42, 40)">
     <rect width="160" height="38" rx="19" fill="#00798E" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
     <text x="80" y="25" font-family="'Outfit', sans-serif" font-weight="700" font-size="16" fill="#F2E7D2" text-anchor="middle">Dakar  ↻</text>
@@ -81,17 +86,14 @@
     <text x="190" y="25" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#F2E7D2" text-anchor="middle">jeu. 8 oct. • 27 Rabia ath-Thani 1448</text>
   </g>
 
-  <!-- Bannière Dynamique Plein Jour (Light Mode) -->
   <g clip-path="url(#dashBannerClip)">
     <rect x="40" y="90" width="720" height="260" fill="url(#daySky)"/>
+    
+      <g transform="translate(640, 150)">
+        <circle cx="0" cy="0" r="28" fill="#FBBF24"/>
+        <circle cx="0" cy="0" r="42" fill="#FBBF24" opacity="0.25"/>
+      </g>
 
-    <!-- Soleil d'Or Plein Jour -->
-    <g transform="translate(640, 150)">
-      <circle cx="0" cy="0" r="28" fill="#FBBF24"/>
-      <circle cx="0" cy="0" r="42" fill="#FBBF24" opacity="0.25"/>
-    </g>
-
-    <!-- Dunes de sable doré -->
     <path d="M40,210 Q220,175 440,210 T760,190 L760,350 L40,350 Z" fill="#B9864F"/>
     <g fill="#088575" stroke="url(#goldGrad)" stroke-width="1.2">
       <path d="M480,245 Q515,190 550,245 Z" fill="#00798E"/>
@@ -103,7 +105,6 @@
     <path d="M40,260 Q260,230 500,270 T760,250 L760,350 L40,350 Z" fill="#EEBE8B"/>
     <path d="M40,300 Q320,285 560,315 T760,300 L760,350 L40,350 Z" fill="#FBD7B2"/>
 
-    <!-- Météo en direct -->
     <g transform="translate(60, 260)">
       <circle cx="22" cy="22" r="15" fill="#FBBF24"/>
       <path d="M20,32 A13,13 0 0,1 42,26 A11,11 0 0,1 54,35 A9,9 0 0,1 46,45 L16,45 A11,11 0 0,1 20,32 Z" fill="#FFFFFF" opacity="0.95"/>
@@ -114,7 +115,7 @@
     <text x="256" y="328" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#E2E8F0">Auj. 25° / 31°</text>
   </g>
 
-  <!-- Métriques Atmosphériques : Ligne 1 (5 pills) -->
+  <!-- Métriques Atmosphériques : Ligne 1 -->
   <g transform="translate(42, 362)">
     <g transform="translate(0, 0)"><rect width="137" height="34" rx="9" fill="#EDE8DF"/><text x="68" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="#1A1814" text-anchor="middle">💧 74%</text></g>
     <g transform="translate(144, 0)"><rect width="137" height="34" rx="9" fill="#EDE8DF"/><text x="68" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="#1A1814" text-anchor="middle">💨 9 km/h</text></g>
@@ -123,7 +124,7 @@
     <g transform="translate(579, 0)"><rect width="137" height="34" rx="9" fill="#EDE8DF"/><text x="68" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="#1A1814" text-anchor="middle">☂ 20%</text></g>
   </g>
 
-  <!-- Métriques Atmosphériques : Ligne 2 (3 pills) -->
+  <!-- Métriques Atmosphériques : Ligne 2 -->
   <g transform="translate(42, 404)">
     <g transform="translate(0, 0)"><rect width="233" height="34" rx="9" fill="#EDE8DF"/><text x="116" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="#1A1814" text-anchor="middle">💧 Rosée 24°</text></g>
     <g transform="translate(241, 0)"><rect width="233" height="34" rx="9" fill="#EDE8DF"/><text x="116" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="#1A1814" text-anchor="middle">🌡 Sol 32°</text></g>
@@ -145,7 +146,7 @@
   <rect x="165" y="509" width="365" height="6" rx="3" fill="url(#petroleGrad)"/>
   <text x="758" y="516" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="#64748B" text-anchor="end">79% écoulé</text>
 
-  <!-- 6 Horaires de prières (H 170px) -->
+  <!-- 6 Horaires de prières -->
   <g transform="translate(42, 532)">
     <g transform="translate(0, 0)"><rect width="113" height="170" rx="14" fill="#EDE8DF"/><text x="56.5" y="36" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#64748B" text-anchor="middle">Fajr</text><text x="56.5" y="96" font-family="'Outfit', sans-serif" font-weight="700" font-size="23" fill="#1A1814" text-anchor="middle">05:49</text><text x="56.5" y="146" font-family="'KFGQPC', serif" font-size="18" fill="#8E887E" text-anchor="middle">الفجر</text></g>
     <g transform="translate(120, 0)"><rect width="113" height="170" rx="14" fill="#EDE8DF"/><text x="56.5" y="36" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#64748B" text-anchor="middle">Chourouq</text><text x="56.5" y="96" font-family="'Outfit', sans-serif" font-weight="700" font-size="23" fill="#1A1814" text-anchor="middle">07:00</text><text x="56.5" y="146" font-family="'KFGQPC', serif" font-size="18" fill="#8E887E" text-anchor="middle">الشروق</text></g>
@@ -155,7 +156,7 @@
     <g transform="translate(603, 0)"><rect width="113" height="170" rx="14" fill="#EDE8DF"/><text x="56.5" y="36" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#64748B" text-anchor="middle">Icha</text><text x="56.5" y="96" font-family="'Outfit', sans-serif" font-weight="700" font-size="23" fill="#1A1814" text-anchor="middle">20:01</text><text x="56.5" y="146" font-family="'KFGQPC', serif" font-size="18" fill="#8E887E" text-anchor="middle">العشاء</text></g>
   </g>
 
-  <!-- Carte Cycle Lunaire (Contraste Light Mode conforme à walasr-theme-manager) -->
+  <!-- Carte Cycle Lunaire (Respect strict de la règle de contraste du skill walasr-theme-manager) -->
   <g transform="translate(42, 716)">
     <rect width="716" height="240" rx="18" fill="#EDE8DF" stroke="#DDD6CA" stroke-width="1.2"/>
     <text x="24" y="36" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#00798E" letter-spacing="0.5">PHASES DU CYCLE</text>
