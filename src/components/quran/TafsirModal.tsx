@@ -40,7 +40,13 @@ export const TafsirModal: React.FC<TafsirModalProps> = ({
   language = 'fr',
 }) => {
   const { theme, isDark } = useTheme();
-  const [selectedEditionId, setSelectedEditionId] = useState<string>('ar-tafsir-muyassar');
+  const [selectedEditionId, setSelectedEditionId] = useState<string>(
+    language === 'ar'
+      ? 'ar-tafsir-muyassar'
+      : language === 'en'
+      ? 'en-tafisr-ibn-kathir'
+      : 'fr-tafsir-al-mukhtasar'
+  );
   const [loading, setLoading] = useState<boolean>(true);
   const [tafsirData, setTafsirData] = useState<TafsirResult | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
@@ -50,11 +56,11 @@ export const TafsirModal: React.FC<TafsirModalProps> = ({
   // Initialize preference
   useEffect(() => {
     if (visible) {
-      getPreferredTafsirEdition().then((pref) => {
+      getPreferredTafsirEdition(language).then((pref) => {
         setSelectedEditionId(pref);
       });
     }
-  }, [visible]);
+  }, [visible, language]);
 
   // Load tafsir on change
   useEffect(() => {

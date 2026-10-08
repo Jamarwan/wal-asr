@@ -12,6 +12,15 @@ export interface TafsirEdition {
 
 export const TAFSIR_EDITIONS: TafsirEdition[] = [
   {
+    id: 'fr-tafsir-al-mukhtasar',
+    name: 'Al-Mukhtasar (Français)',
+    arabicName: 'المختصر في التفسير (فرنسي)',
+    language: 'Français (Exégèse authentique)',
+    locale: 'fr',
+    author: "Centre Tafsir d'Études Coraniques",
+    rtl: false,
+  },
+  {
     id: 'ar-tafsir-muyassar',
     name: 'Al-Tafsir Al-Muyassar',
     arabicName: 'التفسير الميسر',
@@ -49,8 +58,8 @@ export const TAFSIR_EDITIONS: TafsirEdition[] = [
   },
 ];
 
-const DEFAULT_TAFSIR_EDITION_ID = 'ar-tafsir-muyassar';
-const TAFSIR_PREF_KEY = '@walasr_preferred_tafsir_edition';
+const DEFAULT_TAFSIR_EDITION_ID = 'fr-tafsir-al-mukhtasar';
+const TAFSIR_PREF_KEY = '@walasr_preferred_tafsir_edition_v2';
 const TAFSIR_CACHE_PREFIX = '@walasr_tafsir_cache_';
 
 /**
@@ -61,15 +70,21 @@ export function getAvailableTafsirEditions(): TafsirEdition[] {
 }
 
 /**
- * Gets user's preferred edition ID from storage
+ * Gets user's preferred edition ID from storage, adapting default to language
  */
-export async function getPreferredTafsirEdition(): Promise<string> {
+export async function getPreferredTafsirEdition(userLocale: string = 'fr'): Promise<string> {
   try {
     const saved = await AsyncStorage.getItem(TAFSIR_PREF_KEY);
     if (saved && TAFSIR_EDITIONS.some((e) => e.id === saved)) {
       return saved;
     }
   } catch {}
+  if (userLocale === 'ar') {
+    return 'ar-tafsir-muyassar';
+  }
+  if (userLocale === 'en') {
+    return 'en-tafisr-ibn-kathir';
+  }
   return DEFAULT_TAFSIR_EDITION_ID;
 }
 
@@ -120,22 +135,39 @@ export async function loadTafsir(
     }
   } catch {}
 
-  // 2. Fetch from jsDelivr CDN
-  const url = `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/${edition.id}/${surah}/${ayah}.json`;
-
+  // 2. Fetch according to edition source
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    const timeoutId = setTimeout(() => controller.abort(), 7000);
 
-    const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(timeoutId);
+    let rawText = '';
 
-    if (!res.ok) {
-      return null;
+    if (edition.id === 'fr-tafsir-al-mukhtasar') {
+      // Exégèse complète Al-Mukhtasar en français via l'API officielle QuranEnc
+      const url = `https://quranenc.com/api/v1/translation/aya/french_mokhtasar/${surah}/${ayah}`;
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeoutId);
+
+      if (!res.ok) {
+        return null;
+      }
+      const data = await res.json();
+      rawText = data?.result?.translation?.trim() || '';
+      if (data?.result?.footnotes && typeof data.result.footnotes === 'string' && data.result.footnotes.trim()) {
+        rawText += `\n\nNotes :\n${data.result.footnotes.trim()}`;
+      }
+    } else {
+      // Éditions classiques arabes et anglaises via jsDelivr CDN
+      const url = `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/${edition.id}/${surah}/${ayah}.json`;
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeoutId);
+
+      if (!res.ok) {
+        return null;
+      }
+      const data = await res.json();
+      rawText = data?.text?.trim() || '';
     }
-
-    const data = await res.json();
-    const rawText = data?.text?.trim();
 
     if (!rawText) {
       return null;
