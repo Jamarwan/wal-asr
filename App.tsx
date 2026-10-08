@@ -1115,6 +1115,15 @@ function MainScreen({
                 onPressMoon={() => handleSelectTab('moon')}
                 language={settings.language}
                 showSkyConditions={false}
+                onOpenQuranToAyah={(surah, ayah) => {
+                  setFloatingDismissed(false);
+                  setQuranModalVisible(true);
+                  quranAudio.setCurrentAyah(surah, ayah);
+                }}
+                onPlayAyah={(surah, ayah) => {
+                  setFloatingDismissed(false);
+                  quranAudio.playSingleAyah(surah, ayah);
+                }}
               />
             </>
           )}

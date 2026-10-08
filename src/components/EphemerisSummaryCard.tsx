@@ -6,6 +6,7 @@ import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } fro
 import { MoonNasaImage } from './MoonNasaImage';
 import { SunSkyIcon } from './SunSkyIcon';
 import { CelestialMeridianSkyChart } from './CelestialMeridianSkyChart';
+import { FurqanVerseCard } from './FurqanVerseCard';
 import { GoldBorderCard } from './GoldBorderCard';
 import { SupportedLanguage, toArabicDigits, getTranslation, getMoonPhaseName } from '../lib/i18n/translations';
 
@@ -18,6 +19,8 @@ export interface EphemerisSummaryCardProps {
   onPressMoon?: () => void;
   language?: SupportedLanguage;
   showSkyConditions?: boolean;
+  onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
+  onPlayAyah?: (surahNumber: number, ayahNumber: number) => void;
 }
 
 export function EphemerisSummaryCard({
@@ -29,6 +32,8 @@ export function EphemerisSummaryCard({
   onPressMoon,
   language = 'fr',
   showSkyConditions = true,
+  onOpenQuranToAyah,
+  onPlayAyah,
 }: EphemerisSummaryCardProps) {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
@@ -250,6 +255,13 @@ export function EphemerisSummaryCard({
           </View>
         </View>
       )}
+
+      {/* Carte Verset Coranique : Sourate Al-Furqān 25:61 (Constellations, Soleil & Lune) */}
+      <FurqanVerseCard
+        language={language}
+        onOpenQuranToAyah={onOpenQuranToAyah}
+        onPlayAyah={onPlayAyah}
+      />
 
       {/* Carte du Ciel Méridienne en Temps Réel avec Graduations et Données d'Observation */}
       <CelestialMeridianSkyChart
