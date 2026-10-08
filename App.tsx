@@ -1139,6 +1139,7 @@ function MainScreen({
                 prayerSummary={prayer}
                 cityName={activeCityName}
                 hijriFormatted={hijri.formatted}
+                onSaveSettings={onSaveSettings}
               />
               <CelestialVerseCard
                 language={settings.language}

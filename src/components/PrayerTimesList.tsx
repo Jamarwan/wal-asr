@@ -15,13 +15,93 @@ import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { PrayerItem, PrayerSummary, getPrayerTimesForLocation } from '../lib/prayerService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
-import { AppSettings } from '../lib/settingsService';
+import {
+  AppSettings,
+  AdhanSoundConfig,
+  NotificationPrayerKey,
+  saveSettings,
+} from '../lib/settingsService';
+import { requestNotificationPermission } from '../notifications/prayerNotifications';
 import { getTranslation, toArabicDigits } from '../lib/i18n/translations';
 import { AstroLottie } from './AstroLottie';
 import { HeaderDatePill } from './HeaderDatePill';
 import { GoldBorderCard } from './GoldBorderCard';
 
 export type PrayerScheduleMode = 'day' | 'week' | 'month' | 'year';
+
+export type NotificationState = 'adhan' | 'system' | 'off';
+
+export function getPrayerNotificationState(
+  prayerKey: string,
+  settings?: AppSettings
+): NotificationState {
+  if (!settings?.adhanAudio) return 'off';
+  const isEnabled = !!(settings.adhanAudio as any)[prayerKey];
+  if (!isEnabled) return 'off';
+
+  if (prayerKey === 'sunrise' || prayerKey === 'middleOfTheNight') {
+    return 'system';
+  }
+
+  const chosenSound =
+    settings.adhanAudio.prayerSounds?.[prayerKey as NotificationPrayerKey] ||
+    (prayerKey === 'fajr' ? settings.adhanAudio.fajrSoundType : undefined) ||
+    (prayerKey === 'lastThirdOfTheNight' ? 'system_default' : undefined) ||
+    settings.adhanAudio.soundType ||
+    'makkah';
+
+  if (chosenSound === 'system_default' || chosenSound === 'beep') {
+    return 'system';
+  }
+  return 'adhan';
+}
+
+const getBellIconName = (state: NotificationState): keyof typeof Ionicons.glyphMap => {
+  switch (state) {
+    case 'adhan':
+      return 'notifications'; // Cloche pleine = Adhan
+    case 'system':
+      return 'notifications-outline'; // Cloche contour = Tonalité courte / bip
+    case 'off':
+    default:
+      return 'notifications-off-outline'; // Cloche barrée = Désactivé
+  }
+};
+
+const getBellIconColor = (
+  state: NotificationState,
+  isNext: boolean,
+  isDark: boolean,
+  theme: any
+): string => {
+  switch (state) {
+    case 'adhan':
+      return theme.gold; // Or Wal-Asr rayonnant
+    case 'system':
+      return isDark ? theme.emeraldLight : theme.emerald; // Émeraude / Bleu pétrole du thème
+    case 'off':
+    default:
+      return theme.textMuted; // Muted / grisé discret
+  }
+};
+
+const getBellA11yLabel = (prayerId: string, state: NotificationState): string => {
+  const pName =
+    prayerId === 'middleOfTheNight'
+      ? 'Milieu de la nuit'
+      : prayerId === 'lastThirdOfTheNight'
+      ? 'Dernier tiers (Tahajjud)'
+      : prayerId;
+  switch (state) {
+    case 'adhan':
+      return `${pName} : Adhan complet actif. Appuyez pour passer en rappel sonore discret.`;
+    case 'system':
+      return `${pName} : Rappel sonore discret actif. Appuyez pour désactiver.`;
+    case 'off':
+    default:
+      return `${pName} : Rappel désactivé. Appuyez pour activer l'Adhan.`;
+  }
+};
 
 const getPrayerLottieName = (
   id: string
@@ -30,11 +110,11 @@ const getPrayerLottieName = (
     case 'fajr':
       return 'sunrise';
     case 'sunrise':
-      return 'clear-day'; // Changed as requested to match Dhouhr
+      return 'clear-day';
     case 'dhuhr':
       return 'clear-day';
     case 'asr':
-      return 'clear-day'; // Same icon as Dhuhr as requested
+      return 'clear-day';
     case 'maghrib':
       return 'sunset';
     case 'isha':
@@ -48,7 +128,6 @@ const getPrayerBubbleStyle = (
   _id: string, _isNext: boolean, _isDark: boolean, _theme: any
 ) => ({});
 
-
 interface Props {
   prayers: PrayerItem[];
   lat?: number;
@@ -57,6 +136,7 @@ interface Props {
   prayerSummary?: PrayerSummary;
   cityName?: string;
   hijriFormatted?: string;
+  onSaveSettings?: (p: Partial<AppSettings>) => void;
 }
 
 const DAYS_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
@@ -94,6 +174,7 @@ export function PrayerTimesList({
   prayerSummary,
   cityName,
   hijriFormatted,
+  onSaveSettings,
 }: Props) {
   const { theme, isDark } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -114,6 +195,49 @@ export function PrayerTimesList({
 
   const toggleForceLandscape = () => {
     setIsLandscapeModalVisible(!isLandscapeModalVisible);
+  };
+
+  const handleToggleNotification = (prayerKey: string) => {
+    if (!settings?.adhanAudio) return;
+
+    const currentState = getPrayerNotificationState(prayerKey, settings);
+    let nextState: NotificationState;
+
+    if (prayerKey === 'sunrise' || prayerKey === 'middleOfTheNight') {
+      nextState = currentState === 'off' ? 'system' : 'off';
+    } else {
+      if (currentState === 'adhan') {
+        nextState = 'system';
+      } else if (currentState === 'system') {
+        nextState = 'off';
+      } else {
+        nextState = 'adhan';
+      }
+    }
+
+    const isEnabled = nextState !== 'off';
+    const updatedAdhanAudio: AdhanSoundConfig = {
+      ...settings.adhanAudio,
+      [prayerKey]: isEnabled,
+      prayerSounds: {
+        ...(settings.adhanAudio.prayerSounds || {}),
+        [prayerKey]:
+          nextState === 'system'
+            ? 'system_default'
+            : prayerKey === 'fajr'
+            ? settings.adhanAudio.fajrSoundType || 'fajr_makkah'
+            : settings.adhanAudio.soundType || 'makkah',
+      },
+    };
+
+    if (isEnabled) {
+      requestNotificationPermission().catch(() => {});
+    }
+
+    saveSettings({ adhanAudio: updatedAdhanAudio });
+    if (onSaveSettings) {
+      onSaveSettings({ adhanAudio: updatedAdhanAudio });
+    }
   };
 
   const getRemainingForPrayer = (pDate: Date) => {
@@ -558,6 +682,7 @@ export function PrayerTimesList({
             const isNext = p.isNext;
             const isPassed = p.passed;
             const remainingText = formattedRemaining || getRemainingForPrayer(p.date);
+            const notifState = getPrayerNotificationState(p.id, settings);
 
             const rowInner = (
               <View style={[styles.itemRowInner, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -634,8 +759,23 @@ export function PrayerTimesList({
                   )}
                 </View>
 
-                {/* Heure de la prière alignée sur la droite comme les autres */}
-                <View style={[styles.itemRight, isRTL && { alignItems: 'flex-start' }]}>
+                {/* Cloche d'activation et Heure de la prière */}
+                <View style={[styles.itemRight, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <TouchableOpacity
+                    style={styles.bellBtn}
+                    onPress={() => handleToggleNotification(p.id)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    activeOpacity={0.65}
+                    accessibilityLabel={getBellA11yLabel(p.id, notifState)}
+                  >
+                    <Ionicons
+                      name={getBellIconName(notifState)}
+                      size={16}
+                      color={getBellIconColor(notifState, isNext, isDark, theme)}
+                      style={notifState === 'off' ? { opacity: 0.45 } : undefined}
+                    />
+                  </TouchableOpacity>
+
                   <Text
                     style={[
                       styles.timeText,
@@ -686,62 +826,99 @@ export function PrayerTimesList({
           })}
 
           {/* Repères nocturnes : 2 sous-cartes avec contours or Wal-Asr */}
-          {prayerSummary?.middleOfTheNight && prayerSummary?.lastThirdOfTheNight && (
-            <View style={[styles.nightRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              {/* Sous-carte 1 : Milieu de la nuit */}
-              <View
-                style={[
-                  styles.nightSubCard,
-                  { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-                  isRTL && { alignItems: 'flex-end' },
-                ]}
-              >
-                <View style={[styles.nightCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <Ionicons name="moon-outline" size={13} color={theme.textMuted} />
-                  <Text
-                    style={[styles.nightCardTitle, { color: theme.textMuted }]}
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                  >
-                    {isRTL ? 'منتصف الليل' : lang === 'en' ? 'Midnight' : 'Milieu de la nuit'}
-                  </Text>
-                </View>
-                <Text style={[styles.nightCardTime, { color: theme.textPrimary }]}>
-                  {isRTL ? toArabicDigits(prayerSummary.middleOfTheNight) : prayerSummary.middleOfTheNight}
-                </Text>
-              </View>
+          {prayerSummary?.middleOfTheNight && prayerSummary?.lastThirdOfTheNight && (() => {
+            const midnightState = getPrayerNotificationState('middleOfTheNight', settings);
+            const tahajjudState = getPrayerNotificationState('lastThirdOfTheNight', settings);
 
-              {/* Sous-carte 2 : Dernier 1/3 (Tahajjud) */}
-              <GoldBorderCard
-                borderWidth={1.5}
-                borderRadius={16}
-                angle="diagonal"
-                innerBackgroundColor={theme.cardAlt}
-                style={{ flex: 1, minWidth: 0 }}
-              >
+            return (
+              <View style={[styles.nightRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                {/* Sous-carte 1 : Milieu de la nuit */}
                 <View
                   style={[
-                    styles.nightSubCardContent,
+                    styles.nightSubCard,
+                    { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
                     isRTL && { alignItems: 'flex-end' },
                   ]}
                 >
                   <View style={[styles.nightCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <Ionicons name="sparkles-outline" size={13} color={isDark ? theme.emeraldLight : theme.emerald} />
+                    <Ionicons name="moon-outline" size={13} color={theme.textMuted} />
                     <Text
-                      style={[styles.nightCardTitle, { color: isDark ? theme.emeraldLight : theme.emerald }]}
+                      style={[styles.nightCardTitle, { color: theme.textMuted }]}
                       numberOfLines={1}
                       ellipsizeMode="tail"
                     >
-                      {isRTL ? 'الثلث الأخير (التهجد)' : lang === 'en' ? 'Last 1/3 (Tahajjud)' : 'Dernier 1/3 (Tahajjud)'}
+                      {isRTL ? 'منتصف الليل' : lang === 'en' ? 'Midnight' : 'Milieu de la nuit'}
                     </Text>
                   </View>
-                  <Text style={[styles.nightCardTime, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                    {isRTL ? toArabicDigits(prayerSummary.lastThirdOfTheNight) : prayerSummary.lastThirdOfTheNight}
-                  </Text>
+                  <View style={[styles.nightCardBottomRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <Text style={[styles.nightCardTime, { color: theme.textPrimary }]}>
+                      {isRTL ? toArabicDigits(prayerSummary.middleOfTheNight) : prayerSummary.middleOfTheNight}
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.nightBellBtn}
+                      onPress={() => handleToggleNotification('middleOfTheNight')}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      activeOpacity={0.65}
+                      accessibilityLabel={getBellA11yLabel('middleOfTheNight', midnightState)}
+                    >
+                      <Ionicons
+                        name={getBellIconName(midnightState)}
+                        size={15}
+                        color={getBellIconColor(midnightState, false, isDark, theme)}
+                        style={midnightState === 'off' ? { opacity: 0.45 } : undefined}
+                      />
+                    </TouchableOpacity>
+                  </View>
                 </View>
-              </GoldBorderCard>
-            </View>
-          )}
+
+                {/* Sous-carte 2 : Dernier 1/3 (Tahajjud) */}
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={16}
+                  angle="diagonal"
+                  innerBackgroundColor={theme.cardAlt}
+                  style={{ flex: 1, minWidth: 0 }}
+                >
+                  <View
+                    style={[
+                      styles.nightSubCardContent,
+                      isRTL && { alignItems: 'flex-end' },
+                    ]}
+                  >
+                    <View style={[styles.nightCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <Ionicons name="sparkles-outline" size={13} color={isDark ? theme.emeraldLight : theme.emerald} />
+                      <Text
+                        style={[styles.nightCardTitle, { color: isDark ? theme.emeraldLight : theme.emerald }]}
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                      >
+                        {isRTL ? 'الثلث الأخير (التهجد)' : lang === 'en' ? 'Last 1/3 (Tahajjud)' : 'Dernier 1/3 (Tahajjud)'}
+                      </Text>
+                    </View>
+                    <View style={[styles.nightCardBottomRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <Text style={[styles.nightCardTime, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                        {isRTL ? toArabicDigits(prayerSummary.lastThirdOfTheNight) : prayerSummary.lastThirdOfTheNight}
+                      </Text>
+                      <TouchableOpacity
+                        style={styles.nightBellBtn}
+                        onPress={() => handleToggleNotification('lastThirdOfTheNight')}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        activeOpacity={0.65}
+                        accessibilityLabel={getBellA11yLabel('lastThirdOfTheNight', tahajjudState)}
+                      >
+                        <Ionicons
+                          name={getBellIconName(tahajjudState)}
+                          size={15}
+                          color={getBellIconColor(tahajjudState, false, isDark, theme)}
+                          style={tahajjudState === 'off' ? { opacity: 0.45 } : undefined}
+                        />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </GoldBorderCard>
+              </View>
+            );
+          })()}
         </View>
       )}
 
@@ -1110,9 +1287,18 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   itemRight: {
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+    minWidth: 78,
+  },
+  bellBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 48,
   },
   timeText: {
     fontSize: 16,
@@ -1403,6 +1589,20 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.2,
     flexShrink: 1,
+  },
+  nightCardBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginTop: 2,
+  },
+  nightBellBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   nightCardTime: {
     fontSize: 15,
