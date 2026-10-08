@@ -521,28 +521,44 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
         </View>
 
         {/* ── SÉLECTEUR DES 2 PERSPECTIVES (KAABA & GPS MOBILE) ── */}
-        <View style={styles.perspectiveToggleRow}>
+        <View style={[styles.perspectiveToggleRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <TouchableOpacity
             style={[
               styles.perspectiveChip,
-              perspective === 'makkah' && [styles.perspectiveChipActive, { backgroundColor: theme.goldMuted, borderColor: theme.borderGold }],
-              perspective !== 'makkah' && { borderColor: theme.line, backgroundColor: theme.cardAlt },
+              perspective === 'makkah' && [
+                styles.perspectiveChipActive,
+                { backgroundColor: theme.badgeBg, borderColor: theme.borderGold },
+              ],
+              perspective !== 'makkah' && {
+                borderColor: theme.line,
+                backgroundColor: theme.cardAlt,
+              },
             ]}
             onPress={() => switchPerspective('makkah')}
             activeOpacity={0.8}
           >
             <View style={styles.perspectiveChipContent}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 2 }}>
+              <View
+                style={[
+                  styles.perspectiveHeaderRow,
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
                 <Ionicons
                   name="location"
                   size={12}
-                  color={perspective === 'makkah' ? theme.gold : theme.textMuted}
-                  style={{ marginRight: 4 }}
+                  color={perspective === 'makkah' ? theme.goldLight : theme.textMuted}
+                  style={isRTL ? { marginLeft: 4 } : { marginRight: 4 }}
                 />
                 <Text
                   style={[
                     styles.perspectiveChipTitle,
-                    { color: perspective === 'makkah' ? theme.gold : theme.textPrimary },
+                    {
+                      color:
+                        perspective === 'makkah'
+                          ? theme.sectionBadgeText
+                          : theme.textPrimary,
+                    },
                   ]}
                   numberOfLines={1}
                 >
@@ -552,7 +568,11 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               <Text
                 style={[
                   styles.perspectiveChipSub,
-                  { color: perspective === 'makkah' ? theme.gold : theme.textMuted },
+                  {
+                    color:
+                      perspective === 'makkah' ? theme.goldLight : theme.textMuted,
+                  },
+                  isRTL && { textAlign: 'right' },
                 ]}
                 numberOfLines={1}
               >
@@ -564,24 +584,40 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
           <TouchableOpacity
             style={[
               styles.perspectiveChip,
-              perspective === 'local' && [styles.perspectiveChipActive, { backgroundColor: theme.goldMuted, borderColor: theme.borderGold }],
-              perspective !== 'local' && { borderColor: theme.line, backgroundColor: theme.cardAlt },
+              perspective === 'local' && [
+                styles.perspectiveChipActive,
+                { backgroundColor: theme.badgeBg, borderColor: theme.borderGold },
+              ],
+              perspective !== 'local' && {
+                borderColor: theme.line,
+                backgroundColor: theme.cardAlt,
+              },
             ]}
             onPress={() => switchPerspective('local')}
             activeOpacity={0.8}
           >
             <View style={styles.perspectiveChipContent}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 2 }}>
+              <View
+                style={[
+                  styles.perspectiveHeaderRow,
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
                 <Ionicons
                   name="compass"
                   size={12}
-                  color={perspective === 'local' ? theme.gold : theme.textMuted}
-                  style={{ marginRight: 4 }}
+                  color={perspective === 'local' ? theme.goldLight : theme.textMuted}
+                  style={isRTL ? { marginLeft: 4 } : { marginRight: 4 }}
                 />
                 <Text
                   style={[
                     styles.perspectiveChipTitle,
-                    { color: perspective === 'local' ? theme.gold : theme.textPrimary },
+                    {
+                      color:
+                        perspective === 'local'
+                          ? theme.sectionBadgeText
+                          : theme.textPrimary,
+                    },
                   ]}
                   numberOfLines={1}
                 >
@@ -591,7 +627,11 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               <Text
                 style={[
                   styles.perspectiveChipSub,
-                  { color: perspective === 'local' ? theme.gold : theme.textMuted },
+                  {
+                    color:
+                      perspective === 'local' ? theme.goldLight : theme.textMuted,
+                  },
+                  isRTL && { textAlign: 'right' },
                 ]}
                 numberOfLines={1}
               >
@@ -1100,21 +1140,27 @@ const styles = StyleSheet.create({
   },
   perspectiveChip: {
     flex: 1,
-    borderRadius: 10,
+    borderRadius: 11,
     borderWidth: 1,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
+    paddingVertical: 7,
+    paddingHorizontal: 9,
     justifyContent: 'center',
   },
   perspectiveChipActive: {
-    shadowColor: '#000',
+    borderWidth: 1.5,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.18,
     shadowRadius: 2,
-    elevation: 1,
+    elevation: 2,
   },
   perspectiveChipContent: {
     width: '100%',
+  },
+  perspectiveHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 2,
   },
   perspectiveChipTitle: {
     fontSize: 11,
