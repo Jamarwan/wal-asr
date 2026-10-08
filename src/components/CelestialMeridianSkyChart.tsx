@@ -18,6 +18,8 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { getMoonPhaseImage } from '../lib/moonFrameMap';
+import { BRIGHT_STARS } from '../lib/celestialService';
+import { STAR_SPECTRA } from './StarAstroIcon';
 
 const CELESTIAL_PHOTOS: Record<string, any> = {
   sun: require('../assets/celestial/sun.png'),
@@ -185,7 +187,7 @@ export function CelestialMeridianSkyChart({
   const [now, setNow] = useState<Date>(() => new Date());
   const [showNames, setShowNames] = useState(true);
   const [showPath, setShowPath] = useState(true);
-  const [selectedKey, setSelectedKey] = useState<string>('moon');
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -197,6 +199,7 @@ export function CelestialMeridianSkyChart({
   // Calcul astronomique en direct pour chaque astre
   const {
     visibleBodies,
+    visibleStars = [],
     allBodiesList,
     nextTransit,
     trajectoryPathD,
@@ -304,7 +307,7 @@ export function CelestialMeridianSkyChart({
       } catch (e) {}
     }
 
-    const visible = list.filter((item) => item.alt > 0 && item.x >= 35 && item.x <= 305 && item.y >= 20 && item.y <= 515);
+    const visible = list.filter((item) => item.alt > 0 && item.x >= 14 && item.x <= 326 && item.y >= 15 && item.y <= 515);
 
     // Ajustement anti-collision des labels verticaux pour Lune et Saturne
     for (let i = 0; i < visible.length; i++) {
@@ -318,6 +321,127 @@ export function CelestialMeridianSkyChart({
           } else {
             b.labelPlacement = 'bottom';
             a.labelPlacement = 'top';
+          }
+        }
+      }
+    }
+
+    // ── Calcul astronomique en direct pour chaque étoile visible au-dessus de l'horizon ──
+    const starList: Array<{
+      key: string;
+      name: string;
+      constellation: string;
+      alt: number;
+      az: number;
+      x: number;
+      y: number;
+      mag: number;
+      distLy: number;
+      coreR: number;
+      haloR: number;
+      glowR: number;
+      spikeLen: number;
+      coreColor: string;
+      glowColor: string;
+      tintColor: string;
+      isSuper: boolean;
+      labelPlacement: 'top' | 'bottom';
+      labelX: number;
+      labelY: number;
+    }> = [];
+
+    for (const s of BRIGHT_STARS) {
+      try {
+        const h0 = Astronomy.Horizon(now, obs, s.ra, s.dec, 'normal');
+        if (h0.altitude > 0) {
+          let deltaAz = ((h0.azimuth - 180 + 540) % 360) - 180;
+          const x = X_CENTER + deltaAz * PX_PER_AZ_DEG;
+          const y = Y_HORIZON - h0.altitude * PX_PER_ALT_DEG;
+
+          if (x >= 14 && x <= 326 && y >= 15 && y <= 512) {
+            const spec = STAR_SPECTRA[s.key] || {
+              core: '#FFFFFF',
+              glow: '#E2E8F0',
+              tint: 'rgba(226, 232, 240, 0.35)',
+              isSuperBright: false,
+            };
+
+            // Règle Mix Proximité & Magnitude :
+            // 1. Proximité : Plus l'étoile est proche (ex: Sirius 8.6 al), plus le point central est grand
+            const logMin = Math.log(8.0);
+            const logMax = Math.log(3000.0);
+            const logD = Math.log(Math.max(8.0, s.distLy));
+            const proximityNorm = Math.max(0, Math.min(1, (logMax - logD) / (logMax - logMin)));
+            const coreR = 1.6 + 2.2 * proximityNorm; // 1.6px à 3.8px
+
+            // 2. Magnitude visuelle : Plus la magnitude est faible/négative, plus le halo rayonne
+            const magWeight = Math.max(0, Math.min(1, (2.5 - s.mag) / 4.0));
+            const glowR = coreR + 1.8 + 4.5 * magWeight;
+            const haloR = coreR + 0.8 + 2.2 * magWeight;
+            const isSuper = spec.isSuperBright || s.mag <= 0.6;
+            const spikeLen = isSuper ? glowR * 1.35 : 0;
+
+            const name = s.name[language] || s.name.fr;
+            const constellation = s.constellation[language] || s.constellation.fr;
+
+            starList.push({
+              key: s.key,
+              name,
+              constellation,
+              alt: h0.altitude,
+              az: h0.azimuth,
+              x,
+              y,
+              mag: s.mag,
+              distLy: s.distLy,
+              coreR,
+              haloR,
+              glowR,
+              spikeLen,
+              coreColor: spec.core,
+              glowColor: spec.glow,
+              tintColor: spec.tint,
+              isSuper,
+              labelPlacement: 'top',
+              labelX: Math.max(24, Math.min(316, x)),
+              labelY: y - glowR - 4,
+            });
+          }
+        }
+      } catch (e) {}
+    }
+
+    // Ajustement anti-collision des labels entre étoiles et planètes
+    for (let i = 0; i < starList.length; i++) {
+      const st = starList[i];
+      // Anti-collision avec les planètes visibles
+      for (const pl of visible) {
+        if (Math.abs(st.x - pl.x) < 30 && Math.abs(st.y - pl.y) < 24) {
+          if (st.y < pl.y) {
+            st.labelPlacement = 'top';
+            st.labelY = st.y - st.glowR - 4;
+            pl.labelPlacement = 'bottom';
+          } else {
+            st.labelPlacement = 'bottom';
+            st.labelY = st.y + st.glowR + 11;
+            pl.labelPlacement = 'top';
+          }
+        }
+      }
+      // Anti-collision entre étoiles
+      for (let j = i + 1; j < starList.length; j++) {
+        const other = starList[j];
+        if (Math.abs(st.x - other.x) < 26 && Math.abs(st.y - other.y) < 20) {
+          if (st.y < other.y) {
+            st.labelPlacement = 'top';
+            st.labelY = st.y - st.glowR - 4;
+            other.labelPlacement = 'bottom';
+            other.labelY = other.y + other.glowR + 11;
+          } else {
+            st.labelPlacement = 'bottom';
+            st.labelY = st.y + st.glowR + 11;
+            other.labelPlacement = 'top';
+            other.labelY = other.y - other.glowR - 4;
           }
         }
       }
@@ -381,6 +505,7 @@ export function CelestialMeridianSkyChart({
 
     return {
       visibleBodies: visible,
+      visibleStars: starList,
       allBodiesList: list,
       nextTransit: nearestTransit,
       trajectoryPathD: pathDPoints.join(' '),
@@ -456,24 +581,6 @@ export function CelestialMeridianSkyChart({
 
           {/* Ciel profond dynamique */}
           <Rect x="0" y="0" width="340" height="540" fill="url(#skyGrad)" rx="16" />
-
-          {/* Étoiles scintillantes — disparaissent avec le lever du Soleil */}
-          <G opacity={skyGrad.starOpacity}>
-            <Circle cx="50" cy="85" r="0.8" fill="#FFFFFF" />
-            <Circle cx="120" cy="140" r="1.1" fill="#FFFFFF" />
-            <Circle cx="280" cy="95" r="0.9" fill="#FFFFFF" />
-            <Circle cx="160" cy="220" r="0.7" fill="#FFFFFF" />
-            <Circle cx="230" cy="270" r="1.0" fill="#FFFFFF" />
-            <Circle cx="70" cy="300" r="0.8" fill="#FFFFFF" />
-            <Circle cx="295" cy="210" r="0.8" fill="#FFFFFF" />
-            <Circle cx="205" cy="110" r="1.2" fill="#FFFFFF" />
-            <Circle cx="135" cy="65" r="0.9" fill="#FFFFFF" />
-            <Circle cx="285" cy="380" r="0.7" fill="#FFFFFF" />
-            <Circle cx="95" cy="400" r="0.9" fill="#FFFFFF" />
-            <Circle cx="60" cy="470" r="0.8" fill="#FFFFFF" />
-            <Circle cx="270" cy="490" r="0.9" fill="#FFFFFF" />
-            <Circle cx="180" cy="450" r="0.7" fill="#FFFFFF" />
-          </G>
 
           {/* ── Graduations Y Altitude (10° à 90°) sur la gauche ── */}
           {[90, 80, 70, 60, 50, 40, 30, 20, 10].map((deg) => {
@@ -556,7 +663,118 @@ export function CelestialMeridianSkyChart({
           {/* Ligne d'horizon inférieure (Alt = 0°) */}
           <Line x1="28" y1="510" x2="312" y2="510" stroke="#FFFFFF" strokeWidth="1.2" opacity="0.75" />
 
-          {/* ── 3. Planètes & Corps célestes avec Libellés Lisibles dans le SVG (Alignement mathématique parfait) ── */}
+          {/* ── 3. Étoiles réelles au-dessus de l'horizon (Mix Proximité & Magnitude, activables/désactivables avec Noms) ── */}
+          {visibleStars.map((st) => {
+            const isSelected = selectedKey === st.key;
+            return (
+              <G
+                key={st.key}
+                onPress={() => setSelectedKey(isSelected ? null : st.key)}
+              >
+                {/* Halo externe diffus de la couleur spectrale Harvard */}
+                <Circle
+                  cx={st.x}
+                  cy={st.y}
+                  r={st.glowR}
+                  fill={st.tintColor}
+                />
+
+                {/* Halo interne concentré */}
+                <Circle
+                  cx={st.x}
+                  cy={st.y}
+                  r={st.haloR}
+                  fill={st.glowColor}
+                  opacity={0.65}
+                />
+
+                {/* Aigrettes de diffraction télescopique ✦ pour étoiles très brillantes */}
+                {st.spikeLen > 0 && (
+                  <G stroke={st.coreColor} strokeWidth={0.7} opacity={0.75}>
+                    <Line x1={st.x - st.spikeLen} y1={st.y} x2={st.x + st.spikeLen} y2={st.y} />
+                    <Line x1={st.x} y1={st.y - st.spikeLen} x2={st.x} y2={st.y + st.spikeLen} />
+                  </G>
+                )}
+
+                {/* Cœur lumineux intense dont la dimension est proportionnelle à la proximité réelle (distance en années-lumière) */}
+                <Circle
+                  cx={st.x}
+                  cy={st.y}
+                  r={st.coreR}
+                  fill={st.coreColor}
+                />
+
+                {/* Anneau doré indicateur si tapée */}
+                {isSelected && (
+                  <Circle
+                    cx={st.x}
+                    cy={st.y}
+                    r={st.glowR + 4}
+                    fill="none"
+                    stroke="#FDE047"
+                    strokeWidth={1}
+                    strokeDasharray="2,2"
+                  />
+                )}
+
+                {/* Nom de l'étoile : activable/désactivable avec la case 'Noms', exactement comme pour les planètes */}
+                {showNames && (
+                  <SvgText
+                    x={st.labelX}
+                    y={st.labelY}
+                    fontSize="8.5"
+                    fontWeight="600"
+                    fill={skyGrad.labelStroke}
+                    stroke={skyGrad.labelStroke}
+                    strokeWidth="2.2"
+                    textAnchor="middle"
+                  >
+                    {st.name}
+                  </SvgText>
+                )}
+                {showNames && (
+                  <SvgText
+                    x={st.labelX}
+                    y={st.labelY}
+                    fontSize="8.5"
+                    fontWeight="600"
+                    fill={skyGrad.labelFill}
+                    textAnchor="middle"
+                  >
+                    {st.name}
+                  </SvgText>
+                )}
+
+                {/* Infobulle de distance si sélectionnée */}
+                {isSelected && (
+                  <G>
+                    <Rect
+                      x={Math.max(8, Math.min(242, st.x - 45))}
+                      y={st.labelPlacement === 'bottom' ? st.y - 24 : st.y + st.glowR + 13}
+                      width={90}
+                      height={18}
+                      rx={4}
+                      fill="rgba(5, 12, 22, 0.92)"
+                      stroke="#FDE047"
+                      strokeWidth={0.8}
+                    />
+                    <SvgText
+                      x={Math.max(8, Math.min(242, st.x - 45)) + 45}
+                      y={st.labelPlacement === 'bottom' ? st.y - 12 : st.y + st.glowR + 25}
+                      fontSize="8"
+                      fontWeight="700"
+                      fill="#FFFFFF"
+                      textAnchor="middle"
+                    >
+                      {`${st.name} • ${st.distLy} al`}
+                    </SvgText>
+                  </G>
+                )}
+              </G>
+            );
+          })}
+
+          {/* ── 4. Planètes & Corps célestes avec Libellés Lisibles dans le SVG (Alignement mathématique parfait) ── */}
           {visibleBodies.map((item) => {
             const isMoon = item.key === 'moon';
             const photo = isMoon ? currentMoonPhoto : CELESTIAL_PHOTOS[item.key];

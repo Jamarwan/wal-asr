@@ -8,26 +8,27 @@ export interface StarCatalogItem {
   ra: number;
   dec: number;
   mag: number;
+  distLy: number;
 }
 
 export const BRIGHT_STARS: StarCatalogItem[] = [
-  { key: 'sirius', name: { fr: 'Sirius', ar: 'الشعرى اليمانية', en: 'Sirius' }, constellation: { fr: 'Grand Chien', ar: 'الكلب الأكبر', en: 'Canis Major' }, ra: 6.75, dec: -16.72, mag: -1.46 },
-  { key: 'canopus', name: { fr: 'Canopus', ar: 'سهيل', en: 'Canopus' }, constellation: { fr: 'Carène', ar: 'القاعدة', en: 'Carina' }, ra: 6.40, dec: -52.70, mag: -0.74 },
-  { key: 'arcturus', name: { fr: 'Arcturus', ar: 'السماك الرامح', en: 'Arcturus' }, constellation: { fr: 'Bouvier', ar: 'العوّاء', en: 'Boötes' }, ra: 14.26, dec: 19.18, mag: -0.05 },
-  { key: 'vega', name: { fr: 'Véga', ar: 'النسر الواقع', en: 'Vega' }, constellation: { fr: 'Lyre', ar: 'القيثارة', en: 'Lyra' }, ra: 18.62, dec: 38.78, mag: 0.03 },
-  { key: 'capella', name: { fr: 'Capella', ar: 'العيوق', en: 'Capella' }, constellation: { fr: 'Cocher', ar: 'ممسك الأعنة', en: 'Auriga' }, ra: 5.28, dec: 46.00, mag: 0.08 },
-  { key: 'rigel', name: { fr: 'Rigel', ar: 'رجل الجوزاء', en: 'Rigel' }, constellation: { fr: 'Orion', ar: 'الجبار', en: 'Orion' }, ra: 5.24, dec: -8.20, mag: 0.13 },
-  { key: 'procyon', name: { fr: 'Procyon', ar: 'الشعرى الشامية', en: 'Procyon' }, constellation: { fr: 'Petit Chien', ar: 'الكلب الأصغر', en: 'Canis Minor' }, ra: 7.65, dec: 5.22, mag: 0.34 },
-  { key: 'betelgeuse', name: { fr: 'Bételgeuse', ar: 'إبط الجوزاء', en: 'Betelgeuse' }, constellation: { fr: 'Orion', ar: 'الجبار', en: 'Orion' }, ra: 5.92, dec: 7.41, mag: 0.50 },
-  { key: 'altair', name: { fr: 'Altaïr', ar: 'النسر الطائر', en: 'Altair' }, constellation: { fr: 'Aigle', ar: 'العقاب', en: 'Aquila' }, ra: 19.84, dec: 8.87, mag: 0.77 },
-  { key: 'aldebaran', name: { fr: 'Aldébaran', ar: 'الدبران', en: 'Aldebaran' }, constellation: { fr: 'Taureau', ar: 'الثور', en: 'Taurus' }, ra: 4.60, dec: 16.51, mag: 0.85 },
-  { key: 'antares', name: { fr: 'Antarès', ar: 'قلب العقرب', en: 'Antares' }, constellation: { fr: 'Scorpion', ar: 'العقرب', en: 'Scorpius' }, ra: 16.49, dec: -26.43, mag: 0.96 },
-  { key: 'spica', name: { fr: 'Spica', ar: 'السماك الأعزل', en: 'Spica' }, constellation: { fr: 'Vierge', ar: 'العذراء', en: 'Virgo' }, ra: 13.42, dec: -11.16, mag: 0.98 },
-  { key: 'pollux', name: { fr: 'Pollux', ar: 'رأس التوأم المؤخر', en: 'Pollux' }, constellation: { fr: 'Gémeaux', ar: 'التوأمان', en: 'Gemini' }, ra: 7.76, dec: 28.03, mag: 1.14 },
-  { key: 'fomalhaut', name: { fr: 'Fomalhaut', ar: 'فم الحوت', en: 'Fomalhaut' }, constellation: { fr: 'Poisson Austral', ar: 'الحوت الجنوبي', en: 'Piscis Austrinus' }, ra: 22.96, dec: -29.62, mag: 1.17 },
-  { key: 'deneb', name: { fr: 'Deneb', ar: 'ذنب الدجاجة', en: 'Deneb' }, constellation: { fr: 'Cygne', ar: 'الدجاجة', en: 'Cygnus' }, ra: 20.69, dec: 45.28, mag: 1.25 },
-  { key: 'regulus', name: { fr: 'Régulus', ar: 'قلب الأسد', en: 'Regulus' }, constellation: { fr: 'Lion', ar: 'الأسد', en: 'Leo' }, ra: 10.14, dec: 11.97, mag: 1.36 },
-  { key: 'polaris', name: { fr: 'Polaire', ar: 'نجم الجدي', en: 'Polaris' }, constellation: { fr: 'Petite Ourse', ar: 'الدب الأصغر', en: 'Ursa Minor' }, ra: 2.53, dec: 89.26, mag: 1.98 },
+  { key: 'sirius', name: { fr: 'Sirius', ar: 'الشعرى اليمانية', en: 'Sirius' }, constellation: { fr: 'Grand Chien', ar: 'الكلب الأكبر', en: 'Canis Major' }, ra: 6.75, dec: -16.72, mag: -1.46, distLy: 8.6 },
+  { key: 'canopus', name: { fr: 'Canopus', ar: 'سهيل', en: 'Canopus' }, constellation: { fr: 'Carène', ar: 'القاعدة', en: 'Carina' }, ra: 6.40, dec: -52.70, mag: -0.74, distLy: 310 },
+  { key: 'arcturus', name: { fr: 'Arcturus', ar: 'السماك الرامح', en: 'Arcturus' }, constellation: { fr: 'Bouvier', ar: 'العوّاء', en: 'Boötes' }, ra: 14.26, dec: 19.18, mag: -0.05, distLy: 36.7 },
+  { key: 'vega', name: { fr: 'Véga', ar: 'النسر الواقع', en: 'Vega' }, constellation: { fr: 'Lyre', ar: 'القيثارة', en: 'Lyra' }, ra: 18.62, dec: 38.78, mag: 0.03, distLy: 25.0 },
+  { key: 'capella', name: { fr: 'Capella', ar: 'العيوق', en: 'Capella' }, constellation: { fr: 'Cocher', ar: 'ممسك الأعنة', en: 'Auriga' }, ra: 5.28, dec: 46.00, mag: 0.08, distLy: 42.9 },
+  { key: 'rigel', name: { fr: 'Rigel', ar: 'رجل الجوزاء', en: 'Rigel' }, constellation: { fr: 'Orion', ar: 'الجبار', en: 'Orion' }, ra: 5.24, dec: -8.20, mag: 0.13, distLy: 860 },
+  { key: 'procyon', name: { fr: 'Procyon', ar: 'الشعرى الشامية', en: 'Procyon' }, constellation: { fr: 'Petit Chien', ar: 'الكلب الأصغر', en: 'Canis Minor' }, ra: 7.65, dec: 5.22, mag: 0.34, distLy: 11.4 },
+  { key: 'betelgeuse', name: { fr: 'Bételgeuse', ar: 'إبط الجوزاء', en: 'Betelgeuse' }, constellation: { fr: 'Orion', ar: 'الجبار', en: 'Orion' }, ra: 5.92, dec: 7.41, mag: 0.50, distLy: 548 },
+  { key: 'altair', name: { fr: 'Altaïr', ar: 'النسر الطائر', en: 'Altair' }, constellation: { fr: 'Aigle', ar: 'العقاب', en: 'Aquila' }, ra: 19.84, dec: 8.87, mag: 0.77, distLy: 16.7 },
+  { key: 'aldebaran', name: { fr: 'Aldébaran', ar: 'الدبران', en: 'Aldebaran' }, constellation: { fr: 'Taureau', ar: 'الثور', en: 'Taurus' }, ra: 4.60, dec: 16.51, mag: 0.85, distLy: 65.3 },
+  { key: 'antares', name: { fr: 'Antarès', ar: 'قلب العقرب', en: 'Antares' }, constellation: { fr: 'Scorpion', ar: 'العقرب', en: 'Scorpius' }, ra: 16.49, dec: -26.43, mag: 0.96, distLy: 550 },
+  { key: 'spica', name: { fr: 'Spica', ar: 'السماك الأعزل', en: 'Spica' }, constellation: { fr: 'Vierge', ar: 'العذراء', en: 'Virgo' }, ra: 13.42, dec: -11.16, mag: 0.98, distLy: 250 },
+  { key: 'pollux', name: { fr: 'Pollux', ar: 'رأس التوأم المؤخر', en: 'Pollux' }, constellation: { fr: 'Gémeaux', ar: 'التوأمان', en: 'Gemini' }, ra: 7.76, dec: 28.03, mag: 1.14, distLy: 33.8 },
+  { key: 'fomalhaut', name: { fr: 'Fomalhaut', ar: 'فم الحوت', en: 'Fomalhaut' }, constellation: { fr: 'Poisson Austral', ar: 'الحوت الجنوبي', en: 'Piscis Austrinus' }, ra: 22.96, dec: -29.62, mag: 1.17, distLy: 25.1 },
+  { key: 'deneb', name: { fr: 'Deneb', ar: 'ذنب الدجاجة', en: 'Deneb' }, constellation: { fr: 'Cygne', ar: 'الدجاجة', en: 'Cygnus' }, ra: 20.69, dec: 45.28, mag: 1.25, distLy: 2615 },
+  { key: 'regulus', name: { fr: 'Régulus', ar: 'قلب الأسد', en: 'Regulus' }, constellation: { fr: 'Lion', ar: 'الأسد', en: 'Leo' }, ra: 10.14, dec: 11.97, mag: 1.36, distLy: 79.3 },
+  { key: 'polaris', name: { fr: 'Polaire', ar: 'نجم الجدي', en: 'Polaris' }, constellation: { fr: 'Petite Ourse', ar: 'الدب الأصغر', en: 'Ursa Minor' }, ra: 2.53, dec: 89.26, mag: 1.98, distLy: 433 },
 ];
 
 export interface PlanetCatalogItem {
@@ -80,6 +81,7 @@ export interface VisibleBodyItem {
   illuminationStr?: string;
   labelX?: number;
   labelY?: number;
+  distLy?: number;
 }
 
 export interface CelestialSkyResult {
@@ -140,6 +142,7 @@ export function computeCelestialSky(
           y,
           dotR,
           label: name,
+          distLy: s.distLy,
         });
       }
     } catch {}
