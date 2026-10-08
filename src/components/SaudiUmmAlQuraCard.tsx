@@ -1144,7 +1144,7 @@ const styles = StyleSheet.create({
     width: '100%',
     gap: 12,
     marginTop: 26,
-    marginBottom: 24,
+    marginBottom: 0,
   },
   headerRow: {
     flexDirection: 'row',
