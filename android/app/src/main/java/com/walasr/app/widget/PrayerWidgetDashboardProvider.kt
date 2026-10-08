@@ -433,9 +433,19 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             }
             views.setInt(R.id.widget_dashboard_moon_card, "setBackgroundResource", tileRes)
 
-            // Tuile Éphéméride Lune : PHASES DU CYCLE (Crème #F2E7D2 pour tous les thèmes)
-            val moonCreamColor = Color.parseColor("#F2E7D2")
-            views.setTextColor(R.id.widget_dashboard_moon_title, moonCreamColor)
+            // Tuile Éphéméride Lune : PHASES DU CYCLE adaptées selon le thème
+            val themeAccentColor = if (isDark) {
+                Color.parseColor("#62B89A")
+            } else if (isCafe) {
+                Color.parseColor("#6F4E37")
+            } else if (isBordeaux) {
+                Color.parseColor("#7F1734")
+            } else {
+                Color.parseColor("#0F4D44")
+            }
+
+            val moonTitleColor = if (isDark) Color.parseColor("#F2E7D2") else themeAccentColor
+            views.setTextColor(R.id.widget_dashboard_moon_title, moonTitleColor)
 
             val badgeBgRes = if (isDark) {
                 R.drawable.widget_badge_emerald_dark
@@ -446,15 +456,13 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             } else {
                 R.drawable.widget_badge_emerald_light
             }
-            val badgeTextColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
-
             views.setInt(R.id.widget_dashboard_moon_next_badge, "setBackgroundResource", badgeBgRes)
-            views.setTextColor(R.id.widget_dashboard_moon_next_badge, badgeTextColor)
+            views.setTextColor(R.id.widget_dashboard_moon_next_badge, themeAccentColor)
 
             // Progression du quartier
-            views.setTextColor(R.id.widget_dashboard_moon_progress_current, moonCreamColor)
-            val targetColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
-            views.setTextColor(R.id.widget_dashboard_moon_progress_target, targetColor)
+            val currentProgressColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+            views.setTextColor(R.id.widget_dashboard_moon_progress_current, currentProgressColor)
+            views.setTextColor(R.id.widget_dashboard_moon_progress_target, themeAccentColor)
 
             if (isDark) {
                 views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_dark, View.VISIBLE)
@@ -478,7 +486,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_cafe_light, View.GONE)
             }
 
-            // 4 colonnes linéaires : Noms en crème #F2E7D2 pour TOUS les thèmes
+            // 4 colonnes linéaires : Noms, dates et heures colorés selon le thème
             val phaseNameIds = intArrayOf(
                 R.id.widget_dashboard_moon_phase_1_name,
                 R.id.widget_dashboard_moon_phase_2_name,
@@ -498,16 +506,50 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 R.id.widget_dashboard_moon_phase_4_time
             )
 
+            val inactivePhaseNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+            val inactivePhaseDateColor = if (isDark) {
+                Color.parseColor("#C5BEB3")
+            } else if (isCafe) {
+                Color.parseColor("#5A4537")
+            } else if (isBordeaux) {
+                Color.parseColor("#6A2638")
+            } else {
+                Color.parseColor("#1B4D43")
+            }
+            val inactivePhaseTimeColor = if (isDark) {
+                Color.parseColor("#C5BEB3")
+            } else if (isCafe) {
+                Color.parseColor("#7D6B5D")
+            } else if (isBordeaux) {
+                Color.parseColor("#7D4E5B")
+            } else {
+                Color.parseColor("#3B6158")
+            }
+
             for (i in 0..3) {
-                views.setTextColor(phaseNameIds[i], moonCreamColor)
                 if (i == 0) {
-                    views.setTextColor(phaseDateIds[i], targetColor)
-                    views.setTextColor(phaseTimeIds[i], targetColor)
+                    views.setTextColor(phaseNameIds[i], themeAccentColor)
+                    views.setTextColor(phaseDateIds[i], themeAccentColor)
+                    views.setTextColor(phaseTimeIds[i], themeAccentColor)
                 } else {
-                    views.setTextColor(phaseDateIds[i], Color.parseColor("#C5BEB3"))
-                    views.setTextColor(phaseTimeIds[i], Color.parseColor("#C5BEB3"))
+                    views.setTextColor(phaseNameIds[i], inactivePhaseNameColor)
+                    views.setTextColor(phaseDateIds[i], inactivePhaseDateColor)
+                    views.setTextColor(phaseTimeIds[i], inactivePhaseTimeColor)
                 }
             }
+
+            val sepColor = if (isDark) {
+                Color.parseColor("#1FFFFFFF")
+            } else if (isCafe) {
+                Color.parseColor("#256F4E37")
+            } else if (isBordeaux) {
+                Color.parseColor("#257F1734")
+            } else {
+                Color.parseColor("#250F4D44")
+            }
+            views.setInt(R.id.widget_dashboard_moon_sep_1, "setBackgroundColor", sepColor)
+            views.setInt(R.id.widget_dashboard_moon_sep_2, "setBackgroundColor", sepColor)
+            views.setInt(R.id.widget_dashboard_moon_sep_3, "setBackgroundColor", sepColor)
         }
 
         private fun bindLinearMoonPhases(
