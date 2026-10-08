@@ -14,6 +14,7 @@ import { MoonNasaImage } from './MoonNasaImage';        // photo NASA temps rée
 import { AstroLottie } from './AstroLottie';
 import { GoldBorderCard } from './GoldBorderCard';
 import { SaudiUmmAlQuraCard } from './SaudiUmmAlQuraCard';
+import { KaabaUniversalCalendarCard } from './KaabaUniversalCalendarCard';
 import { QiblaVerseCard } from './QiblaVerseCard';
 import { KAABA_COORDINATES } from './KaabaObservatoryCard';
 import {
@@ -987,6 +988,9 @@ export const MoonDetailView: React.FC<Props> = ({
 
       {/* Carte 2 : Algorithme officiel d'Arabie Saoudite (Oumm al-Qura) */}
       <SaudiUmmAlQuraCard language={language} currentDate={now} hijriAdjustment={hijriAdjustment} />
+
+      {/* Carte 3 : La Kaaba · Point de référence universel du calendrier hégirien */}
+      <KaabaUniversalCalendarCard language={language} />
     </View>
   );
 };

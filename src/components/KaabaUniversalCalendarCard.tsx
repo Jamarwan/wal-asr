@@ -6,10 +6,12 @@ import { useTheme } from '../theme/ThemeContext';
 
 interface KaabaUniversalCalendarCardProps {
   language?: 'fr' | 'en' | 'ar';
+  style?: any;
 }
 
 export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProps> = ({
   language = 'fr',
+  style,
 }) => {
   const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
@@ -30,7 +32,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
       angle="diagonal"
       innerBackgroundColor={theme.card}
       contentStyle={styles.aboutSectionCard}
-      style={{ marginTop: 16 }}
+      style={[{ marginTop: 16, marginBottom: 24 }, style]}
     >
       {/* ── EN-TÊTE PRINCIPAL ── */}
       <Text style={[styles.aboutSectionHeader, { color: theme.textPrimary }, isRTL && { textAlign: 'right' }]}>
@@ -54,8 +56,8 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
           {language === 'ar'
             ? 'ورغم أن القرآن الكريم لا يستعمل المصطلح المعاصر "خط الزوال الصفري"، إلا أنه يقرر أصولاً تشريعية وكونية تربط ربطاً وثيقاً بين حساب الشهور القمرية وحرم مكة المكرمة.'
             : language === 'en'
-            ? 'While the Quran does not employ the modern term "prime meridian", it establishes theological, spatial, and temporal foundations that inextricably unite lunar calendar reckoning with the sanctuary of Makkah.'
-            : 'Bien que le Coran n’utilise pas le terme moderne de « méridien zéro », il établit des principes théologiques, spatiaux et temporels qui lient indissociablement la mesure du temps lunaire au sanctuaire de La Mecque.'}
+            ? 'While the Holy Quran does not employ the modern term "prime meridian", it establishes theological, spatial, and temporal foundations that inextricably unite lunar calendar reckoning with the sanctuary of Makkah.'
+            : 'Bien que le St Coran n’utilise pas le terme moderne de « méridien zéro », il établit des principes théologiques, spatiaux et temporels qui lient indissociablement la mesure du temps lunaire au sanctuaire de La Mecque.'}
         </Text>
       </View>
 

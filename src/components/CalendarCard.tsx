@@ -55,6 +55,36 @@ const MONTHS_SHORT_AR = [
   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
 ];
 
+const HIJRI_DAYS_FR = [
+  'Al-Ahad',
+  'Al-Ithnayn',
+  'Ath-Thoulatha',
+  'Al-Arba\'a',
+  'Al-Khamis',
+  'Al-Joumou\'a',
+  'As-Sabt',
+];
+
+const HIJRI_DAYS_EN = [
+  'Al-Ahad',
+  'Al-Ithnayn',
+  'Ath-Thulatha',
+  'Al-Arba\'a',
+  'Al-Khamis',
+  'Al-Jumu\'ah',
+  'As-Sabt',
+];
+
+const HIJRI_DAYS_AR = [
+  'الأحد',
+  'الإثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+];
+
 export function CalendarCard({
   initialDate = new Date(),
   onSelectDate,
@@ -76,6 +106,7 @@ export function CalendarCard({
 
   const daysShort = language === 'ar' ? DAYS_SHORT_AR : language === 'en' ? DAYS_SHORT_EN : DAYS_SHORT_FR;
   const daysFull = language === 'ar' ? DAYS_FULL_AR : language === 'en' ? DAYS_FULL_EN : DAYS_FULL_FR;
+  const hijriDays = language === 'ar' ? HIJRI_DAYS_AR : language === 'en' ? HIJRI_DAYS_EN : HIJRI_DAYS_FR;
   const monthsFull = language === 'ar' ? MONTHS_FULL_AR : language === 'en' ? MONTHS_FULL_EN : MONTHS_FULL_FR;
   const monthsShort = language === 'ar' ? MONTHS_SHORT_AR : language === 'en' ? MONTHS_SHORT_EN : MONTHS_SHORT_FR;
 
@@ -253,6 +284,7 @@ export function CalendarCard({
   }, [language, isoWeek]);
 
   const dayOfWeekStr = daysFull[selectedDate.getDay()];
+  const hijriDayStr = hijriDays[selectedDate.getDay()];
   const gregMonthStr = monthsFull[selectedDate.getMonth()];
   const gregYear = selectedDate.getFullYear();
   const gregDay = selectedDate.getDate();
@@ -404,10 +436,12 @@ export function CalendarCard({
                   {isRTL ? toArabicDigits(hijri.day) : hijri.day}
                 </Text>
                 <Text style={[styles.dateDetailTitle, { color: theme.textPrimary }]}>
-                  {isRTL ? hijri.monthNameAr : hijri.monthName}
+                  {hijriDayStr}
                 </Text>
-                <Text style={[styles.arabicCalligraphy, { color: theme.emerald }]}>
-                  {isRTL ? toArabicDigits(hijri.formattedAr) : hijri.formattedAr}
+                <Text style={[styles.dateDetailSub, { color: theme.textSecondary }]}>
+                  {isRTL
+                    ? `${hijri.monthNameAr} ${toArabicDigits(hijri.year)} هـ`
+                    : `${hijri.monthName} ${hijri.year}`}
                 </Text>
               </GoldBorderCard>
             </View>
