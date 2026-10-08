@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_hijri_square_shell"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -22,45 +21,53 @@
         android:padding="12dp"
         android:gravity="center">
 
-        <TextView
-            android:id="@+id/hijri_widget_square_badge"
+        <!-- Top Header: ☾ LUNAIRE / HÉGIRIEN -->
+        <LinearLayout
+            android:id="@+id/hijri_widget_square_header_row"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Oumm al-Qura · KACST"
-            android:textColor="#F59E0B"
-            android:textSize="9.5sp"
-            android:fontFamily="@font/outfit_medium" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="4dp">
 
-        <TextView
+            <ImageView
+                android:id="@+id/hijri_widget_square_moon_icon"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:src="@drawable/ic_widget_moon"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/hijri_widget_square_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:contentDescription="@null" />
+        </LinearLayout>
+
+        <!-- Big Day: 27 in GOLD -->
+        <ImageView
             android:id="@+id/hijri_widget_square_day"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            tools:text="16"
-            android:textColor="#46A081"
-            android:textSize="36sp"
-            android:fontFamily="@font/outfit_black"
             android:layout_marginTop="-2dp"
-            android:layout_marginBottom="-4dp" />
+            android:layout_marginBottom="-2dp"
+            android:contentDescription="@null" />
 
-        <TextView
+        <!-- Day Name: Al-Khamis in Outfit Bold -->
+        <ImageView
+            android:id="@+id/hijri_widget_square_day_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@null" />
+
+        <!-- Month & Year: Rabia ath-Thani 1448 in Outfit Medium -->
+        <ImageView
             android:id="@+id/hijri_widget_square_month_year"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            tools:text="Rabia ath-Thani 1448"
-            android:textColor="@color/widget_text_primary"
-            android:textSize="12sp"
-            android:fontFamily="@font/outfit_bold"
-            android:gravity="center" />
-
-        <TextView
-            android:id="@+id/hijri_widget_square_gregorian"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            tools:text="dimanche 27 septembre 2026"
-            android:textColor="@color/widget_text_secondary"
-            android:textSize="10sp"
-            android:fontFamily="@font/outfit_medium"
-            android:layout_marginTop="5dp" />
+            android:layout_marginTop="2dp"
+            android:contentDescription="@null" />
 
     </LinearLayout>
 

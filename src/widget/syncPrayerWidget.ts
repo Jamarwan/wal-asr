@@ -90,6 +90,8 @@ export async function syncPrayerWidget(params: {
     asr: language === 'ar' ? 'العصر' : language === 'en' ? 'Asr' : 'Asr',
     maghrib: language === 'ar' ? 'المغرب' : language === 'en' ? 'Maghrib' : 'Maghrib',
     isha: language === 'ar' ? 'العشاء' : language === 'en' ? 'Isha' : 'Icha',
+    middleOfTheNight: language === 'ar' ? 'منتصف الليل' : language === 'en' ? 'Midnight' : 'Milieu de la nuit',
+    lastThirdOfTheNight: language === 'ar' ? 'الثلث الأخير' : language === 'en' ? 'Last 3rd' : 'Dernier tiers',
   };
 
   // Weather strings
@@ -548,6 +550,8 @@ export async function syncPrayerWidget(params: {
       asr: prayer.asr,
       maghrib: prayer.maghrib,
       isha: prayer.isha,
+      middleOfTheNight: prayer.middleOfTheNight,
+      lastThirdOfTheNight: prayer.lastThirdOfTheNight,
     },
     widgetSettings: widgetSettings || {
       prayerWidget: { theme: 'auto', opacity: 100 },

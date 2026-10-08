@@ -48,6 +48,28 @@ object LottieWidgetHelper {
     }
 
     /**
+     * Résout le nom exact du fichier Lottie pour une prière ou éphéméride selon la clé et le mode sombre.
+     * Mappage 100% fidèle aux composants React Native AstroLottie et PrayerTimesList.
+     */
+    fun resolvePrayerLottieName(prayerKey: String, isDark: Boolean = false): String {
+        val base = when (prayerKey.lowercase()) {
+            "fajr" -> "sunrise"
+            "sunrise", "chourouq" -> "clear-day"
+            "dhuhr" -> "clear-day"
+            "asr" -> "clear-day"
+            "maghrib" -> "sunset"
+            "isha" -> "clear-night"
+            "middleofthenight", "midnight" -> "clear-night"
+            "lastthirdofthenight", "tahajjud" -> "clear-night"
+            else -> if (isDark) "clear-night" else "clear-day"
+        }
+        if (isDark && (base == "sunrise" || base == "sunset")) {
+            return "$base-dark"
+        }
+        return base
+    }
+
+    /**
      * Rend une animation Lottie du dossier assets/weather-lottie en Bitmap.
      *
      * @param context Contexte Android

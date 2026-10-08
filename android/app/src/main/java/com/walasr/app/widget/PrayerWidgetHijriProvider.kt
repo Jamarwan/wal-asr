@@ -12,7 +12,7 @@ import com.walasr.app.MainActivity
 import com.walasr.app.R
 import org.json.JSONObject
 
-class PrayerWidgetHijriProvider : AppWidgetProvider() {
+open class PrayerWidgetHijriProvider : AppWidgetProvider() {
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
@@ -25,11 +25,10 @@ class PrayerWidgetHijriProvider : AppWidgetProvider() {
         when (intent.action) {
             Intent.ACTION_USER_PRESENT,
             Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
             PrayerWidgetProvider.ACTION_REFRESH -> {
-                requestUpdate(context)
+                PrayerWidgetSyncManager.refreshAllWidgets(context)
             }
         }
     }
@@ -77,57 +76,188 @@ class PrayerWidgetHijriProvider : AppWidgetProvider() {
             var themePref = "auto"
             var opacityVal = 100
 
-            if (!rawJson.isNullOrEmpty()) {
-                try {
-                    val json = JSONObject(rawJson)
-
-                    val widgetSettings = json.optJSONObject("widgetSettings")
-                    val config = widgetSettings?.optJSONObject("prayerWidgetHijri")
-                    if (config != null) {
-                        themePref = config.optString("theme", "auto")
-                        opacityVal = config.optInt("opacity", 100)
-                    }
-
-                    val goldTheme = json.optString("goldTheme", "gold_24k")
-                    val isBordeaux = goldTheme == "bordeaux"
-                    val isCafe = goldTheme == "cafe"
-                    val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
-                    applyTheme(views, isDark, opacityVal, isBordeaux, isCafe)
-
-                    val hijriBadge = json.optString("hijriBadge", "Oumm al-Qura · KACST")
-                    val hijriDay = json.optString("hijriDay", "16")
-                    val hijriMonthYear = json.optString("hijriMonthYear", "Rabīʿ al-Thānī 1448")
-                    val gregorianDate = json.optString("gregorianDate", "27 Septembre 2026")
-
-                    views.setTextViewText(R.id.hijri_widget_badge, hijriBadge)
-                    views.setTextViewText(R.id.hijri_widget_day, hijriDay)
-                    views.setTextViewText(R.id.hijri_widget_month_year, hijriMonthYear)
-                    views.setTextViewText(R.id.hijri_widget_gregorian, gregorianDate)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-            } else {
+            if (rawJson.isNullOrEmpty()) {
                 val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
-                applyTheme(views, isDark, opacityVal, false, false)
+                val (brandEmerald, countdownTextColor) = applyTheme(views, isDark, opacityVal)
+                val lottieBmp = LottieWidgetHelper.renderLottieBitmap(context, if (isDark) "sunset-dark" else "sunset", 180, 0.5f)
+                if (lottieBmp != null) {
+                    views.setImageViewBitmap(R.id.widget_next_icon, lottieBmp)
+                } else {
+                    views.setImageViewResource(R.id.widget_next_icon, R.drawable.ic_prayer_maghrib)
+                }
+                views.setImageViewBitmap(
+                    R.id.widget_next_name_fr,
+                    WidgetTypographyRenderer.createTextBitmap(context, "Maghrib", 16.5f, brandEmerald, WidgetTypographyRenderer.getOutfitBold(context))
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_next_name_ar,
+                    WidgetTypographyRenderer.createTextBitmap(context, "المغرب", 13.5f, brandEmerald, WidgetTypographyRenderer.getKfgqpc(context))
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_next_countdown,
+                    WidgetTypographyRenderer.createTextBitmap(context, "dans 23 min", 11f, countdownTextColor, WidgetTypographyRenderer.getOutfitBold(context))
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_next_time,
+                    WidgetTypographyRenderer.createTextBitmap(context, "18:54", 19f, brandEmerald, WidgetTypographyRenderer.getOutfitBold(context))
+                )
+                return views
             }
+
+            try {
+                val json = JSONObject(rawJson)
+
+                val widgetSettings = json.optJSONObject("widgetSettings")
+                val config = widgetSettings?.optJSONObject("prayerWidgetHijri")
+                if (config != null) {
+                    themePref = config.optString("theme", "auto")
+                    opacityVal = config.optInt("opacity", 100)
+                }
+
+                val goldTheme = json.optString("goldTheme", "gold_24k")
+                val isBordeaux = goldTheme == "bordeaux"
+                val isCafe = goldTheme == "cafe"
+                val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
+                val (brandEmerald, countdownTextColor) = applyTheme(views, isDark, opacityVal, isBordeaux, isCafe)
+
+                // Dynamically compute current next prayer & countdown based on real time
+                val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
+                val activeName = dynamicState.activeName
+                val activeKey = dynamicState.activeKey
+                val countdownText = dynamicState.countdownText
+                val activeTime = dynamicState.activeTime.ifEmpty { "18:54" }
+
+                // Arabic name resolution
+                val activeNameAr = if (dynamicState.activeNameAr.isNotEmpty()) {
+                    dynamicState.activeNameAr
+                } else {
+                    when (activeKey.lowercase()) {
+                        "fajr" -> "الفجر"
+                        "sunrise", "chourouq" -> "الشروق"
+                        "dhuhr" -> "الظهر"
+                        "asr" -> "العصر"
+                        "maghrib" -> "المغرب"
+                        "isha" -> "العشاء"
+                        "middleofthenight", "midnight" -> "منتصف الليل"
+                        "lastthirdofthenight", "tahajjud" -> "الثلث الأخير"
+                        else -> "المغرب"
+                    }
+                }
+
+                // 1. Lottie icon rendering (Agrandie & expressive)
+                val lottieName = LottieWidgetHelper.resolvePrayerLottieName(activeKey, isDark)
+                val lottieBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieName, 180, 0.5f)
+                if (lottieBmp != null) {
+                    views.setImageViewBitmap(R.id.widget_next_icon, lottieBmp)
+                } else {
+                    val iconRes = when (activeKey.lowercase()) {
+                        "fajr" -> R.drawable.ic_prayer_fajr
+                        "sunrise", "chourouq" -> R.drawable.ic_prayer_sunrise
+                        "dhuhr" -> R.drawable.ic_prayer_dhuhr
+                        "asr" -> R.drawable.ic_prayer_asr
+                        "maghrib" -> R.drawable.ic_prayer_maghrib
+                        "isha" -> R.drawable.ic_prayer_isha
+                        else -> R.drawable.ic_prayer_maghrib
+                    }
+                    views.setImageViewResource(R.id.widget_next_icon, iconRes)
+                }
+
+                // 2. Nom de la prière en Outfit Bold officiel Wal-Asr
+                views.setImageViewBitmap(
+                    R.id.widget_next_name_fr,
+                    WidgetTypographyRenderer.createTextBitmap(
+                        context,
+                        activeName,
+                        16.5f,
+                        brandEmerald,
+                        WidgetTypographyRenderer.getOutfitBold(context)
+                    )
+                )
+
+                // 3. Nom arabe sacré en KFGQPCHafs
+                views.setImageViewBitmap(
+                    R.id.widget_next_name_ar,
+                    WidgetTypographyRenderer.createTextBitmap(
+                        context,
+                        activeNameAr,
+                        13.5f,
+                        brandEmerald,
+                        WidgetTypographyRenderer.getKfgqpc(context)
+                    )
+                )
+
+                // 4. Compte à rebours en Outfit Bold
+                views.setImageViewBitmap(
+                    R.id.widget_next_countdown,
+                    WidgetTypographyRenderer.createTextBitmap(
+                        context,
+                        countdownText,
+                        11f,
+                        countdownTextColor,
+                        WidgetTypographyRenderer.getOutfitBold(context)
+                    )
+                )
+
+                // 5. Heure canonique en Outfit Bold
+                views.setImageViewBitmap(
+                    R.id.widget_next_time,
+                    WidgetTypographyRenderer.createTextBitmap(
+                        context,
+                        activeTime,
+                        19f,
+                        brandEmerald,
+                        WidgetTypographyRenderer.getOutfitBold(context)
+                    )
+                )
+
+                // Schedule alarm so widgets keep counting down dynamically
+                PrayerWidgetUpdater.scheduleNextAlarm(context, dynamicState.millisUntilNext)
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
             return views
         }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isBordeaux: Boolean = false, isCafe: Boolean = false) {
+        private fun applyTheme(
+            views: RemoteViews,
+            isDark: Boolean,
+            opacityVal: Int,
+            isBordeaux: Boolean = false,
+            isCafe: Boolean = false
+        ): Pair<Int, Int> {
+            // Card background & opacity
             val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
             views.setImageViewResource(R.id.widget_hijri_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_hijri_card, "setImageAlpha", alpha255)
 
-            val goldColor = Color.parseColor("#CFAE68")
-            val emeraldColor = if (isDark) Color.parseColor("#46A081") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
-            val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val secondaryTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
+            // Countdown Pill (GoldBorderCard)
+            val pillRes = if (isCafe) {
+                if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_cafe_light
+            } else if (isBordeaux) {
+                if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_bordeaux_light
+            } else {
+                if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
+            }
+            views.setInt(R.id.widget_next_pill, "setBackgroundResource", pillRes)
 
-            views.setTextColor(R.id.hijri_widget_badge, goldColor)
-            views.setTextColor(R.id.hijri_widget_day, emeraldColor)
-            views.setTextColor(R.id.hijri_widget_month_year, primaryTextColor)
-            views.setTextColor(R.id.hijri_widget_gregorian, secondaryTextColor)
+            // Brand Colors
+            val brandEmerald = if (isDark) {
+                Color.parseColor("#46A081")
+            } else if (isCafe) {
+                Color.parseColor("#6F4E37")
+            } else if (isBordeaux) {
+                Color.parseColor("#7F1734")
+            } else {
+                Color.parseColor("#00798E")
+            }
+
+            val countdownTextColor = Color.parseColor("#F2E7D2")
+            views.setInt(R.id.widget_next_clock_icon, "setColorFilter", countdownTextColor)
+
+            return Pair(brandEmerald, countdownTextColor)
         }
     }
 }

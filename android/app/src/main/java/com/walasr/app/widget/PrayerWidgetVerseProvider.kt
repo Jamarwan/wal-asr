@@ -16,8 +16,8 @@ import org.json.JSONObject
 
 /**
  * PrayerWidgetVerseProvider — Widget Android 100% actif dédié au « Verset du Jour » de Wal-Asr.
- * Réplique fidèle de la carte VerseOfTheDayCard avec calligraphie arabe, traduction,
- * référence coranique, et les 3 boutons d'actions interactifs :
+ * Réplique fidèle de la carte VerseOfTheDayCard avec calligraphie arabe sacrée KFGQPCHafs,
+ * traduction et métadonnées en Outfit, et 3 boutons d'actions interactifs :
  *  1. [ ▶ ] : Lance la récitation audio du verset dans l'application
  *  2. [ 📖 ] : Ouvre le Saint Coran directement sur la sourate et le verset
  *  3. [ ↗ ] : Déclenche le panneau de partage natif Android (WhatsApp, Telegram, etc.)
@@ -25,10 +25,28 @@ import org.json.JSONObject
 class PrayerWidgetVerseProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        val views = buildViews(context)
+        val density = context.resources.displayMetrics.density
         for (appWidgetId in appWidgetIds) {
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 260)
+            val targetW = (minWidthDp * density).toInt().coerceIn(360, 1200)
+            val views = buildViews(context, targetW)
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        val density = context.resources.displayMetrics.density
+        val minWidthDp = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 260)
+        val targetW = (minWidthDp * density).toInt().coerceIn(360, 1200)
+        val views = buildViews(context, targetW)
+        appWidgetManager.updateAppWidget(appWidgetId, views)
     }
 
     override fun onEnabled(context: Context) {
@@ -60,15 +78,19 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             val mgr = AppWidgetManager.getInstance(context)
             val cn = ComponentName(context, PrayerWidgetVerseProvider::class.java)
             val ids = mgr.getAppWidgetIds(cn)
+            val density = context.resources.displayMetrics.density
             if (ids.isNotEmpty()) {
-                val views = buildViews(context)
                 for (id in ids) {
+                    val options = mgr.getAppWidgetOptions(id)
+                    val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 260)
+                    val targetW = (minWidthDp * density).toInt().coerceIn(360, 1200)
+                    val views = buildViews(context, targetW)
                     mgr.updateAppWidget(id, views)
                 }
             }
         }
 
-        fun buildViews(context: Context): RemoteViews {
+        fun buildViews(context: Context, targetWidth: Int = 600): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.prayer_widget_verse)
             val prefs = context.getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
             val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null)
@@ -155,16 +177,90 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, parsedJson)
             applyTheme(views, isDark, opacityVal, isBordeaux, isCafe)
 
-            // Injection des textes
-            views.setTextViewText(R.id.widget_verse_arabic, arabicText)
-            views.setTextViewText(R.id.widget_verse_translation, translationText)
-            views.setViewVisibility(
-                R.id.widget_verse_translation,
-                if (translationText.isNotEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+            val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+            val secondaryTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
+            val goldColor = Color.parseColor("#CFAE68")
+            val subMutedColor = if (isDark) Color.parseColor("#8E887E") else Color.parseColor("#6B6660")
+            val badgeTextColor = Color.parseColor("#F2E7D2")
+
+            val density = context.resources.displayMetrics.density
+            val contentWidth = (targetWidth - (32 * density).toInt()).coerceAtLeast(200)
+
+            // Injection des textes rendus en Bitmap (KFGQPCHafs & Outfit)
+            views.setImageViewBitmap(
+                R.id.widget_verse_badge_text,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    "✨ VERSET DU JOUR",
+                    9.5f,
+                    badgeTextColor,
+                    WidgetTypographyRenderer.getOutfitBold(context),
+                    letterSpacing = 0.04f
+                )
             )
-            views.setTextViewText(R.id.widget_verse_surah_name, surahName)
-            views.setTextViewText(R.id.widget_verse_surah_ref, surahRef)
-            views.setTextViewText(R.id.widget_verse_theme, themeLabel)
+
+            views.setImageViewBitmap(
+                R.id.widget_verse_theme,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    themeLabel,
+                    11f,
+                    goldColor,
+                    WidgetTypographyRenderer.getOutfitSemiBold(context)
+                )
+            )
+
+            views.setImageViewBitmap(
+                R.id.widget_verse_arabic,
+                WidgetTypographyRenderer.createMultilineTextBitmap(
+                    context,
+                    arabicText,
+                    15.5f,
+                    primaryTextColor,
+                    WidgetTypographyRenderer.getKfgqpc(context),
+                    contentWidth
+                )
+            )
+
+            if (translationText.isNotEmpty()) {
+                views.setImageViewBitmap(
+                    R.id.widget_verse_translation,
+                    WidgetTypographyRenderer.createMultilineTextBitmap(
+                        context,
+                        translationText,
+                        11f,
+                        secondaryTextColor,
+                        WidgetTypographyRenderer.getOutfitRegular(context),
+                        contentWidth,
+                        lineSpacingMult = 1.1f
+                    )
+                )
+                views.setViewVisibility(R.id.widget_verse_translation, android.view.View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.widget_verse_translation, android.view.View.GONE)
+            }
+
+            views.setImageViewBitmap(
+                R.id.widget_verse_surah_name,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    surahName,
+                    11.5f,
+                    goldColor,
+                    WidgetTypographyRenderer.getOutfitBold(context)
+                )
+            )
+
+            views.setImageViewBitmap(
+                R.id.widget_verse_surah_ref,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    surahRef,
+                    10.5f,
+                    subMutedColor,
+                    WidgetTypographyRenderer.getOutfitMedium(context)
+                )
+            )
 
             // ========================================================
             // INTERACTIONS 100% ACTIVES (« que tout soit actif »)
@@ -272,21 +368,9 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_verse_btn_read, "setBackgroundResource", actionBtnRes)
             views.setInt(R.id.widget_verse_btn_share, "setBackgroundResource", actionBtnRes)
 
-            // Couleurs de texte officielles Wal-Asr (ThemeContext / CHARTE_GRAPHIQUE.md)
-            val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val secondaryTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
-            val goldColor = Color.parseColor("#CFAE68")
-            val subMutedColor = if (isDark) Color.parseColor("#8E887E") else Color.parseColor("#6B6660")
             val dividerColor = if (isDark) Color.parseColor("#2E323B") else Color.parseColor("#EDE8DF")
             val badgeTextColor = Color.parseColor("#F2E7D2")
             val actionIconColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-
-            views.setTextColor(R.id.widget_verse_badge_text, badgeTextColor)
-            views.setTextColor(R.id.widget_verse_theme, goldColor)
-            views.setTextColor(R.id.widget_verse_arabic, primaryTextColor)
-            views.setTextColor(R.id.widget_verse_translation, secondaryTextColor)
-            views.setTextColor(R.id.widget_verse_surah_name, goldColor)
-            views.setTextColor(R.id.widget_verse_surah_ref, subMutedColor)
 
             // Fix critique: ImageView utilise setColorFilter et non setTextColor dans RemoteViews
             views.setInt(R.id.widget_verse_icon_play, "setColorFilter", badgeTextColor)

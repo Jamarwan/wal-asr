@@ -23,7 +23,7 @@
         android:orientation="vertical"
         android:padding="12dp">
 
-        <!-- Top Header: Brand/City & Hijri Date -->
+        <!-- Top Header : Badges Localisation & Dates -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -31,41 +31,58 @@
             android:gravity="center_vertical"
             android:paddingBottom="6dp">
 
-            <TextView
-                android:id="@+id/widget_location"
+            <!-- Pill gauche : Localisation + Refresh -->
+            <LinearLayout
+                android:id="@+id/widget_location_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/widget_pill_gold_dark"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp">
+
+                <ImageView
+                    android:id="@+id/widget_location"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/widget_refresh_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=" ↻"
+                    android:textColor="#F2E7D2"
+                    android:textSize="14sp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="2dp"
+                    android:gravity="center" />
+            </LinearLayout>
+
+            <!-- Espaceur flexible -->
+            <FrameLayout
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Wal-Asr"
-                android:textColor="@color/widget_text_secondary"
-                android:textSize="11sp"
-                android:fontFamily="@font/outfit_medium"
-                android:maxLines="1"
-                android:ellipsize="end" />
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
-            <TextView
-                android:id="@+id/widget_hijri"
+            <!-- Pill droite : Date grégorienne & hégirienne -->
+            <LinearLayout
+                android:id="@+id/widget_dates_pill"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                tools:text="13 Rabīʿ al-Thānī 1448"
-                android:textColor="#F59E0B"
-                android:textSize="10.5sp"
-                android:fontFamily="@font/outfit_medium"
-                android:paddingEnd="6dp" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/widget_pill_gold_dark"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp">
 
-            <TextView
-                android:id="@+id/widget_refresh_btn"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="↻"
-                android:textColor="@color/widget_text_secondary"
-                android:textSize="18sp"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:paddingVertical="6dp"
-                android:minWidth="44dp"
-                android:minHeight="44dp"
-                android:gravity="center" />
+                <ImageView
+                    android:id="@+id/widget_hijri"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@null" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Next Prayer Hero Strip -->
@@ -80,42 +97,34 @@
             android:paddingHorizontal="10dp"
             android:layout_marginBottom="8dp">
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_next_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PROCHAINE PRIÈRE"
-                android:textColor="@color/widget_hero_label"
-                android:textSize="9.5sp"
-                android:fontFamily="@font/outfit_bold"
-                android:letterSpacing="0.05" />
+                android:contentDescription="@null" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_next_dot"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text=" · "
-                android:textColor="@color/widget_hero_label"
-                android:textSize="9.5sp" />
+                android:contentDescription="@null" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_next_name"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Dhouhr"
-                android:textColor="@color/widget_hero_text"
-                android:textSize="12sp"
-                android:fontFamily="@font/outfit_bold" />
+                android:contentDescription="@null" />
 
-            <TextView
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageView
                 android:id="@+id/widget_next_countdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                tools:text="dans 01:24"
-                android:textColor="@color/widget_hero_text"
-                android:textSize="12sp"
-                android:fontFamily="@font/outfit_medium" />
+                android:contentDescription="@null" />
         </LinearLayout>
 
         <!-- 6 Prayers Horizontal Grid -->
@@ -137,23 +146,17 @@
                 android:padding="2dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/widget_badge_anthracite">
-                <TextView
+                <ImageView
                     android:id="@+id/name_fajr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Fajr"
-                    android:textColor="@color/widget_text_secondary"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_fajr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="05:53"
-                    android:textColor="@color/widget_text_primary"
-                    android:textSize="11sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="2dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- 2. SUNRISE / CHOUROUQ -->
@@ -167,23 +170,17 @@
                 android:padding="2dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/widget_badge_anthracite">
-                <TextView
+                <ImageView
                     android:id="@+id/name_sunrise"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Chourouq"
-                    android:textColor="@color/widget_text_secondary"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_sunrise"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="07:40"
-                    android:textColor="@color/widget_text_primary"
-                    android:textSize="11sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="2dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- 3. DHUHR -->
@@ -197,23 +194,17 @@
                 android:padding="2dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/widget_row_highlight">
-                <TextView
+                <ImageView
                     android:id="@+id/name_dhuhr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Dhouhr"
-                    android:textColor="@color/widget_text_primary"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_bold" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_dhuhr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="13:43"
-                    android:textColor="@color/widget_text_primary"
-                    android:textSize="11sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="2dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- 4. ASR -->
@@ -227,23 +218,17 @@
                 android:padding="2dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/widget_badge_anthracite">
-                <TextView
+                <ImageView
                     android:id="@+id/name_asr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Asr"
-                    android:textColor="@color/widget_text_secondary"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_asr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="17:02"
-                    android:textColor="@color/widget_text_primary"
-                    android:textSize="11sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="2dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- 5. MAGHRIB -->
@@ -257,23 +242,17 @@
                 android:padding="2dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/widget_badge_anthracite">
-                <TextView
+                <ImageView
                     android:id="@+id/name_maghrib"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Maghrib"
-                    android:textColor="@color/widget_text_secondary"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_maghrib"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="19:44"
-                    android:textColor="@color/widget_text_primary"
-                    android:textSize="11sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="2dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- 6. ISHA -->
@@ -286,23 +265,17 @@
                 android:gravity="center"
                 android:padding="2dp"
                 android:background="@drawable/widget_badge_anthracite">
-                <TextView
+                <ImageView
                     android:id="@+id/name_isha"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Icha"
-                    android:textColor="@color/widget_text_secondary"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_isha"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="21:25"
-                    android:textColor="@color/widget_text_primary"
-                    android:textSize="11sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="2dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
         </LinearLayout>

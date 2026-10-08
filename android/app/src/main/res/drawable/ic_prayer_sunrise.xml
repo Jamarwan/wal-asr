@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Horizon -->
+    <path
+        android:pathData="M2,19 L22,19"
+        android:strokeColor="#F59E0B"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <!-- Rising Sun Disc -->
+    <path
+        android:pathData="M12,14 A4,4 0 1,0 12,6 A4,4 0 1,0 12,14 Z"
+        android:fillColor="#FBBF24" />
+    <!-- Rays -->
+    <path
+        android:pathData="M12,3 L12,1 M5,10 L3,10 M19,10 L21,10 M6.5,4.5 L5,3 M17.5,4.5 L19,3"
+        android:strokeColor="#F59E0B"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round" />
+</vector>

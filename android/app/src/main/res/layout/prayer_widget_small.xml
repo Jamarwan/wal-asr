@@ -23,37 +23,27 @@
         android:gravity="center_vertical">
 
         <!-- City & Brand -->
-        <TextView
+        <ImageView
             android:id="@+id/small_widget_location"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Wal-Asr"
-            android:textColor="@color/widget_text_secondary"
-            android:textSize="10.5sp"
-            android:fontFamily="@font/outfit_medium"
-            android:maxLines="1"
-            android:ellipsize="end" />
+            android:contentDescription="@null" />
 
         <!-- Next Prayer Name -->
-        <TextView
+        <ImageView
             android:id="@+id/small_widget_name"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Dhouhr"
-            android:textColor="@color/widget_hero_label"
-            android:textSize="18sp"
-            android:fontFamily="@font/outfit_bold"
-            android:layout_marginTop="2dp" />
+            android:layout_marginTop="2dp"
+            android:contentDescription="@null" />
 
         <!-- Next Prayer Time -->
-        <TextView
+        <ImageView
             android:id="@+id/small_widget_time"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            tools:text="13:43"
-            android:textColor="@color/widget_text_primary"
-            android:textSize="22sp"
-            android:fontFamily="@font/outfit_black" />
+            android:layout_marginTop="1dp"
+            android:contentDescription="@null" />
 
         <!-- Countdown badge -->
         <LinearLayout
@@ -64,26 +54,20 @@
             android:paddingHorizontal="7dp"
             android:paddingVertical="3dp"
             android:layout_marginTop="4dp">
-            <TextView
+            <ImageView
                 android:id="@+id/small_widget_countdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                tools:text="dans 01:24"
-                android:textColor="@color/widget_hero_text"
-                android:textSize="10sp"
-                android:fontFamily="@font/outfit_medium" />
+                android:contentDescription="@null" />
         </LinearLayout>
 
         <!-- Hijri date -->
-        <TextView
+        <ImageView
             android:id="@+id/small_widget_hijri"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            tools:text="13 Rabīʿ II"
-            android:textColor="#F59E0B"
-            android:textSize="10sp"
-            android:fontFamily="@font/outfit_medium"
-            android:layout_marginTop="6dp" />
+            android:layout_marginTop="6dp"
+            android:contentDescription="@null" />
 
     </LinearLayout>
 

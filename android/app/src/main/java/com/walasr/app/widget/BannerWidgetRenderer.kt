@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.PaintFlagsDrawFilter
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
@@ -268,8 +269,8 @@ object BannerWidgetRenderer {
      */
     fun renderBannerBitmap(
         context: Context,
-        targetWidth: Int = 800,
-        targetHeight: Int = 360,
+        targetWidth: Int = 1200,
+        targetHeight: Int = 461,
         sunAlt: Float = 25f,
         isNight: Boolean = false,
         astronomyJson: JSONObject? = null,
@@ -284,12 +285,17 @@ object BannerWidgetRenderer {
             null
         }
 
+        // Résolution Ultra-HD / Retina (minimum 1200x461) pour garantir une netteté vectorielle absolue sans aliasing
+        val renderW = Math.max(targetWidth, 1200)
+        val bannerRatio = if (targetHeight > 0) targetWidth.toFloat() / targetHeight.toFloat() else 2.60f
+        val renderH = Math.max(targetHeight, (renderW / bannerRatio).toInt())
+
         val currentHash = (svgXmlFromPayload?.hashCode() ?: 0) * 31 + (sunAlt.toInt() * 31 + if (isNight) 1 else 0)
 
         if (cachedBitmap != null &&
             lastRenderSlot == nowSlot &&
-            lastRenderWidth == targetWidth &&
-            lastRenderHeight == targetHeight &&
+            lastRenderWidth == renderW &&
+            lastRenderHeight == renderH &&
             lastSvgHash == currentHash
         ) {
             return cachedBitmap!!
@@ -306,8 +312,9 @@ object BannerWidgetRenderer {
             }
         }
 
-        val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(renderW, renderH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        canvas.drawFilter = PaintFlagsDrawFilter(0, Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
         // 1. Remplissage avec skyTop (miroir exact de styles.container background dans DynamicBanner.tsx)
         try {
@@ -316,40 +323,43 @@ object BannerWidgetRenderer {
             canvas.drawColor(if (isNight) Color.parseColor("#0B131E") else Color.parseColor("#1565C0"))
         }
 
-        // 2. Rendu vectoriel du SVG via AndroidSVG (xMidYMax meet)
+        // 2. Rendu vectoriel du SVG via AndroidSVG (xMidYMax slice pour préserver le ratio 1:1 sans déformation)
         if (svgToRender.isNotEmpty()) {
             try {
                 val svg = SVG.getFromString(svgToRender)
                 val renderOptions = RenderOptions.create()
-                    .viewPort(0f, 0f, targetWidth.toFloat(), targetHeight.toFloat())
-                    .preserveAspectRatio(PreserveAspectRatio.BOTTOM)
+                    .viewPort(0f, 0f, renderW.toFloat(), renderH.toFloat())
+                    .preserveAspectRatio(PreserveAspectRatio.of("xMidYMax slice"))
                 svg.renderToCanvas(canvas, renderOptions)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
         }
 
-        // 3. Scrim subtil protecteur pour assurer la lisibilité des badges supérieurs & inférieurs
-        val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // 3. Scrim subtil protecteur au bas de la bannière (lisibilité de la météo sans altérer le ciel supérieur)
+        val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
             shader = LinearGradient(
-                0f, 0f, 0f, targetHeight.toFloat(),
-                intArrayOf(Color.parseColor("#44000000"), Color.TRANSPARENT, Color.parseColor("#55000000")),
-                floatArrayOf(0f, 0.35f, 1f),
+                0f, renderH.toFloat() * 0.60f, 0f, renderH.toFloat(),
+                intArrayOf(Color.TRANSPARENT, Color.parseColor("#38000000")),
+                floatArrayOf(0f, 1f),
                 Shader.TileMode.CLAMP
             )
         }
-        canvas.drawRect(0f, 0f, targetWidth.toFloat(), targetHeight.toFloat(), scrimPaint)
+        canvas.drawRect(0f, renderH.toFloat() * 0.60f, renderW.toFloat(), renderH.toFloat(), scrimPaint)
 
-        // 4. Coins légèrement arrondis (12dp) avec découpe antialiasée pour s'intégrer harmonieusement dans la carte
-        val density = context.resources.displayMetrics.density
-        val cornerRadius = 12f * density
+        // 4. Coins légèrement arrondis (12dp proportionnel à la largeur de référence 328dp) avec découpe antialiasée
+        val cornerRadius = renderW * (12f / 328f)
 
-        val roundedBitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
+        val roundedBitmap = Bitmap.createBitmap(renderW, renderH, Bitmap.Config.ARGB_8888)
         val roundCanvas = Canvas(roundedBitmap)
-        val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val rect = RectF(0f, 0f, targetWidth.toFloat(), targetHeight.toFloat())
+        roundCanvas.drawFilter = PaintFlagsDrawFilter(0, Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
-        maskPaint.color = Color.BLACK
+        val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            isFilterBitmap = true
+            isDither = true
+            color = Color.BLACK
+        }
+        val rect = RectF(0f, 0f, renderW.toFloat(), renderH.toFloat())
         roundCanvas.drawRoundRect(rect, cornerRadius, cornerRadius, maskPaint)
 
         maskPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
@@ -359,8 +369,8 @@ object BannerWidgetRenderer {
         // Mise en cache
         cachedBitmap = roundedBitmap
         lastRenderSlot = nowSlot
-        lastRenderWidth = targetWidth
-        lastRenderHeight = targetHeight
+        lastRenderWidth = renderW
+        lastRenderHeight = renderH
         lastSvgHash = currentHash
 
         return roundedBitmap

@@ -40,9 +40,8 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
         for (appWidgetId in appWidgetIds) {
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
-            val maxHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 340)
-            val targetW = (minWidthDp * density).toInt().coerceIn(400, 1400)
-            val targetH = ((maxHeightDp * 0.45f) * density).toInt().coerceIn(200, 500)
+            val targetW = Math.max((minWidthDp * density * 2f).toInt(), 1200)
+            val targetH = (targetW / 2.60f).toInt()
             val views = buildViews(context, targetW, targetH)
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
@@ -57,9 +56,8 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
         val density = context.resources.displayMetrics.density
         val minWidthDp = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
-        val maxHeightDp = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 340)
-        val targetW = (minWidthDp * density).toInt().coerceIn(400, 1400)
-        val targetH = ((maxHeightDp * 0.45f) * density).toInt().coerceIn(200, 500)
+        val targetW = Math.max((minWidthDp * density * 2f).toInt(), 1200)
+        val targetH = (targetW / 2.60f).toInt()
         val views = buildViews(context, targetW, targetH)
         appWidgetManager.updateAppWidget(appWidgetId, views)
     }
@@ -98,16 +96,15 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 for (id in ids) {
                     val options = mgr.getAppWidgetOptions(id)
                     val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
-                    val maxHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 340)
-                    val targetW = (minWidthDp * density).toInt().coerceIn(400, 1400)
-                    val targetH = ((maxHeightDp * 0.45f) * density).toInt().coerceIn(200, 500)
+                    val targetW = Math.max((minWidthDp * density * 2f).toInt(), 1200)
+                    val targetH = (targetW / 2.60f).toInt()
                     val views = buildViews(context, targetW, targetH)
                     mgr.updateAppWidget(id, views)
                 }
             }
         }
 
-        fun buildViews(context: Context, targetWidth: Int = 800, targetHeight: Int = 360): RemoteViews {
+        fun buildViews(context: Context, targetWidth: Int = 1200, targetHeight: Int = 461): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.prayer_widget_dashboard)
             val prefs = context.getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
             val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null)
@@ -168,14 +165,34 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     val isBordeaux = goldTheme == "bordeaux"
                     val isCafe = goldTheme == "cafe"
                     val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
+                    val colors = resolveThemeColors(isDark, isBordeaux, isCafe)
                     applyCardTheme(views, isDark, opacityVal, isBordeaux, isCafe)
 
                     val cityName = json.optString("cityName", "Dakar")
                     val widgetDates = json.optString("widgetDates", json.optString("hijriDate", "—"))
                     val language = json.optString("language", "fr").lowercase()
 
-                    views.setTextViewText(R.id.widget_dashboard_location, cityName)
-                    views.setTextViewText(R.id.widget_dashboard_dates, widgetDates)
+                    val creamWalAsr = Color.parseColor("#F2E7D2")
+                    views.setImageViewBitmap(
+                        R.id.widget_dashboard_location,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            cityName,
+                            10.5f,
+                            creamWalAsr,
+                            WidgetTypographyRenderer.getOutfitBold(context)
+                        )
+                    )
+                    views.setImageViewBitmap(
+                        R.id.widget_dashboard_dates,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            widgetDates,
+                            9.5f,
+                            creamWalAsr,
+                            WidgetTypographyRenderer.getOutfitBold(context)
+                        )
+                    )
 
                     // 3. Bannière Céleste Dynamique (Capture 1)
                     val astronomyJson = json.optJSONObject("astronomy")
@@ -194,15 +211,24 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     )
                     views.setImageViewBitmap(R.id.widget_dashboard_banner, bannerBitmap)
 
-                    // 4. Météo sur la bannière
+                    // 4. Météo sur la bannière en Outfit officiel
                     val weatherTemp = json.optString("weatherTemp", "")
                     val weatherCondition = json.optString("weatherCondition", "")
                     val weatherFeelsLike = json.optString("weatherFeelsLike", "")
                     val weatherMinMax = json.optString("weatherTodayMinMax", "")
 
-                    views.setTextViewText(R.id.widget_dashboard_temp, if (weatherTemp.isNotEmpty()) weatherTemp else "—°")
-                    views.setTextViewText(R.id.widget_dashboard_condition, weatherCondition)
-                    views.setTextViewText(R.id.widget_dashboard_feels_like, weatherFeelsLike)
+                    val displayTemp = if (weatherTemp.isNotEmpty()) weatherTemp else "—°"
+                    views.setImageViewBitmap(
+                        R.id.widget_dashboard_temp,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            displayTemp,
+                            34f,
+                            creamWalAsr,
+                            WidgetTypographyRenderer.getOutfitBlack(context),
+                            withShadow = true
+                        )
+                    )
 
                     val displayMinMax = if (weatherMinMax.isNotEmpty()) {
                         weatherMinMax
@@ -216,82 +242,144 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                             ""
                         }
                     }
-                    if (displayMinMax.isNotEmpty()) {
-                        views.setTextViewText(R.id.widget_dashboard_min_max, displayMinMax)
-                        views.setViewVisibility(R.id.widget_dashboard_min_max, android.view.View.VISIBLE)
-                    } else {
-                        views.setViewVisibility(R.id.widget_dashboard_min_max, android.view.View.GONE)
-                    }
+
+                    // Rendu unifié des 3 lignes avec interlignes serrés parfaits (1.8dp)
+                    val weatherBlockBmp = WidgetTypographyRenderer.createWeatherBlockBitmap(
+                        context = context,
+                        condition = weatherCondition,
+                        feelsLike = weatherFeelsLike,
+                        minMax = displayMinMax,
+                        feelsLikeColor = colors.feelsLikeColor,
+                        minMaxColor = colors.minMaxColor
+                    )
+                    views.setImageViewBitmap(R.id.widget_dashboard_condition, weatherBlockBmp)
+                    views.setViewVisibility(R.id.widget_dashboard_feels_like, android.view.View.GONE)
+                    views.setViewVisibility(R.id.widget_dashboard_min_max, android.view.View.GONE)
 
                     val weatherCode = json.optInt("weatherCode", 800)
                     val isDayWeather = json.optBoolean("isDay", !isNight)
                     val lottieWeatherName = LottieWidgetHelper.resolveWeatherLottieName(weatherCode, isDayWeather)
-                    val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieWeatherName, 180)
-                        ?: LottieWidgetHelper.renderLottieBitmap(context, if (isDayWeather) "clear-day" else "clear-night", 180)
+                    val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieWeatherName, 240)
+                        ?: LottieWidgetHelper.renderLottieBitmap(context, if (isDayWeather) "clear-day" else "clear-night", 240)
                     if (weatherBmp != null) {
                         views.setImageViewBitmap(R.id.widget_dashboard_weather_icon, weatherBmp)
                     }
 
-                    // 5. Pastilles Métriques Atmosphériques (Capture 2 — juste après la bannière)
+                    // 5. Pastilles Métriques Atmosphériques (Outfit Medium centré)
                     val humidityVal = json.optInt("weatherHumidity", 75)
                     val windVal = json.optInt("weatherWind", 11)
                     val visVal = json.optInt("weatherVisibility", 20)
                     val pressureVal = json.optInt("weatherPressure", 1009)
                     val rainVal = json.optInt("weatherPrecip", 95)
 
-                    views.setTextViewText(R.id.widget_dashboard_metric_humidity, "💧 $humidityVal%")
-                    views.setTextViewText(R.id.widget_dashboard_metric_wind, "💨 $windVal km/h")
-                    views.setTextViewText(R.id.widget_dashboard_metric_visibility, "👁 $visVal km")
-                    views.setTextViewText(R.id.widget_dashboard_metric_pressure, "⏱ $pressureVal hPa")
-                    views.setTextViewText(R.id.widget_dashboard_metric_rain, "☂ $rainVal%")
-
                     val dewPointStr = json.optString("weatherDewPointStr", "💧 Rosée 23°")
                     val soilTempStr = json.optString("weatherSoilTempStr", "🌡️ Sol 32°")
                     val cloudCoverStr = json.optString("weatherCloudCoverStr", "☁️ Nuages 43%")
 
-                    views.setTextViewText(R.id.widget_dashboard_metric_dew_point, dewPointStr)
-                    views.setTextViewText(R.id.widget_dashboard_metric_soil_temp, soilTempStr)
-                    views.setTextViewText(R.id.widget_dashboard_metric_cloud_cover, cloudCoverStr)
+                    val metricList = arrayOf(
+                        Pair(R.id.widget_dashboard_metric_humidity, "💧 $humidityVal%"),
+                        Pair(R.id.widget_dashboard_metric_wind, "💨 $windVal km/h"),
+                        Pair(R.id.widget_dashboard_metric_visibility, "👁 $visVal km"),
+                        Pair(R.id.widget_dashboard_metric_pressure, "⏱ $pressureVal hPa"),
+                        Pair(R.id.widget_dashboard_metric_rain, "☂ $rainVal%"),
+                        Pair(R.id.widget_dashboard_metric_dew_point, dewPointStr),
+                        Pair(R.id.widget_dashboard_metric_soil_temp, soilTempStr),
+                        Pair(R.id.widget_dashboard_metric_cloud_cover, cloudCoverStr)
+                    )
+                    for ((id, text) in metricList) {
+                        views.setImageViewBitmap(
+                            id,
+                            WidgetTypographyRenderer.createTextBitmap(
+                                context,
+                                text,
+                                7.2f,
+                                colors.metricTextColor,
+                                WidgetTypographyRenderer.getOutfitMedium(context),
+                                align = Paint.Align.CENTER
+                            )
+                        )
+                    }
 
-                    // 6. Prochaine Prière & Curseur de progression (Capture 1)
+                    // 6. Prochaine Prière & Curseur de progression (Outfit officiel)
                     val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
                     nextAlarmDelay = dynamicState.millisUntilNext
 
-                    views.setTextViewText(R.id.widget_dashboard_next_label, dynamicState.activeHeader)
-                    views.setTextViewText(R.id.widget_dashboard_next_name, dynamicState.activeName)
-                    views.setTextViewText(R.id.widget_dashboard_next_time, dynamicState.activeTime)
-                    views.setTextViewText(R.id.widget_dashboard_countdown, dynamicState.countdownText)
+                    views.setImageViewBitmap(
+                        R.id.widget_dashboard_next_label,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            dynamicState.activeHeader,
+                            8.0f,
+                            colors.nextLabelColor,
+                            WidgetTypographyRenderer.getOutfitBold(context),
+                            letterSpacing = 0.03f
+                        )
+                    )
+                    views.setImageViewBitmap(
+                        R.id.widget_dashboard_next_name,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            dynamicState.activeName,
+                            11.5f,
+                            colors.nextNameColor,
+                            WidgetTypographyRenderer.getOutfitBold(context)
+                        )
+                    )
+                    views.setImageViewBitmap(
+                        R.id.widget_dashboard_countdown,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            dynamicState.countdownText,
+                            11.5f,
+                            colors.countdownColor,
+                            WidgetTypographyRenderer.getOutfitMedium(context)
+                        )
+                    )
 
                     views.setProgressBar(R.id.widget_dashboard_progress_bar_dark, 100, dynamicState.dynamicProgressPercent, false)
                     views.setProgressBar(R.id.widget_dashboard_progress_bar_light, 100, dynamicState.dynamicProgressPercent, false)
                     views.setProgressBar(R.id.widget_dashboard_progress_bar_bordeaux_light, 100, dynamicState.dynamicProgressPercent, false)
                     views.setProgressBar(R.id.widget_dashboard_progress_bar_cafe_light, 100, dynamicState.dynamicProgressPercent, false)
-                    views.setTextViewText(R.id.widget_dashboard_progress_sub, dynamicState.previousPrayerSummary)
-                    views.setTextViewText(R.id.widget_dashboard_progress_percent, dynamicState.progressPercentText)
 
-                    // 7. Grille des 6 Prières avec mise en avant de la prière active (Capture 1)
+                    views.setImageViewBitmap(
+                        R.id.widget_dashboard_progress_sub,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            dynamicState.previousPrayerSummary,
+                            8.5f,
+                            colors.subMutedColor,
+                            WidgetTypographyRenderer.getOutfitMedium(context)
+                        )
+                    )
+                    views.setImageViewBitmap(
+                        R.id.widget_dashboard_progress_percent,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            dynamicState.progressPercentText,
+                            8.5f,
+                            colors.subMutedColor,
+                            WidgetTypographyRenderer.getOutfitSemiBold(context)
+                        )
+                    )
+
+                    // 7. Grille des 6 Prières rendue en Outfit véritable
                     val times = json.optJSONObject("times")
-                    views.setTextViewText(R.id.time_dashboard_fajr, times?.optString("fajr", "--:--") ?: "--:--")
-                    views.setTextViewText(R.id.time_dashboard_sunrise, times?.optString("sunrise", "--:--") ?: "--:--")
-                    views.setTextViewText(R.id.time_dashboard_dhuhr, times?.optString("dhuhr", "--:--") ?: "--:--")
-                    views.setTextViewText(R.id.time_dashboard_asr, times?.optString("asr", "--:--") ?: "--:--")
-                    views.setTextViewText(R.id.time_dashboard_maghrib, times?.optString("maghrib", "--:--") ?: "--:--")
-                    views.setTextViewText(R.id.time_dashboard_isha, times?.optString("isha", "--:--") ?: "--:--")
-
                     val labels = json.optJSONObject("prayerLabels")
-                    if (labels != null) {
-                        views.setTextViewText(R.id.name_dashboard_fajr, labels.optString("fajr", "Fajr"))
-                        views.setTextViewText(R.id.name_dashboard_sunrise, labels.optString("sunrise", "Chourouq"))
-                        views.setTextViewText(R.id.name_dashboard_dhuhr, labels.optString("dhuhr", "Dhouhr"))
-                        views.setTextViewText(R.id.name_dashboard_asr, labels.optString("asr", "Asr"))
-                        views.setTextViewText(R.id.name_dashboard_maghrib, labels.optString("maghrib", "Maghrib"))
-                        views.setTextViewText(R.id.name_dashboard_isha, labels.optString("isha", "Icha"))
-                    }
+                    renderPrayerCards(
+                        views = views,
+                        context = context,
+                        times = times,
+                        labels = labels,
+                        activeKey = dynamicState.activeKey,
+                        isDark = isDark,
+                        isBordeaux = isBordeaux,
+                        isCafe = isCafe,
+                        primaryColor = colors.primaryTextColor,
+                        mutedColor = colors.subMutedColor
+                    )
 
-                    highlightActivePrayerCell(views, dynamicState.activeKey, isDark, isBordeaux, isCafe)
-
-                    // 8. Éphéméride Lune : PHASES DU CYCLE en défilement continu avec photos NASA & progression
-                    bindLinearMoonPhases(views, context, json, language)
+                    // 8. Éphéméride Lune : PHASES DU CYCLE en Outfit véritable
+                    bindLinearMoonPhases(views, context, json, language, colors)
 
                 } else {
                     // Repli neutre si aucun payload n'a encore été écrit
@@ -303,15 +391,57 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         isNight = false
                     )
                     views.setImageViewBitmap(R.id.widget_dashboard_banner, bannerBitmap)
-                    views.setTextViewText(R.id.widget_dashboard_location, "Wal-Asr")
-                    views.setTextViewText(R.id.widget_dashboard_dates, "—")
-                    views.setTextViewText(R.id.widget_dashboard_temp, "—°")
+
+                    val defaultColors = resolveThemeColors(true, false, false)
+                    views.setImageViewBitmap(
+                        R.id.widget_dashboard_location,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            "Wal-Asr",
+                            10.5f,
+                            defaultColors.primaryTextColor,
+                            WidgetTypographyRenderer.getOutfitBold(context)
+                        )
+                    )
+                    views.setImageViewBitmap(
+                        R.id.widget_dashboard_dates,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            "—",
+                            9.5f,
+                            defaultColors.primaryTextColor,
+                            WidgetTypographyRenderer.getOutfitBold(context)
+                        )
+                    )
+                    views.setImageViewBitmap(
+                        R.id.widget_dashboard_temp,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            "—°",
+                            32f,
+                            Color.parseColor("#F2E7D2"),
+                            WidgetTypographyRenderer.getOutfitBlack(context)
+                        )
+                    )
                     val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, "clear-day", 180)
                     if (weatherBmp != null) {
                         views.setImageViewBitmap(R.id.widget_dashboard_weather_icon, weatherBmp)
                     }
 
-                    bindLinearMoonPhases(views, context, null, "fr")
+                    renderPrayerCards(
+                        views = views,
+                        context = context,
+                        times = null,
+                        labels = null,
+                        activeKey = "dhuhr",
+                        isDark = true,
+                        isBordeaux = false,
+                        isCafe = false,
+                        primaryColor = defaultColors.primaryTextColor,
+                        mutedColor = defaultColors.subMutedColor
+                    )
+
+                    bindLinearMoonPhases(views, context, null, "fr", defaultColors)
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -320,6 +450,76 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             }
 
             return views
+        }
+
+        data class DashboardThemeColors(
+            val primaryTextColor: Int,
+            val subMutedColor: Int,
+            val themeAccentColor: Int,
+            val metricTextColor: Int,
+            val nextLabelColor: Int,
+            val nextNameColor: Int,
+            val countdownColor: Int,
+            val feelsLikeColor: Int,
+            val minMaxColor: Int,
+            val inactivePhaseNameColor: Int,
+            val inactivePhaseDateColor: Int,
+            val inactivePhaseTimeColor: Int
+        )
+
+        private fun resolveThemeColors(isDark: Boolean, isBordeaux: Boolean, isCafe: Boolean): DashboardThemeColors {
+            val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+            val subMutedColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
+            val themeAccentColor = if (isDark) {
+                Color.parseColor("#62B89A")
+            } else if (isCafe) {
+                Color.parseColor("#6F4E37")
+            } else if (isBordeaux) {
+                Color.parseColor("#7F1734")
+            } else {
+                Color.parseColor("#0F4D44")
+            }
+            val metricTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#334155")
+            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
+            val nextNameColor = if (isDark) Color.WHITE else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
+            val countdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+            val feelsLikeColor = if (isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#F1F5F9")
+            val minMaxColor = if (isDark) Color.parseColor("#CBD5E1") else Color.parseColor("#E2E8F0")
+
+            val inactivePhaseNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+            val inactivePhaseDateColor = if (isDark) {
+                Color.parseColor("#C5BEB3")
+            } else if (isCafe) {
+                Color.parseColor("#5A4537")
+            } else if (isBordeaux) {
+                Color.parseColor("#6A2638")
+            } else {
+                Color.parseColor("#1B4D43")
+            }
+            val inactivePhaseTimeColor = if (isDark) {
+                Color.parseColor("#C5BEB3")
+            } else if (isCafe) {
+                Color.parseColor("#7D6B5D")
+            } else if (isBordeaux) {
+                Color.parseColor("#7D4E5B")
+            } else {
+                Color.parseColor("#3B6158")
+            }
+
+            return DashboardThemeColors(
+                primaryTextColor = primaryTextColor,
+                subMutedColor = subMutedColor,
+                themeAccentColor = themeAccentColor,
+                metricTextColor = metricTextColor,
+                nextLabelColor = nextLabelColor,
+                nextNameColor = nextNameColor,
+                countdownColor = countdownColor,
+                feelsLikeColor = feelsLikeColor,
+                minMaxColor = minMaxColor,
+                inactivePhaseNameColor = inactivePhaseNameColor,
+                inactivePhaseDateColor = inactivePhaseDateColor,
+                inactivePhaseTimeColor = inactivePhaseTimeColor
+            )
         }
 
         private fun applyCardTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isBordeaux: Boolean = false, isCafe: Boolean = false) {
@@ -338,8 +538,6 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_dashboard_location_pill, "setBackgroundResource", pillRes)
             views.setInt(R.id.widget_dashboard_dates_pill, "setBackgroundResource", pillRes)
 
-            val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val subMutedColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
             val nextStripRes = if (isDark) {
                 R.drawable.widget_badge_emerald_dark
             } else if (isCafe) {
@@ -350,22 +548,6 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 R.drawable.widget_badge_emerald_light
             }
             views.setInt(R.id.widget_dashboard_next_strip, "setBackgroundResource", nextStripRes)
-
-            val nextLabelColor = if (isDark) Color.parseColor("#A7F3D0") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
-            val nextNameColor = if (isDark) Color.WHITE else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#0F4D44")
-            val countdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-
-            views.setTextColor(R.id.widget_dashboard_next_label, nextLabelColor)
-            views.setTextColor(R.id.widget_dashboard_next_name, nextNameColor)
-            views.setTextColor(R.id.widget_dashboard_countdown, countdownColor)
-
-            views.setTextColor(R.id.widget_dashboard_progress_sub, subMutedColor)
-            views.setTextColor(R.id.widget_dashboard_progress_percent, subMutedColor)
-
-            // Textes météo sur la bannière céleste
-            val bannerMutedColor = if (isDark) Color.parseColor("#CBD5E1") else Color.parseColor("#E2E8F0")
-            views.setTextColor(R.id.widget_dashboard_feels_like, if (isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#F1F5F9"))
-            views.setTextColor(R.id.widget_dashboard_min_max, bannerMutedColor)
 
             // Curseur de progression selon le thème
             if (isDark) {
@@ -392,7 +574,6 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
 
             // Pastilles météo atmosphériques (Row 1 & Row 2)
             val metricPillBg = if (isDark) R.drawable.widget_metric_pill_dark else R.drawable.widget_metric_pill_light
-            val metricTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#334155")
             val metricIds = intArrayOf(
                 R.id.widget_dashboard_metric_humidity,
                 R.id.widget_dashboard_metric_wind,
@@ -405,23 +586,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             )
             for (id in metricIds) {
                 views.setInt(id, "setBackgroundResource", metricPillBg)
-                views.setTextColor(id, metricTextColor)
             }
-
-            // Labels prières du bas (5 prières & Chourouq)
-            views.setTextColor(R.id.name_dashboard_fajr, subMutedColor)
-            views.setTextColor(R.id.name_dashboard_sunrise, subMutedColor)
-            views.setTextColor(R.id.name_dashboard_dhuhr, subMutedColor)
-            views.setTextColor(R.id.name_dashboard_asr, subMutedColor)
-            views.setTextColor(R.id.name_dashboard_maghrib, subMutedColor)
-            views.setTextColor(R.id.name_dashboard_isha, subMutedColor)
-
-            views.setTextColor(R.id.time_dashboard_fajr, primaryTextColor)
-            views.setTextColor(R.id.time_dashboard_sunrise, primaryTextColor)
-            views.setTextColor(R.id.time_dashboard_dhuhr, primaryTextColor)
-            views.setTextColor(R.id.time_dashboard_asr, primaryTextColor)
-            views.setTextColor(R.id.time_dashboard_maghrib, primaryTextColor)
-            views.setTextColor(R.id.time_dashboard_isha, primaryTextColor)
 
             // Tuile Éphéméride Lune
             val tileRes = if (isCafe) {
@@ -433,20 +598,6 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             }
             views.setInt(R.id.widget_dashboard_moon_card, "setBackgroundResource", tileRes)
 
-            // Tuile Éphéméride Lune : PHASES DU CYCLE adaptées selon le thème
-            val themeAccentColor = if (isDark) {
-                Color.parseColor("#62B89A")
-            } else if (isCafe) {
-                Color.parseColor("#6F4E37")
-            } else if (isBordeaux) {
-                Color.parseColor("#7F1734")
-            } else {
-                Color.parseColor("#0F4D44")
-            }
-
-            val moonTitleColor = if (isDark) Color.parseColor("#F2E7D2") else themeAccentColor
-            views.setTextColor(R.id.widget_dashboard_moon_title, moonTitleColor)
-
             val badgeBgRes = if (isDark) {
                 R.drawable.widget_badge_emerald_dark
             } else if (isCafe) {
@@ -457,13 +608,8 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 R.drawable.widget_badge_emerald_light
             }
             views.setInt(R.id.widget_dashboard_moon_next_badge, "setBackgroundResource", badgeBgRes)
-            views.setTextColor(R.id.widget_dashboard_moon_next_badge, themeAccentColor)
 
             // Progression du quartier
-            val currentProgressColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            views.setTextColor(R.id.widget_dashboard_moon_progress_current, currentProgressColor)
-            views.setTextColor(R.id.widget_dashboard_moon_progress_target, themeAccentColor)
-
             if (isDark) {
                 views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_dark, View.VISIBLE)
                 views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_light, View.GONE)
@@ -486,58 +632,6 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_dashboard_moon_progress_bar_cafe_light, View.GONE)
             }
 
-            // 4 colonnes linéaires : Noms, dates et heures colorés selon le thème
-            val phaseNameIds = intArrayOf(
-                R.id.widget_dashboard_moon_phase_1_name,
-                R.id.widget_dashboard_moon_phase_2_name,
-                R.id.widget_dashboard_moon_phase_3_name,
-                R.id.widget_dashboard_moon_phase_4_name
-            )
-            val phaseDateIds = intArrayOf(
-                R.id.widget_dashboard_moon_phase_1_date,
-                R.id.widget_dashboard_moon_phase_2_date,
-                R.id.widget_dashboard_moon_phase_3_date,
-                R.id.widget_dashboard_moon_phase_4_date
-            )
-            val phaseTimeIds = intArrayOf(
-                R.id.widget_dashboard_moon_phase_1_time,
-                R.id.widget_dashboard_moon_phase_2_time,
-                R.id.widget_dashboard_moon_phase_3_time,
-                R.id.widget_dashboard_moon_phase_4_time
-            )
-
-            val inactivePhaseNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val inactivePhaseDateColor = if (isDark) {
-                Color.parseColor("#C5BEB3")
-            } else if (isCafe) {
-                Color.parseColor("#5A4537")
-            } else if (isBordeaux) {
-                Color.parseColor("#6A2638")
-            } else {
-                Color.parseColor("#1B4D43")
-            }
-            val inactivePhaseTimeColor = if (isDark) {
-                Color.parseColor("#C5BEB3")
-            } else if (isCafe) {
-                Color.parseColor("#7D6B5D")
-            } else if (isBordeaux) {
-                Color.parseColor("#7D4E5B")
-            } else {
-                Color.parseColor("#3B6158")
-            }
-
-            for (i in 0..3) {
-                if (i == 0) {
-                    views.setTextColor(phaseNameIds[i], themeAccentColor)
-                    views.setTextColor(phaseDateIds[i], themeAccentColor)
-                    views.setTextColor(phaseTimeIds[i], themeAccentColor)
-                } else {
-                    views.setTextColor(phaseNameIds[i], inactivePhaseNameColor)
-                    views.setTextColor(phaseDateIds[i], inactivePhaseDateColor)
-                    views.setTextColor(phaseTimeIds[i], inactivePhaseTimeColor)
-                }
-            }
-
             val sepColor = if (isDark) {
                 Color.parseColor("#1FFFFFFF")
             } else if (isCafe) {
@@ -552,26 +646,136 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_dashboard_moon_sep_3, "setBackgroundColor", sepColor)
         }
 
+        private data class PrayerCardInfo(
+            val key: String,
+            val cellId: Int,
+            val nameId: Int,
+            val timeId: Int,
+            val defaultLabel: String,
+            val labelKey: String
+        )
+
+        private fun renderPrayerCards(
+            views: RemoteViews,
+            context: Context,
+            times: JSONObject?,
+            labels: JSONObject?,
+            activeKey: String,
+            isDark: Boolean,
+            isBordeaux: Boolean,
+            isCafe: Boolean,
+            primaryColor: Int,
+            mutedColor: Int
+        ) {
+            val list = listOf(
+                PrayerCardInfo("fajr", R.id.cell_dashboard_fajr, R.id.name_dashboard_fajr, R.id.time_dashboard_fajr, "Fajr", "fajr"),
+                PrayerCardInfo("sunrise", R.id.cell_dashboard_sunrise, R.id.name_dashboard_sunrise, R.id.time_dashboard_sunrise, "Chourouq", "sunrise"),
+                PrayerCardInfo("dhuhr", R.id.cell_dashboard_dhuhr, R.id.name_dashboard_dhuhr, R.id.time_dashboard_dhuhr, "Dhouhr", "dhuhr"),
+                PrayerCardInfo("asr", R.id.cell_dashboard_asr, R.id.name_dashboard_asr, R.id.time_dashboard_asr, "Asr", "asr"),
+                PrayerCardInfo("maghrib", R.id.cell_dashboard_maghrib, R.id.name_dashboard_maghrib, R.id.time_dashboard_maghrib, "Maghrib", "maghrib"),
+                PrayerCardInfo("isha", R.id.cell_dashboard_isha, R.id.name_dashboard_isha, R.id.time_dashboard_isha, "Icha", "isha")
+            )
+
+            val inactiveBg = if (isDark) R.drawable.widget_badge_anthracite_dark else R.drawable.widget_badge_anthracite_light
+            val activeBg = if (isDark) {
+                R.drawable.widget_row_highlight_dark
+            } else if (isCafe) {
+                R.drawable.widget_row_highlight_cafe_light
+            } else if (isBordeaux) {
+                R.drawable.widget_row_highlight_bordeaux_light
+            } else {
+                R.drawable.widget_row_highlight_light
+            }
+
+            val normalizedKey = when (activeKey.lowercase()) {
+                "chourouq" -> "sunrise"
+                "dhouhr" -> "dhuhr"
+                "icha" -> "isha"
+                else -> activeKey.lowercase()
+            }
+
+            for (item in list) {
+                val isActive = (item.key == normalizedKey)
+                views.setInt(item.cellId, "setBackgroundResource", if (isActive) activeBg else inactiveBg)
+
+                val nameStr = labels?.optString(item.labelKey, item.defaultLabel) ?: item.defaultLabel
+                val timeStr = times?.optString(item.labelKey, "--:--") ?: "--:--"
+
+                val nameColor = if (isActive) Color.WHITE else mutedColor
+                val timeColor = if (isActive) Color.WHITE else primaryColor
+
+                val nameFont = if (isActive) WidgetTypographyRenderer.getOutfitBold(context) else WidgetTypographyRenderer.getOutfitMedium(context)
+                val timeFont = if (isActive) WidgetTypographyRenderer.getOutfitBlack(context) else WidgetTypographyRenderer.getOutfitBold(context)
+
+                views.setImageViewBitmap(
+                    item.nameId,
+                    WidgetTypographyRenderer.createTextBitmap(context, nameStr, 9f, nameColor, nameFont, align = Paint.Align.CENTER)
+                )
+                views.setImageViewBitmap(
+                    item.timeId,
+                    WidgetTypographyRenderer.createTextBitmap(context, timeStr, 10.5f, timeColor, timeFont, align = Paint.Align.CENTER)
+                )
+            }
+        }
+
         private fun bindLinearMoonPhases(
             views: RemoteViews,
             context: Context,
             json: JSONObject?,
-            language: String
+            language: String,
+            colors: DashboardThemeColors
         ) {
             val title = json?.optString("moonCycleTitle", if (language == "ar") "أطوار الدورة القمرية" else if (language == "en") "LUNAR PHASES" else "PHASES DU CYCLE")
                 ?: (if (language == "ar") "أطوار الدورة القمرية" else if (language == "en") "LUNAR PHASES" else "PHASES DU CYCLE")
-            views.setTextViewText(R.id.widget_dashboard_moon_title, title)
+            views.setImageViewBitmap(
+                R.id.widget_dashboard_moon_title,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    title,
+                    8.0f,
+                    colors.primaryTextColor,
+                    WidgetTypographyRenderer.getOutfitBold(context),
+                    letterSpacing = 0.03f
+                )
+            )
 
             val nextBadgeLabel = json?.optString("nextBadgeLabel", if (language == "ar") "القادم" else if (language == "en") "Next" else "Prochain")
                 ?: (if (language == "ar") "القادم" else if (language == "en") "Next" else "Prochain")
-            views.setTextViewText(R.id.widget_dashboard_moon_next_badge, nextBadgeLabel)
+            views.setImageViewBitmap(
+                R.id.widget_dashboard_moon_next_badge,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    nextBadgeLabel,
+                    7.5f,
+                    colors.themeAccentColor,
+                    WidgetTypographyRenderer.getOutfitBold(context)
+                )
+            )
 
             val currentPctStr = json?.optString("moonProgressCurrent", "—") ?: "—"
             val targetPctStr = json?.optString("moonProgressTarget", "—") ?: "—"
             val progressPct = json?.optInt("moonProgressPct", 0) ?: 0
 
-            views.setTextViewText(R.id.widget_dashboard_moon_progress_current, currentPctStr)
-            views.setTextViewText(R.id.widget_dashboard_moon_progress_target, targetPctStr)
+            views.setImageViewBitmap(
+                R.id.widget_dashboard_moon_progress_current,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    currentPctStr,
+                    8f,
+                    colors.primaryTextColor,
+                    WidgetTypographyRenderer.getOutfitBold(context)
+                )
+            )
+            views.setImageViewBitmap(
+                R.id.widget_dashboard_moon_progress_target,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    targetPctStr,
+                    8f,
+                    colors.themeAccentColor,
+                    WidgetTypographyRenderer.getOutfitBold(context)
+                )
+            )
 
             val barIds = intArrayOf(
                 R.id.widget_dashboard_moon_progress_bar_dark,
@@ -654,59 +858,24 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 )
 
                 views.setImageViewBitmap(iconIds[i], phaseBmp)
-                views.setTextViewText(nameIds[i], label)
-                views.setTextViewText(dateIds[i], dateStr)
-                views.setTextViewText(timeIds[i], timeStr)
-            }
-        }
 
-        private fun highlightActivePrayerCell(
-            views: RemoteViews,
-            activeKey: String,
-            isDark: Boolean = true,
-            isBordeaux: Boolean = false,
-            isCafe: Boolean = false
-        ) {
-            val cells = mapOf(
-                "fajr" to Triple(R.id.cell_dashboard_fajr, R.id.name_dashboard_fajr, R.id.time_dashboard_fajr),
-                "sunrise" to Triple(R.id.cell_dashboard_sunrise, R.id.name_dashboard_sunrise, R.id.time_dashboard_sunrise),
-                "dhuhr" to Triple(R.id.cell_dashboard_dhuhr, R.id.name_dashboard_dhuhr, R.id.time_dashboard_dhuhr),
-                "asr" to Triple(R.id.cell_dashboard_asr, R.id.name_dashboard_asr, R.id.time_dashboard_asr),
-                "maghrib" to Triple(R.id.cell_dashboard_maghrib, R.id.name_dashboard_maghrib, R.id.time_dashboard_maghrib),
-                "isha" to Triple(R.id.cell_dashboard_isha, R.id.name_dashboard_isha, R.id.time_dashboard_isha)
-            )
+                val nColor = if (i == 0) colors.themeAccentColor else colors.inactivePhaseNameColor
+                val dColor = if (i == 0) colors.themeAccentColor else colors.inactivePhaseDateColor
+                val tColor = if (i == 0) colors.themeAccentColor else colors.inactivePhaseTimeColor
+                val font = if (i == 0) WidgetTypographyRenderer.getOutfitBold(context) else WidgetTypographyRenderer.getOutfitMedium(context)
 
-            val inactiveBg = if (isDark) R.drawable.widget_badge_anthracite_dark else R.drawable.widget_badge_anthracite_light
-            val activeBg = if (isDark) {
-                R.drawable.widget_row_highlight_dark
-            } else if (isCafe) {
-                R.drawable.widget_row_highlight_cafe_light
-            } else if (isBordeaux) {
-                R.drawable.widget_row_highlight_bordeaux_light
-            } else {
-                R.drawable.widget_row_highlight_light
-            }
-            val inactiveNameColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
-            val inactiveTimeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-
-            val normalizedKey = when (activeKey.lowercase()) {
-                "chourouq" -> "sunrise"
-                "dhouhr" -> "dhuhr"
-                "icha" -> "isha"
-                else -> activeKey.lowercase()
-            }
-
-            for ((key, triple) in cells) {
-                val (cellId, nameId, timeId) = triple
-                if (key == normalizedKey) {
-                    views.setInt(cellId, "setBackgroundResource", activeBg)
-                    views.setTextColor(nameId, Color.WHITE)
-                    views.setTextColor(timeId, Color.WHITE)
-                } else {
-                    views.setInt(cellId, "setBackgroundResource", inactiveBg)
-                    views.setTextColor(nameId, inactiveNameColor)
-                    views.setTextColor(timeId, inactiveTimeColor)
-                }
+                views.setImageViewBitmap(
+                    nameIds[i],
+                    WidgetTypographyRenderer.createTextBitmap(context, label, 8f, nColor, font, align = Paint.Align.CENTER)
+                )
+                views.setImageViewBitmap(
+                    dateIds[i],
+                    WidgetTypographyRenderer.createTextBitmap(context, dateStr, 7f, dColor, font, align = Paint.Align.CENTER)
+                )
+                views.setImageViewBitmap(
+                    timeIds[i],
+                    WidgetTypographyRenderer.createTextBitmap(context, timeStr, 7f, tColor, font, align = Paint.Align.CENTER)
+                )
             }
         }
 

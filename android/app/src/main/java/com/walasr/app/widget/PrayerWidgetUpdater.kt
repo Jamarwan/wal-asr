@@ -73,35 +73,100 @@ object PrayerWidgetUpdater {
             )
         }
 
-        val prayerKeys = listOf("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")
-        val prayerMinutes = prayerKeys.map { key ->
-            Pair(key, parseTimeToMinutes(timesObj.optString(key)))
-        }
-
         val now = Calendar.getInstance()
         val nowMinute = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
         val nowSeconds = now.get(Calendar.SECOND)
 
-        // Find next prayer today
+        val fajrMin = parseTimeToMinutes(timesObj.optString("fajr")) ?: (5 * 60 + 30)
+        val sunriseMin = parseTimeToMinutes(timesObj.optString("sunrise")) ?: (7 * 60)
+        val dhuhrMin = parseTimeToMinutes(timesObj.optString("dhuhr")) ?: (13 * 60)
+        val asrMin = parseTimeToMinutes(timesObj.optString("asr")) ?: (16 * 60 + 30)
+        val maghribMin = parseTimeToMinutes(timesObj.optString("maghrib")) ?: (19 * 60)
+        val ishaMin = parseTimeToMinutes(timesObj.optString("isha")) ?: (20 * 60 + 30)
+
+        val midnightStr = timesObj.optString("middleOfTheNight").ifEmpty { timesObj.optString("middleofthenight") }
+        val midnightMin = parseTimeToMinutes(midnightStr)
+
+        val tahajjudStr = timesObj.optString("lastThirdOfTheNight").ifEmpty { timesObj.optString("lastthirdofthenight") }
+        val tahajjudMin = parseTimeToMinutes(tahajjudStr)
+
         var nextKey = ""
         var nextMinute = -1
+        var prevKey = ""
+        var prevMinute = -1
         var isTomorrow = false
 
-        for (pair in prayerMinutes) {
-            val m = pair.second
-            if (m != null && m > nowMinute) {
-                nextKey = pair.first
-                nextMinute = m
-                break
+        if (nowMinute < ishaMin) {
+            if (nowMinute < fajrMin) {
+                if (midnightMin != null && nowMinute < midnightMin) {
+                    nextKey = "middleOfTheNight"
+                    nextMinute = midnightMin
+                    prevKey = "isha"
+                    prevMinute = ishaMin - 24 * 60
+                } else if (tahajjudMin != null && nowMinute < tahajjudMin) {
+                    nextKey = "lastThirdOfTheNight"
+                    nextMinute = tahajjudMin
+                    prevKey = if (midnightMin != null) "middleOfTheNight" else "isha"
+                    prevMinute = midnightMin ?: (ishaMin - 24 * 60)
+                } else {
+                    nextKey = "fajr"
+                    nextMinute = fajrMin
+                    prevKey = if (tahajjudMin != null) "lastThirdOfTheNight" else if (midnightMin != null) "middleOfTheNight" else "isha"
+                    prevMinute = tahajjudMin ?: midnightMin ?: (ishaMin - 24 * 60)
+                }
+            } else if (nowMinute < sunriseMin) {
+                nextKey = "sunrise"
+                nextMinute = sunriseMin
+                prevKey = "fajr"
+                prevMinute = fajrMin
+            } else if (nowMinute < dhuhrMin) {
+                nextKey = "dhuhr"
+                nextMinute = dhuhrMin
+                prevKey = "sunrise"
+                prevMinute = sunriseMin
+            } else if (nowMinute < asrMin) {
+                nextKey = "asr"
+                nextMinute = asrMin
+                prevKey = "dhuhr"
+                prevMinute = dhuhrMin
+            } else if (nowMinute < maghribMin) {
+                nextKey = "maghrib"
+                nextMinute = maghribMin
+                prevKey = "asr"
+                prevMinute = asrMin
+            } else {
+                nextKey = "isha"
+                nextMinute = ishaMin
+                prevKey = "maghrib"
+                prevMinute = maghribMin
             }
-        }
-
-        // If all prayers today have passed, next is Fajr tomorrow
-        if (nextKey.isEmpty()) {
-            val fajrMin = prayerMinutes.firstOrNull { it.first == "fajr" }?.second ?: (5 * 60 + 30)
-            nextKey = "fajr"
-            nextMinute = fajrMin
-            isTomorrow = true
+        } else {
+            // Après l'Icha : transition nocturne (Milieu de la nuit -> Dernier tiers -> Fajr demain)
+            if (midnightMin != null && midnightMin > 12 * 60 && nowMinute < midnightMin) {
+                nextKey = "middleOfTheNight"
+                nextMinute = midnightMin
+                prevKey = "isha"
+                prevMinute = ishaMin
+                isTomorrow = false
+            } else if (midnightMin != null && midnightMin < 12 * 60) {
+                nextKey = "middleOfTheNight"
+                nextMinute = midnightMin
+                prevKey = "isha"
+                prevMinute = ishaMin
+                isTomorrow = true
+            } else if (tahajjudMin != null) {
+                nextKey = "lastThirdOfTheNight"
+                nextMinute = tahajjudMin
+                prevKey = if (midnightMin != null) "middleOfTheNight" else "isha"
+                prevMinute = midnightMin ?: ishaMin
+                isTomorrow = true
+            } else {
+                nextKey = "fajr"
+                nextMinute = fajrMin
+                prevKey = "isha"
+                prevMinute = ishaMin
+                isTomorrow = true
+            }
         }
 
         val diffMinutes = if (!isTomorrow) {
@@ -112,40 +177,38 @@ object PrayerWidgetUpdater {
 
         val millisUntilNext = ((diffMinutes * 60) - nowSeconds).coerceAtLeast(1) * 1000L
 
-        // Calcul dynamique et autonome de la progression (%) entre prière précédente et suivante
-        val nextIdx = prayerKeys.indexOf(nextKey)
-        val (prevMinute, totalSpan) = if (!isTomorrow) {
-            if (nextIdx > 0) {
-                val pMin = prayerMinutes[nextIdx - 1].second ?: (nextMinute - 180)
-                Pair(pMin, (nextMinute - pMin).coerceAtLeast(1))
-            } else {
-                val ishaMin = prayerMinutes.lastOrNull { it.first == "isha" }?.second ?: (20 * 60 + 30)
-                val pMin = ishaMin - 24 * 60
-                Pair(pMin, (nextMinute - pMin).coerceAtLeast(1))
-            }
+        // Progression dynamique (%)
+        val totalSpan = if (!isTomorrow) {
+            (nextMinute - prevMinute).coerceAtLeast(1)
         } else {
-            val ishaMin = prayerMinutes.lastOrNull { it.first == "isha" }?.second ?: (20 * 60 + 30)
-            val fajrTomorrowMin = 24 * 60 + nextMinute
-            Pair(ishaMin, (fajrTomorrowMin - ishaMin).coerceAtLeast(1))
+            ((24 * 60 + nextMinute) - prevMinute).coerceAtLeast(1)
         }
         val elapsed = (nowMinute - prevMinute).coerceIn(0, totalSpan)
         val dynamicProgressPercent = ((elapsed.toFloat() / totalSpan.toFloat()) * 100).toInt().coerceIn(0, 100)
 
-        // Localized prayer name
+        // Nom localisé de la prière
         val prayerName = labelsObj?.optString(nextKey)?.takeIf { it.isNotEmpty() }
-            ?: when (nextKey) {
+            ?: when (nextKey.lowercase()) {
                 "fajr" -> if (language == "ar") "الفجر" else "Fajr"
-                "sunrise" -> if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq"
+                "sunrise", "chourouq" -> if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq"
                 "dhuhr" -> if (language == "ar") "الظهر" else if (language == "en") "Dhuhr" else "Dhouhr"
                 "asr" -> if (language == "ar") "العصر" else "Asr"
                 "maghrib" -> if (language == "ar") "المغرب" else "Maghrib"
                 "isha" -> if (language == "ar") "العشاء" else if (language == "en") "Isha" else "Icha"
+                "middleofthenight" -> if (language == "ar") "منتصف الليل" else if (language == "en") "Midnight" else "Milieu de la nuit"
+                "lastthirdofthenight" -> if (language == "ar") "الثلث الأخير" else if (language == "en") "Last 3rd" else "Dernier tiers"
                 else -> fallbackName
             }
 
-        val prayerTime = timesObj.optString(nextKey, "--:--")
+        val prayerTime = timesObj.optString(nextKey).ifEmpty {
+            when (nextKey.lowercase()) {
+                "middleofthenight" -> midnightStr
+                "lastthirdofthenight" -> tahajjudStr
+                else -> "--:--"
+            }
+        }.ifEmpty { "--:--" }
 
-        // Formatted countdown text
+        // Texte du compte à rebours
         val countdown = when {
             diffMinutes <= 0 -> {
                 when (language) {
@@ -172,14 +235,23 @@ object PrayerWidgetUpdater {
             }
         }
 
-        val activeHeader = if (nextKey == "sunrise") {
-            when (language) {
+        val activeHeader = when (nextKey.lowercase()) {
+            "sunrise" -> when (language) {
                 "ar" -> "شروق الشمس"
                 "en" -> "SUNRISE"
                 else -> "LEVER DU SOLEIL"
             }
-        } else {
-            when (language) {
+            "middleofthenight" -> when (language) {
+                "ar" -> "قيام الليل"
+                "en" -> "NIGHT PRAYER"
+                else -> "NUIT CANONIQUE"
+            }
+            "lastthirdofthenight" -> when (language) {
+                "ar" -> "الثلث الأخير"
+                "en" -> "TAHAJJUD"
+                else -> "DERNIER TIERS"
+            }
+            else -> when (language) {
                 "ar" -> "الصلاة القادمة"
                 "en" -> "NEXT PRAYER"
                 else -> "PROCHAINE PRIÈRE"
@@ -192,25 +264,27 @@ object PrayerWidgetUpdater {
             "dhuhr" to "الظهر",
             "asr" to "العصر",
             "maghrib" to "المغرب",
-            "isha" to "العشاء"
+            "isha" to "العشاء",
+            "middleofthenight" to "منتصف الليل",
+            "lastthirdofthenight" to "الثلث الأخير"
         )
-        val arName = arabicNames[nextKey] ?: ""
+        val arName = arabicNames[nextKey.lowercase()] ?: ""
         val activeNameBilingual = if (language != "ar" && arName.isNotEmpty()) {
             "$prayerName  $arName"
         } else {
             prayerName
         }
 
-        val prevIdx = if (nextIdx > 0) nextIdx - 1 else (prayerKeys.size - 1)
-        val prevKey = prayerKeys[prevIdx]
         val prevName = labelsObj?.optString(prevKey)?.takeIf { it.isNotEmpty() }
-            ?: when (prevKey) {
+            ?: when (prevKey.lowercase()) {
                 "fajr" -> if (language == "ar") "الفجر" else "Fajr"
-                "sunrise" -> if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq"
+                "sunrise", "chourouq" -> if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq"
                 "dhuhr" -> if (language == "ar") "الظهر" else if (language == "en") "Dhuhr" else "Dhouhr"
                 "asr" -> if (language == "ar") "العصر" else "Asr"
                 "maghrib" -> if (language == "ar") "المغرب" else "Maghrib"
                 "isha" -> if (language == "ar") "العشاء" else if (language == "en") "Isha" else "Icha"
+                "middleofthenight" -> if (language == "ar") "منتصف الليل" else if (language == "en") "Midnight" else "Milieu de la nuit"
+                "lastthirdofthenight" -> if (language == "ar") "الثلث الأخير" else if (language == "en") "Last 3rd" else "Dernier tiers"
                 else -> "Fajr"
             }
         val prevTime = timesObj.optString(prevKey, "")

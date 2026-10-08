@@ -5,6 +5,12 @@ import sharp from 'sharp';
 // Resolve project root
 const ROOT_DIR = process.cwd();
 
+// CLI Flags : node scripts/generate-widget-previews.mjs [--dark | --light | --all]
+const isDarkRequested = process.argv.includes('--dark');
+const isAllRequested = process.argv.includes('--all');
+// Par défaut, mode LIGHT activé conformément au souhait utilisateur
+const defaultMode = isDarkRequested ? 'dark' : 'light';
+
 // Directories
 const SVG_OUT_DIR = path.join(ROOT_DIR, 'assets', 'walasr_branding', 'SVG', 'widgets');
 const PNG_OUT_DIR = path.join(ROOT_DIR, 'assets', 'walasr_branding', 'PNG', 'widgets');
@@ -73,8 +79,19 @@ const commonDefs = `
       <stop offset="0%" stop-color="#0F4D44"/>
       <stop offset="100%" stop-color="#46A081"/>
     </linearGradient>
+    <linearGradient id="petroleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00798E"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <!-- Ciel Diurne / Plein Jour Wal-Asr (Light Mode) -->
+    <linearGradient id="daySky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1565C0"/>
+      <stop offset="45%" stop-color="#2196F3"/>
+      <stop offset="85%" stop-color="#64B5F6"/>
+      <stop offset="100%" stop-color="#B3E5FC"/>
+    </linearGradient>
     <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.18"/>
     </filter>
   </defs>
 `;
@@ -82,217 +99,224 @@ const commonDefs = `
 // =========================================================================
 // 1. WIDGET MEDIUM (Horaires 6 Prières 4x2) - 800 x 400 px
 // =========================================================================
-function generateMediumSvg() {
+function generateMediumSvg(mode = 'light') {
+  const isLight = mode === 'light';
+  const cardBg = isLight ? '#FAF7F2' : '#1C1E22';
+  const headerPillBg = isLight ? '#00798E' : '#0F4D44';
+  const heroStripBg = isLight ? '#00798E' : '#0F4D44';
+  const heroStripBorder = isLight ? '#006375' : '#165B50';
+  const heroSubColor = isLight ? '#E0F2FE' : '#A7F3D0';
+  const inactiveCellBg = isLight ? '#EDE8DF' : '#25282F';
+  const activeCellBg = isLight ? '#00798E' : '#0F4D44';
+  const activeCellStroke = isLight ? '#46A081' : '#46A081';
+  const textTimeInactive = isLight ? '#1A1814' : '#F2E7D2';
+  const textNameInactive = isLight ? '#64748B' : '#8E887E';
+  const textArabicInactive = isLight ? '#8E887E' : '#64748B';
+
   return `<svg width="800" height="400" viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">
   ${commonDefs}
   <!-- Card Background -->
-  <rect x="16" y="16" width="768" height="368" rx="26" ry="26" fill="#1C1E22" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
+  <rect x="16" y="16" width="768" height="368" rx="26" ry="26" fill="${cardBg}" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
 
-  <!-- Top Header -->
-  <text x="44" y="55" font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="#8E887E">Wal-Asr • Dakar</text>
-  <text x="720" y="55" font-family="'Outfit', sans-serif" font-weight="500" font-size="19" fill="#F59E0B" text-anchor="end">13 Rabia ath-Thani 1448</text>
-  <text x="744" y="55" font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="#8E887E">↻</text>
+  <!-- Top Header Badges -->
+  <g transform="translate(40, 34)">
+    <rect width="140" height="34" rx="17" fill="${headerPillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <text x="70" y="22" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#F2E7D2" text-anchor="middle">Dakar  ↻</text>
+  </g>
+  <g transform="translate(420, 34)">
+    <rect width="340" height="34" rx="17" fill="${headerPillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <text x="170" y="22" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#F2E7D2" text-anchor="middle">jeu. 8 oct. • 27 Rabia ath-Thani 1448</text>
+  </g>
 
   <!-- Hero Next Prayer Strip -->
-  <rect x="40" y="80" width="720" height="52" rx="14" ry="14" fill="#0F4D44" stroke="#165B50" stroke-width="1.2"/>
-  <text x="62" y="113" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#A7F3D0" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
-  <text x="238" y="113" font-family="'Outfit', sans-serif" font-size="16" fill="#A7F3D0"> · </text>
+  <rect x="40" y="80" width="720" height="52" rx="14" ry="14" fill="${heroStripBg}" stroke="${heroStripBorder}" stroke-width="1.2"/>
+  <text x="62" y="113" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="${heroSubColor}" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
+  <text x="238" y="113" font-family="'Outfit', sans-serif" font-size="16" fill="${heroSubColor}"> · </text>
   <text x="258" y="114" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#F2E7D2">Dhouhr</text>
   <text x="736" y="114" font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="#F2E7D2" text-anchor="end">dans 01:24</text>
 
   <!-- 6 Prayer Columns Grid -->
   <!-- Fajr -->
   <g transform="translate(40, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#25282F"/>
-    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Fajr</text>
-    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">05:53</text>
-    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">الفجر</text>
+    <rect width="115" height="210" rx="14" ry="14" fill="${inactiveCellBg}"/>
+    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Fajr</text>
+    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="${textTimeInactive}" text-anchor="middle">05:53</text>
+    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">الفجر</text>
   </g>
   <!-- Chourouq -->
   <g transform="translate(161, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#25282F"/>
-    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#8E887E" text-anchor="middle">Chourouq</text>
-    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">07:40</text>
-    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="19" fill="#64748B" text-anchor="middle">الشروق</text>
+    <rect width="115" height="210" rx="14" ry="14" fill="${inactiveCellBg}"/>
+    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="${textNameInactive}" text-anchor="middle">Chourouq</text>
+    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="${textTimeInactive}" text-anchor="middle">07:40</text>
+    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="19" fill="${textArabicInactive}" text-anchor="middle">الشروق</text>
   </g>
   <!-- Dhouhr (ACTIVE HIGHLIGHT) -->
   <g transform="translate(282, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#0F4D44" stroke="#46A081" stroke-width="2"/>
+    <rect width="115" height="210" rx="14" ry="14" fill="${activeCellBg}" stroke="${activeCellStroke}" stroke-width="2"/>
     <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="700" font-size="18" fill="#A7F3D0" text-anchor="middle">Dhouhr</text>
     <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="900" font-size="27" fill="#F2E7D2" text-anchor="middle">13:43</text>
     <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="21" fill="#A7F3D0" text-anchor="middle">الظهر</text>
   </g>
   <!-- Asr -->
   <g transform="translate(403, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#25282F"/>
-    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Asr</text>
-    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">17:05</text>
-    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">العصر</text>
+    <rect width="115" height="210" rx="14" ry="14" fill="${inactiveCellBg}"/>
+    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Asr</text>
+    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="${textTimeInactive}" text-anchor="middle">17:05</text>
+    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">العصر</text>
   </g>
   <!-- Maghrib -->
   <g transform="translate(524, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#25282F"/>
-    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Maghrib</text>
-    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">19:42</text>
-    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">المغرب</text>
+    <rect width="115" height="210" rx="14" ry="14" fill="${inactiveCellBg}"/>
+    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Maghrib</text>
+    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="${textTimeInactive}" text-anchor="middle">19:42</text>
+    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">المغرب</text>
   </g>
   <!-- Icha -->
   <g transform="translate(645, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#25282F"/>
-    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Icha</text>
-    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">20:56</text>
-    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">العشاء</text>
+    <rect width="115" height="210" rx="14" ry="14" fill="${inactiveCellBg}"/>
+    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Icha</text>
+    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="${textTimeInactive}" text-anchor="middle">20:56</text>
+    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">العشاء</text>
   </g>
 </svg>`;
 }
 
 // =========================================================================
-// 2. WIDGET FULL (Dashboard Complet 4x4) - 800 x 800 px
+// 2. WIDGET FULL (Dashboard Complet Météo + Prières 4x4) - 800 x 800 px
 // =========================================================================
-function generateFullSvg() {
+function generateFullSvg(mode = 'light') {
+  const isLight = mode === 'light';
+  const cardBg = isLight ? '#FAF7F2' : '#1C1E22';
+  const pillBg = isLight ? '#00798E' : '#0F4D44';
+  const textTemp = isLight ? '#1A1814' : '#F2E7D2';
+  const textWeatherLabel = isLight ? '#0284C7' : '#38BDF8';
+  const textSecondary = isLight ? '#64748B' : '#8E887E';
+  const weatherPillBg = isLight ? '#EDE8DF' : '#25282F';
+  const textMetric = isLight ? '#1A1814' : '#C5BEB3';
+  const dividerStroke = isLight ? '#E2D9CC' : '#2E323B';
+  const prayerHeroName = isLight ? '#1A1814' : '#F2E7D2';
+  const prayerHeroAccent = isLight ? '#00798E' : '#46A081';
+  const countdownAccent = isLight ? '#B45309' : '#CFAE68';
+  const inactiveCellBg = isLight ? '#EDE8DF' : '#25282F';
+  const activeCellBg = isLight ? '#00798E' : '#0F4D44';
+
   return `<svg width="800" height="800" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
   ${commonDefs}
   <!-- Card Background -->
-  <rect x="16" y="16" width="768" height="768" rx="28" ry="28" fill="#1C1E22" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
+  <rect x="16" y="16" width="768" height="768" rx="28" ry="28" fill="${cardBg}" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
 
   <!-- Top Header Pills -->
-  <!-- Left Pill: Grand Yoff ↻ -->
   <g transform="translate(42, 42)">
-    <rect width="180" height="36" rx="18" fill="#0F4D44" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <rect width="180" height="36" rx="18" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
     <text x="90" y="24" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#F2E7D2" text-anchor="middle">Grand Yoff  ↻</text>
   </g>
-  <!-- Right Pill: sam. 3 oct. • 22 Rabia 1448 -->
   <g transform="translate(488, 42)">
-    <rect width="270" height="36" rx="18" fill="#0F4D44" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <rect width="270" height="36" rx="18" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
     <text x="135" y="24" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#F2E7D2" text-anchor="middle">sam. 3 oct. • 22 Rabia 1448</text>
   </g>
 
-  <!-- Weather Section -->
-  <text x="44" y="170" font-family="'Outfit', sans-serif" font-weight="900" font-size="76" fill="#F2E7D2">28°</text>
-  <text x="210" y="138" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="#38BDF8">Ciel dégagé</text>
-  <text x="210" y="172" font-family="'Outfit', sans-serif" font-weight="500" font-size="19" fill="#8E887E">Ressenti 33°</text>
+  <!-- Weather Section (Avec icône Lottie Meteocons agrandie 78dp) -->
+  <text x="44" y="170" font-family="'Outfit', sans-serif" font-weight="900" font-size="76" fill="${textTemp}">28°</text>
+  <text x="210" y="138" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textWeatherLabel}">Ciel dégagé</text>
+  <text x="210" y="172" font-family="'Outfit', sans-serif" font-weight="500" font-size="19" fill="${textSecondary}">Ressenti 33°</text>
 
-  <!-- Stylized Sun / Weather Icon at Right -->
-  <g transform="translate(680, 145)">
-    <circle cx="0" cy="0" r="28" fill="#F59E0B" opacity="0.25"/>
-    <circle cx="0" cy="0" r="20" fill="#FBBF24"/>
-    <g stroke="#FBBF24" stroke-width="3" stroke-linecap="round">
-      <line x1="0" y1="-28" x2="0" y2="-34"/>
-      <line x1="0" y1="28" x2="0" y2="34"/>
-      <line x1="-28" y1="0" x2="-34" y2="0"/>
-      <line x1="28" y1="0" x2="34" y2="0"/>
-      <line x1="-20" y1="-20" x2="-25" y2="-25"/>
-      <line x1="20" y1="20" x2="25" y2="25"/>
-      <line x1="-20" y1="20" x2="-25" y2="25"/>
-      <line x1="20" y1="-20" x2="25" y2="-25"/>
+  <!-- Stylized Sun / Weather Icon Agrandie (78dp) -->
+  <g transform="translate(685, 142)">
+    <circle cx="0" cy="0" r="38" fill="#F59E0B" opacity="0.22"/>
+    <circle cx="0" cy="0" r="28" fill="#FBBF24"/>
+    <g stroke="#FBBF24" stroke-width="3.5" stroke-linecap="round">
+      <line x1="0" y1="-38" x2="0" y2="-46"/>
+      <line x1="0" y1="38" x2="0" y2="46"/>
+      <line x1="-38" y1="0" x2="-46" y2="0"/>
+      <line x1="38" y1="0" x2="46" y2="0"/>
+      <line x1="-27" y1="-27" x2="-33" y2="-33"/>
+      <line x1="27" y1="27" x2="33" y2="33"/>
+      <line x1="-27" y1="27" x2="-33" y2="33"/>
+      <line x1="27" y1="-27" x2="33" y2="-33"/>
     </g>
   </g>
 
   <!-- Weather Metrics Row 1 (5 pills) -->
   <g transform="translate(42, 210)">
-    <g transform="translate(0, 0)">
-      <rect width="138" height="38" rx="10" fill="#25282F"/>
-      <text x="69" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#C5BEB3" text-anchor="middle">💧 82%</text>
-    </g>
-    <g transform="translate(144, 0)">
-      <rect width="138" height="38" rx="10" fill="#25282F"/>
-      <text x="69" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#C5BEB3" text-anchor="middle">💨 12 km/h</text>
-    </g>
-    <g transform="translate(288, 0)">
-      <rect width="138" height="38" rx="10" fill="#25282F"/>
-      <text x="69" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#C5BEB3" text-anchor="middle">👁 23 km</text>
-    </g>
-    <g transform="translate(432, 0)">
-      <rect width="142" height="38" rx="10" fill="#25282F"/>
-      <text x="71" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#C5BEB3" text-anchor="middle">⏲ 1010 hPa</text>
-    </g>
-    <g transform="translate(580, 0)">
-      <rect width="136" height="38" rx="10" fill="#25282F"/>
-      <text x="68" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#C5BEB3" text-anchor="middle">☂ 5%</text>
-    </g>
+    <g transform="translate(0, 0)"><rect width="138" height="38" rx="10" fill="${weatherPillBg}"/><text x="69" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textMetric}" text-anchor="middle">💧 82%</text></g>
+    <g transform="translate(144, 0)"><rect width="138" height="38" rx="10" fill="${weatherPillBg}"/><text x="69" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textMetric}" text-anchor="middle">💨 12 km/h</text></g>
+    <g transform="translate(288, 0)"><rect width="138" height="38" rx="10" fill="${weatherPillBg}"/><text x="69" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textMetric}" text-anchor="middle">👁 23 km</text></g>
+    <g transform="translate(432, 0)"><rect width="142" height="38" rx="10" fill="${weatherPillBg}"/><text x="71" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textMetric}" text-anchor="middle">⏲ 1010 hPa</text></g>
+    <g transform="translate(580, 0)"><rect width="136" height="38" rx="10" fill="${weatherPillBg}"/><text x="68" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textMetric}" text-anchor="middle">☂ 5%</text></g>
   </g>
 
   <!-- Weather Metrics Row 2 (3 pills) -->
   <g transform="translate(42, 260)">
-    <g transform="translate(0, 0)">
-      <rect width="234" height="38" rx="10" fill="#25282F"/>
-      <text x="117" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#C5BEB3" text-anchor="middle">💧 Rosée 24°</text>
-    </g>
-    <g transform="translate(242, 0)">
-      <rect width="234" height="38" rx="10" fill="#25282F"/>
-      <text x="117" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#C5BEB3" text-anchor="middle">🌡️ Sol 26°</text>
-    </g>
-    <g transform="translate(484, 0)">
-      <rect width="232" height="38" rx="10" fill="#25282F"/>
-      <text x="116" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#C5BEB3" text-anchor="middle">☁️ Nuages 85%</text>
-    </g>
+    <g transform="translate(0, 0)"><rect width="234" height="38" rx="10" fill="${weatherPillBg}"/><text x="117" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textMetric}" text-anchor="middle">💧 Rosée 24°</text></g>
+    <g transform="translate(242, 0)"><rect width="234" height="38" rx="10" fill="${weatherPillBg}"/><text x="117" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textMetric}" text-anchor="middle">🌡️ Sol 26°</text></g>
+    <g transform="translate(484, 0)"><rect width="232" height="38" rx="10" fill="${weatherPillBg}"/><text x="116" y="25" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textMetric}" text-anchor="middle">☁️ Nuages 85%</text></g>
   </g>
 
   <!-- Thin Divider 1 -->
-  <line x1="42" y1="322" x2="758" y2="322" stroke="#2E323B" stroke-width="1.2"/>
+  <line x1="42" y1="322" x2="758" y2="322" stroke="${dividerStroke}" stroke-width="1.2"/>
 
   <!-- Next Prayer Section -->
-  <text x="44" y="360" font-family="'Outfit', sans-serif" font-weight="700" font-size="17" fill="#8E887E" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
-  <text x="756" y="360" font-family="'Outfit', sans-serif" font-weight="700" font-size="20" fill="#CFAE68" text-anchor="end">dans 3 h 55 min</text>
+  <text x="44" y="360" font-family="'Outfit', sans-serif" font-weight="700" font-size="17" fill="${textSecondary}" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
+  <text x="756" y="360" font-family="'Outfit', sans-serif" font-weight="700" font-size="20" fill="${countdownAccent}" text-anchor="end">dans 3 h 55 min</text>
 
   <!-- Hero Prayer Line -->
-  <text x="44" y="420" font-family="'Outfit', sans-serif" font-weight="900" font-size="44" fill="#F2E7D2">Fajr</text>
-  <text x="156" y="418" font-family="'KFGQPC', serif" font-size="36" fill="#46A081">الفجر</text>
-  <text x="756" y="422" font-family="'Outfit', sans-serif" font-weight="900" font-size="46" fill="#46A081" text-anchor="end">05:49</text>
+  <text x="44" y="420" font-family="'Outfit', sans-serif" font-weight="900" font-size="44" fill="${prayerHeroName}">Fajr</text>
+  <text x="156" y="418" font-family="'KFGQPC', serif" font-size="36" fill="${prayerHeroAccent}">الفجر</text>
+  <text x="756" y="422" font-family="'Outfit', sans-serif" font-weight="900" font-size="46" fill="${prayerHeroAccent}" text-anchor="end">05:49</text>
 
   <!-- Progress Bar -->
-  <rect x="42" y="445" width="716" height="8" rx="4" fill="#25282F"/>
-  <rect x="42" y="445" width="430" height="8" rx="4" fill="url(#emeraldGrad)"/>
+  <rect x="42" y="445" width="716" height="8" rx="4" fill="${weatherPillBg}"/>
+  <rect x="42" y="445" width="430" height="8" rx="4" fill="${isLight ? 'url(#petroleGrad)' : 'url(#emeraldGrad)'}"/>
 
   <!-- Previous Prayer / Progress Text -->
-  <text x="44" y="482" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#8E887E">Prière passée : Icha · 21:03</text>
-  <text x="756" y="482" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#8E887E" text-anchor="end">60% écoulé</text>
+  <text x="44" y="482" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textSecondary}">Prière passée : Icha · 21:03</text>
+  <text x="756" y="482" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textSecondary}" text-anchor="end">60% écoulé</text>
 
   <!-- Thin Divider 2 -->
-  <line x1="42" y1="510" x2="758" y2="510" stroke="#2E323B" stroke-width="1.2"/>
+  <line x1="42" y1="510" x2="758" y2="510" stroke="${dividerStroke}" stroke-width="1.2"/>
 
   <!-- 6 Prayer Columns Grid (Bottom) -->
   <!-- Fajr (ACTIVE) -->
   <g transform="translate(42, 532)">
-    <rect width="114" height="215" rx="14" ry="14" fill="#0F4D44" stroke="#46A081" stroke-width="2"/>
+    <rect width="114" height="215" rx="14" ry="14" fill="${activeCellBg}" stroke="#46A081" stroke-width="2"/>
     <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="700" font-size="18" fill="#A7F3D0" text-anchor="middle">Fajr</text>
     <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="900" font-size="26" fill="#F2E7D2" text-anchor="middle">05:49</text>
     <text x="57" y="174" font-family="'KFGQPC', serif" font-size="21" fill="#A7F3D0" text-anchor="middle">الفجر</text>
   </g>
   <!-- Chourouq -->
   <g transform="translate(162, 532)">
-    <rect width="114" height="215" rx="14" ry="14" fill="#25282F"/>
-    <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#8E887E" text-anchor="middle">Chourouq</text>
-    <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">07:05</text>
-    <text x="57" y="174" font-family="'KFGQPC', serif" font-size="19" fill="#64748B" text-anchor="middle">الشروق</text>
+    <rect width="114" height="215" rx="14" ry="14" fill="${inactiveCellBg}"/>
+    <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="${textSecondary}" text-anchor="middle">Chourouq</text>
+    <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="${textTemp}" text-anchor="middle">07:05</text>
+    <text x="57" y="174" font-family="'KFGQPC', serif" font-size="19" fill="${textSecondary}" text-anchor="middle">الشروق</text>
   </g>
   <!-- Dhouhr -->
   <g transform="translate(282, 532)">
-    <rect width="114" height="215" rx="14" ry="14" fill="#25282F"/>
-    <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Dhouhr</text>
-    <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">13:12</text>
-    <text x="57" y="174" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">الظهر</text>
+    <rect width="114" height="215" rx="14" ry="14" fill="${inactiveCellBg}"/>
+    <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textSecondary}" text-anchor="middle">Dhouhr</text>
+    <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="${textTemp}" text-anchor="middle">13:12</text>
+    <text x="57" y="174" font-family="'KFGQPC', serif" font-size="20" fill="${textSecondary}" text-anchor="middle">الظهر</text>
   </g>
   <!-- Asr -->
   <g transform="translate(402, 532)">
-    <rect width="114" height="215" rx="14" ry="14" fill="#25282F"/>
-    <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Asr</text>
-    <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">16:32</text>
-    <text x="57" y="174" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">العصر</text>
+    <rect width="114" height="215" rx="14" ry="14" fill="${inactiveCellBg}"/>
+    <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textSecondary}" text-anchor="middle">Asr</text>
+    <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="${textTemp}" text-anchor="middle">16:32</text>
+    <text x="57" y="174" font-family="'KFGQPC', serif" font-size="20" fill="${textSecondary}" text-anchor="middle">العصر</text>
   </g>
   <!-- Maghrib -->
   <g transform="translate(522, 532)">
-    <rect width="114" height="215" rx="14" ry="14" fill="#25282F"/>
-    <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Maghrib</text>
-    <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">19:15</text>
-    <text x="57" y="174" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">المغرب</text>
+    <rect width="114" height="215" rx="14" ry="14" fill="${inactiveCellBg}"/>
+    <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textSecondary}" text-anchor="middle">Maghrib</text>
+    <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="${textTemp}" text-anchor="middle">19:15</text>
+    <text x="57" y="174" font-family="'KFGQPC', serif" font-size="20" fill="${textSecondary}" text-anchor="middle">المغرب</text>
   </g>
   <!-- Icha -->
   <g transform="translate(642, 532)">
-    <rect width="114" height="215" rx="14" ry="14" fill="#25282F"/>
-    <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Icha</text>
-    <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">20:28</text>
-    <text x="57" y="174" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">العشاء</text>
+    <rect width="114" height="215" rx="14" ry="14" fill="${inactiveCellBg}"/>
+    <text x="57" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textSecondary}" text-anchor="middle">Icha</text>
+    <text x="57" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="${textTemp}" text-anchor="middle">20:28</text>
+    <text x="57" y="174" font-family="'KFGQPC', serif" font-size="20" fill="${textSecondary}" text-anchor="middle">العشاء</text>
   </g>
 </svg>`;
 }
@@ -300,285 +324,445 @@ function generateFullSvg() {
 // =========================================================================
 // 3. WIDGET SMALL (Prochaine Prière 2x2) - 400 x 400 px
 // =========================================================================
-function generateSmallSvg() {
+function generateSmallSvg(mode = 'light') {
+  const isLight = mode === 'light';
+  const cardBg = isLight ? '#FAF7F2' : '#1C1E22';
+  const textSub = isLight ? '#64748B' : '#8E887E';
+  const prayerNameColor = isLight ? '#00798E' : '#46A081';
+  const timeColor = isLight ? '#1A1814' : '#F2E7D2';
+  const badgeBg = isLight ? '#00798E' : '#0F4D44';
+  const dateColor = isLight ? '#B45309' : '#F59E0B';
+
   return `<svg width="400" height="400" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
   ${commonDefs}
   <!-- Card Background -->
-  <rect x="14" y="14" width="372" height="372" rx="26" ry="26" fill="#1C1E22" stroke="url(#goldGrad)" stroke-width="2.2" filter="url(#shadow)"/>
+  <rect x="14" y="14" width="372" height="372" rx="26" ry="26" fill="${cardBg}" stroke="url(#goldGrad)" stroke-width="2.2" filter="url(#shadow)"/>
 
   <!-- Content -->
-  <text x="36" y="66" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="#8E887E">Wal-Asr • Dakar</text>
-  <text x="36" y="120" font-family="'Outfit', sans-serif" font-weight="700" font-size="32" fill="#46A081">Dhouhr</text>
-  <text x="36" y="196" font-family="'Outfit', sans-serif" font-weight="900" font-size="56" fill="#F2E7D2">13:43</text>
+  <text x="36" y="66" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="${textSub}">Wal-Asr • Dakar</text>
+  <text x="36" y="120" font-family="'Outfit', sans-serif" font-weight="700" font-size="32" fill="${prayerNameColor}">Dhouhr</text>
+  <text x="36" y="196" font-family="'Outfit', sans-serif" font-weight="900" font-size="56" fill="${timeColor}">13:43</text>
 
   <!-- Countdown Badge -->
   <g transform="translate(36, 230)">
-    <rect width="160" height="38" rx="12" fill="#0F4D44" stroke="#165B50" stroke-width="1"/>
+    <rect width="160" height="38" rx="12" fill="${badgeBg}" stroke="url(#goldPillGrad)" stroke-width="1"/>
     <text x="80" y="25" font-family="'Outfit', sans-serif" font-weight="700" font-size="17" fill="#F2E7D2" text-anchor="middle">dans 01:24</text>
   </g>
 
   <!-- Hijri Date -->
-  <text x="36" y="328" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="#F59E0B">13 Rabia ath-Thani 1448</text>
+  <text x="36" y="328" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="${dateColor}">13 Rabia ath-Thani 1448</text>
 </svg>`;
 }
 
 // =========================================================================
 // 4. WIDGET HIJRI SQUARE (Date Hégirienne Carrée 2x2) - 400 x 400 px
 // =========================================================================
-function generateHijriSquareSvg() {
+function generateHijriSquareSvg(mode = 'light') {
+  const isLight = mode === 'light';
+  const cardBg = isLight ? '#FAF7F2' : '#1C1E22';
+  const goldTone = isLight ? '#B45309' : '#CFAE68';
+  const dayNameColor = isLight ? '#1A1814' : '#F2E7D2';
+  const monthColor = isLight ? '#64748B' : '#C5BEB3';
+
   return `<svg width="400" height="400" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
   ${commonDefs}
   <!-- Card Background -->
-  <rect x="14" y="14" width="372" height="372" rx="26" ry="26" fill="#1C1E22" stroke="url(#goldGrad)" stroke-width="2.2" filter="url(#shadow)"/>
+  <rect x="14" y="14" width="372" height="372" rx="26" ry="26" fill="${cardBg}" stroke="url(#goldGrad)" stroke-width="2.2" filter="url(#shadow)"/>
 
-  <!-- Badge Top -->
-  <text x="200" y="70" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#F59E0B" text-anchor="middle">Oumm al-Qura · KACST</text>
+  <!-- Header: ☾ LUNAIRE / HÉGIRIEN -->
+  <g transform="translate(200, 75)">
+    <path d="M-92,-10 A7,7 0 1,1 -84,-3 A5.5,5.5 0 0,0 -92,-10 Z" fill="none" stroke="${goldTone}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="-70" y="-3" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="${goldTone}" letter-spacing="0.5">LUNAIRE / HÉGIRIEN</text>
+  </g>
 
-  <!-- Big Day Number -->
-  <text x="200" y="195" font-family="'Outfit', sans-serif" font-weight="900" font-size="108" fill="#46A081" text-anchor="middle">16</text>
+  <!-- Big Day Number in GOLD -->
+  <text x="200" y="200" font-family="'Outfit', sans-serif" font-weight="700" font-size="108" fill="${goldTone}" text-anchor="middle">27</text>
 
-  <!-- Month & Year -->
-  <text x="200" y="246" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#F2E7D2" text-anchor="middle">Rabia ath-Thani 1448</text>
+  <!-- Day Name: Al-Khamis -->
+  <text x="200" y="260" font-family="'Outfit', sans-serif" font-weight="700" font-size="28" fill="${dayNameColor}" text-anchor="middle">Al-Khamis</text>
 
-  <!-- Arabic Calligraphy Date -->
-  <text x="200" y="288" font-family="'KFGQPC', serif" font-size="21" fill="#CFAE68" text-anchor="middle">١٦ ربيع الثاني ١٤٤٨ هـ</text>
-
-  <!-- Gregorian Subtitle -->
-  <text x="200" y="335" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#8E887E" text-anchor="middle">dimanche 27 septembre 2026</text>
+  <!-- Month & Year: Rabia ath-Thani 1448 -->
+  <text x="200" y="305" font-family="'Outfit', sans-serif" font-weight="500" font-size="22" fill="${monthColor}" text-anchor="middle">Rabia ath-Thani 1448</text>
 </svg>`;
 }
 
 // =========================================================================
-// 5. WIDGET HIJRI BANNER (Bandeau Hégirien 4x1) - 800 x 200 px
+// 5. WIDGET BANNER NEXT PRAYER (Bandeau Prochaine Prière 4x1) - 800 x 200 px
+// NOTE : AUCUNE CLOCHE (supprimée conformément à la demande utilisateur)
 // =========================================================================
-function generateHijriBannerSvg() {
+function generateHijriBannerSvg(mode = 'light') {
+  const isLight = mode === 'light';
+  const cardBg = isLight ? '#FAF7F2' : '#1C1E22';
+  const accentColor = isLight ? '#00798E' : '#46A081';
+  const pillBg = isLight ? '#00798E' : '#0F4D44';
+
   return `<svg width="800" height="200" viewBox="0 0 800 200" xmlns="http://www.w3.org/2000/svg">
   ${commonDefs}
   <!-- Card Background -->
-  <rect x="14" y="14" width="772" height="172" rx="24" ry="24" fill="#1C1E22" stroke="url(#goldGrad)" stroke-width="2.2" filter="url(#shadow)"/>
+  <rect x="14" y="14" width="772" height="172" rx="24" ry="24" fill="${cardBg}" stroke="url(#goldGrad)" stroke-width="2.2" filter="url(#shadow)"/>
 
-  <!-- Big Day Number on Left -->
-  <text x="64" y="130" font-family="'Outfit', sans-serif" font-weight="900" font-size="82" fill="#46A081">16</text>
+  <!-- Left: Prayer Icon (Sunset / Maghrib) + Names -->
+  <g transform="translate(48, 62)">
+    <!-- Setting Sun Horizon Icon -->
+    <line x1="0" y1="52" x2="48" y2="52" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+    <path d="M12,52 A12,12 0 0,1 36,52 Z" fill="#FBBF24"/>
+    <line x1="24" y1="28" x2="24" y2="16" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="10" y1="36" x2="4" y2="30" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="38" y1="36" x2="44" y2="30" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"/>
 
-  <!-- Middle Texts -->
-  <text x="180" y="86" font-family="'Outfit', sans-serif" font-weight="700" font-size="28" fill="#F2E7D2">Rabia ath-Thani 1448</text>
-  <text x="485" y="86" font-family="'KFGQPC', serif" font-size="23" fill="#CFAE68">١٦ ربيع الثاني ١٤٤٨</text>
-  <text x="180" y="132" font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="#8E887E">dimanche 27 septembre 2026</text>
+    <!-- French & Arabic Names -->
+    <text x="68" y="36" font-family="'Outfit', sans-serif" font-weight="800" font-size="32" fill="${accentColor}">Maghrib</text>
+    <text x="68" y="66" font-family="'KFGQPC', serif" font-weight="700" font-size="24" fill="${accentColor}">المغرب</text>
+  </g>
 
-  <!-- Right Badge -->
-  <text x="745" y="112" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="#F59E0B" text-anchor="end">Oumm al-Qura · KACST</text>
+  <!-- Center: Remaining Countdown Pill -->
+  <g transform="translate(325, 78)">
+    <rect width="170" height="44" rx="22" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.4"/>
+    <!-- Clock Icon -->
+    <circle cx="28" cy="22" r="9" fill="none" stroke="#F2E7D2" stroke-width="1.8"/>
+    <polyline points="28,17 28,22 32,24" fill="none" stroke="#F2E7D2" stroke-width="1.8" stroke-linecap="round"/>
+    <!-- Countdown Text -->
+    <text x="100" y="28" font-family="'Outfit', sans-serif" font-weight="700" font-size="18" fill="#F2E7D2" text-anchor="middle">dans 23 min</text>
+  </g>
+
+  <!-- Right: Canonical Time (SANS AUCUNE CLOCHE) -->
+  <g transform="translate(685, 114)">
+    <text x="0" y="0" font-family="'Outfit', sans-serif" font-weight="900" font-size="44" fill="${accentColor}" text-anchor="middle">18:54</text>
+  </g>
 </svg>`;
 }
 
 // =========================================================================
 // 6. WIDGET VERSE (Verset du Jour 4x2) - 800 x 400 px
 // =========================================================================
-function generateVerseSvg() {
+function generateVerseSvg(mode = 'light') {
+  const isLight = mode === 'light';
+  const cardBg = isLight ? '#FAF7F2' : '#1C1E22';
+  const pillBg = isLight ? '#00798E' : '#0F4D44';
+  const themeGold = isLight ? '#B45309' : '#CFAE68';
+  const textArabic = isLight ? '#1A1814' : '#F2E7D2';
+  const textFrench = isLight ? '#475569' : '#C5BEB3';
+  const textSub = isLight ? '#64748B' : '#8E887E';
+  const dividerStroke = isLight ? '#E2D9CC' : '#2E323B';
+  const btnSecBg = isLight ? '#EDE8DF' : '#25282F';
+  const btnSecBorder = isLight ? '#CBD5E1' : '#3F4450';
+  const btnSecIcon = isLight ? '#1A1814' : '#F2E7D2';
+
   return `<svg width="800" height="400" viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">
   ${commonDefs}
   <!-- Card Background -->
-  <rect x="16" y="16" width="768" height="368" rx="26" ry="26" fill="#1C1E22" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
+  <rect x="16" y="16" width="768" height="368" rx="26" ry="26" fill="${cardBg}" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
 
   <!-- Top Header -->
-  <!-- Gold Pill: ✨ VERSET DU JOUR -->
   <g transform="translate(42, 38)">
-    <rect width="200" height="34" rx="17" fill="#0F4D44" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <rect width="200" height="34" rx="17" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
     <text x="100" y="23" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#F2E7D2" text-anchor="middle" letter-spacing="0.8">✨ VERSET DU JOUR</text>
   </g>
   <!-- Spiritual Theme -->
-  <text x="756" y="62" font-family="'Outfit', sans-serif" font-weight="700" font-size="19" fill="#CFAE68" text-anchor="end">Gratitude &amp; Rappel ›</text>
+  <text x="756" y="62" font-family="'Outfit', sans-serif" font-weight="700" font-size="19" fill="${themeGold}" text-anchor="end">Gratitude &amp; Rappel ›</text>
 
   <!-- Quran Arabic Calligraphy (KFGQPC Hafs) -->
-  <text x="400" y="148" font-family="'KFGQPC', serif" font-size="30" fill="#F2E7D2" text-anchor="middle">فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ</text>
+  <text x="400" y="148" font-family="'KFGQPC', serif" font-size="30" fill="${textArabic}" text-anchor="middle">فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ</text>
 
-  <!-- French Translation (2 lines centered) -->
-  <text x="400" y="196" font-family="'Outfit', sans-serif" font-weight="400" font-size="17" font-style="italic" fill="#C5BEB3" text-anchor="middle">
+  <!-- French Translation -->
+  <text x="400" y="196" font-family="'Outfit', sans-serif" font-weight="400" font-size="17" font-style="italic" fill="${textFrench}" text-anchor="middle">
     <tspan x="400" dy="0">« Souvenez-vous de Moi donc, Je vous récompenserai.</tspan>
     <tspan x="400" dy="24">Remerciez-Moi et ne soyez pas ingrats envers Moi. »</tspan>
   </text>
 
   <!-- Thin Divider -->
-  <line x1="42" y1="265" x2="758" y2="265" stroke="#2E323B" stroke-width="1.2"/>
+  <line x1="42" y1="265" x2="758" y2="265" stroke="${dividerStroke}" stroke-width="1.2"/>
 
   <!-- Footer Row -->
-  <!-- Reference -->
-  <text x="44" y="324" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#CFAE68">Sourate Al-Baqarah</text>
-  <text x="256" y="324" font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="#8E887E"> · 2:152</text>
+  <text x="44" y="324" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="${themeGold}">Sourate Al-Baqarah</text>
+  <text x="256" y="324" font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="${textSub}"> · 2:152</text>
 
   <!-- 3 Native Buttons [ ▶ ]  [ 📖 ]  [ 🔗 ] -->
-  <!-- 1. Play Audio (Emerald + Gold Border) -->
+  <!-- 1. Play Audio (Bleu pétrole ou Émeraude avec contour doré) -->
   <g transform="translate(615, 300)">
-    <circle cx="22" cy="22" r="22" fill="#0F4D44" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <circle cx="22" cy="22" r="22" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
     <path d="M17,14 L30,22 L17,30 Z" fill="#F2E7D2"/>
   </g>
   <!-- 2. Quran Book -->
   <g transform="translate(675, 300)">
-    <circle cx="22" cy="22" r="22" fill="#25282F" stroke="#3F4450" stroke-width="1"/>
-    <path d="M12,28.5 A2.5,2.5 0 0,1 14.5,26 H28 V13 H14.5 A2.5,2.5 0 0,0 12,15.5 v13 z M12,28.5 A2.5,2.5 0 0,0 14.5,31 H28 v-2 H14.5 A2.5,2.5 0 0,1 12,28.5 z" fill="none" stroke="#F2E7D2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="22" cy="22" r="22" fill="${btnSecBg}" stroke="${btnSecBorder}" stroke-width="1"/>
+    <path d="M12,28.5 A2.5,2.5 0 0,1 14.5,26 H28 V13 H14.5 A2.5,2.5 0 0,0 12,15.5 v13 z M12,28.5 A2.5,2.5 0 0,0 14.5,31 H28 v-2 H14.5 A2.5,2.5 0 0,1 12,28.5 z" fill="none" stroke="${btnSecIcon}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   <!-- 3. Share -->
   <g transform="translate(735, 300)">
-    <circle cx="22" cy="22" r="22" fill="#25282F" stroke="#3F4450" stroke-width="1"/>
-    <path d="M26,14 a3,3 0 1,0 -2.83,4 l-6.34,3.7 a3,3 0 0,0 0,2.6 l6.34,3.7 A3,3 0 1,0 26,26 a3,3 0 0,0 -1.17,0.24 L18.49,22.54 a3,3 0 0,0 0,-3.08 l6.34,-3.7 A3,3 0 0,0 26,14 z" fill="none" stroke="#F2E7D2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="22" cy="22" r="22" fill="${btnSecBg}" stroke="${btnSecBorder}" stroke-width="1"/>
+    <path d="M26,14 a3,3 0 1,0 -2.83,4 l-6.34,3.7 a3,3 0 0,0 0,2.6 l6.34,3.7 A3,3 0 1,0 26,26 a3,3 0 0,0 -1.17,0.24 L18.49,22.54 a3,3 0 0,0 0,-3.08 l6.34,-3.7 A3,3 0 0,0 26,14 z" fill="none" stroke="${btnSecIcon}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>`;
 }
 
 // =========================================================================
-// 7. WIDGET CELESTIAL (Dashboard Céleste & 6 Prières 4x4) - 800 x 800 px
+// 7. WIDGET CELESTIAL (Dashboard Céleste Plein Jour & 6 Prières 4x4) - 800 x 800 px
 // =========================================================================
-function generateCelestialSvg() {
+function generateCelestialSvg(mode = 'light') {
+  const isLight = mode === 'light';
+  const cardBg = isLight ? '#FAF7F2' : '#1C1E22';
+  const pillBg = isLight ? '#00798E' : '#0F4D44';
+  const heroStripBg = isLight ? '#00798E' : '#0F4D44';
+  const heroStripBorder = isLight ? '#006375' : '#165B50';
+  const inactiveCellBg = isLight ? '#EDE8DF' : '#25282F';
+  const activeCellBg = isLight ? '#00798E' : '#00798E';
+  const textTimeInactive = isLight ? '#1A1814' : '#F2E7D2';
+  const textNameInactive = isLight ? '#64748B' : '#8E887E';
+  const textArabicInactive = isLight ? '#8E887E' : '#64748B';
+
   return `<svg width="800" height="800" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
   ${commonDefs}
   <defs>
-    <!-- Ciel crépusculaire flamboyant de la bannière dynamique -->
-    <linearGradient id="celestialSky" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#0F2044"/>
-      <stop offset="45%" stop-color="#8B2E0A"/>
-      <stop offset="85%" stop-color="#FF8C00"/>
-      <stop offset="100%" stop-color="#FCE4A0"/>
-    </linearGradient>
-    <clipPath id="bannerClip">
-      <rect x="38" y="38" width="724" height="380" rx="20" ry="20"/>
+    <clipPath id="celestialBannerClip">
+      <rect x="40" y="96" width="720" height="308" rx="20" ry="20"/>
     </clipPath>
   </defs>
 
   <!-- Card Background -->
-  <rect x="16" y="16" width="768" height="768" rx="28" ry="28" fill="#1C1E22" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
+  <rect x="16" y="16" width="768" height="768" rx="28" ry="28" fill="${cardBg}" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
 
-  <!-- ========================================================= -->
-  <!-- 1. BANNIÈRE CÉLESTE DYNAMIQUE EN HAUT                     -->
-  <!-- ========================================================= -->
-  <g clip-path="url(#bannerClip)">
-    <!-- 1.1 Fond de ciel crépusculaire -->
-    <rect x="38" y="38" width="724" height="380" fill="url(#celestialSky)"/>
+  <!-- 1. En-tête : Badges Localisation et Date -->
+  <g transform="translate(42, 42)">
+    <rect width="160" height="38" rx="19" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <text x="80" y="25" font-family="'Outfit', sans-serif" font-weight="700" font-size="16" fill="#F2E7D2" text-anchor="middle">Dakar  ↻</text>
+  </g>
+  <g transform="translate(378, 42)">
+    <rect width="380" height="38" rx="19" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <text x="190" y="25" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#F2E7D2" text-anchor="middle">jeu. 8 oct. • 27 Rabia ath-Thani 1448</text>
+  </g>
 
-    <!-- 1.2 Étoiles étincelantes dans le ciel supérieur -->
-    <g fill="#FFFFFF" opacity="0.75">
-      <circle cx="80" cy="75" r="1.5"/>
-      <circle cx="160" cy="65" r="2.0"/>
-      <circle cx="250" cy="85" r="1.2"/>
-      <circle cx="340" cy="70" r="1.8"/>
-      <circle cx="430" cy="60" r="2.2"/>
-      <circle cx="530" cy="80" r="1.5"/>
-      <circle cx="620" cy="65" r="2.0"/>
-      <circle cx="700" cy="75" r="1.6"/>
-      <circle cx="120" cy="115" r="1.4"/>
-      <circle cx="210" cy="130" r="1.8"/>
-      <circle cx="660" cy="120" r="1.5"/>
+  <!-- 2. Bannière Céleste Plein Jour Radieux (Light Mode) -->
+  <g clip-path="url(#celestialBannerClip)">
+    <rect x="40" y="96" width="720" height="308" fill="url(#daySky)"/>
+
+    <!-- Soleil d'Or Plein Jour -->
+    <g transform="translate(640, 160)">
+      <circle cx="0" cy="0" r="32" fill="#FBBF24"/>
+      <circle cx="0" cy="0" r="46" fill="#FBBF24" opacity="0.25"/>
+      <g stroke="#FBBF24" stroke-width="3" stroke-linecap="round">
+        <line x1="0" y1="-44" x2="0" y2="-52"/>
+        <line x1="0" y1="44" x2="0" y2="52"/>
+        <line x1="-44" y1="0" x2="-52" y2="0"/>
+        <line x1="44" y1="0" x2="52" y2="0"/>
+        <line x1="-31" y1="-31" x2="-37" y2="-37"/>
+        <line x1="31" y1="31" x2="37" y2="37"/>
+        <line x1="-31" y1="31" x2="-37" y2="37"/>
+        <line x1="31" y1="-31" x2="37" y2="-37"/>
+      </g>
     </g>
 
-    <!-- 1.3 Soleil rayonnant à l'horizon / coucher doré -->
-    <g transform="translate(600, 210)">
-      <circle cx="0" cy="0" r="60" fill="#FBBF24" opacity="0.30"/>
-      <circle cx="0" cy="0" r="40" fill="#F59E0B" opacity="0.45"/>
-      <circle cx="0" cy="0" r="25" fill="#FEF08A"/>
+    <!-- Dunes de Sable Chaud Doré (LANDSCAPE officiel de DynamicBanner) -->
+    <path d="M40,240 Q200,195 420,230 T760,210 L760,404 L40,404 Z" fill="#B9864F"/>
+    <!-- Mosquée / Minaret Émeraude & Or -->
+    <g fill="#088575" stroke="url(#goldGrad)" stroke-width="1.2">
+      <path d="M480,285 Q515,230 550,285 Z" fill="#00798E"/>
+      <rect x="514" y="220" width="3" height="12" fill="#F8E8AC"/>
+      <circle cx="515" cy="216" r="3" fill="#ECC880"/>
+      <rect x="558" y="200" width="16" height="85" fill="#088575"/>
+      <polygon points="555,200 566,170 577,200" fill="#088575"/>
+      <rect x="563" y="215" width="6" height="12" rx="3" fill="#F8E8AC"/>
+      <rect x="563" y="240" width="6" height="12" rx="3" fill="#F8E8AC"/>
+    </g>
+    <path d="M40,290 Q220,250 460,298 T760,275 L760,404 L40,404 Z" fill="#EEBE8B"/>
+    <path d="M40,340 Q300,315 540,348 T760,330 L760,404 L40,404 Z" fill="#FBD7B2"/>
+
+    <!-- Icône Météo Plein Jour Agrandie -->
+    <g transform="translate(62, 312)">
+      <circle cx="24" cy="24" r="16" fill="#FBBF24"/>
+      <circle cx="24" cy="24" r="22" fill="#F59E0B" opacity="0.35"/>
+      <path d="M22,34 A14,14 0 0,1 46,28 A12,12 0 0,1 58,38 A10,10 0 0,1 50,48 L18,48 A12,12 0 0,1 22,34 Z" fill="#FFFFFF" opacity="0.95"/>
+    </g>
+    <text x="140" y="372" font-family="'Outfit', sans-serif" font-weight="900" font-size="64" fill="#FFFFFF">30°</text>
+    <text x="270" y="335" font-family="'Outfit', sans-serif" font-weight="700" font-size="20" fill="#FFFFFF">Ensoleillé</text>
+    <text x="270" y="358" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#F1F5F9">Ressenti 35°</text>
+    <text x="270" y="381" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#E2E8F0">Auj. 25° / 31°</text>
+  </g>
+
+  <!-- 3. Bandeau Héro Prochaine Prière -->
+  <g transform="translate(42, 424)">
+    <rect width="716" height="54" rx="15" fill="${heroStripBg}" stroke="${heroStripBorder}" stroke-width="1.2"/>
+    <text x="24" y="34" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#E0F2FE" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
+    <text x="188" y="34" font-family="'Outfit', sans-serif" font-size="16" fill="#E0F2FE"> · </text>
+    <text x="210" y="35" font-family="'Outfit', sans-serif" font-weight="900" font-size="23" fill="#F2E7D2">Asr</text>
+    <text x="692" y="35" font-family="'Outfit', sans-serif" font-weight="500" font-size="19" fill="#F2E7D2" text-anchor="end">dans 42 min</text>
+  </g>
+
+  <!-- 4. Progression Temporelle -->
+  <text x="44" y="504" font-family="'Outfit', sans-serif" font-weight="500" font-size="14.5" fill="${textNameInactive}">Dhouhr · 12:58</text>
+  <rect x="175" y="496" width="450" height="7" rx="3.5" fill="${inactiveCellBg}"/>
+  <rect x="175" y="496" width="355" height="7" rx="3.5" fill="${isLight ? 'url(#petroleGrad)' : 'url(#emeraldGrad)'}"/>
+  <text x="758" y="504" font-family="'Outfit', sans-serif" font-weight="500" font-size="14.5" fill="${textNameInactive}" text-anchor="end">79% écoulé</text>
+
+  <!-- 5. 6 Colonnes de prières (H 224px) -->
+  <g transform="translate(42, 528)">
+    <g transform="translate(0, 0)"><rect width="113" height="224" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Fajr</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">05:49</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">الفجر</text></g>
+    <g transform="translate(120, 0)"><rect width="113" height="224" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="${textNameInactive}" text-anchor="middle">Chourouq</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">07:00</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="19" fill="${textArabicInactive}" text-anchor="middle">الشروق</text></g>
+    <g transform="translate(241, 0)"><rect width="113" height="224" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Dhouhr</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">12:58</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">الظهر</text></g>
+    <g transform="translate(362, 0)"><rect width="113" height="224" rx="16" fill="${activeCellBg}" stroke="#46A081" stroke-width="2"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="700" font-size="19" fill="#A7F3D0" text-anchor="middle">Asr</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="900" font-size="28" fill="#F2E7D2" text-anchor="middle">16:18</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="22" fill="#A7F3D0" text-anchor="middle">العصر</text></g>
+    <g transform="translate(483, 0)"><rect width="113" height="224" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Maghrib</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">18:54</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">المغرب</text></g>
+    <g transform="translate(603, 0)"><rect width="113" height="224" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="${textNameInactive}" text-anchor="middle">Icha</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">20:01</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="21" fill="${textArabicInactive}" text-anchor="middle">العشاء</text></g>
+  </g>
+</svg>`;
+}
+
+// =========================================================================
+// 8. WIDGET DASHBOARD (Dashboard Intégral Céleste, Météo & Lune 4x4) - 800 x 1000 px
+// =========================================================================
+function generateDashboardSvg(mode = 'light') {
+  const isLight = mode === 'light';
+  const cardBg = isLight ? '#FAF7F2' : '#1C1E22';
+  const pillBg = isLight ? '#00798E' : '#0F4D44';
+  const weatherPillBg = isLight ? '#EDE8DF' : '#25282F';
+  const textMetric = isLight ? '#1A1814' : '#C5BEB3';
+  const heroStripBg = isLight ? '#00798E' : '#0F4D44';
+  const inactiveCellBg = isLight ? '#EDE8DF' : '#25282F';
+  const activeCellBg = isLight ? '#00798E' : '#00798E';
+  const textTimeInactive = isLight ? '#1A1814' : '#F2E7D2';
+  const textNameInactive = isLight ? '#64748B' : '#8E887E';
+  const textArabicInactive = isLight ? '#8E887E' : '#64748B';
+
+  // Moon card contrast (checklist anti-oubli walasr-theme-manager)
+  const moonCardBg = isLight ? '#EDE8DF' : '#22252C';
+  const moonCardBorder = isLight ? '#DDD6CA' : '#2D313A';
+  const moonTitleColor = isLight ? '#00798E' : '#8E887E';
+  const moonPhaseName = isLight ? '#1A1814' : '#F2E7D2';
+
+  return `<svg width="800" height="1000" viewBox="0 0 800 1000" xmlns="http://www.w3.org/2000/svg">
+  ${commonDefs}
+  <defs>
+    <clipPath id="dashBannerClip">
+      <rect x="40" y="90" width="720" height="260" rx="20" ry="20"/>
+    </clipPath>
+  </defs>
+
+  <!-- Card Background -->
+  <rect x="16" y="16" width="768" height="968" rx="28" ry="28" fill="${cardBg}" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
+
+  <!-- Top Header Pills -->
+  <g transform="translate(42, 40)">
+    <rect width="160" height="38" rx="19" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <text x="80" y="25" font-family="'Outfit', sans-serif" font-weight="700" font-size="16" fill="#F2E7D2" text-anchor="middle">Dakar  ↻</text>
+  </g>
+  <g transform="translate(378, 40)">
+    <rect width="380" height="38" rx="19" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <text x="190" y="25" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#F2E7D2" text-anchor="middle">jeu. 8 oct. • 27 Rabia ath-Thani 1448</text>
+  </g>
+
+  <!-- Bannière Dynamique Plein Jour (Light Mode) -->
+  <g clip-path="url(#dashBannerClip)">
+    <rect x="40" y="90" width="720" height="260" fill="url(#daySky)"/>
+
+    <!-- Soleil d'Or Plein Jour -->
+    <g transform="translate(640, 150)">
+      <circle cx="0" cy="0" r="28" fill="#FBBF24"/>
+      <circle cx="0" cy="0" r="42" fill="#FBBF24" opacity="0.25"/>
     </g>
 
-    <!-- 1.4 Dunes distantes (Teinte ambre crépuscule) -->
-    <path d="M38,280 Q180,240 380,270 T762,250 L762,418 L38,418 Z" fill="#B45309"/>
-
-    <!-- 1.5 Silhouette de Mosquée & Minaret (à droite) -->
-    <g fill="#78350F">
-      <!-- Dôme -->
-      <path d="M530,270 Q555,230 580,270 Z"/>
-      <rect x="554" y="222" width="2" height="10"/>
-      <!-- Minaret -->
-      <rect x="500" y="210" width="10" height="60"/>
-      <polygon points="498,210 505,190 512,210"/>
+    <!-- Dunes de sable doré -->
+    <path d="M40,210 Q220,175 440,210 T760,190 L760,350 L40,350 Z" fill="#B9864F"/>
+    <g fill="#088575" stroke="url(#goldGrad)" stroke-width="1.2">
+      <path d="M480,245 Q515,190 550,245 Z" fill="#00798E"/>
+      <rect x="514" y="180" width="3" height="12" fill="#F8E8AC"/>
+      <circle cx="515" cy="176" r="3" fill="#ECC880"/>
+      <rect x="558" y="160" width="16" height="85" fill="#088575"/>
+      <polygon points="555,160 566,130 577,160" fill="#088575"/>
     </g>
+    <path d="M40,260 Q260,230 500,270 T760,250 L760,350 L40,350 Z" fill="#EEBE8B"/>
+    <path d="M40,300 Q320,285 560,315 T760,300 L760,350 L40,350 Z" fill="#FBD7B2"/>
 
-    <!-- 1.6 Dunes intermédiaires (Ombre chaude saharienne) -->
-    <path d="M38,320 Q220,280 460,330 T762,310 L762,418 L38,418 Z" fill="#78350F"/>
-
-    <!-- 1.7 Dune avant-plan (Sol minéral) -->
-    <path d="M38,370 Q300,345 540,380 T762,360 L762,418 L38,418 Z" fill="#451A03"/>
-
-    <!-- 1.8 Scrim protecteur pour le texte -->
-    <rect x="38" y="38" width="724" height="380" fill="black" opacity="0.22"/>
+    <!-- Météo en direct -->
+    <g transform="translate(60, 260)">
+      <circle cx="22" cy="22" r="15" fill="#FBBF24"/>
+      <path d="M20,32 A13,13 0 0,1 42,26 A11,11 0 0,1 54,35 A9,9 0 0,1 46,45 L16,45 A11,11 0 0,1 20,32 Z" fill="#FFFFFF" opacity="0.95"/>
+    </g>
+    <text x="135" y="318" font-family="'Outfit', sans-serif" font-weight="900" font-size="58" fill="#FFFFFF">30°</text>
+    <text x="256" y="284" font-family="'Outfit', sans-serif" font-weight="700" font-size="19" fill="#FFFFFF">Ensoleillé</text>
+    <text x="256" y="306" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#F1F5F9">Ressenti 35°</text>
+    <text x="256" y="328" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#E2E8F0">Auj. 25° / 31°</text>
   </g>
 
-  <!-- ========================================================= -->
-  <!-- SURIMPRESSION TEXTUELLE DE LA BANNIÈRE                    -->
-  <!-- ========================================================= -->
-  <!-- En-tête : Pills gauche & droite -->
-  <g transform="translate(54, 54)">
-    <!-- Pill gauche : Grand Yoff ↻ (Bouton agrandi) -->
-    <rect width="180" height="36" rx="18" fill="#0F4D44" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
-    <text x="80" y="24" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#F2E7D2" text-anchor="middle">Grand Yoff</text>
-    <text x="145" y="24" font-family="'Outfit', sans-serif" font-weight="700" font-size="17" fill="#F2E7D2">↻</text>
-
-    <!-- Pill droite : Date grégorienne & hégirienne -->
-    <rect x="432" width="260" height="36" rx="18" fill="#0F4D44" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
-    <text x="562" y="24" font-family="'Outfit', sans-serif" font-weight="700" font-size="14" fill="#F2E7D2" text-anchor="middle">sam. 3 oct. • 22 Rabia 1448</text>
+  <!-- Métriques Atmosphériques : Ligne 1 (5 pills) -->
+  <g transform="translate(42, 362)">
+    <g transform="translate(0, 0)"><rect width="137" height="34" rx="9" fill="${weatherPillBg}"/><text x="68" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">💧 74%</text></g>
+    <g transform="translate(144, 0)"><rect width="137" height="34" rx="9" fill="${weatherPillBg}"/><text x="68" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">💨 9 km/h</text></g>
+    <g transform="translate(288, 0)"><rect width="137" height="34" rx="9" fill="${weatherPillBg}"/><text x="68" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">👁 21 km</text></g>
+    <g transform="translate(432, 0)"><rect width="141" height="34" rx="9" fill="${weatherPillBg}"/><text x="70" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">⏲ 1010 hPa</text></g>
+    <g transform="translate(579, 0)"><rect width="137" height="34" rx="9" fill="${weatherPillBg}"/><text x="68" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">☂ 20%</text></g>
   </g>
 
-  <!-- Ligne Météo & Prochaine Prière -->
-  <!-- Météo gauche : 28° Ciel dégagé / Ressenti 33° -->
-  <text x="56" y="190" font-family="'Outfit', sans-serif" font-weight="900" font-size="58" fill="#F2E7D2">28°</text>
-  <text x="175" y="166" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#38BDF8">Ciel dégagé</text>
-  <text x="175" y="196" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#F1F5F9">Ressenti 33°</text>
-
-  <!-- Prochaine Prière Hero (Capsule émeraude semi-transparente à droite) -->
-  <g transform="translate(480, 126)">
-    <rect width="266" height="88" rx="16" fill="#0F4D44" stroke="#165B50" stroke-width="1.5" opacity="0.92"/>
-    <text x="24" y="28" font-family="'Outfit', sans-serif" font-weight="700" font-size="13" fill="#A7F3D0" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
-    <text x="24" y="58" font-family="'Outfit', sans-serif" font-weight="900" font-size="24" fill="#F2E7D2">Dhouhr</text>
-    <text x="135" y="58" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#46A081">13:43</text>
-    <text x="24" y="78" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="#F2E7D2">dans 01:24</text>
+  <!-- Métriques Atmosphériques : Ligne 2 (3 pills) -->
+  <g transform="translate(42, 404)">
+    <g transform="translate(0, 0)"><rect width="233" height="34" rx="9" fill="${weatherPillBg}"/><text x="116" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">💧 Rosée 24°</text></g>
+    <g transform="translate(241, 0)"><rect width="233" height="34" rx="9" fill="${weatherPillBg}"/><text x="116" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">🌡 Sol 32°</text></g>
+    <g transform="translate(482, 0)"><rect width="234" height="34" rx="9" fill="${weatherPillBg}"/><text x="117" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">☁ Nuages 100%</text></g>
   </g>
 
-  <!-- Curseur de progression dynamique au bas de la bannière -->
-  <rect x="56" y="396" width="688" height="6" rx="3" fill="#25282F"/>
-  <rect x="56" y="396" width="412" height="6" rx="3" fill="url(#emeraldGrad)"/>
+  <!-- Prochaine Prière Strip -->
+  <g transform="translate(42, 448)">
+    <rect width="716" height="48" rx="14" fill="${heroStripBg}" stroke="#006375" stroke-width="1.2"/>
+    <text x="24" y="31" font-family="'Outfit', sans-serif" font-weight="700" font-size="14" fill="#E0F2FE">PROCHAINE PRIÈRE</text>
+    <text x="180" y="31" font-family="'Outfit', sans-serif" font-size="15" fill="#E0F2FE"> · </text>
+    <text x="200" y="32" font-family="'Outfit', sans-serif" font-weight="900" font-size="21" fill="#F2E7D2">Asr</text>
+    <text x="692" y="31" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#F2E7D2" text-anchor="end">dans 42 min</text>
+  </g>
 
-  <!-- Divider central -->
-  <line x1="42" y1="438" x2="758" y2="438" stroke="#2E323B" stroke-width="1.2"/>
+  <!-- Barre de progression -->
+  <text x="44" y="516" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="${textNameInactive}">Dhouhr · 12:58</text>
+  <rect x="165" y="509" width="465" height="6" rx="3" fill="${inactiveCellBg}"/>
+  <rect x="165" y="509" width="365" height="6" rx="3" fill="${isLight ? 'url(#petroleGrad)' : 'url(#emeraldGrad)'}"/>
+  <text x="758" y="516" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="${textNameInactive}" text-anchor="end">79% écoulé</text>
 
-  <!-- ========================================================= -->
-  <!-- 2. SECTION HORAIRES (5 Prières canoniques & Chourouq)       -->
-  <!-- ========================================================= -->
-  <!-- 1. Fajr -->
-  <g transform="translate(42, 458)">
-    <rect width="114" height="290" rx="14" ry="14" fill="#25282F"/>
-    <text x="57" y="52" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="#8E887E" text-anchor="middle">Fajr</text>
-    <text x="57" y="145" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="#F2E7D2" text-anchor="middle">05:49</text>
-    <text x="57" y="235" font-family="'KFGQPC', serif" font-size="21" fill="#64748B" text-anchor="middle">الفجر</text>
+  <!-- 6 Horaires de prières (H 170px) -->
+  <g transform="translate(42, 532)">
+    <g transform="translate(0, 0)"><rect width="113" height="170" rx="14" fill="${inactiveCellBg}"/><text x="56.5" y="36" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textNameInactive}" text-anchor="middle">Fajr</text><text x="56.5" y="96" font-family="'Outfit', sans-serif" font-weight="700" font-size="23" fill="${textTimeInactive}" text-anchor="middle">05:49</text><text x="56.5" y="146" font-family="'KFGQPC', serif" font-size="18" fill="${textArabicInactive}" text-anchor="middle">الفجر</text></g>
+    <g transform="translate(120, 0)"><rect width="113" height="170" rx="14" fill="${inactiveCellBg}"/><text x="56.5" y="36" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textNameInactive}" text-anchor="middle">Chourouq</text><text x="56.5" y="96" font-family="'Outfit', sans-serif" font-weight="700" font-size="23" fill="${textTimeInactive}" text-anchor="middle">07:00</text><text x="56.5" y="146" font-family="'KFGQPC', serif" font-size="18" fill="${textArabicInactive}" text-anchor="middle">الشروق</text></g>
+    <g transform="translate(241, 0)"><rect width="113" height="170" rx="14" fill="${inactiveCellBg}"/><text x="56.5" y="36" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textNameInactive}" text-anchor="middle">Dhouhr</text><text x="56.5" y="96" font-family="'Outfit', sans-serif" font-weight="700" font-size="23" fill="${textTimeInactive}" text-anchor="middle">12:58</text><text x="56.5" y="146" font-family="'KFGQPC', serif" font-size="18" fill="${textArabicInactive}" text-anchor="middle">الظهر</text></g>
+    <g transform="translate(362, 0)"><rect width="113" height="170" rx="14" fill="${activeCellBg}" stroke="#46A081" stroke-width="1.8"/><text x="56.5" y="36" font-family="'Outfit', sans-serif" font-weight="700" font-size="16" fill="#A7F3D0" text-anchor="middle">Asr</text><text x="56.5" y="96" font-family="'Outfit', sans-serif" font-weight="900" font-size="25" fill="#F2E7D2" text-anchor="middle">16:18</text><text x="56.5" y="146" font-family="'KFGQPC', serif" font-size="19" fill="#A7F3D0" text-anchor="middle">العصر</text></g>
+    <g transform="translate(483, 0)"><rect width="113" height="170" rx="14" fill="${inactiveCellBg}"/><text x="56.5" y="36" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textNameInactive}" text-anchor="middle">Maghrib</text><text x="56.5" y="96" font-family="'Outfit', sans-serif" font-weight="700" font-size="23" fill="${textTimeInactive}" text-anchor="middle">18:54</text><text x="56.5" y="146" font-family="'KFGQPC', serif" font-size="18" fill="${textArabicInactive}" text-anchor="middle">المغرب</text></g>
+    <g transform="translate(603, 0)"><rect width="113" height="170" rx="14" fill="${inactiveCellBg}"/><text x="56.5" y="36" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="${textNameInactive}" text-anchor="middle">Icha</text><text x="56.5" y="96" font-family="'Outfit', sans-serif" font-weight="700" font-size="23" fill="${textTimeInactive}" text-anchor="middle">20:01</text><text x="56.5" y="146" font-family="'KFGQPC', serif" font-size="18" fill="${textArabicInactive}" text-anchor="middle">العشاء</text></g>
   </g>
-  <!-- 2. Chourouq -->
-  <g transform="translate(162, 458)">
-    <rect width="114" height="290" rx="14" ry="14" fill="#25282F"/>
-    <text x="57" y="52" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Chourouq</text>
-    <text x="57" y="145" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="#F2E7D2" text-anchor="middle">07:05</text>
-    <text x="57" y="235" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">الشروق</text>
-  </g>
-  <!-- 3. Dhouhr (ACTIVE HIGHLIGHT) -->
-  <g transform="translate(282, 458)">
-    <rect width="114" height="290" rx="14" ry="14" fill="#0F4D44" stroke="#46A081" stroke-width="2"/>
-    <text x="57" y="52" font-family="'Outfit', sans-serif" font-weight="700" font-size="19" fill="#A7F3D0" text-anchor="middle">Dhouhr</text>
-    <text x="57" y="145" font-family="'Outfit', sans-serif" font-weight="900" font-size="28" fill="#F2E7D2" text-anchor="middle">13:12</text>
-    <text x="57" y="235" font-family="'KFGQPC', serif" font-size="22" fill="#A7F3D0" text-anchor="middle">الظهر</text>
-  </g>
-  <!-- 4. Asr -->
-  <g transform="translate(402, 458)">
-    <rect width="114" height="290" rx="14" ry="14" fill="#25282F"/>
-    <text x="57" y="52" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="#8E887E" text-anchor="middle">Asr</text>
-    <text x="57" y="145" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="#F2E7D2" text-anchor="middle">16:32</text>
-    <text x="57" y="235" font-family="'KFGQPC', serif" font-size="21" fill="#64748B" text-anchor="middle">العصر</text>
-  </g>
-  <!-- 5. Maghrib -->
-  <g transform="translate(522, 458)">
-    <rect width="114" height="290" rx="14" ry="14" fill="#25282F"/>
-    <text x="57" y="52" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Maghrib</text>
-    <text x="57" y="145" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="#F2E7D2" text-anchor="middle">19:15</text>
-    <text x="57" y="235" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">المغرب</text>
-  </g>
-  <!-- 6. Icha -->
-  <g transform="translate(642, 458)">
-    <rect width="114" height="290" rx="14" ry="14" fill="#25282F"/>
-    <text x="57" y="52" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="#8E887E" text-anchor="middle">Icha</text>
-    <text x="57" y="145" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="#F2E7D2" text-anchor="middle">20:28</text>
-    <text x="57" y="235" font-family="'KFGQPC', serif" font-size="21" fill="#64748B" text-anchor="middle">العشاء</text>
+
+  <!-- Carte Cycle Lunaire (Contraste Light Mode conforme à walasr-theme-manager) -->
+  <g transform="translate(42, 716)">
+    <rect width="716" height="240" rx="18" fill="${moonCardBg}" stroke="${moonCardBorder}" stroke-width="1.2"/>
+    <text x="24" y="36" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="${moonTitleColor}" letter-spacing="0.5">PHASES DU CYCLE</text>
+    <rect x="580" y="16" width="110" height="30" rx="15" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1"/>
+    <text x="635" y="36" font-family="'Outfit', sans-serif" font-weight="700" font-size="13" fill="#F2E7D2" text-anchor="middle">Prochain</text>
+
+    <text x="24" y="70" font-family="'Outfit', sans-serif" font-weight="700" font-size="13" fill="${textNameInactive}">5%</text>
+    <rect x="60" y="62" width="580" height="6" rx="3" fill="${isLight ? '#DDD6CA' : '#1C1E22'}"/>
+    <rect x="60" y="62" width="280" height="6" rx="3" fill="${isLight ? 'url(#petroleGrad)' : 'url(#emeraldGrad)'}"/>
+    <text x="690" y="70" font-family="'Outfit', sans-serif" font-weight="700" font-size="13" fill="${textNameInactive}" text-anchor="end">0%</text>
+
+    <g transform="translate(20, 95)">
+      <g transform="translate(0, 0)">
+        <circle cx="80" cy="30" r="24" fill="#0C0D10" stroke="#00798E" stroke-width="2"/>
+        <text x="80" y="78" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="${isLight ? '#00798E' : '#A7F3D0'}" text-anchor="middle">Nouvelle lune</text>
+        <text x="80" y="98" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="${textNameInactive}" text-anchor="middle">Sam. 10 oct.</text>
+        <text x="80" y="116" font-family="'Outfit', sans-serif" font-weight="700" font-size="13" fill="#00798E" text-anchor="middle">15:50</text>
+      </g>
+      <g transform="translate(170, 0)">
+        <circle cx="80" cy="30" r="24" fill="${isLight ? '#D1D5DB' : '#1C1E22'}"/>
+        <path d="M80,6 A24,24 0 0,1 80,54 Z" fill="#E2E8F0"/>
+        <text x="80" y="78" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${moonPhaseName}" text-anchor="middle">Premier quartier</text>
+        <text x="80" y="98" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="${textNameInactive}" text-anchor="middle">Dim. 18 oct.</text>
+        <text x="80" y="116" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="${textNameInactive}" text-anchor="middle">16:13</text>
+      </g>
+      <g transform="translate(340, 0)">
+        <circle cx="80" cy="30" r="24" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+        <text x="80" y="78" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${moonPhaseName}" text-anchor="middle">Pleine lune</text>
+        <text x="80" y="98" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="${textNameInactive}" text-anchor="middle">Lun. 26 oct.</text>
+        <text x="80" y="116" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="${textNameInactive}" text-anchor="middle">04:12</text>
+      </g>
+      <g transform="translate(510, 0)">
+        <circle cx="80" cy="30" r="24" fill="${isLight ? '#D1D5DB' : '#1C1E22'}"/>
+        <path d="M80,6 A24,24 0 0,0 80,54 Z" fill="#E2E8F0"/>
+        <text x="80" y="78" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${moonPhaseName}" text-anchor="middle">Dernier quartier</text>
+        <text x="80" y="98" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="${textNameInactive}" text-anchor="middle">Dim. 1 nov.</text>
+        <text x="80" y="116" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="${textNameInactive}" text-anchor="middle">20:28</text>
+      </g>
+    </g>
   </g>
 </svg>`;
 }
@@ -627,35 +811,49 @@ const widgets = [
     pngFile: 'widget_preview_celestial.png',
     generate: generateCelestialSvg,
   },
+  {
+    key: 'dashboard',
+    svgFile: '08_widget_preview_dashboard.svg',
+    pngFile: 'widget_preview_dashboard.png',
+    generate: generateDashboardSvg,
+  },
 ];
 
-async function main() {
-  console.log('🚀 Generating official vector & PNG previews for the 6 Wal-Asr widgets...\n');
+async function generateSet(mode) {
+  console.log(`\n🎨 === Génération des vignettes Wal-Asr [Mode : ${mode.toUpperCase()}] ===\n`);
 
   for (const w of widgets) {
-    const svgContent = w.generate();
+    const svgContent = w.generate(mode);
     const svgPath = path.join(SVG_OUT_DIR, w.svgFile);
     fs.writeFileSync(svgPath, svgContent, 'utf-8');
-    console.log(`[SVG] Generated: ${svgPath}`);
+    console.log(`[SVG] ${w.key.padEnd(12)} -> ${svgPath}`);
 
     // Render PNG via Sharp
     const pngBuffer = await sharp(Buffer.from(svgContent)).png().toBuffer();
 
-    // 1. Save in assets/walasr_branding/PNG/widgets/
+    // 1. Sauvegarde dans assets/walasr_branding/PNG/widgets/
     const pngBrandingPath = path.join(PNG_OUT_DIR, w.pngFile);
     fs.writeFileSync(pngBrandingPath, pngBuffer);
-    console.log(`[PNG] Saved to branding: ${pngBrandingPath}`);
 
-    // 2. Deploy directly to android/app/src/main/res/drawable-nodpi/
+    // 2. Déploiement direct dans android/app/src/main/res/drawable-nodpi/
     const androidPath = path.join(ANDROID_DRAWABLE_DIR, w.pngFile);
     fs.writeFileSync(androidPath, pngBuffer);
-    console.log(`[ANDROID] Deployed to: ${androidPath} (${(pngBuffer.length / 1024).toFixed(1)} KB)\n`);
+    console.log(`[PNG] ${w.key.padEnd(12)} -> Déployé : ${androidPath} (${(pngBuffer.length / 1024).toFixed(1)} KB)`);
+  }
+}
+
+async function main() {
+  if (isAllRequested) {
+    await generateSet('dark');
+    await generateSet('light');
+  } else {
+    await generateSet(defaultMode);
   }
 
-  console.log('✅ All 6 widget miniatures generated and deployed successfully!');
+  console.log('\n✨ Toutes les miniatures officielles Wal-Asr ont été générées et déployées avec succès !');
 }
 
 main().catch(err => {
-  console.error('Fatal error during preview generation:', err);
+  console.error('Erreur fatale lors de la génération des miniatures :', err);
   process.exit(1);
 });

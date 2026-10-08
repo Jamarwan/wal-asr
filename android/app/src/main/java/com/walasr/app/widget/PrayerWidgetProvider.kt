@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Paint
 import android.widget.RemoteViews
 import com.walasr.app.MainActivity
 import com.walasr.app.R
@@ -111,6 +112,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_refresh_btn, pendingRefresh)
             views.setOnClickPendingIntent(R.id.widget_location, pendingRefresh)
+            views.setOnClickPendingIntent(R.id.widget_location_pill, pendingRefresh)
 
             var themePref = "auto"
             var opacityVal = 100
@@ -118,10 +120,31 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             if (rawJson.isNullOrEmpty()) {
                 val isDark = resolveIsDark(context, themePref)
                 applyTheme(views, isDark, opacityVal)
-                views.setTextViewText(R.id.widget_location, "Wal-Asr")
-                views.setTextViewText(R.id.widget_hijri, "")
-                views.setTextViewText(R.id.widget_next_name, "Wal-Asr")
-                views.setTextViewText(R.id.widget_next_countdown, "Ouvrir l'application")
+                val pillTextColor = Color.parseColor("#F2E7D2")
+                views.setImageViewBitmap(
+                    R.id.widget_location,
+                    WidgetTypographyRenderer.createTextBitmap(context, "Wal-Asr", 11f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_hijri,
+                    WidgetTypographyRenderer.createTextBitmap(context, "", 10.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_next_label,
+                    WidgetTypographyRenderer.createTextBitmap(context, "PROCHAINE PRIÈRE", 9.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context), letterSpacing = 0.05f)
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_next_dot,
+                    WidgetTypographyRenderer.createTextBitmap(context, " · ", 9.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_next_name,
+                    WidgetTypographyRenderer.createTextBitmap(context, "Wal-Asr", 12f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_next_countdown,
+                    WidgetTypographyRenderer.createTextBitmap(context, "Ouvrir l'application", 12f, pillTextColor, WidgetTypographyRenderer.getOutfitMedium(context))
+                )
                 return views
             }
 
@@ -142,7 +165,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 applyTheme(views, isDark, opacityVal, isBordeaux, isCafe, context)
 
                 val cityName = json.optString("cityName", "Wal-Asr")
-                val hijriDate = json.optString("hijriDate", "")
+                val widgetDates = json.optString("widgetDates", json.optString("hijriDate", ""))
 
                 // Dynamically compute current next prayer & countdown based on real time
                 val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
@@ -150,40 +173,42 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 val nextKey = dynamicState.activeKey
                 val nextCountdown = dynamicState.countdownText
 
-                views.setTextViewText(R.id.widget_location, cityName)
-                views.setTextViewText(R.id.widget_hijri, hijriDate)
-                views.setTextViewText(R.id.widget_next_label, dynamicState.activeHeader)
-                views.setTextViewText(R.id.widget_next_name, nextName)
-                views.setTextViewText(R.id.widget_next_countdown, nextCountdown)
+                val pillTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+                val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
+                val heroNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+                val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
+
+                views.setImageViewBitmap(
+                    R.id.widget_location,
+                    WidgetTypographyRenderer.createTextBitmap(context, cityName, 11f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_hijri,
+                    WidgetTypographyRenderer.createTextBitmap(context, widgetDates, 10.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_next_label,
+                    WidgetTypographyRenderer.createTextBitmap(context, dynamicState.activeHeader, 9.5f, heroLabelColor, WidgetTypographyRenderer.getOutfitBold(context), letterSpacing = 0.05f)
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_next_dot,
+                    WidgetTypographyRenderer.createTextBitmap(context, " · ", 9.5f, heroLabelColor, WidgetTypographyRenderer.getOutfitBold(context))
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_next_name,
+                    WidgetTypographyRenderer.createTextBitmap(context, nextName, 12f, heroNameColor, WidgetTypographyRenderer.getOutfitBold(context))
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_next_countdown,
+                    WidgetTypographyRenderer.createTextBitmap(context, nextCountdown, 12f, heroCountdownColor, WidgetTypographyRenderer.getOutfitMedium(context))
+                )
 
                 // Schedule next alarm so widgets stay in sync
                 PrayerWidgetUpdater.scheduleNextAlarm(context, dynamicState.millisUntilNext)
 
-                // Times
+                // Times & Labels
                 val times = json.optJSONObject("times")
-                val fajr = times?.optString("fajr", "05:53") ?: "05:53"
-                val sunrise = times?.optString("sunrise", "07:40") ?: "07:40"
-                val dhuhr = times?.optString("dhuhr", "13:43") ?: "13:43"
-                val asr = times?.optString("asr", "17:02") ?: "17:02"
-                val maghrib = times?.optString("maghrib", "19:44") ?: "19:44"
-                val isha = times?.optString("isha", "21:25") ?: "21:25"
-
-                views.setTextViewText(R.id.time_fajr, fajr)
-                views.setTextViewText(R.id.time_sunrise, sunrise)
-                views.setTextViewText(R.id.time_dhuhr, dhuhr)
-                views.setTextViewText(R.id.time_asr, asr)
-                views.setTextViewText(R.id.time_maghrib, maghrib)
-                views.setTextViewText(R.id.time_isha, isha)
-
                 val labels = json.optJSONObject("prayerLabels")
-                if (labels != null) {
-                    views.setTextViewText(R.id.name_fajr, labels.optString("fajr", "Fajr"))
-                    views.setTextViewText(R.id.name_sunrise, labels.optString("sunrise", "Chourouq"))
-                    views.setTextViewText(R.id.name_dhuhr, labels.optString("dhuhr", "Dhouhr"))
-                    views.setTextViewText(R.id.name_asr, labels.optString("asr", "Asr"))
-                    views.setTextViewText(R.id.name_maghrib, labels.optString("maghrib", "Maghrib"))
-                    views.setTextViewText(R.id.name_isha, labels.optString("isha", "Icha"))
-                }
 
                 // Highlight active cell vs inactive cells with exact palette
                 val cells = mapOf(
@@ -193,6 +218,15 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                     "asr" to Triple(R.id.cell_asr, R.id.name_asr, R.id.time_asr),
                     "maghrib" to Triple(R.id.cell_maghrib, R.id.name_maghrib, R.id.time_maghrib),
                     "isha" to Triple(R.id.cell_isha, R.id.name_isha, R.id.time_isha)
+                )
+
+                val defaultLabels = mapOf(
+                    "fajr" to "Fajr",
+                    "sunrise" to "Chourouq",
+                    "dhuhr" to "Dhouhr",
+                    "asr" to "Asr",
+                    "maghrib" to "Maghrib",
+                    "isha" to "Icha"
                 )
 
                 val inactiveBg = if (isDark) {
@@ -212,17 +246,35 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 val inactiveNameColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
                 val inactiveTimeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
 
+                val normalizedKey = when (nextKey.lowercase()) {
+                    "chourouq" -> "sunrise"
+                    "dhouhr" -> "dhuhr"
+                    "icha" -> "isha"
+                    else -> nextKey.lowercase()
+                }
+
                 for ((key, triple) in cells) {
                     val (cellId, nameId, timeId) = triple
-                    if (key == nextKey) {
-                        views.setInt(cellId, "setBackgroundResource", activeBg)
-                        views.setTextColor(nameId, Color.WHITE)
-                        views.setTextColor(timeId, Color.WHITE)
-                    } else {
-                        views.setInt(cellId, "setBackgroundResource", inactiveBg)
-                        views.setTextColor(nameId, inactiveNameColor)
-                        views.setTextColor(timeId, inactiveTimeColor)
-                    }
+                    val isActive = (key == normalizedKey)
+                    views.setInt(cellId, "setBackgroundResource", if (isActive) activeBg else inactiveBg)
+
+                    val nStr = labels?.optString(key, defaultLabels[key] ?: key) ?: (defaultLabels[key] ?: key)
+                    val tStr = times?.optString(key, "--:--") ?: "--:--"
+
+                    val nColor = if (isActive) Color.WHITE else inactiveNameColor
+                    val tColor = if (isActive) Color.WHITE else inactiveTimeColor
+
+                    val nFont = if (isActive) WidgetTypographyRenderer.getOutfitBold(context) else WidgetTypographyRenderer.getOutfitMedium(context)
+                    val tFont = if (isActive) WidgetTypographyRenderer.getOutfitBlack(context) else WidgetTypographyRenderer.getOutfitBold(context)
+
+                    views.setImageViewBitmap(
+                        nameId,
+                        WidgetTypographyRenderer.createTextBitmap(context, nStr, 9.5f, nColor, nFont, align = Paint.Align.CENTER)
+                    )
+                    views.setImageViewBitmap(
+                        timeId,
+                        WidgetTypographyRenderer.createTextBitmap(context, tStr, 11f, tColor, tFont, align = Paint.Align.CENTER)
+                    )
                 }
 
             } catch (e: Exception) {
@@ -243,12 +295,31 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_card, "setImageAlpha", alpha255)
 
-            // Header colors
-            val subColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
-            val goldColor = Color.parseColor("#CFAE68")
-            views.setTextColor(R.id.widget_location, subColor)
-            views.setTextColor(R.id.widget_refresh_btn, subColor)
-            views.setTextColor(R.id.widget_hijri, goldColor)
+            // Header Pills (widget_location_pill & widget_dates_pill)
+            val pillRes = if (isCafe) {
+                if (isDark) {
+                    if (context != null) getDrawableRes(context, "widget_pill_gold_dark", R.drawable.widget_pill_gold_dark) else R.drawable.widget_pill_gold_dark
+                } else {
+                    if (context != null) getDrawableRes(context, "widget_pill_cafe_light", R.drawable.widget_pill_cafe_light) else R.drawable.widget_pill_cafe_light
+                }
+            } else if (isBordeaux) {
+                if (isDark) {
+                    if (context != null) getDrawableRes(context, "widget_pill_gold_dark", R.drawable.widget_pill_gold_dark) else R.drawable.widget_pill_gold_dark
+                } else {
+                    if (context != null) getDrawableRes(context, "widget_pill_bordeaux_light", R.drawable.widget_pill_bordeaux_light) else R.drawable.widget_pill_bordeaux_light
+                }
+            } else {
+                if (isDark) {
+                    if (context != null) getDrawableRes(context, "widget_pill_gold_dark", R.drawable.widget_pill_gold_dark) else R.drawable.widget_pill_gold_dark
+                } else {
+                    if (context != null) getDrawableRes(context, "widget_pill_gold_light", R.drawable.widget_pill_gold_light) else R.drawable.widget_pill_gold_light
+                }
+            }
+            views.setInt(R.id.widget_location_pill, "setBackgroundResource", pillRes)
+            views.setInt(R.id.widget_dates_pill, "setBackgroundResource", pillRes)
+
+            val pillTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+            views.setTextColor(R.id.widget_refresh_btn, pillTextColor)
 
             // Next Prayer Hero Strip background & texts
             val heroBgRes = if (isDark) {
@@ -261,15 +332,6 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 if (context != null) getDrawableRes(context, "widget_badge_emerald_light", R.drawable.widget_badge_emerald_light) else R.drawable.widget_badge_emerald_light
             }
             views.setInt(R.id.widget_next_strip, "setBackgroundResource", heroBgRes)
-
-            val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
-            val heroNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
-            val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
-
-            views.setTextColor(R.id.widget_next_label, heroLabelColor)
-            views.setTextColor(R.id.widget_next_dot, heroLabelColor)
-            views.setTextColor(R.id.widget_next_name, heroNameColor)
-            views.setTextColor(R.id.widget_next_countdown, heroCountdownColor)
         }
     }
 }

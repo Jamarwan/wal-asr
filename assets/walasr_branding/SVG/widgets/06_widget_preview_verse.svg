@@ -46,54 +46,63 @@
       <stop offset="0%" stop-color="#0F4D44"/>
       <stop offset="100%" stop-color="#46A081"/>
     </linearGradient>
+    <linearGradient id="petroleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00798E"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <!-- Ciel Diurne / Plein Jour Wal-Asr (Light Mode) -->
+    <linearGradient id="daySky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1565C0"/>
+      <stop offset="45%" stop-color="#2196F3"/>
+      <stop offset="85%" stop-color="#64B5F6"/>
+      <stop offset="100%" stop-color="#B3E5FC"/>
+    </linearGradient>
     <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.18"/>
     </filter>
   </defs>
 
   <!-- Card Background -->
-  <rect x="16" y="16" width="768" height="368" rx="26" ry="26" fill="#1C1E22" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
+  <rect x="16" y="16" width="768" height="368" rx="26" ry="26" fill="#FAF7F2" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
 
   <!-- Top Header -->
-  <!-- Gold Pill: ✨ VERSET DU JOUR -->
   <g transform="translate(42, 38)">
-    <rect width="200" height="34" rx="17" fill="#0F4D44" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <rect width="200" height="34" rx="17" fill="#00798E" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
     <text x="100" y="23" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#F2E7D2" text-anchor="middle" letter-spacing="0.8">✨ VERSET DU JOUR</text>
   </g>
   <!-- Spiritual Theme -->
-  <text x="756" y="62" font-family="'Outfit', sans-serif" font-weight="700" font-size="19" fill="#CFAE68" text-anchor="end">Gratitude &amp; Rappel ›</text>
+  <text x="756" y="62" font-family="'Outfit', sans-serif" font-weight="700" font-size="19" fill="#B45309" text-anchor="end">Gratitude &amp; Rappel ›</text>
 
   <!-- Quran Arabic Calligraphy (KFGQPC Hafs) -->
-  <text x="400" y="148" font-family="'KFGQPC', serif" font-size="30" fill="#F2E7D2" text-anchor="middle">فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ</text>
+  <text x="400" y="148" font-family="'KFGQPC', serif" font-size="30" fill="#1A1814" text-anchor="middle">فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ</text>
 
-  <!-- French Translation (2 lines centered) -->
-  <text x="400" y="196" font-family="'Outfit', sans-serif" font-weight="400" font-size="17" font-style="italic" fill="#C5BEB3" text-anchor="middle">
+  <!-- French Translation -->
+  <text x="400" y="196" font-family="'Outfit', sans-serif" font-weight="400" font-size="17" font-style="italic" fill="#475569" text-anchor="middle">
     <tspan x="400" dy="0">« Souvenez-vous de Moi donc, Je vous récompenserai.</tspan>
     <tspan x="400" dy="24">Remerciez-Moi et ne soyez pas ingrats envers Moi. »</tspan>
   </text>
 
   <!-- Thin Divider -->
-  <line x1="42" y1="265" x2="758" y2="265" stroke="#2E323B" stroke-width="1.2"/>
+  <line x1="42" y1="265" x2="758" y2="265" stroke="#E2D9CC" stroke-width="1.2"/>
 
   <!-- Footer Row -->
-  <!-- Reference -->
-  <text x="44" y="324" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#CFAE68">Sourate Al-Baqarah</text>
-  <text x="256" y="324" font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="#8E887E"> · 2:152</text>
+  <text x="44" y="324" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#B45309">Sourate Al-Baqarah</text>
+  <text x="256" y="324" font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="#64748B"> · 2:152</text>
 
   <!-- 3 Native Buttons [ ▶ ]  [ 📖 ]  [ 🔗 ] -->
-  <!-- 1. Play Audio (Emerald + Gold Border) -->
+  <!-- 1. Play Audio (Bleu pétrole ou Émeraude avec contour doré) -->
   <g transform="translate(615, 300)">
-    <circle cx="22" cy="22" r="22" fill="#0F4D44" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <circle cx="22" cy="22" r="22" fill="#00798E" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
     <path d="M17,14 L30,22 L17,30 Z" fill="#F2E7D2"/>
   </g>
   <!-- 2. Quran Book -->
   <g transform="translate(675, 300)">
-    <circle cx="22" cy="22" r="22" fill="#25282F" stroke="#3F4450" stroke-width="1"/>
-    <path d="M12,28.5 A2.5,2.5 0 0,1 14.5,26 H28 V13 H14.5 A2.5,2.5 0 0,0 12,15.5 v13 z M12,28.5 A2.5,2.5 0 0,0 14.5,31 H28 v-2 H14.5 A2.5,2.5 0 0,1 12,28.5 z" fill="none" stroke="#F2E7D2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="22" cy="22" r="22" fill="#EDE8DF" stroke="#CBD5E1" stroke-width="1"/>
+    <path d="M12,28.5 A2.5,2.5 0 0,1 14.5,26 H28 V13 H14.5 A2.5,2.5 0 0,0 12,15.5 v13 z M12,28.5 A2.5,2.5 0 0,0 14.5,31 H28 v-2 H14.5 A2.5,2.5 0 0,1 12,28.5 z" fill="none" stroke="#1A1814" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   <!-- 3. Share -->
   <g transform="translate(735, 300)">
-    <circle cx="22" cy="22" r="22" fill="#25282F" stroke="#3F4450" stroke-width="1"/>
-    <path d="M26,14 a3,3 0 1,0 -2.83,4 l-6.34,3.7 a3,3 0 0,0 0,2.6 l6.34,3.7 A3,3 0 1,0 26,26 a3,3 0 0,0 -1.17,0.24 L18.49,22.54 a3,3 0 0,0 0,-3.08 l6.34,-3.7 A3,3 0 0,0 26,14 z" fill="none" stroke="#F2E7D2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="22" cy="22" r="22" fill="#EDE8DF" stroke="#CBD5E1" stroke-width="1"/>
+    <path d="M26,14 a3,3 0 1,0 -2.83,4 l-6.34,3.7 a3,3 0 0,0 0,2.6 l6.34,3.7 A3,3 0 1,0 26,26 a3,3 0 0,0 -1.17,0.24 L18.49,22.54 a3,3 0 0,0 0,-3.08 l6.34,-3.7 A3,3 0 0,0 26,14 z" fill="none" stroke="#1A1814" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>

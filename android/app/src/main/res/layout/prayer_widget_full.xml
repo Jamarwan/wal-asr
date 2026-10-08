@@ -47,16 +47,11 @@
                 android:paddingHorizontal="9dp"
                 android:paddingVertical="3dp">
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_location"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Grand Yoff"
-                    android:textColor="#F2E7D2"
-                    android:textSize="11sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
+                    android:contentDescription="@null" />
 
                 <TextView
                     android:id="@+id/widget_full_refresh_btn"
@@ -87,16 +82,11 @@
                 android:paddingHorizontal="9dp"
                 android:paddingVertical="3dp">
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_dates"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="sam. 3 oct. • 22 Rabia 1448"
-                    android:textColor="#F2E7D2"
-                    android:textSize="10.5sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
+                    android:contentDescription="@null" />
             </LinearLayout>
         </LinearLayout>
 
@@ -124,62 +114,45 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/widget_full_temp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        tools:text="28°"
-                        android:textColor="#F2E7D2"
-                        android:textSize="40sp"
-                        android:fontFamily="@font/outfit_black"
-                        android:includeFontPadding="false"
-                        android:paddingEnd="10dp" />
+                        android:paddingEnd="10dp"
+                        android:contentDescription="@null" />
 
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_full_condition"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ciel dégagé"
-                            android:textColor="#38BDF8"
-                            android:textSize="15sp"
-                            android:fontFamily="@font/outfit_bold"
-                            android:maxLines="1"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_full_feels_like"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="Ressenti 33°"
-                            android:textColor="#8E887E"
-                            android:textSize="12sp"
-                            android:fontFamily="@font/outfit_medium"
                             android:layout_marginTop="1dp"
-                            android:maxLines="1" />
+                            android:contentDescription="@null" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_full_min_max"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="Auj. 23° / 31°"
-                            android:textColor="#CBD5E1"
-                            android:textSize="11sp"
-                            android:fontFamily="@font/outfit_medium"
                             android:layout_marginTop="1dp"
-                            android:maxLines="1" />
+                            android:contentDescription="@null" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <!-- Grande Icône Météo Lottie (droite) -->
                 <ImageView
                     android:id="@+id/widget_full_weather_icon"
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
+                    android:layout_width="78dp"
+                    android:layout_height="78dp"
                     android:scaleType="fitCenter"
                     android:contentDescription="@null"
                     android:importantForAccessibility="no" />
@@ -193,84 +166,54 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_metric_humidity"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="22dp"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:scaleType="centerInside"
                     android:background="@drawable/widget_metric_pill_dark"
-                    android:paddingVertical="4dp"
                     android:layout_marginEnd="3dp"
-                    tools:text="💧 82%"
-                    android:textColor="#C5BEB3"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium"
-                    android:singleLine="true"
-                    android:maxLines="1" />
+                    android:contentDescription="@null" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_metric_wind"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="22dp"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:scaleType="centerInside"
                     android:background="@drawable/widget_metric_pill_dark"
-                    android:paddingVertical="4dp"
                     android:layout_marginEnd="3dp"
-                    tools:text="💨 12 km/h"
-                    android:textColor="#C5BEB3"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium"
-                    android:singleLine="true"
-                    android:maxLines="1" />
+                    android:contentDescription="@null" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_metric_visibility"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="22dp"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:scaleType="centerInside"
                     android:background="@drawable/widget_metric_pill_dark"
-                    android:paddingVertical="4dp"
                     android:layout_marginEnd="3dp"
-                    tools:text="👁 23 km"
-                    android:textColor="#C5BEB3"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium"
-                    android:singleLine="true"
-                    android:maxLines="1" />
+                    android:contentDescription="@null" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_metric_pressure"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="22dp"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:scaleType="centerInside"
                     android:background="@drawable/widget_metric_pill_dark"
-                    android:paddingVertical="4dp"
                     android:layout_marginEnd="3dp"
-                    tools:text="⏲ 1010 hPa"
-                    android:textColor="#C5BEB3"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium"
-                    android:singleLine="true"
-                    android:maxLines="1" />
+                    android:contentDescription="@null" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_metric_rain"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="22dp"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:scaleType="centerInside"
                     android:background="@drawable/widget_metric_pill_dark"
-                    android:paddingVertical="4dp"
-                    tools:text="☂ 5%"
-                    android:textColor="#C5BEB3"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium"
-                    android:singleLine="true"
-                    android:maxLines="1" />
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- Ligne 2 Métriques Thermiques & Ciel : Point de Rosée, Température Sol 0cm, Couverture Nuageuse -->
@@ -282,55 +225,34 @@
                 android:gravity="center_vertical"
                 android:layout_marginTop="3.5dp">
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_metric_dew_point"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="22dp"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:scaleType="centerInside"
                     android:background="@drawable/widget_metric_pill_dark"
-                    android:paddingVertical="4dp"
                     android:layout_marginEnd="3dp"
-                    tools:text="💧 Rosée 24°"
-                    android:textColor="#C5BEB3"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium"
-                    android:singleLine="true"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
+                    android:contentDescription="@null" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_metric_soil_temp"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="22dp"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:scaleType="centerInside"
                     android:background="@drawable/widget_metric_pill_dark"
-                    android:paddingVertical="4dp"
                     android:layout_marginEnd="3dp"
-                    tools:text="🌡️ Sol 26°"
-                    android:textColor="#C5BEB3"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium"
-                    android:singleLine="true"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
+                    android:contentDescription="@null" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_metric_cloud_cover"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="22dp"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:scaleType="centerInside"
                     android:background="@drawable/widget_metric_pill_dark"
-                    android:paddingVertical="4dp"
-                    tools:text="☁️ Nuages 85%"
-                    android:textColor="#C5BEB3"
-                    android:textSize="9.5sp"
-                    android:fontFamily="@font/outfit_medium"
-                    android:singleLine="true"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
+                    android:contentDescription="@null" />
             </LinearLayout>
         </LinearLayout>
 
@@ -364,25 +286,22 @@
                 android:gravity="center_vertical"
                 android:paddingBottom="4dp">
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_next_label"
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="PROCHAINE PRIÈRE"
-                    android:textColor="#8E887E"
-                    android:textSize="10.5sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:letterSpacing="0.05" />
+                    android:contentDescription="@null" />
 
-                <TextView
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <ImageView
                     android:id="@+id/widget_full_countdown"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="dans 3 h 55 min"
-                    android:textColor="#CFAE68"
-                    android:textSize="12.5sp"
-                    android:fontFamily="@font/outfit_bold" />
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- Ligne Prière : Fajr (blanc)  الفجر (émeraude)  •  05:49 (émeraude) -->
@@ -401,37 +320,25 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/widget_full_next_name_fr"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Fajr"
-                        android:textColor="#F2E7D2"
-                        android:textSize="24sp"
-                        android:fontFamily="@font/outfit_black"
-                        android:includeFontPadding="false"
-                        android:paddingEnd="8dp" />
+                        android:paddingEnd="8dp"
+                        android:contentDescription="@null" />
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/widget_full_next_name_ar"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="الفجر"
-                        android:textColor="#46A081"
-                        android:textSize="22sp"
-                        android:fontFamily="@font/outfit_bold"
-                        android:includeFontPadding="false" />
+                        android:contentDescription="@null" />
                 </LinearLayout>
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_next_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="05:49"
-                    android:textColor="#46A081"
-                    android:textSize="26sp"
-                    android:fontFamily="@font/outfit_black"
-                    android:includeFontPadding="false" />
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- Curseur / Dynamic Progress Bar -->
@@ -489,26 +396,22 @@
                 android:gravity="center_vertical"
                 android:layout_marginTop="2dp">
 
-                <TextView
+                <ImageView
                     android:id="@+id/widget_full_prev_prayer"
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    tools:text="Icha · 20:05"
-                    android:textColor="#8E887E"
-                    android:textSize="11sp"
-                    android:fontFamily="@font/outfit_medium"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
+                    android:contentDescription="@null" />
 
-                <TextView
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <ImageView
                     android:id="@+id/widget_full_progress_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="60% écoulé"
-                    android:textColor="#8E887E"
-                    android:textSize="11sp"
-                    android:fontFamily="@font/outfit_medium" />
+                    android:contentDescription="@null" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

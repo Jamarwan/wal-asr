@@ -7,12 +7,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Paint
 import android.widget.RemoteViews
 import com.walasr.app.MainActivity
 import com.walasr.app.R
 import org.json.JSONObject
+import java.util.Calendar
 
-class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
+open class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
@@ -25,11 +27,10 @@ class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
         when (intent.action) {
             Intent.ACTION_USER_PRESENT,
             Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
             PrayerWidgetProvider.ACTION_REFRESH -> {
-                requestUpdate(context)
+                PrayerWidgetSyncManager.refreshAllWidgets(context)
             }
         }
     }
@@ -63,6 +64,7 @@ class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
             val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null)
 
+            // Click opens the app
             val launchIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
@@ -77,6 +79,16 @@ class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
             var themePref = "auto"
             var opacityVal = 100
 
+            var isBordeaux = false
+            var isCafe = false
+            var isDark = true
+
+            var language = "fr"
+            var hijriDay = "27"
+            var hijriMonthYear = "Rabia ath-Thani 1448"
+            var hijriDayNameFromPayload: String? = null
+            var lunarHeaderFromPayload: String? = null
+
             if (!rawJson.isNullOrEmpty()) {
                 try {
                     val json = JSONObject(rawJson)
@@ -90,45 +102,113 @@ class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
                     }
 
                     val goldTheme = json.optString("goldTheme", "gold_24k")
-                    val isBordeaux = goldTheme == "bordeaux"
-                    val isCafe = goldTheme == "cafe"
-                    val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
-                    applyTheme(views, isDark, opacityVal, isBordeaux, isCafe)
+                    isBordeaux = goldTheme == "bordeaux"
+                    isCafe = goldTheme == "cafe"
+                    isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
 
-                    val hijriBadge = json.optString("hijriBadge", "Oumm al-Qura · KACST")
-                    val hijriDay = json.optString("hijriDay", "16")
-                    val hijriMonthYear = json.optString("hijriMonthYear", "Rabīʿ al-Thānī 1448")
-                    val gregorianDate = json.optString("gregorianDate", "27 Septembre 2026")
-
-                    views.setTextViewText(R.id.hijri_widget_square_badge, hijriBadge)
-                    views.setTextViewText(R.id.hijri_widget_square_day, hijriDay)
-                    views.setTextViewText(R.id.hijri_widget_square_month_year, hijriMonthYear)
-                    views.setTextViewText(R.id.hijri_widget_square_gregorian, gregorianDate)
+                    language = json.optString("language", "fr").lowercase()
+                    hijriDay = json.optString("hijriDay", "27")
+                    hijriMonthYear = json.optString("hijriMonthYear", "Rabia ath-Thani 1448")
+                    if (json.has("hijriDayName")) {
+                        hijriDayNameFromPayload = json.optString("hijriDayName")
+                    }
+                    if (json.has("lunarHijriHeader")) {
+                        lunarHeaderFromPayload = json.optString("lunarHijriHeader")
+                    }
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
             } else {
-                val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
-                applyTheme(views, isDark, opacityVal, false, false)
+                isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
             }
-            return views
-        }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isBordeaux: Boolean = false, isCafe: Boolean = false) {
+            // Theme card
             val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
             views.setImageViewResource(R.id.widget_hijri_square_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_hijri_square_card, "setImageAlpha", alpha255)
 
+            // Day of week resolution
+            val cal = Calendar.getInstance()
+            val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+            val defaultDayName = when (dayOfWeek) {
+                Calendar.SUNDAY -> if (language == "ar") "الأحد" else "Al-Ahad"
+                Calendar.MONDAY -> if (language == "ar") "الإثنين" else "Al-Ithnayn"
+                Calendar.TUESDAY -> if (language == "ar") "الثلاثاء" else "Ath-Thoulatha"
+                Calendar.WEDNESDAY -> if (language == "ar") "الأربعاء" else "Al-Arba'a"
+                Calendar.THURSDAY -> if (language == "ar") "الخميس" else "Al-Khamis"
+                Calendar.FRIDAY -> if (language == "ar") "الجمعة" else "Al-Joumou'a"
+                Calendar.SATURDAY -> if (language == "ar") "السبت" else "As-Sabt"
+                else -> "Al-Khamis"
+            }
+            val displayDayName = hijriDayNameFromPayload?.takeIf { it.isNotEmpty() } ?: defaultDayName
+
+            val defaultHeader = if (language == "ar") "قمري / هجري" else if (language == "en") "LUNAR / HIJRI" else "LUNAIRE / HÉGIRIEN"
+            val displayHeader = lunarHeaderFromPayload?.takeIf { it.isNotEmpty() } ?: defaultHeader
+
+            // Official Colors matching CalendarCard.tsx
             val goldColor = Color.parseColor("#CFAE68")
-            val emeraldColor = if (isDark) Color.parseColor("#46A081") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
             val secondaryTextColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
 
-            views.setTextColor(R.id.hijri_widget_square_badge, goldColor)
-            views.setTextColor(R.id.hijri_widget_square_day, emeraldColor)
-            views.setTextColor(R.id.hijri_widget_square_month_year, primaryTextColor)
-            views.setTextColor(R.id.hijri_widget_square_gregorian, secondaryTextColor)
+            // Moon icon tint
+            views.setInt(R.id.hijri_widget_square_moon_icon, "setColorFilter", goldColor)
+
+            // 1. Header: ☾ LUNAIRE / HÉGIRIEN
+            views.setImageViewBitmap(
+                R.id.hijri_widget_square_badge,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    displayHeader,
+                    9.5f,
+                    goldColor,
+                    WidgetTypographyRenderer.getOutfitBold(context),
+                    letterSpacing = 0.05f,
+                    align = Paint.Align.CENTER
+                )
+            )
+
+            // 2. Big Day Number: 27 in GOLD
+            views.setImageViewBitmap(
+                R.id.hijri_widget_square_day,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    hijriDay,
+                    36f,
+                    goldColor,
+                    WidgetTypographyRenderer.getOutfitBold(context),
+                    letterSpacing = -0.02f,
+                    align = Paint.Align.CENTER
+                )
+            )
+
+            // 3. Day Name: Al-Khamis in Outfit Bold
+            views.setImageViewBitmap(
+                R.id.hijri_widget_square_day_name,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    displayDayName,
+                    13f,
+                    primaryTextColor,
+                    WidgetTypographyRenderer.getOutfitBold(context),
+                    align = Paint.Align.CENTER
+                )
+            )
+
+            // 4. Month & Year: Rabia ath-Thani 1448 in Outfit Medium
+            views.setImageViewBitmap(
+                R.id.hijri_widget_square_month_year,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    hijriMonthYear,
+                    11.5f,
+                    secondaryTextColor,
+                    WidgetTypographyRenderer.getOutfitMedium(context),
+                    align = Paint.Align.CENTER
+                )
+            )
+
+            return views
         }
     }
 }

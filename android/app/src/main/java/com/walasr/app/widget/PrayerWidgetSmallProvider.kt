@@ -77,6 +77,17 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
             var themePref = "auto"
             var opacityVal = 100
 
+            var cityName = "Wal-Asr"
+            var hijriDate = ""
+            var nextName = "Dhouhr"
+            var nextCountdown = "dans 01:24"
+            var scheduledTime = "13:43"
+            var millisUntilNext = 60_000L
+
+            var isBordeaux = false
+            var isCafe = false
+            var isDark = true
+
             if (!rawJson.isNullOrEmpty()) {
                 try {
                     val json = JSONObject(rawJson)
@@ -89,43 +100,34 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
                     }
 
                     val goldTheme = json.optString("goldTheme", "gold_24k")
-                    val isBordeaux = goldTheme == "bordeaux"
-                    val isCafe = goldTheme == "cafe"
-                    val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
-                    applyTheme(views, isDark, opacityVal, isBordeaux, isCafe)
+                    isBordeaux = goldTheme == "bordeaux"
+                    isCafe = goldTheme == "cafe"
+                    isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
 
-                    val cityName = json.optString("cityName", "Wal-Asr")
-                    val hijriDate = json.optString("hijriDate", "")
+                    cityName = json.optString("cityName", "Wal-Asr")
+                    hijriDate = json.optString("hijriDate", "")
 
-                    // Dynamically compute current next prayer & countdown based on real time
                     val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
-                    val nextName = dynamicState.activeName
-                    val nextCountdown = dynamicState.countdownText
-                    val scheduledTime = dynamicState.activeTime
+                    nextName = dynamicState.activeName
+                    nextCountdown = dynamicState.countdownText
+                    scheduledTime = dynamicState.activeTime.ifEmpty { "13:43" }
+                    millisUntilNext = dynamicState.millisUntilNext
 
-                    views.setTextViewText(R.id.small_widget_location, cityName)
-                    views.setTextViewText(R.id.small_widget_name, nextName)
-                    views.setTextViewText(R.id.small_widget_time, scheduledTime.ifEmpty { "13:43" })
-                    views.setTextViewText(R.id.small_widget_countdown, nextCountdown)
-                    views.setTextViewText(R.id.small_widget_hijri, hijriDate)
-
-                    PrayerWidgetUpdater.scheduleNextAlarm(context, dynamicState.millisUntilNext)
+                    PrayerWidgetUpdater.scheduleNextAlarm(context, millisUntilNext)
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
             } else {
-                val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
-                applyTheme(views, isDark, opacityVal, false)
+                isDark = PrayerWidgetProvider.resolveIsDark(context, themePref)
             }
-            return views
-        }
 
-        private fun applyTheme(views: RemoteViews, isDark: Boolean, opacityVal: Int, isBordeaux: Boolean = false, isCafe: Boolean = false) {
+            // Theme background card
             val cardRes = if (isDark) R.drawable.widget_card_dark else R.drawable.widget_card_light
             views.setImageViewResource(R.id.widget_small_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_small_card, "setImageAlpha", alpha255)
 
+            // Colors
             val locationColor = if (isDark) Color.parseColor("#C5BEB3") else Color.parseColor("#475569")
             val nameColor = if (isDark) Color.parseColor("#46A081") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             val timeColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
@@ -141,12 +143,67 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
             val countdownTextColor = if (isDark) Color.parseColor("#F2E7D2") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
             val hijriColor = Color.parseColor("#CFAE68")
 
-            views.setTextColor(R.id.small_widget_location, locationColor)
-            views.setTextColor(R.id.small_widget_name, nameColor)
-            views.setTextColor(R.id.small_widget_time, timeColor)
             views.setInt(R.id.small_widget_countdown_badge, "setBackgroundResource", countdownBgRes)
-            views.setTextColor(R.id.small_widget_countdown, countdownTextColor)
-            views.setTextColor(R.id.small_widget_hijri, hijriColor)
+
+            // Render all texts using official Wal-Asr Outfit typography
+            views.setImageViewBitmap(
+                R.id.small_widget_location,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    cityName,
+                    10.5f,
+                    locationColor,
+                    WidgetTypographyRenderer.getOutfitMedium(context)
+                )
+            )
+
+            views.setImageViewBitmap(
+                R.id.small_widget_name,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    nextName,
+                    18f,
+                    nameColor,
+                    WidgetTypographyRenderer.getOutfitBold(context)
+                )
+            )
+
+            views.setImageViewBitmap(
+                R.id.small_widget_time,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    scheduledTime,
+                    22f,
+                    timeColor,
+                    WidgetTypographyRenderer.getOutfitBlack(context)
+                )
+            )
+
+            views.setImageViewBitmap(
+                R.id.small_widget_countdown,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    nextCountdown,
+                    10f,
+                    countdownTextColor,
+                    WidgetTypographyRenderer.getOutfitMedium(context)
+                )
+            )
+
+            if (hijriDate.isNotEmpty()) {
+                views.setImageViewBitmap(
+                    R.id.small_widget_hijri,
+                    WidgetTypographyRenderer.createTextBitmap(
+                        context,
+                        hijriDate,
+                        10f,
+                        hijriColor,
+                        WidgetTypographyRenderer.getOutfitMedium(context)
+                    )
+                )
+            }
+
+            return views
         }
     }
 }

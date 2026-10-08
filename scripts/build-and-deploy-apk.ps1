@@ -159,6 +159,12 @@ if (-not $SkipInstall) {
 
         adb shell am start -n com.walasr.app/.MainActivity
 
+        Start-Sleep -Seconds 2
+        Write-Host "  - Rafraichissement des widgets..." -ForegroundColor Cyan
+        adb shell am broadcast -a com.walasr.app.widget.ACTION_REFRESH | Out-Null
+        adb shell am broadcast -a com.walasr.app.widget.ACTION_REFRESH_DASHBOARD | Out-Null
+        adb shell am broadcast -a com.walasr.app.widget.ACTION_REFRESH_CELESTIAL | Out-Null
+
         Write-Host ""
         Write-Host "=== DEPLOIEMENT TERMINE AVEC SUCCES SUR LE TELEPHONE ===" -ForegroundColor Green
     }

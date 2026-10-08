@@ -46,67 +46,83 @@
       <stop offset="0%" stop-color="#0F4D44"/>
       <stop offset="100%" stop-color="#46A081"/>
     </linearGradient>
+    <linearGradient id="petroleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00798E"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <!-- Ciel Diurne / Plein Jour Wal-Asr (Light Mode) -->
+    <linearGradient id="daySky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1565C0"/>
+      <stop offset="45%" stop-color="#2196F3"/>
+      <stop offset="85%" stop-color="#64B5F6"/>
+      <stop offset="100%" stop-color="#B3E5FC"/>
+    </linearGradient>
     <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.18"/>
     </filter>
   </defs>
 
   <!-- Card Background -->
-  <rect x="16" y="16" width="768" height="368" rx="26" ry="26" fill="#1C1E22" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
+  <rect x="16" y="16" width="768" height="368" rx="26" ry="26" fill="#FAF7F2" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
 
-  <!-- Top Header -->
-  <text x="44" y="55" font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="#8E887E">Wal-Asr • Dakar</text>
-  <text x="720" y="55" font-family="'Outfit', sans-serif" font-weight="500" font-size="19" fill="#F59E0B" text-anchor="end">13 Rabia ath-Thani 1448</text>
-  <text x="744" y="55" font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="#8E887E">↻</text>
+  <!-- Top Header Badges -->
+  <g transform="translate(40, 34)">
+    <rect width="140" height="34" rx="17" fill="#00798E" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <text x="70" y="22" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#F2E7D2" text-anchor="middle">Dakar  ↻</text>
+  </g>
+  <g transform="translate(420, 34)">
+    <rect width="340" height="34" rx="17" fill="#00798E" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <text x="170" y="22" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#F2E7D2" text-anchor="middle">jeu. 8 oct. • 27 Rabia ath-Thani 1448</text>
+  </g>
 
   <!-- Hero Next Prayer Strip -->
-  <rect x="40" y="80" width="720" height="52" rx="14" ry="14" fill="#0F4D44" stroke="#165B50" stroke-width="1.2"/>
-  <text x="62" y="113" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#A7F3D0" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
-  <text x="238" y="113" font-family="'Outfit', sans-serif" font-size="16" fill="#A7F3D0"> · </text>
+  <rect x="40" y="80" width="720" height="52" rx="14" ry="14" fill="#00798E" stroke="#006375" stroke-width="1.2"/>
+  <text x="62" y="113" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#E0F2FE" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
+  <text x="238" y="113" font-family="'Outfit', sans-serif" font-size="16" fill="#E0F2FE"> · </text>
   <text x="258" y="114" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#F2E7D2">Dhouhr</text>
   <text x="736" y="114" font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="#F2E7D2" text-anchor="end">dans 01:24</text>
 
   <!-- 6 Prayer Columns Grid -->
   <!-- Fajr -->
   <g transform="translate(40, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#25282F"/>
-    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Fajr</text>
-    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">05:53</text>
-    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">الفجر</text>
+    <rect width="115" height="210" rx="14" ry="14" fill="#EDE8DF"/>
+    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#64748B" text-anchor="middle">Fajr</text>
+    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#1A1814" text-anchor="middle">05:53</text>
+    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#8E887E" text-anchor="middle">الفجر</text>
   </g>
   <!-- Chourouq -->
   <g transform="translate(161, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#25282F"/>
-    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#8E887E" text-anchor="middle">Chourouq</text>
-    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">07:40</text>
-    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="19" fill="#64748B" text-anchor="middle">الشروق</text>
+    <rect width="115" height="210" rx="14" ry="14" fill="#EDE8DF"/>
+    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#64748B" text-anchor="middle">Chourouq</text>
+    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#1A1814" text-anchor="middle">07:40</text>
+    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="19" fill="#8E887E" text-anchor="middle">الشروق</text>
   </g>
   <!-- Dhouhr (ACTIVE HIGHLIGHT) -->
   <g transform="translate(282, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#0F4D44" stroke="#46A081" stroke-width="2"/>
+    <rect width="115" height="210" rx="14" ry="14" fill="#00798E" stroke="#46A081" stroke-width="2"/>
     <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="700" font-size="18" fill="#A7F3D0" text-anchor="middle">Dhouhr</text>
     <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="900" font-size="27" fill="#F2E7D2" text-anchor="middle">13:43</text>
     <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="21" fill="#A7F3D0" text-anchor="middle">الظهر</text>
   </g>
   <!-- Asr -->
   <g transform="translate(403, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#25282F"/>
-    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Asr</text>
-    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">17:05</text>
-    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">العصر</text>
+    <rect width="115" height="210" rx="14" ry="14" fill="#EDE8DF"/>
+    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#64748B" text-anchor="middle">Asr</text>
+    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#1A1814" text-anchor="middle">17:05</text>
+    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#8E887E" text-anchor="middle">العصر</text>
   </g>
   <!-- Maghrib -->
   <g transform="translate(524, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#25282F"/>
-    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Maghrib</text>
-    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">19:42</text>
-    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">المغرب</text>
+    <rect width="115" height="210" rx="14" ry="14" fill="#EDE8DF"/>
+    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#64748B" text-anchor="middle">Maghrib</text>
+    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#1A1814" text-anchor="middle">19:42</text>
+    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#8E887E" text-anchor="middle">المغرب</text>
   </g>
   <!-- Icha -->
   <g transform="translate(645, 150)">
-    <rect width="115" height="210" rx="14" ry="14" fill="#25282F"/>
-    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#8E887E" text-anchor="middle">Icha</text>
-    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#F2E7D2" text-anchor="middle">20:56</text>
-    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#64748B" text-anchor="middle">العشاء</text>
+    <rect width="115" height="210" rx="14" ry="14" fill="#EDE8DF"/>
+    <text x="57.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#64748B" text-anchor="middle">Icha</text>
+    <text x="57.5" y="112" font-family="'Outfit', sans-serif" font-weight="700" font-size="25" fill="#1A1814" text-anchor="middle">20:56</text>
+    <text x="57.5" y="172" font-family="'KFGQPC', serif" font-size="20" fill="#8E887E" text-anchor="middle">العشاء</text>
   </g>
 </svg>

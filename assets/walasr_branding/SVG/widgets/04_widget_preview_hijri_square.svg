@@ -46,26 +46,37 @@
       <stop offset="0%" stop-color="#0F4D44"/>
       <stop offset="100%" stop-color="#46A081"/>
     </linearGradient>
+    <linearGradient id="petroleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00798E"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <!-- Ciel Diurne / Plein Jour Wal-Asr (Light Mode) -->
+    <linearGradient id="daySky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1565C0"/>
+      <stop offset="45%" stop-color="#2196F3"/>
+      <stop offset="85%" stop-color="#64B5F6"/>
+      <stop offset="100%" stop-color="#B3E5FC"/>
+    </linearGradient>
     <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.18"/>
     </filter>
   </defs>
 
   <!-- Card Background -->
-  <rect x="14" y="14" width="372" height="372" rx="26" ry="26" fill="#1C1E22" stroke="url(#goldGrad)" stroke-width="2.2" filter="url(#shadow)"/>
+  <rect x="14" y="14" width="372" height="372" rx="26" ry="26" fill="#FAF7F2" stroke="url(#goldGrad)" stroke-width="2.2" filter="url(#shadow)"/>
 
-  <!-- Badge Top -->
-  <text x="200" y="70" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#F59E0B" text-anchor="middle">Oumm al-Qura · KACST</text>
+  <!-- Header: ☾ LUNAIRE / HÉGIRIEN -->
+  <g transform="translate(200, 75)">
+    <path d="M-92,-10 A7,7 0 1,1 -84,-3 A5.5,5.5 0 0,0 -92,-10 Z" fill="none" stroke="#B45309" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="-70" y="-3" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#B45309" letter-spacing="0.5">LUNAIRE / HÉGIRIEN</text>
+  </g>
 
-  <!-- Big Day Number -->
-  <text x="200" y="195" font-family="'Outfit', sans-serif" font-weight="900" font-size="108" fill="#46A081" text-anchor="middle">16</text>
+  <!-- Big Day Number in GOLD -->
+  <text x="200" y="200" font-family="'Outfit', sans-serif" font-weight="700" font-size="108" fill="#B45309" text-anchor="middle">27</text>
 
-  <!-- Month & Year -->
-  <text x="200" y="246" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#F2E7D2" text-anchor="middle">Rabia ath-Thani 1448</text>
+  <!-- Day Name: Al-Khamis -->
+  <text x="200" y="260" font-family="'Outfit', sans-serif" font-weight="700" font-size="28" fill="#1A1814" text-anchor="middle">Al-Khamis</text>
 
-  <!-- Arabic Calligraphy Date -->
-  <text x="200" y="288" font-family="'KFGQPC', serif" font-size="21" fill="#CFAE68" text-anchor="middle">١٦ ربيع الثاني ١٤٤٨ هـ</text>
-
-  <!-- Gregorian Subtitle -->
-  <text x="200" y="335" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#8E887E" text-anchor="middle">dimanche 27 septembre 2026</text>
+  <!-- Month & Year: Rabia ath-Thani 1448 -->
+  <text x="200" y="305" font-family="'Outfit', sans-serif" font-weight="500" font-size="22" fill="#64748B" text-anchor="middle">Rabia ath-Thani 1448</text>
 </svg>

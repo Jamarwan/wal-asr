@@ -24,7 +24,72 @@
         android:padding="9dp">
 
         <!-- ============================================================ -->
-        <!-- 1. BANNIÈRE CÉLESTE DYNAMIQUE EN HAUT (Capture 1)             -->
+        <!-- 1. EN-TÊTE : LOCALISATION (GAUCHE) & DATES (DROITE)          -->
+        <!-- Badges positionnés au-dessus du bloc bannière                -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="6dp">
+
+            <!-- Pill gauche : Localisation + Refresh -->
+            <LinearLayout
+                android:id="@+id/widget_dashboard_location_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/widget_pill_gold_dark"
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="2.5dp">
+
+                <ImageView
+                    android:id="@+id/widget_dashboard_location"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/widget_dashboard_refresh_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=" ↻"
+                    android:textColor="#F2E7D2"
+                    android:textSize="14sp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="2dp"
+                    android:gravity="center" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <!-- Pill droite : Date grégorienne & hégirienne -->
+            <LinearLayout
+                android:id="@+id/widget_dashboard_dates_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/widget_pill_gold_dark"
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="2.5dp">
+
+                <ImageView
+                    android:id="@+id/widget_dashboard_dates"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@null" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- 2. BANNIÈRE CÉLESTE DYNAMIQUE                                 -->
+        <!-- Descendue d'un cran sous les badges                          -->
         <!-- ============================================================ -->
         <FrameLayout
             android:id="@+id/widget_dashboard_banner_frame"
@@ -41,155 +106,63 @@
                 android:contentDescription="@null"
                 android:importantForAccessibility="no" />
 
-            <!-- Contenu textuel superposé sur la bannière -->
+            <!-- Contenu textuel superposé sur la bannière : Météo en bas à gauche -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
+                android:gravity="bottom"
                 android:padding="6dp">
 
-                <!-- 1.1 En-tête : Localisation (Pill gauche) & Dates (Pill droite) -->
+                <!-- Bloc Météo en bas à gauche -->
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:paddingBottom="2dp">
 
-                    <!-- Pill gauche : Localisation + Refresh -->
-                    <LinearLayout
-                        android:id="@+id/widget_dashboard_location_pill"
+                    <!-- Icône Météo Lottie Meteocons (grande et expressive) -->
+                    <ImageView
+                        android:id="@+id/widget_dashboard_weather_icon"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:scaleType="fitCenter"
+                        android:layout_marginEnd="6dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no" />
+
+                    <ImageView
+                        android:id="@+id/widget_dashboard_temp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:background="@drawable/widget_pill_gold_dark"
-                        android:paddingHorizontal="7dp"
-                        android:paddingVertical="2.5dp">
-
-                        <TextView
-                            android:id="@+id/widget_dashboard_location"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Dakar"
-                            android:textColor="#F2E7D2"
-                            android:textSize="10sp"
-                            android:fontFamily="@font/outfit_bold"
-                            android:maxLines="1"
-                            android:ellipsize="end" />
-
-                        <TextView
-                            android:id="@+id/widget_dashboard_refresh_btn"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text=" ↻"
-                            android:textColor="#F2E7D2"
-                            android:textSize="14sp"
-                            android:paddingStart="4dp"
-                            android:paddingEnd="2dp"
-                            android:gravity="center" />
-                    </LinearLayout>
-
-                    <FrameLayout
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
-
-                    <!-- Pill droite : Date grégorienne & hégirienne -->
-                    <LinearLayout
-                        android:id="@+id/widget_dashboard_dates_pill"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:background="@drawable/widget_pill_gold_dark"
-                        android:paddingHorizontal="7dp"
-                        android:paddingVertical="2.5dp">
-
-                        <TextView
-                            android:id="@+id/widget_dashboard_dates"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            tools:text="lun. 5 oct. · 24 Rabia ath-Thani 1448"
-                            android:textColor="#F2E7D2"
-                            android:textSize="9.5sp"
-                            android:fontFamily="@font/outfit_bold"
-                            android:maxLines="1"
-                            android:ellipsize="end" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- 1.2 Espace libre céleste + Météo mise en valeur en bas à gauche de la bannière -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:orientation="horizontal"
-                    android:gravity="bottom">
+                        android:layout_marginEnd="6dp"
+                        android:contentDescription="@null" />
 
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:paddingBottom="2dp">
+                        android:orientation="vertical">
 
-                        <!-- Icône Météo Lottie Meteocons (agrandie) -->
                         <ImageView
-                            android:id="@+id/widget_dashboard_weather_icon"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:scaleType="fitCenter"
-                            android:layout_marginEnd="6dp"
-                            android:contentDescription="@null"
-                            android:importantForAccessibility="no" />
-
-                        <TextView
-                            android:id="@+id/widget_dashboard_temp"
+                            android:id="@+id/widget_dashboard_condition"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            tools:text="28°"
-                            android:textColor="#F2E7D2"
-                            android:textSize="32sp"
-                            android:fontFamily="@font/outfit_black"
-                            android:includeFontPadding="false"
-                            android:paddingEnd="6dp" />
+                            android:contentDescription="@null" />
 
-                        <LinearLayout
+                        <ImageView
+                            android:id="@+id/widget_dashboard_feels_like"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical">
+                            android:layout_marginTop="0.5dp"
+                            android:contentDescription="@null" />
 
-                            <TextView
-                                android:id="@+id/widget_dashboard_condition"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Partiellement nuageux"
-                                android:textColor="#38BDF8"
-                                android:textSize="12.5sp"
-                                android:fontFamily="@font/outfit_bold"
-                                android:maxLines="1" />
-
-                            <TextView
-                                android:id="@+id/widget_dashboard_feels_like"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                tools:text="Ressenti 32°"
-                                android:textColor="#E2E8F0"
-                                android:textSize="10sp"
-                                android:fontFamily="@font/outfit_medium"
-                                android:maxLines="1" />
-
-                            <TextView
-                                android:id="@+id/widget_dashboard_min_max"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                tools:text="Auj. 23° / 31°"
-                                android:textColor="#CBD5E1"
-                                android:textSize="9.5sp"
-                                android:fontFamily="@font/outfit_medium"
-                                android:maxLines="1" />
-                        </LinearLayout>
+                        <ImageView
+                            android:id="@+id/widget_dashboard_min_max"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="0.5dp"
+                            android:contentDescription="@null" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -199,142 +172,102 @@
         <!-- 2. PASTILLES MÉTRIQUES ATMOSPHÉRIQUES (Capture 2)            -->
         <!-- "on y ajoute juste après la bannière les éléments de la 2e" -->
         <!-- ============================================================ -->
-        <!-- Ligne 1 : Humidité, Vent, Visibilité, Pression, Précipitations -->
+        <!-- Ligne 1 : Humidité, Vent, Visibilité, Pression, Précipitations (Compacte 17dp) -->
         <LinearLayout
             android:id="@+id/widget_dashboard_metrics_row1"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="17dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginTop="5dp">
+            android:layout_marginTop="2.5dp">
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_metric_humidity"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="17dp"
                 android:layout_weight="1"
-                android:gravity="center"
+                android:scaleType="centerInside"
                 android:background="@drawable/widget_metric_pill_dark"
-                android:paddingVertical="3.5dp"
-                android:layout_marginEnd="2.5dp"
-                tools:text="💧 75%"
-                android:textColor="#C5BEB3"
-                android:textSize="9sp"
-                android:fontFamily="@font/outfit_medium"
-                android:singleLine="true" />
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_metric_wind"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="17dp"
                 android:layout_weight="1"
-                android:gravity="center"
+                android:scaleType="centerInside"
                 android:background="@drawable/widget_metric_pill_dark"
-                android:paddingVertical="3.5dp"
-                android:layout_marginEnd="2.5dp"
-                tools:text="💨 11 km/h"
-                android:textColor="#C5BEB3"
-                android:textSize="9sp"
-                android:fontFamily="@font/outfit_medium"
-                android:singleLine="true" />
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_metric_visibility"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="17dp"
                 android:layout_weight="1"
-                android:gravity="center"
+                android:scaleType="centerInside"
                 android:background="@drawable/widget_metric_pill_dark"
-                android:paddingVertical="3.5dp"
-                android:layout_marginEnd="2.5dp"
-                tools:text="👁 20 km"
-                android:textColor="#C5BEB3"
-                android:textSize="9sp"
-                android:fontFamily="@font/outfit_medium"
-                android:singleLine="true" />
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_metric_pressure"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="17dp"
                 android:layout_weight="1"
-                android:gravity="center"
+                android:scaleType="centerInside"
                 android:background="@drawable/widget_metric_pill_dark"
-                android:paddingVertical="3.5dp"
-                android:layout_marginEnd="2.5dp"
-                tools:text="⏱ 1009 hPa"
-                android:textColor="#C5BEB3"
-                android:textSize="9sp"
-                android:fontFamily="@font/outfit_medium"
-                android:singleLine="true" />
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_metric_rain"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="17dp"
                 android:layout_weight="1"
-                android:gravity="center"
+                android:scaleType="centerInside"
                 android:background="@drawable/widget_metric_pill_dark"
-                android:paddingVertical="3.5dp"
-                tools:text="☂ 95%"
-                android:textColor="#C5BEB3"
-                android:textSize="9sp"
-                android:fontFamily="@font/outfit_medium"
-                android:singleLine="true" />
+                android:contentDescription="@null" />
         </LinearLayout>
 
-        <!-- Ligne 2 : Point de Rosée, Température Sol, Couverture Nuageuse -->
+        <!-- Ligne 2 : Point de Rosée, Température Sol, Couverture Nuageuse (Compacte 17dp) -->
         <LinearLayout
             android:id="@+id/widget_dashboard_metrics_row2"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="17dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginTop="3dp">
+            android:layout_marginTop="2dp">
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_metric_dew_point"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="17dp"
                 android:layout_weight="1"
-                android:gravity="center"
+                android:scaleType="centerInside"
                 android:background="@drawable/widget_metric_pill_dark"
-                android:paddingVertical="3.5dp"
-                android:layout_marginEnd="2.5dp"
-                tools:text="💧 Rosée 23°"
-                android:textColor="#C5BEB3"
-                android:textSize="9sp"
-                android:fontFamily="@font/outfit_medium"
-                android:singleLine="true" />
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_metric_soil_temp"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="17dp"
                 android:layout_weight="1"
-                android:gravity="center"
+                android:scaleType="centerInside"
                 android:background="@drawable/widget_metric_pill_dark"
-                android:paddingVertical="3.5dp"
-                android:layout_marginEnd="2.5dp"
-                tools:text="🌡️ Sol 32°"
-                android:textColor="#C5BEB3"
-                android:textSize="9sp"
-                android:fontFamily="@font/outfit_medium"
-                android:singleLine="true" />
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_metric_cloud_cover"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="17dp"
                 android:layout_weight="1"
-                android:gravity="center"
+                android:scaleType="centerInside"
                 android:background="@drawable/widget_metric_pill_dark"
-                android:paddingVertical="3.5dp"
-                tools:text="☁️ Nuages 43%"
-                android:textColor="#C5BEB3"
-                android:textSize="9sp"
-                android:fontFamily="@font/outfit_medium"
-                android:singleLine="true" />
+                android:contentDescription="@null" />
         </LinearLayout>
 
         <!-- ============================================================ -->
@@ -352,30 +285,23 @@
             android:layout_marginTop="5dp"
             android:layout_marginBottom="3dp">
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_next_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="PROCHAINE PRIÈRE"
-                android:textColor="#A7F3D0"
-                android:textSize="9sp"
-                android:fontFamily="@font/outfit_bold"
-                android:letterSpacing="0.04" />
+                android:contentDescription="@null" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="  " />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_next_name"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Maghrib"
-                android:textColor="#FFFFFF"
-                android:textSize="11.5sp"
-                android:fontFamily="@font/outfit_bold" />
+                android:contentDescription="@null" />
 
             <TextView
                 android:id="@+id/widget_dashboard_next_time"
@@ -383,85 +309,79 @@
                 android:layout_height="wrap_content"
                 android:visibility="gone" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_countdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                tools:text="dans 2 h 19 min"
-                android:textColor="#F2E7D2"
-                android:textSize="11.5sp"
-                android:fontFamily="@font/outfit_medium" />
+                android:contentDescription="@null" />
         </LinearLayout>
 
-        <!-- Barre de progression -->
-        <ProgressBar
-            android:id="@+id/widget_dashboard_progress_bar_dark"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="3dp"
-            android:max="100"
-            android:progress="60"
-            android:progressDrawable="@drawable/widget_progress_bar" />
-
-        <ProgressBar
-            android:id="@+id/widget_dashboard_progress_bar_light"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="3dp"
-            android:max="100"
-            android:progress="60"
-            android:visibility="gone"
-            android:progressDrawable="@drawable/widget_progress_bar_light" />
-
-        <ProgressBar
-            android:id="@+id/widget_dashboard_progress_bar_bordeaux_light"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="3dp"
-            android:max="100"
-            android:progress="60"
-            android:visibility="gone"
-            android:progressDrawable="@drawable/widget_progress_bar_bordeaux_light" />
-
-        <ProgressBar
-            android:id="@+id/widget_dashboard_progress_bar_cafe_light"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="3dp"
-            android:max="100"
-            android:progress="60"
-            android:visibility="gone"
-            android:progressDrawable="@drawable/widget_progress_bar_cafe_light" />
-
+        <!-- Barre de progression unifiée sur une seule ligne (comme le cycle lunaire) -->
         <LinearLayout
+            android:id="@+id/widget_dashboard_progress_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginTop="2.5dp"
+            android:layout_marginTop="3dp"
             android:layout_marginBottom="4dp">
 
-            <TextView
+            <ImageView
                 android:id="@+id/widget_dashboard_progress_sub"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                tools:text="Asr · 16:19"
-                android:textColor="#C5BEB3"
-                android:textSize="9sp"
-                android:fontFamily="@font/outfit_medium"
-                android:maxLines="1"
-                android:ellipsize="end" />
+                android:paddingEnd="6dp"
+                android:contentDescription="@null" />
 
-            <TextView
+            <ProgressBar
+                android:id="@+id/widget_dashboard_progress_bar_dark"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp"
+                android:layout_height="3dp"
+                android:layout_weight="1"
+                android:max="100"
+                android:progress="60"
+                android:progressDrawable="@drawable/widget_progress_bar" />
+
+            <ProgressBar
+                android:id="@+id/widget_dashboard_progress_bar_light"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp"
+                android:layout_height="3dp"
+                android:layout_weight="1"
+                android:max="100"
+                android:progress="60"
+                android:visibility="gone"
+                android:progressDrawable="@drawable/widget_progress_bar_light" />
+
+            <ProgressBar
+                android:id="@+id/widget_dashboard_progress_bar_bordeaux_light"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp"
+                android:layout_height="3dp"
+                android:layout_weight="1"
+                android:max="100"
+                android:progress="60"
+                android:visibility="gone"
+                android:progressDrawable="@drawable/widget_progress_bar_bordeaux_light" />
+
+            <ProgressBar
+                android:id="@+id/widget_dashboard_progress_bar_cafe_light"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp"
+                android:layout_height="3dp"
+                android:layout_weight="1"
+                android:max="100"
+                android:progress="60"
+                android:visibility="gone"
+                android:progressDrawable="@drawable/widget_progress_bar_cafe_light" />
+
+            <ImageView
                 android:id="@+id/widget_dashboard_progress_percent"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                tools:text="12% écoulé"
-                android:textColor="#C5BEB3"
-                android:textSize="9sp"
-                android:fontFamily="@font/outfit_semibold"
-                android:maxLines="1" />
+                android:paddingStart="6dp"
+                android:contentDescription="@null" />
         </LinearLayout>
 
         <!-- ============================================================ -->
@@ -469,7 +389,7 @@
         <!-- ============================================================ -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="52dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:layout_marginBottom="5dp">
@@ -485,23 +405,17 @@
                 android:padding="2dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/widget_badge_anthracite_dark">
-                <TextView
+                <ImageView
                     android:id="@+id/name_dashboard_fajr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Fajr"
-                    android:textColor="#8E887E"
-                    android:textSize="9sp"
-                    android:fontFamily="@font/outfit_medium" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_dashboard_fajr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="05:49"
-                    android:textColor="#F2E7D2"
-                    android:textSize="10.5sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="1dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- 2. CHOUROUQ -->
@@ -515,23 +429,17 @@
                 android:padding="2dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/widget_badge_anthracite_dark">
-                <TextView
+                <ImageView
                     android:id="@+id/name_dashboard_sunrise"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Chourouq"
-                    android:textColor="#8E887E"
-                    android:textSize="9sp"
-                    android:fontFamily="@font/outfit_medium" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_dashboard_sunrise"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="07:00"
-                    android:textColor="#F2E7D2"
-                    android:textSize="10.5sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="1dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- 3. DHOUHR -->
@@ -545,23 +453,17 @@
                 android:padding="2dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/widget_badge_anthracite_dark">
-                <TextView
+                <ImageView
                     android:id="@+id/name_dashboard_dhuhr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Dhouhr"
-                    android:textColor="#8E887E"
-                    android:textSize="9sp"
-                    android:fontFamily="@font/outfit_medium" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_dashboard_dhuhr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="12:59"
-                    android:textColor="#F2E7D2"
-                    android:textSize="10.5sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="1dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- 4. ASR -->
@@ -575,23 +477,17 @@
                 android:padding="2dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/widget_badge_anthracite_dark">
-                <TextView
+                <ImageView
                     android:id="@+id/name_dashboard_asr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Asr"
-                    android:textColor="#8E887E"
-                    android:textSize="9sp"
-                    android:fontFamily="@font/outfit_medium" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_dashboard_asr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="16:19"
-                    android:textColor="#F2E7D2"
-                    android:textSize="10.5sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="1dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- 5. MAGHRIB -->
@@ -605,23 +501,17 @@
                 android:padding="2dp"
                 android:layout_marginEnd="2dp"
                 android:background="@drawable/widget_row_highlight_dark">
-                <TextView
+                <ImageView
                     android:id="@+id/name_dashboard_maghrib"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Maghrib"
-                    android:textColor="#FFFFFF"
-                    android:textSize="9sp"
-                    android:fontFamily="@font/outfit_medium" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_dashboard_maghrib"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="18:56"
-                    android:textColor="#FFFFFF"
-                    android:textSize="10.5sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="1dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
 
             <!-- 6. ICHA -->
@@ -634,23 +524,17 @@
                 android:gravity="center"
                 android:padding="2dp"
                 android:background="@drawable/widget_badge_anthracite_dark">
-                <TextView
+                <ImageView
                     android:id="@+id/name_dashboard_isha"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Icha"
-                    android:textColor="#8E887E"
-                    android:textSize="9sp"
-                    android:fontFamily="@font/outfit_medium" />
-                <TextView
+                    android:contentDescription="@null" />
+                <ImageView
                     android:id="@+id/time_dashboard_isha"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:text="20:03"
-                    android:textColor="#F2E7D2"
-                    android:textSize="10.5sp"
-                    android:fontFamily="@font/outfit_bold"
-                    android:layout_marginTop="1dp" />
+                    android:layout_marginTop="2dp"
+                    android:contentDescription="@null" />
             </LinearLayout>
         </LinearLayout>
 
@@ -685,28 +569,25 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/widget_dashboard_moon_title"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="PHASES DU CYCLE"
-                        android:textColor="#FFFFFF"
-                        android:textSize="9.5sp"
-                        android:fontFamily="@font/outfit_bold" />
+                        android:contentDescription="@null" />
 
-                    <TextView
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <ImageView
                         android:id="@+id/widget_dashboard_moon_next_badge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Prochain"
-                        android:textSize="7.5sp"
-                        android:fontFamily="@font/outfit_bold"
-                        android:textColor="#62B89A"
                         android:background="@drawable/widget_badge_emerald_dark"
                         android:paddingHorizontal="6dp"
                         android:paddingVertical="1.5dp"
-                        android:singleLine="true" />
+                        android:contentDescription="@null" />
                 </LinearLayout>
 
                 <!-- Barre de progression du quartier actuel : 7,4% ──●── 0% -->
@@ -719,15 +600,12 @@
                     android:layout_marginTop="3dp"
                     android:layout_marginBottom="4dp">
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/widget_dashboard_moon_progress_current"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        tools:text="7,4%"
-                        android:textColor="#FFFFFF"
-                        android:textSize="8sp"
-                        android:fontFamily="@font/outfit_bold"
-                        android:paddingEnd="4dp" />
+                        android:paddingEnd="4dp"
+                        android:contentDescription="@null" />
 
                     <ProgressBar
                         android:id="@+id/widget_dashboard_moon_progress_bar_dark"
@@ -772,15 +650,12 @@
                         android:visibility="gone"
                         android:progressDrawable="@drawable/widget_progress_bar_cafe_light" />
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/widget_dashboard_moon_progress_target"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        tools:text="0%"
-                        android:textColor="#62B89A"
-                        android:textSize="8sp"
-                        android:fontFamily="@font/outfit_bold"
-                        android:paddingStart="4dp" />
+                        android:paddingStart="4dp"
+                        android:contentDescription="@null" />
                 </LinearLayout>
 
                 <!-- Frise linéaire des 4 phases : 4 colonnes régulières avec séparateurs fins -->
@@ -810,42 +685,24 @@
                             android:contentDescription="@null"
                             android:importantForAccessibility="no" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_1_name"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Nouvelle lune"
-                            android:textColor="#FFFFFF"
-                            android:textSize="8sp"
-                            android:fontFamily="@font/outfit_bold"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_1_date"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Sam. 10 oct."
-                            android:textColor="#62B89A"
-                            android:textSize="7sp"
-                            android:fontFamily="@font/outfit_bold"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_1_time"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="15:50"
-                            android:textColor="#62B89A"
-                            android:textSize="7sp"
-                            android:fontFamily="@font/outfit_bold"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
                     </LinearLayout>
 
                     <!-- Séparateur 1 -->
@@ -876,42 +733,24 @@
                             android:contentDescription="@null"
                             android:importantForAccessibility="no" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_2_name"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Premier quartier"
-                            android:textColor="#F2E7D2"
-                            android:textSize="8sp"
-                            android:fontFamily="@font/outfit_medium"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_2_date"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Dim. 18 oct."
-                            android:textColor="#C5BEB3"
-                            android:textSize="7sp"
-                            android:fontFamily="@font/outfit_medium"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_2_time"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="16:13"
-                            android:textColor="#C5BEB3"
-                            android:textSize="7sp"
-                            android:fontFamily="@font/outfit_medium"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
                     </LinearLayout>
 
                     <!-- Séparateur 2 -->
@@ -942,42 +781,24 @@
                             android:contentDescription="@null"
                             android:importantForAccessibility="no" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_3_name"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Pleine lune"
-                            android:textColor="#F2E7D2"
-                            android:textSize="8sp"
-                            android:fontFamily="@font/outfit_medium"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_3_date"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Lun. 26 oct."
-                            android:textColor="#C5BEB3"
-                            android:textSize="7sp"
-                            android:fontFamily="@font/outfit_medium"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_3_time"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="04:12"
-                            android:textColor="#C5BEB3"
-                            android:textSize="7sp"
-                            android:fontFamily="@font/outfit_medium"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
                     </LinearLayout>
 
                     <!-- Séparateur 3 -->
@@ -1008,42 +829,24 @@
                             android:contentDescription="@null"
                             android:importantForAccessibility="no" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_4_name"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Dernier quartier"
-                            android:textColor="#F2E7D2"
-                            android:textSize="8sp"
-                            android:fontFamily="@font/outfit_medium"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_4_date"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Dim. 1 nov."
-                            android:textColor="#C5BEB3"
-                            android:textSize="7sp"
-                            android:fontFamily="@font/outfit_medium"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
 
-                        <TextView
+                        <ImageView
                             android:id="@+id/widget_dashboard_moon_phase_4_time"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="20:28"
-                            android:textColor="#C5BEB3"
-                            android:textSize="7sp"
-                            android:fontFamily="@font/outfit_medium"
-                            android:gravity="center_horizontal"
-                            android:singleLine="true"
-                            android:ellipsize="end" />
+                            android:contentDescription="@null" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>

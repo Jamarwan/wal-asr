@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Crescent Moon -->
+    <path
+        android:fillColor="#818CF8"
+        android:pathData="M12.3,2A10,10 0 0,0 2,12.3A10,10 0 0,0 12.3,22.6A10,10 0 0,0 21.6,15.1A8.2,8.2 0 0,1 12.3,2Z" />
+    <!-- Little Star -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M19,5L19.7,6.8L21.5,7.5L19.7,8.2L19,10L18.3,8.2L16.5,7.5L18.3,6.8Z" />
+</vector>

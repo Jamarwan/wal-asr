@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Horizon -->
+    <path
+        android:pathData="M2,18 L22,18"
+        android:strokeColor="#F59E0B"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <!-- Rising Sun -->
+    <path
+        android:pathData="M7,18 A5,5 0 0,1 17,18 Z"
+        android:fillColor="#FBBF24" />
+    <!-- Sun Rays -->
+    <path
+        android:pathData="M12,9 L12,5 M6,12 L3.5,9.5 M18,12 L20.5,9.5 M8,7.5 L7,4.5 M16,7.5 L17,4.5"
+        android:strokeColor="#F59E0B"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round" />
+</vector>
