@@ -29,13 +29,23 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_FIRE = "com.walasr.app.adhan.ACTION_FIRE"
+        const val ACTION_DISMISS = "com.walasr.app.adhan.ACTION_DISMISS"
         const val EXTRA_ID = "adhan_id"
         private const val TAG = "AdhanAlarmReceiver"
         private const val FALLBACK_NOTIFICATION_ID = 9002
+
+        fun dismissIntent(context: Context): Intent =
+            Intent(context, AdhanAlarmReceiver::class.java).apply {
+                action = ACTION_DISMISS
+            }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
+            ACTION_DISMISS -> {
+                val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                mgr.cancel(AdhanPlayerService.NOTIFICATION_ID)
+            }
             ACTION_FIRE -> fire(context, intent)
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,

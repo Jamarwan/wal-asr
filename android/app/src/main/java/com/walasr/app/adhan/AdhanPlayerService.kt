@@ -342,12 +342,12 @@ class AdhanPlayerService : Service() {
 
     // ---- Foreground notification & actions ----------------------------------
 
-    private data class Labels(val channel: String, val title: String, val stop: String, val snooze: String, val body: String)
+    private data class Labels(val channel: String, val title: String, val stop: String, val snooze: String, val body: String, val close: String)
 
     private fun labels(): Labels = when (Locale.getDefault().language) {
-        "ar" -> Labels("وَالْعَصْرِ · الأذان", "الأذان", "إيقاف", "إعادة التنبيه", "حان وقت الصلاة")
-        "en" -> Labels("Wal-Asr · Adhan", "Call to prayer", "Stop", "Snooze", "It is time for prayer")
-        else -> Labels("Wal-Asr · Adhan", "Appel à la prière", "Arrêter", "Rappeler", "C'est l'heure de la prière")
+        "ar" -> Labels("وَالْعَصْرِ · الأذان", "الأذان", "إيقاف", "إعادة التنبيه", "حان وقت الصلاة", "إغلاق")
+        "en" -> Labels("Wal-Asr · Adhan", "Call to prayer", "Stop", "Snooze", "It is time for prayer", "Close")
+        else -> Labels("Wal-Asr · Adhan", "Appel à la prière", "Arrêter", "Rappeler", "C'est l'heure de la prière", "Fermer")
     }
 
     private fun ensureNotificationChannel() {
@@ -433,8 +433,9 @@ class AdhanPlayerService : Service() {
             Intent(this, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_SINGLE_TOP },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val pendingStop = PendingIntent.getService(
-            this, 1, stopIntent(this),
+        val pendingClose = PendingIntent.getBroadcast(
+            this, 2,
+            AdhanAlarmReceiver.dismissIntent(this),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val title = currentPrayer.ifBlank { l.title }
@@ -447,7 +448,7 @@ class AdhanPlayerService : Service() {
             .setContentText(body.substringBefore('\n'))
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(pendingOpen)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, l.stop, pendingStop)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, l.close, pendingClose)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setOngoing(false)
             .setAutoCancel(true)

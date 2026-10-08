@@ -36,6 +36,7 @@ import { HOME_BANNERS, HomeBannerKey } from '../assets/bannersCatalog';
 import DynamicBanner from './DynamicBanner';
 import { GoldBorderCard, WALASR_GOLD_PALETTE } from './GoldBorderCard';
 import { QuranSpaceTimeCorrelationCard } from './QuranSpaceTimeCorrelationCard';
+import { KaabaUniversalCalendarCard } from './KaabaUniversalCalendarCard';
 import WalAsrLocationMap from './WalAsrLocationMap';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -5018,6 +5019,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {/* Section Corrélation Coranique : La Direction de la Qibla (l'Espace) et le Temps */}
                 <QuranSpaceTimeCorrelationCard language={lang} />
+
+                {/* Section La Kaaba : Point de référence universel du calendrier hégirien */}
+                <KaabaUniversalCalendarCard language={lang} />
 
                 {/* Section 3: Copyright Banner Card (aligné sur les dimensions et le style de la bannière App.tsx) */}
                 <GoldBorderCard
