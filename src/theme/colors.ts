@@ -31,25 +31,10 @@ export const WALASR_GOLD_PALETTE: WalAsrGoldPalette = {
 };
 
 /**
- * Palette Or Bordeaux Impérial
- * 7 points d'arrêt (stops) pour un rendu haute joaillerie
+ * Palette dorée Or 24K Wal-Asr officielle
+ * Partagée harmonieusement par l'ensemble des thèmes (Céleste, Bordeaux, Café)
  */
-export const WALASR_BORDEAUX_PALETTE: WalAsrGoldPalette = {
-  colors: [
-    '#a9554c',
-    '#c2837a',
-    '#d6a69d',
-    '#fff1e8',
-    '#dfb0a6',
-    '#c47a70',
-    '#a9554c',
-  ] as const,
-  locations: [0, 0.16, 0.34, 0.51, 0.69, 0.84, 1.0] as const,
-  specular: '#fff1e8',
-  radiant: '#d6a69d',
-  warm: '#c2837a',
-  deep: '#a9554c',
-};
+export const WALASR_BORDEAUX_PALETTE: WalAsrGoldPalette = WALASR_GOLD_PALETTE;
 
 export { WALASR_GOLD_PALETTE as defaultGoldPalette };
 
@@ -137,7 +122,7 @@ export function getThemeColors(isDark: boolean, goldTheme: GoldThemeKey = 'gold_
   const isBordeaux = goldTheme === 'bordeaux';
   const isCafe = goldTheme === 'cafe';
 
-  const currentGoldPalette = isBordeaux ? WALASR_BORDEAUX_PALETTE : WALASR_GOLD_PALETTE;
+  const currentGoldPalette = WALASR_GOLD_PALETTE;
 
   if (isDark) {
     return {

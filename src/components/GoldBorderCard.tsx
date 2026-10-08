@@ -42,7 +42,7 @@ const GRADIENT_COORDS: Record<GoldGradientAngle, { start: { x: number; y: number
 
 /**
  * Composant de contour doré luxueux pour cartes, bannières et widgets.
- * Encadre fidèlement n'importe quel élément avec le dégradé d'or métallisé de Wal-Asr (24K ou Bordeaux).
+ * Encadre fidèlement n'importe quel élément avec le dégradé d'or métallisé 24K officiel de Wal-Asr.
  */
 export function GoldBorderCard({
   children,
