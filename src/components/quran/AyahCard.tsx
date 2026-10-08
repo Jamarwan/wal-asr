@@ -68,13 +68,18 @@ const AyahCardComponent: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
-            innerBackgroundColor={isPlaying ? theme.gold : (isDark ? '#2b2416' : '#fef7e6')}
+            glow={isPlaying}
+            innerGradient={isPlaying}
+            innerBackgroundColor={isDark ? '#2b2416' : '#fef7e6'}
           >
             <View style={styles.ayahBadgeInner}>
               <Text
                 style={[
                   styles.ayahBadgeText,
-                  { color: isPlaying ? theme.bg : (isDark ? theme.goldLight : theme.goldDeep) },
+                  {
+                    color: isPlaying ? '#081c15' : (isDark ? theme.goldLight : theme.goldDeep),
+                    fontFamily: isPlaying ? 'Outfit_700Bold' : 'Outfit_600SemiBold',
+                  },
                 ]}
               >
                 {translationLang === 'ar_only' ? toArabicDigits(ayah.ayahNumber) : ayah.ayahNumber}
@@ -192,7 +197,8 @@ const AyahCardComponent: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1}
             borderRadius={16}
-            innerBackgroundColor={isPlaying ? theme.gold : theme.badgeBg}
+            glow={isPlaying}
+            innerGradient={true}
           >
             <TouchableOpacity
               style={styles.actionBtnInner}
@@ -201,11 +207,11 @@ const AyahCardComponent: React.FC<Props> = ({
               accessibilityLabel={isPlaying ? 'Pause' : 'Écouter ce verset'}
             >
               {isLoading ? (
-                <Ionicons name="reload" size={16} color={isPlaying ? theme.bg : theme.sectionBadgeIcon} />
+                <Ionicons name="reload" size={16} color="#081c15" />
               ) : isPlaying ? (
-                <Ionicons name="pause" size={16} color={theme.bg} />
+                <Ionicons name="pause" size={16} color="#081c15" />
               ) : (
-                <Ionicons name="play" size={16} color={theme.sectionBadgeIcon} style={{ marginLeft: 1 }} />
+                <Ionicons name="play" size={16} color="#081c15" style={{ marginLeft: 1 }} />
               )}
             </TouchableOpacity>
           </GoldBorderCard>

@@ -23,6 +23,8 @@ export interface GoldBorderCardProps {
   contentStyle?: StyleProp<ViewStyle>;
   /** Couleur d'arrière-plan interne (si non spécifiée, laisse passer le fond ou transparent) */
   innerBackgroundColor?: string;
+  /** Remplit l'intérieur du bouton ou de la carte avec le dégradé d'or officiel Wal-Asr */
+  innerGradient?: boolean;
   /** Orientation du dégradé métallique (défaut : 'diagonal') */
   angle?: GoldGradientAngle;
   /** Ajoute une légère ombre dorée lumineuse (effet halo premium) */
@@ -51,6 +53,7 @@ export function GoldBorderCard({
   style,
   contentStyle,
   innerBackgroundColor = 'transparent',
+  innerGradient = false,
   angle = 'diagonal',
   glow = false,
   palette,
@@ -93,18 +96,36 @@ export function GoldBorderCard({
           },
         ]}
       >
-        <View
-          style={[
-            styles.innerContent,
-            contentStyle,
-            {
-              borderRadius: innerRadius,
-              backgroundColor: innerBackgroundColor,
-            },
-          ]}
-        >
-          {children}
-        </View>
+        {innerGradient ? (
+          <LinearGradient
+            colors={[...activePalette.colors]}
+            locations={[...activePalette.locations]}
+            start={coords.start}
+            end={coords.end}
+            style={[
+              styles.innerContent,
+              contentStyle,
+              {
+                borderRadius: innerRadius,
+              },
+            ]}
+          >
+            {children}
+          </LinearGradient>
+        ) : (
+          <View
+            style={[
+              styles.innerContent,
+              contentStyle,
+              {
+                borderRadius: innerRadius,
+                backgroundColor: innerBackgroundColor,
+              },
+            ]}
+          >
+            {children}
+          </View>
+        )}
       </LinearGradient>
     </View>
   );

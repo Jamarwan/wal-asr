@@ -336,6 +336,7 @@ function MainScreen({
   const [aodVisible, setAodVisible] = useState(false);
   const quranAudio = useQuranAudio();
   const [floatingDismissed, setFloatingDismissed] = useState(false);
+  const [isFloatingPlayerMinimized, setIsFloatingPlayerMinimized] = useState(false);
   const lastActiveSurahAyah = useRef<string | null>(null);
 
   // Détection du branchement chargeur pour déclenchement automatique de la Veilleuse OLED (AOD)
@@ -1060,7 +1061,7 @@ function MainScreen({
             styles.scrollContent,
             {
               paddingTop: 94,
-              paddingBottom: insets.bottom + (!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null ? 240 : 95),
+              paddingBottom: insets.bottom + (!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null && !isFloatingPlayerMinimized ? 240 : 95),
             },
           ]}
           onScroll={handleScroll}
@@ -1540,6 +1541,8 @@ function MainScreen({
             onSetSleepTimer={quranAudio.setSleepTimer}
             isRTL={isRTL}
             language={settings.language}
+            minimized={isFloatingPlayerMinimized}
+            onMinimizeChange={setIsFloatingPlayerMinimized}
             onPlayPause={() => {
               if (quranAudio.isPlaying) {
                 quranAudio.pauseQuranAudio();

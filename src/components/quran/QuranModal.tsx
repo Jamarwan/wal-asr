@@ -573,6 +573,7 @@ export const QuranModal: React.FC<Props> = ({
   const [favorites, setFavorites] = useState<QuranBookmark[]>([]);
   // Double Mode: 'mushaf' (authentique 604 pages) ou 'translation' (verset par verset)
   const [readingMode, setReadingMode] = useState<'mushaf' | 'translation'>('translation');
+  const [isPlayerMinimized, setIsPlayerMinimized] = useState<boolean>(false);
   const mushafReaderRef = useRef<MushafReaderRef>(null);
   const [mushafPage, setMushafPage] = useState<number>(() => findPageForAyah(currentSurahNumber, 1) || 1);
 
@@ -1551,7 +1552,7 @@ export const QuranModal: React.FC<Props> = ({
               borderWidth={2}
               borderRadius={20}
               glow={true}
-              innerBackgroundColor={theme.gold}
+              innerGradient={true}
             >
               <TouchableOpacity
                 style={styles.mushafCircleBtnInner}
@@ -1816,7 +1817,7 @@ export const QuranModal: React.FC<Props> = ({
                 keyExtractor={keyExtractorAyah}
                 contentContainerStyle={[
                   styles.listContent,
-                  audio.surahNumber !== null && { paddingBottom: 220 },
+                  audio.surahNumber !== null && !isPlayerMinimized && { paddingBottom: 220 },
                 ]}
                 removeClippedSubviews={Platform.OS === 'android'}
                 initialNumToRender={10}
@@ -2039,7 +2040,7 @@ export const QuranModal: React.FC<Props> = ({
                 renderItem={renderJuzItem}
                 contentContainerStyle={[
                   styles.listContent,
-                  audio.surahNumber !== null && { paddingBottom: 220 },
+                  audio.surahNumber !== null && !isPlayerMinimized && { paddingBottom: 220 },
                 ]}
                 removeClippedSubviews={Platform.OS === 'android'}
                 initialNumToRender={8}
@@ -2085,7 +2086,7 @@ export const QuranModal: React.FC<Props> = ({
                 renderItem={renderHizbItem}
                 contentContainerStyle={[
                   styles.listContent,
-                  audio.surahNumber !== null && { paddingBottom: 220 },
+                  audio.surahNumber !== null && !isPlayerMinimized && { paddingBottom: 220 },
                 ]}
                 removeClippedSubviews={Platform.OS === 'android'}
                 initialNumToRender={8}
@@ -2131,7 +2132,7 @@ export const QuranModal: React.FC<Props> = ({
                 renderItem={renderSajdaItem}
                 contentContainerStyle={[
                   styles.listContent,
-                  audio.surahNumber !== null && { paddingBottom: 220 },
+                  audio.surahNumber !== null && !isPlayerMinimized && { paddingBottom: 220 },
                 ]}
                 removeClippedSubviews={Platform.OS === 'android'}
                 initialNumToRender={8}
@@ -2206,7 +2207,7 @@ export const QuranModal: React.FC<Props> = ({
                   renderItem={renderFavoriteItem}
                   contentContainerStyle={[
                     styles.listContent,
-                    audio.surahNumber !== null && { paddingBottom: 220 },
+                    audio.surahNumber !== null && !isPlayerMinimized && { paddingBottom: 220 },
                   ]}
                   removeClippedSubviews={Platform.OS === 'android'}
                   initialNumToRender={8}
@@ -2270,6 +2271,8 @@ export const QuranModal: React.FC<Props> = ({
               onSetSleepTimer={audio.setSleepTimer}
               language={translationLang === 'ar_only' ? 'ar' : translationLang}
               isRTL={translationLang === 'ar_only'}
+              minimized={isPlayerMinimized}
+              onMinimizeChange={setIsPlayerMinimized}
               onPlayPause={() => {
                 if (audio.isPlaying) {
                   audio.pauseQuranAudio();

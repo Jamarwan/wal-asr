@@ -1,5 +1,5 @@
 import React, { useRef, useMemo, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, PanResponder, Modal } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, PanResponder, Modal, LayoutAnimation } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { getReciter } from '../../quran/recitersCatalog';
@@ -37,6 +37,8 @@ interface Props {
   isRTL?: boolean;
   language?: 'fr' | 'en' | 'ar';
   compact?: boolean;
+  minimized?: boolean;
+  onMinimizeChange?: (minimized: boolean) => void;
 }
 
 export const QuranMiniPlayer: React.FC<Props> = ({
@@ -69,10 +71,22 @@ export const QuranMiniPlayer: React.FC<Props> = ({
   isRTL,
   language = 'fr',
   compact = false,
+  minimized,
+  onMinimizeChange,
 }) => {
   const { theme, isDark } = useTheme();
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
+  const [internalMinimized, setInternalMinimized] = useState(false);
+  const isMinimized = minimized !== undefined ? minimized : internalMinimized;
+
+  const setMinimizedState = (newVal: boolean) => {
+    try {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    } catch {}
+    setInternalMinimized(newVal);
+    onMinimizeChange?.(newVal);
+  };
+
   const [isSleepModalVisible, setIsSleepModalVisible] = useState(false);
   const surahMeta = getSurahMeta(surahNumber);
   const reciter = getReciter(reciterId);
@@ -195,7 +209,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             borderWidth={1.2}
             borderRadius={18}
             glow={true}
-            innerBackgroundColor={theme.gold}
+            innerGradient={true}
           >
             <TouchableOpacity
               style={styles.compactPlayBtnInner}
@@ -295,7 +309,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         ]}
       >
         <TouchableOpacity
-          onPress={() => setIsMinimized(false)}
+          onPress={() => setMinimizedState(false)}
           onLongPress={onPlayPause}
           delayLongPress={350}
           activeOpacity={0.8}
@@ -309,10 +323,10 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           }
         >
           <GoldBorderCard
-            borderWidth={2}
+            borderWidth={1.5}
             borderRadius={24}
             glow={true}
-            innerBackgroundColor={theme.gold}
+            innerGradient={true}
             style={styles.minimizedGoldCard}
           >
             <View style={styles.minimizedBtnInner}>
@@ -424,7 +438,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           >
             <TouchableOpacity
               style={styles.closeCornerBtnInner}
-              onPress={() => setIsMinimized(true)}
+              onPress={() => setMinimizedState(true)}
               activeOpacity={0.65}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               accessibilityLabel={
@@ -546,7 +560,8 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1.2}
             borderRadius={16}
-            innerBackgroundColor={theme.badgeBg}
+            glow={true}
+            innerGradient={true}
           >
             <TouchableOpacity
               style={styles.eyeCenterBtnInner}
@@ -565,7 +580,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               <Ionicons
                 name="eye-outline"
                 size={18}
-                color={theme.borderGold}
+                color="#081c15"
               />
             </TouchableOpacity>
           </GoldBorderCard>
@@ -576,7 +591,8 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1.2}
             borderRadius={16}
-            innerBackgroundColor={theme.badgeBg}
+            glow={true}
+            innerGradient={true}
           >
             <TouchableOpacity
               style={styles.eyeCenterBtnInner}
@@ -595,7 +611,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               <Ionicons
                 name="eye-off-outline"
                 size={18}
-                color={theme.borderGold}
+                color="#081c15"
               />
             </TouchableOpacity>
           </GoldBorderCard>
@@ -604,7 +620,8 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         <GoldBorderCard
           borderWidth={1.2}
           borderRadius={16}
-          innerBackgroundColor={theme.badgeBg}
+          glow={true}
+          innerGradient={true}
         >
           <TouchableOpacity
             style={styles.smallBtnInner}
@@ -614,7 +631,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             activeOpacity={0.7}
             accessibilityLabel="Verset précédent (Appui long: sourate précédente)"
           >
-            <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={15} color={theme.borderGold} />
+            <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={15} color="#081c15" />
           </TouchableOpacity>
         </GoldBorderCard>
 
@@ -622,7 +639,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           borderWidth={2}
           borderRadius={20}
           glow={true}
-          innerBackgroundColor={theme.gold}
+          innerGradient={true}
         >
           <TouchableOpacity
             style={styles.playBtnInner}
@@ -643,7 +660,8 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         <GoldBorderCard
           borderWidth={1.2}
           borderRadius={16}
-          innerBackgroundColor={theme.badgeBg}
+          glow={true}
+          innerGradient={true}
         >
           <TouchableOpacity
             style={styles.smallBtnInner}
@@ -653,7 +671,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             activeOpacity={0.7}
             accessibilityLabel="Verset suivant (Appui long: sourate suivante)"
           >
-            <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={15} color={theme.borderGold} />
+            <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={15} color="#081c15" />
           </TouchableOpacity>
         </GoldBorderCard>
       </View>
