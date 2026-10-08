@@ -45,10 +45,10 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
       <View style={styles.introContainer}>
         <Text style={[styles.introLead, { color: theme.textPrimary }, isRTL && { textAlign: 'right' }]}>
           {language === 'ar'
-            ? 'لاستنباط أن الكعبة المشرفة (مكة المكرمة / أم القرى) هي نقطة المرجع المركزية والعالمية للتقويم الهجري لكافة بقاع الأرض، يستند العلماء والفقهاء إلى منظومة متكاملة من الآيات القرآنية.'
+            ? 'تُبيّن نصوص القرآن الكريم أن الكعبة المشرفة (مكة المكرمة / أم القرى) هي نقطة المرجع المركزية والعالمية للتقويم الهجري لكافة بقاع الأرض، من خلال منظومة متكاملة من الآيات.'
             : language === 'en'
-            ? 'To deduce that the Holy Kaaba (Makkah / Umm al-Qura) serves as the central, universal reference point for the Hijri calendar worldwide, scholars and astronomers draw upon a convergent framework of Quranic verses.'
-            : 'Pour déduire que la Sainte Kaaba (La Mecque / Oumm al-Qourâ) constitue le point de référence central et universel pour l’orientation temporelle (le calendrier hégirien) de toutes les localisations sur Terre, les exégètes, théologiens et astronomes s’appuient sur un faisceau convergent de versets coraniques.'}
+            ? 'The Holy Quran establishes that the Holy Kaaba (Makkah / Umm al-Qura) serves as the central, universal reference point for the Hijri calendar worldwide, through a convergent framework of divine verses.'
+            : 'La Sainte Kaaba (La Mecque / Oumm al-Qourâ) constitue le point de référence central et universel pour l’orientation temporelle (le calendrier hégirien) de toutes les localisations sur Terre, tel qu’établi par un faisceau convergent de versets coraniques.'}
         </Text>
         <Text style={[styles.introSub, { color: bodyColor }, isRTL && { textAlign: 'right' }]}>
           {language === 'ar'
