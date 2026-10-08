@@ -24,6 +24,8 @@ import {
   Animated,
   Easing,
   Linking,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -266,21 +268,67 @@ function MainScreen({
   const dismissQibla = useCallback(() => {
     if (activeTab === 'qibla') {
       setActiveTab(previousTabRef.current && previousTabRef.current !== 'qibla' ? previousTabRef.current : 'dashboard');
+      mainScrollRef.current?.scrollTo({ y: 0, animated: false });
     }
   }, [activeTab]);
 
-  // ▶ MODE FOCUS QIBLA : la bannière se replie quand l'onglet Qibla est actif,
-  // pour que la boussole soit entièrement visible. Les menus flottants restent en place.
-  const bannerAnim = useRef(new Animated.Value(1)).current; // 1 = déployée, 0 = repliée
+  // ▶ BANNIÈRE D'EN-TÊTE RÉACTIVE AU SCROLL & FOCUS QIBLA :
+  // - Repliée automatiquement en mode focus Qibla (0)
+  // - Sur tous les autres onglets : se replie dès qu'on initie le scroll vers le bas (> 20px),
+  //   laissant le menu flottant remonter en haut d'écran comme sur Qibla,
+  //   et réapparaît en bout de scroll tout en haut (<= 12px).
+  const bannerAnim = useRef(new Animated.Value(activeTab === 'qibla' ? 0 : 1)).current;
+  const isBannerCollapsedRef = useRef(activeTab === 'qibla');
   const [bannerHeight, setBannerHeight] = useState(0);
+
   useEffect(() => {
-    Animated.timing(bannerAnim, {
-      toValue: activeTab === 'qibla' ? 0 : 1,
-      duration: 320,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false, // anime la hauteur (layout)
-    }).start();
+    if (activeTab === 'qibla') {
+      isBannerCollapsedRef.current = true;
+      Animated.timing(bannerAnim, {
+        toValue: 0,
+        duration: 300,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false, // anime la hauteur (layout)
+      }).start();
+    } else {
+      isBannerCollapsedRef.current = false;
+      Animated.timing(bannerAnim, {
+        toValue: 1,
+        duration: 300,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      }).start();
+    }
   }, [activeTab, bannerAnim]);
+
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (activeTab === 'qibla') return;
+      const y = event.nativeEvent.contentOffset.y;
+
+      // Dès qu'on initie le scroll vers le bas : repli fluide de la bannière
+      if (y > 20 && !isBannerCollapsedRef.current) {
+        isBannerCollapsedRef.current = true;
+        Animated.timing(bannerAnim, {
+          toValue: 0,
+          duration: 250,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        }).start();
+      }
+      // Dès qu'on remonte et qu'on atteint le bout de scroll (tout en haut) : réapparition de la bannière
+      else if (y <= 12 && isBannerCollapsedRef.current) {
+        isBannerCollapsedRef.current = false;
+        Animated.timing(bannerAnim, {
+          toValue: 1,
+          duration: 250,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        }).start();
+      }
+    },
+    [activeTab, bannerAnim]
+  );
 
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [quranModalVisible, setQuranModalVisible] = useState(false);
@@ -1015,6 +1063,8 @@ function MainScreen({
               paddingBottom: insets.bottom + (!quranModalVisible && !floatingDismissed && quranAudio.surahNumber !== null ? 240 : 95),
             },
           ]}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
