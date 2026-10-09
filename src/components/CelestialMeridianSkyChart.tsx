@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import Svg, {
   Path,
   Line,
@@ -978,6 +978,7 @@ export function CelestialMeridianSkyChart({
       <View style={[styles.telemetryCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
         {telemetryBodies.map((b, idx) => {
             const isLast = idx === telemetryBodies.length - 1;
+            const isMoon = b.key === 'moon';
             return (
               <View
                 key={b.key}
@@ -988,12 +989,49 @@ export function CelestialMeridianSkyChart({
                   isRTL && { flexDirection: 'row-reverse' },
                 ]}
               >
-                {/* Colonne Nom */}
+                {/* Colonne Nom avec Icône PNG et Indicateur de Chemin */}
                 <View style={[styles.telemetryLabelCol, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <View style={[styles.dotMarker, { backgroundColor: b.color }]} />
+                  <View
+                    style={[
+                      styles.telemetryIconContainer,
+                      { backgroundColor: isMoon ? '#050D0A' : 'transparent' },
+                    ]}
+                  >
+                    <Image
+                      source={isMoon ? (currentMoonPhoto || CELESTIAL_PHOTOS.moon) : CELESTIAL_PHOTOS.sun}
+                      style={styles.telemetryIcon}
+                      resizeMode="contain"
+                    />
+                  </View>
                   <Text style={[styles.telemetryName, { color: theme.textPrimary }]}>
                     {b.name}
                   </Text>
+                  {isMoon ? (
+                    <Svg width={20} height={6} viewBox="0 0 20 6">
+                      <Line
+                        x1={0}
+                        y1={3}
+                        x2={20}
+                        y2={3}
+                        stroke="#FFFFFF"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                      />
+                    </Svg>
+                  ) : (
+                    <Svg width={20} height={6} viewBox="0 0 20 6">
+                      <Line
+                        x1={0}
+                        y1={3}
+                        x2={20}
+                        y2={3}
+                        stroke={isDark ? '#F59E0B' : '#D97706'}
+                        strokeWidth={2}
+                        strokeDasharray="4,3"
+                        strokeLinecap="round"
+                      />
+                    </Svg>
+                  )}
                 </View>
 
                 {/* Altitude dynamique */}
@@ -1141,12 +1179,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    width: 75,
+    minWidth: 96,
   },
-  dotMarker: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+  telemetryIconContainer: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  telemetryIcon: {
+    width: 18,
+    height: 18,
   },
   telemetryName: {
     fontSize: 11,
