@@ -1339,6 +1339,12 @@ function MainScreen({
         weather={weather}
         ephemeris={ephem}
         onOpenAod={() => setAodVisible(true)}
+        onOpenQuranToAyah={(surah, ayah) => {
+          setSettingsModalVisible(false);
+          setFloatingDismissed(false);
+          setQuranModalVisible(true);
+          quranAudio.setCurrentAyah(surah, ayah);
+        }}
       />
 
       {/* Saint Coran - Module de Lecture et d'Écoute */}

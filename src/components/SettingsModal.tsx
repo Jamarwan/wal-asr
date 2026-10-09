@@ -38,6 +38,8 @@ import { GoldBorderCard, WALASR_GOLD_PALETTE } from './GoldBorderCard';
 import { QuranSpaceTimeCorrelationCard } from './QuranSpaceTimeCorrelationCard';
 import WalAsrLocationMap from './WalAsrLocationMap';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useQuranAudio } from '../quran/useQuranAudio';
+import { VerseShareModal } from './quran/VerseShareModal';
 
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
@@ -132,6 +134,7 @@ interface SettingsModalProps {
   weather?: CurrentWeather | null;
   ephemeris?: EphemerisData | null;
   onOpenAod?: () => void;
+  onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
 }
 
 type TabType = 'location' | 'prayer' | 'audio' | 'quran' | 'widgets' | 'theme' | 'about';
@@ -836,6 +839,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   weather = null,
   ephemeris = null,
   onOpenAod,
+  onOpenQuranToAyah,
 }) => {
   const { theme: colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -901,6 +905,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [isUploadingAudio, setIsUploadingAudio] = useState(false);
   const [health, setHealth] = useState<NotificationHealth | null>(null);
   const [isCheckingHealth, setIsCheckingHealth] = useState(false);
+  const quranAudio = useQuranAudio();
+  const [asrShareModalVisible, setAsrShareModalVisible] = useState(false);
+  const isSurahAsrCurrent = quranAudio.surahNumber === 103;
+  const isSurahAsrPlaying = isSurahAsrCurrent && quranAudio.isPlaying;
+  const isSurahAsrLoading = isSurahAsrCurrent && quranAudio.isLoading;
+
+  const handleSurahAsrPlayToggle = () => {
+    if (isSurahAsrPlaying) {
+      quranAudio.stopQuranAudio();
+    } else {
+      quranAudio.playAyah(103, 1);
+    }
+  };
 
   const syncWidgetsWithSettings = React.useCallback(async (newSettings: AppSettings) => {
     try {
@@ -4871,65 +4888,176 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </Text>
                 </GoldBorderCard>
 
-                {/* Carte Sourate Al-Asr avec bordure Thème Gold Wal-Asr (identique aux pastilles) */}
+                {/* Carte Sourate Al-Asr avec commandes (Audio Or Wal-Asr, Mushaf, Partage) */}
                 <GoldBorderCard
                   borderWidth={1.5}
                   borderRadius={18}
                   angle="diagonal"
-                  innerBackgroundColor={colors.badgeBg}
+                  innerBackgroundColor={colors.card}
                   contentStyle={{
                     paddingHorizontal: 20,
                     paddingTop: 20,
-                    paddingBottom: 18,
+                    paddingBottom: 16,
                   }}
                 >
-                  {/* Badge sourate */}
-                  <View style={{
-                    alignSelf: isRTL ? 'flex-start' : 'flex-end',
-                    backgroundColor: 'rgba(242, 231, 210, 0.1)',
-                    borderWidth: 1,
-                    borderColor: 'rgba(207, 174, 104, 0.35)',
-                    borderRadius: 10,
-                    paddingHorizontal: 10,
-                    paddingVertical: 3,
-                    marginBottom: 14,
-                  }}>
-                    <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 10.5, fontWeight: '700', color: colors.gold, letterSpacing: 0.5 }}>
-                      {lang === 'ar' ? 'سورة العصر · ١٠٣' : lang === 'en' ? 'Surah Al-ʿAsr · 103' : 'Sourate Al-ʿAsr · 103'}
+                  {/* Texte arabe sacré avec calligraphie KFGQPCHafs */}
+                  <View style={{ paddingVertical: 4, alignItems: 'center' }}>
+                    <Text style={{
+                      fontSize: 21,
+                      fontFamily: 'KFGQPCHafs',
+                      lineHeight: 38,
+                      color: colors.textPrimary,
+                      textAlign: 'center',
+                      writingDirection: 'rtl',
+                    }}>
+                      {'وَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾'}
                     </Text>
                   </View>
 
-                  {/* Texte arabe */}
-                  <Text style={{
-                    fontSize: 20,
-                    fontFamily: 'Outfit_600SemiBold',
-                    fontWeight: '600',
-                    color: '#F2E7D2',
-                    textAlign: 'right',
-                    lineHeight: 36,
-                    writingDirection: 'rtl',
-                  }}>
-                    {'وَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾'}
-                  </Text>
-
                   {/* Traduction (FR et EN uniquement) */}
                   {lang !== 'ar' && (
-                    <Text style={{
-                      fontSize: 12.5,
-                      fontFamily: 'Outfit_400Regular',
-                      fontWeight: '400',
-                      color: 'rgba(242, 231, 210, 0.75)',
-                      textAlign: 'left',
-                      lineHeight: 19,
-                      marginTop: 14,
-                      fontStyle: 'italic',
-                    }}>
-                      {lang === 'en'
-                        ? "« By time, indeed, mankind is in loss, except for those who have believed and done righteous deeds and advised each other to truth and advised each other to patience. »"
-                        : "« Par le Temps ! L'homme est certes, en perdition, sauf ceux qui croient et accomplissent les bonnes œuvres, s'enjoignent mutuellement la vérité et s'enjoignent mutuellement l'endurance. »"}
-                    </Text>
+                    <View style={{ paddingVertical: 6, paddingHorizontal: 4 }}>
+                      <Text style={{
+                        fontSize: 13,
+                        fontFamily: 'Outfit_400Regular',
+                        color: colors.textSecondary,
+                        textAlign: 'center',
+                        lineHeight: 20,
+                        fontStyle: 'italic',
+                      }}>
+                        {lang === 'en'
+                          ? "« By time, indeed, mankind is in loss, except for those who have believed and done righteous deeds and advised each other to truth and advised each other to patience. »"
+                          : "« Par le Temps ! L'homme est certes, en perdition, sauf ceux qui croient et accomplissent les bonnes œuvres, s'enjoignent mutuellement la vérité et s'enjoignent mutuellement l'endurance. »"}
+                      </Text>
+                    </View>
                   )}
+
+                  {/* Ligne de pied : Référence & Actions (comme sur Verset du Jour) */}
+                  <View style={{
+                    flexDirection: isRTL ? 'row-reverse' : 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginTop: 10,
+                    borderTopWidth: 1,
+                    borderTopColor: colors.line,
+                    paddingTop: 10,
+                  }}>
+                    <View style={{
+                      flexDirection: isRTL ? 'row-reverse' : 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}>
+                      <Text style={{
+                        fontFamily: 'Outfit_700Bold',
+                        fontSize: 13,
+                        fontWeight: '700',
+                        color: colors.gold,
+                      }}>
+                        {lang === 'ar' ? 'سورة العصر' : 'Sourate Al-ʿAsr'}
+                      </Text>
+                      <Text style={{
+                        fontFamily: 'Outfit_500Medium',
+                        fontSize: 12,
+                        color: colors.textMuted,
+                      }}>
+                        {lang === 'ar' ? '· ١٠٣' : '· 103'}
+                      </Text>
+                    </View>
+
+                    <View style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}>
+                      {/* Bouton 1 : Lecture audio Or Wal-Asr 7-stops */}
+                      <GoldBorderCard
+                        borderWidth={1}
+                        borderRadius={16}
+                        angle="diagonal"
+                        glow={isSurahAsrPlaying}
+                        innerGradient={true}
+                      >
+                        <TouchableOpacity
+                          style={{
+                            width: 32,
+                            height: 32,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                          onPress={handleSurahAsrPlayToggle}
+                          activeOpacity={0.75}
+                          accessibilityLabel={isSurahAsrPlaying ? 'Pause' : 'Écouter la sourate Al-Asr'}
+                        >
+                          <Ionicons
+                            name={isSurahAsrLoading ? 'reload' : isSurahAsrPlaying ? 'pause' : 'play'}
+                            size={14}
+                            color="#081c15"
+                            style={!isSurahAsrPlaying && !isSurahAsrLoading ? { marginLeft: 1 } : undefined}
+                          />
+                        </TouchableOpacity>
+                      </GoldBorderCard>
+
+                      {/* Bouton 2 : Ouvrir dans le Saint Coran */}
+                      <GoldBorderCard
+                        borderWidth={1}
+                        borderRadius={16}
+                        angle="diagonal"
+                        innerBackgroundColor={colors.cardAlt || colors.badgeBg}
+                      >
+                        <TouchableOpacity
+                          style={{
+                            width: 32,
+                            height: 32,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                          onPress={() => {
+                            if (onOpenQuranToAyah) {
+                              onOpenQuranToAyah(103, 1);
+                            }
+                          }}
+                          activeOpacity={0.75}
+                          accessibilityLabel="Lire dans le Saint Coran"
+                        >
+                          <Ionicons name="book-outline" size={14} color={colors.textPrimary} />
+                        </TouchableOpacity>
+                      </GoldBorderCard>
+
+                      {/* Bouton 3 : Partager le verset */}
+                      <GoldBorderCard
+                        borderWidth={1}
+                        borderRadius={16}
+                        angle="diagonal"
+                        innerBackgroundColor={colors.cardAlt || colors.badgeBg}
+                      >
+                        <TouchableOpacity
+                          style={{
+                            width: 32,
+                            height: 32,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                          onPress={() => setAsrShareModalVisible(true)}
+                          activeOpacity={0.75}
+                          accessibilityLabel="Partager la sourate Al-Asr"
+                        >
+                          <Ionicons name="share-social-outline" size={14} color={colors.textPrimary} />
+                        </TouchableOpacity>
+                      </GoldBorderCard>
+                    </View>
+                  </View>
                 </GoldBorderCard>
+
+                {/* Modal de Partage de la Sourate Al-Asr */}
+                <VerseShareModal
+                  visible={asrShareModalVisible}
+                  surahNumber={103}
+                  ayahNumber={1}
+                  arabicText={'وَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾'}
+                  translationFr={"Par le Temps ! L'homme est certes, en perdition, sauf ceux qui croient et accomplissent les bonnes œuvres, s'enjoignent mutuellement la vérité et s'enjoignent mutuellement l'endurance."}
+                  translationEn={"By time, indeed, mankind is in loss, except for those who have believed and done righteous deeds and advised each other to truth and advised each other to patience."}
+                  onClose={() => setAsrShareModalVisible(false)}
+                />
 
                 {/* Section 1: Moteurs de calcul scientifiques avec bordure Thème Gold Wal-Asr */}
                 <GoldBorderCard
