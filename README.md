@@ -77,9 +77,11 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
   - Modale de lecture immersive (`QuranModal`) avec surlignage synchronisé du verset en cours d'écoute.
 
 ### 🌙 5. Mode AOD (Always-On Display) / Veilleuse Céleste
-- Module natif AOD (`AlwaysOnDisplayModal`) transformant le smartphone en station de chevet céleste nocturne.
-- Horloge astronomique grand format, compte à rebours de prière et protection anti-burn-in par micro-déplacements d'affichage.
-- Maintien actif de l'écran avec gestion intelligente de l'énergie (`expo-keep-awake`).
+- Module natif AOD (`AlwaysOnDisplayModal`) transformant le smartphone en station de chevet céleste nocturne épurée.
+- **Météo animée Lottie en direct** : Intégration dynamique de `WeatherLottieIcon` affichant la condition météorologique courante et la température avec gestion du cycle jour/nuit.
+- **Phase lunaire en photographie réelle NASA** : Affichage photo-réaliste ultra-précis de la Lune via `MoonNasaImage` avec télémétrie en temps réel (âge lunaire et fraction illuminée).
+- **Protection anti-burn-in OLED** : Micro-déplacement imperceptible des pixels à intervalle régulier.
+- **Gestion oculaire & énergie** : 3 modes de luminosité tactile (Normal, Nuit, Eco OLED), bascule d'affichage des secondes et maintien d'écran actif (`expo-keep-awake`).
 
 ### 🧭 6. Boussole Qibla Gyroscopique WGS 84
 - Détection magnétique et inertielle en temps réel via les capteurs matériels (`expo-sensors`).
@@ -90,13 +92,14 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
 ### ☀️🌙 7. Éphémérides Célestes & Mécanique Lunaire
 - Moteur géocentrique propulsé par **astronomy-engine** :
   - Course solaire : Lever, zénith, coucher, durée du jour et crépuscules civils, nautiques et astronomiques.
-  - Phases de la Lune : Âge lunaire, pourcentage d'illumination, calcul dynamique du terminateur SVG (`MoonPhaseIcon`) et prévision des prochaines phases.
+  - **Photographies réelles NASA SVS 4310 (`MoonNasaImage`)** : 236 photographies haute définition couvrant le cycle synodique complet (29.53 jours), synchronisées en direct sur l'âge lunaire (`moonAgeDays`) et orientées dans le ciel local selon l'angle parallactique (`parallacticAngle`).
+  - **Moteur vectoriel astronomique (`MoonPhaseIcon`)** : Modélisation géométrique SVG exacte du terminateur lunaire et calcul de fraction illuminée normalisée.
   - Calendrier Hégirien Umm Al-Qura dynamique avec suivi des 12 lunaisons et ajustement fin ($\pm 1, \pm 2\text{ jours}$).
 
 ### 🌤️ 8. Météo Ouverte & Animations Lottie
 - Météo en direct et prévisions horaires 24h via l'API ouverte **Open-Meteo** (WMO standard, 0 clé requise).
 - 43 animations vectorielles fluides de la collection **Meteocons** adaptées au cycle jour/nuit.
-- Cartes de versets thématiques reliant le temps céleste aux passages coraniques (`CelestialVerseCard`, `WeatherVerseCard`, `VerseOfTheDayCard`).
+- Cartes de versets thématiques reliant le temps céleste aux passages coraniques (`CelestialVerseCard`, `WeatherVerseCard`, `VerseOfTheDayCard`, `VerseShareModal` pour export et partage d'images).
 
 ### 🔔 9. Notifications & Notification Permanente
 - Moteur de notification propulsé par **Notifee** (`@notifee/react-native`) avec canaux d'importance maximale (`HIGH_IMPORTANCE`).
@@ -107,7 +110,7 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
 
 ## 📱 Les 8 Widgets Android Natifs
 
-Wal-Asr intègre **8 widgets écran d'accueil natifs**, adaptables aux thèmes Sombre et Clair, avec contours dorés et pastilles thématiques :
+Wal-Asr intègre **8 widgets écran d'accueil natifs**, adaptables aux thèmes Sombre et Clair, avec contours dorés métalliques 7-stops, typographie officielle **Outfit** et calligraphie **KFGQPC Hafs** :
 
 | Widget | Format | Description |
 | :--- | :---: | :--- |
@@ -115,7 +118,7 @@ Wal-Asr intègre **8 widgets écran d'accueil natifs**, adaptables aux thèmes S
 | **2. Compact** | `2×2` | Format carré épuré : Prière imminente, compte à rebours dynamique et heure exacte. |
 | **3. Hijri** | `2×2` | Calendrier lunaire islamique : Date hégirienne Umm Al-Qura, nom du mois islamique et phase lunaire en direct. |
 | **4. Celestial** | `4×2` | Données astronomiques complètes : Azimut, élévation solaire, heures des crépuscules et liseré doré métallisé. |
-| **5. Dashboard** | `4×3` | Station de bord panoramique : Fusion des horaires de prière, météo locale en direct, éphémérides et calendrier hégirien. |
+| **5. Dashboard** | `4×3` | Station de bord panoramique : Fusion des horaires de prière, météo locale en direct, phase lunaire synodique temps réel en en-tête et calendrier hégirien. |
 | **6. Banner** | `4×1` | Bandeau ultra-fin pour tête d'écran : Prière imminente et compte à rebours sur une seule ligne discrète. |
 | **7. Vertical** | `2×3` | Grille en colonne : Idéal pour les configurations d'écran d'accueil organisées verticalement. |
 | **8. Minimal** | `2×1` | Capsule essentielle : La prière imminente et son horaire dans un format passe-partout. |
@@ -163,29 +166,42 @@ wal-asr/
 │   ├── 01_walasr.png / .svg         # Visuels maîtres haute résolution
 │   ├── adaptive-icon.png            # Icône adaptative Android
 │   ├── walasr_splash.png            # Visuel de démarrage
+│   ├── adhan_fajr/ & regular/       # Enregistrements audio complets des Adhans
+│   ├── banners/                     # Bannières célestes désertiques (jour / crépuscule / nuit)
+│   ├── fonts/                       # Polices Outfit et KFGQPC Uthmanic Hafs
 │   ├── logos/                       # Logos officiels (Crème, Pétrole, Or 24K)
 │   ├── quran/surahs/                # 114 fichiers JSON du Coran (Arabe, FR, EN)
+│   ├── walasr_branding/             # Sources SVG maîtresses et déclinaisons d'icônes
 │   └── weather-lottie/              # 43 animations vectorielles Meteocons
-├── scripts/                         # Outils de build, thème et maintenance
+├── scripts/                         # Outils de build, thème, audit et maintenance
+│   ├── audit/                       # Suite d'audit astrophysique (run-astronomy-audit.ts)
 │   ├── build-and-deploy-apk.ps1     # Pipeline de compilation Release & déploiement ADB
 │   ├── theme-studio.mjs             # Theme Studio CLI pour inspecter et tester les palettes
-│   ├── generate-widget-previews.mjs # Générateur des 8 rendus de widgets
+│   ├── generate-widget-previews.mjs # Générateur des 8 rendus de widgets (SVG & PNG)
+│   ├── optimize-adhans.mjs          # Compression et calibrage audio des Adhans
 │   └── verify-quran.mjs             # Vérification d'intégrité des 114 sourates
 ├── src/                             # Code source TypeScript
-│   ├── assets/                      # Exports vectoriels inlinés (walasrSvg.ts, walasrLogoSvg.ts)
+│   ├── assets/                      # Exports vectoriels inlinés et textures lunaires
+│   │   ├── moonPhases/              # 236 photographies réelles NASA SVS 4310 (.jpg)
+│   │   ├── walasrSvg.ts             # Emblèmes officiels inlinés
+│   │   └── walasrLogoSvg.ts         # Déclinaisons de logos
 │   ├── components/                  # Composants visuels React Native
 │   │   ├── quran/                   # Lecteur, modales de sourates et récitateurs
 │   │   ├── compass/                 # Boussole Qibla gyroscopique
 │   │   ├── TaamudSunQiblaCard.tsx   # Observatoire solaire du Ta'āmud (DMS & SVG)
 │   │   ├── QuranSpaceTimeCorrelationCard.tsx # Cosmologie Coranique Espace & Temps
-│   │   ├── AlwaysOnDisplayModal.tsx # Mode AOD / Veilleuse astronomique
+│   │   ├── AlwaysOnDisplayModal.tsx # Mode AOD / Veilleuse céleste (Météo Lottie & Lune NASA)
 │   │   ├── DynamicBanner.tsx        # Bannières dynamiques du désert (jour/nuit)
 │   │   ├── GoldBorderCard.tsx       # Composant de contour métallisé 7-stops
 │   │   ├── PrayerHeroCard.tsx       # Carte principale de la prière imminente
 │   │   ├── PrayerTimesList.tsx      # Grille des 5 prières quotidiennes
 │   │   ├── WeatherCard.tsx          # Météo 24h avec animations Lottie
+│   │   ├── WeatherLottieIcon.tsx    # Icône météo Lottie dynamique Meteocons
+│   │   ├── MoonNasaImage.tsx        # Rendu photographique réel NASA SVS 4310
+│   │   ├── MoonPhaseIcon.tsx        # Tracé géométrique vectoriel du terminateur
 │   │   ├── MoonCard.tsx / MoonDetailView.tsx # Phases et terminateur lunaire
 │   │   ├── SunDetailView.tsx        # Trajectoire solaire et éphémérides
+│   │   ├── VerseShareModal.tsx      # Partage esthétique de cartes de versets (export image)
 │   │   └── SettingsModal.tsx        # Modalité des paramètres complets
 │   ├── lib/                         # Moteurs de calcul et services
 │   │   ├── adhan/                   # Calculs astronomiques des prières (local)
@@ -214,11 +230,12 @@ wal-asr/
 | :--- | :--- |
 | **Plateforme** | [React Native 0.83](https://reactnative.dev/) avec [Expo SDK 55](https://expo.dev/) (Nouvelle Architecture Fabric) |
 | **Langage** | [TypeScript 5.3](https://www.typescriptlang.org/) (Typage strict `noImplicitAny`) |
-| **Moteurs Célestes** | `adhan-js` (calculs locaux), `astronomy-engine` (éphémérides) & `geomagnetism` (WGS 84) |
+| **Moteurs Célestes** | `adhan-js` (calculs locaux), `astronomy-engine` (éphémérides), NASA SVS 4310 & `geomagnetism` (WGS 84) |
 | **Notifications** | [@notifee/react-native](https://notifee.app/) (Haute priorité & notification continue avec barre de progression) |
-| **Audio** | `expo-audio` (Streaming et lecture continue des récitations coraniques) |
+| **Audio** | `expo-audio` (Streaming et lecture continue des récitations coraniques et Adhans) |
 | **Capteurs & Écran** | `expo-sensors`, `expo-location`, `expo-haptics`, `expo-keep-awake` |
-| **Graphismes & SVG** | `react-native-svg`, `lottie-react-native` (Meteocons), `expo-linear-gradient` |
+| **Graphismes & Partage** | `react-native-svg`, `lottie-react-native` (Meteocons), `react-native-view-shot` & `expo-sharing` |
+| **Typographie** | `@expo-google-fonts/outfit` & calligraphie arabe sacrée `KFGQPC Uthmanic Hafs` |
 | **Persistance** | `@react-native-async-storage/async-storage` |
 
 ---
@@ -249,13 +266,19 @@ npm run build:apk:noclean
 # Compiler l'APK Release vers builds/walasr.apk sans installation ADB
 npm run build:apk:noinstall
 
-# Synchroniser l'ensemble des formats d'icônes et SVG (Android + iOS + Expo)
+# Exécuter l'audit astrophysique et géodésique complet
+npm run audit:astronomy
+
+# Générer le rapport officiel d'audit astronomique (astronomical_audit_report.md)
+npm run audit:astronomy:report
+
+# Synchroniser l'ensemble des formats d'icônes et SVG (Android + iOS + Expo + Web)
 npm run sync:icons
 
-# Générer les aperçus visuels des 8 widgets Android
+# Générer les aperçus visuels des 8 widgets Android (Clair & Sombre)
 npm run widgets:previews
 
-# Lancer le Theme Studio interactif CLI (palettes Dark/Light, Or 24K, Or Rose, etc.)
+# Lancer le Theme Studio interactif CLI (palettes Dark/Light, Or 24K, Bordeaux, etc.)
 node scripts/theme-studio.mjs
 
 # Vérifier l'intégrité des 114 sourates et 6 236 versets du Coran
