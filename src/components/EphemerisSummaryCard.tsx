@@ -164,8 +164,9 @@ export function EphemerisSummaryCard({
                 {getMoonPhaseName(ephem.moonPhaseCode, language)}
               </Text>
               {(() => {
-                const rawPct = ephem.moonFraction > 1 ? ephem.moonFraction : ephem.moonFraction * 100;
-                const formattedPct = rawPct >= 99.95 ? '100' : rawPct >= 99.0 || (rawPct > 0 && rawPct < 1.0) ? rawPct.toFixed(1) : Math.round(rawPct).toString();
+                const rawPct = ephem.moonFraction ?? 0;
+                const numStr = rawPct >= 99.95 ? '100' : rawPct >= 99.0 || (rawPct > 0 && rawPct < 1.0) ? rawPct.toFixed(1) : Math.round(rawPct).toString();
+                const formattedPct = language === 'fr' ? numStr.replace('.', ',') : numStr;
                 return (
                   <Text style={[styles.moonFractionText, { color: theme.textSecondary }]}>
                     {isRTL

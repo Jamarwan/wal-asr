@@ -251,15 +251,22 @@ export async function syncPrayerWidget(params: {
   const ephemSunClean = sunTimes;
 
   // ephemeris.moonFraction is already in percent (0..100)
-  const moonPct = ephemeris ? Math.round(ephemeris.moonFraction) : null;
-  const moonClean = moonPct !== null
-    ? language === 'ar'
-      ? `${toArabicDigits(moonPct)}% مضاء`
-      : language === 'en'
-      ? `${moonPct}% illuminated`
-      : `${moonPct}% illuminée`
-    : undefined;
-  const ephemMoon = moonClean ? `🌙 ${moonClean}` : undefined;
+  const rawMoonPct = ephemeris?.moonFraction != null
+    ? ephemeris.moonFraction
+    : (Astronomy.Illumination(Astronomy.Body.Moon, now).phase_fraction * 100);
+  const numStr = rawMoonPct >= 99.95
+    ? '100'
+    : (rawMoonPct >= 99.0 || (rawMoonPct > 0 && rawMoonPct < 1.0))
+    ? rawMoonPct.toFixed(1)
+    : Math.round(rawMoonPct).toString();
+  const formattedMoonPct = language === 'en' ? numStr : numStr.replace('.', ',');
+
+  const moonClean = language === 'ar'
+    ? `${toArabicDigits(formattedMoonPct)}% مضاء`
+    : language === 'en'
+    ? `${formattedMoonPct}% illuminated`
+    : `${formattedMoonPct}% illuminée`;
+  const ephemMoon = `🌙 ${moonClean}`;
   const ephemMoonClean = moonClean;
 
   const ephemSunriseTime = ephemeris?.sunriseTime || prayer.sunrise;
@@ -268,10 +275,6 @@ export async function syncPrayerWidget(params: {
     ? getMoonPhaseName(ephemeris.moonPhaseCode, language)
     : (language === 'ar' ? 'هلال متناقص' : language === 'en' ? 'Waning Crescent' : 'Dernier croissant');
 
-  const rawMoonPct = ephemeris?.moonFraction != null
-    ? (ephemeris.moonFraction > 1 ? ephemeris.moonFraction : ephemeris.moonFraction * 100)
-    : 27;
-  const formattedMoonPct = rawMoonPct >= 99.95 ? '100' : rawMoonPct >= 99.0 || (rawMoonPct > 0 && rawMoonPct < 1.0) ? rawMoonPct.toFixed(1) : Math.round(rawMoonPct).toString();
   const moonIllumStr = language === 'ar'
     ? `${toArabicDigits(formattedMoonPct)}٪ مضاءة`
     : `${formattedMoonPct}% illuminée`;
@@ -286,9 +289,7 @@ export async function syncPrayerWidget(params: {
   const moonFrameIndex = (Math.round((normMoonAngle / 360) * 236) % 236) + 1;
   const moonParallacticAngle = ephemeris?.parallacticAngle ?? 0;
   const moonPhaseAngle = ephemeris?.phaseAngle ?? 290;
-  const moonFraction = ephemeris?.moonFraction != null
-    ? (ephemeris.moonFraction > 1 ? ephemeris.moonFraction / 100 : ephemeris.moonFraction)
-    : 0.27;
+  const moonFraction = Math.max(0, Math.min(1, rawMoonPct / 100));
 
   const offsetMin = typeof weather?.utcOffsetSeconds === 'number'
     ? Math.round(weather.utcOffsetSeconds / 60)

@@ -149,8 +149,9 @@ export function MoonCard({
           />
           <Text style={[styles.moonPhaseName, { color: theme.textPrimary }]}>{ephem.moonPhase}</Text>
           {(() => {
-            const rawPct = (ephem.moonFraction || 0) > 1 ? (ephem.moonFraction || 0) : (ephem.moonFraction || 0) * 100;
-            const formattedPct = rawPct >= 99.95 ? '100' : rawPct >= 99.0 || (rawPct > 0 && rawPct < 1.0) ? rawPct.toFixed(1) : Math.round(rawPct).toString();
+            const rawPct = ephem.moonFraction ?? 0;
+            const numStr = rawPct >= 99.95 ? '100' : rawPct >= 99.0 || (rawPct > 0 && rawPct < 1.0) ? rawPct.toFixed(1) : Math.round(rawPct).toString();
+            const formattedPct = numStr.replace('.', ',');
             return (
               <Text style={[styles.moonIllum, { color: theme.emerald }]}>
                 {formattedPct}% illuminée

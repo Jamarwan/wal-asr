@@ -58,7 +58,7 @@ export interface MoonPhaseIconProps {
  */
 export function normalizeMoonFraction(val?: number | null): number | null {
   if (val == null || !Number.isFinite(val)) return null;
-  const raw = val >= 1 ? val / 100 : val;
+  const raw = val > 0.01 ? val / 100 : val;
   return Math.max(0, Math.min(1, raw));
 }
 
@@ -118,13 +118,13 @@ export function determineFraction(
   phaseAngle?: number | null,
   code?: string | null,
 ): number {
-  const norm = normalizeMoonFraction(moonFraction);
-  if (norm != null) {
-    return norm;
-  }
   if (phaseAngle != null && Number.isFinite(phaseAngle)) {
     const angleNorm = ((phaseAngle % 360) + 360) % 360;
     return (1 - Math.cos((angleNorm * Math.PI) / 180)) / 2;
+  }
+  const norm = normalizeMoonFraction(moonFraction);
+  if (norm != null) {
+    return norm;
   }
   if (code) {
     switch (code.toUpperCase()) {
