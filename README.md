@@ -18,7 +18,7 @@
 
 ## 📖 À propos
 
-Inspirée par la noble sourate éponyme *« Par le Temps »* (وَالْعَصْرِ), **Wal-Asr** réconcilie la rigueur astronomique la plus exigeante et l'élégance d'une interface mobile contemporaine.
+Inspirée par la noble sourate *Al-Asr* (سورة العصر · *« Le Temps »*) et son serment d'ouverture *« Par le Temps ! »* (وَالْعَصْرِ), **Wal-Asr** met la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. L'application consacre la convergence universelle des fidèles vers la Sainte Kaaba et la Mère des Cités (*Umm al-Qurā*), unifiant l'espace par l'axe sacré de la Qibla et le temps sous l'égide d'un seul et même calendrier lunaire.
 
 Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de manière **100% autonome et hors-ligne** pour tous ses calculs de prières, d'éphémérides et de géodésie céleste, **sans publicité, sans tracking invasif et sans clé d'API payante**.
 

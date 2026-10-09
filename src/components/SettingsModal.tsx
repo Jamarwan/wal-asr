@@ -5059,6 +5059,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClose={() => setAsrShareModalVisible(false)}
                 />
 
+                {/* Vocation sacrée & Convergence Universelle */}
+                <GoldBorderCard
+                  borderWidth={1.5}
+                  borderRadius={18}
+                  angle="diagonal"
+                  innerBackgroundColor={colors.card}
+                  contentStyle={styles.aboutSectionCard}
+                >
+                  <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="sparkles" size={14} color={colors.gold} />
+                    <Text style={styles.aboutSectionHeader}>
+                      {lang === 'en'
+                        ? 'CALLING & UNIVERSAL CONVERGENCE'
+                        : lang === 'ar'
+                          ? 'الرسالة والتقاء الأمة'
+                          : 'VOCATION & CONVERGENCE UNIVERSELLE'}
+                    </Text>
+                  </View>
+
+                  <Text
+                    style={{
+                      fontFamily: 'Outfit_400Regular',
+                      fontSize: 12.5,
+                      lineHeight: 19,
+                      color: isDark ? 'rgba(242, 231, 210, 0.92)' : colors.textPrimary,
+                      textAlign: isRTL ? 'right' : 'left',
+                    }}
+                  >
+                    {lang === 'en'
+                      ? 'Inspired by the noble Surah Al-Asr (سورة العصر · "The Declining Day") and its opening divine oath "By time!" (وَالْعَصْرِ), Wal-Asr places the highest scientific accuracy at the service of prayer punctuality and holy Quran contemplation. The application enshrines the universal convergence of believers toward the Holy Kaaba and the Mother of Cities (Umm al-Qura), unifying space through the sacred axis of the Qibla and time under a single lunar calendar.'
+                      : lang === 'ar'
+                        ? 'مستوحى من سورة العصر المباركة (سورة العصر · «الدهر») وقسمها الإلهي الفاتح ﴿وَالْعَصْرِ﴾، يضع تطبيق «والعصر» أدق المعايير الفلكية والعلمية في خدمة المحافظة على مواقيت الصلاة وتدبر القرآن الكريم. يجسد التطبيق التقاء الأمة الإسلامية نحو الكعبة المشرفة وأم القرى، موحداً المكان عبر محور القبلة المقدس والزمان تحت ظلال تقويم قمري واحد.'
+                        : "Inspirée par la noble sourate Al-Asr (سورة العصر · « Le Temps ») et son serment d'ouverture « Par le Temps ! » (وَالْعَصْرِ), Wal-Asr met la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. L'application consacre la convergence universelle des fidèles vers la Sainte Kaaba et la Mère des Cités (Umm al-Qurā), unifiant l'espace par l'axe sacré de la Qibla et le temps sous l'égide d'un seul et même calendrier lunaire."}
+                  </Text>
+                </GoldBorderCard>
+
                 {/* Section 1: Moteurs de calcul scientifiques avec bordure Thème Gold Wal-Asr */}
                 <GoldBorderCard
                   borderWidth={1.5}
