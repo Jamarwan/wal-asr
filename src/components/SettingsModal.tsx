@@ -919,6 +919,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
+  const [aliImranShareModalVisible, setAliImranShareModalVisible] = useState(false);
+  const isAliImranCurrent = quranAudio.surahNumber === 3 && quranAudio.ayahNumber === 103;
+  const isAliImranPlaying = isAliImranCurrent && quranAudio.isPlaying;
+  const isAliImranLoading = isAliImranCurrent && quranAudio.isLoading;
+
+  const handleAliImranPlayToggle = () => {
+    if (isAliImranPlaying) {
+      quranAudio.stopQuranAudio();
+    } else {
+      quranAudio.togglePlaySingleAyah(3, 103);
+    }
+  };
+
   const syncWidgetsWithSettings = React.useCallback(async (newSettings: AppSettings) => {
     try {
       const now = new Date();
@@ -5125,37 +5138,130 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </Text>
                   )}
 
-                  {/* Référence canonique */}
+                  {/* Ligne de pied du verset : Référence & Actions (comme sur Sourate Al-Asr) */}
                   <View
                     style={{
                       flexDirection: isRTL ? 'row-reverse' : 'row',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 4,
-                      paddingBottom: 6,
-                      borderBottomWidth: 1,
-                      borderBottomColor: colors.line,
+                      justifyContent: 'space-between',
+                      marginTop: 10,
+                      borderTopWidth: 1,
+                      borderTopColor: colors.line,
+                      paddingTop: 10,
+                      marginBottom: 10,
                     }}
                   >
-                    <Text
+                    <View
                       style={{
-                        fontFamily: 'Outfit_700Bold',
-                        fontSize: 12,
-                        fontWeight: '700',
-                        color: colors.gold,
+                        flexDirection: isRTL ? 'row-reverse' : 'row',
+                        alignItems: 'center',
+                        gap: 4,
                       }}
                     >
-                      {lang === 'ar' ? 'سورة آل عمران' : "Sourate Āli 'Imrān"}
-                    </Text>
-                    <Text
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: '700',
+                          fontFamily: 'Outfit_700Bold',
+                          color: colors.gold,
+                        }}
+                      >
+                        {lang === 'ar' ? 'سورة آل عمران' : "Sourate Āli 'Imrān"}
+                      </Text>
+                      <Text
+                        style={{
+                          fontFamily: 'Outfit_500Medium',
+                          fontSize: 12,
+                          color: colors.textMuted,
+                        }}
+                      >
+                        {lang === 'ar' ? '· ٣:١٠٣' : '· 3:103'}
+                      </Text>
+                    </View>
+
+                    <View
                       style={{
-                        fontFamily: 'Outfit_500Medium',
-                        fontSize: 11.5,
-                        color: colors.textMuted,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
                       }}
                     >
-                      {lang === 'ar' ? '· ٣:١٠٣' : '· 3:103'}
-                    </Text>
+                      {/* Bouton 1 : Lecture audio Or Wal-Asr 7-stops (Sourate 3, Verset 103) */}
+                      <GoldBorderCard
+                        borderWidth={1}
+                        borderRadius={16}
+                        angle="diagonal"
+                        glow={isAliImranPlaying}
+                        innerGradient={true}
+                      >
+                        <TouchableOpacity
+                          style={{
+                            width: 32,
+                            height: 32,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                          onPress={handleAliImranPlayToggle}
+                          activeOpacity={0.75}
+                          accessibilityLabel={isAliImranPlaying ? 'Pause' : "Écouter le verset 3:103"}
+                        >
+                          <Ionicons
+                            name={isAliImranLoading ? 'reload' : isAliImranPlaying ? 'pause' : 'play'}
+                            size={14}
+                            color="#081c15"
+                            style={!isAliImranPlaying && !isAliImranLoading ? { marginLeft: 1 } : undefined}
+                          />
+                        </TouchableOpacity>
+                      </GoldBorderCard>
+
+                      {/* Bouton 2 : Ouvrir dans le Saint Coran */}
+                      <GoldBorderCard
+                        borderWidth={1}
+                        borderRadius={16}
+                        angle="diagonal"
+                        innerBackgroundColor={colors.cardAlt || colors.badgeBg}
+                      >
+                        <TouchableOpacity
+                          style={{
+                            width: 32,
+                            height: 32,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                          onPress={() => {
+                            if (onOpenQuranToAyah) {
+                              onOpenQuranToAyah(3, 103);
+                            }
+                          }}
+                          activeOpacity={0.75}
+                          accessibilityLabel="Lire dans le Saint Coran"
+                        >
+                          <Ionicons name="book-outline" size={14} color={colors.textPrimary} />
+                        </TouchableOpacity>
+                      </GoldBorderCard>
+
+                      {/* Bouton 3 : Partager le verset */}
+                      <GoldBorderCard
+                        borderWidth={1}
+                        borderRadius={16}
+                        angle="diagonal"
+                        innerBackgroundColor={colors.cardAlt || colors.badgeBg}
+                      >
+                        <TouchableOpacity
+                          style={{
+                            width: 32,
+                            height: 32,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                          onPress={() => setAliImranShareModalVisible(true)}
+                          activeOpacity={0.75}
+                          accessibilityLabel="Partager le verset 3:103"
+                        >
+                          <Ionicons name="share-social-outline" size={14} color={colors.textPrimary} />
+                        </TouchableOpacity>
+                      </GoldBorderCard>
+                    </View>
                   </View>
 
                   {/* Résonance symbolique forte */}
@@ -5222,6 +5328,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         : "Ce verset illustre parfaitement la vocation de Wal-Asr : rassembler les croyants dans l'unité de l'adoration en mettant la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. Si la Sainte Kaaba scelle déjà l'unité spatiale des fidèles par la Qibla, Wal-Asr œuvre pour leur convergence temporelle : pallier tout décalage et surmonter toute division afin d'harmoniser la communauté sous l'égide d'un seul et même calendrier lunaire hégirien, au diapason de la Mère des Cités (Umm al-Qurā)."}
                   </Text>
                 </GoldBorderCard>
+
+                {/* Modal de Partage du Verset 3:103 (Āli 'Imrān) */}
+                <VerseShareModal
+                  visible={aliImranShareModalVisible}
+                  surahNumber={3}
+                  ayahNumber={103}
+                  arabicText={
+                    'وَٱعْتَصِمُوا۟ بِحَبْلِ ٱللَّهِ جَمِيعًۭا وَلَا تَفَرَّقُوا۟ ۚ وَٱذْكُرُوا۟ نِعْمَتَ ٱللَّهِ عَلَيْكُمْ إِذْ كُنتُمْ أَعْدَآءًۭ فَأَلَّفَ بَيْنَ قُلُوبِكُمْ فَأَصْبَحْتُم بِنِعْمَتِهِۦٓ إِخْوَٰنًۭا وَكُنتُمْ عَلَىٰ شَفَا حُفْرَةٍۢ مِّنَ ٱلنَّارِ فَأَنقَذَكُم مِّنْهَا ۗ كَذَٰلِكَ يُبَيِّنُ ٱللَّهُ لَكُمْ ءَايَٰتِهِۦ لَعَلَّكُمْ تَهْتَدُونَ ﴿١٠٣﴾'
+                  }
+                  translationFr={
+                    "Et cramponnez-vous tous ensemble au «Habl» (câble) d'Allah et ne soyez pas divisés ; et rappelez-vous le bienfait d'Allah sur vous : lorsque vous étiez ennemis, c'est Lui qui réconcilia vos cœurs. Puis, par Son bienfait, vous êtes devenus frères. Et alors que vous étiez au bord d'un abîme de Feu, c'est Lui qui vous en a sauvés. Ainsi Allah vous montre Ses signes afin que vous soyez bien guidés."
+                  }
+                  translationEn={
+                    'And hold firmly to the rope of Allah all together and do not become divided. And remember the favor of Allah upon you - when you were enemies and He brought your hearts together and you became, by His favor, brothers. And you were on the edge of a pit of the Fire, and He saved you from it. Thus does Allah make clear to you His verses that you may be guided.'
+                  }
+                  onClose={() => setAliImranShareModalVisible(false)}
+                />
 
                 {/* Section 1: Moteurs de calcul scientifiques avec bordure Thème Gold Wal-Asr */}
                 <GoldBorderCard
