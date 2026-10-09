@@ -203,6 +203,7 @@ export function CelestialMeridianSkyChart({
     allBodiesList,
     nextTransit,
     trajectoryPathD,
+    sunTrajectoryPathD,
     currentMoonPhoto,
     moonRotationDeg = 0,
     moonParallacticAngle = 0,
@@ -507,6 +508,37 @@ export function CelestialMeridianSkyChart({
       }
     } catch (e) {}
 
+    // ── Calcul rigoureux de la Trajectoire Réelle du Soleil (Arc Solaire Diurne) ──
+    const sunPathDPoints: string[] = [];
+    try {
+      const searchStart = new Date(now.getTime() - 12 * 3600000);
+      const s1 = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, searchStart);
+      let sunTransitTime = s1.time.date;
+      if (now.getTime() - sunTransitTime.getTime() > 12 * 3600000) {
+        const s2 = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, new Date(sunTransitTime.getTime() + 3600000));
+        sunTransitTime = s2.time.date;
+      }
+
+      const sunTimeOffsets: number[] = [];
+      for (let t = -7.5; t < -1.5; t += 0.1) sunTimeOffsets.push(t);
+      for (let t = -1.5; t <= 1.5; t += 0.02) sunTimeOffsets.push(t);
+      for (let t = 1.52; t <= 7.5; t += 0.1) sunTimeOffsets.push(t);
+
+      for (const tOffset of sunTimeOffsets) {
+        const sampleTime = new Date(sunTransitTime.getTime() + tOffset * 3600000);
+        const eq = Astronomy.Equator(Astronomy.Body.Sun, sampleTime, obs, true, true);
+        const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
+
+        if (h.altitude >= -0.5) {
+          const alt = Math.max(0, h.altitude);
+          const dAz = ((h.azimuth - 180 + 540) % 360) - 180;
+          const x = X_CENTER + dAz * PX_PER_AZ_DEG;
+          const y = Y_HORIZON - alt * PX_PER_ALT_DEG;
+          sunPathDPoints.push(`${sunPathDPoints.length === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+        }
+      }
+    } catch (e) {}
+
     const moonVisibleItem = visible.find((item) => item.key === 'moon');
 
     // Cliché NASA de la phase lunaire temps réel
@@ -532,6 +564,7 @@ export function CelestialMeridianSkyChart({
       allBodiesList: list,
       nextTransit: nearestTransit,
       trajectoryPathD: pathDPoints.join(' '),
+      sunTrajectoryPathD: sunPathDPoints.join(' '),
       currentMoonPhoto,
       moonRotationDeg: moonRotationDeg ?? 0,
       moonParallacticAngle: moonRotationDeg ?? 0,
@@ -672,7 +705,19 @@ export function CelestialMeridianSkyChart({
             opacity="0.4"
           />
 
-          {/* ── Trajectoire Réelle de la Lune (La Lune la suit fidèlement au millimètre) ── */}
+          {/* ── Trajectoire Réelle du Soleil (Pointillés Dorés) ── */}
+          {showPath && sunTrajectoryPathD ? (
+            <Path
+              d={sunTrajectoryPathD}
+              stroke={isDark ? '#F59E0B' : '#D97706'}
+              strokeWidth="1.6"
+              strokeDasharray="4,4"
+              fill="none"
+              strokeOpacity="0.75"
+            />
+          ) : null}
+
+          {/* ── Trajectoire Réelle de la Lune (Trait Continu Blanc) ── */}
           {showPath && trajectoryPathD ? (
             <Path
               d={trajectoryPathD}
@@ -924,7 +969,7 @@ export function CelestialMeridianSkyChart({
             {showPath && <Feather name="check" size={13} color="#FFFFFF" />}
           </View>
           <Text style={[styles.checkboxLabel, { color: theme.textPrimary }]}>
-            {isRTL ? 'إظهار المسار' : language === 'en' ? 'Show path' : 'Afficher chemin'}
+            {isRTL ? 'إظهار المسارات' : language === 'en' ? 'Show paths' : 'Afficher les chemins'}
           </Text>
         </TouchableOpacity>
       </View>
