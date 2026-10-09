@@ -19,7 +19,8 @@ import { inlineGradientHrefs } from '../assets/svgUtils';
 import { CurrentWeather } from '../lib/weatherService';
 import { EphemerisData } from '../lib/ephemeris';
 import { toArabicDigits } from '../lib/i18n/translations';
-import MoonPhaseIcon from './MoonPhaseIcon';
+import { MoonNasaImage } from './MoonNasaImage';
+import { WeatherLottieIcon } from './WeatherLottieIcon';
 
 interface AlwaysOnDisplayModalProps {
   visible: boolean;
@@ -203,15 +204,6 @@ export function AlwaysOnDisplayModal({
 
   // Météo minimale
   const weatherTemp = weather?.tempC != null ? `${Math.round(weather.tempC)}°` : '';
-  const weatherIcon = useMemo(() => {
-    if (!weather) return null;
-    const c = weather.conditionCode ?? 800;
-    if (c >= 200 && c < 300) return 'thunderstorm-outline';
-    if (c >= 300 && c < 600) return 'rainy-outline';
-    if (c >= 600 && c < 700) return 'snow-outline';
-    if (c >= 801) return 'partly-sunny-outline';
-    return weather.isDay ? 'sunny-outline' : 'moon-outline';
-  }, [weather]);
 
   // Niveaux d'opacité de l'écran (protection oculaire de nuit)
   const opacityMultiplier = dimLevel === 'minimal' ? 0.35 : dimLevel === 'night' ? 0.65 : 1.0;
@@ -304,7 +296,15 @@ export function AlwaysOnDisplayModal({
               <Text style={styles.cityName}>{cityName}</Text>
               {weatherTemp !== '' && (
                 <View style={styles.weatherBadge}>
-                  {weatherIcon && <Ionicons name={weatherIcon as any} size={13} color="#CBD5E1" />}
+                  {weather ? (
+                    <WeatherLottieIcon
+                      conditionCode={weather.conditionCode ?? 800}
+                      isDay={weather.isDay}
+                      size={22}
+                      loop={true}
+                      autoPlay={true}
+                    />
+                  ) : null}
                   <Text style={styles.weatherText}>{weatherTemp}</Text>
                 </View>
               )}
@@ -357,16 +357,15 @@ export function AlwaysOnDisplayModal({
             {/* Phase Lunaire / Télémétrie Céleste discrète */}
             {!!ephemeris?.moonPhase && (
               <View style={[styles.moonTelemetryRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <MoonPhaseIcon
+                <MoonNasaImage
                   code={ephemeris.moonPhaseCode}
+                  moonAgeDays={ephemeris.moonAgeDays}
+                  parallacticAngle={ephemeris.parallacticAngle}
                   phaseAngle={ephemeris.phaseAngle}
                   moonFraction={ephemeris.moonFraction}
-                  lat={weather?.lat}
-                  lon={weather?.lon}
-                  size={15}
-                  colorTop="#F2E7D2"
-                  colorBottom="#CFAE68"
-                  skyOrientation={false}
+                  size={18}
+                  isDark={true}
+                  circle={true}
                 />
                 <Text style={styles.moonPhaseText}>
                   {ephemeris.moonPhase} • {isRTL ? `${toArabicDigits(Math.round(ephemeris.moonFraction || 0))}٪` : `${Math.round(ephemeris.moonFraction || 0)}%`}

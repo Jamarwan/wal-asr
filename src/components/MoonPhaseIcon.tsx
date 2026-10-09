@@ -58,7 +58,7 @@ export interface MoonPhaseIconProps {
  */
 export function normalizeMoonFraction(val?: number | null): number | null {
   if (val == null || !Number.isFinite(val)) return null;
-  const raw = val > 1 ? val / 100 : val;
+  const raw = val >= 1 ? val / 100 : val;
   return Math.max(0, Math.min(1, raw));
 }
 
