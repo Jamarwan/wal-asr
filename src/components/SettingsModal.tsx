@@ -5174,6 +5174,52 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         ? 'انطلاقاً من هذا التوجيه القرآني الكريم، يضع تطبيق «والعصر» أدق المعايير الفلكية والعلمية في خدمة المحافظة على مواقيت الصلاة وتدبر القرآن الكريم. يجسد التطبيق التقاء الأمة الإسلامية نحو الكعبة المشرفة وأم القرى، موحداً المكان عبر محور القبلة المقدس والزمان تحت ظلال تقويم قمري واحد.'
                         : "Inspirée par ce noble verset, Wal-Asr met la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. L'application consacre la convergence universelle des fidèles vers la Sainte Kaaba et la Mère des Cités (Umm al-Qurā), unifiant l'espace par l'axe sacré de la Qibla et le temps sous l'égide d'un seul et même calendrier lunaire."}
                   </Text>
+
+                  {/* Résonance symbolique forte */}
+                  <View
+                    style={{
+                      padding: 12,
+                      borderRadius: 14,
+                      backgroundColor: isDark ? 'rgba(207, 174, 104, 0.08)' : 'rgba(31, 95, 74, 0.06)',
+                      borderWidth: 1,
+                      borderColor: isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(31, 95, 74, 0.15)',
+                      gap: 5,
+                      marginTop: 2,
+                    }}
+                  >
+                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
+                      <Text style={{ fontSize: 13 }}>✨</Text>
+                      <Text
+                        style={{
+                          fontFamily: 'Outfit_700Bold',
+                          fontSize: 12.5,
+                          fontWeight: '700',
+                          color: colors.gold,
+                        }}
+                      >
+                        {lang === 'en'
+                          ? 'A Powerful Symbolic Resonance'
+                          : lang === 'ar'
+                            ? 'دلالة رمزية عميقة'
+                            : 'Une résonance symbolique forte'}
+                      </Text>
+                    </View>
+                    <Text
+                      style={{
+                        fontFamily: 'Outfit_400Regular',
+                        fontSize: 12,
+                        lineHeight: 18,
+                        color: isDark ? 'rgba(242, 231, 210, 0.95)' : colors.textPrimary,
+                        textAlign: isRTL ? 'right' : 'left',
+                      }}
+                    >
+                      {lang === 'en'
+                        ? "This divine command for sacred unity bears verse number 103, echoing directly the number of Surah 103 (Al-Asr)! This verse perfectly embodies the mission of Wal-Asr: gathering believers in unified worship, facing the same Kaaba in space and attuned to the same lunar calendar in time."
+                        : lang === 'ar'
+                          ? "يحمل هذا الأمر الإلهي بالاعتصام ونبذ التفرق الرقم ١٠٣، في تناغم بديع مع رقم سورة العصر (١٠٣)! يجسد هذا التوافق رسالة «والعصر»: جمع شمل المؤمنين في وحدة العبادة، متجهين نحو كعبة واحدة في المكان ومسترشدين بتقويم قمري واحد في الزمان."
+                          : "Ce commandement divin à l'union sacrée porte le numéro 103, faisant écho direct au numéro de la Sourate 103 (Al-Asr) ! Ce verset illustre parfaitement la vocation de Wal-Asr : rassembler les croyants dans l'unité de l'adoration, tournés vers la même Kaaba dans l'espace et rythmés par le même calendrier lunaire dans le temps."}
+                    </Text>
+                  </View>
                 </GoldBorderCard>
 
                 {/* Section 1: Moteurs de calcul scientifiques avec bordure Thème Gold Wal-Asr */}
