@@ -5158,23 +5158,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </Text>
                   </View>
 
-                  {/* Manifeste de convergence */}
-                  <Text
-                    style={{
-                      fontFamily: 'Outfit_400Regular',
-                      fontSize: 12.5,
-                      lineHeight: 19,
-                      color: isDark ? 'rgba(242, 231, 210, 0.92)' : colors.textPrimary,
-                      textAlign: isRTL ? 'right' : 'left',
-                    }}
-                  >
-                    {lang === 'en'
-                      ? 'Inspired by this noble verse, Wal-Asr places the highest scientific accuracy at the service of prayer punctuality and holy Quran contemplation. The application enshrines the universal convergence of believers toward the Holy Kaaba and the Mother of Cities (Umm al-Qura), unifying space through the sacred axis of the Qibla and time under a single lunar calendar.'
-                      : lang === 'ar'
-                        ? 'انطلاقاً من هذا التوجيه القرآني الكريم، يضع تطبيق «والعصر» أدق المعايير الفلكية والعلمية في خدمة المحافظة على مواقيت الصلاة وتدبر القرآن الكريم. يجسد التطبيق التقاء الأمة الإسلامية نحو الكعبة المشرفة وأم القرى، موحداً المكان عبر محور القبلة المقدس والزمان تحت ظلال تقويم قمري واحد.'
-                        : "Inspirée par ce noble verset, Wal-Asr met la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. L'application consacre la convergence universelle des fidèles vers la Sainte Kaaba et la Mère des Cités (Umm al-Qurā), unifiant l'espace par l'axe sacré de la Qibla et le temps sous l'égide d'un seul et même calendrier lunaire."}
-                  </Text>
-
                   {/* Résonance symbolique forte */}
                   <View
                     style={{
@@ -5214,12 +5197,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       }}
                     >
                       {lang === 'en'
-                        ? "This divine command for sacred unity bears verse number 103, echoing directly the number of Surah 103 (Al-Asr)! This verse perfectly embodies the mission of Wal-Asr: gathering believers in unified worship, facing the same Kaaba in space and attuned to the same lunar calendar in time."
+                        ? "This divine command for sacred unity bears verse number 103, echoing directly the number of Surah 103 (Al-Asr)!"
                         : lang === 'ar'
-                          ? "يحمل هذا الأمر الإلهي بالاعتصام ونبذ التفرق الرقم ١٠٣، في تناغم بديع مع رقم سورة العصر (١٠٣)! يجسد هذا التوافق رسالة «والعصر»: جمع شمل المؤمنين في وحدة العبادة، متجهين نحو كعبة واحدة في المكان ومسترشدين بتقويم قمري واحد في الزمان."
-                          : "Ce commandement divin à l'union sacrée porte le numéro 103, faisant écho direct au numéro de la Sourate 103 (Al-Asr) ! Ce verset illustre parfaitement la vocation de Wal-Asr : rassembler les croyants dans l'unité de l'adoration, tournés vers la même Kaaba dans l'espace et rythmés par le même calendrier lunaire dans le temps."}
+                          ? "يحمل هذا الأمر الإلهي بالاعتصام ونبذ التفرق الرقم ١٠٣، في تناغم بديع مع رقم سورة العصر (١٠٣)!"
+                          : "Ce commandement divin à l'union sacrée porte le numéro 103, faisant écho direct au numéro de la Sourate 103 (Al-Asr) !"}
                     </Text>
                   </View>
+
+                  {/* Vocation & Convergence temporelle unifiée */}
+                  <Text
+                    style={{
+                      fontFamily: 'Outfit_400Regular',
+                      fontSize: 12.5,
+                      lineHeight: 19,
+                      color: isDark ? 'rgba(242, 231, 210, 0.92)' : colors.textPrimary,
+                      textAlign: isRTL ? 'right' : 'left',
+                      marginTop: 4,
+                    }}
+                  >
+                    {lang === 'en'
+                      ? "This verse perfectly embodies the calling of Wal-Asr: gathering believers in unified worship by putting the highest scientific accuracy at the service of prayer punctuality and Holy Quran contemplation. While the Holy Kaaba already seals the spatial unity of the faithful through the Qibla, Wal-Asr strives for their temporal convergence: bridging discrepancies and overcoming divisions to harmonize the community under the aegis of a single Hijri lunar calendar, attuned to the Mother of Cities (Umm al-Qurā)."
+                      : lang === 'ar'
+                        ? 'يجسد هذا التوجيه القرآني رسالة «والعصر»: جمع شمل المؤمنين في وحدة العبادة بوضع أعلى معايير الدقة العلمية في خدمة مواقيت الصلاة وتدبر القرآن الكريم. وإذا كانت الكعبة المشرفة قد حسمت وحدة المكان للمسلمين عبر محور القبلة، فإن «والعصر» يسعى لتحقيق التقائهم في الزمان: تدارك أي تفاوت وتجاوز كل فرقة لتوحيد الأمة تحت ظلال تقويم هجري قمري واحد، متناغم مع أم القرى.'
+                        : "Ce verset illustre parfaitement la vocation de Wal-Asr : rassembler les croyants dans l'unité de l'adoration en mettant la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. Si la Sainte Kaaba scelle déjà l'unité spatiale des fidèles par la Qibla, Wal-Asr œuvre pour leur convergence temporelle : pallier tout décalage et surmonter toute division afin d'harmoniser la communauté sous l'égide d'un seul et même calendrier lunaire hégirien, au diapason de la Mère des Cités (Umm al-Qurā)."}
+                  </Text>
                 </GoldBorderCard>
 
                 {/* Section 1: Moteurs de calcul scientifiques avec bordure Thème Gold Wal-Asr */}
