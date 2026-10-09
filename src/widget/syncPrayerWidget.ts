@@ -79,8 +79,14 @@ export async function syncPrayerWidget(params: {
       : 'Oumm al-Qura · KACST';
 
   const isSunrise = nextPrayerKey === 'sunrise';
+  const isMidnight = nextPrayerKey === 'middleOfTheNight' || nextPrayerKey === 'middleofthenight';
+  const isTahajjud = nextPrayerKey === 'lastThirdOfTheNight' || nextPrayerKey === 'lastthirdofthenight';
   const nextPrayerHeader = isSunrise
     ? (language === 'ar' ? 'شروق الشمس' : language === 'en' ? 'SUNRISE' : 'LEVER DU SOLEIL')
+    : isMidnight
+    ? ''
+    : isTahajjud
+    ? (language === 'ar' ? 'الثلث الأخير' : language === 'en' ? 'TAHAJJUD' : 'DERNIER TIERS')
     : (language === 'ar' ? 'الصلاة القادمة' : language === 'en' ? 'NEXT PRAYER' : 'PROCHAINE PRIÈRE');
 
   const prayerLabels = {

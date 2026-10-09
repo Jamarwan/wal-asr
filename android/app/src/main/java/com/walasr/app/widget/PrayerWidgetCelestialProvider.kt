@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Paint
 import android.widget.RemoteViews
+import android.view.View
 import com.walasr.app.MainActivity
 import com.walasr.app.R
 import org.json.JSONObject
@@ -258,17 +259,24 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                     val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
                     nextAlarmDelay = dynamicState.millisUntilNext
 
-                    views.setImageViewBitmap(
-                        R.id.widget_celestial_next_label,
-                        WidgetTypographyRenderer.createTextBitmap(
-                            context,
-                            dynamicState.activeHeader,
-                            8.0f,
-                            colors.nextLabelColor,
-                            WidgetTypographyRenderer.getOutfitBold(context),
-                            letterSpacing = 0.03f
+                    if (dynamicState.activeHeader.isEmpty()) {
+                        views.setViewVisibility(R.id.widget_celestial_next_label, View.GONE)
+                        views.setViewVisibility(R.id.widget_celestial_next_dot, View.GONE)
+                    } else {
+                        views.setViewVisibility(R.id.widget_celestial_next_label, View.VISIBLE)
+                        views.setViewVisibility(R.id.widget_celestial_next_dot, View.VISIBLE)
+                        views.setImageViewBitmap(
+                            R.id.widget_celestial_next_label,
+                            WidgetTypographyRenderer.createTextBitmap(
+                                context,
+                                dynamicState.activeHeader,
+                                8.0f,
+                                colors.nextLabelColor,
+                                WidgetTypographyRenderer.getOutfitBold(context),
+                                letterSpacing = 0.03f
+                            )
                         )
-                    )
+                    }
                     views.setImageViewBitmap(
                         R.id.widget_celestial_next_name,
                         WidgetTypographyRenderer.createTextBitmap(

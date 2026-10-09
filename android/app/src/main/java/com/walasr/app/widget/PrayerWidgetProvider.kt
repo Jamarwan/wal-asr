@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Paint
 import android.widget.RemoteViews
+import android.view.View
 import com.walasr.app.MainActivity
 import com.walasr.app.R
 import org.json.JSONObject
@@ -186,14 +187,21 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                     R.id.widget_hijri,
                     WidgetTypographyRenderer.createTextBitmap(context, widgetDates, 10.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
                 )
-                views.setImageViewBitmap(
-                    R.id.widget_next_label,
-                    WidgetTypographyRenderer.createTextBitmap(context, dynamicState.activeHeader, 9.5f, heroLabelColor, WidgetTypographyRenderer.getOutfitBold(context), letterSpacing = 0.05f)
-                )
-                views.setImageViewBitmap(
-                    R.id.widget_next_dot,
-                    WidgetTypographyRenderer.createTextBitmap(context, " · ", 9.5f, heroLabelColor, WidgetTypographyRenderer.getOutfitBold(context))
-                )
+                if (dynamicState.activeHeader.isEmpty()) {
+                    views.setViewVisibility(R.id.widget_next_label, View.GONE)
+                    views.setViewVisibility(R.id.widget_next_dot, View.GONE)
+                } else {
+                    views.setViewVisibility(R.id.widget_next_label, View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_next_dot, View.VISIBLE)
+                    views.setImageViewBitmap(
+                        R.id.widget_next_label,
+                        WidgetTypographyRenderer.createTextBitmap(context, dynamicState.activeHeader, 9.5f, heroLabelColor, WidgetTypographyRenderer.getOutfitBold(context), letterSpacing = 0.05f)
+                    )
+                    views.setImageViewBitmap(
+                        R.id.widget_next_dot,
+                        WidgetTypographyRenderer.createTextBitmap(context, " · ", 9.5f, heroLabelColor, WidgetTypographyRenderer.getOutfitBold(context))
+                    )
+                }
                 views.setImageViewBitmap(
                     R.id.widget_next_name,
                     WidgetTypographyRenderer.createTextBitmap(context, nextName, 12f, heroNameColor, WidgetTypographyRenderer.getOutfitBold(context))

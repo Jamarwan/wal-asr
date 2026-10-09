@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.widget.RemoteViews
+import android.view.View
 import androidx.core.app.NotificationCompat
 import com.walasr.app.MainActivity
 import com.walasr.app.R
@@ -115,8 +116,15 @@ object PrayerNotificationManager {
         // 1. Collapsed RemoteViews: Next Prayer Hero Strip épuré (sans en-tête de date/ville)
         val collapsedViews = RemoteViews(context.packageName, R.layout.notification_prayer_collapsed)
         collapsedViews.setInt(R.id.notif_collapsed_next_strip, "setBackgroundResource", heroBgRes)
-        collapsedViews.setTextViewText(R.id.notif_collapsed_next_label, nextPrayerHeader)
-        collapsedViews.setTextColor(R.id.notif_collapsed_next_label, heroLabelColor)
+        if (nextPrayerHeader.isEmpty()) {
+            collapsedViews.setViewVisibility(R.id.notif_collapsed_next_label, View.GONE)
+            collapsedViews.setViewVisibility(R.id.notif_collapsed_dot, View.GONE)
+        } else {
+            collapsedViews.setViewVisibility(R.id.notif_collapsed_next_label, View.VISIBLE)
+            collapsedViews.setViewVisibility(R.id.notif_collapsed_dot, View.VISIBLE)
+            collapsedViews.setTextViewText(R.id.notif_collapsed_next_label, nextPrayerHeader)
+            collapsedViews.setTextColor(R.id.notif_collapsed_next_label, heroLabelColor)
+        }
         collapsedViews.setTextViewText(R.id.notif_collapsed_next_name, nextName)
         collapsedViews.setTextColor(R.id.notif_collapsed_next_name, heroNameColor)
         collapsedViews.setTextViewText(R.id.notif_collapsed_next_countdown, nextCountdown.ifEmpty { "À l'heure" })
@@ -129,8 +137,15 @@ object PrayerNotificationManager {
         expandedViews.setTextViewText(R.id.notif_exp_hijri, hijriDate)
         expandedViews.setTextColor(R.id.notif_exp_hijri, goldColor)
         expandedViews.setInt(R.id.notif_exp_next_strip, "setBackgroundResource", heroBgRes)
-        expandedViews.setTextViewText(R.id.notif_exp_next_label, nextPrayerHeader)
-        expandedViews.setTextColor(R.id.notif_exp_next_label, heroLabelColor)
+        if (nextPrayerHeader.isEmpty()) {
+            expandedViews.setViewVisibility(R.id.notif_exp_next_label, View.GONE)
+            expandedViews.setViewVisibility(R.id.notif_exp_dot, View.GONE)
+        } else {
+            expandedViews.setViewVisibility(R.id.notif_exp_next_label, View.VISIBLE)
+            expandedViews.setViewVisibility(R.id.notif_exp_dot, View.VISIBLE)
+            expandedViews.setTextViewText(R.id.notif_exp_next_label, nextPrayerHeader)
+            expandedViews.setTextColor(R.id.notif_exp_next_label, heroLabelColor)
+        }
         expandedViews.setTextViewText(R.id.notif_exp_next_name, nextName)
         expandedViews.setTextColor(R.id.notif_exp_next_name, heroNameColor)
         expandedViews.setTextViewText(R.id.notif_exp_next_countdown, nextCountdown.ifEmpty { "À l'heure" })

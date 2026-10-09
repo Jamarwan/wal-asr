@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Paint
 import android.widget.RemoteViews
+import android.view.View
 import com.walasr.app.MainActivity
 import com.walasr.app.R
 import org.json.JSONObject
@@ -263,10 +264,15 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 // 4. Section Prochaine Prière (Miroir exact de PrayerHeroCard)
                 val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
 
-                views.setImageViewBitmap(
-                    R.id.widget_full_next_label,
-                    WidgetTypographyRenderer.createTextBitmap(context, dynamicState.activeHeader, 10.5f, subMutedColor, WidgetTypographyRenderer.getOutfitBold(context), letterSpacing = 0.05f)
-                )
+                if (dynamicState.activeHeader.isEmpty()) {
+                    views.setViewVisibility(R.id.widget_full_next_label, View.GONE)
+                } else {
+                    views.setViewVisibility(R.id.widget_full_next_label, View.VISIBLE)
+                    views.setImageViewBitmap(
+                        R.id.widget_full_next_label,
+                        WidgetTypographyRenderer.createTextBitmap(context, dynamicState.activeHeader, 10.5f, subMutedColor, WidgetTypographyRenderer.getOutfitBold(context), letterSpacing = 0.05f)
+                    )
+                }
                 views.setImageViewBitmap(
                     R.id.widget_full_countdown,
                     WidgetTypographyRenderer.createTextBitmap(context, dynamicState.countdownText, 12.5f, goldColor, WidgetTypographyRenderer.getOutfitBold(context))

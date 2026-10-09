@@ -241,11 +241,7 @@ object PrayerWidgetUpdater {
                 "en" -> "SUNRISE"
                 else -> "LEVER DU SOLEIL"
             }
-            "middleofthenight" -> when (language) {
-                "ar" -> "قيام الليل"
-                "en" -> "NIGHT PRAYER"
-                else -> "NUIT CANONIQUE"
-            }
+            "middleofthenight" -> ""
             "lastthirdofthenight" -> when (language) {
                 "ar" -> "الثلث الأخير"
                 "en" -> "TAHAJJUD"
