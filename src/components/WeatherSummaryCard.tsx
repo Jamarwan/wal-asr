@@ -32,6 +32,39 @@ export function WeatherSummaryCard({
   const isRTL = t.isRTL;
   const showMoonPhase = !weather.isDay && CLEAR_NIGHT_CODES.includes(weather.conditionCode);
 
+  // Calcul tendance du jour (min/max)
+  let minTemp: number | undefined;
+  let maxTemp: number | undefined;
+
+  if (weather?.daily && weather.daily.length > 0) {
+    minTemp = Math.round(weather.daily[0].minTempC);
+    maxTemp = Math.round(weather.daily[0].maxTempC);
+  } else if (weather?.hourly && weather.hourly.length > 0) {
+    const hourlyTemps = weather.hourly
+      .map(h => h.tempC)
+      .filter((t): t is number => typeof t === 'number' && !isNaN(t));
+    if (hourlyTemps.length > 0) {
+      minTemp = Math.round(Math.min(...hourlyTemps));
+      maxTemp = Math.round(Math.max(...hourlyTemps));
+    }
+  }
+
+  if (minTemp == null && weather?.tempC != null) {
+    minTemp = Math.round(weather.tempC - 3);
+    maxTemp = Math.round(weather.tempC + 4);
+  }
+
+  const actualMin = minTemp != null && maxTemp != null ? Math.min(minTemp, maxTemp) : undefined;
+  const actualMax = minTemp != null && maxTemp != null ? Math.max(minTemp, maxTemp) : undefined;
+
+  const todayMinMaxText = actualMin != null && actualMax != null
+    ? isRTL
+      ? `اليوم \u200E${toArabicDigits(actualMin)}° / \u200E${toArabicDigits(actualMax)}°`
+      : language === 'en'
+        ? `Today ${actualMin}° / ${actualMax}°`
+        : `Auj. ${actualMin}° / ${actualMax}°`
+    : null;
+
   return (
     <View style={styles.card}>
       {/* Top Header Row */}
@@ -99,6 +132,11 @@ export function WeatherSummaryCard({
                       ? `Feels like ${weather.feelsLikeC}°`
                       : `Ressenti ${weather.feelsLikeC}°`}
                 </Text>
+                {todayMinMaxText ? (
+                  <Text style={[styles.weatherMinMaxText, { color: theme.textMuted }]}>
+                    {todayMinMaxText}
+                  </Text>
+                ) : null}
               </View>
             </View>
           </View>
@@ -398,6 +436,12 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
+  },
+  weatherMinMaxText: {
+    fontSize: 11.5,
+    lineHeight: 15,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
   },
   weatherHeroIconContainer: {
     width: 108,

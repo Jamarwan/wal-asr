@@ -20,7 +20,7 @@
         android:layout_height="match_parent"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="11dp"
+        android:paddingHorizontal="7dp"
         android:paddingVertical="6dp">
 
         <!-- Left: Prayer Icon + Bilingual Names -->
@@ -33,8 +33,8 @@
             <!-- Prayer Icon (Lottie Meteocons / Astro) -->
             <ImageView
                 android:id="@+id/widget_next_icon"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:src="@drawable/ic_prayer_maghrib"
                 android:contentDescription="@null" />
 
@@ -43,7 +43,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="5dp"
                 android:gravity="center_vertical">
 
                 <ImageView
@@ -75,7 +75,7 @@
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:background="@drawable/widget_pill_gold_dark"
-            android:paddingHorizontal="7dp"
+            android:paddingHorizontal="5dp"
             android:paddingVertical="2.5dp">
 
             <ImageView

@@ -324,7 +324,7 @@
                         android:id="@+id/widget_full_next_name_fr"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:paddingEnd="8dp"
+                        android:paddingEnd="5dp"
                         android:contentDescription="@null" />
 
                     <ImageView

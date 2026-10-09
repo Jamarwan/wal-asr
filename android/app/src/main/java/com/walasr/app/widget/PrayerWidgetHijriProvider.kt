@@ -164,13 +164,19 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                     views.setImageViewResource(R.id.widget_next_icon, iconRes)
                 }
 
-                // 2. Nom de la prière en Outfit Bold officiel Wal-Asr
+                // 2. Nom de la prière en Outfit Bold officiel Wal-Asr (taille adaptative anti-débordement)
+                val isLongName = activeName.length > 9 || activeName.contains(" ")
+                val nameFrSize = if (isLongName) 12.5f else 15f
+                val nameArSize = if (isLongName) 10.5f else 12f
+                val countdownSize = if (isLongName) 8.5f else 9f
+                val timeSize = if (isLongName) 15.5f else 17.5f
+
                 views.setImageViewBitmap(
                     R.id.widget_next_name_fr,
                     WidgetTypographyRenderer.createTextBitmap(
                         context,
                         activeName,
-                        15f,
+                        nameFrSize,
                         brandEmerald,
                         WidgetTypographyRenderer.getOutfitBold(context)
                     )
@@ -182,7 +188,7 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                     WidgetTypographyRenderer.createTextBitmap(
                         context,
                         activeNameAr,
-                        12f,
+                        nameArSize,
                         brandEmerald,
                         WidgetTypographyRenderer.getKfgqpc(context)
                     )
@@ -194,7 +200,7 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                     WidgetTypographyRenderer.createTextBitmap(
                         context,
                         countdownText,
-                        9f,
+                        countdownSize,
                         countdownTextColor,
                         WidgetTypographyRenderer.getOutfitBold(context)
                     )
@@ -206,7 +212,7 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                     WidgetTypographyRenderer.createTextBitmap(
                         context,
                         activeTime,
-                        17.5f,
+                        timeSize,
                         brandEmerald,
                         WidgetTypographyRenderer.getOutfitBold(context)
                     )

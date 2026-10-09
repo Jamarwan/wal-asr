@@ -281,17 +281,22 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 val prayerNameFr = dynamicState.activeName
                 val prayerNameAr = dynamicState.activeNameAr.ifEmpty { json.optString("nextPrayerNameAr", "") }
 
+                val isLongName = prayerNameFr.length > 9 || prayerNameFr.contains(" ")
+                val nameFrSize = if (isLongName) 17f else 24f
+                val nameArSize = if (isLongName) 15f else 22f
+                val timeSize = if (isLongName) 21f else 26f
+
                 views.setImageViewBitmap(
                     R.id.widget_full_next_name_fr,
-                    WidgetTypographyRenderer.createTextBitmap(context, prayerNameFr, 24f, primaryTextColor, WidgetTypographyRenderer.getOutfitBlack(context))
+                    WidgetTypographyRenderer.createTextBitmap(context, prayerNameFr, nameFrSize, primaryTextColor, WidgetTypographyRenderer.getOutfitBlack(context))
                 )
                 views.setImageViewBitmap(
                     R.id.widget_full_next_name_ar,
-                    WidgetTypographyRenderer.createTextBitmap(context, prayerNameAr, 22f, emeraldColor, WidgetTypographyRenderer.getKfgqpc(context))
+                    WidgetTypographyRenderer.createTextBitmap(context, prayerNameAr, nameArSize, emeraldColor, WidgetTypographyRenderer.getKfgqpc(context))
                 )
                 views.setImageViewBitmap(
                     R.id.widget_full_next_time,
-                    WidgetTypographyRenderer.createTextBitmap(context, dynamicState.activeTime, 26f, emeraldColor, WidgetTypographyRenderer.getOutfitBlack(context))
+                    WidgetTypographyRenderer.createTextBitmap(context, dynamicState.activeTime, timeSize, emeraldColor, WidgetTypographyRenderer.getOutfitBlack(context))
                 )
 
                 // Curseur de progression dynamique
