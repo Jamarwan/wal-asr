@@ -739,6 +739,58 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             }
         }
 
+        fun computeRealtimeMoonPhase(nowMillis: Long, language: String): String {
+            // Synodic lunar cycle: ~29.530588853 days
+            // Known New Moon reference epoch: 2000-01-06 18:14:00 UTC = 947182440000L
+            val daysSinceEpoch = (nowMillis - 947182440000L) / 86400000.0
+            val synodicMonth = 29.530588853
+            val phaseDays = (daysSinceEpoch % synodicMonth + synodicMonth) % synodicMonth
+            val phaseAngle = (phaseDays / synodicMonth) * 360.0
+
+            return when {
+                phaseAngle >= 357.0 || phaseAngle < 3.0 -> when (language) {
+                    "ar" -> "محاق"
+                    "en" -> "New Moon"
+                    else -> "Nouvelle lune"
+                }
+                phaseAngle < 87.0 -> when (language) {
+                    "ar" -> "هلال متزايد"
+                    "en" -> "Waxing Crescent"
+                    else -> "Premier croissant"
+                }
+                phaseAngle <= 93.0 -> when (language) {
+                    "ar" -> "تربيع أول"
+                    "en" -> "First Quarter"
+                    else -> "Premier quartier"
+                }
+                phaseAngle < 177.0 -> when (language) {
+                    "ar" -> "أحدب متزايد"
+                    "en" -> "Waxing Gibbous"
+                    else -> "Gibbeuse croissante"
+                }
+                phaseAngle <= 183.0 -> when (language) {
+                    "ar" -> "بدر"
+                    "en" -> "Full Moon"
+                    else -> "Pleine lune"
+                }
+                phaseAngle < 267.0 -> when (language) {
+                    "ar" -> "أحدب متناقص"
+                    "en" -> "Waning Gibbous"
+                    else -> "Gibbeuse décroissante"
+                }
+                phaseAngle <= 273.0 -> when (language) {
+                    "ar" -> "تربيع أخير"
+                    "en" -> "Last Quarter"
+                    else -> "Dernier quartier"
+                }
+                else -> when (language) {
+                    "ar" -> "هلال متناقص"
+                    "en" -> "Waning Crescent"
+                    else -> "Dernier croissant"
+                }
+            }
+        }
+
         private fun bindLinearMoonPhases(
             views: RemoteViews,
             context: Context,
@@ -746,8 +798,11 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             language: String,
             colors: DashboardThemeColors
         ) {
-            val title = json?.optString("moonCycleTitle", if (language == "ar") "أطوار الدورة القمرية" else if (language == "en") "LUNAR PHASES" else "PHASES DU CYCLE")
-                ?: (if (language == "ar") "أطوار الدورة القمرية" else if (language == "en") "LUNAR PHASES" else "PHASES DU CYCLE")
+            val currentPhase = json?.optString("moonPhaseName")?.takeIf { it.isNotEmpty() }
+                ?: json?.optString("moonCycleTitle")?.takeIf { it.isNotEmpty() && it != "PHASES DU CYCLE" && it != "LUNAR PHASES" && it != "أطوار الدورة القمرية" }
+                ?: computeRealtimeMoonPhase(System.currentTimeMillis(), language)
+
+            val title = if (language == "ar") currentPhase else currentPhase.uppercase()
             views.setImageViewBitmap(
                 R.id.widget_dashboard_moon_title,
                 WidgetTypographyRenderer.createTextBitmap(

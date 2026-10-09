@@ -294,12 +294,12 @@ export async function syncPrayerWidget(params: {
     ? Math.round(weather.utcOffsetSeconds / 60)
     : -now.getTimezoneOffset();
 
-  // Titre et libellé du cycle
-  const moonCycleTitle = language === 'ar'
-    ? 'أطوار الدورة القمرية'
-    : language === 'en'
-    ? 'LUNAR PHASES'
-    : 'PHASES DU CYCLE';
+  // Titre et libellé du cycle : phase réelle en cours (ex: "DERNIER CROISSANT")
+  const currentPhaseTitle = ephemeris
+    ? getMoonPhaseName(ephemeris.moonPhaseCode, language)
+    : (language === 'ar' ? 'هلال متناقص' : language === 'en' ? 'Waning Crescent' : 'Dernier croissant');
+
+  const moonCycleTitle = language === 'ar' ? currentPhaseTitle : currentPhaseTitle.toUpperCase();
 
   const nextBadgeLabel = language === 'ar'
     ? 'القادم'

@@ -19,6 +19,7 @@ import { inlineGradientHrefs } from '../assets/svgUtils';
 import { CurrentWeather } from '../lib/weatherService';
 import { EphemerisData } from '../lib/ephemeris';
 import { toArabicDigits } from '../lib/i18n/translations';
+import MoonPhaseIcon from './MoonPhaseIcon';
 
 interface AlwaysOnDisplayModalProps {
   visible: boolean;
@@ -356,7 +357,17 @@ export function AlwaysOnDisplayModal({
             {/* Phase Lunaire / Télémétrie Céleste discrète */}
             {!!ephemeris?.moonPhase && (
               <View style={[styles.moonTelemetryRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="moon-outline" size={13} color="#CFAE68" />
+                <MoonPhaseIcon
+                  code={ephemeris.moonPhaseCode}
+                  phaseAngle={ephemeris.phaseAngle}
+                  moonFraction={ephemeris.moonFraction}
+                  lat={weather?.lat}
+                  lon={weather?.lon}
+                  size={15}
+                  colorTop="#F2E7D2"
+                  colorBottom="#CFAE68"
+                  skyOrientation={false}
+                />
                 <Text style={styles.moonPhaseText}>
                   {ephemeris.moonPhase} • {isRTL ? `${toArabicDigits(Math.round(ephemeris.moonFraction || 0))}٪` : `${Math.round(ephemeris.moonFraction || 0)}%`}
                 </Text>
@@ -384,7 +395,7 @@ const styles = StyleSheet.create({
   },
   topControlBar: {
     position: 'absolute',
-    top: Platform.OS === 'android' ? 24 : 48,
+    top: Platform.OS === 'android' ? ((StatusBar.currentHeight ?? 24) + 12) : 48,
     left: 20,
     right: 20,
     flexDirection: 'row',
