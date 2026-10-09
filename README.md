@@ -18,7 +18,15 @@
 
 ## 📖 À propos
 
-Inspirée par la noble sourate *Al-Asr* (سورة العصر · *« Le Temps »*) et son serment d'ouverture *« Par le Temps ! »* (وَالْعَصْرِ), **Wal-Asr** met la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. L'application consacre la convergence universelle des fidèles vers la Sainte Kaaba et la Mère des Cités (*Umm al-Qurā*), unifiant l'espace par l'axe sacré de la Qibla et le temps sous l'égide d'un seul et même calendrier lunaire.
+> **بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ**  
+>  
+> **وَٱعْتَصِمُوا۟ بِحَبْلِ ٱللَّهِ جَمِيعًۭا وَلَا تَفَرَّقُوا۟ ۚ وَٱذْكُرُوا۟ نِعْمَتَ ٱللَّهِ عَلَيْكُمْ إِذْ كُنتُمْ أَعْدَآءًۭ فَأَلَّفَ بَيْنَ قُلُوبِكُمْ فَأَصْبَحْتُم بِنِعْمَتِهِۦٓ إِخْوَٰنًۭا وَكُنتُمْ عَلَىٰ شَفَا حُفْرَةٍۢ مِّنَ ٱلنَّارِ فَأَنقَذَكُم مِّنْهَا ۗ كَذَٰلِكَ يُبَيِّنُ ٱللَّهُ لَكُمْ ءَايَٰتِهِۦ لَعَلَّكُمْ تَهْتَدُونَ ﴿١٠٣﴾**  
+>  
+> *« Au nom d'Allah, le Tout Miséricordieux, le Très Miséricordieux »*  
+> *« Et cramponnez-vous tous ensemble au «Habl» (câble) d'Allah et ne soyez pas divisés ; et rappelez-vous le bienfait d'Allah sur vous : lorsque vous étiez ennemis, c'est Lui qui réconcilia vos cœurs. Puis, par Son bienfait, vous êtes devenus frères. Et alors que vous étiez au bord d'un abîme de Feu, c'est Lui qui vous en a sauvés. Ainsi Allah vous montre Ses signes afin que vous soyez bien guidés. »*  
+> — **Sourate Āli 'Imrān (3:103)**
+
+Inspirée par ce noble verset, **Wal-Asr** met la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. L'application consacre la convergence universelle des fidèles vers la Sainte Kaaba et la Mère des Cités (*Umm al-Qurā*), unifiant l'espace par l'axe sacré de la Qibla et le temps sous l'égide d'un seul et même calendrier lunaire.
 
 Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de manière **100% autonome et hors-ligne** pour tous ses calculs de prières, d'éphémérides et de géodésie céleste, **sans publicité, sans tracking invasif et sans clé d'API payante**.
 

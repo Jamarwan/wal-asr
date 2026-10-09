@@ -5078,6 +5078,87 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </Text>
                   </View>
 
+                  {/* Bismillah & Verset complet 3:103 en arabe avec calligraphie KFGQPCHafs */}
+                  <View style={{ paddingVertical: 4, alignItems: 'center' }}>
+                    <Text
+                      style={{
+                        fontFamily: 'KFGQPCHafs',
+                        fontSize: 16,
+                        color: colors.gold,
+                        lineHeight: 26,
+                        textAlign: 'center',
+                        writingDirection: 'rtl',
+                        marginBottom: 6,
+                      }}
+                    >
+                      {'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'}
+                    </Text>
+                    <Text
+                      style={{
+                        fontFamily: 'KFGQPCHafs',
+                        fontSize: 16.5,
+                        color: colors.gold,
+                        lineHeight: 28,
+                        textAlign: 'center',
+                        writingDirection: 'rtl',
+                      }}
+                    >
+                      {'وَٱعْتَصِمُوا۟ بِحَبْلِ ٱللَّهِ جَمِيعًۭا وَلَا تَفَرَّقُوا۟ ۚ وَٱذْكُرُوا۟ نِعْمَتَ ٱللَّهِ عَلَيْكُمْ إِذْ كُنتُمْ أَعْدَآءًۭ فَأَلَّفَ بَيْنَ قُلُوبِكُمْ فَأَصْبَحْتُم بِنِعْمَتِهِۦٓ إِخْوَٰنًۭا وَكُنتُمْ عَلَىٰ شَفَا حُفْرَةٍۢ مِّنَ ٱلنَّارِ فَأَنقَذَكُم مِّنْهَا ۗ كَذَٰلِكَ يُبَيِّنُ ٱللَّهُ لَكُمْ ءَايَٰتِهِۦ لَعَلَّكُمْ تَهْتَدُونَ ﴿١٠٣﴾'}
+                    </Text>
+                  </View>
+
+                  {/* Traduction intégrale (FR et EN) avec Bismillah */}
+                  {lang !== 'ar' && (
+                    <Text
+                      style={{
+                        fontFamily: 'Outfit_400Regular',
+                        fontSize: 12,
+                        fontStyle: 'italic',
+                        lineHeight: 18,
+                        color: colors.textSecondary,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {lang === 'en'
+                        ? "« In the name of Allah, the Entirely Merciful, the Especially Merciful »\n« And hold firmly to the rope of Allah all together and do not become divided. And remember the favor of Allah upon you - when you were enemies and He brought your hearts together and you became, by His favor, brothers. And you were on the edge of a pit of the Fire, and He saved you from it. Thus does Allah make clear to you His verses that you may be guided. »"
+                        : "« Au nom d'Allah, le Tout Miséricordieux, le Très Miséricordieux »\n« Et cramponnez-vous tous ensemble au «Habl» (câble) d'Allah et ne soyez pas divisés ; et rappelez-vous le bienfait d'Allah sur vous : lorsque vous étiez ennemis, c'est Lui qui réconcilia vos cœurs. Puis, par Son bienfait, vous êtes devenus frères. Et alors que vous étiez au bord d'un abîme de Feu, c'est Lui qui vous en a sauvés. Ainsi Allah vous montre Ses signes afin que vous soyez bien guidés. »"}
+                    </Text>
+                  )}
+
+                  {/* Référence canonique */}
+                  <View
+                    style={{
+                      flexDirection: isRTL ? 'row-reverse' : 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 4,
+                      paddingBottom: 6,
+                      borderBottomWidth: 1,
+                      borderBottomColor: colors.line,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: 'Outfit_700Bold',
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: colors.gold,
+                      }}
+                    >
+                      {lang === 'ar' ? 'سورة آل عمران' : "Sourate Āli 'Imrān"}
+                    </Text>
+                    <Text
+                      style={{
+                        fontFamily: 'Outfit_500Medium',
+                        fontSize: 11.5,
+                        color: colors.textMuted,
+                      }}
+                    >
+                      {lang === 'ar' ? '· ٣:١٠٣' : '· 3:103'}
+                    </Text>
+                  </View>
+
+                  {/* Manifeste de convergence */}
                   <Text
                     style={{
                       fontFamily: 'Outfit_400Regular',
@@ -5088,10 +5169,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     }}
                   >
                     {lang === 'en'
-                      ? 'Inspired by the noble Surah Al-Asr (سورة العصر · "The Declining Day") and its opening divine oath "By time!" (وَالْعَصْرِ), Wal-Asr places the highest scientific accuracy at the service of prayer punctuality and holy Quran contemplation. The application enshrines the universal convergence of believers toward the Holy Kaaba and the Mother of Cities (Umm al-Qura), unifying space through the sacred axis of the Qibla and time under a single lunar calendar.'
+                      ? 'Inspired by this noble verse, Wal-Asr places the highest scientific accuracy at the service of prayer punctuality and holy Quran contemplation. The application enshrines the universal convergence of believers toward the Holy Kaaba and the Mother of Cities (Umm al-Qura), unifying space through the sacred axis of the Qibla and time under a single lunar calendar.'
                       : lang === 'ar'
-                        ? 'مستوحى من سورة العصر المباركة (سورة العصر · «الدهر») وقسمها الإلهي الفاتح ﴿وَالْعَصْرِ﴾، يضع تطبيق «والعصر» أدق المعايير الفلكية والعلمية في خدمة المحافظة على مواقيت الصلاة وتدبر القرآن الكريم. يجسد التطبيق التقاء الأمة الإسلامية نحو الكعبة المشرفة وأم القرى، موحداً المكان عبر محور القبلة المقدس والزمان تحت ظلال تقويم قمري واحد.'
-                        : "Inspirée par la noble sourate Al-Asr (سورة العصر · « Le Temps ») et son serment d'ouverture « Par le Temps ! » (وَالْعَصْرِ), Wal-Asr met la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. L'application consacre la convergence universelle des fidèles vers la Sainte Kaaba et la Mère des Cités (Umm al-Qurā), unifiant l'espace par l'axe sacré de la Qibla et le temps sous l'égide d'un seul et même calendrier lunaire."}
+                        ? 'انطلاقاً من هذا التوجيه القرآني الكريم، يضع تطبيق «والعصر» أدق المعايير الفلكية والعلمية في خدمة المحافظة على مواقيت الصلاة وتدبر القرآن الكريم. يجسد التطبيق التقاء الأمة الإسلامية نحو الكعبة المشرفة وأم القرى، موحداً المكان عبر محور القبلة المقدس والزمان تحت ظلال تقويم قمري واحد.'
+                        : "Inspirée par ce noble verset, Wal-Asr met la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. L'application consacre la convergence universelle des fidèles vers la Sainte Kaaba et la Mère des Cités (Umm al-Qurā), unifiant l'espace par l'axe sacré de la Qibla et le temps sous l'égide d'un seul et même calendrier lunaire."}
                   </Text>
                 </GoldBorderCard>
 
