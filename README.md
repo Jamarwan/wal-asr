@@ -96,10 +96,18 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
   - **Moteur vectoriel astronomique (`MoonPhaseIcon`)** : Modélisation géométrique SVG exacte du terminateur lunaire et calcul de fraction illuminée normalisée.
   - Calendrier Hégirien Umm Al-Qura dynamique avec suivi des 12 lunaisons et ajustement fin ($\pm 1, \pm 2\text{ jours}$).
 
-### 🌤️ 8. Météo Ouverte & Animations Lottie
-- Météo en direct et prévisions horaires 24h via l'API ouverte **Open-Meteo** (WMO standard, 0 clé requise).
-- 43 animations vectorielles fluides de la collection **Meteocons** adaptées au cycle jour/nuit.
-- Cartes de versets thématiques reliant le temps céleste aux passages coraniques (`CelestialVerseCard`, `WeatherVerseCard`, `VerseOfTheDayCard`, `VerseShareModal` pour export et partage d'images).
+### 🌤️ 8. Météo Ouverte, Satellites en Direct & Animations Lottie
+- **Flux satellitaire infrarouge mondial en direct (NOAA / SSEC RealEarth™)** :
+  - Intégration de la mosaïque composite infrarouge globale (*Global IR Composite*) issue de la constellation géostationnaire planétaire : **Meteosat-9/10/11** (Afrique, Europe, Moyen-Orient), **GOES-16/18** (Amériques, Atlantique, Pacifique) et **Himawari-9** (Asie, Océanie).
+  - Canal infrarouge thermique 10.7 µm permettant de visualiser en continu la masse nuageuse réelle **de jour comme de nuit** sans discontinuité.
+  - Projection cartographique cylindrique équirectangulaire superposée sur le planisphère Terre & Terminateur (`XEphemEarthTerminatorCard`) avec positionnement de la ville locale, de la Sainte Kaaba, du point sous-solaire (*subsolar point*) et du point sous-lunaire (*sublunar point*).
+- **Modèles météorologiques numériques haute résolution (Open-Meteo)** :
+  - Météo en direct et prévisions horaires 24h sans clé d'API, agrégeant les modèles opérationnels de pointe : **ECMWF IFS** (~9 km, Centre Européen), **GFS** (NOAA, ~13 km) et **ICON** (DWD Allemagne).
+  - Télémétrie atmosphérique multicouche : nébulosité globale et étagée (basse, moyenne, haute altitude), humidité relative, pression atmosphérique, point de rosée et radiations solaires directes/diffuses.
+- **Animations vectorielles Meteocons** :
+  - 43 animations vectorielles fluides et légères de la collection **Meteocons** adaptées en continu au cycle jour/nuit.
+- **Cartes de versets thématiques & Partage** :
+  - Rapprochement spirituel entre le temps céleste et les passages coraniques (`CelestialVerseCard`, `WeatherVerseCard`, `VerseOfTheDayCard`) et module de partage d'images haute résolution (`VerseShareModal`).
 
 ### 🔔 9. Notifications & Notification Permanente
 - Moteur de notification propulsé par **Notifee** (`@notifee/react-native`) avec canaux d'importance maximale (`HIGH_IMPORTANCE`).
@@ -201,6 +209,7 @@ wal-asr/
 │   │   ├── MoonPhaseIcon.tsx        # Tracé géométrique vectoriel du terminateur
 │   │   ├── MoonCard.tsx / MoonDetailView.tsx # Phases et terminateur lunaire
 │   │   ├── SunDetailView.tsx        # Trajectoire solaire et éphémérides
+│   │   ├── XEphemEarthTerminatorCard.tsx # Planisphère Terre & Terminateur (Satellites IR NOAA/SSEC)
 │   │   ├── VerseShareModal.tsx      # Partage esthétique de cartes de versets (export image)
 │   │   └── SettingsModal.tsx        # Modalité des paramètres complets
 │   ├── lib/                         # Moteurs de calcul et services
@@ -211,7 +220,7 @@ wal-asr/
 │   │   ├── hijri.ts                 # Calendrier hégirien Umm Al-Qura
 │   │   ├── prayerService.ts         # Orchestration des horaires
 │   │   ├── settingsService.ts       # Sauvegarde et persistance des réglages
-│   │   └── weatherService.ts        # Client Open-Meteo
+│   │   └── weatherService.ts        # Client Open-Meteo & couches atmosphériques
 │   ├── notifications/               # Service Notifee et notification permanente
 │   ├── quran/                       # Modèles, streaming et chargeurs du Coran
 │   ├── theme/                       # Design tokens (colors.ts) et ThemeContext
@@ -231,6 +240,8 @@ wal-asr/
 | **Plateforme** | [React Native 0.83](https://reactnative.dev/) avec [Expo SDK 55](https://expo.dev/) (Nouvelle Architecture Fabric) |
 | **Langage** | [TypeScript 5.3](https://www.typescriptlang.org/) (Typage strict `noImplicitAny`) |
 | **Moteurs Célestes** | `adhan-js` (calculs locaux), `astronomy-engine` (éphémérides), NASA SVS 4310 & `geomagnetism` (WGS 84) |
+| **Imagerie Satellitaire** | **NOAA / SSEC RealEarth™** (Constellation Meteosat, GOES-16/18, Himawari-9, Infrarouge thermique 10.7 µm) |
+| **Météorologie & NWP** | **Open-Meteo** (Modèles haute résolution ECMWF IFS ~9 km, GFS NOAA ~13 km, DWD ICON) |
 | **Notifications** | [@notifee/react-native](https://notifee.app/) (Haute priorité & notification continue avec barre de progression) |
 | **Audio** | `expo-audio` (Streaming et lecture continue des récitations coraniques et Adhans) |
 | **Capteurs & Écran** | `expo-sensors`, `expo-location`, `expo-haptics`, `expo-keep-awake` |
