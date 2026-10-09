@@ -30,7 +30,7 @@ import { GoldBorderCard } from './GoldBorderCard';
 import { useQuranAudio } from '../quran/useQuranAudio';
 import { VerseShareModal } from './quran/VerseShareModal';
 import { computeTaamudData } from '../lib/taamudService';
-import { KAABA_LAT, KAABA_LNG } from '../lib/compass/qiblaMath';
+import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION } from '../lib/compass/qiblaMath';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 
 if (
@@ -202,7 +202,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
 
     const obs =
       perspective === 'makkah'
-        ? new Astronomy.Observer(KAABA_LAT, KAABA_LNG, 277)
+        ? new Astronomy.Observer(KAABA_LAT, KAABA_LNG, KAABA_ELEVATION)
         : new Astronomy.Observer(lat, lon, 50);
 
     const transitDate = selectedEvent.utcDate;

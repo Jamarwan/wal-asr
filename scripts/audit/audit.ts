@@ -136,7 +136,7 @@ function setProcessTz(tz: string): boolean {
 
 const CITIES = [
   { name: 'Dakar', lat: 14.6937, lon: -17.4441, tz: 'Africa/Dakar' },
-  { name: 'La Mecque', lat: 21.4225, lon: 39.8262, tz: 'Asia/Riyadh' },
+  { name: 'La Mecque', lat: 21.4225241, lon: 39.8261818, tz: 'Asia/Riyadh' },
   { name: 'Le Caire', lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo' },
   { name: 'Istanbul', lat: 41.0082, lon: 28.9784, tz: 'Europe/Istanbul' },
   { name: 'Djakarta', lat: -6.2088, lon: 106.8456, tz: 'Asia/Jakarta' },
@@ -339,7 +339,7 @@ async function sectionPrayerMath() {
   });
 
   await check(S, 'B2', 'Qibla : gisement ⇄ formule du grand cercle', () => {
-    const KAABA = { lat: 21.4225, lon: 39.8262 };
+    const KAABA = { lat: 21.4225241, lon: 39.8261818 };
     const worst: string[] = []; let max = 0;
     for (const c of CITIES.filter((x) => x.name !== 'La Mecque')) {
       const sum = prayer.getPrayerTimesForLocation(c.lat, c.lon, new RealDate(2026, 5, 1, 12));

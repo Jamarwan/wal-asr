@@ -1,8 +1,21 @@
 /**
  * Great-circle WGS84 geodesic calculation toward the Holy Kaaba in Makkah.
+ * Coordonnées géodésiques WGS84 officielles et altitude de la Sainte Kaaba (La Mecque).
+ * Précision millimétrique (7 décimales ≈ 1,1 cm) :
+ * Latitude  : 21° 25' 21.09" N = 21.4225241°
+ * Longitude : 39° 49' 34.25" E = 39.8261818°
+ * Altitude  : 277 mètres au-dessus du niveau moyen de la mer (cour du Masjid al-Haram).
  */
-export const KAABA_LAT = 21.422487;
-export const KAABA_LNG = 39.826206;
+export const KAABA_LAT = 21.4225241;
+export const KAABA_LNG = 39.8261818;
+export const KAABA_LON = KAABA_LNG; // Alias pour cohérence inter-modules
+export const KAABA_ELEVATION = 277;
+
+export const KAABA_COORDINATES = {
+  latitude: KAABA_LAT,
+  longitude: KAABA_LNG,
+  elevation: KAABA_ELEVATION,
+} as const;
 
 function toRad(deg: number): number {
   return (deg * Math.PI) / 180;

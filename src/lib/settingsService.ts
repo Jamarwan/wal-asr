@@ -1,4 +1,5 @@
 // Settings service for Wal-asr
+import { KAABA_LAT, KAABA_LNG } from './compass/qiblaMath';
 export interface CityConfig {
   id: string;
   name: string;
@@ -178,7 +179,7 @@ export type KeepAwakeMode = 'reading_and_listening' | 'always' | 'never';
 // 40+ Major worldwide cities with multilingual names
 export const PREDEFINED_CITIES: CityConfig[] = [
   // Holy Cities & Middle East
-  { id: 'makkah', name: 'Makkah (La Mecque)', nameAr: 'مكة المكرمة', nameEn: 'Makkah', country: 'Arabie Saoudite', countryAr: 'المملكة العربية السعودية', countryEn: 'Saudi Arabia', flag: '🇸🇦', latitude: 21.4225, longitude: 39.8262, timezone: 'Asia/Riyadh' },
+  { id: 'makkah', name: 'Makkah (La Mecque)', nameAr: 'مكة المكرمة', nameEn: 'Makkah', country: 'Arabie Saoudite', countryAr: 'المملكة العربية السعودية', countryEn: 'Saudi Arabia', flag: '🇸🇦', latitude: KAABA_LAT, longitude: KAABA_LNG, timezone: 'Asia/Riyadh' },
   { id: 'madinah', name: 'Médine', nameAr: 'المدينة المنورة', nameEn: 'Madinah', country: 'Arabie Saoudite', countryAr: 'المملكة العربية السعودية', countryEn: 'Saudi Arabia', flag: '🇸🇦', latitude: 24.4672, longitude: 39.6111, timezone: 'Asia/Riyadh' },
   { id: 'quds', name: 'Al-Quds (Jérusalem)', nameAr: 'القدس الشريف', nameEn: 'Jerusalem (Al-Quds)', country: 'Palestine', countryAr: 'فلسطين', countryEn: 'Palestine', flag: '🇵🇸', latitude: 31.7683, longitude: 35.2137, timezone: 'Asia/Jerusalem' },
   { id: 'cairo', name: 'Le Caire', nameAr: 'القاهرة', nameEn: 'Cairo', country: 'Égypte', countryAr: 'مصر', countryEn: 'Egypt', flag: '🇪🇬', latitude: 30.0444, longitude: 31.2357, timezone: 'Africa/Cairo' },

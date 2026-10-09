@@ -1,5 +1,5 @@
 import * as Astronomy from 'astronomy-engine';
-import { KAABA_LAT, KAABA_LNG, qiblaBearingFrom } from './compass/qiblaMath';
+import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION, qiblaBearingFrom } from './compass/qiblaMath';
 import { SupportedLanguage, toArabicDigits } from './i18n/translations';
 
 export interface TaamudEvent {
@@ -40,7 +40,7 @@ export interface TaamudSummary {
   qiblaBearing: number;
 }
 
-const kaabaObserver = new Astronomy.Observer(KAABA_LAT, KAABA_LNG, 300);
+const kaabaObserver = new Astronomy.Observer(KAABA_LAT, KAABA_LNG, KAABA_ELEVATION);
 
 export function formatDegreesToDMS(
   deg: number,

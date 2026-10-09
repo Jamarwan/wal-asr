@@ -1,16 +1,17 @@
 import * as Astronomy from "astronomy-engine";
+import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION } from "./compass/qiblaMath";
 
 /**
  * Coordonnées officielles de la Kaaba (La Mecque / Makkah Al-Mukarramah, Arabie Saoudite)
  * utilisées par KACST (King Abdulaziz City for Science and Technology) pour le calendrier Oumm al-Qura.
- * Latitude : 21° 25' 21" N (21.4225°)
- * Longitude : 39° 49' 34" E (39.8262°)
- * Altitude : ~277 mètres au-dessus du niveau de la mer
+ * Latitude : 21° 25' 21.09" N (21.4225241°)
+ * Longitude : 39° 49' 34.25" E (39.8261818°)
+ * Altitude : 277 mètres au-dessus du niveau de la mer
  */
 export const MECCA_COORDINATES = {
-  latitude: 21.4225,
-  longitude: 39.8262,
-  elevation: 277,
+  latitude: KAABA_LAT,
+  longitude: KAABA_LNG,
+  elevation: KAABA_ELEVATION,
 };
 
 const meccaObserver = new Astronomy.Observer(

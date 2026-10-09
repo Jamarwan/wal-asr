@@ -4,9 +4,10 @@ import {
   radiansToDegrees,
   unwindAngle,
 } from './MathUtils';
+import { KAABA_LAT, KAABA_LNG } from '../compass/qiblaMath';
 
 export default function qibla(coordinates: Coordinates) {
-  const makkah = new Coordinates(21.4225241, 39.8261818);
+  const makkah = new Coordinates(KAABA_LAT, KAABA_LNG);
 
   // Equation from "Spherical Trigonometry For the use of colleges and schools" page 50
   const term1 = Math.sin(

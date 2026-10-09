@@ -14,9 +14,16 @@ import {
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import MoonPhaseIcon from './MoonPhaseIcon';
 
-// Coordonnées fixes de la Kaaba (La Mecque)
-const KAABA_LAT = 21.4225;
-const KAABA_LON = 39.8262;
+import {
+  KAABA_LAT,
+  KAABA_LNG,
+  KAABA_COORDINATES,
+} from '../lib/compass/qiblaMath';
+
+// Alias local et re-export pour MoonDetailView
+export { KAABA_COORDINATES };
+const KAABA_LON = KAABA_LNG;
+
 // Nuit dégagée → vraie phase lunaire
 const CLEAR_NIGHT_CODES = [800, 801];
 import { GoldBorderCard } from './GoldBorderCard';
@@ -38,12 +45,6 @@ import { fetchCurrentWeather, CurrentWeather } from '../lib/weatherService';
 const SUN_IMG = require('../assets/celestial/sun.png');
 const MOON_IMG = require('../assets/celestial/moon.png');
 
-// Coordonnées géodésiques et altitude officielles de la Sainte Kaaba (La Mecque)
-export const KAABA_COORDINATES = {
-  latitude: 21.422487, // 21°25'21" N
-  longitude: 39.826206, // 39°49'34" E
-  elevation: 277, // Alt. 277 m
-};
 
 export interface KaabaObservatoryCardProps {
   language?: SupportedLanguage;

@@ -83,7 +83,7 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
 
 ### 🧭 6. Boussole Qibla Gyroscopique WGS 84
 - Détection magnétique et inertielle en temps réel via les capteurs matériels (`expo-sensors`).
-- Calcul géodésique grand-cercle (orthodromique) vers les coordonnées de la Sainte Kaaba ($21.4225^\circ\text{ N}, 39.8262^\circ\text{ E}$).
+- Calcul géodésique grand-cercle (orthodromique) vers les coordonnées de la Sainte Kaaba ($21.4225241^\circ\text{ N}, 39.8261818^\circ\text{ E}$, élévation $277\text{ m}$).
 - Déclinaison magnétique mondiale corrigée en direct (`geomagnetism`).
 - Retour haptique tactile (`expo-haptics`) dès l'alignement exact avec l'axe de la Mecque.
 
