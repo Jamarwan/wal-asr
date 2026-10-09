@@ -20,8 +20,8 @@
         android:layout_height="match_parent"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="8dp">
+        android:paddingHorizontal="11dp"
+        android:paddingVertical="6dp">
 
         <!-- Left: Prayer Icon + Bilingual Names -->
         <LinearLayout
@@ -33,8 +33,8 @@
             <!-- Prayer Icon (Lottie Meteocons / Astro) -->
             <ImageView
                 android:id="@+id/widget_next_icon"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:src="@drawable/ic_prayer_maghrib"
                 android:contentDescription="@null" />
 
@@ -43,7 +43,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="8dp"
                 android:gravity="center_vertical">
 
                 <ImageView
@@ -75,13 +75,13 @@
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:background="@drawable/widget_pill_gold_dark"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4.5dp">
+            android:paddingHorizontal="7dp"
+            android:paddingVertical="2.5dp">
 
             <ImageView
                 android:id="@+id/widget_next_clock_icon"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
                 android:src="@drawable/ic_widget_clock"
                 android:contentDescription="@null" />
 
@@ -89,7 +89,7 @@
                 android:id="@+id/widget_next_countdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
+                android:layout_marginStart="3.5dp"
                 android:contentDescription="@null" />
         </LinearLayout>
 

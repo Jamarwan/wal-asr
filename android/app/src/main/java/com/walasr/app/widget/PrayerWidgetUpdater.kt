@@ -236,11 +236,7 @@ object PrayerWidgetUpdater {
         }
 
         val activeHeader = when (nextKey.lowercase()) {
-            "sunrise" -> when (language) {
-                "ar" -> "شروق الشمس"
-                "en" -> "SUNRISE"
-                else -> "LEVER DU SOLEIL"
-            }
+            "sunrise", "chourouq" -> ""
             "middleofthenight" -> ""
             "lastthirdofthenight" -> when (language) {
                 "ar" -> "الثلث الأخير"

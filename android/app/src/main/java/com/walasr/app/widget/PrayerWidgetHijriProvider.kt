@@ -168,7 +168,7 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                     WidgetTypographyRenderer.createTextBitmap(
                         context,
                         activeName,
-                        16.5f,
+                        15f,
                         brandEmerald,
                         WidgetTypographyRenderer.getOutfitBold(context)
                     )
@@ -180,7 +180,7 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                     WidgetTypographyRenderer.createTextBitmap(
                         context,
                         activeNameAr,
-                        13.5f,
+                        12f,
                         brandEmerald,
                         WidgetTypographyRenderer.getKfgqpc(context)
                     )
@@ -192,7 +192,7 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                     WidgetTypographyRenderer.createTextBitmap(
                         context,
                         countdownText,
-                        11f,
+                        9f,
                         countdownTextColor,
                         WidgetTypographyRenderer.getOutfitBold(context)
                     )
@@ -204,7 +204,7 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                     WidgetTypographyRenderer.createTextBitmap(
                         context,
                         activeTime,
-                        19f,
+                        17.5f,
                         brandEmerald,
                         WidgetTypographyRenderer.getOutfitBold(context)
                     )
