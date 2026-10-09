@@ -51,8 +51,18 @@ export async function syncPrayerWidget(params: {
     homeBanner,
   } = params;
 
+  const now = new Date();
+  const isFriday = prayer.isFriday ?? (now.getDay() === 5);
   const nextPrayerKey = prayer.nextPrayer || 'dhuhr';
-  const nextPrayerName = language === 'ar' ? prayer.nextPrayerNameAr : prayer.nextPrayerName;
+  const isNextDhuhr = nextPrayerKey === 'dhuhr' || nextPrayerKey === 'joumoua' || nextPrayerKey === 'jumuah';
+  const nextPrayerName = language === 'ar'
+    ? ((isNextDhuhr && isFriday) ? 'الجمعة' : (prayer.nextPrayerNameAr || 'الفجر'))
+    : language === 'en'
+    ? ((isNextDhuhr && isFriday) ? "Jumu'ah" : (prayer.nextPrayerNameEn || prayer.nextPrayerName || 'Fajr'))
+    : ((isNextDhuhr && isFriday) ? "Joumou'a" : (prayer.nextPrayerName || 'Fajr'));
+  const nextPrayerNameAr = (isNextDhuhr && isFriday)
+    ? 'الجمعة'
+    : (prayer.nextPrayerNameAr || '');
   const rawCountdown = prayer.timeRemainingStr || '';
   const prefix = language === 'ar' ? 'خلال' : language === 'en' ? 'in' : 'dans';
   const cleanCountdown = rawCountdown.replace(/^(dans|in|خلال)\s+/i, '').trim();
@@ -61,8 +71,6 @@ export async function syncPrayerWidget(params: {
       ? `خلال ${toArabicDigits(cleanCountdown)}`
       : `${prefix} ${cleanCountdown}`
     : '';
-
-  const now = new Date();
   const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
   const gregorianStr = now.toLocaleDateString(locale, {
     weekday: 'long',
@@ -87,10 +95,14 @@ export async function syncPrayerWidget(params: {
     ? (language === 'ar' ? 'الثلث الأخير' : language === 'en' ? 'TAHAJJUD' : 'DERNIER TIERS')
     : (language === 'ar' ? 'الصلاة القادمة' : language === 'en' ? 'NEXT PRAYER' : 'PROCHAINE PRIÈRE');
 
+  const dhuhrLabel = isFriday
+    ? (language === 'ar' ? 'الجمعة' : language === 'en' ? "Jumu'ah" : "Joumou'a")
+    : (language === 'ar' ? 'الظهر' : language === 'en' ? 'Dhuhr' : 'Dhouhr');
+
   const prayerLabels = {
     fajr: language === 'ar' ? 'الفجر' : language === 'en' ? 'Fajr' : 'Fajr',
     sunrise: language === 'ar' ? 'الشروق' : language === 'en' ? 'Sunrise' : 'Chourouq',
-    dhuhr: language === 'ar' ? 'الظهر' : language === 'en' ? 'Dhuhr' : 'Dhouhr',
+    dhuhr: dhuhrLabel,
     asr: language === 'ar' ? 'العصر' : language === 'en' ? 'Asr' : 'Asr',
     maghrib: language === 'ar' ? 'المغرب' : language === 'en' ? 'Maghrib' : 'Maghrib',
     isha: language === 'ar' ? 'العشاء' : language === 'en' ? 'Isha' : 'Icha',
@@ -405,14 +417,17 @@ export async function syncPrayerWidget(params: {
     : undefined;
 
   // Bilingual next prayer
-  const nextPrayerNameBilingual = prayer.nextPrayerNameAr && language !== 'ar'
-    ? `${prayer.nextPrayerName}  ${prayer.nextPrayerNameAr}`
-    : prayer.nextPrayerName;
+  const nextPrayerNameBilingual = nextPrayerNameAr && language !== 'ar'
+    ? `${nextPrayerName}  ${nextPrayerNameAr}`
+    : nextPrayerName;
 
   // Previous prayer & progress
+  const prevIsDhuhr = prayer.previousPrayerName === 'Dhouhr' || prayer.previousPrayerName === 'Dhuhr' || prayer.previousPrayerName === "Joumou'a";
   const prevPrayerName = language === 'ar'
-    ? (prayer.previousPrayerNameAr || 'العشاء')
-    : (prayer.previousPrayerName || 'Icha');
+    ? ((prevIsDhuhr && isFriday) ? 'الجمعة' : (prayer.previousPrayerNameAr || 'العشاء'))
+    : language === 'en'
+    ? ((prevIsDhuhr && isFriday) ? "Jumu'ah" : (prayer.previousPrayerName || 'Isha'))
+    : ((prevIsDhuhr && isFriday) ? "Joumou'a" : (prayer.previousPrayerName || 'Icha'));
   const prevPrayerSummary = prayer.previousPrayerTime
     ? `${prevPrayerName} · ${prayer.previousPrayerTime}`
     : prevPrayerName;
@@ -546,6 +561,7 @@ export async function syncPrayerWidget(params: {
     ongoingNotification,
     isDark,
     goldTheme,
+    isFriday,
     verseOfTheDay: getVerseOfTheDay(now),
     times: {
       fajr: prayer.fajr,

@@ -328,6 +328,7 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                     // 6. Horaires des 5 Prières canoniques & Chourouq en Outfit véritable
                     val times = json.optJSONObject("times")
                     val labels = json.optJSONObject("prayerLabels")
+                    val isFriday = json.optBoolean("isFriday", false) || Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
                     renderPrayerCards(
                         views = views,
                         context = context,
@@ -338,7 +339,9 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                         isBordeaux = isBordeaux,
                         isCafe = isCafe,
                         primaryColor = colors.primaryTextColor,
-                        mutedColor = colors.subMutedColor
+                        mutedColor = colors.subMutedColor,
+                        isFriday = isFriday,
+                        language = language
                     )
 
                 } else {
@@ -525,15 +528,22 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             isBordeaux: Boolean,
             isCafe: Boolean,
             primaryColor: Int,
-            mutedColor: Int
+            mutedColor: Int,
+            isFriday: Boolean = false,
+            language: String = "fr"
         ) {
+            val dhuhrLabel = if (isFriday) {
+                if (language == "ar") "الجمعة" else if (language == "en") "Jumu'ah" else "Joumou'a"
+            } else {
+                if (language == "ar") "الظهر" else if (language == "en") "Dhuhr" else "Dhouhr"
+            }
             val list = listOf(
-                PrayerCardInfo("fajr", R.id.cell_celestial_fajr, R.id.name_celestial_fajr, R.id.time_celestial_fajr, "Fajr", "fajr"),
-                PrayerCardInfo("sunrise", R.id.cell_celestial_sunrise, R.id.name_celestial_sunrise, R.id.time_celestial_sunrise, "Chourouq", "sunrise"),
-                PrayerCardInfo("dhuhr", R.id.cell_celestial_dhuhr, R.id.name_celestial_dhuhr, R.id.time_celestial_dhuhr, "Dhouhr", "dhuhr"),
-                PrayerCardInfo("asr", R.id.cell_celestial_asr, R.id.name_celestial_asr, R.id.time_celestial_asr, "Asr", "asr"),
-                PrayerCardInfo("maghrib", R.id.cell_celestial_maghrib, R.id.name_celestial_maghrib, R.id.time_celestial_maghrib, "Maghrib", "maghrib"),
-                PrayerCardInfo("isha", R.id.cell_celestial_isha, R.id.name_celestial_isha, R.id.time_celestial_isha, "Icha", "isha")
+                PrayerCardInfo("fajr", R.id.cell_celestial_fajr, R.id.name_celestial_fajr, R.id.time_celestial_fajr, if (language == "ar") "الفجر" else "Fajr", "fajr"),
+                PrayerCardInfo("sunrise", R.id.cell_celestial_sunrise, R.id.name_celestial_sunrise, R.id.time_celestial_sunrise, if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq", "sunrise"),
+                PrayerCardInfo("dhuhr", R.id.cell_celestial_dhuhr, R.id.name_celestial_dhuhr, R.id.time_celestial_dhuhr, dhuhrLabel, "dhuhr"),
+                PrayerCardInfo("asr", R.id.cell_celestial_asr, R.id.name_celestial_asr, R.id.time_celestial_asr, if (language == "ar") "العصر" else "Asr", "asr"),
+                PrayerCardInfo("maghrib", R.id.cell_celestial_maghrib, R.id.name_celestial_maghrib, R.id.time_celestial_maghrib, if (language == "ar") "المغرب" else "Maghrib", "maghrib"),
+                PrayerCardInfo("isha", R.id.cell_celestial_isha, R.id.name_celestial_isha, R.id.time_celestial_isha, if (language == "ar") "العشاء" else if (language == "en") "Isha" else "Icha", "isha")
             )
 
             val inactiveBg = if (isDark) R.drawable.widget_badge_anthracite_dark else R.drawable.widget_badge_anthracite_light
@@ -549,7 +559,7 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
 
             val normalizedKey = when (activeKey.lowercase()) {
                 "chourouq" -> "sunrise"
-                "dhouhr" -> "dhuhr"
+                "dhouhr", "joumoua", "jumuah" -> "dhuhr"
                 "icha" -> "isha"
                 else -> activeKey.lowercase()
             }
@@ -558,7 +568,11 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                 val isActive = (item.key == normalizedKey)
                 views.setInt(item.cellId, "setBackgroundResource", if (isActive) activeBg else inactiveBg)
 
-                val nameStr = labels?.optString(item.labelKey, item.defaultLabel) ?: item.defaultLabel
+                val nameStr = if (item.key == "dhuhr" && isFriday) {
+                    dhuhrLabel
+                } else {
+                    labels?.optString(item.labelKey, item.defaultLabel) ?: item.defaultLabel
+                }
                 val timeStr = times?.optString(item.labelKey, "--:--") ?: "--:--"
 
                 val nameColor = if (isActive) Color.WHITE else mutedColor

@@ -14,6 +14,7 @@ import android.view.View
 import com.walasr.app.MainActivity
 import com.walasr.app.R
 import org.json.JSONObject
+import java.util.Calendar
 
 open class PrayerWidgetProvider : AppWidgetProvider() {
 
@@ -228,13 +229,21 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                     "isha" to Triple(R.id.cell_isha, R.id.name_isha, R.id.time_isha)
                 )
 
+                val isFriday = json.optBoolean("isFriday", false) || Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
+                val language = json.optString("language", "fr")
+                val dhuhrLabel = if (isFriday) {
+                    if (language == "ar") "الجمعة" else if (language == "en") "Jumu'ah" else "Joumou'a"
+                } else {
+                    if (language == "ar") "الظهر" else if (language == "en") "Dhuhr" else "Dhouhr"
+                }
+
                 val defaultLabels = mapOf(
-                    "fajr" to "Fajr",
-                    "sunrise" to "Chourouq",
-                    "dhuhr" to "Dhouhr",
-                    "asr" to "Asr",
-                    "maghrib" to "Maghrib",
-                    "isha" to "Icha"
+                    "fajr" to (if (language == "ar") "الفجر" else "Fajr"),
+                    "sunrise" to (if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq"),
+                    "dhuhr" to dhuhrLabel,
+                    "asr" to (if (language == "ar") "العصر" else "Asr"),
+                    "maghrib" to (if (language == "ar") "المغرب" else "Maghrib"),
+                    "isha" to (if (language == "ar") "العشاء" else if (language == "en") "Isha" else "Icha")
                 )
 
                 val inactiveBg = if (isDark) {
@@ -256,7 +265,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
 
                 val normalizedKey = when (nextKey.lowercase()) {
                     "chourouq" -> "sunrise"
-                    "dhouhr" -> "dhuhr"
+                    "dhouhr", "joumoua", "jumuah" -> "dhuhr"
                     "icha" -> "isha"
                     else -> nextKey.lowercase()
                 }
@@ -266,7 +275,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                     val isActive = (key == normalizedKey)
                     views.setInt(cellId, "setBackgroundResource", if (isActive) activeBg else inactiveBg)
 
-                    val nStr = labels?.optString(key, defaultLabels[key] ?: key) ?: (defaultLabels[key] ?: key)
+                    val nStr = if (key == "dhuhr" && isFriday) dhuhrLabel else (labels?.optString(key, defaultLabels[key] ?: key) ?: (defaultLabels[key] ?: key))
                     val tStr = times?.optString(key, "--:--") ?: "--:--"
 
                     val nColor = if (isActive) Color.WHITE else inactiveNameColor

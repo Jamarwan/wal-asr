@@ -372,6 +372,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     // 7. Grille des 6 Prières rendue en Outfit véritable
                     val times = json.optJSONObject("times")
                     val labels = json.optJSONObject("prayerLabels")
+                    val isFriday = json.optBoolean("isFriday", false) || Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
                     renderPrayerCards(
                         views = views,
                         context = context,
@@ -382,7 +383,9 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         isBordeaux = isBordeaux,
                         isCafe = isCafe,
                         primaryColor = colors.primaryTextColor,
-                        mutedColor = colors.subMutedColor
+                        mutedColor = colors.subMutedColor,
+                        isFriday = isFriday,
+                        language = language
                     )
 
                     // 8. Éphéméride Lune : PHASES DU CYCLE en Outfit véritable
@@ -672,15 +675,22 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             isBordeaux: Boolean,
             isCafe: Boolean,
             primaryColor: Int,
-            mutedColor: Int
+            mutedColor: Int,
+            isFriday: Boolean = false,
+            language: String = "fr"
         ) {
+            val dhuhrLabel = if (isFriday) {
+                if (language == "ar") "الجمعة" else if (language == "en") "Jumu'ah" else "Joumou'a"
+            } else {
+                if (language == "ar") "الظهر" else if (language == "en") "Dhuhr" else "Dhouhr"
+            }
             val list = listOf(
-                PrayerCardInfo("fajr", R.id.cell_dashboard_fajr, R.id.name_dashboard_fajr, R.id.time_dashboard_fajr, "Fajr", "fajr"),
-                PrayerCardInfo("sunrise", R.id.cell_dashboard_sunrise, R.id.name_dashboard_sunrise, R.id.time_dashboard_sunrise, "Chourouq", "sunrise"),
-                PrayerCardInfo("dhuhr", R.id.cell_dashboard_dhuhr, R.id.name_dashboard_dhuhr, R.id.time_dashboard_dhuhr, "Dhouhr", "dhuhr"),
-                PrayerCardInfo("asr", R.id.cell_dashboard_asr, R.id.name_dashboard_asr, R.id.time_dashboard_asr, "Asr", "asr"),
-                PrayerCardInfo("maghrib", R.id.cell_dashboard_maghrib, R.id.name_dashboard_maghrib, R.id.time_dashboard_maghrib, "Maghrib", "maghrib"),
-                PrayerCardInfo("isha", R.id.cell_dashboard_isha, R.id.name_dashboard_isha, R.id.time_dashboard_isha, "Icha", "isha")
+                PrayerCardInfo("fajr", R.id.cell_dashboard_fajr, R.id.name_dashboard_fajr, R.id.time_dashboard_fajr, if (language == "ar") "الفجر" else "Fajr", "fajr"),
+                PrayerCardInfo("sunrise", R.id.cell_dashboard_sunrise, R.id.name_dashboard_sunrise, R.id.time_dashboard_sunrise, if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq", "sunrise"),
+                PrayerCardInfo("dhuhr", R.id.cell_dashboard_dhuhr, R.id.name_dashboard_dhuhr, R.id.time_dashboard_dhuhr, dhuhrLabel, "dhuhr"),
+                PrayerCardInfo("asr", R.id.cell_dashboard_asr, R.id.name_dashboard_asr, R.id.time_dashboard_asr, if (language == "ar") "العصر" else "Asr", "asr"),
+                PrayerCardInfo("maghrib", R.id.cell_dashboard_maghrib, R.id.name_dashboard_maghrib, R.id.time_dashboard_maghrib, if (language == "ar") "المغرب" else "Maghrib", "maghrib"),
+                PrayerCardInfo("isha", R.id.cell_dashboard_isha, R.id.name_dashboard_isha, R.id.time_dashboard_isha, if (language == "ar") "العشاء" else if (language == "en") "Isha" else "Icha", "isha")
             )
 
             val inactiveBg = if (isDark) R.drawable.widget_badge_anthracite_dark else R.drawable.widget_badge_anthracite_light
@@ -696,7 +706,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
 
             val normalizedKey = when (activeKey.lowercase()) {
                 "chourouq" -> "sunrise"
-                "dhouhr" -> "dhuhr"
+                "dhouhr", "joumoua", "jumuah" -> "dhuhr"
                 "icha" -> "isha"
                 else -> activeKey.lowercase()
             }
@@ -705,7 +715,11 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 val isActive = (item.key == normalizedKey)
                 views.setInt(item.cellId, "setBackgroundResource", if (isActive) activeBg else inactiveBg)
 
-                val nameStr = labels?.optString(item.labelKey, item.defaultLabel) ?: item.defaultLabel
+                val nameStr = if (item.key == "dhuhr" && isFriday) {
+                    dhuhrLabel
+                } else {
+                    labels?.optString(item.labelKey, item.defaultLabel) ?: item.defaultLabel
+                }
                 val timeStr = times?.optString(item.labelKey, "--:--") ?: "--:--"
 
                 val nameColor = if (isActive) Color.WHITE else mutedColor

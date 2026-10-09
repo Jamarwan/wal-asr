@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import com.walasr.app.MainActivity
 import com.walasr.app.R
 import org.json.JSONObject
+import java.util.Calendar
 
 object PrayerNotificationManager {
 
@@ -77,10 +78,18 @@ object PrayerNotificationManager {
         val maghrib = times?.optString("maghrib", "--:--") ?: "--:--"
         val isha = times?.optString("isha", "--:--") ?: "--:--"
 
+        val language = json.optString("language", "fr")
+        val isFriday = json.optBoolean("isFriday", false) || Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
+        val defaultDhuhr = if (isFriday) {
+            if (language == "ar") "الجمعة" else if (language == "en") "Jumu'ah" else "Joumou'a"
+        } else {
+            if (language == "ar") "الظهر" else if (language == "en") "Dhuhr" else "Dhouhr"
+        }
+
         val labels = json.optJSONObject("prayerLabels")
         val labelFajr = labels?.optString("fajr", "Fajr") ?: "Fajr"
         val labelSunrise = labels?.optString("sunrise", "Chourouq") ?: "Chourouq"
-        val labelDhuhr = labels?.optString("dhuhr", "Dhouhr") ?: "Dhouhr"
+        val labelDhuhr = if (isFriday) defaultDhuhr else (labels?.optString("dhuhr", defaultDhuhr) ?: defaultDhuhr)
         val labelAsr = labels?.optString("asr", "Asr") ?: "Asr"
         val labelMaghrib = labels?.optString("maghrib", "Maghrib") ?: "Maghrib"
         val labelIsha = labels?.optString("isha", "Icha") ?: "Icha"

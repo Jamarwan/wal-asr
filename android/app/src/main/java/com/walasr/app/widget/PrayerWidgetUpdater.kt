@@ -185,20 +185,26 @@ object PrayerWidgetUpdater {
         }
         val elapsed = (nowMinute - prevMinute).coerceIn(0, totalSpan)
         val dynamicProgressPercent = ((elapsed.toFloat() / totalSpan.toFloat()) * 100).toInt().coerceIn(0, 100)
+        val isFriday = json.optBoolean("isFriday", false) || Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
 
         // Nom localisé de la prière
-        val prayerName = labelsObj?.optString(nextKey)?.takeIf { it.isNotEmpty() }
-            ?: when (nextKey.lowercase()) {
-                "fajr" -> if (language == "ar") "الفجر" else "Fajr"
-                "sunrise", "chourouq" -> if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq"
-                "dhuhr" -> if (language == "ar") "الظهر" else if (language == "en") "Dhuhr" else "Dhouhr"
-                "asr" -> if (language == "ar") "العصر" else "Asr"
-                "maghrib" -> if (language == "ar") "المغرب" else "Maghrib"
-                "isha" -> if (language == "ar") "العشاء" else if (language == "en") "Isha" else "Icha"
-                "middleofthenight" -> if (language == "ar") "منتصف الليل" else if (language == "en") "Midnight" else "Milieu de la nuit"
-                "lastthirdofthenight" -> if (language == "ar") "الثلث الأخير" else if (language == "en") "Last 3rd" else "Dernier tiers"
-                else -> fallbackName
-            }
+        val isNextDhuhr = nextKey.equals("dhuhr", ignoreCase = true) || nextKey.equals("joumoua", ignoreCase = true) || nextKey.equals("jumuah", ignoreCase = true)
+        val prayerName = if (isNextDhuhr && isFriday) {
+            if (language == "ar") "الجمعة" else if (language == "en") "Jumu'ah" else "Joumou'a"
+        } else {
+            labelsObj?.optString(nextKey)?.takeIf { it.isNotEmpty() }
+                ?: when (nextKey.lowercase()) {
+                    "fajr" -> if (language == "ar") "الفجر" else "Fajr"
+                    "sunrise", "chourouq" -> if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq"
+                    "dhuhr", "joumoua", "jumuah" -> if (language == "ar") "الظهر" else if (language == "en") "Dhuhr" else "Dhouhr"
+                    "asr" -> if (language == "ar") "العصر" else "Asr"
+                    "maghrib" -> if (language == "ar") "المغرب" else "Maghrib"
+                    "isha" -> if (language == "ar") "العشاء" else if (language == "en") "Isha" else "Icha"
+                    "middleofthenight" -> if (language == "ar") "منتصف الليل" else if (language == "en") "Midnight" else "Milieu de la nuit"
+                    "lastthirdofthenight" -> if (language == "ar") "الثلث الأخير" else if (language == "en") "Last 3rd" else "Dernier tiers"
+                    else -> fallbackName
+                }
+        }
 
         val prayerTime = timesObj.optString(nextKey).ifEmpty {
             when (nextKey.lowercase()) {
@@ -253,7 +259,9 @@ object PrayerWidgetUpdater {
         val arabicNames = mapOf(
             "fajr" to "الفجر",
             "sunrise" to "الشروق",
-            "dhuhr" to "الظهر",
+            "dhuhr" to if (isFriday) "الجمعة" else "الظهر",
+            "joumoua" to "الجمعة",
+            "jumuah" to "الجمعة",
             "asr" to "العصر",
             "maghrib" to "المغرب",
             "isha" to "العشاء",
@@ -267,18 +275,23 @@ object PrayerWidgetUpdater {
             prayerName
         }
 
-        val prevName = labelsObj?.optString(prevKey)?.takeIf { it.isNotEmpty() }
-            ?: when (prevKey.lowercase()) {
-                "fajr" -> if (language == "ar") "الفجر" else "Fajr"
-                "sunrise", "chourouq" -> if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq"
-                "dhuhr" -> if (language == "ar") "الظهر" else if (language == "en") "Dhuhr" else "Dhouhr"
-                "asr" -> if (language == "ar") "العصر" else "Asr"
-                "maghrib" -> if (language == "ar") "المغرب" else "Maghrib"
-                "isha" -> if (language == "ar") "العشاء" else if (language == "en") "Isha" else "Icha"
-                "middleofthenight" -> if (language == "ar") "منتصف الليل" else if (language == "en") "Midnight" else "Milieu de la nuit"
-                "lastthirdofthenight" -> if (language == "ar") "الثلث الأخير" else if (language == "en") "Last 3rd" else "Dernier tiers"
-                else -> "Fajr"
-            }
+        val isPrevDhuhr = prevKey.equals("dhuhr", ignoreCase = true) || prevKey.equals("joumoua", ignoreCase = true) || prevKey.equals("jumuah", ignoreCase = true)
+        val prevName = if (isPrevDhuhr && isFriday) {
+            if (language == "ar") "الجمعة" else if (language == "en") "Jumu'ah" else "Joumou'a"
+        } else {
+            labelsObj?.optString(prevKey)?.takeIf { it.isNotEmpty() }
+                ?: when (prevKey.lowercase()) {
+                    "fajr" -> if (language == "ar") "الفجر" else "Fajr"
+                    "sunrise", "chourouq" -> if (language == "ar") "الشروق" else if (language == "en") "Sunrise" else "Chourouq"
+                    "dhuhr", "joumoua", "jumuah" -> if (language == "ar") "الظهر" else if (language == "en") "Dhuhr" else "Dhouhr"
+                    "asr" -> if (language == "ar") "العصر" else "Asr"
+                    "maghrib" -> if (language == "ar") "المغرب" else "Maghrib"
+                    "isha" -> if (language == "ar") "العشاء" else if (language == "en") "Isha" else "Icha"
+                    "middleofthenight" -> if (language == "ar") "منتصف الليل" else if (language == "en") "Midnight" else "Milieu de la nuit"
+                    "lastthirdofthenight" -> if (language == "ar") "الثلث الأخير" else if (language == "en") "Last 3rd" else "Dernier tiers"
+                    else -> "Fajr"
+                }
+        }
         val prevTime = timesObj.optString(prevKey, "")
         val computedPrevSummary = if (prevTime.isNotEmpty() && prevTime != "--:--") "$prevName · $prevTime" else prevName
         val finalPrevSummary = computedPrevSummary.ifEmpty { json.optString("previousPrayerSummary") }

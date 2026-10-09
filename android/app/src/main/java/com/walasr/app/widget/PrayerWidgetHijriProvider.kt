@@ -11,6 +11,7 @@ import android.widget.RemoteViews
 import com.walasr.app.MainActivity
 import com.walasr.app.R
 import org.json.JSONObject
+import java.util.Calendar
 
 open class PrayerWidgetHijriProvider : AppWidgetProvider() {
 
@@ -127,6 +128,7 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                 val countdownText = dynamicState.countdownText
                 val activeTime = dynamicState.activeTime.ifEmpty { "18:54" }
 
+                val isFriday = json.optBoolean("isFriday", false) || Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
                 // Arabic name resolution
                 val activeNameAr = if (dynamicState.activeNameAr.isNotEmpty()) {
                     dynamicState.activeNameAr
@@ -134,7 +136,7 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                     when (activeKey.lowercase()) {
                         "fajr" -> "الفجر"
                         "sunrise", "chourouq" -> "الشروق"
-                        "dhuhr" -> "الظهر"
+                        "dhuhr", "joumoua", "jumuah" -> if (isFriday) "الجمعة" else "الظهر"
                         "asr" -> "العصر"
                         "maghrib" -> "المغرب"
                         "isha" -> "العشاء"
