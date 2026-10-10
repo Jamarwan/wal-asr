@@ -44,10 +44,17 @@ export function calculateCrescentVisibility(
   const obs = new Astronomy.Observer(lat, lon, 10);
 
   // 1. Coucher du soleil du jour civil d'observation (29e jour hégirien)
-  const localMidday = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
-  let sunsetEv = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, localMidday, 1.0);
+  // Détermination de la date civile locale et du midi solaire à la longitude de l'observateur (100 % insensible au fuseau de l'appareil)
+  const localSolarMs = date.getTime() + (lon / 15) * 3600000;
+  const localSolarDate = new Date(localSolarMs);
+  const obsYear = localSolarDate.getUTCFullYear();
+  const obsMonth = localSolarDate.getUTCMonth();
+  const obsDay = localSolarDate.getUTCDate();
+  const observerNoonUtc = new Date(Date.UTC(obsYear, obsMonth, obsDay, 12, 0, 0) - (lon / 15) * 3600000);
+
+  let sunsetEv = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, observerNoonUtc, 0.7);
   if (!sunsetEv) {
-    sunsetEv = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, date, 1.2);
+    sunsetEv = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, observerNoonUtc, -0.7);
   }
   const sunsetDate = sunsetEv ? sunsetEv.date : date;
 
