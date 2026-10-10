@@ -17,6 +17,7 @@ import { SaudiUmmAlQuraCard } from './SaudiUmmAlQuraCard';
 import { KaabaUniversalCalendarCard } from './KaabaUniversalCalendarCard';
 import { QiblaVerseCard } from './QiblaVerseCard';
 import { KAABA_COORDINATES } from './KaabaObservatoryCard';
+import { CrescentReportModal } from './CrescentReportModal';
 import {
   SupportedLanguage,
   toArabicDigits,
@@ -403,6 +404,27 @@ export const MoonDetailView: React.FC<Props> = ({
   // Affichage strictement conditionnel : uniquement pendant la période d'observation (29e soir) et non confirmé
   const showCrescentNotification = isObservationPeriod && !isStatusConfirmed;
 
+  // Modal de prévisualisation et partage du rapport d'observation
+  const [showReportModal, setShowReportModal] = useState(false);
+
+  const activeLocationName = useMemo(() => {
+    if (viewMode === 'kaaba') {
+      return isRTL
+        ? 'مكة المكرمة (الكعبة المشرفة)'
+        : language === 'en'
+        ? 'Holy Kaaba (Makkah al-Mukarramah)'
+        : 'Sainte Kaaba (La Mecque)';
+    }
+    return cityName || (isRTL ? 'الموقع الحالي' : language === 'en' ? 'Current Location' : 'Position locale');
+  }, [viewMode, isRTL, language, cityName]);
+
+  const activeTimezoneLabel = useMemo(() => {
+    if (viewMode === 'kaaba') return 'UTC+3 (AST)';
+    const offsetH = activeOffsetMinutes / 60;
+    const sign = offsetH >= 0 ? '+' : '';
+    return `UTC${sign}${offsetH % 1 === 0 ? offsetH : offsetH.toFixed(1)}`;
+  }, [viewMode, activeOffsetMinutes]);
+
   // Calcul en direct des données de visibilité du nouveau croissant pour la position active (rafraîchi chaque jour)
   const crescent = useMemo(() => {
     return calculateCrescentVisibility(activeLat, activeLon, now, language, {
@@ -521,13 +543,24 @@ export const MoonDetailView: React.FC<Props> = ({
                 </Text>
               </View>
 
-              <TouchableOpacity
-                onPress={handleConfirmStatus}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                style={[styles.dismissBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
-              >
-                <Ionicons name="close" size={13} color={theme.textMuted} />
-              </TouchableOpacity>
+              <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <TouchableOpacity
+                  onPress={() => setShowReportModal(true)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  style={[styles.dismissBtn, { backgroundColor: isDark ? 'rgba(212, 182, 114, 0.15)' : 'rgba(177, 131, 54, 0.12)', borderColor: theme.borderGold }]}
+                  accessibilityLabel={isRTL ? 'تقرير الهلال' : 'Rapport Hilal'}
+                >
+                  <Ionicons name="document-text-outline" size={12} color={theme.gold} />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={handleConfirmStatus}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  style={[styles.dismissBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+                >
+                  <Ionicons name="close" size={13} color={theme.textMuted} />
+                </TouchableOpacity>
+              </View>
             </View>
 
             {/* Deuxième ligne : Badge de statut justifié à gauche */}
@@ -634,6 +667,25 @@ export const MoonDetailView: React.FC<Props> = ({
                 </>
               ) : null}
             </View>
+
+            {/* Bouton de génération et partage dynamique temps réel du rapport complet */}
+            <TouchableOpacity
+              style={[
+                styles.reportActionBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(212, 182, 114, 0.12)' : 'rgba(177, 131, 54, 0.10)',
+                  borderColor: theme.borderGold,
+                },
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+              onPress={() => setShowReportModal(true)}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="document-text-outline" size={15} color={theme.gold} />
+              <Text style={[styles.reportActionBtnText, { color: theme.gold }]}>
+                {isRTL ? 'توليد ومشاركة التقرير الفلكي' : language === 'en' ? 'Generate & Share Full Report' : 'Générer & Partager le rapport'}
+              </Text>
+            </TouchableOpacity>
 
             {/* Bouton de confirmation du statut */}
             <TouchableOpacity
@@ -992,6 +1044,24 @@ export const MoonDetailView: React.FC<Props> = ({
 
       {/* Carte 3 : La Kaaba · Point de référence universel du calendrier hégirien */}
       <KaabaUniversalCalendarCard language={language} />
+
+      {/* Modal de prévisualisation et partage dynamique temps réel du rapport du Hilal */}
+      <CrescentReportModal
+        visible={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        locationName={activeLocationName}
+        lat={activeLat}
+        lon={activeLon}
+        elevationM={viewMode === 'kaaba' ? 277 : (weatherCache?.elevationM ?? 10)}
+        timezoneLabel={activeTimezoneLabel}
+        offsetMinutes={activeOffsetMinutes}
+        date={now}
+        hijriDay={hijri.day}
+        hijriMonthName={hijri.monthName}
+        hijriYear={hijri.year}
+        crescent={crescent}
+        language={language}
+      />
     </View>
   );
 };
@@ -1077,6 +1147,22 @@ const styles = StyleSheet.create({
   },
   confirmBtnText: {
     fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+  },
+  reportActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 10,
+    paddingVertical: 7.5,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  reportActionBtnText: {
+    fontSize: 11.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },

@@ -12,10 +12,26 @@ export interface CrescentVisibilityResult {
   lagMinutes: number;
   lagMinutesStr: string;
   criterionText: string;
+  criterionKey: string;
   isCrescentWindow: boolean;
   crescentTiltDeg: number;
   crescentTiltStr: string;
   atmosphericExtinctionNote?: string;
+
+  // Données astrophysiques détaillées pour le rapport d'observation
+  rawAltitude: number;
+  rawElongation: number;
+  rawLagMinutes: number;
+  sunsetDate: Date;
+  moonsetDate: Date | null;
+  conjunctionDate: Date | null;
+  ageHours: number;
+  isBornBeforeSunset: boolean;
+  qDeg: number;
+  etaDeg: number;
+  chiDeg: number;
+  danjonPassed: boolean;
+  odehZone: 'A' | 'B' | 'C' | 'D';
 }
 
 export function calculateCrescentVisibility(
@@ -48,8 +64,8 @@ export function calculateCrescentVisibility(
   // Âge de la Lune au coucher du soleil
   const ageHours = isBornBeforeSunset && conjunctionDate
     ? (sunsetDate.getTime() - conjunctionDate.getTime()) / 3600000
-    : 0;
-  const ageDays = ageHours / 24;
+    : (conjunctionDate ? (sunsetDate.getTime() - conjunctionDate.getTime()) / 3600000 : 0);
+  const ageDays = Math.max(0, ageHours) / 24;
   const isCrescentWindow = isBornBeforeSunset && ageDays <= 3.0;
 
   // 3. Hauteur de la Lune au coucher du soleil
@@ -62,21 +78,23 @@ export function calculateCrescentVisibility(
 
   // 4. Coucher de la lune et décalage (lag) en minutes
   let moonsetDate: Date | null = null;
-  let lagMinutes = 0;
+  let rawLagMinutes = 0;
 
   if (isMoonAboveHorizonAtSunset) {
     // La Lune est au-dessus de l'horizon au coucher : elle se couche APRÈS le Soleil (recherche en avant)
     const nextMoonset = Astronomy.SearchRiseSet(Astronomy.Body.Moon, obs, -1, sunsetDate, 1.0);
     moonsetDate = nextMoonset ? nextMoonset.date : null;
-    lagMinutes = moonsetDate ? Math.round((moonsetDate.getTime() - sunsetDate.getTime()) / 60000) : 0;
+    rawLagMinutes = moonsetDate ? (moonsetDate.getTime() - sunsetDate.getTime()) / 60000 : 0;
   } else {
     // La Lune est sous l'horizon au coucher : elle s'est couchée AVANT le Soleil (recherche en arrière)
     const prevMoonset = Astronomy.SearchRiseSet(Astronomy.Body.Moon, obs, -1, sunsetDate, -1.0);
     moonsetDate = prevMoonset ? prevMoonset.date : null;
-    lagMinutes = moonsetDate ? Math.round((moonsetDate.getTime() - sunsetDate.getTime()) / 60000) : 0;
-    if (lagMinutes > 0) lagMinutes = -Math.abs(lagMinutes);
-    if (lagMinutes === 0) lagMinutes = -1;
+    rawLagMinutes = moonsetDate ? (moonsetDate.getTime() - sunsetDate.getTime()) / 60000 : 0;
+    if (rawLagMinutes > 0) rawLagMinutes = -Math.abs(rawLagMinutes);
+    if (rawLagMinutes === 0) rawLagMinutes = -1;
   }
+
+  const lagMinutes = Math.round(rawLagMinutes);
 
   // 5. Instant de meilleure visibilité (Best Time de Yallop / Odeh)
   // T_best = T_sunset + (4/9) * Lag uniquement si Lag > 0. Si la Lune est déjà sous l'horizon, on évalue au coucher du soleil.
@@ -90,9 +108,11 @@ export function calculateCrescentVisibility(
   const sunHor = Astronomy.Horizon(bestTime, obs, sunEqu.ra, sunEqu.dec, 'normal');
   const moonHor = Astronomy.Horizon(bestTime, obs, moonEqu.ra, moonEqu.dec, 'normal');
 
-  const altitudeDeg = Math.round(moonHor.altitude);
+  const rawAltitude = moonHor.altitude;
+  const altitudeDeg = Math.round(rawAltitude);
   const arcl = Astronomy.AngleBetween(sunEqu.vec, moonEqu.vec);
-  const elongationDeg = Math.round(arcl);
+  const rawElongation = arcl;
+  const elongationDeg = Math.round(rawElongation);
 
   // 7. Orientation du limbe et inclinaison des cornes (Meeus / XEphem moon.c)
   const limb = calculateMoonLimbOrientation(bestTime, lat, lon);
@@ -108,17 +128,22 @@ export function calculateCrescentVisibility(
   // 9. Critère Odeh (2004) & Visibilité
   let isVisible = false;
   let criterionKey = 'not_new_crescent';
+  let odehZone: 'A' | 'B' | 'C' | 'D' = 'D';
+  const danjonPassed = arcl >= 7.0;
 
   if (!isBornBeforeSunset) {
     criterionKey = 'not_new_crescent';
     isVisible = false;
+    odehZone = 'D';
   } else if (lagMinutes <= 0 || !isMoonAboveHorizonAtSunset) {
     criterionKey = 'moonset_before_sunset';
     isVisible = false;
-  } else if (arcl < 7.0) {
+    odehZone = 'D';
+  } else if (!danjonPassed) {
     // Limite physique de Danjon : sous 7°, le croissant est interrompu par les cratères lunaires
     criterionKey = 'odeh_d';
     isVisible = false;
+    odehZone = 'D';
   } else {
     const arcv = moonHor.altitude - sunHor.altitude;
     const distKm = moonEqu.dist * 149597870.7;
@@ -143,15 +168,19 @@ export function calculateCrescentVisibility(
     if (moonHor.altitude <= 0 || effectiveV < -0.96) {
       criterionKey = 'odeh_d';
       isVisible = false;
+      odehZone = 'D';
     } else if (effectiveV < 2.0) {
       criterionKey = 'odeh_c';
       isVisible = false;
+      odehZone = 'C';
     } else if (effectiveV < 5.65) {
       criterionKey = 'odeh_b';
       isVisible = true;
+      odehZone = 'B';
     } else {
       criterionKey = 'odeh_a';
       isVisible = true;
+      odehZone = 'A';
     }
   }
 
@@ -207,9 +236,269 @@ export function calculateCrescentVisibility(
     lagMinutes,
     lagMinutesStr: `${lagMinutes} min`,
     criterionText: criteriaMap[currentLang][criterionKey] || criteriaMap[currentLang].not_new_crescent,
+    criterionKey,
     isCrescentWindow,
     crescentTiltDeg,
     crescentTiltStr,
     atmosphericExtinctionNote,
+    rawAltitude,
+    rawElongation,
+    rawLagMinutes,
+    sunsetDate,
+    moonsetDate,
+    conjunctionDate,
+    ageHours,
+    isBornBeforeSunset,
+    qDeg: limb.brightLimbAngleDeg,
+    etaDeg: limb.parallacticAngleDeg,
+    chiDeg: limb.zenithLimbAngleDeg,
+    danjonPassed,
+    odehZone,
   };
 }
+
+export interface CrescentReportTextParams {
+  locationName: string;
+  lat: number;
+  lon: number;
+  elevationM?: number;
+  timezoneLabel?: string;
+  offsetMinutes?: number;
+  date: Date;
+  hijriDay: number;
+  hijriMonthName: string;
+  hijriYear: number;
+  result: CrescentVisibilityResult;
+  lang?: string;
+}
+
+function pad2(n: number): string {
+  return String(Math.floor(n)).padStart(2, '0');
+}
+
+function formatUtcTime(d: Date | null): string {
+  if (!d) return '--:--:--';
+  return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}`;
+}
+
+function formatLocalTime(d: Date | null, offsetMinutes: number = 0): string {
+  if (!d) return '--:--:--';
+  const localDate = new Date(d.getTime() + offsetMinutes * 60000);
+  return `${pad2(localDate.getUTCHours())}:${pad2(localDate.getUTCMinutes())}:${pad2(localDate.getUTCSeconds())}`;
+}
+
+function formatCoordinates(lat: number, lon: number): string {
+  const latCard = lat >= 0 ? 'N' : 'S';
+  const lonCard = lon >= 0 ? 'E' : 'O';
+  const absLat = Math.abs(lat);
+  const absLon = Math.abs(lon);
+  const latDeg = Math.floor(absLat);
+  const latMin = Math.floor((absLat - latDeg) * 60);
+  const lonDeg = Math.floor(absLon);
+  const lonMin = Math.floor((absLon - lonDeg) * 60);
+  return `${latDeg}°${pad2(latMin)}' ${latCard}, ${lonDeg}°${pad2(lonMin)}' ${lonCard}`;
+}
+
+/**
+ * Génère le texte intégral, rigoureux et structuré du rapport d'observation du Hilal.
+ */
+export function generateCrescentReportText(params: CrescentReportTextParams): string {
+  const {
+    locationName,
+    lat,
+    lon,
+    elevationM = 10,
+    timezoneLabel = 'UTC+0',
+    offsetMinutes = 0,
+    date,
+    hijriDay,
+    hijriMonthName,
+    hijriYear,
+    result,
+    lang = 'fr',
+  } = params;
+
+  const coordsStr = formatCoordinates(lat, lon);
+  const dateStr = date.toLocaleDateString(lang === 'ar' ? 'ar-SA' : lang === 'en' ? 'en-US' : 'fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const conjUtc = formatUtcTime(result.conjunctionDate);
+  const conjLocal = formatLocalTime(result.conjunctionDate, offsetMinutes);
+  const sunsetUtc = formatUtcTime(result.sunsetDate);
+  const sunsetLocal = formatLocalTime(result.sunsetDate, offsetMinutes);
+  const moonsetUtc = formatUtcTime(result.moonsetDate);
+  const moonsetLocal = formatLocalTime(result.moonsetDate, offsetMinutes);
+
+  const rawAltStr = result.rawAltitude.toFixed(2);
+  const rawElongStr = result.rawElongation.toFixed(2);
+  const rawLagStr = result.rawLagMinutes.toFixed(1);
+
+  if (lang === 'ar') {
+    const ageDesc = result.isBornBeforeSunset
+      ? `وُلد الهلال قبل الغروب بـ ${Math.floor(result.ageHours)} س و ${Math.round((result.ageHours % 1) * 60)} د`
+      : `لم يولد الهلال بعد (الاقتران بعد الغروب بـ ${Math.round(Math.abs(result.ageHours) * 60)} دقيقة)`;
+
+    const verdictCanonique = result.criterionKey === 'not_new_crescent'
+      ? 'استحالة الرؤية لعدم حدوث الاقتران المركزي قبل غروب الشمس. إكمال عدة الشهر ثلاثين يوماً وفقاً للضوابط الشرعية وتقويم أم القرى.'
+      : result.criterionKey === 'moonset_before_sunset'
+      ? 'استحالة الرؤية لغروب القمر قبل الشمس، بالرغم من ولادته الفلكية. إكمال عدة الشهر ثلاثين يوماً استناداً إلى هدي النبي ﷺ.'
+      : result.isVisible
+      ? 'إمكانية ثبوت الرؤية وفقاً لمعايير الفلك الشرعي (معيار عودة).'
+      : 'الرؤية غير ممكنة لعدم استيفاء الشروط الفيزيائية والارتفاع الكافي.';
+
+    return `﷽
+تقرير رصد وتتبع هلال الشهر الهجري (تحري الرؤية)
+مرصد والعصر الفلكي (Wal-Asr)
+────────────────────────────────────────
+
+📍 محطة الرصد والإحداثيات
+• الموقع: ${locationName}
+• الإحداثيات: ${coordsStr} (الارتفاع: ${elevationM}م)
+• النطاق الزمني: ${timezoneLabel}
+
+📅 التقويم الشرعي (مساء 29)
+• التاريخ الميلادي: ${dateStr}
+• التاريخ الهجري: ${hijriDay} ${hijriMonthName} ${hijriYear} هـ
+
+⚡ الاقتران المركزي (ولادة الهلال)
+• التوقيت العالمي (UTC): ${conjUtc} UTC
+• التوقيت المحلي للمحطة: ${conjLocal}
+• حالة الهلال عند الغروب: ${ageDesc}
+
+🌇 أرصاد وقت الغروب (المغرب)
+• غروب الشمس: ${sunsetLocal} (${sunsetUtc} UTC)
+• غروب القمر: ${moonsetLocal} (${moonsetUtc} UTC)
+• مكث الهلال بعد الغروب: ${result.lagMinutesStr} (الدقيق: ${rawLagStr} دقيقة)
+• ارتفاع القمر عند الغروب: ${result.altitudeStr} (الحقيقي: ${rawAltStr}°)
+• الاستطالة الزاوية عن الشمس: ${result.elongationStr} (الحقيقية: ${rawElongStr}°)
+• ميلان قرني الهلال (Meeus/XEphem): ${result.crescentTiltStr} (χ = ${result.chiDeg.toFixed(1)}°)
+
+🔬 التحليل الفيزيائي والظروف الجوية
+• حد دانجون الفيزيائي (1932): ${result.danjonPassed ? 'محقق (≥ 7°)' : `غير محقق (${rawElongStr}° < 7.00° — انقطاع حافة الهلال)`}
+• معيار عودة (2004): النطاق ${result.odehZone}
+• الغلاف الجوي: ${result.atmosphericExtinctionNote || 'ظروف رصد قياسية مستقرة'}
+
+⚖ الحكم الفلكي والشرعي
+• المعيار المعتمد: ${result.criterionText}
+• حالة الرؤية: ${result.statusText}
+• الخلاصة الفقهية: ${verdictCanonique}
+
+────────────────────────────────────────
+✦ تم الاستخراج بدقة عبر تطبيق والعصر (Wal-Asr)
+✦ محركات الحساب: astronomy-engine · astronomyPhysics (Bennett 1982, Meeus ch. 48, XEphem moon.c)`;
+  }
+
+  if (lang === 'en') {
+    const ageDesc = result.isBornBeforeSunset
+      ? `Crescent born ${Math.floor(result.ageHours)}h ${Math.round((result.ageHours % 1) * 60)}m before sunset`
+      : `Not born yet (conjunction occurs ${Math.round(Math.abs(result.ageHours) * 60)}m after sunset)`;
+
+    const verdictCanonique = result.criterionKey === 'not_new_crescent'
+      ? 'Sighting is impossible: geocentric conjunction occurs after sunset. Current month completes 30 days.'
+      : result.criterionKey === 'moonset_before_sunset'
+      ? 'Sighting is physically impossible: moon sets before sun. Current month completes 30 days.'
+      : result.isVisible
+      ? 'Sighting is possible according to Islamic astronomical criteria (Odeh model).'
+      : 'Sighting is impossible due to insufficient altitude and elongation.';
+
+    return `﷽
+CRESCENT VISIBILITY OBSERVATION REPORT (HILAL)
+Wal-Asr Celestial Observatory
+────────────────────────────────────────
+
+📍 OBSERVATION STATION & COORDINATES
+• Location: ${locationName}
+• Coordinates: ${coordsStr} (Elev. ${elevationM}m)
+• Timezone: ${timezoneLabel}
+
+📅 CALENDAR (EVENING OF 29TH)
+• Civil Date: ${dateStr}
+• Hijri Date: ${hijriDay} ${hijriMonthName} ${hijriYear} AH
+
+⚡ GEOCENTRIC CONJUNCTION (NEW MOON)
+• Universal Time (UTC): ${conjUtc} UTC
+• Station Local Time: ${conjLocal}
+• Moon Status at Sunset: ${ageDesc}
+
+🌇 TWILIGHT EPHEMERIS (MAGHRIB)
+• Sunset Time: ${sunsetLocal} (${sunsetUtc} UTC)
+• Moonset Time: ${moonsetLocal} (${moonsetUtc} UTC)
+• Moon Lag after Sunset: ${result.lagMinutesStr} (Exact: ${rawLagStr} min)
+• Moon Altitude at Sunset: ${result.altitudeStr} (Exact: ${rawAltStr}°)
+• Elongation from Sun (ARCL): ${result.elongationStr} (Exact: ${rawElongStr}°)
+• Cusp Tilt (Meeus/XEphem): ${result.crescentTiltStr} (χ = ${result.chiDeg.toFixed(1)}°)
+
+🔬 PHYSICAL ANALYSIS & MODEL
+• Danjon Physical Limit (1932): ${result.danjonPassed ? 'Passed (≥ 7°)' : `Failed (${rawElongStr}° < 7.00° — cusp discontinuity)`}
+• Odeh Visibility Model (2004): Zone ${result.odehZone}
+• Atmosphere: ${result.atmosphericExtinctionNote || 'Standard clear sky conditions'}
+
+⚖ CANONICAL VERDICT (FIQH AL-FALAK)
+• Official Criterion: ${result.criterionText}
+• Sighting Status: ${result.statusText}
+• Jurisprudential Verdict: ${verdictCanonique}
+
+────────────────────────────────────────
+✦ Generated by Wal-Asr Astronomical Observatory
+✦ Engines: astronomy-engine · astronomyPhysics (Bennett 1982, Meeus ch. 48, XEphem moon.c)`;
+  }
+
+  // Version Française (par défaut)
+  const ageDesc = result.isBornBeforeSunset
+    ? `Lune née ${Math.floor(result.ageHours)}h ${Math.round((result.ageHours % 1) * 60)}m avant le coucher du Soleil`
+    : `Lune pas encore née (conjonction ${Math.round(Math.abs(result.ageHours) * 60)} min après le coucher du Soleil)`;
+
+  const verdictCanonique = result.criterionKey === 'not_new_crescent'
+    ? 'Impossibilité astronomique et canonique absolue : la conjonction n’a pas eu lieu avant le coucher du Soleil. Le mois comptera 30 jours conformément à la règle d’Oumm al-Qura.'
+    : result.criterionKey === 'moonset_before_sunset'
+    ? 'Impossibilité optique absolue : la Lune se couche avant le Soleil et se trouve sous l’horizon au crépuscule. Le mois comptera 30 jours conformément à la Sunnah (إكمال العدة).'
+    : result.isVisible
+    ? 'Observation optiquement possible selon les critères astronomiques (modèle d’Odeh).'
+    : 'Observation impossible par manque de hauteur et d’élongation crépusculaire.';
+
+  return `﷽
+RAPPORT D'OBSERVATION DU CROISSANT (HILAL)
+Observatoire Astronomique Wal-Asr
+────────────────────────────────────────
+
+📍 LIEU D'OBSERVATION & COORDONNÉES
+• Station : ${locationName}
+• Position : ${coordsStr} (Alt. ${elevationM}m)
+• Fuseau horaire : ${timezoneLabel}
+
+📅 CALENDRIER DU 29e JOUR
+• Date civile : ${dateStr}
+• Date hégirienne : ${hijriDay} ${hijriMonthName} ${hijriYear} H
+
+⚡ ÉVÉNEMENT ASTRONOMIQUE PIVOT (CONJONCTION)
+• Instant universel (UTC) : ${conjUtc} UTC
+• Heure locale de la station : ${conjLocal}
+• Statut de la Lune au Maghrib : ${ageDesc}
+
+🌇 ÉPHÉMÉRIDES DU CRÉPUSCULE (MAGHRIB)
+• Coucher du Soleil : ${sunsetLocal} (${sunsetUtc} UTC)
+• Coucher de la Lune : ${moonsetLocal} (${moonsetUtc} UTC)
+• Retard sur le Soleil (Lag) : ${result.lagMinutesStr} (Calculé : ${rawLagStr} min)
+• Hauteur de la Lune (h) : ${result.altitudeStr} (Topocentrique : ${rawAltStr}°)
+• Élongation solaire (ARCL) : ${result.elongationStr} (Géocentrique : ${rawElongStr}°)
+• Inclinaison des cornes (Meeus/XEphem) : ${result.crescentTiltStr} (Limbe zénithal χ = ${result.chiDeg.toFixed(1)}°)
+
+🔬 ANALYSE PHYSIQUE & MODÈLE D'ODEH
+• Limite physique de Danjon (1932) : ${result.danjonPassed ? 'Respectée (≥ 7°)' : `Non respectée (${rawElongStr}° < 7.00° — croissant rompu)`}
+• Modèle de visibilité d'Odeh (2004) : Zone ${result.odehZone}
+• Atmosphère réelle : ${result.atmosphericExtinctionNote || 'Conditions crépusculaires de référence (visibilité 25 km)'}
+
+⚖ VERDICT CANONIQUE (FIQH AL-FALAK)
+• Critère officiel : ${result.criterionText}
+• Statut de visibilité : ${result.statusText}
+• Conclusion jurisprudentielle : ${verdictCanonique}
+
+────────────────────────────────────────
+✦ Observatoire Astronomique Wal-Asr (العَصْر)
+✦ Moteurs de calcul : astronomy-engine · astronomyPhysics (Bennett 1982, Meeus ch. 48, XEphem moon.c)`;
+}
+
