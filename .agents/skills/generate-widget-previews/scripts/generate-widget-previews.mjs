@@ -153,7 +153,7 @@ const commonDefs = `
 `;
 
 // =========================================================================
-// 1. WIDGET MEDIUM (Horaires 6 Prières 4x2) - 800 x 400 px
+// 1. WIDGET MEDIUM (Horaires 5 Prières + Chourouq 4x2) - 800 x 400 px
 // =========================================================================
 function generateMediumSvg(mode = 'light') {
   const isLight = mode === 'light';
@@ -228,7 +228,7 @@ function generateMediumSvg(mode = 'light') {
 }
 
 // =========================================================================
-// 2. WIDGET FULL (Dashboard Météo + 6 Prières 4x4) - 800 x 800 px
+// 2. WIDGET FULL (Dashboard Météo + 5 Prières & Chourouq 4x4) - 800 x 800 px
 // =========================================================================
 function generateFullSvg(mode = 'light') {
   const isLight = mode === 'light';
@@ -501,7 +501,7 @@ function generateVerseSvg(mode = 'light') {
 }
 
 // =========================================================================
-// 7. WIDGET CELESTIAL (Dashboard Céleste & 6 Prières 4x4) - 800 x 800 px
+// 7. WIDGET CELESTIAL (Dashboard Céleste & 5 Prières + Chourouq 4x4) - 800 x 800 px
 // =========================================================================
 function generateCelestialSvg(mode = 'light') {
   const isLight = mode === 'light';

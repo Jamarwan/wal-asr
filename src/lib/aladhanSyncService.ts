@@ -18,7 +18,7 @@ export interface AlAdhanPrayerTimings {
 }
 
 export type AlAdhanMatchStatus =
-  | 'exact_match'       // 0 min de différence sur les 6 prières
+  | 'exact_match'       // 0 min de différence sur les 5 prières
   | 'slight_diff'       // <= 2 min (arrondis / réfraction)
   | 'divergent'         // > 2 min
   | 'offline_fallback'; // réseau indisponible sans comparaison possible, ou méthode non supportée

@@ -369,7 +369,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         )
                     )
 
-                    // 7. Grille des 6 Prières rendue en Outfit véritable
+                    // 7. Grille des 5 Prières (+ Chourouq) rendue en Outfit véritable
                     val times = json.optJSONObject("times")
                     val labels = json.optJSONObject("prayerLabels")
                     val isFriday = json.optBoolean("isFriday", false) || Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY

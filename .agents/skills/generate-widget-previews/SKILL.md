@@ -47,14 +47,14 @@ node scripts/generate-widget-previews.mjs --all --no-deploy
 
 | # | Identifiant | Format | Résolution PNG | Description & Spécificités |
 | :-: | :--- | :---: | :---: | :--- |
-| **1** | `medium` | **4x2** | 800 x 400 px | **Grille des 6 Prières** : Badges Ville/Date, héro prochaine prière, 6 colonnes avec mise en avant de la prière active. |
-| **2** | `full` | **4x4 / 4x3** | 800 x 800 px | **Dashboard Météo & Prières** : Météo en direct avec icône Lottie agrandie (78dp), 8 pastilles atmosphériques, progression et grille 6 prières. |
+| **1** | `medium` | **4x2** | 800 x 400 px | **Grille des 5 Prières (+ Chourouq)** : Badges Ville/Date, héro prochaine prière, 6 colonnes (5 prières + Chourouq) avec mise en avant de la prière active. |
+| **2** | `full` | **4x4 / 4x3** | 800 x 800 px | **Dashboard Météo & Prières** : Météo en direct avec icône Lottie agrandie (78dp), 8 pastilles atmosphériques, progression et grille des 5 prières (+ Chourouq). |
 | **3** | `small` | **2x2** | 400 x 400 px | **Prochaine Prière Compacte** : Ville, nom de la prière, heure géante, badge de compte à rebours et date hégirienne. |
 | **4** | `hijri_square` | **2x2** | 400 x 400 px | **Éphéméride Lunaire Carrée** : En-tête croissant de lune, grand chiffre du jour en Or Wal-Asr, nom du jour et mois lunaire. |
 | **5** | `hijri` | **4x1** | 800 x 200 px | **Bandeau Prochaine Prière** : Icône soleil couchant, nom bilingue, pilule centrale interactive, heure canonique (**Sans icône de cloche**). |
 | **6** | `verse` | **4x2** | 800 x 400 px | **Verset du Jour Spirituel** : Badge d'en-tête, calligraphie arabe sacrée KFGQPC Hafs, traduction française, référence et 3 boutons d'action (Audio, Livre, Partage). |
-| **7** | `celestial` | **4x4** | 800 x 800 px | **Dashboard Céleste & Prières** : Bannière dynamique animée (soleil/dunes/minaret), météo intégrée, bandeau héro, barre de progression et grille 6 prières. |
-| **8** | `dashboard` | **4x4** | 800 x 1000 px | **Dashboard Intégral** : Bannière céleste, 8 pastilles météo, 6 horaires de prière et carte complète des phases du cycle lunaire. |
+| **7** | `celestial` | **4x4** | 800 x 800 px | **Dashboard Céleste & Prières** : Bannière dynamique animée (soleil/dunes/minaret), météo intégrée, bandeau héro, barre de progression et grille des 5 prières (+ Chourouq). |
+| **8** | `dashboard` | **4x4** | 800 x 1000 px | **Dashboard Intégral** : Bannière céleste, 8 pastilles météo, 5 prières (+ Chourouq) et carte complète des phases du cycle lunaire. |
 
 ---
 
