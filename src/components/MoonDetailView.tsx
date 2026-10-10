@@ -379,30 +379,8 @@ export const MoonDetailView: React.FC<Props> = ({
     return formatHijriUmmAlQura(now, language, hijriAdjustment);
   }, [dayKey, language, hijriAdjustment]);
 
-  // Période d'observation du nouveau croissant : uniquement au 29e soir du mois hégirien
+  // Période d'observation du nouveau croissant : affiché de façon PERMANENTE tout au long du 29e jour hégirien
   const isObservationPeriod = hijri.day === 29;
-
-  // Statut confirmé par l'utilisateur ou persistant
-  const [isStatusConfirmed, setIsStatusConfirmed] = useState(false);
-  const confirmationKey = `@crescent_confirmed_${hijri.year}_${hijri.monthIndex}`;
-
-  useEffect(() => {
-    AsyncStorage.getItem(confirmationKey)
-      .then((val) => {
-        setIsStatusConfirmed(val === 'true');
-      })
-      .catch(() => { });
-  }, [confirmationKey]);
-
-  const handleConfirmStatus = async () => {
-    setIsStatusConfirmed(true);
-    try {
-      await AsyncStorage.setItem(confirmationKey, 'true');
-    } catch (e) { }
-  };
-
-  // Affichage strictement conditionnel : uniquement pendant la période d'observation (29e soir) et non confirmé
-  const showCrescentNotification = isObservationPeriod && !isStatusConfirmed;
 
   // Modal de prévisualisation et partage du rapport d'observation
   const [showReportModal, setShowReportModal] = useState(false);
@@ -532,8 +510,8 @@ export const MoonDetailView: React.FC<Props> = ({
           </View>
         </View>
 
-        {/* Section Nouveau croissant : uniquement affichée au 29e soir et masquée une fois confirmée */}
-        {showCrescentNotification && (
+        {/* Section Nouveau croissant : affichée de façon PERMANENTE tout au long du 29e jour hégirien */}
+        {isObservationPeriod && (
           <View style={[styles.crescentCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
             <View style={[styles.crescentHeader, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -543,24 +521,25 @@ export const MoonDetailView: React.FC<Props> = ({
                 </Text>
               </View>
 
-              <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                <TouchableOpacity
-                  onPress={() => setShowReportModal(true)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  style={[styles.dismissBtn, { backgroundColor: isDark ? 'rgba(212, 182, 114, 0.15)' : 'rgba(177, 131, 54, 0.12)', borderColor: theme.borderGold }]}
-                  accessibilityLabel={isRTL ? 'تقرير الهلال' : 'Rapport Hilal'}
-                >
-                  <Ionicons name="document-text-outline" size={12} color={theme.gold} />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleConfirmStatus}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  style={[styles.dismissBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
-                >
-                  <Ionicons name="close" size={13} color={theme.textMuted} />
-                </TouchableOpacity>
-              </View>
+              {/* Bouton Rapport bien aéré et distinct dans l'en-tête (AUCUNE croix de fermeture) */}
+              <TouchableOpacity
+                onPress={() => setShowReportModal(true)}
+                hitSlop={{ top: 8, bottom: 8, left: 10, right: 10 }}
+                style={[
+                  styles.headerReportPill,
+                  {
+                    backgroundColor: isDark ? 'rgba(212, 182, 114, 0.16)' : 'rgba(177, 131, 54, 0.14)',
+                    borderColor: theme.borderGold,
+                  },
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+                accessibilityLabel={isRTL ? 'تقرير الهلال' : 'Rapport Hilal'}
+              >
+                <Ionicons name="document-text-outline" size={13} color={theme.gold} />
+                <Text style={[styles.headerReportPillText, { color: theme.gold }]}>
+                  {isRTL ? 'التقرير' : language === 'en' ? 'Report' : 'Rapport'}
+                </Text>
+              </TouchableOpacity>
             </View>
 
             {/* Deuxième ligne : Badge de statut justifié à gauche */}
@@ -684,18 +663,6 @@ export const MoonDetailView: React.FC<Props> = ({
               <Ionicons name="document-text-outline" size={15} color={theme.gold} />
               <Text style={[styles.reportActionBtnText, { color: theme.gold }]}>
                 {isRTL ? 'توليد ومشاركة التقرير الفلكي' : language === 'en' ? 'Generate & Share Full Report' : 'Générer & Partager le rapport'}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Bouton de confirmation du statut */}
-            <TouchableOpacity
-              style={[styles.confirmBtn, { backgroundColor: theme.emeraldMuted, borderColor: theme.borderGold }]}
-              onPress={handleConfirmStatus}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="checkmark-done" size={14} color={isDark ? theme.emeraldLight : theme.emerald} />
-              <Text style={[styles.confirmBtnText, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                {isRTL ? 'تأكيد ثبوت الهلال وإخفاء الإشعار' : language === 'en' ? 'Confirm status & dismiss' : 'Confirmer le statut · Masquer'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -1109,6 +1076,20 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
+  },
+  headerReportPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3.5,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  headerReportPillText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
   },
   crescentRowsList: {
     gap: 6,

@@ -8,9 +8,9 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-MIT-0F4D44.svg?style=for-the-badge)](LICENSE)
 
-**Observatoire céleste, Horaires de prière islamiques de très haute précision, Saint Coran avec récitation audio, 8 Widgets Android, Cosmologie coranique et Alignement solaire de la Qibla (*Ta'āmud*).**
+**Observatoire céleste, Détection du Hilal & Rapports d'observation en temps réel, Horaires de prière islamiques de très haute précision, Saint Coran avec récitation audio, 8 Widgets Android, Cosmologie coranique et Alignement solaire de la Qibla (*Ta'āmud*).**
 
-[Fonctionnalités](#-fonctionnalités-majeures) • [Coran & Cosmologie](#-module-saint-coran--cosmologie) • [8 Widgets Android](#-les-8-widgets-android-natifs) • [Design System](#-charte-graphique--design-system) • [Architecture](#-architecture-du-projet) • [Scripts & Outils](#-scripts-et-outils)
+[Fonctionnalités](#-fonctionnalités-majeures) • [Observatoire Hilal & Rapports](#-8-observatoire-du-nouveau-croissant-hilal--générateur-de-rapports-temps-réel-exclusivité-29ᵉ-soir) • [Coran & Cosmologie](#-module-saint-coran--cosmologie) • [8 Widgets Android](#-les-8-widgets-android-natifs) • [Design System](#-charte-graphique--design-system) • [Architecture](#-architecture-du-projet) • [Scripts & Outils](#-scripts-et-outils)
 
 </div>
 
@@ -108,7 +108,37 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
   - **Moteur vectoriel astronomique (`MoonPhaseIcon`)** : Modélisation géométrique SVG exacte du terminateur lunaire et calcul de fraction illuminée normalisée.
   - Calendrier Hégirien Umm Al-Qura dynamique avec suivi des 12 lunaisons et ajustement fin ($\pm 1, \pm 2\text{ jours}$).
 
-### 🌤️ 8. Météo Ouverte, Satellites en Direct & Animations Lottie
+### 🌙 8. Observatoire du Nouveau Croissant (*Hilal*) & Générateur de Rapports Temps Réel (Exclusivité 29ᵉ Soir)
+
+> **Spécificité liturgique & canonique** : Cette fonctionnalité majeure et sa fenêtre dédiée **ne s'activent dans l'application qu'au 29ᵉ soir de chaque mois hégirien** (la *Nuit du Doute* / *Laylat ash-Shakk* / nuit d'observation légale). Elle demeure masquée les 28 autres jours du cycle pour préserver la pureté et la lisibilité de l'interface, puis se réveille automatiquement à chaque échéance lunaire pour éclairer le verdict du début de mois (Ramadan, Shawwal/Aïd al-Fitr, Dhul Hijja/Aïd al-Adha, etc.).
+
+- **Dynamisme Temps Réel Intégral & Dépendance GPS Mobile** :
+  - **Mode Local (Position GPS du smartphone)** :
+    - Détection continue des coordonnées géodésiques WGS-84 réelles du terminal, de son altitude, de la ville active et de son fuseau horaire exact.
+    - Tous les paramètres d'observation (coucher du Soleil, coucher de la Lune, retard $Lag$, hauteur topocentrique $h$, élongation $ARCL$ et orientation des cornes) sont recalculés à la seconde près pour l'emplacement physique réel du smartphone. Si l'utilisateur voyage (ex. de Dakar à Paris, Casablanca ou Tokyo), le rapport bascule instantanément sur le ciel crépusculaire de la nouvelle position.
+  - **Mode Sainte Kaaba (La Mecque)** :
+    - Bascule tactile instantanée via le sélecteur d'en-tête vers les coordonnées sacrées de La Mecque ($21.4225^\circ\text{ N}, 39.8262^\circ\text{ E}$, UTC+3) pour confronter immédiatement la visibilité locale aux critères officiels du calendrier **Oumm al-Qura (KACST)**.
+
+- **Chaîne Astrophysique & Modélisation de Pointe (`astronomyPhysics` & `crescentVisibility`)** :
+  - **Conjonction géocentrique universelle (Phase 0° / *Al-Mahaq*)** : Calcul à la seconde près de l'instant de naissance physique de la nouvelle Lune.
+  - **Détection bidirectionnelle du coucher lunaire** : Recherche adaptative par rapport au coucher du Soleil ($+1.0\text{ j}$ si la Lune est au-dessus de l'horizon, $-1.0\text{ j}$ si elle est en dessous), éliminant tout saut temporel aberrant de 24h lorsque la Lune se couche avant le Soleil.
+  - **Retard sur le Soleil ($Lag = T_{\text{moonset}} - T_{\text{sunset}}$)** et **Hauteur topocentrique au crépuscule ($h$)**.
+  - **Limite physique absolue d'André Danjon (1932/1936)** : Invalidation immédiate si l'élongation $ARCL < 7.0^\circ$ (rupture physique du croissant provoquée par l'ombre des reliefs et cratères lunaires).
+  - **Modèle de visibilité du Dr. Mohammad Odeh (2004) & Critère de Yallop (HMNAO)** : Classification rigoureuse en Zones A (œil nu), B (aide optique), C (optique uniquement) et D (non visible).
+  - **Orientation du limbe et inclinaison des cornes (Jean Meeus ch. 48 & XEphem `moon.c`)** : Calcul trigonométrique sphérique précis de l'angle du limbe éclairé $q$, de l'angle parallactique local $\eta$ et de l'angle zénithal des cornes $\chi = q - \eta$.
+  - **Atmosphère réelle & Extinction optique (Copernicus CAMS)** : Intégration en direct de l'épaisseur optique des aérosols (AOD 550 nm), des poussières sahariennes en suspension ($\mu\text{g/m}^3$) et de la visibilité météorologique.
+
+- **Générateur & Partage Natif de Rapports d'Observation (`CrescentReportModal`)** :
+  - **Bouton d'en-tête `[📄]` & Bouton d'action doré pleine largeur** : Déclenche l'ouverture de la modal officielle de rapport encadrée par le dégradé d'Or 7-stops.
+  - **Synthèse à 3 niveaux** :
+    1. Badge de statut d'observation (*« Observation improbable ce soir »* ou *« Observation possible ce soir »*) et critère canonique officiel.
+    2. Grille 2×2 des 4 paramètres clés au Maghrib (Hauteur, Élongation, Retard/Lag, Inclinaison des cornes).
+    3. Zone de texte brut du rapport officiel complet, parfaitement indenté et structuré.
+  - **Partage natif universel** : Envoi immédiat en un clic vers WhatsApp, Telegram, Email, SMS, réseaux sociaux et comités d'observation de la Lune via le menu de partage natif du système d'exploitation.
+  - **Multilinguisme natif (Français, Arabe, Anglais)** : Rapport généré dynamiquement dans la langue active de l'utilisateur, avec calligraphie et terminologie astronomique adaptée.
+  - **Rapports d'audit de référence** : Étude astrophysique comparative complète archivée dans [`reports/rapport_comparatif_hilal_dakar_mecque.md`](file:///c:/Users/AI_SSE/wal-asr/reports/rapport_comparatif_hilal_dakar_mecque.md) et [`reports/analyse_visibilite_nouveau_croissant.md`](file:///c:/Users/AI_SSE/wal-asr/reports/analyse_visibilite_nouveau_croissant.md).
+
+### 🌤️ 9. Météo Ouverte, Satellites en Direct & Animations Lottie
 - **Flux satellitaire infrarouge mondial en direct (NOAA / SSEC RealEarth™)** :
   - Intégration de la mosaïque composite infrarouge globale (*Global IR Composite*) issue de la constellation géostationnaire planétaire : **Meteosat-9/10/11** (Afrique, Europe, Moyen-Orient), **GOES-16/18** (Amériques, Atlantique, Pacifique) et **Himawari-9** (Asie, Océanie).
   - Canal infrarouge thermique 10.7 µm permettant de visualiser en continu la masse nuageuse réelle **de jour comme de nuit** sans discontinuité.
@@ -121,7 +151,7 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
 - **Cartes de versets thématiques & Partage** :
   - Rapprochement spirituel entre le temps céleste et les passages coraniques (`CelestialVerseCard`, `WeatherVerseCard`, `VerseOfTheDayCard`) et module de partage d'images haute résolution (`VerseShareModal`).
 
-### 🔔 9. Notifications & Notification Permanente
+### 🔔 10. Notifications & Notification Permanente
 - Moteur de notification propulsé par **Notifee** (`@notifee/react-native`) avec canaux d'importance maximale (`HIGH_IMPORTANCE`).
 - Notification permanente de la prière en cours avec barre de progression temporelle et dégradé métallique du thème actif.
 - Gestion d'Adhans complets et pré-écoute interactive scrubbable (`AudioScrubberBar`).
