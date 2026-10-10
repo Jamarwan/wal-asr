@@ -478,20 +478,24 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
     `Angle parallactique η = ${limbSample.parallacticAngleDeg.toFixed(1)}°, Angle limbe q = ${limbSample.brightLimbAngleDeg.toFixed(1)}°, Angle zénithal χ = ${limbSample.zenithLimbAngleDeg.toFixed(1)}°`
   );
 
-  const crescentSample = calculateCrescentVisibility(KAABA_LAT, KAABA_LNG, new Date(2026, 2, 19), 'fr');
+  const testHilalInstant = new Date('2026-10-10T10:40:00Z');
+  const kaabaHilal = calculateCrescentVisibility(KAABA_LAT, KAABA_LNG, testHilalInstant, 'fr');
+  const dakarHilal = calculateCrescentVisibility(14.6928, -17.4467, testHilalInstant, 'fr');
+
   const crescentOk =
-    crescentSample.title &&
-    typeof crescentSample.isVisible === 'boolean' &&
-    typeof crescentSample.lagMinutes === 'number' &&
-    !isNaN(crescentSample.altitudeDeg) &&
-    !isNaN(crescentSample.elongationDeg);
+    kaabaHilal.criterionKey === 'not_new_crescent' &&
+    kaabaHilal.lagMinutes === -17 &&
+    dakarHilal.criterionKey === 'moonset_before_sunset' &&
+    dakarHilal.lagMinutes === -9 &&
+    kaabaHilal.sunsetDate.toISOString().slice(0, 10) === '2026-10-10' &&
+    dakarHilal.sunsetDate.toISOString().slice(0, 10) === '2026-10-10';
 
   recordCheck(
     'Moon',
     'LUN-04',
     'Modèle de visibilité du croissant islamique (Critère Odeh / Yallop)',
     crescentOk ? 'PASS' : 'FAIL',
-    `Test à La Mecque : Lag = ${crescentSample.lagMinutes} min, Alt = ${crescentSample.altitudeStr}, Elong = ${crescentSample.elongationStr}, Statut = « ${crescentSample.statusText} »`
+    `29 Rabia II 1448 : La Mecque (Lag=${kaabaHilal.lagMinutes}m, ${kaabaHilal.criterionKey}) | Dakar (Lag=${dakarHilal.lagMinutes}m, ${dakarHilal.criterionKey})`
   );
 
   const uqCriterion = checkMeccaUmmAlQuraCriterion(new Date('2026-02-17T12:00:00Z'));

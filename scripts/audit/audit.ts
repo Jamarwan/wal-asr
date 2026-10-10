@@ -39,6 +39,7 @@ const CFG = {
   appJson: 'app.json',
   kotlinAdhan: 'android/app/src/main/java/com/walasr/app/adhan',
   kotlinWidget: 'android/app/src/main/java/com/walasr/app/widget',
+  crescent: 'src/lib/crescentVisibility.ts',
   res: 'android/app/src/main/res',
   raw: 'android/app/src/main/res/raw',
 };
@@ -491,6 +492,52 @@ async function sectionPhysics() {
       if (eph.getMoonPhaseCode(e.phaseAngle) !== e.moonPhaseCode) errs.push(`${d.toISOString().slice(0, 10)} code ${e.moonPhaseCode}`);
     }
     return errs.length ? bad(errs.slice(0, 4).join(' ; ')) : ok();
+  });
+
+  let cresc: any;
+  try { cresc = await load(CFG.crescent); } catch {}
+
+  await check(S, 'C8', 'Hilal (croissant lunaire) : critère Odeh/Yallop, coucher du soleil & indépendance du fuseau', () => {
+    if (!cresc || typeof cresc.calculateCrescentVisibility !== 'function') return skip('calculateCrescentVisibility absent');
+    const f = cresc.calculateCrescentVisibility;
+    const testInstant = new RealDate('2026-10-10T10:40:00Z');
+    const errs: string[] = [];
+
+    // 1. Station La Mecque (Sainte Kaaba) au 29 Rabia ath-Thani 1448 H
+    const kaaba = f(21.4225241, 39.8261818, testInstant, 'fr');
+    if (!kaaba.sunsetDate || kaaba.sunsetDate.toISOString().slice(0, 10) !== '2026-10-10') {
+      errs.push(`La Mecque : coucher calculé ${kaaba.sunsetDate?.toISOString()} (attendu le 2026-10-10)`);
+    }
+    // Conjonction à 15h50 UTC après le coucher à 15h00 UTC -> pas encore né
+    if (kaaba.criterionKey !== 'not_new_crescent') {
+      errs.push(`La Mecque : critère '${kaaba.criterionKey}' (attendu 'not_new_crescent')`);
+    }
+    if (kaaba.lagMinutes !== -17) {
+      errs.push(`La Mecque : lag ${kaaba.lagMinutes} min (attendu -17 min)`);
+    }
+
+    // 2. Station Dakar (Local) au 29 Rabia ath-Thani 1448 H
+    const dakar = f(14.6928, -17.4467, testInstant, 'fr');
+    if (!dakar.sunsetDate || dakar.sunsetDate.toISOString().slice(0, 10) !== '2026-10-10') {
+      errs.push(`Dakar : coucher calculé ${dakar.sunsetDate?.toISOString()} (attendu le 2026-10-10)`);
+    }
+    // Conjonction à 15h50 UTC avant le coucher à 18h52 UTC mais Lune couchée à 18h43 -> couchée avant soleil
+    if (dakar.criterionKey !== 'moonset_before_sunset') {
+      errs.push(`Dakar : critère '${dakar.criterionKey}' (attendu 'moonset_before_sunset')`);
+    }
+    if (dakar.lagMinutes !== -9) {
+      errs.push(`Dakar : lag ${dakar.lagMinutes} min (attendu -9 min)`);
+    }
+
+    // 3. Cas visible : simulation croissant visible (Zone A/B)
+    const visSample = f(14.6928, -17.4467, new RealDate('2026-10-11T12:00:00Z'), 'fr');
+    if (!visSample.isCrescentWindow) {
+      errs.push(`2026-10-11 devrait être dans la fenêtre du nouveau croissant (âge <= 3j)`);
+    }
+
+    return errs.length
+      ? bad(errs.join(' ; '))
+      : ok(`La Mecque (Lag -17 min, non né) & Dakar (Lag -9 min, couché avant le Soleil) vérifiés avec succès`);
   });
 }
 
