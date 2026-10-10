@@ -800,6 +800,7 @@ function writeReport() {
   const count = (s: Status) => results.filter((r) => r.status === s).length;
   const sections = [...new Set(results.map((r) => r.section))];
   let md = `# Audit Wal-Asr\n\nDate : ${new RealDate().toISOString()}\n\n` +
+    `> **Auteur** : Antigravity AI Engine (Wal-Asr Astrophysics & System Audit)  \n\n` +
     `**Résumé : ${count('pass')} OK · ${count('warn')} avertissements · ${count('fail')} échecs · ${count('skip')} ignorés**\n`;
   for (const s of sections) {
     md += `\n## ${s}\n\n| | Id | Contrôle | Détail |\n|---|---|---|---|\n`;

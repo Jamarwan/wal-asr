@@ -644,6 +644,7 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
 
     let md = `# Rapport d'Audit Astronomique & Astrophysique — Wal-Asr\n\n`;
     md += `> **Date d'exécution** : ${nowIso}  \n`;
+    md += `> **Auteur** : Antigravity AI Engine (Wal-Asr Astrophysics & System Audit)  \n`;
     md += `> **Résultat global** : ${passCount}/${totalCount} tests validés (${failCount === 0 ? 'SUCCÈS TOTAL' : 'ATTENTION REQUISE'})  \n\n`;
     md += `## 1. Matrice des Vérifications Numériques\n\n`;
     md += `| Domaine | ID | Titre | Statut | Résultat & Mesure |\n`;
