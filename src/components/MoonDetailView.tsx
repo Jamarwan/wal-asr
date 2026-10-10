@@ -514,46 +514,47 @@ export const MoonDetailView: React.FC<Props> = ({
         {showCrescentNotification && (
           <View style={[styles.crescentCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
             <View style={[styles.crescentHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }, isRTL && { flexDirection: 'row-reverse' }]}>
                 <MaterialCommunityIcons name="moon-waxing-crescent" size={16} color={theme.emerald} />
                 <Text style={[styles.crescentTitle, { color: theme.textPrimary }]}>
                   {crescent.title}
                 </Text>
               </View>
 
-              <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, isRTL && { flexDirection: 'row-reverse' }]}>
-                <View
+              <TouchableOpacity
+                onPress={handleConfirmStatus}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={[styles.dismissBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
+              >
+                <Ionicons name="close" size={13} color={theme.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Deuxième ligne : Badge de statut justifié à gauche */}
+            <View style={[styles.crescentBadgeRow, isRTL && { alignItems: 'flex-end' }]}>
+              <View
+                style={[
+                  styles.crescentBadge,
+                  {
+                    backgroundColor: crescent.isVisible ? theme.emeraldMuted : (isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.10)'),
+                    borderColor: crescent.isVisible ? theme.borderGold : '#EF4444',
+                  },
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
+                <Ionicons
+                  name={crescent.isVisible ? 'checkmark-circle' : 'close-circle'}
+                  size={12}
+                  color={crescent.isVisible ? theme.emerald : '#EF4444'}
+                />
+                <Text
                   style={[
-                    styles.crescentBadge,
-                    {
-                      backgroundColor: crescent.isVisible ? theme.emeraldMuted : (isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.10)'),
-                      borderColor: crescent.isVisible ? theme.borderGold : '#EF4444',
-                    },
-                    isRTL && { flexDirection: 'row-reverse' },
+                    styles.crescentBadgeText,
+                    { color: crescent.isVisible ? theme.emerald : '#EF4444' },
                   ]}
                 >
-                  <Ionicons
-                    name={crescent.isVisible ? 'checkmark-circle' : 'close-circle'}
-                    size={12}
-                    color={crescent.isVisible ? theme.emerald : '#EF4444'}
-                  />
-                  <Text
-                    style={[
-                      styles.crescentBadgeText,
-                      { color: crescent.isVisible ? theme.emerald : '#EF4444' },
-                    ]}
-                  >
-                    {crescent.statusText}
-                  </Text>
-                </View>
-
-                <TouchableOpacity
-                  onPress={handleConfirmStatus}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  style={[styles.dismissBtn, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}
-                >
-                  <Ionicons name="close" size={13} color={theme.textMuted} />
-                </TouchableOpacity>
+                  {crescent.statusText}
+                </Text>
               </View>
             </View>
 
@@ -600,7 +601,7 @@ export const MoonDetailView: React.FC<Props> = ({
                 <Text style={[styles.crescentDataLabel, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
                   {isRTL ? 'المعيار' : language === 'en' ? 'Criterion' : 'Critère'}
                 </Text>
-                <Text style={[styles.crescentDataVal, { color: theme.emerald, fontWeight: '700' }]}>
+                <Text style={[styles.crescentDataVal, { color: crescent.isVisible ? theme.emerald : (isDark ? '#F87171' : '#EF4444'), fontWeight: '700' }]}>
                   {crescent.criterionText}
                 </Text>
               </View>
@@ -1012,10 +1013,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  crescentBadgeRow: {
+    width: '100%',
+    alignItems: 'flex-start',
     marginBottom: 10,
   },
   crescentTitle: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.3,
@@ -1023,14 +1029,14 @@ const styles = StyleSheet.create({
   crescentBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3.5,
     borderRadius: 8,
     borderWidth: 1,
   },
   crescentBadgeText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },

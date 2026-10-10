@@ -26,38 +26,65 @@ export function calculateCrescentVisibility(
   atmosphericContext?: { aod550?: number; visibilityM?: number; dustUgM3?: number }
 ): CrescentVisibilityResult {
   const obs = new Astronomy.Observer(lat, lon, 10);
-  const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
 
-  // 1. Prochain coucher du soleil
-  let sunsetEv = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, date, 1.2);
+  // 1. Coucher du soleil du jour civil d'observation (29e jour hégirien)
+  const localMidday = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
+  let sunsetEv = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, localMidday, 1.0);
   if (!sunsetEv) {
-    sunsetEv = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, startOfDay, 1.2);
+    sunsetEv = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, date, 1.2);
   }
   const sunsetDate = sunsetEv ? sunsetEv.date : date;
 
-  // 2. Âge de la Lune au coucher du soleil (jours depuis la dernière nouvelle lune)
-  const prevNewMoon = Astronomy.SearchMoonQuarter(new Date(sunsetDate.getTime() - 32 * 86400000));
-  let lastNewMoonDate = sunsetDate;
-  let q = prevNewMoon;
-  while (q && q.time.date < sunsetDate) {
-    if (q.quarter === 0) lastNewMoonDate = q.time.date;
-    q = Astronomy.NextMoonQuarter(q);
-  }
-  const ageDays = (sunsetDate.getTime() - lastNewMoonDate.getTime()) / 86400000;
-  const isCrescentWindow = ageDays <= 3.0;
+  // 2. Conjonction géocentrique (Nouvelle Lune) la plus proche de sunsetDate
+  const conjSearchStart = new Date(sunsetDate.getTime() - 3 * 86400000);
+  const conjEvent = Astronomy.SearchMoonPhase(0, conjSearchStart, 6);
+  const conjunctionDate = conjEvent ? conjEvent.date : null;
 
-  // 3. Coucher de la lune après le coucher du soleil -> lag en minutes
-  const moonsetEv = Astronomy.SearchRiseSet(Astronomy.Body.Moon, obs, -1, sunsetDate, 1.2);
-  const moonsetDate = moonsetEv ? moonsetEv.date : null;
+  // La conjonction doit avoir eu lieu avant le coucher du soleil pour qu'un nouveau croissant existe
+  const isBornBeforeSunset = Boolean(
+    conjunctionDate && conjunctionDate.getTime() < sunsetDate.getTime()
+  );
 
+  // Âge de la Lune au coucher du soleil
+  const ageHours = isBornBeforeSunset && conjunctionDate
+    ? (sunsetDate.getTime() - conjunctionDate.getTime()) / 3600000
+    : 0;
+  const ageDays = ageHours / 24;
+  const isCrescentWindow = isBornBeforeSunset && ageDays <= 3.0;
+
+  // 3. Hauteur de la Lune au coucher du soleil
+  const sunEquSunset = Astronomy.Equator(Astronomy.Body.Sun, sunsetDate, obs, true, true);
+  const moonEquSunset = Astronomy.Equator(Astronomy.Body.Moon, sunsetDate, obs, true, true);
+  const moonHorSunset = Astronomy.Horizon(sunsetDate, obs, moonEquSunset.ra, moonEquSunset.dec, 'normal');
+
+  // Horizon standard : -50' (-0.8333°) tenant compte de la réfraction moyenne (34') et du demi-diamètre (16')
+  const isMoonAboveHorizonAtSunset = moonHorSunset.altitude > -0.8333;
+
+  // 4. Coucher de la lune et décalage (lag) en minutes
+  let moonsetDate: Date | null = null;
   let lagMinutes = 0;
-  let bestTime = sunsetDate;
-  if (moonsetDate) {
-    lagMinutes = Math.round((moonsetDate.getTime() - sunsetDate.getTime()) / 60000);
-    bestTime = new Date(sunsetDate.getTime() + (4 / 9) * (moonsetDate.getTime() - sunsetDate.getTime()));
+
+  if (isMoonAboveHorizonAtSunset) {
+    // La Lune est au-dessus de l'horizon au coucher : elle se couche APRÈS le Soleil (recherche en avant)
+    const nextMoonset = Astronomy.SearchRiseSet(Astronomy.Body.Moon, obs, -1, sunsetDate, 1.0);
+    moonsetDate = nextMoonset ? nextMoonset.date : null;
+    lagMinutes = moonsetDate ? Math.round((moonsetDate.getTime() - sunsetDate.getTime()) / 60000) : 0;
+  } else {
+    // La Lune est sous l'horizon au coucher : elle s'est couchée AVANT le Soleil (recherche en arrière)
+    const prevMoonset = Astronomy.SearchRiseSet(Astronomy.Body.Moon, obs, -1, sunsetDate, -1.0);
+    moonsetDate = prevMoonset ? prevMoonset.date : null;
+    lagMinutes = moonsetDate ? Math.round((moonsetDate.getTime() - sunsetDate.getTime()) / 60000) : 0;
+    if (lagMinutes > 0) lagMinutes = -Math.abs(lagMinutes);
+    if (lagMinutes === 0) lagMinutes = -1;
   }
 
-  // 4. Géométrie topocentrique au "Best Time" de Yallop
+  // 5. Instant de meilleure visibilité (Best Time de Yallop / Odeh)
+  // T_best = T_sunset + (4/9) * Lag uniquement si Lag > 0. Si la Lune est déjà sous l'horizon, on évalue au coucher du soleil.
+  const bestTime = (lagMinutes > 0 && moonsetDate)
+    ? new Date(sunsetDate.getTime() + (4 / 9) * (moonsetDate.getTime() - sunsetDate.getTime()))
+    : sunsetDate;
+
+  // 6. Géométrie topocentrique à l'instant optimal (ou au coucher du soleil si déjà couchée)
   const sunEqu = Astronomy.Equator(Astronomy.Body.Sun, bestTime, obs, true, true);
   const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, bestTime, obs, true, true);
   const sunHor = Astronomy.Horizon(bestTime, obs, sunEqu.ra, sunEqu.dec, 'normal');
@@ -67,26 +94,30 @@ export function calculateCrescentVisibility(
   const arcl = Astronomy.AngleBetween(sunEqu.vec, moonEqu.vec);
   const elongationDeg = Math.round(arcl);
 
-  // 5. Orientation du limbe et inclinaison des cornes (Meeus / XEphem moon.c)
+  // 7. Orientation du limbe et inclinaison des cornes (Meeus / XEphem moon.c)
   const limb = calculateMoonLimbOrientation(bestTime, lat, lon);
   const crescentTiltDeg = Math.round(limb.zenithLimbAngleDeg);
   const crescentTiltStr = `${crescentTiltDeg}°`;
 
-  // 6. Impact de l'atmosphère réelle en ligne (CAMS AOD, poussières sahariennes, visibilité)
+  // 8. Impact de l'atmosphère réelle en ligne (CAMS AOD, poussières sahariennes, visibilité)
   let atmosphericExtinctionNote: string | undefined = undefined;
   const aod = atmosphericContext?.aod550 ?? 0.15;
   const dust = atmosphericContext?.dustUgM3 ?? 0;
   const vis = atmosphericContext?.visibilityM ?? 25000;
 
-  // 7. Critère Odeh (2004) & Visibilité
+  // 9. Critère Odeh (2004) & Visibilité
   let isVisible = false;
   let criterionKey = 'not_new_crescent';
 
-  if (lagMinutes <= 0) {
+  if (!isBornBeforeSunset) {
+    criterionKey = 'not_new_crescent';
+    isVisible = false;
+  } else if (lagMinutes <= 0 || !isMoonAboveHorizonAtSunset) {
     criterionKey = 'moonset_before_sunset';
     isVisible = false;
-  } else if (!isCrescentWindow) {
-    criterionKey = 'not_new_crescent';
+  } else if (arcl < 7.0) {
+    // Limite physique de Danjon : sous 7°, le croissant est interrompu par les cratères lunaires
+    criterionKey = 'odeh_d';
     isVisible = false;
   } else {
     const arcv = moonHor.altitude - sunHor.altitude;
