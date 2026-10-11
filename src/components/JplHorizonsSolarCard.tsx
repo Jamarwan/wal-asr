@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
@@ -10,6 +10,7 @@ interface Props {
   lon: number;
   cityName?: string;
   language?: SupportedLanguage;
+  now?: Date;
 }
 
 export const JplHorizonsSolarCard: React.FC<Props> = ({
@@ -17,14 +18,25 @@ export const JplHorizonsSolarCard: React.FC<Props> = ({
   lon,
   cityName = 'Ma Position',
   language = 'fr',
+  now: propNow,
 }) => {
   const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
 
-  const now = useMemo(() => new Date(), []);
+  // Si now n'est pas fourni par le parent, on rafraîchit en direct toutes les 5 secondes
+  const [internalNow, setInternalNow] = useState<Date>(new Date());
+
+  useEffect(() => {
+    if (propNow) return;
+    const timer = setInterval(() => setInternalNow(new Date()), 5000);
+    return () => clearInterval(timer);
+  }, [propNow]);
+
+  const effectiveDate = propNow || internalNow;
+
   const ephem = useMemo(() => {
-    return computeJplHorizonsSolarEphemeris(lat, lon, now);
-  }, [lat, lon, now]);
+    return computeJplHorizonsSolarEphemeris(lat, lon, effectiveDate);
+  }, [lat, lon, effectiveDate]);
 
   const num = (val: string | number) => {
     if (isRTL) return toArabicDigits(val);
@@ -160,7 +172,7 @@ export const JplHorizonsSolarCard: React.FC<Props> = ({
             ]}
           >
             <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-              📐 {language === 'ar' ? 'الزاوية المنظورية (q)' : language === 'en' ? 'Parallactic Angle (q)' : 'Angle Parallactique (q)'}
+              📐 {language === 'ar' ? 'الزاوية المنظورية' : language === 'en' ? 'Parallactic Angle' : 'Angle Parallactique'}
             </Text>
             <Text style={[styles.metricVal, { color: isDark ? theme.emeraldLight : theme.emerald }]} numberOfLines={1}>
               {num(ephem.parallacticAngleStr)}

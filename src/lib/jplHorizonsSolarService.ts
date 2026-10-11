@@ -1,5 +1,5 @@
 import * as Astronomy from 'astronomy-engine';
-import { getSubSolarRegion, calculateSolarParallacticAngle } from './nasaSolarService';
+import { getSubSolarRegion, calculateSolarParallacticAngle, getSolarPPositionAngle } from './nasaSolarService';
 
 export interface JplHorizonsSolarData {
   // Coordonnées Équatoriales de la date (JPL DE440)
@@ -133,19 +133,13 @@ export function computeJplHorizonsSolarEphemeris(
   const distanceToSubSolarStr = `${Math.round(distanceToSubSolarKm).toLocaleString('fr-FR')} km`;
 
   // 6. Orientation Physique du Pôle Nord Solaire (Carrington P)
-  // Formule standard de l'angle de position P du pôle nord solaire par rapport au nord céleste
-  const sunEcl = Astronomy.SunPosition(date);
-  const lambdaDeg = sunEcl.elon;
-  const obliquityDeg = 23.4392911; // Écliptique J2000 standard
-  const lambdaRad = (lambdaDeg * Math.PI) / 180;
-  const epsRad = (obliquityDeg * Math.PI) / 180;
-
-  // P = arctan(-tan(eps) * cos(lambda))
-  const polePosAngleRad = Math.atan(-Math.tan(epsRad) * Math.cos(lambdaRad));
-  const polePosAngleDeg = (polePosAngleRad * 180) / Math.PI;
+  // Formule complète de l'angle de position P du pôle nord solaire par rapport au nord céleste (Meeus chap. 29)
+  const polePosAngleDeg = getSolarPPositionAngle(date);
 
   // B0 (Latitude héliographique du centre du disque terrestre)
   // Inclinaison de l'axe de rotation du Soleil (I = 7.25°, nœud ascendant Omega = 75.76°)
+  const sunEcl = Astronomy.SunPosition(date);
+  const lambdaDeg = sunEcl.elon;
   const sinB0 = Math.sin(((lambdaDeg - 75.76) * Math.PI) / 180) * Math.sin((7.25 * Math.PI) / 180);
   const heliographicLatDeg = (Math.asin(sinB0) * 180) / Math.PI;
 

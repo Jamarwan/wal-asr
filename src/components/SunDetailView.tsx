@@ -829,6 +829,7 @@ export const SunDetailView: React.FC<Props> = ({
           lon={lon}
           cityName={weather?.cityName || 'Ma Ville'}
           language={language}
+          now={now}
         />
 
         {/* Physique & Optique Atmosphérique Card (Bennett 1982, Hardie 1962, CAMS) */}
