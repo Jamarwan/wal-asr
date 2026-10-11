@@ -537,6 +537,9 @@ export function computeCelestialSphere(
   const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
   let dateStr = date.toLocaleDateString(locale, dOptions);
   let timeStr = new Intl.DateTimeFormat(locale, tOptions).format(date);
+  if (isKaaba || effectiveTz === 'Asia/Riyadh') {
+    timeStr = `${timeStr} UTC+3`;
+  }
   if (language === 'ar') {
     dateStr = toArabicDigits(dateStr);
     timeStr = toArabicDigits(timeStr);
