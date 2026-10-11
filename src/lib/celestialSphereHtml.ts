@@ -392,23 +392,31 @@ export function buildCelestialSphereHtml({
 
   function makeAltGradSprite(text) {
     var c = document.createElement('canvas');
-    c.width = 128; c.height = 64;
+    c.width = 256; c.height = 128;
     var ctx = c.getContext('2d');
-    ctx.font = '600 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.font = 'bold 54px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-    ctx.shadowBlur = 6;
-    ctx.fillText(text, 64, 32);
+    // Contour noir net et épais pour détacher le texte de tout fond
+    ctx.strokeStyle = 'rgba(2, 6, 23, 0.95)';
+    ctx.lineWidth = 8;
+    ctx.strokeText(text, 128, 64);
+    // Texte blanc céleste brillant avec éclat lumineux
+    ctx.fillStyle = '#FFFFFF';
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.8)';
+    ctx.shadowBlur = 8;
+    ctx.fillText(text, 128, 64);
     var t = new THREE.CanvasTexture(c);
     var m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false });
     var s = new THREE.Sprite(m);
-    s.scale.set(1.5, 0.75, 1);
+    s.scale.set(3.2, 1.6, 1);
     return s;
   }
 
-  // Anneaux parallèles d'altitude (+75°, +60°, +45°, +30°, +15°, -15°, -30°, -45°, -60°, -75°)
+  // Anneaux parallèles d'altitude (+75° à -75°)
   var altLevels = [75, 60, 45, 30, 15, -15, -30, -45, -60, -75];
+  // Niveaux affichant une étiquette textuelle (aérés pour éviter tout télescopage avec Zénith/Nadir)
+  var labeledLevels = [60, 45, 30, 15, -15, -30, -45, -60];
+
   altLevels.forEach(function(deg) {
     var altRad = deg * Math.PI / 180;
     var rRing = horizonR * Math.cos(altRad);
@@ -424,27 +432,29 @@ export function buildCelestialSphereHtml({
     var geo = new THREE.BufferGeometry().setFromPoints(pts);
     gridGroup.add(new THREE.LineLoop(geo, isMajor ? gridMainMat : gridSubMat));
 
-    // Graduations altitudes textuelles le long des méridiens Sud et Nord
-    var labelTxt = (deg > 0 ? '+' : '') + deg + '°';
-    if ('${language}' === 'ar') labelTxt = toArabicDigitsJs(labelTxt);
+    // Graduations altitudes textuelles le long du méridien
+    if (labeledLevels.indexOf(deg) !== -1) {
+      var labelTxt = (deg > 0 ? '+' : '') + deg + '°';
+      if ('${language}' === 'ar') labelTxt = toArabicDigitsJs(labelTxt);
 
-    // Côté Sud (visible de face au chargement)
-    var sprS = makeAltGradSprite(labelTxt);
-    sprS.position.set(0, yRing, rRing + 0.38);
-    gridGroup.add(sprS);
+      // Côté Sud (décalé à droite du méridien central pour une lisibilité parfaite)
+      var sprS = makeAltGradSprite(labelTxt);
+      sprS.position.set(1.1, yRing, rRing * 0.98);
+      gridGroup.add(sprS);
 
-    // Côté Nord (visible quand l'utilisateur pivote la caméra)
-    var sprN = makeAltGradSprite(labelTxt);
-    sprN.position.set(0, yRing, -rRing - 0.38);
-    gridGroup.add(sprN);
+      // Côté Nord (décalé à droite du méridien Nord lors de la rotation)
+      var sprN = makeAltGradSprite(labelTxt);
+      sprN.position.set(1.1, yRing, -rRing * 0.98);
+      gridGroup.add(sprN);
 
-    // Ticks horizontaux de graduation sur le méridien Sud
-    var tickPts = [
-      new THREE.Vector3(-0.35, yRing, rRing),
-      new THREE.Vector3(0.35, yRing, rRing)
-    ];
-    var tickGeo = new THREE.BufferGeometry().setFromPoints(tickPts);
-    gridGroup.add(new THREE.Line(tickGeo, gridTickMat));
+      // Ticks horizontaux de graduation bien visibles sur le méridien
+      var tickPts = [
+        new THREE.Vector3(-0.45, yRing, rRing),
+        new THREE.Vector3(0.45, yRing, rRing)
+      ];
+      var tickGeo = new THREE.BufferGeometry().setFromPoints(tickPts);
+      gridGroup.add(new THREE.Line(tickGeo, gridTickMat));
+    }
   });
 
   // Méridiens d'azimut verticaux du Zénith au Nadir (tous les 30°, opacité très discrète)
@@ -527,6 +537,12 @@ export function buildCelestialSphereHtml({
   window.setPlanetsVisible = function(v) { planetsGroup.visible = !!v; };
   window.setGridVisible = function(v) { gridGroup.visible = !!v; };
   window.setStarsVisible = function(v) { starsGroup.visible = !!v; };
+
+  // Application immédiate des paramètres initiaux reçus de l'écran précédent
+  var initSettings = ${JSON.stringify(settings)};
+  if (initSettings) {
+    updateCelestialSettings(initSettings);
+  }
 
   // Mise à jour des positions
   window.updateCelestialSphere = function(data) {

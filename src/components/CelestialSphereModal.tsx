@@ -29,6 +29,7 @@ interface Props {
   lon: number;
   language?: SupportedLanguage;
   initialSettings?: CelestialSphereSettings;
+  onSettingsChange?: (s: CelestialSphereSettings) => void;
   viewMode?: 'local' | 'kaaba';
   onViewModeChange?: (m: 'local' | 'kaaba') => void;
 }
@@ -40,6 +41,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
   lon,
   language = 'fr',
   initialSettings = DEFAULT_CELESTIAL_SETTINGS,
+  onSettingsChange,
   viewMode = 'local',
   onViewModeChange,
 }) => {
@@ -69,6 +71,14 @@ export const CelestialSphereModal: React.FC<Props> = ({
   useEffect(() => {
     if (visible && initialSettings) {
       setSettings(initialSettings);
+      const settingsJson = JSON.stringify(initialSettings);
+      webViewRef.current?.injectJavaScript(`
+        if (window.updateCelestialSettings) window.updateCelestialSettings(${settingsJson});
+        if (window.setGridVisible) window.setGridVisible(${initialSettings.showGrid});
+        if (window.setPlanetsVisible) window.setPlanetsVisible(${initialSettings.showPlanets});
+        if (window.setStarsVisible) window.setStarsVisible(${initialSettings.showStars});
+        true;
+      `);
     }
   }, [visible, initialSettings]);
 
@@ -86,10 +96,10 @@ export const CelestialSphereModal: React.FC<Props> = ({
     return computeCelestialSphere(effectiveLat, effectiveLon, currentDate, language);
   }, [effectiveLat, effectiveLon, currentDate, language]);
 
-  // HTML initial
+  // HTML initial - intègre settings dans les dépendances
   const htmlContent = useMemo(() => {
     return buildCelestialSphereHtml({ payload, compact: false, language, settings, viewMode: currentViewMode });
-  }, [effectiveLat, effectiveLon, language, currentViewMode]);
+  }, [effectiveLat, effectiveLon, language, currentViewMode, settings]);
 
   // Injection fluide des mises à jour des coordonnées sans recharger
   useEffect(() => {
@@ -125,6 +135,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
   // Application des paramètres à la volée
   const applySettings = (newSettings: CelestialSphereSettings) => {
     setSettings(newSettings);
+    onSettingsChange?.(newSettings);
     const settingsJson = JSON.stringify(newSettings);
     webViewRef.current?.injectJavaScript(`
       if (window.updateCelestialSettings) window.updateCelestialSettings(${settingsJson});
@@ -254,8 +265,17 @@ export const CelestialSphereModal: React.FC<Props> = ({
             scrollEnabled={false}
             overScrollMode="never"
             androidLayerType="hardware"
-            originWhitelist={['*']}
-            onLoadEnd={() => setLoading(false)}
+            onLoadEnd={() => {
+              setLoading(false);
+              const settingsJson = JSON.stringify(settings);
+              webViewRef.current?.injectJavaScript(`
+                if (window.updateCelestialSettings) window.updateCelestialSettings(${settingsJson});
+                if (window.setGridVisible) window.setGridVisible(${settings.showGrid});
+                if (window.setPlanetsVisible) window.setPlanetsVisible(${settings.showPlanets});
+                if (window.setStarsVisible) window.setStarsVisible(${settings.showStars});
+                true;
+              `);
+            }}
           />
 
           {loading && (

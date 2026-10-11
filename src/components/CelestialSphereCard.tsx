@@ -66,7 +66,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
   // HTML initial
   const htmlContent = useMemo(() => {
     return buildCelestialSphereHtml({ payload, compact: true, language, settings, viewMode });
-  }, [effectiveLat, effectiveLon, language, viewMode]);
+  }, [effectiveLat, effectiveLon, language, viewMode, settings]);
 
   // Mises à jour en direct des coordonnées dans la WebView
   useEffect(() => {
@@ -222,7 +222,17 @@ export const CelestialSphereCard: React.FC<Props> = ({
             overScrollMode="never"
             androidLayerType="hardware"
             originWhitelist={['*']}
-            onLoadEnd={() => setLoading(false)}
+            onLoadEnd={() => {
+              setLoading(false);
+              const settingsJson = JSON.stringify(settings);
+              webViewRef.current?.injectJavaScript(`
+                if (window.updateCelestialSettings) window.updateCelestialSettings(${settingsJson});
+                if (window.setGridVisible) window.setGridVisible(${settings.showGrid});
+                if (window.setPlanetsVisible) window.setPlanetsVisible(${settings.showPlanets});
+                if (window.setStarsVisible) window.setStarsVisible(${settings.showStars});
+                true;
+              `);
+            }}
           />
 
           {/* Bouton flottant bas-gauche : Agrandir / Plein écran */}
@@ -361,6 +371,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
         lon={effectiveLon}
         language={language}
         initialSettings={settings}
+        onSettingsChange={applySettings}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
       />
