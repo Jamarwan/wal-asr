@@ -19,7 +19,7 @@ const ARABIC_TEXT =
   'تَبَارَكَ ٱلَّذِى جَعَلَ فِى ٱلسَّمَآءِ بُرُوجًۭا وَجَعَلَ فِيهَا سِرَٰجًۭا وَقَمَرًۭا مُّنِيرًۭا';
 
 const TRANSLATION_FR =
-  'Béni soit Celui qui a placé au ciel des constellations et y a placé un luminaire [le Soleil] et une lune éclairante !';
+  'Que soit béni Celui qui a placé au ciel des constellations et y a placé un luminaire (le soleil) et aussi une lune éclairante !';
 
 const TRANSLATION_EN =
   'Blessed is He who has placed in the sky great stars and placed therein a burning lamp and a luminous moon!';

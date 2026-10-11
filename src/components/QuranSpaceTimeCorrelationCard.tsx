@@ -84,7 +84,7 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
             <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
               {language === 'en'
                 ? '« Have you not considered your Lord - how He extends the shadow? And if He willed, He could have made it stationary. Then We made the sun for it an indicator (its guide); then We hold it in Our hand for a gentle grasping. »'
-                : '« N’as-tu pas vu comment ton Seigneur étend l’ombre ? S’Il avait voulu, Il l’aurait certes rendue immobile. Puis Nous fîmes du soleil son indicateur (son guide) ; puis Nous la saisissons vers Nous d’une saisie graduelle. »'}
+                : '« N’as-tu pas vu comment ton Seigneur étend l’ombre ? S’Il avait voulu, certes, Il l’aurait faite immobile. Puis Nous lui fîmes du soleil son indice, puis Nous la saisissons [pour la ramener] vers Nous avec facilité. »'}
             </Text>
           )}
           <Text style={[styles.verseRef, { color: goldAccent }]}>
@@ -187,7 +187,7 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
             <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
               {language === 'en'
                 ? '« And to Allah belongs the East and the West. So wherever you [might] turn, there is the Face of Allah. »'
-                : '« À Allah appartiennent le Levant et le Couchant. Où que vous vous tourniez, la Face d’Allah est là. »'}
+                : '« A Allah seul appartiennent l’Est et l’Ouest. Où que vous vous tourniez, la Face (direction) d’Allah est donc là, car Allah a la grâce immense; Il est Omniscient. »'}
             </Text>
           )}
           <Text style={[styles.verseRef, { color: goldAccent }]}>
@@ -212,7 +212,7 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
             <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
               {language === 'en'
                 ? '« We have certainly seen the turning of your face toward the heaven, and We will surely turn you to a qiblah with which you will be pleased. So turn your face toward al-Masjid al-Haram. »'
-                : '« Certes, Nous te voyons tourner le visage vers le ciel. Nous te ferons donc orienter vers une direction qui te plaît. Tourne donc ton visage vers la Mosquée sacrée. »'}
+                : '« Certes nous te voyons tourner le visage en tous sens dans le ciel. Nous te faisons donc orienter vers une direction qui te plaît. Tourne donc ton visage vers la Mosquée sacrée. »'}
             </Text>
           )}
           <Text style={[styles.verseRef, { color: goldAccent }]}>
@@ -291,7 +291,7 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
             <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
               {language === 'en'
                 ? '« And landmarks. And by the stars they are [also] guided. »'
-                : '« Et des repères. Et au moyen des étoiles ils se guident. »'}
+                : '« ainsi que des points de repère. Et au moyen des étoiles [les gens] se guident. »'}
             </Text>
           )}
           <Text style={[styles.verseRef, { color: goldAccent }]}>
@@ -308,7 +308,7 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
             <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
               {language === 'en'
                 ? '« And it is He who has placed for you the stars that you may be guided by them through the darknesses of the land and sea. »'
-                : '« Et c’est Lui qui a assigné pour vous les étoiles, afin que par elles vous vous guidiez dans les ténèbres de la terre et de la mer. »'}
+                : '« Et c’est Lui qui vous a assigné les étoiles, pour que, par elles, vous vous guidiez dans les ténèbres de la terre et de la mer. »'}
             </Text>
           )}
           <Text style={[styles.verseRef, { color: goldAccent }]}>
@@ -391,7 +391,7 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
               <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
                 {language === 'en'
                   ? '« Indeed, prayer has been decreed upon the believers a decree of specified times (fixed in time). »'
-                  : '« La prière demeure, pour les croyants, une prescription à des temps déterminés (fixés dans le temps). »'}
+                  : '« ... car la Salât demeure, pour les croyants, une prescription, à des temps déterminés. »'}
               </Text>
             )}
             <Text style={[styles.verseRef, { color: goldAccent }]}>

@@ -133,6 +133,7 @@ export function GoldBorderCard({
 
 const styles = StyleSheet.create({
   outerContainer: {
+    alignSelf: 'stretch',
     overflow: 'hidden',
     minWidth: 0,
   },

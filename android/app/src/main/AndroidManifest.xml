@@ -158,6 +158,7 @@
         <action android:name="android.intent.action.DATE_CHANGED"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH_VERSE"/>
+        <action android:name="com.walasr.app.widget.ACTION_TOGGLE_VERSE_LANG"/>
       </intent-filter>
       <meta-data
         android:name="android.appwidget.provider"

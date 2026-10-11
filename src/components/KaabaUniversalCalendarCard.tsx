@@ -87,7 +87,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
             <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
               {language === 'en'
                 ? '« Allah has made the Kaaba, the Sacred House, an establishment (qiyāman) for the people, and [likewise] the sacred month, the sacrificial offering, and the garlands... »'
-                : '« Allah a institué la Kaaba, la Maison sacrée, comme un repère dressé et une stabilité pour les gens (qiyāman lin-nās), de même que le Mois Sacré, l’offrande et les guirlandes... »'}
+                : '« Allah a institué la Ka’aba, la Maison sacrée, comme un lieu de rassemblement pour les gens. (Il a institué) le mois sacré, l’offrande (d’animaux,) et les guirlandes... »'}
             </Text>
           )}
           <Text style={[styles.verseRef, { color: goldAccent }]}>
@@ -104,7 +104,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
             <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
               {language === 'en'
                 ? '« Indeed, the first House [of worship] established for mankind was that at Bakkah (Makkah) - blessed and a guidance for the worlds. »'
-                : '« La première Maison qui ait été édifiée pour les gens est bien celle de Bakka (La Mecque), bénie et une guidée pour l’univers. »'}
+                : '« La première Maison qui ait été édifiée pour les gens, c’est bien celle de Bakka (la Mecque) bénie et une bonne direction pour l’univers. »'}
             </Text>
           )}
           <Text style={[styles.verseRef, { color: goldAccent }]}>
@@ -172,7 +172,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
             <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
               {language === 'en'
                 ? '« ... that you may warn the Mother of Cities [Makkah] and those around it. »'
-                : '« ... afin que tu avertisses la Mère des Cités (La Mecque) et tout ce qui est autour d’elle. »'}
+                : '« ... afin que tu avertisses la Mère des Cités (la Mecque) et les gens tout autour. »'}
             </Text>
           )}
           <Text style={[styles.verseRef, { color: goldAccent }]}>
@@ -236,7 +236,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
             <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
               {language === 'en'
                 ? '« They ask you about the new moons. Say: "They are measurements of time for the people and for Hajj." »'
-                : '« Ils t’interrogent sur les croissants de lune. Dis : “Ce sont des repères temporels pour les gens, et pour le Hajj”. »'}
+                : '« Ils t’interrogent sur les nouvelles lunes - Dis: “Elles servent aux gens pour compter le temps, et aussi pour le hajj [pèlerinage]”. »'}
             </Text>
           )}
           <Text style={[styles.verseRef, { color: goldAccent }]}>
@@ -253,7 +253,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
             <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
               {language === 'en'
                 ? '« Indeed, the number of months with Allah is twelve [lunar] months in the register of Allah [from] the day He created the heavens and the earth; of these, four are sacred. That is the correct religion... »'
-                : '« Le nombre de mois, auprès d’Allah, est de douze [mois], dans la prescription d’Allah, le jour où Il créa les cieux et la terre. Quatre d’entre eux sont sacrés : telle est la religion immuable... »'}
+                : '« Le nombre de mois, auprès d’Allah, est de douze [mois], dans la prescription d’Allah, le jour où Il créa les cieux et la terre. Quatre d’eux sont sacrés: telle est la religion droite... »'}
             </Text>
           )}
           <Text style={[styles.verseRef, { color: goldAccent }]}>

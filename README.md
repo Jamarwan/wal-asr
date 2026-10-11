@@ -53,7 +53,22 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
 - **Écoles juridiques (Madhhab pour l'Asr)** : Standard (Shafi'i, Maliki, Hanbali – ombre = 1x) ou Hanafi (ombre = 2x).
 - **Compte à rebours dynamique** vers la prochaine prière et barre de progression temporelle interactive.
 
-### ☀️ 2. Observatoire Solaire & Alignement Qibla (*Ta'āmud*)
+### ☀️ 2. Observatoire Solaire & Terre Spatiale (NASA SDO & DSCOVR) · Alignement Qibla (*Ta'āmud*)
+- **Observatoire Solaire Dynamique NASA SDO (`SunDetailView`)** :
+  - **Flux direct en quasi-temps réel (Goddard Space Flight Center)** : 3 canaux scientifiques commutables instantanément (HD calibré, Taches solaires actives du jour via *HMI Continuum*, et Couronne magnétique d'extrême ultraviolet à 1 million de degrés via *AIA 171 Å*).
+  - **Orientation céleste à l'instant T (Angle Parallactique $q$)** : Calcul trigonométrique en temps réel orientant le disque solaire à la seconde près selon les coordonnées GPS de l'observateur pour reproduire l'inclinaison apparente exacte vue dans le ciel local.
+- **Vue Inverse : La Terre vue du Soleil (NASA DSCOVR / EPIC)** :
+  - **Imagerie depuis le Point de Lagrange L1** : Clichés polychromatiques de la Terre entière capturés par le satellite DSCOVR à **1,5 million de kilomètres**, positionné directement entre le Soleil et la Terre.
+  - **Coordonnées du Zénith Solaire (Point Sub-Solaire)** : Calcul en direct de la latitude et de la longitude géographiques où le Soleil est à la verticale absolue ($90^\circ$ au zénith) lors de la prise de vue, avec classification géographique automatique de la région illuminée (Péninsule Arabique, Afrique, Europe, Asie, Amériques, Océans).
+  - **Stepper Temporel Interactif (◀ / ▶)** : Navigation tactile fluide image par image permettant d'observer la Terre tourner sous le Soleil sur une rotation complète de 24 heures.
+- **Instrumentation Scientifique : Éphémérides Solaires NASA JPL Horizons (`JplHorizonsSolarCard`) — Modèle DE440** :
+  - **Précision Astrométrique Millimétrique** : Calcul géocentrique et topocentrique conforme aux algorithmes du Jet Propulsion Laboratory (JPL) de la NASA (éphémérides planétaires DE440 / IAU SOFA).
+  - **Coordonnées Équatoriales & Ascension Droite / Déclinaison ($\alpha, \delta$)** : Coordonnées astronomiques d'époque en direct avec angle horaire local.
+  - **Point Sub-Solaire & Zénith Direct** : Localisation géographique exacte (latitude, longitude, région) du point où le Soleil frappe la Terre à $90^\circ$ au zénith, distance orthodromique grand-cercle par rapport à la ville de l'utilisateur.
+  - **Temps de Lumière ($\tau$) & Vitesse Radiale ($dr/dt$)** : Délai exact mis par les photons solaires pour atteindre la Terre ($8\text{m } 18\text{s}$) et vitesse d'éloignement/rapprochement orbital en km/s.
+  - **Orientation du Disque Solaire ($P$) & Angle Parallactique ($q$)** : Angle de position du pôle nord solaire ($P$) et rotation apparente du disque par rapport au zénith de l'observateur.
+  - **Diamètre Angulaire Apparent & Latitude Héliographique ($B_0$)** : Diamètre angulaire apparent en minutes et secondes d'arc et inclinaison du centre du disque solaire.
+  - **Design Conforme Wal-Asr** : `GoldBorderCard`, palette Crème `#F2E7D2` / Émeraude / Or 7-stops, typographie Outfit, bilingue FR / EN / AR avec support RTL natif.
 - **Phénomène céleste de la Qibla (`TaamudSunQiblaCard`)** : Calcul trigonométrique en temps réel du passage du Soleil pile au zénith de la Sainte Kaaba (les **28 mai** à 12h18 et **16 juillet** à 12h27 heure de La Mecque).
 - **Haute précision astronomique DMS** : Télémétrie en degrés, minutes et secondes d'arc :
   - Hauteur solaire zénithale : $89^\circ 58' 16''$ ($89.9712^\circ$)

@@ -57,6 +57,13 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         PrayerWidgetSyncManager.register(context)
+        if (intent.action == ACTION_TOGGLE_LANG) {
+            val prefs = context.getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
+            val current = prefs.getBoolean(PREFS_KEY_VERSE_SHOW_ARABIC, false)
+            prefs.edit().putBoolean(PREFS_KEY_VERSE_SHOW_ARABIC, !current).apply()
+            requestUpdate(context)
+            return
+        }
         if (intent.action == ACTION_REFRESH ||
             intent.action == ACTION_REFRESH_VERSE ||
             intent.action == PrayerWidgetProvider.ACTION_REFRESH ||
@@ -73,6 +80,8 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_REFRESH_VERSE = "com.walasr.app.widget.ACTION_REFRESH_VERSE"
         const val ACTION_REFRESH = "com.walasr.app.widget.ACTION_REFRESH"
+        const val ACTION_TOGGLE_LANG = "com.walasr.app.widget.ACTION_TOGGLE_VERSE_LANG"
+        const val PREFS_KEY_VERSE_SHOW_ARABIC = "prayer_widget_verse_show_arabic"
 
         fun requestUpdate(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
@@ -144,7 +153,8 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
                             else -> vObj.optString("translationFr", translationText)
                         }
                         if (rawTranslation.isNotEmpty()) {
-                            translationText = if (rawTranslation.startsWith("«")) rawTranslation else "« $rawTranslation »"
+                            val clean = rawTranslation.trim().removePrefix("-").trim()
+                            translationText = if (clean.startsWith("«")) clean else "« $clean »"
                         } else {
                             translationText = ""
                         }
@@ -152,7 +162,10 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
                         val sRomanized = vObj.optString("surahRomanized", "Al-Baqarah")
                         val sArabic = vObj.optString("surahArabic", "البقرة")
 
-                        if (language == "ar") {
+                        val defaultShowArabic = (language == "ar")
+                        val showArabic = if (translationText.isEmpty()) true else prefs.getBoolean(PREFS_KEY_VERSE_SHOW_ARABIC, defaultShowArabic)
+
+                        if (showArabic) {
                             surahName = "سورة $sArabic"
                             surahRef = " · $surahNum:$ayahNum"
                             themeLabel = "${vObj.optString("themeAr", "ذكر وشكر")} ‹"
@@ -182,9 +195,15 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             val goldColor = Color.parseColor("#CFAE68")
             val subMutedColor = if (isDark) Color.parseColor("#8E887E") else Color.parseColor("#6B6660")
             val badgeTextColor = Color.parseColor("#F2E7D2")
+            // Contraste rehaussé pour une parfaite lisibilité de la traduction
+            val translationTextColor = if (isDark) Color.parseColor("#F5EFE6") else Color.parseColor("#1E293B")
+
+            val appLang = parsedJson?.optString("language", "fr")?.lowercase() ?: "fr"
+            val defaultShowAr = (appLang == "ar")
+            val showAr = if (translationText.isEmpty()) true else prefs.getBoolean(PREFS_KEY_VERSE_SHOW_ARABIC, defaultShowAr)
 
             val density = context.resources.displayMetrics.density
-            val contentWidth = (targetWidth - (32 * density).toInt()).coerceAtLeast(200)
+            val contentWidth = (targetWidth - (36 * density).toInt()).coerceAtLeast(200)
 
             // Injection des textes rendus en Bitmap (KFGQPCHafs & Outfit)
             views.setImageViewBitmap(
@@ -210,34 +229,80 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
                 )
             )
 
-            views.setImageViewBitmap(
-                R.id.widget_verse_arabic,
-                WidgetTypographyRenderer.createMultilineTextBitmap(
-                    context,
-                    arabicText,
-                    15.5f,
-                    primaryTextColor,
-                    WidgetTypographyRenderer.getKfgqpc(context),
-                    contentWidth
+            // Rendu exclusif : Seule la langue active (ou l'arabe) occupe TOUT l'espace disponible
+            if (showAr) {
+                // Mode Arabe : Toute la hauteur est offerte à la calligraphie officielle KFGQPC Hafs
+                val arabicSizeSp = when {
+                    arabicText.length <= 60 -> 21.5f
+                    arabicText.length <= 110 -> 18.5f
+                    else -> 16.5f
+                }
+                views.setImageViewBitmap(
+                    R.id.widget_verse_arabic,
+                    WidgetTypographyRenderer.createMultilineTextBitmap(
+                        context,
+                        arabicText,
+                        arabicSizeSp,
+                        primaryTextColor,
+                        WidgetTypographyRenderer.getKfgqpc(context),
+                        contentWidth,
+                        lineSpacingMult = 1.25f
+                    )
                 )
-            )
-
-            if (translationText.isNotEmpty()) {
+                views.setViewVisibility(R.id.widget_verse_arabic, android.view.View.VISIBLE)
+                views.setViewVisibility(R.id.widget_verse_translation, android.view.View.GONE)
+            } else {
+                // Mode Traduction (Français/Anglais) : Toute la hauteur est offerte à la traduction
+                val transSizeSp = when {
+                    translationText.length <= 70 -> 17.5f
+                    translationText.length <= 140 -> 15.8f
+                    else -> 14.2f
+                }
                 views.setImageViewBitmap(
                     R.id.widget_verse_translation,
                     WidgetTypographyRenderer.createMultilineTextBitmap(
                         context,
                         translationText,
-                        11f,
-                        secondaryTextColor,
-                        WidgetTypographyRenderer.getOutfitRegular(context),
+                        transSizeSp,
+                        translationTextColor,
+                        WidgetTypographyRenderer.getOutfitMedium(context),
                         contentWidth,
-                        lineSpacingMult = 1.1f
+                        lineSpacingMult = 1.22f
                     )
                 )
                 views.setViewVisibility(R.id.widget_verse_translation, android.view.View.VISIBLE)
+                views.setViewVisibility(R.id.widget_verse_arabic, android.view.View.GONE)
+            }
+
+            // Bouton sélecteur de langue dans la barre d'action du bas [ AR ] / [ FR ]
+            if (translationText.isNotEmpty()) {
+                val btnText = if (showAr) (if (appLang == "en") "EN" else "FR") else "AR"
+                views.setImageViewBitmap(
+                    R.id.widget_verse_icon_lang,
+                    WidgetTypographyRenderer.createTextBitmap(
+                        context,
+                        btnText,
+                        10.5f,
+                        goldColor,
+                        WidgetTypographyRenderer.getOutfitBold(context)
+                    )
+                )
+                views.setViewVisibility(R.id.widget_verse_btn_lang, android.view.View.VISIBLE)
+
+                // Clics pour basculer de langue instantanément
+                val toggleIntent = Intent(context, PrayerWidgetVerseProvider::class.java).apply {
+                    action = ACTION_TOGGLE_LANG
+                }
+                val pendingToggle = PendingIntent.getBroadcast(
+                    context,
+                    305,
+                    toggleIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_verse_btn_lang, pendingToggle)
+                views.setOnClickPendingIntent(R.id.widget_verse_content_container, pendingToggle)
             } else {
-                views.setViewVisibility(R.id.widget_verse_translation, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_verse_btn_lang, android.view.View.GONE)
             }
 
             views.setImageViewBitmap(
@@ -367,6 +432,7 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             val actionBtnRes = if (isDark) R.drawable.widget_btn_circle_cardalt_dark else R.drawable.widget_btn_circle_cardalt_light
             views.setInt(R.id.widget_verse_btn_read, "setBackgroundResource", actionBtnRes)
             views.setInt(R.id.widget_verse_btn_share, "setBackgroundResource", actionBtnRes)
+            views.setInt(R.id.widget_verse_btn_lang, "setBackgroundResource", actionBtnRes)
 
             val dividerColor = if (isDark) Color.parseColor("#2E323B") else Color.parseColor("#EDE8DF")
             val badgeTextColor = Color.parseColor("#F2E7D2")

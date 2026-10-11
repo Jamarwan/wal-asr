@@ -48,7 +48,7 @@ const ARABIC_VERSE_TEXT =
   'أَلَمْ تَرَ إِلَىٰ رَبِّكَ كَيْفَ مَدَّ ٱلظِّلَّ وَلَوْ شَآءَ لَجَعَلَهُۥ سَاكِنًۭا ثُمَّ جَعَلْنَا ٱلشَّمْسَ عَلَيْهِ دَلِيلًۭا ۞ ثُمَّ قَبَضْنَـٰهُ إِلَيْنَا قَبْضًۭا يَسِيرًۭا';
 
 const TRANSLATION_FR =
-  '« N\'as-tu pas vu comment ton Seigneur étend l\'ombre ? S\'Il avait voulu, Il l\'aurait certes rendue immobile. Puis Nous fîmes du soleil son indicateur (son guide) ; puis Nous la saisissons vers Nous d\'une saisie graduelle. »';
+  '« N’as-tu pas vu comment ton Seigneur étend l’ombre ? S’Il avait voulu, certes, Il l’aurait faite immobile. Puis Nous lui fîmes du soleil son indice, puis Nous la saisissons [pour la ramener] vers Nous avec facilité. »';
 
 const TRANSLATION_EN =
   '« Have you not considered your Lord - how He extends the shadow? And if He willed, He could have made it stationary. Then We made the sun for it an indicator; Then We hold it in Our hand for a gentle grasping. »';

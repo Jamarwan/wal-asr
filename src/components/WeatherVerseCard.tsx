@@ -18,7 +18,7 @@ const ARABIC_TEXT =
   'وَمَثَلُ ٱلَّذِينَ يُنفِقُونَ أَمْوَٰلَهُمُ ٱبْتِغَآءَ مَرْضَاتِ ٱللَّهِ وَتَثْبِيتًۭا مِّنْ أَنفُسِهِمْ كَمَثَلِ جَنَّةٍۭ بِرَبْوَةٍ أَصَابَهَا وَابِلٌۭ فَـَٔاتَتْ أُكُلَهَا ضِعْفَيْنِ فَإِن لَّمْ يُصِبْهَا وَابِلٌۭ فَطَلٌّۭ ۗ وَٱللَّهُ بِمَا تَعْمَلُونَ بَصِيرٌ';
 
 const TRANSLATION_FR =
-  'Et l\'exemple de ceux qui dépensent leurs biens pour plaire à Allah et par certitude dans leur âme, est semblable à un verger sur une colline : qu\'une forte averse l\'atteigne, il donne le double de sa récolte ; et même si ce n\'est pas une forte averse, une ondée fine lui suffit. Et Allah est Clairvoyant sur ce que vous faites.';
+  'Et ceux qui dépensent leurs biens cherchant l’agrément d’Allah, et bien rassurés (de Sa récompense), ils ressemblent à un jardin sur une colline. Qu’une averse l’atteigne, il double ses fruits; à défaut d’une averse qui l’atteint, c’est la rosée. Et Allah voit parfaitement ce que vous faites.';
 
 const TRANSLATION_EN =
   'And the example of those who spend their wealth seeking the pleasure of Allah and assuring [reward for] themselves is like a garden on high ground: if heavy rain falls on it, it brings forth double its yield of harvest. And if it is not heavy rain, then a drizzle [is sufficient]. And Allah is Seeing of what you do.';

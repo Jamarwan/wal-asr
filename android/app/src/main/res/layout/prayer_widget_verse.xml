@@ -69,9 +69,10 @@
         </LinearLayout>
 
         <!-- ============================================== -->
-        <!-- 2. CORPS : CALLIGRAPHIE HAFS + TRADUCTION      -->
+        <!-- 2. CORPS : CALLIGRAPHIE HAFS OU TRADUCTION     -->
         <!-- ============================================== -->
         <LinearLayout
+            android:id="@+id/widget_verse_content_container"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
@@ -84,15 +85,16 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:layout_marginBottom="3dp"
+                android:adjustViewBounds="true"
                 android:contentDescription="@null" />
 
-            <!-- Traduction Française toujours visible -->
+            <!-- Traduction de l'application (Français/Anglais) en pleine visibilité -->
             <ImageView
                 android:id="@+id/widget_verse_translation"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
+                android:adjustViewBounds="true"
                 android:contentDescription="@null" />
         </LinearLayout>
 
@@ -109,7 +111,7 @@
             android:importantForAccessibility="no" />
 
         <!-- ============================================== -->
-        <!-- 3. PIED DE CARTE : SOURATE & 3 BOUTONS ACTIFS  -->
+        <!-- 3. PIED DE CARTE : SOURATE & BOUTONS ACTIFS    -->
         <!-- ============================================== -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -138,12 +140,28 @@
                     android:contentDescription="@null" />
             </LinearLayout>
 
-            <!-- Actions 100% actives au style natif de l'app : [ ▶ ]  [ 📖 ]  [ 🔗 ] -->
+            <!-- Actions 100% actives : [ 🌐 AR/FR ]  [ ▶ ]  [ 📖 ]  [ 🔗 ] -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
+
+                <!-- 0. Bouton Sélecteur de Langue (AR / FR) -->
+                <FrameLayout
+                    android:id="@+id/widget_verse_btn_lang"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/widget_btn_circle_cardalt_dark">
+
+                    <ImageView
+                        android:id="@+id/widget_verse_icon_lang"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null" />
+                </FrameLayout>
 
                 <!-- 1. Bouton Play Audio -->
                 <FrameLayout
