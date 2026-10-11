@@ -9,6 +9,7 @@ import { AstroLottie } from './AstroLottie';
 import { GoldBorderCard } from './GoldBorderCard';
 import { VisibleCelestialBodiesCard } from './VisibleCelestialBodiesCard';
 import { JplHorizonsSolarCard } from './JplHorizonsSolarCard';
+import { CesiumGlobeCard } from './CesiumGlobeCard';
 import {
   SupportedLanguage,
   toArabicDigits,
@@ -774,6 +775,14 @@ export const SunDetailView: React.FC<Props> = ({
             </View>
           </View>
         </GoldBorderCard>
+
+        {/* Simulateur 3D Photoréaliste CesiumJS · Rotation tactile libre */}
+        <CesiumGlobeCard
+          lat={lat}
+          lon={lon}
+          cityName={weather?.cityName}
+          language={language}
+        />
       </View>
 
       {/* Section unifiée : Carte du ciel et astres visibles au-dessus de l'horizon */}

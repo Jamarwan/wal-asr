@@ -53,7 +53,21 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
 - **Écoles juridiques (Madhhab pour l'Asr)** : Standard (Shafi'i, Maliki, Hanbali – ombre = 1x) ou Hanafi (ombre = 2x).
 - **Compte à rebours dynamique** vers la prochaine prière et barre de progression temporelle interactive.
 
-### ☀️ 2. Observatoire Solaire & Terre Spatiale (NASA SDO & DSCOVR) · Alignement Qibla (*Ta'āmud*)
+### ☀️ 2. Observatoire Solaire & Terre Spatiale (NASA SDO, DSCOVR & Globe 3D Temps Réel) · Alignement Qibla (*Ta'āmud*)
+- **Simulateur Photoréaliste Globe Terrestre 3D & Terminateur Solaire (`CesiumGlobeCard` & `CesiumCosmicGlobeModal`)** :
+  - **Moteur Graphique 3D WebGL Accéléré** : Modélisation photoréaliste de la sphère terrestre avec halo atmosphérique diffusif (Rayleigh/Mie), rotation tactile libre multi-axes avec inertie fluide, zoom à deux doigts (*pinch-to-zoom*) et centrage automatique sur les coordonnées géographiques de l'observateur.
+  - **Imagerie Satellitaire NASA Multi-Missions en Direct (Actualisation automatique toutes les 15 minutes)** :
+    - Connexion directe au service mondial **NASA GIBS** (*Global Imagery Browse Services* via protocole WMS haute résolution).
+    - **Empilement sans coupure (*Seamless Multi-Pass Stacking*)** combinant les satellites en orbite polaire : **VIIRS Suomi-NPP**, **VIIRS NOAA-20** (orbite décalée de 50 min comblant les espaces inter-orbites) et **MODIS Terra** (qui comble à 94,1 % la bande Pacifique / antiméridien traditionnellement non balayée lors des passages simples).
+    - **Passages du jour ($J_0$) en temps quasi-réel** : Intégration dynamique des nouveaux survols satellites au fil de la journée au fur et à mesure de leur traitement par la NASA (~1 à 2 h après le survol).
+    - **Base haute résolution Blue Marble** sous-jacente garantissant une couverture terrestre continue sans aucune coupure, combinée à un algorithme de compositing en mémoire (`overlayStack`) avec seuil anti-bruit JPEG adaptatif ($> 36$).
+  - **Terminateur Solaire & Éclairage Jour/Nuit Astronomique en Direct (Recalcul toutes les 60 secondes)** :
+    - Calcul en temps réel des coordonnées équatoriales et du point sub-solaire zénithal ($\alpha, \delta$) via `astronomy-engine`.
+    - Positionnement physique 3D de la source lumineuse solaire dans le repère terrestre, matérialisant en continu l'ombre nocturne, la zone diurne et la ligne du crépuscule.
+    - Badge HUD haute précision avec horodatage UTC dynamique (`NASA VIIRS · MAJ HH:MM UTC`).
+  - **Double Intégration Visuelle (Carte intégrée & Plein écran)** :
+    - *Carte compacte intégrée* : Liseré métallisé 7-stops `GoldBorderCard`, s'intégrant harmonieusement dans le flux de l'Observatoire Solaire (`SunDetailView`).
+    - *Modale immersive plein écran* : Bouton « Plein écran » ouvrant une exploration cosmique interactive élargie à 360°.
 - **Observatoire Solaire Dynamique NASA SDO (`SunDetailView`)** :
   - **Flux direct en quasi-temps réel (Goddard Space Flight Center)** : 3 canaux scientifiques commutables instantanément (HD calibré, Taches solaires actives du jour via *HMI Continuum*, et Couronne magnétique d'extrême ultraviolet à 1 million de degrés via *AIA 171 Å*).
   - **Orientation céleste à l'instant T (Angle Parallactique $q$)** : Calcul trigonométrique en temps réel orientant le disque solaire à la seconde près selon les coordonnées GPS de l'observateur pour reproduire l'inclinaison apparente exacte vue dans le ciel local.
@@ -266,10 +280,13 @@ wal-asr/
 │   │   ├── MoonPhaseIcon.tsx        # Tracé géométrique vectoriel du terminateur
 │   │   ├── MoonCard.tsx / MoonDetailView.tsx # Phases et terminateur lunaire
 │   │   ├── SunDetailView.tsx        # Trajectoire solaire et éphémérides
+│   │   ├── CesiumGlobeCard.tsx      # Carte intégrée Globe Terrestre 3D & rotation tactile
+│   │   ├── CesiumCosmicGlobeModal.tsx # Modale plein écran Globe 3D & exploration 360°
 │   │   ├── XEphemEarthTerminatorCard.tsx # Planisphère Terre & Terminateur (Satellites IR NOAA/SSEC)
 │   │   ├── VerseShareModal.tsx      # Partage esthétique de cartes de versets (export image)
 │   │   └── SettingsModal.tsx        # Modalité des paramètres complets
 │   ├── lib/                         # Moteurs de calcul et services
+│   │   ├── earthGlobeHtml.ts        # Moteur WebGL Three.js & empilement NASA GIBS / VIIRS / MODIS
 │   │   ├── adhan/                   # Calculs astronomiques des prières (local)
 │   │   ├── taamudService.ts         # Calculs géodésiques du zénith à La Mecque
 │   │   ├── astronomyMetrics.ts      # Éphémérides et mécanique céleste
@@ -296,8 +313,8 @@ wal-asr/
 | :--- | :--- |
 | **Plateforme** | [React Native 0.83](https://reactnative.dev/) avec [Expo SDK 55](https://expo.dev/) (Nouvelle Architecture Fabric) |
 | **Langage** | [TypeScript 5.3](https://www.typescriptlang.org/) (Typage strict `noImplicitAny`) |
-| **Moteurs Célestes** | `adhan-js` (calculs locaux), `astronomy-engine` (éphémérides), NASA SVS 4310 & `geomagnetism` (WGS 84) |
-| **Imagerie Satellitaire** | **NOAA / SSEC RealEarth™** (Constellation Meteosat, GOES-16/18, Himawari-9, Infrarouge thermique 10.7 µm) |
+| **Moteurs Célestes & 3D** | WebGL / Three.js (Globe 3D photoréaliste & terminateur dynamique), `adhan-js` (calculs locaux), `astronomy-engine` (éphémérides), NASA SVS 4310 & `geomagnetism` (WGS 84) |
+| **Imagerie Satellitaire** | **NASA GIBS** (VIIRS Suomi-NPP, NOAA-20, MODIS Terra, Blue Marble WMS), **NOAA / SSEC RealEarth™** (Constellation Meteosat, GOES-16/18, Himawari-9, Infrarouge thermique 10.7 µm) |
 | **Météorologie & NWP** | **Open-Meteo** (Modèles haute résolution ECMWF IFS ~9 km, GFS NOAA ~13 km, DWD ICON) |
 | **Notifications** | [@notifee/react-native](https://notifee.app/) (Haute priorité & notification continue avec barre de progression) |
 | **Audio** | `expo-audio` (Streaming et lecture continue des récitations coraniques et Adhans) |
