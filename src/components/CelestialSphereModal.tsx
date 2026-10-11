@@ -243,8 +243,8 @@ export const CelestialSphereModal: React.FC<Props> = ({
 
         {/* Stepper Temporel interactif */}
         <View style={styles.timeStepper}>
-          <View style={styles.timeDisplay}>
-            <Text style={styles.dateLabel}>{payload.dateStr}</Text>
+          <View style={[styles.timeDisplay, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="time-outline" size={13} color="#CFAE68" />
             <Text style={styles.timeValue}>{payload.timeStr}</Text>
           </View>
 
@@ -510,18 +510,16 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255, 255, 255, 0.05)',
   },
   timeDisplay: {
-    flexDirection: 'column',
-  },
-  dateLabel: {
-    fontSize: 10,
-    fontFamily: 'Outfit_500Medium',
-    color: '#FBBF24',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   timeValue: {
-    fontSize: 15,
+    fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     color: '#F2E7D2',
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
+    fontVariant: ['tabular-nums'],
   },
   stepperBtns: {
     flexDirection: 'row',

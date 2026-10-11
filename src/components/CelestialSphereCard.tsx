@@ -263,8 +263,8 @@ export const CelestialSphereCard: React.FC<Props> = ({
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
-          <View style={styles.timeInfoBox}>
-            <Text style={[styles.dateText, { color: theme.gold }]}>{payload.dateStr}</Text>
+          <View style={[styles.timeInfoBox, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="time-outline" size={12} color={theme.gold} />
             <Text style={[styles.timeText, { color: theme.textPrimary }]}>{payload.timeStr}</Text>
           </View>
 
@@ -645,19 +645,17 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   timeInfoBox: {
-    flexDirection: 'column',
-  },
-  dateText: {
-    fontSize: 9.5,
-    fontFamily: 'Outfit_500Medium',
-    color: '#FBBF24',
-    letterSpacing: 0.2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   timeText: {
-    fontSize: 13,
+    fontSize: 11,
     fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
     color: '#F2E7D2',
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
+    fontVariant: ['tabular-nums'],
   },
   btnGroup: {
     flexDirection: 'row',
