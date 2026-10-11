@@ -69,7 +69,7 @@ export function HeaderShortcutPill({
       angle="diagonal"
       innerBackgroundColor={theme.badgeBg}
       glow={true}
-      style={style}
+      style={[styles.pillCard, style]}
     >
       <View
         style={[
@@ -183,6 +183,10 @@ export function HeaderShortcutPill({
 }
 
 const styles = StyleSheet.create({
+  pillCard: {
+    width: '100%',
+    alignSelf: 'center',
+  },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

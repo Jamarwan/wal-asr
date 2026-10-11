@@ -1396,14 +1396,25 @@ function MainScreen({
           right: 0,
           bottom: insets.bottom + 14,
           alignItems: 'center',
+          justifyContent: 'center',
           zIndex: 50,
         }}
       >
-        <HeaderShortcutPill
-          isDark={isDark}
-          accentColor={theme.emerald}
-          accentLight={theme.emeraldLight}
-          style={{ width: '86%', maxWidth: 340 }}
+        <View
+          pointerEvents="box-none"
+          style={{
+            width: '100%',
+            maxWidth: 350,
+            paddingHorizontal: 16,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <HeaderShortcutPill
+            isDark={isDark}
+            accentColor={theme.emerald}
+            accentLight={theme.emeraldLight}
+            style={{ width: '100%' }}
           items={[
             {
               id: 'qibla',
@@ -1492,6 +1503,7 @@ function MainScreen({
             },
           ]}
         />
+        </View>
       </View>
 
       {/* ── Fondu bas de page (masque le contenu qui passe derrière la pastille) ── */}
