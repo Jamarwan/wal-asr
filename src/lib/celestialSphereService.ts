@@ -86,6 +86,7 @@ export interface CelestialSpherePayload {
   equatorTrajectory: TrajectoryPoint[];
   eclipticTrajectory: TrajectoryPoint[];
   nextEventLabel: string;
+  nextEventTimeRange: string;
 }
 
 /** Formate un angle décimal en Degrés, Minutes, Secondes d'arc (DMS) */
@@ -162,13 +163,98 @@ const PLANET_DEFS: { key: string; body: Astronomy.Body; color: string; fr: strin
   { key: 'pluto', body: Astronomy.Body.Pluto, color: '#CBD5E1', fr: 'Pluton', ar: 'بلوتو', en: 'Pluto' },
 ];
 
+function computeTwilightTimeRange(
+  obs: Astronomy.Observer,
+  date: Date,
+  alt: number,
+  timeZone?: string,
+  language: SupportedLanguage = 'fr'
+): string {
+  const fmt = (d: Date | null | undefined): string => {
+    if (!d || isNaN(d.getTime())) return '--:--';
+    try {
+      const opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false };
+      if (timeZone) opts.timeZone = timeZone;
+      const res = new Intl.DateTimeFormat('fr-FR', opts).format(d);
+      return language === 'ar' ? toArabicDigits(res) : res;
+    } catch {
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const res = `${hh}:${mm}`;
+      return language === 'ar' ? toArabicDigits(res) : res;
+    }
+  };
+
+  const safeSearchRiseSet = (dir: number, fromDate: Date, limitDays: number) => {
+    try {
+      const res = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, dir, fromDate, limitDays);
+      return res ? res.date : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const safeSearchAlt = (dir: number, fromDate: Date, limitDays: number, targetAlt: number) => {
+    try {
+      const res = Astronomy.SearchAltitude(Astronomy.Body.Sun, obs, dir, fromDate, limitDays, targetAlt);
+      return res ? res.date : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
+
+  const sunrise = safeSearchRiseSet(+1, startOfDay, 1.2);
+  const sunset = safeSearchRiseSet(-1, startOfDay, 1.2);
+  const civilDawn = safeSearchAlt(+1, startOfDay, 1.2, -6);
+  const civilDusk = safeSearchAlt(-1, startOfDay, 1.2, -6);
+  const nautDawn = safeSearchAlt(+1, startOfDay, 1.2, -12);
+  const nautDusk = safeSearchAlt(-1, startOfDay, 1.2, -12);
+  const astroDawn = safeSearchAlt(+1, startOfDay, 1.2, -18);
+  const astroDusk = safeSearchAlt(-1, startOfDay, 1.2, -18);
+
+  const noonRes = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, startOfDay, 1.2);
+  const noon = noonRes?.time?.date ?? new Date(startOfDay.getTime() + 12 * 3600000);
+  const isMorning = date.getTime() < noon.getTime();
+
+  const sep = ' — ';
+
+  if (alt < -18) {
+    if (isMorning) {
+      const prevAstroDusk = safeSearchAlt(-1, new Date(startOfDay.getTime() - 24 * 3600000), 1.2, -18) || astroDusk;
+      return `${fmt(prevAstroDusk)}${sep}${fmt(astroDawn)}`;
+    } else {
+      const nextAstroDawn = safeSearchAlt(+1, new Date(startOfDay.getTime() + 20 * 3600000), 1.2, -18) || astroDawn;
+      return `${fmt(astroDusk)}${sep}${fmt(nextAstroDawn)}`;
+    }
+  } else if (alt < -12) {
+    return isMorning
+      ? `${fmt(astroDawn)}${sep}${fmt(nautDawn)}`
+      : `${fmt(nautDusk)}${sep}${fmt(astroDusk)}`;
+  } else if (alt < -6) {
+    return isMorning
+      ? `${fmt(nautDawn)}${sep}${fmt(civilDawn)}`
+      : `${fmt(civilDusk)}${sep}${fmt(nautDusk)}`;
+  } else if (alt < -0.833) {
+    return isMorning
+      ? `${fmt(civilDawn)}${sep}${fmt(sunrise)}`
+      : `${fmt(sunset)}${sep}${fmt(civilDusk)}`;
+  } else {
+    return `${fmt(sunrise)}${sep}${fmt(sunset)}`;
+  }
+}
+
 /** Calcule l'état astronomique complet de la Sphère Céleste Locale */
 export function computeCelestialSphere(
   lat: number,
   lon: number,
   date: Date = new Date(),
-  language: SupportedLanguage = 'fr'
+  language: SupportedLanguage = 'fr',
+  timeZone?: string
 ): CelestialSpherePayload {
+  const isKaaba = Math.abs(lat - 21.4225241) < 0.001 && Math.abs(lon - 39.8261818) < 0.001;
+  const effectiveTz = timeZone || (isKaaba ? 'Asia/Riyadh' : undefined);
   const obs = new Astronomy.Observer(lat, lon, 0);
 
   // 1. Soleil
@@ -400,6 +486,14 @@ export function computeCelestialSphere(
     nextEventLabel = language === 'ar' ? 'السماء الصافية' : 'Ciel dégagé';
   }
 
+  // Plage horaire du crépuscule ou de l'événement solaire actuel
+  let nextEventTimeRange = '';
+  try {
+    nextEventTimeRange = computeTwilightTimeRange(obs, date, horSun.altitude, effectiveTz, language);
+  } catch {
+    nextEventTimeRange = '';
+  }
+
   // 6. Formatage date et heure
   const dOptions: Intl.DateTimeFormatOptions = {
     day: 'numeric',
@@ -424,5 +518,6 @@ export function computeCelestialSphere(
     equatorTrajectory,
     eclipticTrajectory,
     nextEventLabel,
+    nextEventTimeRange,
   };
 }

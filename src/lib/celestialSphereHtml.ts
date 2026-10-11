@@ -16,6 +16,7 @@ interface SphereHtmlOptions {
   compact?: boolean;
   language?: SupportedLanguage;
   settings?: CelestialSphereSettings;
+  viewMode?: 'local' | 'kaaba';
 }
 
 export function buildCelestialSphereHtml({
@@ -23,6 +24,7 @@ export function buildCelestialSphereHtml({
   compact = true,
   language = 'fr',
   settings = DEFAULT_CELESTIAL_SETTINGS,
+  viewMode = 'local',
 }: SphereHtmlOptions): string {
   const cardinalN = language === 'ar' ? 'ش' : 'N';
   const cardinalS = language === 'ar' ? 'ج' : 'S';
@@ -30,6 +32,10 @@ export function buildCelestialSphereHtml({
   const cardinalW = language === 'ar' ? 'غ' : language === 'en' ? 'W' : 'O';
   const labelZenith = language === 'ar' ? 'السمت' : 'Zénith';
   const labelNadir = language === 'ar' ? 'النظير' : 'Nadir';
+  const hudBadgeText =
+    viewMode === 'kaaba'
+      ? (language === 'ar' ? 'سماء الكعبة 3D' : 'SPHÈRE 3D • KAABA')
+      : (language === 'ar' ? 'القبة المحلية 3D' : 'SPHÈRE LOCALE 3D');
 
   const initialPayloadJson = JSON.stringify({
     sun: {
@@ -88,7 +94,7 @@ export function buildCelestialSphereHtml({
 </head>
 <body>
 <div id="canvas-container"></div>
-<div class="hud-badge"><div class="hud-dot"></div><span>SPHÈRE LOCALE 3D</span></div>
+<div class="hud-badge"><div class="hud-dot"></div><span>${hudBadgeText}</span></div>
 
 <script>
 (function() {
@@ -101,7 +107,7 @@ export function buildCelestialSphereHtml({
   var camera = new THREE.PerspectiveCamera(cameraFov, W / H, 0.1, 1000);
 
   var horizonR = 9.0;
-  var boundingRadius = horizonR * 1.15; // Cadrage parfait à 85% de la largeur d'écran comme Daff Lune
+  var boundingRadius = horizonR * 1.48; // Recul caméra optimal : intègre l'horizon et les lettres O/E sans rognage
 
   function calculateTargetDistance(w, h) {
     var aspect = w / h;
@@ -353,16 +359,53 @@ export function buildCelestialSphereHtml({
   var planetsGroup = new THREE.Group();
   worldGroup.add(planetsGroup);
 
-  // 10. Grille céleste complète (Coordonnées horizontales Alt / Az)
+  // 10. Grille céleste discrète avec graduations d'altitudes (Coordonnées horizontales Alt / Az)
   var gridGroup = new THREE.Group();
   worldGroup.add(gridGroup);
 
-  var gridMat = new THREE.LineBasicMaterial({
+  // Matériaux calibrés : opacité douce et fine pour une discrétion absolue
+  var gridMainMat = new THREE.LineBasicMaterial({
     color: 0x38BDF8,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.20,
     depthWrite: false
   });
+
+  var gridSubMat = new THREE.LineBasicMaterial({
+    color: 0x38BDF8,
+    transparent: true,
+    opacity: 0.10,
+    depthWrite: false
+  });
+
+  var gridTickMat = new THREE.LineBasicMaterial({
+    color: 0x7DD3FC,
+    transparent: true,
+    opacity: 0.40,
+    depthWrite: false
+  });
+
+  function toArabicDigitsJs(str) {
+    var digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    return String(str).replace(/[0-9]/g, function(d) { return digits[Number(d)]; });
+  }
+
+  function makeAltGradSprite(text) {
+    var c = document.createElement('canvas');
+    c.width = 128; c.height = 64;
+    var ctx = c.getContext('2d');
+    ctx.font = '600 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+    ctx.shadowBlur = 6;
+    ctx.fillText(text, 64, 32);
+    var t = new THREE.CanvasTexture(c);
+    var m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false });
+    var s = new THREE.Sprite(m);
+    s.scale.set(1.5, 0.75, 1);
+    return s;
+  }
 
   // Anneaux parallèles d'altitude (+75°, +60°, +45°, +30°, +15°, -15°, -30°, -45°, -60°, -75°)
   var altLevels = [75, 60, 45, 30, 15, -15, -30, -45, -60, -75];
@@ -370,16 +413,41 @@ export function buildCelestialSphereHtml({
     var altRad = deg * Math.PI / 180;
     var rRing = horizonR * Math.cos(altRad);
     var yRing = horizonR * Math.sin(altRad);
+    var isMajor = (Math.abs(deg) === 30 || Math.abs(deg) === 60);
+
+    // Anneau circulaire
     var pts = [];
     for (var a = 0; a <= 72; a++) {
       var angle = a * Math.PI * 2 / 72;
       pts.push(new THREE.Vector3(rRing * Math.sin(angle), yRing, -rRing * Math.cos(angle)));
     }
     var geo = new THREE.BufferGeometry().setFromPoints(pts);
-    gridGroup.add(new THREE.LineLoop(geo, gridMat));
+    gridGroup.add(new THREE.LineLoop(geo, isMajor ? gridMainMat : gridSubMat));
+
+    // Graduations altitudes textuelles le long des méridiens Sud et Nord
+    var labelTxt = (deg > 0 ? '+' : '') + deg + '°';
+    if ('${language}' === 'ar') labelTxt = toArabicDigitsJs(labelTxt);
+
+    // Côté Sud (visible de face au chargement)
+    var sprS = makeAltGradSprite(labelTxt);
+    sprS.position.set(0, yRing, rRing + 0.38);
+    gridGroup.add(sprS);
+
+    // Côté Nord (visible quand l'utilisateur pivote la caméra)
+    var sprN = makeAltGradSprite(labelTxt);
+    sprN.position.set(0, yRing, -rRing - 0.38);
+    gridGroup.add(sprN);
+
+    // Ticks horizontaux de graduation sur le méridien Sud
+    var tickPts = [
+      new THREE.Vector3(-0.35, yRing, rRing),
+      new THREE.Vector3(0.35, yRing, rRing)
+    ];
+    var tickGeo = new THREE.BufferGeometry().setFromPoints(tickPts);
+    gridGroup.add(new THREE.Line(tickGeo, gridTickMat));
   });
 
-  // Méridiens d'azimut verticaux du Zénith au Nadir (tous les 30°)
+  // Méridiens d'azimut verticaux du Zénith au Nadir (tous les 30°, opacité très discrète)
   for (var az = 0; az < 360; az += 30) {
     var azRad = az * Math.PI / 180;
     var sinAz = Math.sin(azRad);
@@ -392,7 +460,7 @@ export function buildCelestialSphereHtml({
       meridianPts.push(new THREE.Vector3(rA * sinAz, yA, -rA * cosAz));
     }
     var mGeo = new THREE.BufferGeometry().setFromPoints(meridianPts);
-    gridGroup.add(new THREE.Line(mGeo, gridMat));
+    gridGroup.add(new THREE.Line(mGeo, gridSubMat));
   }
   gridGroup.visible = false;
 

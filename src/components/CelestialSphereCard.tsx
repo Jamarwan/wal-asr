@@ -21,6 +21,7 @@ import { buildCelestialSphereHtml } from '../lib/celestialSphereHtml';
 import { GoldBorderCard } from './GoldBorderCard';
 import { CelestialSphereModal } from './CelestialSphereModal';
 import { CelestialSphereSettingsModal } from './CelestialSphereSettingsModal';
+import { KAABA_LAT, KAABA_LNG } from '../lib/compass/qiblaMath';
 
 interface Props {
   lat: number;
@@ -36,10 +37,14 @@ export const CelestialSphereCard: React.FC<Props> = ({
   const { theme, isDark } = useTheme();
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [isLive, setIsLive] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
   const [settings, setSettings] = useState<CelestialSphereSettings>(DEFAULT_CELESTIAL_SETTINGS);
   const [settingsModalVisible, setSettingsModalVisible] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [fullscreenVisible, setFullscreenVisible] = useState<boolean>(false);
+
+  const effectiveLat = viewMode === 'kaaba' ? KAABA_LAT : lat;
+  const effectiveLon = viewMode === 'kaaba' ? KAABA_LNG : lon;
 
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
@@ -53,15 +58,15 @@ export const CelestialSphereCard: React.FC<Props> = ({
     return () => clearInterval(timer);
   }, [isLive]);
 
-  // Données astronomiques
+  // Données astronomiques recalculées en temps réel
   const payload: CelestialSpherePayload = useMemo(() => {
-    return computeCelestialSphere(lat, lon, currentDate, language);
-  }, [lat, lon, currentDate, language]);
+    return computeCelestialSphere(effectiveLat, effectiveLon, currentDate, language);
+  }, [effectiveLat, effectiveLon, currentDate, language]);
 
   // HTML initial
   const htmlContent = useMemo(() => {
-    return buildCelestialSphereHtml({ payload, compact: true, language, settings });
-  }, [lat, lon, language]);
+    return buildCelestialSphereHtml({ payload, compact: true, language, settings, viewMode });
+  }, [effectiveLat, effectiveLon, language, viewMode]);
 
   // Mises à jour en direct des coordonnées dans la WebView
   useEffect(() => {
@@ -135,26 +140,42 @@ export const CelestialSphereCard: React.FC<Props> = ({
         style={{ width: '100%', marginTop: 14 }}
         contentStyle={{ padding: 14 }}
       >
-        {/* En-tête de la carte */}
+        {/* En-tête de la carte avec sélecteur Vue Locale vs Sainte Kaaba */}
         <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.cardTitle, { color: theme.textSecondary }]} numberOfLines={1}>
-            {isRTL ? 'الكرة السماوية المحلية' : language === 'en' ? 'LOCAL CELESTIAL SPHERE' : 'SPHÈRE CÉLESTE LOCALE'}
+            {isRTL ? 'الكرة السماوية 3D' : language === 'en' ? '3D CELESTIAL SPHERE' : 'SPHÈRE CÉLESTE 3D'}
           </Text>
 
-          <TouchableOpacity
-            style={[styles.expandBtn, { borderColor: isDark ? 'rgba(207, 174, 104, 0.4)' : 'rgba(0, 121, 142, 0.3)' }]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-              setFullscreenVisible(true);
-            }}
-            activeOpacity={0.7}
-            accessibilityLabel="Ouvrir la sphère céleste en plein écran"
-          >
-            <Ionicons name="scan-outline" size={13} color={theme.gold} />
-            <Text style={[styles.expandBtnText, { color: theme.gold }]}>
-              {isRTL ? 'ملء الشاشة' : 'Plein écran'}
-            </Text>
-          </TouchableOpacity>
+          {/* Sélecteur compact Vue Locale / Kaaba */}
+          <View style={[styles.viewModeSelector, isRTL && { flexDirection: 'row-reverse' }]}>
+            <TouchableOpacity
+              style={[styles.viewModeBtn, viewMode === 'local' && styles.viewModeBtnActive]}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                setViewMode('local');
+              }}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : '#94A3B8'} />
+              <Text style={[styles.viewModeText, viewMode === 'local' && [styles.viewModeTextActive, { color: theme.gold }]]}>
+                {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.viewModeBtn, viewMode === 'kaaba' && styles.viewModeBtnActive]}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                setViewMode('kaaba');
+              }}
+              activeOpacity={0.8}
+            >
+              <Text style={{ fontSize: 10 }}>🕋</Text>
+              <Text style={[styles.viewModeText, viewMode === 'kaaba' && [styles.viewModeTextActive, { color: theme.gold }]]}>
+                {isRTL ? 'الكعبة' : 'Kaaba'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Stepper Temporel compact */}
@@ -291,8 +312,8 @@ export const CelestialSphereCard: React.FC<Props> = ({
             <Text style={styles.coordValue}>{payload.moon.altitudeDMS.formatted}</Text>
             <Text style={styles.coordLabel}>{isRTL ? 'السمت:' : 'Az:'}</Text>
             <Text style={styles.coordValue}>{payload.moon.azimuthDMS.formatted}</Text>
-            <Text style={[styles.illumBadge, { color: '#38BDF8' }]}>
-              {Math.round(payload.moon.illumPct || 0)}%
+            <Text style={[styles.illumBadge, { color: payload.moon.isVisible ? '#4ADE80' : '#94A3B8' }]}>
+              {payload.moon.isVisible ? (isRTL ? 'فوق الأفق' : 'Visible') : (isRTL ? 'تحت الأفق' : 'Sous horizon')}
             </Text>
           </View>
 
@@ -311,10 +332,15 @@ export const CelestialSphereCard: React.FC<Props> = ({
           </View>
         </View>
 
-        {/* Bannière crépusculaire */}
-        <View style={styles.eventBanner}>
-          <Ionicons name="notifications-outline" size={13} color="#FBBF24" />
-          <Text style={styles.eventBannerText} numberOfLines={1}>{payload.nextEventLabel}</Text>
+        {/* Bannière crépusculaire avec plage horaire à droite */}
+        <View style={[styles.eventBanner, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.eventBannerLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="notifications-outline" size={13} color="#FBBF24" />
+            <Text style={styles.eventBannerText} numberOfLines={1}>{payload.nextEventLabel}</Text>
+          </View>
+          {!!payload.nextEventTimeRange && (
+            <Text style={styles.eventTimeRangeText}>{payload.nextEventTimeRange}</Text>
+          )}
         </View>
       </GoldBorderCard>
 
@@ -331,10 +357,12 @@ export const CelestialSphereCard: React.FC<Props> = ({
       <CelestialSphereModal
         visible={fullscreenVisible}
         onClose={() => setFullscreenVisible(false)}
-        lat={lat}
-        lon={lon}
+        lat={effectiveLat}
+        lon={effectiveLon}
         language={language}
         initialSettings={settings}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
       />
     </>
   );
@@ -348,25 +376,42 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   cardTitle: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
     textTransform: 'uppercase',
+    flex: 1,
   },
-  expandBtn: {
+  viewModeSelector: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    borderRadius: 14,
+    padding: 2,
     borderWidth: 1,
-    backgroundColor: 'rgba(15, 77, 68, 0.25)',
+    borderColor: 'rgba(207, 174, 104, 0.35)',
   },
-  expandBtnText: {
+  viewModeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 11,
+    gap: 3,
+  },
+  viewModeBtnActive: {
+    backgroundColor: 'rgba(207, 174, 104, 0.25)',
+    borderColor: 'rgba(207, 174, 104, 0.6)',
+    borderWidth: 0.5,
+  },
+  viewModeText: {
     fontSize: 10,
     fontFamily: 'Outfit_600SemiBold',
+    color: '#94A3B8',
+  },
+  viewModeTextActive: {
+    fontFamily: 'Outfit_700Bold',
   },
   timeRow: {
     flexDirection: 'row',
@@ -557,7 +602,8 @@ const styles = StyleSheet.create({
   eventBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'space-between',
+    gap: 8,
     marginTop: 8,
     paddingVertical: 5,
     paddingHorizontal: 10,
@@ -566,10 +612,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(251, 191, 36, 0.25)',
   },
+  eventBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
   eventBannerText: {
     fontSize: 10.5,
     fontFamily: 'Outfit_600SemiBold',
     color: '#FBBF24',
-    flex: 1,
+    flexShrink: 1,
+  },
+  eventTimeRangeText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
+    color: '#FCD34D',
+    letterSpacing: 0.3,
   },
 });

@@ -68,24 +68,26 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
   - **Double Intégration Visuelle (Carte intégrée & Plein écran)** :
     - *Carte compacte intégrée* : Liseré métallisé 7-stops `GoldBorderCard`, s'intégrant harmonieusement dans le flux de l'Observatoire Solaire (`SunDetailView`).
     - *Modale immersive plein écran* : Bouton « Plein écran » ouvrant une exploration cosmique interactive élargie à 360°.
-- **Sphère Céleste Locale 3D & Repère Topocentrique de l'Observateur (`CelestialSphereCard` & `CelestialSphereModal`)** :
+- **Sphère Céleste 3D & Repère Topocentrique (Vue Locale & Sainte Kaaba) (`CelestialSphereCard` & `CelestialSphereModal`)** :
   - **Repère Topocentrique d'Horizon en Temps Réel (Three.js WebGL)** :
     - Modélisation tridimensionnelle de la voûte céleste avec l'observateur situé au centre absolu $(0,0,0)$ sur le plan d'horizon local ($Alt = 0^\circ$).
-    - Matérialisation des points cardinaux géodésiques 3D : Nord (axe rouge), Sud (axe bleu), Est, Ouest avec flèches et repères textuels tridimensionnels.
-    - Axe vertical Zénith ($+90^\circ$ au-dessus de la tête) / Nadir ($-90^\circ$ sous l'horizon) et dôme hémisphérique de la sphère céleste translucide.
+    - **Sélecteur Dynamique Double Vue** : Bascule instantanée entre la vue locale (coordonnées GPS du fidèle) et la vue sacrée depuis la Sainte Kaaba à La Mecque (`KAABA_LAT`, `KAABA_LNG`), avec recalculs astronomiques intégraux à la seconde.
+    - Matérialisation des points cardinaux géodésiques 3D en haute définition : Nord (axe rouge), Sud (axe bleu), Est, Ouest avec flèches et repères textuels tridimensionnels agrandis et parfaitement cadrés.
+    - Axe vertical Zénith ($+90^\circ$) / Nadir ($-90^\circ$) et butée physique d'horizon : le basculement vers le haut est verrouillé à l'horizon ($\min(rotX) = -elevAngle$), empêchant toute vue par-dessous le disque terrestre.
     - Contrôle gestuel tactile : rotation orbitale libre à 360° avec amortissement d'inertie fluide et zoom à deux doigts (*pinch-to-zoom*).
   - **Corps Célestes & Trajectoires Diurnes sur 24 Heures** :
-    - **Soleil** : Disque solaire photoréaliste haute résolution, rayon vecteur lumineux dirigé vers l'observateur et tracé de la trajectoire diurne complète sur 24h.
-    - **Lune** : Texture lunaire exacte, rayon lunaire pointant l'observateur et spline 3D de sa course diurne.
-    - **Planètes du Système Solaire** : Mercure, Vénus, Mars, Jupiter, Saturne, Uranus, Neptune et Pluton projetées avec leurs textures réelles selon leurs coordonnées horizontales ($Alt, Az$) calculées par `astronomy-engine`.
-    - **Station Spatiale Internationale (ISS)** : Orbite et sprite 3D animé.
-  - **Télémétrie Astrométrique DMS & Statut Crépusculaire** :
+    - **Soleil** : Texture PNG photoréaliste officielle haute résolution, rayon vecteur lumineux dirigé vers l'observateur et tracé continu du cercle diurne complet sur 24h.
+    - **Lune** : Texture lunaire exacte, rayon lunaire pointant l'observateur et spline 3D de sa course diurne fermée, avec statut d'horizon en direct (« Visible » ou « Sous horizon »).
+    - **Planètes du Système Solaire** : Mercure, Vénus, Mars, Jupiter, Saturne avec ses anneaux, Uranus, Neptune et Pluton projetées avec leurs textures réalistes authentiques et leurs labels nominatifs selon leurs coordonnées horizontales ($Alt, Az$) calculées par `astronomy-engine`.
+    - **Étoiles Authentiques du Ciel (`BRIGHT_STARS`)** : Sirius, Bételgeuse, Rigel, Véga, Arcturus, Aldébaran, Capella, Procyon, Canopus, Polaire, etc. modélisées selon leurs couleurs spectrales réelles (Harvard O-B-A-F-G-K-M), leurs aigrettes de diffraction télescopique (✦) et leurs noms géodésiques en temps réel.
+    - **Grille Céleste Discrète & Graduations d'Altitude** : Réseau de coordonnées horizontales aérien et semi-transparent (opacité calibrée à 10-20% pour ne pas encombrer la scène), anneaux d'altitude (+15° à +75°, -15° à -75°) enrichis de **graduations d'altitudes textuelles** le long des méridiens (`+60°`, `+45°`, `+30°`, `+15°`, `-15°`, `-30°`, etc.) et ticks horizontaux d'astrolabe.
+  - **Télémétrie Astrométrique DMS & Bandeau Crépusculaire avec Plages Horaires** :
     - Coordonnées horizontales d'une précision chirurgicale en Degrés, Minutes et Secondes d'arc ($Alt: \pm DD^\circ MM' SS''$, $Az: DDD^\circ MM' SS''$) actualisées à la seconde.
-    - Détection automatique de la phase crépusculaire : Jour, Crépuscule civil, nautique, astronomique ou Nuit complète.
+    - Détection automatique de la phase crépusculaire (Jour, Crépuscule civil, nautique, astronomique ou Nuit complète) avec **sa plage horaire exacte affichée à droite** du bandeau (ex: `06:56 — 07:33`, `08:04 — 19:09`, `20:53 — 06:21`).
   - **Contrôles Temporels Interactifs & Double Affichage** :
     - Stepper temporel : `◀◀` (-1 jour), `◀` (-1 heure), `▶/⏸` (Bascule Temps réel / Pause), `▶` (+1 heure), `▶▶` (+1 jour).
-    - Bascules d'affichage rapides : filtrage des planètes et grille azimutale/altitudinale.
-    - Intégration en carte `GoldBorderCard` et modale immersive plein écran avec StatusBar translucide et design bilingue (FR / EN / AR avec support RTL).
+    - Barre d'options rapides directement sous le canevas : filtrage des planètes, étoiles, grille azimutale/altitudinale et modale des paramètres étendus.
+    - Intégration en carte `GoldBorderCard` (`SPHÈRE CÉLESTE 3D`) et modale immersive plein écran avec StatusBar translucide et design bilingue (FR / EN / AR avec support RTL).
     - **100% Autonome & Hors-Ligne** : Toutes les textures sont intégrées en base64 au cœur de l'application, sans aucune dépendance réseau.
 - **Observatoire Solaire Dynamique NASA SDO (`SunDetailView`)** :
   - **Flux direct en quasi-temps réel (Goddard Space Flight Center)** : 3 canaux scientifiques commutables instantanément (HD calibré, Taches solaires actives du jour via *HMI Continuum*, et Couronne magnétique d'extrême ultraviolet à 1 million de degrés via *AIA 171 Å*).

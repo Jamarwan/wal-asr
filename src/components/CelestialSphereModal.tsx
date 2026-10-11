@@ -20,6 +20,7 @@ import {
 } from '../lib/celestialSphereService';
 import { buildCelestialSphereHtml } from '../lib/celestialSphereHtml';
 import { CelestialSphereSettingsModal } from './CelestialSphereSettingsModal';
+import { KAABA_LAT, KAABA_LNG } from '../lib/compass/qiblaMath';
 
 interface Props {
   visible: boolean;
@@ -28,6 +29,8 @@ interface Props {
   lon: number;
   language?: SupportedLanguage;
   initialSettings?: CelestialSphereSettings;
+  viewMode?: 'local' | 'kaaba';
+  onViewModeChange?: (m: 'local' | 'kaaba') => void;
 }
 
 export const CelestialSphereModal: React.FC<Props> = ({
@@ -37,15 +40,31 @@ export const CelestialSphereModal: React.FC<Props> = ({
   lon,
   language = 'fr',
   initialSettings = DEFAULT_CELESTIAL_SETTINGS,
+  viewMode = 'local',
+  onViewModeChange,
 }) => {
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [isLive, setIsLive] = useState<boolean>(true);
+  const [currentViewMode, setCurrentViewMode] = useState<'local' | 'kaaba'>(viewMode);
   const [settings, setSettings] = useState<CelestialSphereSettings>(initialSettings);
   const [settingsModalVisible, setSettingsModalVisible] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
 
+  const effectiveLat = currentViewMode === 'kaaba' ? KAABA_LAT : lat;
+  const effectiveLon = currentViewMode === 'kaaba' ? KAABA_LNG : lon;
+
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
+
+  useEffect(() => {
+    if (viewMode) setCurrentViewMode(viewMode);
+  }, [viewMode]);
+
+  const switchMode = (m: 'local' | 'kaaba') => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setCurrentViewMode(m);
+    onViewModeChange?.(m);
+  };
 
   useEffect(() => {
     if (visible && initialSettings) {
@@ -64,13 +83,13 @@ export const CelestialSphereModal: React.FC<Props> = ({
 
   // Calcul astronomique
   const payload: CelestialSpherePayload = useMemo(() => {
-    return computeCelestialSphere(lat, lon, currentDate, language);
-  }, [lat, lon, currentDate, language]);
+    return computeCelestialSphere(effectiveLat, effectiveLon, currentDate, language);
+  }, [effectiveLat, effectiveLon, currentDate, language]);
 
   // HTML initial
   const htmlContent = useMemo(() => {
-    return buildCelestialSphereHtml({ payload, compact: false, language, settings });
-  }, [lat, lon, language]);
+    return buildCelestialSphereHtml({ payload, compact: false, language, settings, viewMode: currentViewMode });
+  }, [effectiveLat, effectiveLon, language, currentViewMode]);
 
   // Injection fluide des mises à jour des coordonnées sans recharger
   useEffect(() => {
@@ -160,11 +179,32 @@ export const CelestialSphereModal: React.FC<Props> = ({
 
           <View style={styles.headerTitleBox}>
             <Text style={styles.titleText}>
-              {isRTL ? 'الكرة السماوية المحلية' : language === 'en' ? 'Local Celestial Sphere' : 'Sphère Céleste Locale'}
+              {isRTL ? 'الكرة السماوية 3D' : language === 'en' ? '3D Celestial Sphere' : 'Sphère Céleste 3D'}
             </Text>
-            <Text style={styles.subtitleText}>
-              {isRTL ? 'نظام الإحداثيات الأفقية والسمتية' : 'Système de coordonnées horizontales Alt / Az'}
-            </Text>
+            {/* Sélecteur Vue Locale vs Sainte Kaaba */}
+            <View style={[styles.modalViewModeSelector, isRTL && { flexDirection: 'row-reverse' }]}>
+              <TouchableOpacity
+                style={[styles.modalViewModeBtn, currentViewMode === 'local' && styles.modalViewModeBtnActive]}
+                onPress={() => switchMode('local')}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="location-sharp" size={10} color={currentViewMode === 'local' ? '#F2E7D2' : '#94A3B8'} />
+                <Text style={[styles.modalViewModeText, currentViewMode === 'local' && styles.modalViewModeTextActive]}>
+                  {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalViewModeBtn, currentViewMode === 'kaaba' && styles.modalViewModeBtnActive]}
+                onPress={() => switchMode('kaaba')}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 9 }}>🕋</Text>
+                <Text style={[styles.modalViewModeText, currentViewMode === 'kaaba' && styles.modalViewModeTextActive]}>
+                  {isRTL ? 'الكعبة' : 'Kaaba'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           <TouchableOpacity style={styles.iconBtn} onPress={resetToNow}>
@@ -296,7 +336,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
               <Text style={styles.telemValText}>{payload.moon.azimuthDMS.formatted}</Text>
             </View>
             <View style={styles.telemStatusCol}>
-              <Text style={styles.telemStatusText}>{Math.round(payload.moon.illumPct || 0)}%</Text>
+              <Text style={[styles.telemStatusText, { color: payload.moon.isVisible ? '#4ADE80' : '#64748B' }]}>
+                {payload.moon.isVisible ? (isRTL ? 'فوق الأفق' : 'Visible') : (isRTL ? 'تحت الأفق' : 'Sous horizon')}
+              </Text>
             </View>
           </View>
 
@@ -324,10 +366,15 @@ export const CelestialSphereModal: React.FC<Props> = ({
           </View>
         </View>
 
-        {/* Bannière crépusculaire */}
-        <View style={styles.eventBadge}>
-          <Ionicons name="notifications-outline" size={14} color="#FBBF24" />
-          <Text style={styles.eventText} numberOfLines={1}>{payload.nextEventLabel}</Text>
+        {/* Bannière crépusculaire avec plage horaire à droite */}
+        <View style={[styles.eventBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[styles.eventBadgeLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="notifications-outline" size={14} color="#FBBF24" />
+            <Text style={styles.eventText} numberOfLines={1}>{payload.nextEventLabel}</Text>
+          </View>
+          {!!payload.nextEventTimeRange && (
+            <Text style={styles.eventTimeRangeText}>{payload.nextEventTimeRange}</Text>
+          )}
         </View>
       </View>
 
@@ -380,6 +427,39 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_400Regular',
     color: '#94A3B8',
     marginTop: 2,
+  },
+  modalViewModeSelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: 12,
+    padding: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(207, 174, 104, 0.35)',
+    marginTop: 5,
+    alignSelf: 'center',
+  },
+  modalViewModeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 2.5,
+    borderRadius: 10,
+    gap: 3,
+  },
+  modalViewModeBtnActive: {
+    backgroundColor: 'rgba(207, 174, 104, 0.28)',
+    borderColor: 'rgba(207, 174, 104, 0.65)',
+    borderWidth: 0.5,
+  },
+  modalViewModeText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_500Medium',
+    color: '#94A3B8',
+  },
+  modalViewModeTextActive: {
+    color: '#F2E7D2',
+    fontFamily: 'Outfit_700Bold',
   },
   timeStepper: {
     flexDirection: 'row',
@@ -570,8 +650,8 @@ const styles = StyleSheet.create({
   eventBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
+    justifyContent: 'space-between',
+    gap: 8,
     marginHorizontal: 14,
     marginBottom: 14,
     paddingVertical: 8,
@@ -581,9 +661,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(251, 191, 36, 0.2)',
   },
+  eventBadgeLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
   eventText: {
     fontSize: 11,
     fontFamily: 'Outfit_600SemiBold',
     color: '#FBBF24',
+    flexShrink: 1,
+  },
+  eventTimeRangeText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
+    color: '#FCD34D',
+    letterSpacing: 0.3,
   },
 });
