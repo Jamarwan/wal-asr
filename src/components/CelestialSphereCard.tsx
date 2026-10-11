@@ -264,7 +264,24 @@ export const CelestialSphereCard: React.FC<Props> = ({
           ]}
         >
           <View style={styles.timeInfoBox}>
-            <Text style={[styles.dateText, { color: theme.gold }]}>{payload.dateStr}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={[styles.dateText, { color: theme.gold }]}>{payload.dateStr}</Text>
+              {(fixedKaaba || viewMode === 'kaaba') && (
+                <Text
+                  style={{
+                    fontSize: 8.5,
+                    fontFamily: 'Outfit_600SemiBold',
+                    color: isDark ? '#46A081' : '#00798E',
+                    paddingHorizontal: 4,
+                    paddingVertical: 1,
+                    borderRadius: 4,
+                    backgroundColor: isDark ? 'rgba(70, 160, 129, 0.15)' : 'rgba(0, 121, 142, 0.12)',
+                  }}
+                >
+                  {isRTL ? 'توقيت مكة UTC+3' : language === 'en' ? 'Makkah UTC+3' : 'La Mecque UTC+3'}
+                </Text>
+              )}
+            </View>
             <Text style={[styles.timeText, { color: theme.textPrimary }]}>{payload.timeStr}</Text>
           </View>
 

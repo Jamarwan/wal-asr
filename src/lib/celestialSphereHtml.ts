@@ -99,8 +99,10 @@ export function buildCelestialSphereHtml({
 <script>
 (function() {
   var container = document.getElementById('canvas-container');
-  var W = container.clientWidth || window.innerWidth;
-  var H = container.clientHeight || window.innerHeight;
+  var W = container.clientWidth || window.innerWidth || 320;
+  var H = container.clientHeight || window.innerHeight || 320;
+  if (!W || W <= 0) W = 320;
+  if (!H || H <= 0) H = 320;
 
   var scene = new THREE.Scene();
   var cameraFov = 45;
@@ -110,6 +112,7 @@ export function buildCelestialSphereHtml({
   var boundingRadius = horizonR * 1.48; // Recul caméra optimal : intègre l'horizon et les lettres O/E sans rognage
 
   function calculateTargetDistance(w, h) {
+    if (!w || !h || w <= 0 || h <= 0) { w = 320; h = 320; }
     var aspect = w / h;
     var halfFovRad = (camera.fov * Math.PI) / 360.0;
     var tanHalfFov = Math.tan(halfFovRad);
@@ -721,14 +724,22 @@ export function buildCelestialSphereHtml({
       velX *= 0.94; velY *= 0.94;
     }
 
+    if (isNaN(camera.position.x) || isNaN(camera.position.y) || isNaN(camera.position.z)) {
+      var w = container.clientWidth || window.innerWidth || 320;
+      var h = container.clientHeight || window.innerHeight || 320;
+      var tDist = calculateTargetDistance(w, h);
+      camera.position.set(0, tDist * Math.sin(elevAngle), tDist * Math.cos(elevAngle));
+    }
+
     camera.lookAt(0, 0.35, 0);
     renderer.render(scene, camera);
   })();
 
-  // Redimensionnement
-  window.addEventListener('resize', function() {
+  // Redimensionnement fluide et multi-passe
+  function handleResize() {
     var w = container.clientWidth || window.innerWidth;
     var h = container.clientHeight || window.innerHeight;
+    if (!w || !h || w <= 0 || h <= 0) return;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -736,7 +747,10 @@ export function buildCelestialSphereHtml({
     var currentLen = camera.position.length();
     var factor = newDist / (currentLen || 1);
     camera.position.multiplyScalar(factor);
-  });
+  }
+  window.addEventListener('resize', handleResize);
+  setTimeout(handleResize, 100);
+  setTimeout(handleResize, 350);
 })();
 </script>
 </body>

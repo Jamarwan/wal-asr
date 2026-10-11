@@ -244,7 +244,14 @@ export const CelestialSphereModal: React.FC<Props> = ({
         {/* Stepper Temporel interactif */}
         <View style={styles.timeStepper}>
           <View style={styles.timeDisplay}>
-            <Text style={styles.dateLabel}>{payload.dateStr}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={styles.dateLabel}>{payload.dateStr}</Text>
+              {(fixedKaaba || currentViewMode === 'kaaba') && (
+                <Text style={{ fontSize: 9, fontFamily: 'Outfit_600SemiBold', color: '#4ADE80' }}>
+                  · {isRTL ? 'توقيت مكة UTC+3' : language === 'en' ? 'Makkah UTC+3' : 'La Mecque UTC+3'}
+                </Text>
+              )}
+            </View>
             <Text style={styles.timeValue}>{payload.timeStr}</Text>
           </View>
 

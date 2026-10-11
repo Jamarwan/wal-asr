@@ -470,13 +470,38 @@ export function computeCelestialSphere(
           : 'Crépuscule civil';
     } else {
       if (diffSunsetH > 0 && diffSunsetH < 24) {
-        const hStr = diffSunsetH.toFixed(1).replace('.', ',');
+        const totalMinutes = Math.round(diffSunsetH * 60);
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        let countdownStr = '';
+        if (hours > 0 && minutes > 0) {
+          countdownStr =
+            language === 'ar'
+              ? `${toArabicDigits(hours)} س و ${toArabicDigits(minutes)} د`
+              : language === 'en'
+              ? `${hours}h ${minutes}m`
+              : `${hours} h ${minutes} min`;
+        } else if (hours > 0) {
+          countdownStr =
+            language === 'ar'
+              ? `${toArabicDigits(hours)} س`
+              : language === 'en'
+              ? `${hours}h`
+              : `${hours} h`;
+        } else {
+          countdownStr =
+            language === 'ar'
+              ? `${toArabicDigits(minutes)} د`
+              : language === 'en'
+              ? `${minutes} min`
+              : `${minutes} min`;
+        }
         nextEventLabel =
           language === 'ar'
-            ? `غروب الشمس خلال ${toArabicDigits(hStr)} س`
+            ? `غروب الشمس خلال ${countdownStr}`
             : language === 'en'
-            ? `Sunset in ${diffSunsetH.toFixed(1)} h`
-            : `Coucher du soleil dans ${hStr} h`;
+            ? `Sunset in ${countdownStr}`
+            : `Coucher du soleil dans ${countdownStr}`;
       } else {
         nextEventLabel =
           language === 'ar' ? 'النهار مشمس' : language === 'en' ? 'Daylight' : 'Plein jour';
