@@ -2,6 +2,97 @@ import * as Astronomy from 'astronomy-engine';
 import { SupportedLanguage, toArabicDigits } from './i18n/translations';
 import { BRIGHT_STARS } from './celestialService';
 import { STAR_SPECTRA } from '../components/StarAstroIcon';
+import { KAABA_COORDINATES } from './compass/qiblaMath';
+
+/** Demi-diamètre apparent moyen de la Lune (°) : bord supérieur visible au lever/coucher */
+const MOON_SEMIDIAMETER_DEG = 0.26;
+/** Hauteur géométrique standard du lever/coucher solaire (34' réfraction + 16' demi-diamètre) */
+const SUN_RISESET_ALT_DEG = -0.833;
+
+/**
+ * Coordonnées horizontales d'un astre :
+ *  - `geomAlt` : hauteur géométrique (sans réfraction) → utilisée pour TOUS les seuils
+ *    (lever/coucher, crépuscules), cohérente avec SearchRiseSet / SearchAltitude.
+ *  - `altitude` : hauteur apparente affichée. La réfraction n'est appliquée qu'au-dessus
+ *    de −1° : sous l'horizon elle n'a aucun sens physique (astronomy-engine ajoute sinon ≈0,5°).
+ */
+function horizonOf(date: Date, obs: Astronomy.Observer, raHours: number, dec: number) {
+  const geom = Astronomy.Horizon(date, obs, raHours, dec, undefined);
+  if (geom.altitude <= -1) {
+    return { altitude: geom.altitude, geomAlt: geom.altitude, azimuth: geom.azimuth };
+  }
+  const app = Astronomy.Horizon(date, obs, raHours, dec, 'normal');
+  return { altitude: app.altitude, geomAlt: geom.altitude, azimuth: app.azimuth };
+}
+
+/** Décalage (ms) d'un fuseau IANA par rapport à UTC à un instant donné */
+function getTzOffsetMs(date: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(date);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'));
+  return asUtc - Math.floor(date.getTime() / 1000) * 1000;
+}
+
+/** Date civile (année, mois 1-12, jour) au fuseau du lieu observé (ou du téléphone si absent) */
+export function getCivilDateParts(date: Date, timeZone?: string): { year: number; month: number; day: number } {
+  if (!timeZone) {
+    return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() };
+  }
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date);
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+    return { year: get('year'), month: get('month'), day: get('day') };
+  } catch {
+    return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() };
+  }
+}
+
+/**
+ * Instant « midi UTC » du jour civil affiché : sert de clé pour le calcul hégirien
+ * (getAstronomicalHijriDate lit la date UTC). Garantit que les jours grégorien et
+ * hégirien basculent ensemble à minuit du fuseau affiché.
+ */
+export function civilNoonUtc(date: Date, timeZone?: string): Date {
+  const { year, month, day } = getCivilDateParts(date, timeZone);
+  return new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+}
+
+/** Vrai si les coordonnées correspondent à la Sainte Kaaba (source unique : qiblaMath.ts) */
+export function isKaabaLocation(lat: number, lon: number): boolean {
+  return (
+    Math.abs(lat - KAABA_COORDINATES.latitude) < 0.001 &&
+    Math.abs(lon - KAABA_COORDINATES.longitude) < 0.001
+  );
+}
+
+/** Minuit civil du lieu observé, exprimé en instant absolu */
+function startOfObserverDay(date: Date, timeZone?: string): Date {
+  if (!timeZone) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
+  }
+  try {
+    const { year, month, day } = getCivilDateParts(date, timeZone);
+    const utcMidnight = Date.UTC(year, month - 1, day, 0, 0, 0);
+    const offset = getTzOffsetMs(new Date(utcMidnight), timeZone);
+    return new Date(utcMidnight - offset);
+  } catch {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
+  }
+}
 
 export interface CelestialCoordDMS {
   deg: number;
@@ -203,7 +294,8 @@ function computeTwilightTimeRange(
     }
   };
 
-  const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
+  // Minuit du LIEU OBSERVÉ (et non du téléphone) : évite de prendre les événements du mauvais jour
+  const startOfDay = startOfObserverDay(date, timeZone);
 
   const sunrise = safeSearchRiseSet(+1, startOfDay, 1.2);
   const sunset = safeSearchRiseSet(-1, startOfDay, 1.2);
@@ -236,7 +328,7 @@ function computeTwilightTimeRange(
     return isMorning
       ? `${fmt(nautDawn)}${sep}${fmt(civilDawn)}`
       : `${fmt(civilDusk)}${sep}${fmt(nautDusk)}`;
-  } else if (alt < -0.833) {
+  } else if (alt < SUN_RISESET_ALT_DEG) {
     return isMorning
       ? `${fmt(civilDawn)}${sep}${fmt(sunrise)}`
       : `${fmt(sunset)}${sep}${fmt(civilDusk)}`;
@@ -253,13 +345,13 @@ export function computeCelestialSphere(
   language: SupportedLanguage = 'fr',
   timeZone?: string
 ): CelestialSpherePayload {
-  const isKaaba = Math.abs(lat - 21.4225241) < 0.001 && Math.abs(lon - 39.8261818) < 0.001;
+  const isKaaba = isKaabaLocation(lat, lon);
   const effectiveTz = timeZone || (isKaaba ? 'Asia/Riyadh' : undefined);
-  const obs = new Astronomy.Observer(lat, lon, 0);
+  const obs = new Astronomy.Observer(lat, lon, isKaaba ? KAABA_COORDINATES.elevation : 0);
 
   // 1. Soleil
   const eqSun = Astronomy.Equator(Astronomy.Body.Sun, date, obs, true, true);
-  const horSun = Astronomy.Horizon(date, obs, eqSun.ra, eqSun.dec, 'normal');
+  const horSun = horizonOf(date, obs, eqSun.ra, eqSun.dec);
   const sunName = language === 'ar' ? 'الشمس' : language === 'en' ? 'Sun' : 'Soleil';
 
   const sunLive: CelestialBodyLive = {
@@ -269,13 +361,14 @@ export function computeCelestialSphere(
     altitudeDMS: formatDMS(horSun.altitude, true, language),
     azimuth: horSun.azimuth,
     azimuthDMS: formatDMS(horSun.azimuth, false, language),
-    isVisible: horSun.altitude > -0.833, // réfraction atmosphérique standard au disque solaire
+    // Seuil −0,833° défini sur la hauteur GÉOMÉTRIQUE (réfraction 34' + demi-diamètre 16' inclus)
+    isVisible: horSun.geomAlt > SUN_RISESET_ALT_DEG,
     color: '#FBBF24',
   };
 
   // 2. Lune
   const eqMoon = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
-  const horMoon = Astronomy.Horizon(date, obs, eqMoon.ra, eqMoon.dec, 'normal');
+  const horMoon = horizonOf(date, obs, eqMoon.ra, eqMoon.dec);
   let illumPct = 50;
   try {
     const illum = Astronomy.Illumination(Astronomy.Body.Moon, date);
@@ -290,7 +383,8 @@ export function computeCelestialSphere(
     altitudeDMS: formatDMS(horMoon.altitude, true, language),
     azimuth: horMoon.azimuth,
     azimuthDMS: formatDMS(horMoon.azimuth, false, language),
-    isVisible: horMoon.altitude > 0,
+    // Bord supérieur visible : hauteur apparente du centre > −demi-diamètre
+    isVisible: horMoon.altitude > -MOON_SEMIDIAMETER_DEG,
     color: '#38BDF8',
     illumPct,
   };
@@ -300,7 +394,7 @@ export function computeCelestialSphere(
   for (const p of PLANET_DEFS) {
     try {
       const eq = Astronomy.Equator(p.body, date, obs, true, true);
-      const hor = Astronomy.Horizon(date, obs, eq.ra, eq.dec, 'normal');
+      const hor = horizonOf(date, obs, eq.ra, eq.dec);
       let mag = 0;
       try {
         const ill = Astronomy.Illumination(p.body, date);
@@ -325,9 +419,23 @@ export function computeCelestialSphere(
   // 3b. Étoiles authentiques (BRIGHT_STARS avec spectres optiques réels)
   const starsLive: CelestialStarLive[] = [];
   const radius = 9;
+  // Catalogue en J2000 → précession vers l'équateur vrai de la date (≈0,3° en 2026)
+  let rotJ2000ToDate: Astronomy.RotationMatrix | null = null;
+  const astroTime = Astronomy.MakeTime(date);
+  try {
+    rotJ2000ToDate = Astronomy.Rotation_EQJ_EQD(astroTime);
+  } catch {}
   for (const s of BRIGHT_STARS) {
     try {
-      const hor = Astronomy.Horizon(date, obs, s.ra, s.dec, 'normal');
+      let ra = s.ra;
+      let dec = s.dec;
+      if (rotJ2000ToDate) {
+        const vJ2000 = Astronomy.VectorFromSphere(new Astronomy.Spherical(s.dec, s.ra * 15, 1), astroTime);
+        const eqDate = Astronomy.EquatorFromVector(Astronomy.RotateVector(rotJ2000ToDate, vJ2000));
+        ra = eqDate.ra;
+        dec = eqDate.dec;
+      }
+      const hor = horizonOf(date, obs, ra, dec);
       const pos = horizontalToCartesian(hor.altitude, hor.azimuth, radius);
       const sName = s.name[language] || s.name.fr;
       const sConst = s.constellation[language] || s.constellation.fr;
@@ -360,7 +468,7 @@ export function computeCelestialSphere(
   for (let i = 0; i <= 72; i++) {
     const raHours = (i / 72) * 24;
     try {
-      const sHor = Astronomy.Horizon(date, obs, raHours, eqSun.dec, 'normal');
+      const sHor = horizonOf(date, obs, raHours, eqSun.dec);
       const pos = horizontalToCartesian(sHor.altitude, sHor.azimuth, radius);
       sunTrajectory.push({
         alt: sHor.altitude,
@@ -376,7 +484,7 @@ export function computeCelestialSphere(
   for (let i = 0; i <= 72; i++) {
     const raHours = (i / 72) * 24;
     try {
-      const mHor = Astronomy.Horizon(date, obs, raHours, eqMoon.dec, 'normal');
+      const mHor = horizonOf(date, obs, raHours, eqMoon.dec);
       const pos = horizontalToCartesian(mHor.altitude, mHor.azimuth, radius);
       moonTrajectory.push({
         alt: mHor.altitude,
@@ -393,7 +501,7 @@ export function computeCelestialSphere(
   for (let i = 0; i <= 64; i++) {
     const raHours = (i / 64) * 24;
     try {
-      const hor = Astronomy.Horizon(date, obs, raHours, 0, 'normal');
+      const hor = horizonOf(date, obs, raHours, 0);
       const pos = horizontalToCartesian(hor.altitude, hor.azimuth, radius);
       equatorTrajectory.push({
         alt: hor.altitude,
@@ -419,7 +527,7 @@ export function computeCelestialSphere(
     if (raDeg < 0) raDeg += 360;
     const raHours = raDeg / 15;
     try {
-      const hor = Astronomy.Horizon(date, obs, raHours, dec, 'normal');
+      const hor = horizonOf(date, obs, raHours, dec);
       const pos = horizontalToCartesian(hor.altitude, hor.azimuth, radius);
       eclipticTrajectory.push({
         alt: hor.altitude,
@@ -439,7 +547,9 @@ export function computeCelestialSphere(
     const diffSunriseH = nextSunrise ? (nextSunrise.date.getTime() - date.getTime()) / 3600000 : 99;
     const diffSunsetH = nextSunset ? (nextSunset.date.getTime() - date.getTime()) / 3600000 : 99;
 
-    if (horSun.altitude < -18) {
+    // Libellés sur la hauteur GÉOMÉTRIQUE : cohérents avec la plage horaire (SearchAltitude)
+    const sunGeomAlt = horSun.geomAlt;
+    if (sunGeomAlt < -18) {
       // Nuit astronomique complète
       nextEventLabel =
         language === 'ar'
@@ -447,21 +557,21 @@ export function computeCelestialSphere(
           : language === 'en'
           ? 'Deep Astronomical Night'
           : 'Nuit astronomique complète';
-    } else if (horSun.altitude < -12) {
+    } else if (sunGeomAlt < -12) {
       nextEventLabel =
         language === 'ar'
           ? 'الشفق الفلكي'
           : language === 'en'
           ? 'Astronomical Twilight'
           : 'Crépuscule astronomique';
-    } else if (horSun.altitude < -6) {
+    } else if (sunGeomAlt < -6) {
       nextEventLabel =
         language === 'ar'
           ? 'الشفق الملاحي'
           : language === 'en'
           ? 'Nautical Twilight'
           : 'Crépuscule nautique';
-    } else if (horSun.altitude < -0.833) {
+    } else if (sunGeomAlt < SUN_RISESET_ALT_DEG) {
       nextEventLabel =
         language === 'ar'
           ? 'الشفق المدني'
@@ -514,7 +624,7 @@ export function computeCelestialSphere(
   // Plage horaire du crépuscule ou de l'événement solaire actuel
   let nextEventTimeRange = '';
   try {
-    nextEventTimeRange = computeTwilightTimeRange(obs, date, horSun.altitude, effectiveTz, language);
+    nextEventTimeRange = computeTwilightTimeRange(obs, date, horSun.geomAlt, effectiveTz, language);
   } catch {
     nextEventTimeRange = '';
   }

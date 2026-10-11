@@ -17,12 +17,13 @@ import {
   CelestialSpherePayload,
   CelestialSphereSettings,
   DEFAULT_CELESTIAL_SETTINGS,
+  civilNoonUtc,
 } from '../lib/celestialSphereService';
 import { buildCelestialSphereHtml } from '../lib/celestialSphereHtml';
 import { GoldBorderCard } from './GoldBorderCard';
 import { CelestialSphereModal } from './CelestialSphereModal';
 import { CelestialSphereSettingsModal } from './CelestialSphereSettingsModal';
-import { KAABA_LAT, KAABA_LNG } from '../lib/compass/qiblaMath';
+import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
 
 interface Props {
   lat: number;
@@ -48,8 +49,8 @@ export const CelestialSphereCard: React.FC<Props> = ({
   const [loading, setLoading] = useState<boolean>(true);
   const [fullscreenVisible, setFullscreenVisible] = useState<boolean>(false);
 
-  const effectiveLat = fixedKaaba || viewMode === 'kaaba' ? KAABA_LAT : lat;
-  const effectiveLon = fixedKaaba || viewMode === 'kaaba' ? KAABA_LNG : lon;
+  const effectiveLat = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
+  const effectiveLon = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
 
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
@@ -63,15 +64,19 @@ export const CelestialSphereCard: React.FC<Props> = ({
     return () => clearInterval(timer);
   }, [isLive]);
 
+  // Fuseau horaire d'affichage (Riyad pour la Kaaba, sinon fuseau local du téléphone)
+  const displayTz = fixedKaaba || viewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
+
   // Données astronomiques recalculées en temps réel
   const payload: CelestialSpherePayload = useMemo(() => {
-    return computeCelestialSphere(effectiveLat, effectiveLon, currentDate, language);
-  }, [effectiveLat, effectiveLon, currentDate, language]);
+    return computeCelestialSphere(effectiveLat, effectiveLon, currentDate, language, displayTz);
+  }, [effectiveLat, effectiveLon, currentDate, language, displayTz]);
 
   // Synchronisation des dates Grégorienne & Hégirienne (Oumm al-Qura) avec le lecteur temporel
+  // Les deux jours basculent ensemble à minuit du fuseau affiché (Riyad pour la Kaaba).
   const hijriInfo = useMemo(() => {
-    return formatHijriUmmAlQura(currentDate, language);
-  }, [currentDate, language]);
+    return formatHijriUmmAlQura(civilNoonUtc(currentDate, displayTz), language);
+  }, [currentDate, language, displayTz]);
 
   const gregorianDateStr = useMemo(() => {
     const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
