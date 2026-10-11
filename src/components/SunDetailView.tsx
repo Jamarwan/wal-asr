@@ -10,6 +10,7 @@ import { GoldBorderCard } from './GoldBorderCard';
 import { VisibleCelestialBodiesCard } from './VisibleCelestialBodiesCard';
 import { JplHorizonsSolarCard } from './JplHorizonsSolarCard';
 import { CesiumGlobeCard } from './CesiumGlobeCard';
+import { CelestialSphereCard } from './CelestialSphereCard';
 import {
   SupportedLanguage,
   toArabicDigits,
@@ -781,6 +782,13 @@ export const SunDetailView: React.FC<Props> = ({
           lat={lat}
           lon={lon}
           cityName={weather?.cityName}
+          language={language}
+        />
+
+        {/* Sphère Céleste Locale 3D · Horizon topocentrique, Soleil, Lune, Planètes */}
+        <CelestialSphereCard
+          lat={lat}
+          lon={lon}
           language={language}
         />
       </View>

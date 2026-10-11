@@ -68,6 +68,25 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
   - **Double Intégration Visuelle (Carte intégrée & Plein écran)** :
     - *Carte compacte intégrée* : Liseré métallisé 7-stops `GoldBorderCard`, s'intégrant harmonieusement dans le flux de l'Observatoire Solaire (`SunDetailView`).
     - *Modale immersive plein écran* : Bouton « Plein écran » ouvrant une exploration cosmique interactive élargie à 360°.
+- **Sphère Céleste Locale 3D & Repère Topocentrique de l'Observateur (`CelestialSphereCard` & `CelestialSphereModal`)** :
+  - **Repère Topocentrique d'Horizon en Temps Réel (Three.js WebGL)** :
+    - Modélisation tridimensionnelle de la voûte céleste avec l'observateur situé au centre absolu $(0,0,0)$ sur le plan d'horizon local ($Alt = 0^\circ$).
+    - Matérialisation des points cardinaux géodésiques 3D : Nord (axe rouge), Sud (axe bleu), Est, Ouest avec flèches et repères textuels tridimensionnels.
+    - Axe vertical Zénith ($+90^\circ$ au-dessus de la tête) / Nadir ($-90^\circ$ sous l'horizon) et dôme hémisphérique de la sphère céleste translucide.
+    - Contrôle gestuel tactile : rotation orbitale libre à 360° avec amortissement d'inertie fluide et zoom à deux doigts (*pinch-to-zoom*).
+  - **Corps Célestes & Trajectoires Diurnes sur 24 Heures** :
+    - **Soleil** : Disque solaire photoréaliste haute résolution, rayon vecteur lumineux dirigé vers l'observateur et tracé de la trajectoire diurne complète sur 24h.
+    - **Lune** : Texture lunaire exacte, rayon lunaire pointant l'observateur et spline 3D de sa course diurne.
+    - **Planètes du Système Solaire** : Mercure, Vénus, Mars, Jupiter, Saturne, Uranus, Neptune et Pluton projetées avec leurs textures réelles selon leurs coordonnées horizontales ($Alt, Az$) calculées par `astronomy-engine`.
+    - **Station Spatiale Internationale (ISS)** : Orbite et sprite 3D animé.
+  - **Télémétrie Astrométrique DMS & Statut Crépusculaire** :
+    - Coordonnées horizontales d'une précision chirurgicale en Degrés, Minutes et Secondes d'arc ($Alt: \pm DD^\circ MM' SS''$, $Az: DDD^\circ MM' SS''$) actualisées à la seconde.
+    - Détection automatique de la phase crépusculaire : Jour, Crépuscule civil, nautique, astronomique ou Nuit complète.
+  - **Contrôles Temporels Interactifs & Double Affichage** :
+    - Stepper temporel : `◀◀` (-1 jour), `◀` (-1 heure), `▶/⏸` (Bascule Temps réel / Pause), `▶` (+1 heure), `▶▶` (+1 jour).
+    - Bascules d'affichage rapides : filtrage des planètes et grille azimutale/altitudinale.
+    - Intégration en carte `GoldBorderCard` et modale immersive plein écran avec StatusBar translucide et design bilingue (FR / EN / AR avec support RTL).
+    - **100% Autonome & Hors-Ligne** : Toutes les textures sont intégrées en base64 au cœur de l'application, sans aucune dépendance réseau.
 - **Observatoire Solaire Dynamique NASA SDO (`SunDetailView`)** :
   - **Flux direct en quasi-temps réel (Goddard Space Flight Center)** : 3 canaux scientifiques commutables instantanément (HD calibré, Taches solaires actives du jour via *HMI Continuum*, et Couronne magnétique d'extrême ultraviolet à 1 million de degrés via *AIA 171 Å*).
   - **Orientation céleste à l'instant T (Angle Parallactique $q$)** : Calcul trigonométrique en temps réel orientant le disque solaire à la seconde près selon les coordonnées GPS de l'observateur pour reproduire l'inclinaison apparente exacte vue dans le ciel local.
