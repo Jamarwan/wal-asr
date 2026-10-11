@@ -37,6 +37,8 @@ import {
 
 const SUN_IMAGE = require('../assets/sun_real.png');
 const EARTH_DEFAULT_IMAGE = require('../assets/celestial/earth.png');
+const SUN_ICON = require('../assets/celestial/sun.png');
+const EARTH_ICON = require('../assets/celestial/earth.png');
 
 interface Props {
   lat: number;
@@ -166,16 +168,19 @@ export const SunDetailView: React.FC<Props> = ({
             }}
             activeOpacity={0.8}
           >
-            <Text
-              style={[
-                styles.modeTabText,
-                { color: viewMode === 'sun' ? theme.gold : theme.textMuted },
-                viewMode === 'sun' && styles.modeTabTextBold,
-              ]}
-              numberOfLines={1}
-            >
-              ☀️ {language === 'ar' ? 'الشمس (مباشر)' : language === 'en' ? 'Sun (Direct)' : 'Soleil (Direct)'}
-            </Text>
+            <View style={[styles.modeTabContent, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Image source={SUN_ICON} style={styles.modeTabIcon} resizeMode="contain" />
+              <Text
+                style={[
+                  styles.modeTabText,
+                  { color: viewMode === 'sun' ? theme.gold : theme.textMuted },
+                  viewMode === 'sun' && styles.modeTabTextBold,
+                ]}
+                numberOfLines={1}
+              >
+                {language === 'ar' ? 'الشمس (مباشر)' : language === 'en' ? 'Sun (Direct)' : 'Soleil (Direct)'}
+              </Text>
+            </View>
           </TouchableOpacity>
 
           {/* Option 2 : Vue inverse — La Terre vue du Soleil (DSCOVR / EPIC) */}
@@ -194,16 +199,19 @@ export const SunDetailView: React.FC<Props> = ({
             }}
             activeOpacity={0.8}
           >
-            <Text
-              style={[
-                styles.modeTabText,
-                { color: viewMode === 'dscovr' ? theme.emerald : theme.textMuted },
-                viewMode === 'dscovr' && styles.modeTabTextBold,
-              ]}
-              numberOfLines={1}
-            >
-              🌍 {language === 'ar' ? 'الأرض من الشمس' : language === 'en' ? 'Earth from Sun' : 'Terre vue du Soleil'}
-            </Text>
+            <View style={[styles.modeTabContent, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Image source={EARTH_ICON} style={styles.modeTabIcon} resizeMode="contain" />
+              <Text
+                style={[
+                  styles.modeTabText,
+                  { color: viewMode === 'dscovr' ? theme.emerald : theme.textMuted },
+                  viewMode === 'dscovr' && styles.modeTabTextBold,
+                ]}
+                numberOfLines={1}
+              >
+                {language === 'ar' ? 'الأرض من الشمس' : language === 'en' ? 'Earth from Sun' : 'Terre vue du Soleil'}
+              </Text>
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -829,6 +837,17 @@ const styles = StyleSheet.create({
   modeTabTextBold: {
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
+  },
+  modeTabContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  modeTabIcon: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
   },
   sunSpaceCard: {
     width: '100%',

@@ -37,40 +37,15 @@ export const JplHorizonsSolarCard: React.FC<Props> = ({
       contentStyle={styles.cardContent}
       innerBackgroundColor={theme.cardAlt}
     >
-      {/* ── 1. En-tête officiel NASA JPL Horizons ── */}
+      {/* ── 1. En-tête typographique officiel conforme Wal-Asr ── */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={[styles.headerLeft, isRTL && { alignItems: 'flex-end' }]}>
-          <View
-            style={[
-              styles.badgePill,
-              {
-                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.45)' : 'rgba(0, 121, 142, 0.12)',
-                borderColor: theme.gold,
-              },
-            ]}
-          >
-            <View style={[styles.badgeDot, { backgroundColor: theme.emerald }]} />
-            <Text style={[styles.badgeText, { color: theme.gold }]}>
-              NASA JPL · HORIZONS DE440
-            </Text>
-          </View>
-
-          <Text style={[styles.title, { color: theme.textPrimary }]}>
-            {language === 'ar'
-              ? 'تقويم الشمس الفلكي (ناسا JPL)'
-              : language === 'en'
-              ? 'JPL Horizons Solar Ephemeris'
-              : 'Éphémérides Solaires JPL Horizons'}
-          </Text>
-
-          <Text style={[styles.subTitle, { color: theme.textMuted }]}>
-            {language === 'ar'
-              ? 'القياسات الفلكية والميكانيكا السماوية عالية الدقة'
-              : language === 'en'
-              ? 'High-Precision NASA Astrometry & Celestial Mechanics'
-              : 'Astrométrie de haute précision & Mécanique céleste'}
-          </Text>
-        </View>
+        <Text style={[styles.title, { color: theme.textSecondary }]}>
+          {isRTL
+            ? 'تقويم الشمس الفلكي (ناسا JPL)'
+            : language === 'en'
+            ? 'JPL HORIZONS SOLAR EPHEMERIS'
+            : 'ÉPHÉMÉRIDES SOLAIRES JPL HORIZONS'}
+        </Text>
       </View>
 
       {/* ── 2. Bandeau Majeur : Sous-Point Solaire (Zénith direct 90.0°) ── */}
@@ -253,42 +228,13 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  headerLeft: {
-    flex: 1,
-    gap: 3,
-  },
-  badgePill: {
-    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 3,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignSelf: 'flex-start',
-    gap: 5,
-    marginBottom: 2,
-  },
-  badgeDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  badgeText: {
-    fontSize: 9.5,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '800',
-    letterSpacing: 0.5,
   },
   title: {
-    fontSize: 14.5,
+    fontSize: 11,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-  },
-  subTitle: {
-    fontSize: 10.5,
-    fontFamily: 'Outfit_500Medium',
+    letterSpacing: 0.6,
   },
   subSolarBanner: {
     borderRadius: 14,
