@@ -11,7 +11,8 @@ import {
 import { WebView } from 'react-native-webview';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { SupportedLanguage } from '../lib/i18n/translations';
+import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { formatHijriUmmAlQura } from '../lib/hijri';
 import {
   computeCelestialSphere,
   CelestialSpherePayload,
@@ -97,6 +98,31 @@ export const CelestialSphereModal: React.FC<Props> = ({
   const payload: CelestialSpherePayload = useMemo(() => {
     return computeCelestialSphere(effectiveLat, effectiveLon, currentDate, language);
   }, [effectiveLat, effectiveLon, currentDate, language]);
+
+  // Synchronisation des dates Grégorienne & Hégirienne (Oumm al-Qura) avec le lecteur temporel
+  const hijriInfo = useMemo(() => {
+    return formatHijriUmmAlQura(currentDate, language);
+  }, [currentDate, language]);
+
+  const gregorianDateStr = useMemo(() => {
+    const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
+    const effectiveTz = fixedKaaba || currentViewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
+    const str = currentDate.toLocaleDateString(locale, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      ...(effectiveTz ? { timeZone: effectiveTz } : {}),
+    });
+    return language === 'ar' ? toArabicDigits(str) : str;
+  }, [currentDate, language, currentViewMode, fixedKaaba]);
+
+  const hijriDateStr = useMemo(() => {
+    if (language === 'ar') {
+      return hijriInfo.formattedAr;
+    }
+    return hijriInfo.formatted;
+  }, [hijriInfo, language]);
 
   // HTML initial - intègre settings dans les dépendances
   const htmlContent = useMemo(() => {
@@ -239,6 +265,30 @@ export const CelestialSphereModal: React.FC<Props> = ({
           <TouchableOpacity style={styles.iconBtn} onPress={resetToNow}>
             <Ionicons name="refresh" size={20} color={isLive ? '#4ADE80' : '#F2E7D2'} />
           </TouchableOpacity>
+        </View>
+
+        {/* Double date Grégorienne & Hégirienne (Oumm al-Qura) synchronisée avec le lecteur temporel */}
+        <View
+          style={[
+            styles.dualDateRow,
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}
+        >
+          <View style={[styles.dateBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="calendar-outline" size={11} color="#4ADE80" />
+            <Text style={[styles.dateBadgeText, { color: '#94A3B8' }]}>
+              {gregorianDateStr}
+            </Text>
+          </View>
+
+          <Text style={styles.dateDividerDot}>·</Text>
+
+          <View style={[styles.dateBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="moon" size={10} color="#CFAE68" />
+            <Text style={[styles.dateBadgeText, { color: '#CFAE68', fontFamily: 'Outfit_600SemiBold' }]}>
+              {hijriDateStr}
+            </Text>
+          </View>
         </View>
 
         {/* Stepper Temporel interactif */}
@@ -498,6 +548,33 @@ const styles = StyleSheet.create({
   modalViewModeTextActive: {
     color: '#F2E7D2',
     fontFamily: 'Outfit_700Bold',
+  },
+  dualDateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  dateBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  dateBadgeText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
+    letterSpacing: 0.2,
+  },
+  dateDividerDot: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#CFAE68',
+    opacity: 0.6,
   },
   timeStepper: {
     flexDirection: 'row',
