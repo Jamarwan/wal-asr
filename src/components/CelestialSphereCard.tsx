@@ -288,21 +288,15 @@ export const CelestialSphereCard: React.FC<Props> = ({
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
-          <View style={[styles.dateBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="calendar-outline" size={11} color={isDark ? theme.emeraldLight : theme.emerald} />
-            <Text style={[styles.dateBadgeText, { color: theme.textSecondary }]}>
-              {gregorianDateStr}
-            </Text>
-          </View>
+          <Text style={[styles.dateBadgeText, { color: theme.textSecondary }]}>
+            {gregorianDateStr}
+          </Text>
 
           <Text style={[styles.dateDividerDot, { color: theme.gold }]}>·</Text>
 
-          <View style={[styles.dateBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="moon" size={10} color={theme.gold} />
-            <Text style={[styles.dateBadgeText, { color: theme.gold, fontFamily: 'Outfit_600SemiBold' }]}>
-              {hijriDateStr}
-            </Text>
-          </View>
+          <Text style={[styles.dateBadgeText, { color: theme.gold, fontFamily: 'Outfit_600SemiBold' }]}>
+            {hijriDateStr}
+          </Text>
         </View>
 
         {/* Stepper Temporel compact */}
@@ -318,7 +312,6 @@ export const CelestialSphereCard: React.FC<Props> = ({
           ]}
         >
           <View style={[styles.timeInfoBox, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="time-outline" size={12} color={theme.gold} />
             <Text style={[styles.timeText, { color: theme.textPrimary }]}>{payload.timeStr}</Text>
           </View>
 

@@ -11,6 +11,7 @@ import {
 import { WebView } from 'react-native-webview';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 import {
@@ -58,6 +59,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
   const effectiveLat = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_LAT : lat;
   const effectiveLon = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_LNG : lon;
 
+  const insets = useSafeAreaInsets();
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
 
@@ -200,7 +202,15 @@ export const CelestialSphereModal: React.FC<Props> = ({
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View style={styles.container}>
+      <View
+        style={[
+          styles.container,
+          {
+            paddingTop: Math.max(insets.top, StatusBar.currentHeight || 0),
+            paddingBottom: Math.max(insets.bottom, 12),
+          },
+        ]}
+      >
         <StatusBar barStyle="light-content" backgroundColor="#000000" translucent />
 
         {/* En-tête */}
@@ -274,27 +284,20 @@ export const CelestialSphereModal: React.FC<Props> = ({
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
-          <View style={[styles.dateBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="calendar-outline" size={11} color="#4ADE80" />
-            <Text style={[styles.dateBadgeText, { color: '#94A3B8' }]}>
-              {gregorianDateStr}
-            </Text>
-          </View>
+          <Text style={[styles.dateBadgeText, { color: '#94A3B8' }]}>
+            {gregorianDateStr}
+          </Text>
 
           <Text style={styles.dateDividerDot}>·</Text>
 
-          <View style={[styles.dateBadge, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="moon" size={10} color="#CFAE68" />
-            <Text style={[styles.dateBadgeText, { color: '#CFAE68', fontFamily: 'Outfit_600SemiBold' }]}>
-              {hijriDateStr}
-            </Text>
-          </View>
+          <Text style={[styles.dateBadgeText, { color: '#CFAE68', fontFamily: 'Outfit_600SemiBold' }]}>
+            {hijriDateStr}
+          </Text>
         </View>
 
         {/* Stepper Temporel interactif */}
         <View style={styles.timeStepper}>
           <View style={[styles.timeDisplay, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="time-outline" size={13} color="#CFAE68" />
             <Text style={styles.timeValue}>{payload.timeStr}</Text>
           </View>
 
@@ -482,7 +485,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#03080A',
-    paddingTop: StatusBar.currentHeight || 36,
   },
   header: {
     flexDirection: 'row',
@@ -766,7 +768,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
     marginHorizontal: 14,
-    marginBottom: 14,
+    marginBottom: 6,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,
