@@ -53,49 +53,32 @@ const native: AdhanPlayerNative | undefined =
 const SOUND_KEY_TO_RAW: Record<string, string> = {
   // Regular / standard adhans
   makkah: 'adhan_makkah',
-  madinah: 'adhan_madina',
-  quds: 'adhan_aqsa',
   abdul_basit: 'adhan_abdul_basit',
-  minshawi: 'adhan_minshawi',
-  egypt: 'adhan_egypt',
-  yusuf_islam: 'adhan_yusuf_islam',
   short_takbeer: 'adhan_hafiz_murad',
   abdul_ghaffar: 'adhan_abdul_ghaffar',
   abdul_hakam: 'adhan_abdul_hakam',
   al_hussaini: 'adhan_al_hussaini',
   bakir_bash: 'adhan_bakir_bash',
   hafez: 'adhan_hafez',
-  halab: 'adhan_halab',
   naghshbandi: 'adhan_naghshbandi',
   saber: 'adhan_saber',
-  sharif_doman: 'adhan_sharif_doman',
   islam_sobhi: 'adhan_islam_sobhi',
-  alafasy_tvquran: 'adhan_alafasy_tvquran',
   nasser_qatami: 'adhan_nasser_qatami',
   alafasy_duaa: 'adhan_alafasy_duaa',
   majid_hamthany: 'adhan_majid_hamthany',
   ghazi_asaadoun: 'adhan_ghazi_asaadoun',
-  ibrahim_arkani: 'adhan_ibrahim_arkani',
   takbeer_ali_mulla: 'adhan_takbeer_ali_mulla',
-  hamad_daghriry: 'adhan_hamad_daghriry',
+  algerie: 'adhan_algerie',
+  kuwait_0: 'adhan_kuwait_0',
+  umm_al_quwain: 'adhan_umm_al_quwain',
 
   // Fajr dedicated adhans (avec « As-Salatu Khayrun Minan-Nawm »)
   fajr_makkah: 'adhan_fajr_makkah',
   fajr_madinah: 'adhan_fajr_madina',
   fajr_madina: 'adhan_fajr_madina',
-  fajr_kuwait_0: 'adhan_fajr_kuwait_0',
-  fajr_kuwait_1: 'adhan_fajr_kuwait_1',
-  fajr_egypt: 'adhan_fajr_egypt',
-  fajr_algerie: 'adhan_fajr_algerie',
-  fajr_umm_al_quwain: 'adhan_fajr_umm_al_quwain',
   fajr_mansoor_zahrani: 'adhan_fajr_mansoor_zahrani',
   fajr_malek_hamd: 'adhan_fajr_malek_hamd',
-  fajr_alafasy_duaa: 'adhan_fajr_alafasy_duaa',
   fajr_ahmed_darar: 'adhan_fajr_ahmed_darar',
-
-  // Anciens alias rétrocompatibles
-  fajr_aqsa: 'adhan_aqsa',
-  fajr_abdul_basit: 'adhan_abdul_basit',
 };
 
 /** Every bundled res/raw adhan (one notification channel each). */
