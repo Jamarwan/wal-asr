@@ -34,6 +34,7 @@ import {
   getInitialNasaSolarData,
   NasaSolarPayload,
   calculateSolarParallacticAngle,
+  getSolarPPositionAngle,
   NASA_SDO_URLS,
 } from '../lib/nasaSolarService';
 
@@ -159,6 +160,17 @@ export const SunDetailView: React.FC<Props> = ({
     sunEq.dec,
     sun.hourAngleHours
   );
+  // Angle de position P du pôle de rotation solaire (Meeus chap. 29)
+  const solarPAngle = getSolarPPositionAngle(now);
+
+  // Orientation apparente par rapport au zénith local :
+  // - Images spatiales SDO réelles (HMI / AIA) : pôle solaire d'origine en haut -> rotation (q - P)
+  // - Illustration composite HD : rotation de l'angle parallactique q seul
+  const isRealSdoChannel = sdoChannel === 'hmiic' || sdoChannel === 'aia171';
+  const effectiveDiscRotation = isRealSdoChannel
+    ? parallacticAngle - solarPAngle
+    : parallacticAngle;
+  const isSunBelowHorizon = sun.altitudeDeg < -0.833;
 
   const frames = nasaData?.frames || [];
   const currentFrame = frames.length > 0 ? frames[Math.min(selectedFrameIndex, frames.length - 1)] : null;
@@ -282,17 +294,30 @@ export const SunDetailView: React.FC<Props> = ({
         >
           {/* Overlays d'informations astronomiques en haut de la photo */}
           <View style={styles.cardTopOverlay}>
-            {/* Badge Source NASA */}
+            {/* Badge Source NASA ou Composite HD */}
             <View style={styles.badgePill}>
               <View
                 style={[
                   styles.badgeDot,
-                  { backgroundColor: viewMode === 'sun' ? theme.gold : theme.emerald },
+                  {
+                    backgroundColor:
+                      viewMode === 'sun'
+                        ? sdoChannel === 'hd'
+                          ? theme.gold
+                          : imageError
+                          ? '#F87171'
+                          : '#4ADE80'
+                        : theme.emerald,
+                  },
                 ]}
               />
               <Text style={styles.badgePillText}>
                 {viewMode === 'sun'
-                  ? 'NASA SDO'
+                  ? (sdoChannel === 'hd'
+                    ? (language === 'ar' ? 'نموذج HD' : 'Composite HD')
+                    : imageError
+                    ? (language === 'ar' ? 'SDO (محلي)' : language === 'en' ? 'SDO (Offline)' : 'SDO (Hors ligne)')
+                    : 'NASA SDO · Direct')
                   : 'NASA DSCOVR · L1'}
               </Text>
             </View>
@@ -301,7 +326,9 @@ export const SunDetailView: React.FC<Props> = ({
             <View style={styles.badgePill}>
               <Text style={styles.badgePillSub} numberOfLines={1}>
                 {viewMode === 'sun'
-                  ? `${language === 'ar' ? 'الميل : ' : language === 'en' ? 'Tilt: ' : 'Inclinaison : '}${parallacticAngle >= 0 ? '+' : ''}${language === 'ar' ? toArabicDigits(parallacticAngle.toFixed(1)) : parallacticAngle.toFixed(1)}°`
+                  ? (isSunBelowHorizon
+                    ? `${language === 'ar' ? 'تحت الأفق · ' : language === 'en' ? 'Below horiz. · ' : 'Couché · '}${language === 'ar' ? 'الميل ' : language === 'en' ? 'Tilt ' : 'Déversement '}${effectiveDiscRotation >= 0 ? '+' : ''}${language === 'ar' ? toArabicDigits(effectiveDiscRotation.toFixed(1)) : effectiveDiscRotation.toFixed(1)}°`
+                    : `${language === 'ar' ? 'الميل : ' : language === 'en' ? 'Tilt: ' : 'Déversement : '}${effectiveDiscRotation >= 0 ? '+' : ''}${language === 'ar' ? toArabicDigits(effectiveDiscRotation.toFixed(1)) : effectiveDiscRotation.toFixed(1)}°`)
                   : currentFrame
                   ? formatEpicDateTime(currentFrame.date, language)
                   : language === 'ar'
@@ -315,7 +342,7 @@ export const SunDetailView: React.FC<Props> = ({
 
           {/* CORPS : RENDU DU DISQUE CÉLESTE */}
           {viewMode === 'sun' ? (
-            /* 1. VUE DU SOLEIL (Incliné dynamiquement selon l'angle parallactique local) */
+            /* 1. VUE DU SOLEIL (Incliné dynamiquement selon l'axe héliographique et le zénith local) */
             <View style={styles.celestialImageWrapper}>
               <Image
                 source={
@@ -329,11 +356,19 @@ export const SunDetailView: React.FC<Props> = ({
                 style={[
                   styles.sunPhoto,
                   {
-                    transform: [{ rotate: `${parallacticAngle.toFixed(2)}deg` }],
+                    transform: [{ rotate: `${effectiveDiscRotation.toFixed(2)}deg` }],
+                    opacity: isSunBelowHorizon ? 0.6 : 1,
                   },
                 ]}
                 resizeMode="contain"
               />
+              {isSunBelowHorizon && (
+                <View style={styles.nightIndicatorBadge}>
+                  <Text style={styles.nightIndicatorText}>
+                    {language === 'ar' ? '🌙 الشمس تحت الأفق' : language === 'en' ? '🌙 Sun below horizon' : '🌙 Soleil sous l’horizon'}
+                  </Text>
+                </View>
+              )}
             </View>
           ) : (
             /* 2. VUE INVERSE : LA TERRE VUE DU SOLEIL (DSCOVR / EPIC) */
@@ -522,10 +557,10 @@ export const SunDetailView: React.FC<Props> = ({
                   {isRTL ? 'إضاءة الأرض' : 'Phase terrestre'}
                 </Text>
                 <Text style={[styles.metricVal, { color: theme.gold }]}>
-                  100% Pleine Terre
+                  {isRTL ? 'قرص مضاء (L1)' : 'Disque diurne (L1)'}
                 </Text>
                 <Text style={[styles.metricSub, { color: theme.textMuted }]}>
-                  Face diurne intégrale vue du Soleil
+                  {isRTL ? 'وجه الأرض المضاء بنور الشمس' : 'Face diurne vue du satellite'}
                 </Text>
               </View>
             </View>
@@ -1024,6 +1059,22 @@ const styles = StyleSheet.create({
   sunPhoto: {
     width: 240,
     height: 240,
+  },
+  nightIndicatorBadge: {
+    position: 'absolute',
+    bottom: 6,
+    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    paddingVertical: 3,
+    paddingHorizontal: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(207, 174, 104, 0.35)',
+  },
+  nightIndicatorText: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_600SemiBold',
+    color: '#F2E7D2',
+    letterSpacing: 0.2,
   },
   earthPhoto: {
     width: 240,

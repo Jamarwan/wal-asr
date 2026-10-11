@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Astronomy from 'astronomy-engine';
 
 export interface EpicFrame {
   identifier: string;
@@ -20,15 +21,28 @@ export interface NasaSolarPayload {
 
 const CACHE_KEY = '@walasr_nasa_solar_v1';
 
+/**
+ * URLs de flux direct NASA SDO avec renouvellement automatique de cache toutes les 15 minutes
+ */
+export function getLatestSdoUrl(channel: 'continuum' | 'aia171' | 'aia304'): string {
+  const t = Math.floor(Date.now() / (15 * 60 * 1000));
+  const base = channel === 'continuum'
+    ? 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIC.jpg'
+    : channel === 'aia171'
+    ? 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0171.jpg'
+    : 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0304.jpg';
+  return `${base}?t=${t}`;
+}
+
 // URLs de flux direct NASA SDO (mis à jour en continu par le Goddard Space Flight Center en 1024px HD)
 export const NASA_SDO_URLS = {
-  continuum: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIC.jpg',
-  aia171: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0171.jpg',
-  aia304: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0304.jpg',
+  get continuum() { return getLatestSdoUrl('continuum'); },
+  get aia171() { return getLatestSdoUrl('aia171'); },
+  get aia304() { return getLatestSdoUrl('aia304'); },
 };
 
 /**
- * Détermine le continent / océan principal sous le zénith solaire
+ * Détermine le continent / océan principal sous le zénith solaire sans angle mort
  */
 export function getSubSolarRegion(lat: number, lon: number): string {
   // Normalisation longitude (-180 à +180)
@@ -36,13 +50,14 @@ export function getSubSolarRegion(lat: number, lon: number): string {
   while (normLon > 180) normLon -= 360;
   while (normLon < -180) normLon += 360;
 
-  if (normLon >= 30 && normLon <= 65 && lat >= 10 && lat <= 35) {
+  // Régions continentales
+  if (normLon >= 34 && normLon <= 62 && lat >= 12 && lat <= 34) {
     return 'Péninsule Arabique & Proche-Orient';
   }
-  if (normLon >= -20 && normLon <= 55 && lat >= -35 && lat <= 38) {
+  if (normLon >= -18 && normLon <= 52 && lat >= -35 && lat <= 37) {
     return 'Continent Africain';
   }
-  if (normLon >= -10 && normLon <= 40 && lat >= 36 && lat <= 70) {
+  if (normLon >= -10 && normLon <= 42 && lat >= 36 && lat <= 72) {
     return 'Europe & Méditerranée';
   }
   if (normLon >= 60 && normLon <= 145 && lat >= -10 && lat <= 55) {
@@ -54,22 +69,23 @@ export function getSubSolarRegion(lat: number, lon: number): string {
   if (normLon >= -170 && normLon <= -50 && lat >= 15 && lat <= 75) {
     return 'Amérique du Nord';
   }
-  if (normLon >= -90 && normLon <= -30 && lat >= -60 && lat <= 15) {
+  if (normLon >= -82 && normLon <= -34 && lat >= -56 && lat <= 13) {
     return 'Amérique du Sud';
   }
-  if (normLon > 140 || normLon < -120) {
-    return 'Océan Pacifique';
-  }
-  if (normLon >= -60 && normLon <= 20) {
+
+  // Océans
+  if (normLon >= -65 && normLon <= 20) {
     return 'Océan Atlantique';
   }
-  return 'Océan Indien';
+  if (normLon > 20 && normLon < 110 && lat <= 30) {
+    return 'Océan Indien';
+  }
+  return 'Océan Pacifique';
 }
 
 /**
  * Calcul rigoureux de l'angle parallactique solaire (q)
- * Indique l'orientation et l'inclinaison apparente du disque solaire
- * par rapport au zénith local de l'observateur.
+ * Indique l'orientation du grand cercle horaire par rapport au zénith local.
  */
 export function calculateSolarParallacticAngle(
   latitudeDeg: number,
@@ -91,6 +107,32 @@ export function calculateSolarParallacticAngle(
 
   const qRad = Math.atan2(numerator, denominator);
   return (qRad * 180) / Math.PI;
+}
+
+/**
+ * Calcul astronomique de l'angle de position du pôle nord solaire (P)
+ * Angle entre le Pôle Nord Céleste (équatorial) et le Pôle Nord de rotation du Soleil (Meeus chap. 29).
+ * Varie entre -26.3° et +26.3° au cours de l'année.
+ */
+export function getSolarPPositionAngle(date: Date = new Date()): number {
+  try {
+    const jd = (date.getTime() / 86400000) + 2440587.5;
+    const T = (jd - 2451545.0) / 36525;
+    const K = 73.6667 + 1.3958333 * T;
+    const I = 7.25;
+
+    const sunPos = Astronomy.SunPosition(date);
+    const lamRad = (sunPos.elon * Math.PI) / 180;
+    const KRad = (K * Math.PI) / 180;
+    const IRad = (I * Math.PI) / 180;
+    const epsRad = (23.43928 * Math.PI) / 180;
+
+    const x = Math.atan(-Math.cos(lamRad) * Math.tan(epsRad));
+    const y = Math.atan(-Math.cos(lamRad - KRad) * Math.tan(IRad));
+    return ((x + y) * 180) / Math.PI;
+  } catch {
+    return 0;
+  }
 }
 
 export const DEFAULT_EPIC_FRAMES: EpicFrame[] = [
