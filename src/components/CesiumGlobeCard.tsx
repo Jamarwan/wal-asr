@@ -66,6 +66,9 @@ export const CesiumGlobeCard: React.FC<Props> = ({
     const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
     let dateStr = currentDate.toLocaleDateString(locale, dOptions);
     let timeStr = new Intl.DateTimeFormat(locale, tOptions).format(currentDate);
+    if (viewMode === 'kaaba') {
+      timeStr = `${timeStr} UTC+3`;
+    }
     if (isRTL) {
       dateStr = toArabicDigits(dateStr);
       timeStr = toArabicDigits(timeStr);
@@ -73,36 +76,42 @@ export const CesiumGlobeCard: React.FC<Props> = ({
     return { dateStr, timeStr };
   }, [currentDate, viewMode, language, isRTL]);
 
-  // HTML initial construit pour la longitude courante
+  // HTML 3D Three.js construit UNE SEULE FOIS au chargement initial.
+  // Les bascules Locale ⇄ Kaaba et les changements d'heure s'effectuent par injection dynamique (setCenterLon / setSun)
+  // sans jamais recharger la WebView ni perdre les textures satellite NASA téléchargées.
+  const initialLonRef = useRef(effectiveLon);
+  const initialDateRef = useRef(currentDate);
   const htmlContent = useMemo(() => {
-    return buildEarthGlobeHtml({ lon: effectiveLon, compact: true });
-  }, [effectiveLon]);
+    return buildEarthGlobeHtml({
+      lon: initialLonRef.current,
+      compact: true,
+      date: initialDateRef.current,
+    });
+  }, []);
 
-  // Terminateur en temps réel : position du Soleil réinjectée toutes les 60 s (si live)
+  // Terminateur jour/nuit : injecte la position exacte du Soleil à chaque changement de currentDate
+  // (en direct chaque seconde, ainsi qu'à chaque pas du stepper temporel ±1h/±24h)
   useEffect(() => {
-    if (!isLive) return;
-    const id = setInterval(() => {
-      webViewRef.current?.injectJavaScript(buildSunUpdateScript(currentDate));
-    }, 60_000);
-    return () => clearInterval(id);
-  }, [isLive, currentDate]);
+    webViewRef.current?.injectJavaScript(buildSunUpdateScript(currentDate));
+  }, [currentDate]);
+
+  // Recentrer si la longitude locale GPS change
+  useEffect(() => {
+    if (viewMode === 'local') {
+      webViewRef.current?.injectJavaScript(buildCenterLonScript(lon));
+    }
+  }, [lon, viewMode]);
 
   const addTime = (hours: number) => {
     setIsLive(false);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    setCurrentDate((prev) => {
-      const next = new Date(prev.getTime() + hours * 3600 * 1000);
-      webViewRef.current?.injectJavaScript(buildSunUpdateScript(next));
-      return next;
-    });
+    setCurrentDate((prev) => new Date(prev.getTime() + hours * 3600 * 1000));
   };
 
   const resetToNow = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setIsLive(true);
-    const now = new Date();
-    setCurrentDate(now);
-    webViewRef.current?.injectJavaScript(buildSunUpdateScript(now));
+    setCurrentDate(new Date());
   };
 
   const switchViewMode = (mode: 'local' | 'kaaba') => {
@@ -110,6 +119,7 @@ export const CesiumGlobeCard: React.FC<Props> = ({
     setViewMode(mode);
     const targetLon = mode === 'kaaba' ? KAABA_LNG : lon;
     webViewRef.current?.injectJavaScript(buildCenterLonScript(targetLon));
+    webViewRef.current?.injectJavaScript(buildSunUpdateScript(currentDate));
   };
 
   return (
@@ -296,7 +306,12 @@ export const CesiumGlobeCard: React.FC<Props> = ({
             androidLayerType="hardware"
             originWhitelist={['*']}
             mixedContentMode="always"
-            onLoadEnd={() => setLoading(false)}
+            onLoadEnd={() => {
+              setLoading(false);
+              const targetLon = viewMode === 'kaaba' ? KAABA_LNG : lon;
+              webViewRef.current?.injectJavaScript(buildCenterLonScript(targetLon));
+              webViewRef.current?.injectJavaScript(buildSunUpdateScript(currentDate));
+            }}
           />
 
           {/* Bouton flottant bas-gauche : Agrandir / Plein écran */}
@@ -336,6 +351,7 @@ export const CesiumGlobeCard: React.FC<Props> = ({
         lon={effectiveLon}
         cityName={effectiveCity}
         language={language}
+        currentDate={currentDate}
       />
     </>
   );

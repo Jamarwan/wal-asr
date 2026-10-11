@@ -13,7 +13,7 @@ import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { SupportedLanguage } from '../lib/i18n/translations';
-import { buildEarthGlobeHtml, buildSunUpdateScript } from '../lib/earthGlobeHtml';
+import { buildEarthGlobeHtml, buildSunUpdateScript, buildCenterLonScript } from '../lib/earthGlobeHtml';
 
 interface Props {
   visible: boolean;
@@ -22,6 +22,7 @@ interface Props {
   lon: number;
   cityName?: string;
   language?: SupportedLanguage;
+  currentDate?: Date;
 }
 
 export const CesiumCosmicGlobeModal: React.FC<Props> = ({
@@ -29,22 +30,39 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
   onClose,
   lon,
   language = 'fr',
+  currentDate,
 }) => {
   const [loading, setLoading] = useState(true);
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
 
-  const htmlContent = useMemo(() => buildEarthGlobeHtml({ lon, compact: false }), [lon]);
+  // Générer le HTML 3D à l'ouverture de la modal avec la date exacte du lecteur
+  const [openDate, setOpenDate] = useState<Date | null>(null);
 
-  // Terminateur en temps réel tant que la modal est ouverte
+  useEffect(() => {
+    if (visible) {
+      setLoading(true);
+      setOpenDate(currentDate || new Date());
+    } else {
+      setOpenDate(null);
+    }
+  }, [visible]);
+
+  const htmlContent = useMemo(() => {
+    if (!visible || !openDate) return '';
+    return buildEarthGlobeHtml({
+      lon,
+      compact: false,
+      date: openDate,
+    });
+  }, [visible, openDate, lon]);
+
+  // Terminateur jour/nuit : injecté à chaque changement de date tant que la modale est visible
   useEffect(() => {
     if (!visible) return;
-    setLoading(true);
-    const id = setInterval(() => {
-      webViewRef.current?.injectJavaScript(buildSunUpdateScript(new Date()));
-    }, 60_000);
-    return () => clearInterval(id);
-  }, [visible]);
+    const dateToUse = currentDate || new Date();
+    webViewRef.current?.injectJavaScript(buildSunUpdateScript(dateToUse));
+  }, [visible, currentDate]);
 
   return (
     <Modal
@@ -87,7 +105,7 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
         </View>
 
         <View style={styles.webviewWrap}>
-          {visible && (
+          {visible && !!htmlContent && (
             <WebView
               ref={webViewRef}
               source={{ html: htmlContent, baseUrl: 'https://unpkg.com' }}
@@ -99,7 +117,11 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
               androidLayerType="hardware"
               originWhitelist={['*']}
               mixedContentMode="always"
-              onLoadEnd={() => setLoading(false)}
+              onLoadEnd={() => {
+                setLoading(false);
+                webViewRef.current?.injectJavaScript(buildCenterLonScript(lon));
+                webViewRef.current?.injectJavaScript(buildSunUpdateScript(currentDate || new Date()));
+              }}
             />
           )}
 

@@ -33,10 +33,12 @@ interface GlobeHtmlOptions {
   lon: number;
   /** Variante compacte (carte) ou plein écran */
   compact?: boolean;
+  /** Date initiale pour le Soleil au chargement (par défaut new Date()) */
+  date?: Date;
 }
 
-export function buildEarthGlobeHtml({ lon, compact = true }: GlobeHtmlOptions): string {
-  const sun = getSunSubpoint();
+export function buildEarthGlobeHtml({ lon, compact = true, date = new Date() }: GlobeHtmlOptions): string {
+  const sun = getSunSubpoint(date);
   const hudTop = compact ? 10 : 14;
   const hudFont = compact ? 9 : 10;
 
@@ -246,7 +248,7 @@ if (typeof THREE === 'undefined') { hudError('three.js non chargé (réseau)'); 
         } catch (err) { hudError(err && err.message ? err.message : err); }
         if (any) {
           loadedDate = d0;
-          setHud('NASA VIIRS · MAJ ' + new Date().toISOString().slice(11, 16) + ' UTC', '#4ADE80');
+          setHud('NASA VIIRS · mosaïque J−2→J0', '#4ADE80');
         } else {
           setHud(baseOk ? 'IMAGE NASA INDISPONIBLE · BLUE MARBLE' : 'HORS LIGNE', '#F87171');
         }
