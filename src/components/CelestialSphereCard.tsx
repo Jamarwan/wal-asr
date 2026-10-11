@@ -27,24 +27,28 @@ interface Props {
   lat: number;
   lon: number;
   language?: SupportedLanguage;
+  fixedKaaba?: boolean;
+  style?: any;
 }
 
 export const CelestialSphereCard: React.FC<Props> = ({
   lat,
   lon,
   language = 'fr',
+  fixedKaaba = false,
+  style,
 }) => {
   const { theme, isDark } = useTheme();
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [isLive, setIsLive] = useState<boolean>(true);
-  const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
+  const [viewMode, setViewMode] = useState<'local' | 'kaaba'>(fixedKaaba ? 'kaaba' : 'local');
   const [settings, setSettings] = useState<CelestialSphereSettings>(DEFAULT_CELESTIAL_SETTINGS);
   const [settingsModalVisible, setSettingsModalVisible] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [fullscreenVisible, setFullscreenVisible] = useState<boolean>(false);
 
-  const effectiveLat = viewMode === 'kaaba' ? KAABA_LAT : lat;
-  const effectiveLon = viewMode === 'kaaba' ? KAABA_LNG : lon;
+  const effectiveLat = fixedKaaba || viewMode === 'kaaba' ? KAABA_LAT : lat;
+  const effectiveLon = fixedKaaba || viewMode === 'kaaba' ? KAABA_LNG : lon;
 
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
@@ -65,8 +69,14 @@ export const CelestialSphereCard: React.FC<Props> = ({
 
   // HTML initial
   const htmlContent = useMemo(() => {
-    return buildCelestialSphereHtml({ payload, compact: true, language, settings, viewMode });
-  }, [effectiveLat, effectiveLon, language, viewMode, settings]);
+    return buildCelestialSphereHtml({
+      payload,
+      compact: true,
+      language,
+      settings,
+      viewMode: fixedKaaba ? 'kaaba' : viewMode,
+    });
+  }, [effectiveLat, effectiveLon, language, viewMode, settings, fixedKaaba]);
 
   // Mises à jour en direct des coordonnées dans la WebView
   useEffect(() => {
@@ -137,7 +147,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
         borderRadius={16}
         angle="diagonal"
         innerBackgroundColor={theme.cardAlt}
-        style={{ width: '100%', marginTop: 14 }}
+        style={[{ width: '100%', marginTop: 14 }, style]}
         contentStyle={{ padding: 14 }}
       >
         {/* En-tête de la carte avec sélecteur Vue Locale vs Sainte Kaaba */}
@@ -146,71 +156,99 @@ export const CelestialSphereCard: React.FC<Props> = ({
             {isRTL ? 'الكرة السماوية 3D' : language === 'en' ? '3D CELESTIAL SPHERE' : 'SPHÈRE CÉLESTE 3D'}
           </Text>
 
-          {/* Sélecteur compact Vue Locale / Kaaba */}
-          <View
-            style={[
-              styles.viewModeSelector,
-              {
-                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
-                borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(177, 131, 54, 0.25)',
-              },
-              isRTL && { flexDirection: 'row-reverse' },
-            ]}
-          >
-            <TouchableOpacity
+          {/* Sélecteur compact Vue Locale / Kaaba ou Badge Kaaba fixe */}
+          {fixedKaaba ? (
+            <View
               style={[
                 styles.viewModeBtn,
-                viewMode === 'local' && {
+                styles.viewModeBtnActive,
+                {
                   backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
                   borderColor: theme.gold,
                   borderWidth: 0.5,
+                  paddingHorizontal: 9,
+                  paddingVertical: 3.5,
                 },
+                isRTL && { flexDirection: 'row-reverse' },
               ]}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                setViewMode('local');
-              }}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : theme.textMuted} />
-              <Text
-                style={[
-                  styles.viewModeText,
-                  { color: viewMode === 'local' ? theme.gold : theme.textMuted },
-                  viewMode === 'local' && styles.viewModeTextActive,
-                ]}
-              >
-                {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.viewModeBtn,
-                viewMode === 'kaaba' && {
-                  backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
-                  borderColor: theme.gold,
-                  borderWidth: 0.5,
-                },
-              ]}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                setViewMode('kaaba');
-              }}
-              activeOpacity={0.8}
             >
               <Text style={{ fontSize: 10 }}>🕋</Text>
               <Text
                 style={[
                   styles.viewModeText,
-                  { color: viewMode === 'kaaba' ? theme.gold : theme.textMuted },
-                  viewMode === 'kaaba' && styles.viewModeTextActive,
+                  styles.viewModeTextActive,
+                  { color: theme.gold, marginStart: 4 },
                 ]}
               >
                 {isRTL ? 'الكعبة' : 'Kaaba'}
               </Text>
-            </TouchableOpacity>
-          </View>
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.viewModeSelector,
+                {
+                  backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(177, 131, 54, 0.25)',
+                },
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+            >
+              <TouchableOpacity
+                style={[
+                  styles.viewModeBtn,
+                  viewMode === 'local' && {
+                    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                    borderColor: theme.gold,
+                    borderWidth: 0.5,
+                  },
+                ]}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                  setViewMode('local');
+                }}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : theme.textMuted} />
+                <Text
+                  style={[
+                    styles.viewModeText,
+                    { color: viewMode === 'local' ? theme.gold : theme.textMuted },
+                    viewMode === 'local' && styles.viewModeTextActive,
+                  ]}
+                >
+                  {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.viewModeBtn,
+                  viewMode === 'kaaba' && {
+                    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                    borderColor: theme.gold,
+                    borderWidth: 0.5,
+                  },
+                ]}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                  setViewMode('kaaba');
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 10 }}>🕋</Text>
+                <Text
+                  style={[
+                    styles.viewModeText,
+                    { color: viewMode === 'kaaba' ? theme.gold : theme.textMuted },
+                    viewMode === 'kaaba' && styles.viewModeTextActive,
+                  ]}
+                >
+                  {isRTL ? 'الكعبة' : 'Kaaba'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
 
         {/* Stepper Temporel compact */}
@@ -544,7 +582,8 @@ export const CelestialSphereCard: React.FC<Props> = ({
         initialSettings={settings}
         onSettingsChange={applySettings}
         viewMode={viewMode}
-        onViewModeChange={setViewMode}
+        onViewModeChange={fixedKaaba ? undefined : setViewMode}
+        fixedKaaba={fixedKaaba}
       />
     </>
   );

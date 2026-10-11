@@ -20,11 +20,11 @@ export interface NasaSolarPayload {
 
 const CACHE_KEY = '@walasr_nasa_solar_v1';
 
-// URLs de flux direct NASA SDO (mis à jour en continu par le Goddard Space Flight Center)
+// URLs de flux direct NASA SDO (mis à jour en continu par le Goddard Space Flight Center en 1024px HD)
 export const NASA_SDO_URLS = {
-  continuum: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_HMIIC.jpg',
-  aia171: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0171.jpg',
-  aia304: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0304.jpg',
+  continuum: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_HMIIC.jpg',
+  aia171: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0171.jpg',
+  aia304: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0304.jpg',
 };
 
 /**

@@ -368,47 +368,72 @@ export const SunDetailView: React.FC<Props> = ({
 
           {/* Overlays / Sélecteurs en bas du conteneur noir */}
           {viewMode === 'sun' ? (
-            /* Canaux SDO pour le Soleil */
-            <View style={styles.channelRow}>
-              <TouchableOpacity
-                style={[styles.channelChip, sdoChannel === 'hd' && styles.channelChipActive]}
-                onPress={() => {
-                  Haptics.selectionAsync().catch(() => {});
-                  setSdoChannel('hd');
-                  setImageError(false);
-                }}
-              >
-                <Text style={[styles.channelChipText, sdoChannel === 'hd' && styles.channelChipTextActive]}>
-                  HD
-                </Text>
-              </TouchableOpacity>
+            <>
+              {/* Canaux SDO pour le Soleil */}
+              <View style={styles.channelRow}>
+                <TouchableOpacity
+                  style={[styles.channelChip, sdoChannel === 'hd' && styles.channelChipActive]}
+                  onPress={() => {
+                    Haptics.selectionAsync().catch(() => {});
+                    setSdoChannel('hd');
+                    setImageError(false);
+                  }}
+                >
+                  <Text style={[styles.channelChipText, sdoChannel === 'hd' && styles.channelChipTextActive]}>
+                    HD
+                  </Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[styles.channelChip, sdoChannel === 'hmiic' && styles.channelChipActive]}
-                onPress={() => {
-                  Haptics.selectionAsync().catch(() => {});
-                  setSdoChannel('hmiic');
-                  setImageError(false);
-                }}
-              >
-                <Text style={[styles.channelChipText, sdoChannel === 'hmiic' && styles.channelChipTextActive]}>
-                  Taches (HMI)
-                </Text>
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.channelChip, sdoChannel === 'hmiic' && styles.channelChipActive]}
+                  onPress={() => {
+                    Haptics.selectionAsync().catch(() => {});
+                    setSdoChannel('hmiic');
+                    setImageError(false);
+                  }}
+                >
+                  <Text style={[styles.channelChipText, sdoChannel === 'hmiic' && styles.channelChipTextActive]}>
+                    Taches (HMI)
+                  </Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[styles.channelChip, sdoChannel === 'aia171' && styles.channelChipActive]}
-                onPress={() => {
-                  Haptics.selectionAsync().catch(() => {});
-                  setSdoChannel('aia171');
-                  setImageError(false);
-                }}
-              >
-                <Text style={[styles.channelChipText, sdoChannel === 'aia171' && styles.channelChipTextActive]}>
-                  Couronne 171Å
+                <TouchableOpacity
+                  style={[styles.channelChip, sdoChannel === 'aia171' && styles.channelChipActive]}
+                  onPress={() => {
+                    Haptics.selectionAsync().catch(() => {});
+                    setSdoChannel('aia171');
+                    setImageError(false);
+                  }}
+                >
+                  <Text style={[styles.channelChipText, sdoChannel === 'aia171' && styles.channelChipTextActive]}>
+                    Couronne 171Å
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Légende astrophysique contextuelle sous le sélecteur SDO */}
+              <View style={styles.channelDescriptionBox}>
+                <Text style={styles.channelDescriptionText}>
+                  {sdoChannel === 'hmiic'
+                    ? (language === 'ar'
+                      ? '🔬 الغلاف الضوئي (NASA SDO) : النقاط الداكنة هي البقع الشمسية الحقيقية (حقول مغناطيسية قوية). كل نقطة قد تفوق حجم كوكب الأرض.'
+                      : language === 'en'
+                      ? '🔬 NASA SDO Photosphere: Dark specks are actual sunspots (intense magnetic flux). Each spot can exceed the size of planet Earth.'
+                      : '🔬 Photosphère NASA SDO : Les points sombres sont les taches solaires réelles (champs magnétiques intenses). Chaque point peut dépasser la taille de la Terre.')
+                    : sdoChannel === 'aia171'
+                    ? (language === 'ar'
+                      ? '⚡ الإكليل الشمسي (171Å) : بلازما فائقة الحرارة (مليون درجة) وحلقات مغناطيسية متوهجة.'
+                      : language === 'en'
+                      ? '⚡ Solar Corona (171Å): Ultra-hot plasma loops (1 million degrees) and magnetic field lines.'
+                      : '⚡ Couronne solaire (171Å) : Boucles de plasma à 1 million de degrés et lignes de champ magnétique.')
+                    : (language === 'ar'
+                      ? '☀️ رسم عالي الدقة للقرص الشمسي والنشاط السطحي.'
+                      : language === 'en'
+                      ? '☀️ High-definition composite view of the solar disc.'
+                      : '☀️ Vue composite haute définition du disque solaire.')}
                 </Text>
-              </TouchableOpacity>
-            </View>
+              </View>
+            </>
           ) : (
             /* Bandeau d'information et timeline pour la Terre (DSCOVR) */
             <View style={styles.epicFooterContainer}>
@@ -1041,6 +1066,19 @@ const styles = StyleSheet.create({
     color: '#F2E7D2',
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
+  },
+  channelDescriptionBox: {
+    paddingHorizontal: 16,
+    marginTop: 8,
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  channelDescriptionText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_500Medium',
+    color: 'rgba(255, 255, 255, 0.72)',
+    textAlign: 'center',
+    lineHeight: 14,
   },
   epicFooterContainer: {
     width: '100%',

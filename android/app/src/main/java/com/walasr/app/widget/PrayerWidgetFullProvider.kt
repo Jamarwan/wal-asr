@@ -102,8 +102,9 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 val cyanColor = if (isDark) Color.parseColor("#38BDF8") else Color.parseColor("#0284C7")
                 val emeraldColor = if (isDark) Color.parseColor("#46A081") else Color.parseColor("#00798E")
 
-                views.setImageViewBitmap(R.id.widget_full_location, WidgetTypographyRenderer.createTextBitmap(context, "Grand Yoff", 11f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context)))
-                views.setImageViewBitmap(R.id.widget_full_dates, WidgetTypographyRenderer.createTextBitmap(context, "Wal-Asr", 10.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context)))
+                views.setImageViewBitmap(R.id.widget_full_location, WidgetTypographyRenderer.createTextBitmap(context, "Grand Yoff", 10.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context)))
+                views.setImageViewBitmap(R.id.widget_full_dates, WidgetTypographyRenderer.createTextBitmap(context, "Wal-Asr", 9.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context)))
+                views.setTextColor(R.id.widget_full_refresh_btn, pillTextColor)
 
                 val initialWeatherBmp = LottieWidgetHelper.renderLottieBitmap(context, "clear-night", 280)
                 if (initialWeatherBmp != null) {
@@ -158,12 +159,13 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 // 1. Header Pills (Localisation à gauche, Dates à droite)
                 views.setImageViewBitmap(
                     R.id.widget_full_location,
-                    WidgetTypographyRenderer.createTextBitmap(context, cityName, 11f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
+                    WidgetTypographyRenderer.createTextBitmap(context, cityName, 10.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
                 )
                 views.setImageViewBitmap(
                     R.id.widget_full_dates,
-                    WidgetTypographyRenderer.createTextBitmap(context, widgetDates, 10.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
+                    WidgetTypographyRenderer.createTextBitmap(context, widgetDates, 9.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
                 )
+                views.setTextColor(R.id.widget_full_refresh_btn, pillTextColor)
 
                 // 2. Weather Section (Miroir exact de la carte météo de l'application)
                 val weatherTemp = json.optString("weatherTemp", "28°")
@@ -361,6 +363,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
             }
             views.setInt(R.id.widget_full_location_pill, "setBackgroundResource", pillRes)
             views.setInt(R.id.widget_full_dates_pill, "setBackgroundResource", pillRes)
+            views.setTextColor(R.id.widget_full_refresh_btn, Color.parseColor("#F2E7D2"))
 
             // Pastilles métriques
             val metricPillRes = if (isDark) {

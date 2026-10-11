@@ -175,19 +175,20 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 val nextKey = dynamicState.activeKey
                 val nextCountdown = dynamicState.countdownText
 
-                val pillTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+                val pillTextColor = Color.parseColor("#F2E7D2")
                 val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
                 val heroNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
                 val heroCountdownColor = if (isDark) Color.parseColor("#F2E7D2") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
 
                 views.setImageViewBitmap(
                     R.id.widget_location,
-                    WidgetTypographyRenderer.createTextBitmap(context, cityName, 11f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
+                    WidgetTypographyRenderer.createTextBitmap(context, cityName, 10.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
                 )
                 views.setImageViewBitmap(
                     R.id.widget_hijri,
-                    WidgetTypographyRenderer.createTextBitmap(context, widgetDates, 10.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
+                    WidgetTypographyRenderer.createTextBitmap(context, widgetDates, 9.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context))
                 )
+                views.setTextColor(R.id.widget_refresh_btn, pillTextColor)
                 if (dynamicState.activeHeader.isEmpty()) {
                     views.setViewVisibility(R.id.widget_next_label, View.GONE)
                     views.setViewVisibility(R.id.widget_next_dot, View.GONE)
@@ -335,7 +336,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_location_pill, "setBackgroundResource", pillRes)
             views.setInt(R.id.widget_dates_pill, "setBackgroundResource", pillRes)
 
-            val pillTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
+            val pillTextColor = Color.parseColor("#F2E7D2")
             views.setTextColor(R.id.widget_refresh_btn, pillTextColor)
 
             // Next Prayer Hero Strip background & texts

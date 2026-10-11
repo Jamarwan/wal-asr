@@ -32,6 +32,7 @@ interface Props {
   onSettingsChange?: (s: CelestialSphereSettings) => void;
   viewMode?: 'local' | 'kaaba';
   onViewModeChange?: (m: 'local' | 'kaaba') => void;
+  fixedKaaba?: boolean;
 }
 
 export const CelestialSphereModal: React.FC<Props> = ({
@@ -44,23 +45,24 @@ export const CelestialSphereModal: React.FC<Props> = ({
   onSettingsChange,
   viewMode = 'local',
   onViewModeChange,
+  fixedKaaba = false,
 }) => {
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [isLive, setIsLive] = useState<boolean>(true);
-  const [currentViewMode, setCurrentViewMode] = useState<'local' | 'kaaba'>(viewMode);
+  const [currentViewMode, setCurrentViewMode] = useState<'local' | 'kaaba'>(fixedKaaba ? 'kaaba' : viewMode);
   const [settings, setSettings] = useState<CelestialSphereSettings>(initialSettings);
   const [settingsModalVisible, setSettingsModalVisible] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
 
-  const effectiveLat = currentViewMode === 'kaaba' ? KAABA_LAT : lat;
-  const effectiveLon = currentViewMode === 'kaaba' ? KAABA_LNG : lon;
+  const effectiveLat = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_LAT : lat;
+  const effectiveLon = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_LNG : lon;
 
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
 
   useEffect(() => {
-    if (viewMode) setCurrentViewMode(viewMode);
-  }, [viewMode]);
+    if (!fixedKaaba && viewMode) setCurrentViewMode(viewMode);
+  }, [viewMode, fixedKaaba]);
 
   const switchMode = (m: 'local' | 'kaaba') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -192,30 +194,46 @@ export const CelestialSphereModal: React.FC<Props> = ({
             <Text style={styles.titleText}>
               {isRTL ? 'الكرة السماوية 3D' : language === 'en' ? '3D Celestial Sphere' : 'Sphère Céleste 3D'}
             </Text>
-            {/* Sélecteur Vue Locale vs Sainte Kaaba */}
-            <View style={[styles.modalViewModeSelector, isRTL && { flexDirection: 'row-reverse' }]}>
-              <TouchableOpacity
-                style={[styles.modalViewModeBtn, currentViewMode === 'local' && styles.modalViewModeBtnActive]}
-                onPress={() => switchMode('local')}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="location-sharp" size={10} color={currentViewMode === 'local' ? '#F2E7D2' : '#94A3B8'} />
-                <Text style={[styles.modalViewModeText, currentViewMode === 'local' && styles.modalViewModeTextActive]}>
-                  {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.modalViewModeBtn, currentViewMode === 'kaaba' && styles.modalViewModeBtnActive]}
-                onPress={() => switchMode('kaaba')}
-                activeOpacity={0.8}
+            {/* Sélecteur Vue Locale vs Sainte Kaaba ou Badge Kaaba fixe */}
+            {fixedKaaba ? (
+              <View
+                style={[
+                  styles.modalViewModeBtn,
+                  styles.modalViewModeBtnActive,
+                  { paddingHorizontal: 10, paddingVertical: 2.5, marginTop: 4 },
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
               >
                 <Text style={{ fontSize: 9 }}>🕋</Text>
-                <Text style={[styles.modalViewModeText, currentViewMode === 'kaaba' && styles.modalViewModeTextActive]}>
+                <Text style={[styles.modalViewModeText, styles.modalViewModeTextActive, { marginStart: 4 }]}>
                   {isRTL ? 'الكعبة' : 'Kaaba'}
                 </Text>
-              </TouchableOpacity>
-            </View>
+              </View>
+            ) : (
+              <View style={[styles.modalViewModeSelector, isRTL && { flexDirection: 'row-reverse' }]}>
+                <TouchableOpacity
+                  style={[styles.modalViewModeBtn, currentViewMode === 'local' && styles.modalViewModeBtnActive]}
+                  onPress={() => switchMode('local')}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="location-sharp" size={10} color={currentViewMode === 'local' ? '#F2E7D2' : '#94A3B8'} />
+                  <Text style={[styles.modalViewModeText, currentViewMode === 'local' && styles.modalViewModeTextActive]}>
+                    {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.modalViewModeBtn, currentViewMode === 'kaaba' && styles.modalViewModeBtnActive]}
+                  onPress={() => switchMode('kaaba')}
+                  activeOpacity={0.8}
+                >
+                  <Text style={{ fontSize: 9 }}>🕋</Text>
+                  <Text style={[styles.modalViewModeText, currentViewMode === 'kaaba' && styles.modalViewModeTextActive]}>
+                    {isRTL ? 'الكعبة' : 'Kaaba'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
 
           <TouchableOpacity style={styles.iconBtn} onPress={resetToNow}>

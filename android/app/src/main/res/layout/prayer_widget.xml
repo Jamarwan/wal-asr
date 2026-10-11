@@ -21,7 +21,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="9dp">
 
         <!-- Top Header : Badges Localisation & Dates -->
         <LinearLayout
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingBottom="6dp">
+            android:layout_marginBottom="6dp">
 
             <!-- Pill gauche : Localisation + Refresh -->
             <LinearLayout
@@ -39,8 +39,8 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/widget_pill_gold_dark"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp">
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="2.5dp">
 
                 <ImageView
                     android:id="@+id/widget_location"
@@ -74,8 +74,8 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/widget_pill_gold_dark"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp">
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="2.5dp">
 
                 <ImageView
                     android:id="@+id/widget_hijri"

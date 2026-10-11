@@ -16,6 +16,7 @@ import { SvgXml } from 'react-native-svg';
 import { MASDJID_SVG } from '../assets/masdjidSvg';
 import { useTheme } from '../theme/ThemeContext';
 import { KaabaObservatoryCard } from './KaabaObservatoryCard';
+import { CelestialSphereCard } from './CelestialSphereCard';
 import { GoldBorderCard } from './GoldBorderCard';
 import {
   getAstronomicalHijriDate,
@@ -910,6 +911,15 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
           </View>
         )}
       </View>
+
+      {/* ── Sphère Céleste 3D · Sainte Kaaba (Point de référence UAQ) ── */}
+      <CelestialSphereCard
+        lat={MECCA_COORDINATES.latitude}
+        lon={MECCA_COORDINATES.longitude}
+        language={language}
+        fixedKaaba
+        style={{ marginTop: 10, marginBottom: 4 }}
+      />
 
       {/* ── 9. TABLEAU RÉCAPITULATIF DES 12 MOIS DE L'ANNÉE (Dépliable) ── */}
       <GoldBorderCard
