@@ -52,6 +52,58 @@ interface Props {
 type CelestialViewMode = 'sun' | 'dscovr';
 type SdoChannel = 'hd' | 'hmiic' | 'aia171';
 
+const MONTHS_SHORT_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const MONTHS_SHORT_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_SHORT_AR = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+];
+
+/**
+ * Formate la date et l'heure UTC d'un cliché satellite NASA DSCOVR / EPIC
+ * Ex: "2026-10-08 21:40:12" -> "8 oct. 2026 · 21:40 UTC"
+ */
+function formatEpicDateTime(dateStr?: string, language: SupportedLanguage = 'fr'): string {
+  if (!dateStr) {
+    return language === 'ar' ? 'الوقت الفعلي' : language === 'en' ? 'Real-time' : 'Temps réel';
+  }
+  try {
+    const cleanStr = dateStr.replace(' ', 'T');
+    const isoStr = cleanStr.endsWith('Z') ? cleanStr : cleanStr + 'Z';
+    const d = new Date(isoStr);
+    if (!isNaN(d.getTime())) {
+      const day = d.getUTCDate();
+      const monthIdx = d.getUTCMonth();
+      const year = d.getUTCFullYear();
+      const hh = String(d.getUTCHours()).padStart(2, '0');
+      const mm = String(d.getUTCMinutes()).padStart(2, '0');
+
+      let monthName = '';
+      if (language === 'ar') {
+        monthName = MONTHS_SHORT_AR[monthIdx] || '';
+      } else if (language === 'en') {
+        monthName = MONTHS_SHORT_EN[monthIdx] || '';
+      } else {
+        monthName = MONTHS_SHORT_FR[monthIdx] || '';
+      }
+
+      let res = `${day} ${monthName} ${year} · ${hh}:${mm} UTC`;
+      if (language === 'ar') {
+        res = toArabicDigits(res);
+      }
+      return res;
+    }
+  } catch {
+    // fallback
+  }
+
+  const parts = dateStr.split(' ');
+  const ymd = parts[0] || '';
+  const hm = (parts[1] || '').slice(0, 5);
+  const fallback = `${ymd} · ${hm} UTC`;
+  return language === 'ar' ? toArabicDigits(fallback) : fallback;
+}
+
 export const SunDetailView: React.FC<Props> = ({
   lat,
   lon,
@@ -247,11 +299,15 @@ export const SunDetailView: React.FC<Props> = ({
 
             {/* Métrique d'orientation ou d'horodatage */}
             <View style={styles.badgePill}>
-              <Text style={styles.badgePillSub}>
+              <Text style={styles.badgePillSub} numberOfLines={1}>
                 {viewMode === 'sun'
-                  ? `Inclinaison : ${parallacticAngle >= 0 ? '+' : ''}${parallacticAngle.toFixed(1)}°`
+                  ? `${language === 'ar' ? 'الميل : ' : language === 'en' ? 'Tilt: ' : 'Inclinaison : '}${parallacticAngle >= 0 ? '+' : ''}${language === 'ar' ? toArabicDigits(parallacticAngle.toFixed(1)) : parallacticAngle.toFixed(1)}°`
                   : currentFrame
-                  ? `${currentFrame.date.slice(11, 16)} UTC`
+                  ? formatEpicDateTime(currentFrame.date, language)
+                  : language === 'ar'
+                  ? 'الوقت الفعلي'
+                  : language === 'en'
+                  ? 'Real-time'
                   : 'Temps réel'}
               </Text>
             </View>
@@ -412,7 +468,13 @@ export const SunDetailView: React.FC<Props> = ({
         {viewMode === 'dscovr' && currentFrame && (
           <View style={styles.metricsGrid}>
             <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <View
+                style={[
+                  styles.metricCell,
+                  { backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.04)' },
+                  isRTL && { alignItems: 'flex-end' },
+                ]}
+              >
                 <Text style={[styles.metricLabel, { color: theme.textMuted }]}>
                   {isRTL ? 'موقع المرصد' : 'Position Observatoire'}
                 </Text>
@@ -424,7 +486,13 @@ export const SunDetailView: React.FC<Props> = ({
                 </Text>
               </View>
 
-              <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <View
+                style={[
+                  styles.metricCell,
+                  { backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.04)' },
+                  isRTL && { alignItems: 'flex-end' },
+                ]}
+              >
                 <Text style={[styles.metricLabel, { color: theme.textMuted }]}>
                   {isRTL ? 'إضاءة الأرض' : 'Phase terrestre'}
                 </Text>

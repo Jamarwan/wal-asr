@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage } from '../lib/i18n/translations';
 import { CelestialSphereSettings } from '../lib/celestialSphereService';
 
@@ -27,6 +28,7 @@ export const CelestialSphereSettingsModal: React.FC<Props> = ({
   onSave,
   language = 'fr',
 }) => {
+  const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
   const [draft, setDraft] = useState<CelestialSphereSettings>(settings);
 
@@ -111,10 +113,16 @@ export const CelestialSphereSettingsModal: React.FC<Props> = ({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.backdrop}>
+        <View style={[styles.backdrop, { backgroundColor: theme.modalOverlay }]}>
           <TouchableWithoutFeedback>
-            <View style={[styles.dialogCard, isRTL && styles.dialogCardRTL]}>
-              <Text style={[styles.title, isRTL && styles.textRTL]}>{title}</Text>
+            <View
+              style={[
+                styles.dialogCard,
+                { backgroundColor: theme.card, borderColor: theme.border },
+                isRTL && styles.dialogCardRTL,
+              ]}
+            >
+              <Text style={[styles.title, { color: theme.gold }, isRTL && styles.textRTL]}>{title}</Text>
 
               <View style={styles.optionsList}>
                 {options.map((item) => {
@@ -126,12 +134,21 @@ export const CelestialSphereSettingsModal: React.FC<Props> = ({
                       onPress={() => toggleOption(item.key)}
                       activeOpacity={0.7}
                     >
-                      <View style={[styles.checkbox, isChecked && styles.checkboxActive]}>
+                      <View
+                        style={[
+                          styles.checkbox,
+                          { borderColor: isDark ? '#94A3B8' : theme.textMuted },
+                          isChecked && {
+                            borderColor: isDark ? theme.emerald : '#00798E',
+                            backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                          },
+                        ]}
+                      >
                         {isChecked && (
-                          <Ionicons name="checkmark" size={16} color="#38BDF8" />
+                          <Ionicons name="checkmark" size={16} color="#F2E7D2" />
                         )}
                       </View>
-                      <Text style={[styles.optionLabel, isRTL && styles.textRTL]}>
+                      <Text style={[styles.optionLabel, { color: theme.textPrimary }, isRTL && styles.textRTL]}>
                         {item.label}
                       </Text>
                     </TouchableOpacity>
@@ -141,10 +158,10 @@ export const CelestialSphereSettingsModal: React.FC<Props> = ({
 
               <View style={[styles.actionsRow, isRTL && styles.actionsRowRTL]}>
                 <TouchableOpacity onPress={onClose} style={styles.btnAction} activeOpacity={0.6}>
-                  <Text style={styles.btnCancelText}>{labelCancel}</Text>
+                  <Text style={[styles.btnCancelText, { color: theme.textSecondary }]}>{labelCancel}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={handleSave} style={styles.btnAction} activeOpacity={0.6}>
-                  <Text style={styles.btnOkText}>{labelOk}</Text>
+                  <Text style={[styles.btnOkText, { color: theme.gold }]}>{labelOk}</Text>
                 </TouchableOpacity>
               </View>
             </View>

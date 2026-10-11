@@ -124,30 +124,65 @@ export const CesiumGlobeCard: React.FC<Props> = ({
       >
         {/* En-tête de la carte avec sélecteur Vue Locale vs Sainte Kaaba */}
         <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Text style={[styles.cardTitle, { color: theme.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.cardTitle, { color: theme.textPrimary }]} numberOfLines={1}>
             {isRTL ? 'الكرة الأرضية 3D' : language === 'en' ? '3D EARTH GLOBE' : 'GLOBE TERRESTRE 3D'}
           </Text>
 
           {/* Sélecteur compact Vue Locale / Kaaba */}
-          <View style={[styles.viewModeSelector, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View
+            style={[
+              styles.viewModeSelector,
+              {
+                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
+                borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(177, 131, 54, 0.25)',
+              },
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+          >
             <TouchableOpacity
-              style={[styles.viewModeBtn, viewMode === 'local' && styles.viewModeBtnActive]}
+              style={[
+                styles.viewModeBtn,
+                viewMode === 'local' && {
+                  backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                  borderColor: theme.gold,
+                  borderWidth: 0.5,
+                },
+              ]}
               onPress={() => switchViewMode('local')}
               activeOpacity={0.8}
             >
-              <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : '#94A3B8'} />
-              <Text style={[styles.viewModeText, viewMode === 'local' && [styles.viewModeTextActive, { color: theme.gold }]]}>
+              <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : theme.textMuted} />
+              <Text
+                style={[
+                  styles.viewModeText,
+                  { color: viewMode === 'local' ? theme.gold : theme.textMuted },
+                  viewMode === 'local' && styles.viewModeTextActive,
+                ]}
+              >
                 {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.viewModeBtn, viewMode === 'kaaba' && styles.viewModeBtnActive]}
+              style={[
+                styles.viewModeBtn,
+                viewMode === 'kaaba' && {
+                  backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                  borderColor: theme.gold,
+                  borderWidth: 0.5,
+                },
+              ]}
               onPress={() => switchViewMode('kaaba')}
               activeOpacity={0.8}
             >
               <Text style={{ fontSize: 10 }}>🕋</Text>
-              <Text style={[styles.viewModeText, viewMode === 'kaaba' && [styles.viewModeTextActive, { color: theme.gold }]]}>
+              <Text
+                style={[
+                  styles.viewModeText,
+                  { color: viewMode === 'kaaba' ? theme.gold : theme.textMuted },
+                  viewMode === 'kaaba' && styles.viewModeTextActive,
+                ]}
+              >
                 {isRTL ? 'الكعبة' : 'Kaaba'}
               </Text>
             </TouchableOpacity>
@@ -155,32 +190,94 @@ export const CesiumGlobeCard: React.FC<Props> = ({
         </View>
 
         {/* Stepper Temporel compact avec heure correspondant à la localisation choisie */}
-        <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View
+          style={[
+            styles.timeRow,
+            {
+              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.05)',
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)',
+              borderWidth: 1,
+            },
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}
+        >
           <View style={styles.timeInfoBox}>
-            <Text style={styles.dateText}>{timeStrings.dateStr}</Text>
-            <Text style={styles.timeText}>{timeStrings.timeStr}</Text>
+            <Text style={[styles.dateText, { color: theme.gold }]}>{timeStrings.dateStr}</Text>
+            <Text style={[styles.timeText, { color: theme.textPrimary }]}>{timeStrings.timeStr}</Text>
           </View>
 
           <View style={[styles.btnGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-            <TouchableOpacity style={styles.miniBtn} onPress={() => addTime(-24)}>
-              <Text style={styles.miniBtnText}>◀◀</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.miniBtn} onPress={() => addTime(-1)}>
-              <Text style={styles.miniBtnText}>◀</Text>
+            <TouchableOpacity
+              style={[
+                styles.miniBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                },
+              ]}
+              onPress={() => addTime(-24)}
+            >
+              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀◀</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.miniBtn, isLive && styles.miniBtnActive]}
+              style={[
+                styles.miniBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                },
+              ]}
+              onPress={() => addTime(-1)}
+            >
+              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.miniBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                },
+                isLive && {
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.45)' : 'rgba(0, 121, 142, 0.15)',
+                  borderColor: isDark ? '#46A081' : '#00798E',
+                },
+              ]}
               onPress={() => (isLive ? setIsLive(false) : resetToNow())}
             >
-              <Text style={[styles.miniBtnText, isLive && { color: '#4ADE80' }]}>
+              <Text
+                style={[
+                  styles.miniBtnText,
+                  { color: theme.textPrimary },
+                  isLive && { color: isDark ? '#46A081' : '#00798E' },
+                ]}
+              >
                 {isLive ? '⏸' : '▶'}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.miniBtn} onPress={() => addTime(1)}>
-              <Text style={styles.miniBtnText}>▶</Text>
+            <TouchableOpacity
+              style={[
+                styles.miniBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                },
+              ]}
+              onPress={() => addTime(1)}
+            >
+              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.miniBtn} onPress={() => addTime(24)}>
-              <Text style={styles.miniBtnText}>▶▶</Text>
+            <TouchableOpacity
+              style={[
+                styles.miniBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                },
+              ]}
+              onPress={() => addTime(24)}
+            >
+              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶▶</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -204,7 +301,13 @@ export const CesiumGlobeCard: React.FC<Props> = ({
 
           {/* Bouton flottant bas-gauche : Agrandir / Plein écran */}
           <TouchableOpacity
-            style={styles.floatBtnLeft}
+            style={[
+              styles.floatBtnLeft,
+              {
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)',
+              },
+            ]}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
               setFullscreenVisible(true);
@@ -212,7 +315,7 @@ export const CesiumGlobeCard: React.FC<Props> = ({
             activeOpacity={0.7}
             accessibilityLabel="Ouvrir le globe 3D en plein écran"
           >
-            <Ionicons name="expand-outline" size={18} color="#CBD5E1" />
+            <Ionicons name="expand-outline" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
           </TouchableOpacity>
 
           {loading && (
