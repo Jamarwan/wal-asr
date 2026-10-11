@@ -23,6 +23,11 @@ export function buildSunUpdateScript(date: Date = new Date()): string {
   return `window.setSun && window.setSun(${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}); true;`;
 }
 
+/** Script injectable pour recentrer la caméra du globe sur une longitude cible (ex: Kaaba). */
+export function buildCenterLonScript(lon: number): string {
+  return `window.setCenterLon && window.setCenterLon(${lon.toFixed(4)}); true;`;
+}
+
 interface GlobeHtmlOptions {
   /** Longitude à placer face à la caméra au chargement */
   lon: number;
@@ -278,6 +283,13 @@ if (typeof THREE === 'undefined') { hudError('three.js non chargé (réseau)'); 
   window.addEventListener('mousedown', down);
   window.addEventListener('mousemove', move);
   window.addEventListener('mouseup', up);
+
+  // Recentrage dynamique sur une longitude (Vue Locale / Kaaba)
+  window.setCenterLon = function(targetLon) {
+    earth.rotation.y = (-targetLon - 90) * Math.PI / 180;
+    earth.rotation.x = 0.16;
+    vx = 0; vy = 0;
+  };
 
   (function loop() {
     requestAnimationFrame(loop);

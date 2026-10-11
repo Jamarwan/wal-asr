@@ -4,10 +4,11 @@ import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
-import { SupportedLanguage } from '../lib/i18n/translations';
-import { buildEarthGlobeHtml, buildSunUpdateScript } from '../lib/earthGlobeHtml';
+import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { buildEarthGlobeHtml, buildSunUpdateScript, buildCenterLonScript } from '../lib/earthGlobeHtml';
 import { GoldBorderCard } from './GoldBorderCard';
 import { CesiumCosmicGlobeModal } from './CesiumCosmicGlobeModal';
+import { KAABA_LAT, KAABA_LNG } from '../lib/compass/qiblaMath';
 
 interface Props {
   lat: number;
@@ -25,19 +26,91 @@ export const CesiumGlobeCard: React.FC<Props> = ({
   const { theme, isDark } = useTheme();
   const [loading, setLoading] = useState(true);
   const [fullscreenVisible, setFullscreenVisible] = useState(false);
+  const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
+  const [currentDate, setCurrentDate] = useState<Date>(new Date());
+  const [isLive, setIsLive] = useState<boolean>(true);
+
+  const effectiveLat = viewMode === 'kaaba' ? KAABA_LAT : lat;
+  const effectiveLon = viewMode === 'kaaba' ? KAABA_LNG : lon;
+  const effectiveCity = viewMode === 'kaaba' ? (language === 'ar' ? 'مكة المكرمة' : 'La Mecque') : cityName;
+
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
 
-  // HTML construit une seule fois par longitude (la WebView n'est pas rechargée à chaque rendu)
-  const htmlContent = useMemo(() => buildEarthGlobeHtml({ lon, compact: true }), [lon]);
-
-  // Terminateur en temps réel : position du Soleil réinjectée toutes les 60 s
+  // Horloge en direct
   useEffect(() => {
+    if (!isLive) return;
+    const timer = setInterval(() => {
+      setCurrentDate(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isLive]);
+
+  // Formatage de la date et de l'heure selon la localisation choisie (Locale vs Kaaba Asia/Riyadh)
+  const timeStrings = useMemo(() => {
+    const effectiveTz = viewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
+    const dOptions: Intl.DateTimeFormatOptions = {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      weekday: 'short',
+      ...(effectiveTz ? { timeZone: effectiveTz } : {}),
+    };
+    const tOptions: Intl.DateTimeFormatOptions = {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+      ...(effectiveTz ? { timeZone: effectiveTz } : {}),
+    };
+    const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
+    let dateStr = currentDate.toLocaleDateString(locale, dOptions);
+    let timeStr = new Intl.DateTimeFormat(locale, tOptions).format(currentDate);
+    if (isRTL) {
+      dateStr = toArabicDigits(dateStr);
+      timeStr = toArabicDigits(timeStr);
+    }
+    return { dateStr, timeStr };
+  }, [currentDate, viewMode, language, isRTL]);
+
+  // HTML initial construit pour la longitude courante
+  const htmlContent = useMemo(() => {
+    return buildEarthGlobeHtml({ lon: effectiveLon, compact: true });
+  }, [effectiveLon]);
+
+  // Terminateur en temps réel : position du Soleil réinjectée toutes les 60 s (si live)
+  useEffect(() => {
+    if (!isLive) return;
     const id = setInterval(() => {
-      webViewRef.current?.injectJavaScript(buildSunUpdateScript(new Date()));
+      webViewRef.current?.injectJavaScript(buildSunUpdateScript(currentDate));
     }, 60_000);
     return () => clearInterval(id);
-  }, []);
+  }, [isLive, currentDate]);
+
+  const addTime = (hours: number) => {
+    setIsLive(false);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setCurrentDate((prev) => {
+      const next = new Date(prev.getTime() + hours * 3600 * 1000);
+      webViewRef.current?.injectJavaScript(buildSunUpdateScript(next));
+      return next;
+    });
+  };
+
+  const resetToNow = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setIsLive(true);
+    const now = new Date();
+    setCurrentDate(now);
+    webViewRef.current?.injectJavaScript(buildSunUpdateScript(now));
+  };
+
+  const switchViewMode = (mode: 'local' | 'kaaba') => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setViewMode(mode);
+    const targetLon = mode === 'kaaba' ? KAABA_LNG : lon;
+    webViewRef.current?.injectJavaScript(buildCenterLonScript(targetLon));
+  };
 
   return (
     <>
@@ -49,27 +122,70 @@ export const CesiumGlobeCard: React.FC<Props> = ({
         style={{ width: '100%', marginTop: 14 }}
         contentStyle={{ padding: 14 }}
       >
+        {/* En-tête de la carte avec sélecteur Vue Locale vs Sainte Kaaba */}
         <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.cardTitle, { color: theme.textSecondary }]} numberOfLines={1}>
-            {isRTL ? 'الكرة الأرضية ثلاثية الأبعاد' : language === 'en' ? '3D EARTH' : 'GLOBE TERRESTRE 3D'}
+            {isRTL ? 'الكرة الأرضية 3D' : language === 'en' ? '3D EARTH GLOBE' : 'GLOBE TERRESTRE 3D'}
           </Text>
 
-          <TouchableOpacity
-            style={[styles.expandBtn, { borderColor: isDark ? 'rgba(207, 174, 104, 0.4)' : 'rgba(0, 121, 142, 0.3)' }]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-              setFullscreenVisible(true);
-            }}
-            activeOpacity={0.7}
-            accessibilityLabel="Ouvrir le globe 3D en plein écran"
-          >
-            <Ionicons name="scan-outline" size={13} color={theme.gold} />
-            <Text style={[styles.expandBtnText, { color: theme.gold }]}>
-              {isRTL ? 'ملء الشاشة' : 'Plein écran'}
-            </Text>
-          </TouchableOpacity>
+          {/* Sélecteur compact Vue Locale / Kaaba */}
+          <View style={[styles.viewModeSelector, isRTL && { flexDirection: 'row-reverse' }]}>
+            <TouchableOpacity
+              style={[styles.viewModeBtn, viewMode === 'local' && styles.viewModeBtnActive]}
+              onPress={() => switchViewMode('local')}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : '#94A3B8'} />
+              <Text style={[styles.viewModeText, viewMode === 'local' && [styles.viewModeTextActive, { color: theme.gold }]]}>
+                {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.viewModeBtn, viewMode === 'kaaba' && styles.viewModeBtnActive]}
+              onPress={() => switchViewMode('kaaba')}
+              activeOpacity={0.8}
+            >
+              <Text style={{ fontSize: 10 }}>🕋</Text>
+              <Text style={[styles.viewModeText, viewMode === 'kaaba' && [styles.viewModeTextActive, { color: theme.gold }]]}>
+                {isRTL ? 'الكعبة' : 'Kaaba'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
+        {/* Stepper Temporel compact avec heure correspondant à la localisation choisie */}
+        <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={styles.timeInfoBox}>
+            <Text style={styles.dateText}>{timeStrings.dateStr}</Text>
+            <Text style={styles.timeText}>{timeStrings.timeStr}</Text>
+          </View>
+
+          <View style={[styles.btnGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+            <TouchableOpacity style={styles.miniBtn} onPress={() => addTime(-24)}>
+              <Text style={styles.miniBtnText}>◀◀</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.miniBtn} onPress={() => addTime(-1)}>
+              <Text style={styles.miniBtnText}>◀</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.miniBtn, isLive && styles.miniBtnActive]}
+              onPress={() => (isLive ? setIsLive(false) : resetToNow())}
+            >
+              <Text style={[styles.miniBtnText, isLive && { color: '#4ADE80' }]}>
+                {isLive ? '⏸' : '▶'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.miniBtn} onPress={() => addTime(1)}>
+              <Text style={styles.miniBtnText}>▶</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.miniBtn} onPress={() => addTime(24)}>
+              <Text style={styles.miniBtnText}>▶▶</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Conteneur Globe 3D avec bouton flottant bas-gauche */}
         <View style={styles.globeContainer}>
           <WebView
             ref={webViewRef}
@@ -86,6 +202,19 @@ export const CesiumGlobeCard: React.FC<Props> = ({
             onLoadEnd={() => setLoading(false)}
           />
 
+          {/* Bouton flottant bas-gauche : Agrandir / Plein écran */}
+          <TouchableOpacity
+            style={styles.floatBtnLeft}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              setFullscreenVisible(true);
+            }}
+            activeOpacity={0.7}
+            accessibilityLabel="Ouvrir le globe 3D en plein écran"
+          >
+            <Ionicons name="expand-outline" size={18} color="#CBD5E1" />
+          </TouchableOpacity>
+
           {loading && (
             <View style={styles.loaderOverlay}>
               <ActivityIndicator size="large" color={theme.gold} />
@@ -100,9 +229,9 @@ export const CesiumGlobeCard: React.FC<Props> = ({
       <CesiumCosmicGlobeModal
         visible={fullscreenVisible}
         onClose={() => setFullscreenVisible(false)}
-        lat={lat}
-        lon={lon}
-        cityName={cityName}
+        lat={effectiveLat}
+        lon={effectiveLon}
+        cityName={effectiveCity}
         language={language}
       />
     </>
@@ -114,7 +243,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   cardTitle: {
     fontSize: 11,
@@ -125,20 +254,80 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 8,
   },
-  expandBtn: {
+  viewModeSelector: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    borderRadius: 14,
+    padding: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(207, 174, 104, 0.35)',
+  },
+  viewModeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    paddingHorizontal: 7,
     paddingVertical: 3,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    backgroundColor: 'rgba(0,0,0,0.15)',
+    borderRadius: 11,
+    gap: 3,
   },
-  expandBtnText: {
+  viewModeBtnActive: {
+    backgroundColor: 'rgba(207, 174, 104, 0.25)',
+    borderColor: 'rgba(207, 174, 104, 0.6)',
+    borderWidth: 0.5,
+  },
+  viewModeText: {
     fontSize: 10,
     fontFamily: 'Outfit_600SemiBold',
-    fontWeight: '700',
+    color: '#94A3B8',
+  },
+  viewModeTextActive: {
+    fontFamily: 'Outfit_700Bold',
+  },
+  timeRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    marginBottom: 8,
+  },
+  timeInfoBox: {
+    flexDirection: 'column',
+  },
+  dateText: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
+    color: '#FBBF24',
+    letterSpacing: 0.2,
+  },
+  timeText: {
+    fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
+    color: '#F2E7D2',
+    letterSpacing: 0.5,
+  },
+  btnGroup: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  miniBtn: {
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  miniBtnActive: {
+    backgroundColor: 'rgba(74, 222, 128, 0.15)',
+    borderColor: '#4ADE80',
+  },
+  miniBtnText: {
+    fontSize: 10,
+    color: '#F2E7D2',
+    fontFamily: 'Outfit_600SemiBold',
   },
   globeContainer: {
     width: '100%',
@@ -146,10 +335,27 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     backgroundColor: '#03080A',
+    borderWidth: 1,
+    borderColor: 'rgba(207, 174, 104, 0.2)',
+    position: 'relative',
   },
   webview: {
     flex: 1,
     backgroundColor: '#03080A',
+  },
+  floatBtnLeft: {
+    position: 'absolute',
+    bottom: 10,
+    left: 10,
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
   },
   loaderOverlay: {
     ...StyleSheet.absoluteFillObject,

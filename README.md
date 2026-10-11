@@ -65,9 +65,13 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
     - Calcul en temps réel des coordonnées équatoriales et du point sub-solaire zénithal ($\alpha, \delta$) via `astronomy-engine`.
     - Positionnement physique 3D de la source lumineuse solaire dans le repère terrestre, matérialisant en continu l'ombre nocturne, la zone diurne et la ligne du crépuscule.
     - Badge HUD haute précision avec horodatage UTC dynamique (`NASA VIIRS · MAJ HH:MM UTC`).
+  - **Sélecteur Dynamique Double Vue (Locale vs Sainte Kaaba)** : Bascule instantanée entre la vue locale (coordonnées GPS de l'observateur) et la vue sacrée sur la Sainte Kaaba à La Mecque (`KAABA_LAT`, `KAABA_LNG`), avec recentrage instantané de la Terre.
+  - **Horloge Dynamique Géolocalisée & Stepper Temporel** :
+    - Bloc date et heure en direct synchronisé sur le fuseau horaire de la localisation choisie (heure locale de l'appareil en mode `Locale`, heure officielle de La Mecque `Asia/Riyadh` UTC+3 en mode `Kaaba`).
+    - Stepper temporel complet (`◀◀` -24h, `◀` -1h, `⏸/▶` pause/live, `▶` +1h, `▶▶` +24h) recalculant et animant le terminateur solaire et l'éclairage jour/nuit en direct sur le globe.
   - **Double Intégration Visuelle (Carte intégrée & Plein écran)** :
     - *Carte compacte intégrée* : Liseré métallisé 7-stops `GoldBorderCard`, s'intégrant harmonieusement dans le flux de l'Observatoire Solaire (`SunDetailView`).
-    - *Modale immersive plein écran* : Bouton « Plein écran » ouvrant une exploration cosmique interactive élargie à 360°.
+    - *Bouton flottant bas-gauche (`floatBtnLeft`)* : Bouton discret semi-transparent en bas à gauche sur le globe ouvrant l'exploration plein écran (`CesiumCosmicGlobeModal`).
 - **Sphère Céleste 3D & Repère Topocentrique (Vue Locale & Sainte Kaaba) (`CelestialSphereCard` & `CelestialSphereModal`)** :
   - **Repère Topocentrique d'Horizon en Temps Réel (Three.js WebGL)** :
     - Modélisation tridimensionnelle de la voûte céleste avec l'observateur situé au centre absolu $(0,0,0)$ sur le plan d'horizon local ($Alt = 0^\circ$).

@@ -494,16 +494,28 @@ export function computeCelestialSphere(
     nextEventTimeRange = '';
   }
 
-  // 6. Formatage date et heure
+  // 6. Formatage date et heure selon le fuseau horaire de la localisation choisie
   const dOptions: Intl.DateTimeFormatOptions = {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     weekday: 'short',
+    ...(effectiveTz ? { timeZone: effectiveTz } : {}),
+  };
+  const tOptions: Intl.DateTimeFormatOptions = {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+    ...(effectiveTz ? { timeZone: effectiveTz } : {}),
   };
   const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
-  const dateStr = date.toLocaleDateString(locale, dOptions);
-  const timeStr = date.toTimeString().slice(0, 8);
+  let dateStr = date.toLocaleDateString(locale, dOptions);
+  let timeStr = new Intl.DateTimeFormat(locale, tOptions).format(date);
+  if (language === 'ar') {
+    dateStr = toArabicDigits(dateStr);
+    timeStr = toArabicDigits(timeStr);
+  }
 
   return {
     date,
