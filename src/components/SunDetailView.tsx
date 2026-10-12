@@ -362,13 +362,6 @@ export const SunDetailView: React.FC<Props> = ({
                 ]}
                 resizeMode="contain"
               />
-              {isSunBelowHorizon && (
-                <View style={styles.nightIndicatorBadge}>
-                  <Text style={styles.nightIndicatorText}>
-                    {language === 'ar' ? '🌙 الشمس تحت الأفق' : language === 'en' ? '🌙 Sun below horizon' : '🌙 Soleil sous l’horizon'}
-                  </Text>
-                </View>
-              )}
             </View>
           ) : (
             /* 2. VUE INVERSE : LA TERRE VUE DU SOLEIL (DSCOVR / EPIC) */
@@ -1060,22 +1053,6 @@ const styles = StyleSheet.create({
   sunPhoto: {
     width: 240,
     height: 240,
-  },
-  nightIndicatorBadge: {
-    position: 'absolute',
-    bottom: 6,
-    backgroundColor: 'rgba(15, 23, 42, 0.88)',
-    paddingVertical: 3,
-    paddingHorizontal: 9,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(207, 174, 104, 0.35)',
-  },
-  nightIndicatorText: {
-    fontSize: 9.5,
-    fontFamily: 'Outfit_600SemiBold',
-    color: '#F2E7D2',
-    letterSpacing: 0.2,
   },
   earthPhoto: {
     width: 240,
