@@ -131,16 +131,22 @@ export const SunDetailView: React.FC<Props> = ({
   // Chargement ultra-rapide en tâche de fond (SWR: 0ms cache immédiat)
   useEffect(() => {
     let mounted = true;
-    getNasaSolarData().then((data) => {
-      if (mounted && data) {
-        setNasaData(data);
-        if (data.frames.length > 0) {
-          setSelectedFrameIndex(data.frames.length - 1);
+    const loadData = (force = false) => {
+      getNasaSolarData(force).then((data) => {
+        if (mounted && data) {
+          setNasaData(data);
+          if (data.frames.length > 0) {
+            setSelectedFrameIndex((prev) => Math.min(prev, data.frames.length - 1));
+          }
         }
-      }
-    });
+      });
+    };
+
+    loadData();
+    const interval = setInterval(() => loadData(true), 15 * 60 * 1000);
     return () => {
       mounted = false;
+      clearInterval(interval);
     };
   }, []);
 

@@ -270,7 +270,7 @@ export const DEFAULT_EPIC_FRAMES: EpicFrame[] = [
 
 export const DEFAULT_PAYLOAD: NasaSolarPayload = {
   frames: DEFAULT_EPIC_FRAMES,
-  lastFetched: Date.now() - 3600000,
+  lastFetched: 0,
   sdoContinuumUrl: NASA_SDO_URLS.continuum,
   sdoAia171Url: NASA_SDO_URLS.aia171,
 };

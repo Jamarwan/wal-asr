@@ -539,7 +539,16 @@ export function WeatherCard({
                     const hCode = idx === 0 ? weather.conditionCode : item.conditionCode;
                     const hIsDay = idx === 0 ? weather.isDay : item.isDay;
                     return !hIsDay && CLEAR_NIGHT_CODES.includes(hCode) ? (
-                      <MoonPhaseIcon size={36} lat={lat ?? weather.lat} lon={lon ?? weather.lon} colorTop="#86C3DB" colorBottom="#72B9D5" />
+                      <MoonPhaseIcon
+                        size={36}
+                        lat={lat ?? weather.lat}
+                        lon={lon ?? weather.lon}
+                        moonFraction={ephem?.moonFraction}
+                        phaseAngle={ephem?.phaseAngle}
+                        parallacticAngle={ephem?.parallacticAngle}
+                        colorTop="#86C3DB"
+                        colorBottom="#72B9D5"
+                      />
                     ) : (
                       <WeatherLottieIcon
                         conditionCode={hCode}

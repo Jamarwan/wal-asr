@@ -269,11 +269,22 @@ export function MoonPhaseIcon({
   const astroData = useMemo(() => {
     const normFraction = normalizeMoonFraction(moonFraction);
 
+    let effectivePhaseAngle = phaseAngle;
+    let effectiveFraction = normFraction;
+
+    if (effectivePhaseAngle == null && effectiveFraction == null && !code) {
+      try {
+        const illum = Astronomy.Illumination(Astronomy.Body.Moon, when);
+        effectiveFraction = illum.phase_fraction;
+        effectivePhaseAngle = Astronomy.MoonPhase(when);
+      } catch {}
+    }
+
     // 1. Détermination de la phase et de la tendance croissante/décroissante
-    const angle = (phaseAngle != null && Number.isFinite(phaseAngle))
-      ? ((phaseAngle % 360) + 360) % 360
-      : resolvePhaseAngle(phaseAngle, moonFraction, code);
-    const frac = normFraction ?? determineFraction(moonFraction, phaseAngle, code);
+    const angle = (effectivePhaseAngle != null && Number.isFinite(effectivePhaseAngle))
+      ? ((effectivePhaseAngle % 360) + 360) % 360
+      : resolvePhaseAngle(effectivePhaseAngle, effectiveFraction, code);
+    const frac = effectiveFraction ?? determineFraction(effectiveFraction, effectivePhaseAngle, code);
     const waxing = determineWaxing(angle, code);
     const south = (lat != null && Number.isFinite(lat)) ? lat < 0 : false;
     const baseLimbAngle = waxing ? 90 : 270;
