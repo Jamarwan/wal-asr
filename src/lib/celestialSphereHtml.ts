@@ -480,8 +480,9 @@ window.onerror = function(msg, url, line, col, err) {
 
   // 5. Soleil (Sprite, Rayon vecteur, Trajectoire circulaire 24h)
   var sunTex = loader.load('${SPHERE_TEXTURE_SUN}');
-  var sunMat = new THREE.SpriteMaterial({ map: sunTex, transparent: true, depthWrite: false });
+  var sunMat = new THREE.SpriteMaterial({ map: sunTex, transparent: true, depthWrite: false, depthTest: false });
   var sunSprite = new THREE.Sprite(sunMat);
+  sunSprite.renderOrder = 20;
   sunSprite.scale.set(1.5, 1.5, 1);
   worldGroup.add(sunSprite);
 
@@ -496,8 +497,9 @@ window.onerror = function(msg, url, line, col, err) {
 
   // 6. Lune (Sprite, Rayon vecteur, Trajectoire circulaire 24h)
   var moonTex = loader.load('${SPHERE_TEXTURE_MOON}');
-  var moonMat = new THREE.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false });
+  var moonMat = new THREE.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false, depthTest: false });
   var moonSprite = new THREE.Sprite(moonMat);
+  moonSprite.renderOrder = 20;
   moonSprite.scale.set(1.3, 1.3, 1);
   worldGroup.add(moonSprite);
 
@@ -856,12 +858,12 @@ window.onerror = function(msg, url, line, col, err) {
     if (sun.alt > -6) {
       defaultTargetAz = sun.az;
       defaultTargetAlt = sun.alt;
-    } else if (moon && moon.alt > -6) {
+    } else if (moon) {
       defaultTargetAz = moon.az;
       defaultTargetAlt = moon.alt;
     } else {
       defaultTargetAz = sun.az;
-      defaultTargetAlt = Math.max(0, sun.alt);
+      defaultTargetAlt = sun.alt;
     }
   }
   if (initData) {
@@ -877,7 +879,7 @@ window.onerror = function(msg, url, line, col, err) {
   var isUserZoomed = false;
   var effInit = getEffectiveTarget();
   var obsYaw = effInit.az !== null ? (((effInit.az || 0) % 360) * Math.PI / 180) : 0;
-  var obsPitch = effInit.alt !== null ? Math.max(-1.45, Math.min(1.45, (effInit.alt || 0) * Math.PI / 180)) : 0.10;
+  var obsPitch = effInit.alt !== null ? Math.max(-1.55, Math.min(1.55, (effInit.alt || 0) * Math.PI / 180)) : 0.10;
   var extDist = targetDist;
 
   // Si un événement ou astre initial est ciblé, orienter d'emblée la sphère externe
@@ -920,7 +922,7 @@ window.onerror = function(msg, url, line, col, err) {
         var radAz = (((eff.az || 0) % 360) + 360) % 360 * Math.PI / 180;
         var radAlt = (typeof eff.alt === 'number' ? eff.alt : 0) * Math.PI / 180;
         obsYaw = radAz;
-        obsPitch = Math.max(-1.45, Math.min(1.45, radAlt));
+        obsPitch = Math.max(-1.55, Math.min(1.55, radAlt));
         targetObsYaw = null;
         targetObsPitch = null;
         camera.lookAt(
@@ -964,7 +966,7 @@ window.onerror = function(msg, url, line, col, err) {
       var radAz = ((eff.az || 0) % 360) * Math.PI / 180;
       var radAlt = ((eff.alt || 0) % 360) * Math.PI / 180;
       targetObsYaw = radAz;
-      targetObsPitch = Math.max(-1.45, Math.min(1.45, radAlt));
+      targetObsPitch = Math.max(-1.55, Math.min(1.55, radAlt));
       targetWorldRotY = radAz + Math.PI;
       targetWorldRotX = 0;
     }
@@ -976,6 +978,9 @@ window.onerror = function(msg, url, line, col, err) {
 
   window.setCameraMode = setCameraMode;
   window.toggleCameraMode = toggleCameraMode;
+
+  // Initialisation immédiate et déterministe de la caméra
+  setCameraMode(currentCameraMode, currentTargetAz, currentTargetAlt);
 
   // Zoom unifié (+1 = zoom avant, -1 = zoom arrière)
   window.zoomCelestial = function(delta) {
@@ -1027,7 +1032,7 @@ window.onerror = function(msg, url, line, col, err) {
     velX = 0;
     velY = 0;
 
-    targetObsPitch = Math.max(-1.45, Math.min(1.45, radAlt));
+    targetObsPitch = Math.max(-1.55, Math.min(1.55, radAlt));
     targetObsYaw = radAz;
 
     targetWorldRotX = 0;
@@ -1061,7 +1066,7 @@ window.onerror = function(msg, url, line, col, err) {
     var radAz = (((effAz || 0) % 360) + 360) % 360 * Math.PI / 180;
     var radAlt = (typeof effAlt === 'number' ? effAlt : 0) * Math.PI / 180;
 
-    targetObsPitch = Math.max(-1.45, Math.min(1.45, radAlt));
+    targetObsPitch = Math.max(-1.55, Math.min(1.55, radAlt));
     targetObsYaw = radAz;
 
     targetWorldRotX = 0;
@@ -1140,7 +1145,7 @@ window.onerror = function(msg, url, line, col, err) {
 
     if (currentCameraMode === 'observer') {
       obsYaw -= dx * 0.005;
-      obsPitch = Math.max(-1.50, Math.min(1.50, obsPitch - dy * 0.004));
+      obsPitch = Math.max(-1.55, Math.min(1.55, obsPitch - dy * 0.004));
       velX = -dx * 0.005;
       velY = -dy * 0.004;
     } else {
@@ -1189,7 +1194,7 @@ window.onerror = function(msg, url, line, col, err) {
 
       if (!isDragging && targetObsYaw === null && targetObsPitch === null) {
         obsYaw += velX;
-        obsPitch = Math.max(-1.50, Math.min(1.50, obsPitch + velY));
+        obsPitch = Math.max(-1.55, Math.min(1.55, obsPitch + velY));
         velX *= 0.92;
         velY *= 0.92;
       }

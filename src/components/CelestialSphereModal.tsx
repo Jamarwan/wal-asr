@@ -71,6 +71,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
   const [settingsModalVisible, setSettingsModalVisible] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [cameraMode, setCameraMode] = useState<'external' | 'observer'>(initialCameraMode || 'external');
+  const [selectedBodyTarget, setSelectedBodyTarget] = useState<'sun' | 'moon' | null>(null);
+
+  const effectiveEventTarget = activeEventTarget || selectedBodyTarget;
 
   const effectiveLat = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
   const effectiveLon = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
@@ -143,24 +146,22 @@ export const CelestialSphereModal: React.FC<Props> = ({
 
   // Détermination de l'azimut et de l'élévation cibles de l'astre (événement ou astre du jour/nuit en direct)
   const targetAstroCoords = useMemo(() => {
-    if (activeEventTarget === 'moon') {
+    if (effectiveEventTarget === 'moon') {
       return { az: payload.moon.azimuth, alt: payload.moon.altitude };
     }
-    if (activeEventTarget === 'sun') {
+    if (effectiveEventTarget === 'sun') {
       return { az: payload.sun.azimuth, alt: payload.sun.altitude };
     }
-    if (activeEventTarget === 'both') {
+    if (effectiveEventTarget === 'both') {
       return { az: payload.sun.azimuth, alt: payload.sun.altitude };
     }
-    // En temps réel : orienter vers le Soleil en journée, sinon vers la Lune
+    // En journée ou crépuscule civil : cibler le Soleil
     if (payload.sun.altitude > -6) {
       return { az: payload.sun.azimuth, alt: payload.sun.altitude };
     }
-    if (payload.moon.altitude > -6) {
-      return { az: payload.moon.azimuth, alt: payload.moon.altitude };
-    }
-    return { az: payload.sun.azimuth, alt: Math.max(0, payload.sun.altitude) };
-  }, [activeEventTarget, payload.sun.azimuth, payload.sun.altitude, payload.moon.azimuth, payload.moon.altitude]);
+    // La nuit : cibler la Lune par défaut avec son altitude réelle
+    return { az: payload.moon.azimuth, alt: payload.moon.altitude };
+  }, [effectiveEventTarget, payload.sun.azimuth, payload.sun.altitude, payload.moon.azimuth, payload.moon.altitude]);
 
   // Réorientation automatique de la sphère lors de l'ouverture ou du changement d'événement
   const prevModalEventTargetRef = useRef<string | null>(null);
@@ -180,6 +181,16 @@ export const CelestialSphereModal: React.FC<Props> = ({
       prevModalEventTargetRef.current = null;
     }
   }, [visible, loading, activeEventTarget, targetAstroCoords]);
+
+  // Réorientation automatique lors du basculement Kaaba <-> Local dans la modale
+  const prevModalViewModeRef = useRef<string>(currentViewMode);
+  useEffect(() => {
+    if (loading || !visible) return;
+    if (currentViewMode !== prevModalViewModeRef.current) {
+      prevModalViewModeRef.current = currentViewMode;
+      webViewRef.current?.injectJavaScript(`if (window.lookAtAzimuth) window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt}); true;`);
+    }
+  }, [loading, visible, currentViewMode, targetAstroCoords]);
 
   // Synchronisation des dates Grégorienne & Hégirienne (Oumm al-Qura) avec le lecteur temporel
   // Les deux jours basculent ensemble à minuit du fuseau affiché (Riyad pour la Kaaba).
@@ -641,7 +652,27 @@ export const CelestialSphereModal: React.FC<Props> = ({
         {/* Tableau de télémétrie de précision */}
         <View style={styles.telemetryBox}>
           {/* Ligne Lune */}
-          <View style={[styles.telemRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <TouchableOpacity
+            style={[
+              styles.telemRow,
+              isRTL && { flexDirection: 'row-reverse' },
+              effectiveEventTarget === 'moon' && {
+                backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                borderRadius: 8,
+              },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              const nextTarget = effectiveEventTarget === 'moon' ? null : 'moon';
+              setSelectedBodyTarget(nextTarget);
+              if (nextTarget === 'moon') {
+                webViewRef.current?.injectJavaScript(`if (window.lookAtAzimuth) window.lookAtAzimuth(${payload.moon.azimuth}, ${payload.moon.altitude}); true;`);
+              } else {
+                webViewRef.current?.injectJavaScript(`if (window.clearTarget) window.clearTarget(); true;`);
+              }
+            }}
+            activeOpacity={0.7}
+          >
             <View style={styles.telemNameCol}>
               <Text style={[styles.telemBodyName, { color: '#38BDF8' }]}>{payload.moon.name}</Text>
             </View>
@@ -658,13 +689,33 @@ export const CelestialSphereModal: React.FC<Props> = ({
                 {payload.moon.isVisible ? (isRTL ? 'فوق الأفق' : 'Visible') : (isRTL ? 'تحت الأفق' : 'Sous horizon')}
               </Text>
             </View>
-          </View>
+          </TouchableOpacity>
 
           {/* Séparateur fin */}
           <View style={styles.telemDivider} />
 
           {/* Ligne Soleil */}
-          <View style={[styles.telemRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <TouchableOpacity
+            style={[
+              styles.telemRow,
+              isRTL && { flexDirection: 'row-reverse' },
+              effectiveEventTarget === 'sun' && {
+                backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                borderRadius: 8,
+              },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              const nextTarget = effectiveEventTarget === 'sun' ? null : 'sun';
+              setSelectedBodyTarget(nextTarget);
+              if (nextTarget === 'sun') {
+                webViewRef.current?.injectJavaScript(`if (window.lookAtAzimuth) window.lookAtAzimuth(${payload.sun.azimuth}, ${payload.sun.altitude}); true;`);
+              } else {
+                webViewRef.current?.injectJavaScript(`if (window.clearTarget) window.clearTarget(); true;`);
+              }
+            }}
+            activeOpacity={0.7}
+          >
             <View style={styles.telemNameCol}>
               <Text style={[styles.telemBodyName, { color: '#FBBF24' }]}>{payload.sun.name}</Text>
             </View>
@@ -681,7 +732,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
                 {payload.sun.isVisible ? (isRTL ? 'فوق الأفق' : 'Visible') : (isRTL ? 'تحت الأفق' : 'Sous horizon')}
               </Text>
             </View>
-          </View>
+          </TouchableOpacity>
         </View>
 
         {/* Bannière crépusculaire avec plage horaire à droite */}

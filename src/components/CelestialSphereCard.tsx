@@ -65,6 +65,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
   const [fullscreenVisible, setFullscreenVisible] = useState<boolean>(false);
   const [cameraMode, setCameraMode] = useState<'external' | 'observer'>('external');
   const [liveCompassActive, setLiveCompassActive] = useState<boolean>(false);
+  const [selectedBodyTarget, setSelectedBodyTarget] = useState<'sun' | 'moon' | null>(null);
+
+  const effectiveEventTarget = activeEventTarget || selectedBodyTarget;
 
   const effectiveLat = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
   const effectiveLon = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
@@ -128,24 +131,22 @@ export const CelestialSphereCard: React.FC<Props> = ({
 
   // Coordonnées de l'astre cible (événement astronomique ou astre visible en temps réel)
   const targetAstroCoords = useMemo(() => {
-    if (activeEventTarget === 'moon') {
+    if (effectiveEventTarget === 'moon') {
       return { az: payload.moon.azimuth, alt: payload.moon.altitude };
     }
-    if (activeEventTarget === 'sun') {
+    if (effectiveEventTarget === 'sun') {
       return { az: payload.sun.azimuth, alt: payload.sun.altitude };
     }
-    if (activeEventTarget === 'both') {
+    if (effectiveEventTarget === 'both') {
       return { az: payload.sun.azimuth, alt: payload.sun.altitude };
     }
-    // En temps réel (aucun événement cliqué) : cibler l'astre visible dominant
+    // En journée ou crépuscule civil : cibler le Soleil
     if (payload.sun.altitude > -6) {
       return { az: payload.sun.azimuth, alt: payload.sun.altitude };
     }
-    if (payload.moon.altitude > -6) {
-      return { az: payload.moon.azimuth, alt: payload.moon.altitude };
-    }
-    return { az: payload.sun.azimuth, alt: Math.max(0, payload.sun.altitude) };
-  }, [activeEventTarget, payload.sun.azimuth, payload.sun.altitude, payload.moon.azimuth, payload.moon.altitude]);
+    // La nuit : cibler la Lune par défaut avec son altitude réelle
+    return { az: payload.moon.azimuth, alt: payload.moon.altitude };
+  }, [effectiveEventTarget, payload.sun.azimuth, payload.sun.altitude, payload.moon.azimuth, payload.moon.altitude]);
 
   // HTML initial
   const htmlContent = useMemo(() => {
@@ -248,6 +249,19 @@ export const CelestialSphereCard: React.FC<Props> = ({
       `);
     }
   }, [loading, activeEventTarget, targetAstroCoords]);
+
+  // Réorientation automatique lors du basculement Kaaba <-> Local
+  const prevViewModeRef = useRef<string>(viewMode);
+  useEffect(() => {
+    if (loading) return;
+    if (viewMode !== prevViewModeRef.current) {
+      prevViewModeRef.current = viewMode;
+      webViewRef.current?.injectJavaScript(`
+        if (window.lookAtAzimuth) window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+        true;
+      `);
+    }
+  }, [loading, viewMode, targetAstroCoords]);
 
   const addTime = (hours: number) => {
     setIsLive(false);
@@ -786,7 +800,33 @@ export const CelestialSphereCard: React.FC<Props> = ({
           ]}
         >
           {/* Ligne Lune */}
-          <View style={[styles.telemetryRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <TouchableOpacity
+            style={[
+              styles.telemetryRow,
+              isRTL && { flexDirection: 'row-reverse' },
+              effectiveEventTarget === 'moon' && {
+                backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.12)',
+                borderRadius: 8,
+              },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              const nextTarget = effectiveEventTarget === 'moon' ? null : 'moon';
+              setSelectedBodyTarget(nextTarget);
+              if (nextTarget === 'moon') {
+                webViewRef.current?.injectJavaScript(`
+                  if (window.lookAtAzimuth) window.lookAtAzimuth(${payload.moon.azimuth}, ${payload.moon.altitude});
+                  true;
+                `);
+              } else {
+                webViewRef.current?.injectJavaScript(`
+                  if (window.clearTarget) window.clearTarget();
+                  true;
+                `);
+              }
+            }}
+            activeOpacity={0.7}
+          >
             <Text style={[styles.astroName, { color: isDark ? '#38BDF8' : '#0284C7' }]}>
               {isRTL ? 'القمر' : 'Lune'}
             </Text>
@@ -802,10 +842,36 @@ export const CelestialSphereCard: React.FC<Props> = ({
             >
               {payload.moon.isVisible ? (isRTL ? 'فوق الأفق' : 'Visible') : (isRTL ? 'تحت الأفق' : 'Sous horizon')}
             </Text>
-          </View>
+          </TouchableOpacity>
 
           {/* Ligne Soleil */}
-          <View style={[styles.telemetryRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <TouchableOpacity
+            style={[
+              styles.telemetryRow,
+              isRTL && { flexDirection: 'row-reverse' },
+              effectiveEventTarget === 'sun' && {
+                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)',
+                borderRadius: 8,
+              },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              const nextTarget = effectiveEventTarget === 'sun' ? null : 'sun';
+              setSelectedBodyTarget(nextTarget);
+              if (nextTarget === 'sun') {
+                webViewRef.current?.injectJavaScript(`
+                  if (window.lookAtAzimuth) window.lookAtAzimuth(${payload.sun.azimuth}, ${payload.sun.altitude});
+                  true;
+                `);
+              } else {
+                webViewRef.current?.injectJavaScript(`
+                  if (window.clearTarget) window.clearTarget();
+                  true;
+                `);
+              }
+            }}
+            activeOpacity={0.7}
+          >
             <Text style={[styles.astroName, { color: theme.gold }]}>
               {isRTL ? 'الشمس' : 'Soleil'}
             </Text>
@@ -821,7 +887,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
             >
               {payload.sun.isVisible ? (isRTL ? 'فوق الأفق' : 'Visible') : (isRTL ? 'تحت الأفق' : 'Sous horizon')}
             </Text>
-          </View>
+          </TouchableOpacity>
         </View>
 
         {/* Bannière crépusculaire avec plage horaire à droite */}
