@@ -531,10 +531,9 @@ window.onerror = function(msg, url, line, col, err) {
     '  vec4 diffuseColor = texture2D(uDiffuse, vUv);',
     '  vec3 N = normalize(vWorldNormal);',
     '  float nDotL = dot(N, uSunDir);',
-    '  float sunFactor = max(nDotL, 0.0);',
-    '  sunFactor = pow(sunFactor, 0.72);',
+    '  float sunFactor = min(pow(max(nDotL, 0.0), 0.50) * 1.45, 1.0);',
     '  float earthshine = 0.09 + 0.05 * max(-nDotL, 0.0);',
-    '  vec3 sunLight = vec3(1.15, 1.10, 1.04) * sunFactor;',
+    '  vec3 sunLight = vec3(1.22, 1.18, 1.12) * sunFactor;',
     '  vec3 earthLight = vec3(0.08, 0.10, 0.14) * earthshine;',
     '  vec3 finalColor = diffuseColor.rgb * (sunLight + earthLight);',
     '  gl_FragColor = vec4(finalColor, 1.0);',
@@ -1208,18 +1207,15 @@ window.onerror = function(msg, url, line, col, err) {
 
   var targetCamPos = new THREE.Vector3();
   var _sunWorldPos = new THREE.Vector3();
-  var _moonWorldPos = new THREE.Vector3();
   var _dirToSun = new THREE.Vector3();
 
   // Boucle de rendu
   (function animate() {
     requestAnimationFrame(animate);
 
-    // Maintien temps réel de l'illumination physique de la Lune par le Soleil dans l'espace World de Three.js
-    // Suit précisément chaque rotation 360° tactile ou temporelle
+    // Maintien temps réel de l'illumination physique de la Lune par le Soleil (lumière solaire parallèle céleste)
     sunSprite.getWorldPosition(_sunWorldPos);
-    moonMesh.getWorldPosition(_moonWorldPos);
-    _dirToSun.subVectors(_sunWorldPos, _moonWorldPos).normalize();
+    _dirToSun.copy(_sunWorldPos).normalize();
     moonUniforms.uSunDir.value.copy(_dirToSun);
 
     if (currentCameraMode === 'observer') {
