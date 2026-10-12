@@ -17,6 +17,8 @@ const CLEAR_NIGHT_CODES = [800, 801];
 export interface WeatherSummaryCardProps {
   weather: CurrentWeather;
   ephem?: EphemerisData | null;
+  lat?: number;
+  lon?: number;
   onPressDetails?: () => void;
   language?: SupportedLanguage;
 }
@@ -24,6 +26,8 @@ export interface WeatherSummaryCardProps {
 export function WeatherSummaryCard({
   weather,
   ephem,
+  lat,
+  lon,
   onPressDetails,
   language = 'fr',
 }: WeatherSummaryCardProps) {
@@ -143,8 +147,17 @@ export function WeatherSummaryCard({
 
           <View style={styles.weatherHeroIconContainer}>
             {showMoonPhase ? (
-              // Nuit dégagée : Lune dessinée avec sa vraie phase (position du mobile si connue)
-              <MoonPhaseIcon size={76} lat={weather.lat} lon={weather.lon} colorTop="#86C3DB" colorBottom="#72B9D5" />
+              // Nuit dégagée : Lune dessinée avec sa vraie phase et son inclinaison exacte dans le ciel local
+              <MoonPhaseIcon
+                size={76}
+                lat={weather.lat ?? lat}
+                lon={weather.lon ?? lon}
+                moonFraction={ephem?.moonFraction}
+                phaseAngle={ephem?.phaseAngle}
+                parallacticAngle={ephem?.parallacticAngle}
+                colorTop="#86C3DB"
+                colorBottom="#72B9D5"
+              />
             ) : (
               <WeatherLottieIcon
                 conditionCode={weather.conditionCode}

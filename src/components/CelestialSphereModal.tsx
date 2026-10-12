@@ -251,9 +251,11 @@ export const CelestialSphereModal: React.FC<Props> = ({
         glowColor: s.glowColor,
         isSuper: s.isSuperBright,
       })),
+      targetAz: targetAstroCoords.az,
+      targetAlt: targetAstroCoords.alt,
     });
     webViewRef.current?.injectJavaScript(`window.updateCelestialSphere && window.updateCelestialSphere(${dataJson}); true;`);
-  }, [payload, loading, visible]);
+  }, [payload, loading, visible, targetAstroCoords]);
 
   // Application des paramètres à la volée
   const applySettings = (newSettings: CelestialSphereSettings) => {
@@ -282,7 +284,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
     setCameraMode(nextMode);
     onCameraModeChange?.(nextMode);
     webViewRef.current?.injectJavaScript(`
-      if (window.setCameraMode) window.setCameraMode('${nextMode}');
+      if (window.setCameraMode) window.setCameraMode('${nextMode}', ${targetAstroCoords.az}, ${targetAstroCoords.alt});
       true;
     `);
   };

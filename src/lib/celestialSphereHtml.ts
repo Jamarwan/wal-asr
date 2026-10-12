@@ -140,22 +140,23 @@ window.onerror = function(msg, url, line, col, err) {
   var camera = new THREE.PerspectiveCamera(cameraFov, W / H, 0.1, 1000);
 
   var horizonR = 9.0;
-  var boundingRadius = horizonR * 1.25; // Cadrage optimal : sphère bien présente et proéminente sans être écrasée
+  var boundingRadius = (horizonR + 1.25) * 1.22; // Cadrage optimal : axe Zénith / Nadir entièrement visible sans coupure
 
   function calculateTargetDistance(w, h) {
     if (!w || !h || w <= 0 || h <= 0) { w = 320; h = 320; }
     var aspect = w / h;
-    var halfFovRad = (camera.fov * Math.PI) / 360.0;
+    var extFov = 45.0; // Cadrage de référence du globe toujours basé sur FOV 45°
+    var halfFovRad = (extFov * Math.PI) / 360.0;
     var tanHalfFov = Math.tan(halfFovRad);
     var distV = boundingRadius / tanHalfFov;
     var distH = boundingRadius / (aspect * tanHalfFov);
-    return Math.max(distV, distH) * 1.15; // Sphère occupant ~78% du conteneur avec Zénith et Nadir parfaitement visibles
+    return Math.max(distV, distH) * 1.25; // Sphère entière parfaitement cadrée avec Zénith et Nadir visibles
   }
 
   var targetDist = calculateTargetDistance(W, H);
   var elevAngle = (20 * Math.PI) / 180; // Élévation à 20° au-dessus de l'horizon
   camera.position.set(0, targetDist * Math.sin(elevAngle), targetDist * Math.cos(elevAngle));
-  camera.lookAt(0, 0.40, 0);
+  camera.lookAt(0, 0, 0);
 
   var renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -425,19 +426,24 @@ window.onerror = function(msg, url, line, col, err) {
   worldGroup.add(new THREE.Line(nsGeo, axisMat));
   worldGroup.add(new THREE.Line(ewGeo, axisMat));
 
-  // Textes cardinaux (Sprites Canvas haute définition et grande taille)
-  function makeTextSprite(text, color, fontSize, scaleW, scaleH) {
+  // Textes cardinaux et pôles (Sprites Canvas haute définition et grande netteté)
+  function makeTextSprite(text, color, fontSize, scaleW, scaleH, depthTest) {
     var c = document.createElement('canvas');
     c.width = 256; c.height = 128;
     var ctx = c.getContext('2d');
     ctx.font = 'bold ' + (fontSize || 84) + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = color || '#F2E7D2';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-    ctx.shadowBlur = 10;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.98)';
+    ctx.shadowBlur = 12;
     ctx.fillText(text, 128, 64);
     var t = new THREE.CanvasTexture(c);
-    var m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false });
+    var m = new THREE.SpriteMaterial({
+      map: t,
+      transparent: true,
+      depthWrite: false,
+      depthTest: depthTest !== false
+    });
     var s = new THREE.Sprite(m);
     s.scale.set(scaleW || 3.8, scaleH || 1.9, 1);
     return s;
@@ -464,12 +470,13 @@ window.onerror = function(msg, url, line, col, err) {
   var zenMat = new THREE.LineBasicMaterial({ color: 0xE2E8F0, transparent: true, opacity: 0.65 });
   worldGroup.add(new THREE.Line(zenGeo, zenMat));
 
-  var zenithSprite = makeTextSprite('${labelZenith}', '#CBD5E1', 54, 3.6, 1.8);
-  zenithSprite.position.set(0, horizonR + 0.8, 0);
+  // Zénith et Nadir : rendu éclatant, haute netteté, sans occlusion par le dôme du sol (depthTest: false)
+  var zenithSprite = makeTextSprite('${labelZenith}', '#F8FAFC', 56, 3.8, 1.9, false);
+  zenithSprite.position.set(0, horizonR + 0.90, 0);
   worldGroup.add(zenithSprite);
 
-  var nadirSprite = makeTextSprite('${labelNadir}', '#CBD5E1', 54, 3.6, 1.8);
-  nadirSprite.position.set(0, -horizonR - 0.8, 0);
+  var nadirSprite = makeTextSprite('${labelNadir}', '#F8FAFC', 56, 3.8, 1.9, false);
+  nadirSprite.position.set(0, -horizonR - 0.90, 0);
   worldGroup.add(nadirSprite);
 
   // 5. Soleil (Sprite, Rayon vecteur, Trajectoire circulaire 24h)
@@ -706,6 +713,12 @@ window.onerror = function(msg, url, line, col, err) {
   // Mise à jour des positions
   window.updateCelestialSphere = function(data) {
     if (!data) return;
+    if (typeof data.targetAz === 'number' && !isNaN(data.targetAz)) {
+      currentTargetAz = data.targetAz;
+    }
+    if (typeof data.targetAlt === 'number' && !isNaN(data.targetAlt)) {
+      currentTargetAlt = data.targetAlt;
+    }
     if (data.sun || data.moon) updateDefaultTarget(data.sun, data.moon);
 
     // Voûte céleste (temps sidéral local et latitude)
@@ -861,6 +874,7 @@ window.onerror = function(msg, url, line, col, err) {
     return { az: az, alt: alt };
   }
 
+  var isUserZoomed = false;
   var effInit = getEffectiveTarget();
   var obsYaw = effInit.az !== null ? (((effInit.az || 0) % 360) * Math.PI / 180) : 0;
   var obsPitch = effInit.alt !== null ? Math.max(-1.45, Math.min(1.45, (effInit.alt || 0) * Math.PI / 180)) : 0.10;
@@ -869,17 +883,25 @@ window.onerror = function(msg, url, line, col, err) {
   // Si un événement ou astre initial est ciblé, orienter d'emblée la sphère externe
   if (effInit.az !== null) {
     worldGroup.rotation.y = (((effInit.az || 0) % 360) * Math.PI / 180) + Math.PI;
-    worldGroup.rotation.x = 0.28;
+    worldGroup.rotation.x = 0;
   }
 
-  function setCameraMode(mode) {
+  function setCameraMode(mode, targetAz, targetAlt) {
     currentCameraMode = mode || 'external';
+    isUserZoomed = false;
     velX = 0;
     velY = 0;
     targetWorldRotY = null;
     targetWorldRotX = null;
     targetObsYaw = null;
     targetObsPitch = null;
+
+    if (typeof targetAz === 'number' && !isNaN(targetAz)) {
+      currentTargetAz = targetAz;
+    }
+    if (typeof targetAlt === 'number' && !isNaN(targetAlt)) {
+      currentTargetAlt = targetAlt;
+    }
 
     var eff = getEffectiveTarget();
 
@@ -895,10 +917,12 @@ window.onerror = function(msg, url, line, col, err) {
 
       // Orienter immédiatement le regard observateur vers l'astre ou l'événement
       if (eff.az !== null) {
-        var radAz = ((eff.az || 0) % 360) * Math.PI / 180;
-        var radAlt = ((eff.alt || 0) % 360) * Math.PI / 180;
+        var radAz = (((eff.az || 0) % 360) + 360) % 360 * Math.PI / 180;
+        var radAlt = (typeof eff.alt === 'number' ? eff.alt : 0) * Math.PI / 180;
         obsYaw = radAz;
         obsPitch = Math.max(-1.45, Math.min(1.45, radAlt));
+        targetObsYaw = null;
+        targetObsPitch = null;
         camera.lookAt(
           Math.sin(obsYaw) * Math.cos(obsPitch),
           Math.sin(obsPitch),
@@ -913,13 +937,15 @@ window.onerror = function(msg, url, line, col, err) {
       southArrowMesh.visible = true;
       extDist = targetDist;
       camera.position.set(0, targetDist * Math.sin(elevAngle), targetDist * Math.cos(elevAngle));
-      camera.lookAt(0, 0.40, 0);
+      camera.lookAt(0, 0, 0);
 
-      // Orienter la sphère externe face caméra vers l'astre ou l'événement
+      // Orienter la sphère externe face caméra vers l'astre ou l'événement sans saut
       if (eff.az !== null) {
-        var radAz = ((eff.az || 0) % 360) * Math.PI / 180;
-        targetWorldRotX = 0.28;
-        targetWorldRotY = radAz + Math.PI;
+        var radAz = (((eff.az || 0) % 360) + 360) % 360 * Math.PI / 180;
+        worldGroup.rotation.y = radAz + Math.PI;
+        worldGroup.rotation.x = 0;
+        targetWorldRotX = null;
+        targetWorldRotY = null;
       }
     }
     if (window.ReactNativeWebView) {
@@ -933,6 +959,15 @@ window.onerror = function(msg, url, line, col, err) {
   window.clearTarget = function() {
     currentTargetAz = null;
     currentTargetAlt = null;
+    var eff = getEffectiveTarget();
+    if (eff.az !== null) {
+      var radAz = ((eff.az || 0) % 360) * Math.PI / 180;
+      var radAlt = ((eff.alt || 0) % 360) * Math.PI / 180;
+      targetObsYaw = radAz;
+      targetObsPitch = Math.max(-1.45, Math.min(1.45, radAlt));
+      targetWorldRotY = radAz + Math.PI;
+      targetWorldRotX = 0;
+    }
   };
 
   function toggleCameraMode() {
@@ -944,6 +979,7 @@ window.onerror = function(msg, url, line, col, err) {
 
   // Zoom unifié (+1 = zoom avant, -1 = zoom arrière)
   window.zoomCelestial = function(delta) {
+    isUserZoomed = true;
     if (currentCameraMode === 'observer') {
       var nextFov = camera.fov - delta * 8;
       camera.fov = Math.max(20, Math.min(115, nextFov)); // Zoom arrière étendu jusqu'à 115° pour vue d'ensemble complète
@@ -973,7 +1009,7 @@ window.onerror = function(msg, url, line, col, err) {
       else if (d === 'S') targetObsYaw = Math.PI;
       else if (d === 'W') targetObsYaw = -Math.PI / 2;
     } else {
-      targetWorldRotX = 0.28;
+      targetWorldRotX = 0;
       if (d === 'N') targetWorldRotY = Math.PI;
       else if (d === 'E') targetWorldRotY = -Math.PI / 2;
       else if (d === 'S') targetWorldRotY = 0;
@@ -985,8 +1021,8 @@ window.onerror = function(msg, url, line, col, err) {
     if (typeof azDeg !== 'number' || isNaN(azDeg)) return;
     currentTargetAz = azDeg;
     currentTargetAlt = typeof altDeg === 'number' ? altDeg : 0;
-    var radAz = ((azDeg || 0) % 360) * Math.PI / 180;
-    var radAlt = currentTargetAlt * Math.PI / 180;
+    var radAz = (((azDeg || 0) % 360) + 360) % 360 * Math.PI / 180;
+    var radAlt = (typeof altDeg === 'number' ? altDeg : 0) * Math.PI / 180;
 
     velX = 0;
     velY = 0;
@@ -994,7 +1030,7 @@ window.onerror = function(msg, url, line, col, err) {
     targetObsPitch = Math.max(-1.45, Math.min(1.45, radAlt));
     targetObsYaw = radAz;
 
-    targetWorldRotX = 0.28;
+    targetWorldRotX = 0;
     targetWorldRotY = radAz + Math.PI;
 
     if (currentCameraMode === 'observer') {
@@ -1004,6 +1040,11 @@ window.onerror = function(msg, url, line, col, err) {
       targetObsPitch = null;
       camera.fov = Math.max(camera.fov, 85); // Grand angle pour voir l'événement et l'horizon complètement
       camera.updateProjectionMatrix();
+      camera.lookAt(
+        Math.sin(obsYaw) * Math.cos(obsPitch),
+        Math.sin(obsPitch),
+        -Math.cos(obsYaw) * Math.cos(obsPitch)
+      );
     }
   };
 
@@ -1031,9 +1072,21 @@ window.onerror = function(msg, url, line, col, err) {
 
   function onPointerMove(e) {
     if (!isDragging) return;
+    if (e.cancelable) e.preventDefault();
+
+    if (pinchDist > 0 && (!e.touches || e.touches.length !== 2)) {
+      pinchDist = 0;
+      if (e.touches && e.touches.length === 1) {
+        prevX = e.touches[0].clientX;
+        prevY = e.touches[0].clientY;
+      }
+      return;
+    }
+
     if (e.touches && e.touches.length === 2) {
       var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       if (pinchDist > 0) {
+        isUserZoomed = true;
         var factor = pinchDist / d;
         if (currentCameraMode === 'observer') {
           camera.fov = Math.max(20, Math.min(115, camera.fov * factor));
@@ -1067,11 +1120,14 @@ window.onerror = function(msg, url, line, col, err) {
   function onPointerUp() { isDragging = false; pinchDist = 0; }
 
   window.addEventListener('touchstart', onPointerDown, { passive: true });
-  window.addEventListener('touchmove', onPointerMove, { passive: true });
+  window.addEventListener('touchmove', onPointerMove, { passive: false });
   window.addEventListener('touchend', onPointerUp, { passive: true });
+  window.addEventListener('touchcancel', onPointerUp, { passive: true });
   window.addEventListener('mousedown', onPointerDown);
   window.addEventListener('mousemove', onPointerMove);
   window.addEventListener('mouseup', onPointerUp);
+
+  var targetCamPos = new THREE.Vector3();
 
   // Boucle de rendu
   (function animate() {
@@ -1107,9 +1163,6 @@ window.onerror = function(msg, url, line, col, err) {
       var lookZ = -Math.cos(obsYaw) * Math.cos(obsPitch);
       camera.lookAt(lookX, lookY, lookZ);
     } else {
-      camera.fov = 45;
-      camera.updateProjectionMatrix();
-
       if (targetWorldRotY !== null) {
         var diffY = THREE.MathUtils.euclideanModulo(targetWorldRotY - worldGroup.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
         worldGroup.rotation.y += diffY * 0.15;
@@ -1130,12 +1183,12 @@ window.onerror = function(msg, url, line, col, err) {
         velY *= 0.94;
       }
 
-      var targetCamPos = new THREE.Vector3(0, extDist * Math.sin(elevAngle), extDist * Math.cos(elevAngle));
+      targetCamPos.set(0, extDist * Math.sin(elevAngle), extDist * Math.cos(elevAngle));
       camera.position.lerp(targetCamPos, 0.15);
       humanSprite.visible = true;
       northArrowMesh.visible = true;
       southArrowMesh.visible = true;
-      camera.lookAt(0, 0.40, 0);
+      camera.lookAt(0, 0, 0);
     }
 
     renderer.render(scene, camera);
@@ -1152,7 +1205,11 @@ window.onerror = function(msg, url, line, col, err) {
     renderer.setSize(w, h);
     var newDist = calculateTargetDistance(w, h);
     targetDist = newDist;
-    extDist = Math.max(targetDist * 0.45, Math.min(targetDist * 2.2, extDist));
+    if (!isUserZoomed) {
+      extDist = targetDist;
+    } else {
+      extDist = Math.max(targetDist * 0.45, Math.min(targetDist * 2.2, extDist));
+    }
   }
   window.addEventListener('resize', handleResize);
   setTimeout(handleResize, 100);

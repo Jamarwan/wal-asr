@@ -1085,6 +1085,8 @@ function MainScreen({
               <WeatherSummaryCard
                 weather={weather}
                 ephem={ephem}
+                lat={activeLat}
+                lon={activeLon}
                 onPressDetails={() => handleSelectTab('weather')}
                 language={settings.language}
               />

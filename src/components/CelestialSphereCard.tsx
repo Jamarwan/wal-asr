@@ -178,9 +178,11 @@ export const CelestialSphereCard: React.FC<Props> = ({
         glowColor: s.glowColor,
         isSuper: s.isSuperBright,
       })),
+      targetAz: targetAstroCoords.az,
+      targetAlt: targetAstroCoords.alt,
     });
     webViewRef.current?.injectJavaScript(`window.updateCelestialSphere && window.updateCelestialSphere(${dataJson}); true;`);
-  }, [payload, loading]);
+  }, [payload, loading, targetAstroCoords]);
 
   // Synchronisation des paramètres d'affichage sans rechargement
   const applySettings = (newSettings: CelestialSphereSettings) => {
@@ -197,24 +199,40 @@ export const CelestialSphereCard: React.FC<Props> = ({
   };
 
   // Synchronisation avec externalDate lorsqu'un événement astronomique est cliqué
+  const externalTime = externalDate ? externalDate.getTime() : null;
+  const prevExternalTimeRef = useRef<number | null>(null);
   useEffect(() => {
-    if (externalDate) {
-      setIsLive(false);
-      setCurrentDate(new Date(externalDate.getTime()));
+    if (externalTime !== null) {
+      if (externalTime !== prevExternalTimeRef.current) {
+        prevExternalTimeRef.current = externalTime;
+        setIsLive(false);
+        setCurrentDate(new Date(externalTime));
+      }
     } else {
-      setIsLive(true);
-      setCurrentDate(new Date());
+      if (prevExternalTimeRef.current !== null) {
+        prevExternalTimeRef.current = null;
+        setIsLive(true);
+        setCurrentDate(new Date());
+      }
     }
-  }, [externalDate]);
+  }, [externalTime]);
 
   // Réorientation automatique de la sphère lors d'un changement d'événement astronomique
   const prevEventTargetRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!loading && activeEventTarget && activeEventTarget !== prevEventTargetRef.current) {
+    if (loading) return;
+    if (activeEventTarget && activeEventTarget !== prevEventTargetRef.current) {
       prevEventTargetRef.current = activeEventTarget;
-      webViewRef.current?.injectJavaScript(`window.lookAtAzimuth && window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt}); true;`);
-    } else if (!activeEventTarget) {
+      webViewRef.current?.injectJavaScript(`
+        if (window.lookAtAzimuth) window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+        true;
+      `);
+    } else if (!activeEventTarget && prevEventTargetRef.current !== null) {
       prevEventTargetRef.current = null;
+      webViewRef.current?.injectJavaScript(`
+        if (window.clearTarget) window.clearTarget();
+        true;
+      `);
     }
   }, [loading, activeEventTarget, targetAstroCoords]);
 
@@ -247,7 +265,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
     const nextMode = cameraMode === 'observer' ? 'external' : 'observer';
     setCameraMode(nextMode);
     webViewRef.current?.injectJavaScript(`
-      if (window.setCameraMode) window.setCameraMode('${nextMode}');
+      if (window.setCameraMode) window.setCameraMode('${nextMode}', ${targetAstroCoords.az}, ${targetAstroCoords.alt});
       true;
     `);
   };

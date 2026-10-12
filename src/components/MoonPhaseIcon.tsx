@@ -49,6 +49,10 @@ export interface MoonPhaseIconProps {
   colorTop?: string;
   /** Couleur basse du dégradé. */
   colorBottom?: string;
+  /**
+   * Angle parallactique / inclinaison directe (0..360°) si déjà pré-calculé (ex. via ephem).
+   */
+  parallacticAngle?: number | null;
 }
 
 // ── Helpers publics (réutilisables par d'autres composants) ──────────────────
@@ -239,6 +243,7 @@ export function MoonPhaseIcon({
   size = 18,
   colorTop,
   colorBottom,
+  parallacticAngle,
 }: MoonPhaseIconProps) {
   const [now, setNow] = useState(() => new Date());
 
@@ -284,7 +289,21 @@ export function MoonPhaseIcon({
       };
     }
 
-    // 2. Mode sans coordonnées (données externes ou fallback de compatibilité)
+    // 2. Si un angle parallactique explicite est fourni (ex: issu de EphemerisData)
+    if (parallacticAngle != null && Number.isFinite(parallacticAngle)) {
+      const angle = resolvePhaseAngle(phaseAngle, moonFraction, code);
+      const frac = normFraction ?? determineFraction(moonFraction, phaseAngle, code);
+      const waxing = determineWaxing(phaseAngle, code);
+      // Alignement fidèle : le limbe éclairé est orienté selon le zénith local
+      const rot = ((parallacticAngle + (waxing ? 0 : 180)) % 360 + 360) % 360;
+      return {
+        fraction: frac,
+        rotation: rot,
+        hasCoords: true,
+      };
+    }
+
+    // 3. Mode sans coordonnées (données externes ou fallback de compatibilité)
     const angle = resolvePhaseAngle(phaseAngle, moonFraction, code);
     const frac = normFraction ?? determineFraction(moonFraction, phaseAngle, code);
     const waxing = determineWaxing(phaseAngle, code);
@@ -298,7 +317,7 @@ export function MoonPhaseIcon({
       rotation: rot,
       hasCoords: false,
     };
-  }, [when.getTime(), lat, lon, skyOrientation, phaseAngle, moonFraction, code]);
+  }, [when.getTime(), lat, lon, skyOrientation, phaseAngle, moonFraction, code, parallacticAngle]);
 
   const { fraction, rotation, hasCoords } = astroData;
 
@@ -340,7 +359,7 @@ export function MoonPhaseIcon({
       {fraction >= 0.995 ? (
         <Circle cx={50} cy={50} r={r} fill={`url(#${gradId})`} />
       ) : path ? (
-        <G rotation={rotation} origin="50, 50" originX={50} originY={50}>
+        <G transform={`rotate(${rotation.toFixed(1)} 50 50)`}>
           <Path d={path} fill={`url(#${gradId})`} />
         </G>
       ) : null}

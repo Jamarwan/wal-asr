@@ -157,6 +157,7 @@ export function KaabaObservatoryCard({
       moonAlt: moonHor.altitude,
       moonAz: moonHor.azimuth,
       moonIllum,
+      moonPhaseAngle,
       siteStatus,
     };
   }, [now]);
@@ -578,6 +579,8 @@ export function KaabaObservatoryCard({
                     size={76}
                     lat={KAABA_LAT}
                     lon={KAABA_LON}
+                    phaseAngle={astroData.moonPhaseAngle}
+                    moonFraction={astroData.moonIllum}
                     skyOrientation={true}
                     colorTop="#86C3DB"
                     colorBottom="#72B9D5"
