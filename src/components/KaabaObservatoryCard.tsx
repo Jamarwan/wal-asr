@@ -581,6 +581,7 @@ export function KaabaObservatoryCard({
                     lon={KAABA_LON}
                     phaseAngle={astroData.moonPhaseAngle}
                     moonFraction={astroData.moonIllum}
+                    parallacticAngle={ephem.parallacticAngle}
                     skyOrientation={true}
                     colorTop="#86C3DB"
                     colorBottom="#72B9D5"

@@ -1,5 +1,7 @@
 import React, { useEffect, useId, useMemo, useState } from "react";
+import { View } from "react-native";
 import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from "react-native-svg";
+import * as Astronomy from "astronomy-engine";
 import { getMoonPhaseInfo, moonLitPath } from "../lib/skyBodies";
 
 // ── Interface ────────────────────────────────────────────────────────────────
@@ -267,55 +269,53 @@ export function MoonPhaseIcon({
   const astroData = useMemo(() => {
     const normFraction = normalizeMoonFraction(moonFraction);
 
-    // 1. Si les coordonnées géographiques sont connues
-    if (lat != null && lon != null && Number.isFinite(lat) && Number.isFinite(lon)) {
-      const info = getMoonPhaseInfo(when, lat, lon);
-      const frac = normFraction ?? info.fraction;
-      const angle = (phaseAngle != null && Number.isFinite(phaseAngle))
-        ? ((phaseAngle % 360) + 360) % 360
-        : info.phaseAngle;
-      const waxing = angle < 180;
-      const south = lat < 0;
-
-      // Rotation : ciel réel (zénith local) vs carte (convention Est/Ouest)
-      const rot = skyOrientation
-        ? info.skyRotationDeg
-        : (waxing ? 90 : -90) * (south ? -1 : 1);
-
-      return {
-        fraction: frac,
-        rotation: rot,
-        hasCoords: true,
-      };
-    }
-
-    // 2. Si un angle parallactique explicite est fourni (ex: issu de EphemerisData)
-    if (parallacticAngle != null && Number.isFinite(parallacticAngle)) {
-      const angle = resolvePhaseAngle(phaseAngle, moonFraction, code);
-      const frac = normFraction ?? determineFraction(moonFraction, phaseAngle, code);
-      const waxing = determineWaxing(phaseAngle, code);
-      // Alignement fidèle : le limbe éclairé est orienté selon le zénith local
-      const rot = ((parallacticAngle + (waxing ? 0 : 180)) % 360 + 360) % 360;
-      return {
-        fraction: frac,
-        rotation: rot,
-        hasCoords: true,
-      };
-    }
-
-    // 3. Mode sans coordonnées (données externes ou fallback de compatibilité)
-    const angle = resolvePhaseAngle(phaseAngle, moonFraction, code);
+    // 1. Détermination de la phase et de la tendance croissante/décroissante
+    const angle = (phaseAngle != null && Number.isFinite(phaseAngle))
+      ? ((phaseAngle % 360) + 360) % 360
+      : resolvePhaseAngle(phaseAngle, moonFraction, code);
     const frac = normFraction ?? determineFraction(moonFraction, phaseAngle, code);
-    const waxing = determineWaxing(phaseAngle, code);
-    const south = lat != null ? lat < 0 : false;
+    const waxing = determineWaxing(angle, code);
+    const south = (lat != null && Number.isFinite(lat)) ? lat < 0 : false;
+    const baseLimbAngle = waxing ? 90 : 270;
 
-    // Orientation cartographique standard avec prise en compte de l'hémisphère
-    const rot = (waxing ? 90 : -90) * (south ? -1 : 1);
+    // 2. Détermination de l'angle parallactique de la Lune dans le ciel local
+    let pAngle: number | null = null;
+    if (parallacticAngle != null && Number.isFinite(parallacticAngle)) {
+      pAngle = parallacticAngle;
+    } else if (lat != null && lon != null && Number.isFinite(lat) && Number.isFinite(lon)) {
+      try {
+        const obs = new Astronomy.Observer(lat, lon, 0);
+        const moonEq = Astronomy.Equator(Astronomy.Body.Moon, when, obs, true, true);
+        const lstHours = (((Astronomy.SiderealTime(when) + lon / 15) % 24) + 24) % 24;
+        let haDeg = (lstHours - moonEq.ra) * 15;
+        haDeg = ((((haDeg + 180) % 360) + 360) % 360) - 180;
+        const H = haDeg * (Math.PI / 180);
+        const phi = lat * (Math.PI / 180);
+        const dec = moonEq.dec * (Math.PI / 180);
+        const eta = Math.atan2(Math.sin(H), Math.tan(phi) * Math.cos(dec) - Math.sin(dec) * Math.cos(H));
+        pAngle = (((eta * 180 / Math.PI) % 360) + 360) % 360;
+      } catch {
+        pAngle = null;
+      }
+    }
+
+    // 3. Calcul de la rotation :
+    // Dans MoonNasaImage (NASA SVS 4310), le cliché brut a son limbe à 90° (croissant Est)
+    // et subit une rotation de `parallacticAngle`.
+    // Notre tracé moonLitPath a son limbe orienté à 0° (sommet / 12h).
+    // Pour être en synchronisation rigoureuse avec MoonNasaImage et le ciel réel :
+    // rot = ((pAngle + baseLimbAngle) % 360)
+    let rot = 0;
+    if (skyOrientation && pAngle != null) {
+      rot = ((pAngle + baseLimbAngle) % 360 + 360) % 360;
+    } else {
+      rot = (waxing ? 90 : -90) * (south ? -1 : 1);
+    }
 
     return {
       fraction: frac,
       rotation: rot,
-      hasCoords: false,
+      hasCoords: (lat != null && lon != null) || parallacticAngle != null,
     };
   }, [when.getTime(), lat, lon, skyOrientation, phaseAngle, moonFraction, code, parallacticAngle]);
 
@@ -339,34 +339,49 @@ export function MoonPhaseIcon({
   const path = moonLitPath(50, 50, r, fraction);
 
   return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 100 100"
-      accessibilityLabel={`Lune éclairée à ${Math.round(fraction * 100)} %`}
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
-      <Defs>
-        <LinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={cTop} />
-          <Stop offset="1" stopColor={cBot} />
-        </LinearGradient>
-      </Defs>
+      <View
+        style={{
+          width: size,
+          height: size,
+          transform: [{ rotate: `${rotation.toFixed(1)}deg` }],
+        }}
+      >
+        <Svg
+          width={size}
+          height={size}
+          viewBox="0 0 100 100"
+          accessibilityLabel={`Lune éclairée à ${Math.round(fraction * 100)} %`}
+        >
+          <Defs>
+            <LinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={cTop} />
+              <Stop offset="1" stopColor={cBot} />
+            </LinearGradient>
+          </Defs>
 
-      {/* 1. Disque côté nuit */}
-      <Circle cx={50} cy={50} r={r} fill={darkDiskFill} opacity={darkDiskOpacity} />
+          {/* 1. Disque côté nuit */}
+          <Circle cx={50} cy={50} r={r} fill={darkDiskFill} opacity={darkDiskOpacity} />
 
-      {/* 2. Surface éclairée orientée avec précision astronomique */}
-      {fraction >= 0.995 ? (
-        <Circle cx={50} cy={50} r={r} fill={`url(#${gradId})`} />
-      ) : path ? (
-        <G transform={`rotate(${rotation.toFixed(1)} 50 50)`}>
-          <Path d={path} fill={`url(#${gradId})`} />
-        </G>
-      ) : null}
+          {/* 2. Surface éclairée orientée avec précision astronomique */}
+          {fraction >= 0.995 ? (
+            <Circle cx={50} cy={50} r={r} fill={`url(#${gradId})`} />
+          ) : path ? (
+            <Path d={path} fill={`url(#${gradId})`} />
+          ) : null}
 
-      {/* 3. Contour subtil du limbe circulaire */}
-      <Circle cx={50} cy={50} r={r} fill="none" stroke={edgeStroke} strokeWidth={strokeWidth} />
-    </Svg>
+          {/* 3. Contour subtil du limbe circulaire */}
+          <Circle cx={50} cy={50} r={r} fill="none" stroke={edgeStroke} strokeWidth={strokeWidth} />
+        </Svg>
+      </View>
+    </View>
   );
 }
 

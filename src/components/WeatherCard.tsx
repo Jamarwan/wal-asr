@@ -435,7 +435,16 @@ export function WeatherCard({
 
           <View style={styles.heroIconContainer}>
             {!weather.isDay && CLEAR_NIGHT_CODES.includes(weather.conditionCode) ? (
-              <MoonPhaseIcon size={84} lat={lat ?? weather.lat} lon={lon ?? weather.lon} colorTop="#86C3DB" colorBottom="#72B9D5" />
+              <MoonPhaseIcon
+                size={84}
+                lat={lat ?? weather.lat}
+                lon={lon ?? weather.lon}
+                moonFraction={ephem?.moonFraction}
+                phaseAngle={ephem?.phaseAngle}
+                parallacticAngle={ephem?.parallacticAngle}
+                colorTop="#86C3DB"
+                colorBottom="#72B9D5"
+              />
             ) : (
               <WeatherLottieIcon
                 conditionCode={weather.conditionCode}
