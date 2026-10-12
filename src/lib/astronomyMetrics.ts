@@ -1,4 +1,5 @@
 import * as Astronomy from 'astronomy-engine';
+import { calculateMoonLimbOrientation } from './astronomyPhysics';
 
 export interface ArcData {
   isUp: boolean;
@@ -80,6 +81,13 @@ export interface MoonMetrics {
   zenithLimbAngleDeg: number;
   hourAngleStr: string;
   hourAngleHours: number;
+  phaseAnglePsiDeg: number;
+  phaseAnglePsiStr: string;
+  zenithLimbStr: string;
+  parallacticAngleDeg: number;
+  parallacticStr: string;
+  diamDeg: number;
+  apparentDiamStr: string;
 }
 
 const ZODIAC_SIGNS = [
@@ -495,25 +503,14 @@ export function getMoonAstronomicalData(
   const diamSecs = Math.round((diamArcMin - diamMins) * 60);
   const angularDiameterStr = `${diamMins}'${String(diamSecs).padStart(2, '0')}"`;
 
-  // Angle de position du limbe éclairé (Position angle of bright limb)
-  const sunEquator = Astronomy.Equator(Astronomy.Body.Sun, date, observer, true, true);
-  const sunHorizon = Astronomy.Horizon(date, observer, sunEquator.ra, sunEquator.dec, 'normal');
-  const raM = (moonEquator.ra * 15 * Math.PI) / 180;
-  const decM = (moonEquator.dec * Math.PI) / 180;
-  const raS = (sunEquator.ra * 15 * Math.PI) / 180;
-  const decS = (sunEquator.dec * Math.PI) / 180;
-
-  const yChi = Math.cos(decS) * Math.sin(raS - raM);
-  const xChi = Math.sin(decS) * Math.cos(decM) - Math.cos(decS) * Math.sin(decM) * Math.cos(raS - raM);
-  const brightLimbAngleDeg = ((Math.atan2(yChi, xChi) * 180) / Math.PI + 360) % 360;
-
-  const azM = (moonHorizon.azimuth * Math.PI) / 180;
-  const altM = (moonHorizon.altitude * Math.PI) / 180;
-  const azS = (sunHorizon.azimuth * Math.PI) / 180;
-  const altS = (sunHorizon.altitude * Math.PI) / 180;
-  const yZen = Math.cos(altS) * Math.sin(azS - azM);
-  const xZen = Math.sin(altS) * Math.cos(altM) - Math.cos(altS) * Math.sin(altM) * Math.cos(azS - azM);
-  const zenithLimbAngleDeg = ((Math.atan2(yZen, xZen) * 180) / Math.PI + 360) % 360;
+  // Orientation astrophysique exacte du limbe et des angles (Meeus Ch. 48 & calculateMoonLimbOrientation)
+  const limb = calculateMoonLimbOrientation(date, lat, lon);
+  const phaseAnglePsiDeg = illum.phase_angle;
+  const phaseAnglePsiStr = `${phaseAnglePsiDeg.toFixed(1)}°`;
+  const zenithLimbStr = `${limb.zenithLimbAngleDeg.toFixed(1)}°`;
+  const parallacticStr = `${limb.parallacticAngleDeg.toFixed(1)}°`;
+  const diamDeg = lib.diam_deg;
+  const apparentDiamStr = `${diamDeg.toFixed(3)}° • ${angularDiameterStr}`;
 
   return {
     altitudeDms: formatDMS(moonHorizon.altitude),
@@ -544,9 +541,16 @@ export function getMoonAstronomicalData(
     librationLonDir,
     librationLatDir,
     angularDiameterStr,
-    brightLimbAngleDeg,
-    zenithLimbAngleDeg,
+    brightLimbAngleDeg: limb.brightLimbAngleDeg,
+    zenithLimbAngleDeg: limb.zenithLimbAngleDeg,
     hourAngleStr,
     hourAngleHours: haHours,
+    phaseAnglePsiDeg,
+    phaseAnglePsiStr,
+    zenithLimbStr,
+    parallacticAngleDeg: limb.parallacticAngleDeg,
+    parallacticStr,
+    diamDeg,
+    apparentDiamStr,
   };
 }

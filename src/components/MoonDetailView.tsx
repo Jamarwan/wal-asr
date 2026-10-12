@@ -830,6 +830,46 @@ export const MoonDetailView: React.FC<Props> = ({
               </Text>
             </View>
           </View>
+
+          {/* Ligne 4 : Angle de phase (ψ) & Limbe zénithal (χ) */}
+          <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                {isRTL ? 'زاوية الطور (ψ)' : language === 'en' ? 'Phase Angle (ψ)' : 'Angle de phase (ψ)'}
+              </Text>
+              <Text style={[styles.metricVal, { color: '#38BDF8' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {isRTL ? toArabicDigits(moon.phaseAnglePsiStr) : moon.phaseAnglePsiStr}
+              </Text>
+            </View>
+            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                {isRTL ? 'السمت الحافي (χ)' : language === 'en' ? 'Zenith Limb (χ)' : 'Limbe zénithal (χ)'}
+              </Text>
+              <Text style={[styles.metricVal, { color: '#38BDF8' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {isRTL ? toArabicDigits(moon.zenithLimbStr) : moon.zenithLimbStr}
+              </Text>
+            </View>
+          </View>
+
+          {/* Ligne 5 : Angle parallactique (η) & Diamètre apparent */}
+          <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                {isRTL ? 'الزاوية التباعدية (η)' : language === 'en' ? 'Parallactic (η)' : 'Angle parallactique (η)'}
+              </Text>
+              <Text style={[styles.metricVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {isRTL ? toArabicDigits(moon.parallacticStr) : moon.parallacticStr}
+              </Text>
+            </View>
+            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                {isRTL ? 'القطر الظاهري' : language === 'en' ? 'Apparent Diam.' : 'Diamètre apparent'}
+              </Text>
+              <Text style={[styles.metricVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {isRTL ? toArabicDigits(moon.apparentDiamStr) : moon.apparentDiamStr}
+              </Text>
+            </View>
+          </View>
         </View>
 
         {/* Librations Sélénographiques Réelles & Géométrie Apparente */}
