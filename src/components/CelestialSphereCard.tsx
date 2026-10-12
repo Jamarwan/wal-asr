@@ -24,6 +24,7 @@ import { GoldBorderCard } from './GoldBorderCard';
 import { CelestialSphereModal } from './CelestialSphereModal';
 import { CelestialSphereSettingsModal } from './CelestialSphereSettingsModal';
 import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
+import { useCompassSensor } from '../lib/compass/useCompassSensor';
 
 interface Props {
   lat: number;
@@ -63,12 +64,24 @@ export const CelestialSphereCard: React.FC<Props> = ({
   const [loading, setLoading] = useState<boolean>(true);
   const [fullscreenVisible, setFullscreenVisible] = useState<boolean>(false);
   const [cameraMode, setCameraMode] = useState<'external' | 'observer'>('external');
+  const [liveCompassActive, setLiveCompassActive] = useState<boolean>(false);
 
   const effectiveLat = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
   const effectiveLon = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
 
+  const compassReading = useCompassSensor(liveCompassActive, effectiveLat, effectiveLon);
+
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
+
+  // Synchronisation continue du cap de la boussole physique vers la sphère 3D
+  useEffect(() => {
+    if (!liveCompassActive) return;
+    webViewRef.current?.injectJavaScript(`
+      if (window.setCompassHeading) window.setCompassHeading(${compassReading.heading});
+      true;
+    `);
+  }, [liveCompassActive, compassReading.heading]);
 
   // Horloge en direct
   useEffect(() => {
@@ -288,6 +301,32 @@ export const CelestialSphereCard: React.FC<Props> = ({
   const handleCardinal = (dir: 'N' | 'O' | 'E' | 'S') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     webViewRef.current?.injectJavaScript(`window.lookAtCardinal && window.lookAtCardinal('${dir}'); true;`);
+  };
+
+  const handleCompassPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    // Réinitialise la vue, le zoom et l'orientation du bonhomme vers la Lune et le Soleil
+    webViewRef.current?.injectJavaScript(`
+      if (window.resetToCelestialTarget) {
+        window.resetToCelestialTarget(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+      } else if (window.lookAtAzimuth) {
+        window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+      }
+      true;
+    `);
+  };
+
+  const handleCompassLongPress = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    const nextState = !liveCompassActive;
+    setLiveCompassActive(nextState);
+    if (!nextState) {
+      // Re-centrage propre lors de la désactivation
+      webViewRef.current?.injectJavaScript(`
+        if (window.resetToCelestialTarget) window.resetToCelestialTarget(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+        true;
+      `);
+    }
   };
 
   const cardBody = (
@@ -568,18 +607,28 @@ export const CelestialSphereCard: React.FC<Props> = ({
           </TouchableOpacity>
 
           {/* Bouton flottant haut-gauche : Boussole réaligner vers le Nord */}
+          {/* Bouton flottant haut-gauche : Boussole Céleste (Tap: Réaligner vue & astres, Appui long: Boussole temps réel) */}
           <TouchableOpacity
             style={[
               styles.floatBtnTopLeft,
               {
-                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+                backgroundColor: liveCompassActive
+                  ? (isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(217, 119, 6, 0.25)')
+                  : (isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)'),
+                borderColor: liveCompassActive
+                  ? theme.gold
+                  : (isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)'),
               },
             ]}
-            onPress={() => handleCardinal('N')}
+            onPress={handleCompassPress}
+            onLongPress={handleCompassLongPress}
             activeOpacity={0.7}
           >
-            <Ionicons name="compass-outline" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
+            <Ionicons
+              name={liveCompassActive ? 'compass' : 'compass-outline'}
+              size={18}
+              color={liveCompassActive ? theme.gold : (isDark ? '#CBD5E1' : theme.textPrimary)}
+            />
           </TouchableOpacity>
 
           {/* Boutons flottants bas-gauche : Zoom (-) en haut, Zoom (+) en bas */}

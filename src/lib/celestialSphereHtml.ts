@@ -531,9 +531,9 @@ window.onerror = function(msg, url, line, col, err) {
     '  vec4 diffuseColor = texture2D(uDiffuse, vUv);',
     '  vec3 N = normalize(vWorldNormal);',
     '  float nDotL = dot(N, uSunDir);',
-    '  float sunFactor = min(pow(max(nDotL, 0.0), 0.50) * 1.45, 1.0);',
-    '  float earthshine = 0.09 + 0.05 * max(-nDotL, 0.0);',
-    '  vec3 sunLight = vec3(1.22, 1.18, 1.12) * sunFactor;',
+    '  float sunFactor = pow(max(nDotL, 0.0), 0.70);',
+    '  float earthshine = 0.08 + 0.04 * max(-nDotL, 0.0);',
+    '  vec3 sunLight = vec3(1.18, 1.14, 1.08) * sunFactor;',
     '  vec3 earthLight = vec3(0.08, 0.10, 0.14) * earthshine;',
     '  vec3 finalColor = diffuseColor.rgb * (sunLight + earthLight);',
     '  gl_FragColor = vec4(finalColor, 1.0);',
@@ -1126,6 +1126,42 @@ window.onerror = function(msg, url, line, col, err) {
     }
   };
 
+  // Réinitialisation de la vue et de l'orientation du bonhomme vers la Lune et le Soleil
+  window.resetToCelestialTarget = function(azDeg, altDeg) {
+    isUserZoomed = false;
+    extDist = targetDist;
+    velX = 0;
+    velY = 0;
+
+    var effAz = typeof azDeg === 'number' && !isNaN(azDeg) ? azDeg : (defaultTargetAz || 0);
+    var effAlt = typeof altDeg === 'number' && !isNaN(altDeg) ? altDeg : (defaultTargetAlt || 0);
+
+    var radAz = (((effAz || 0) % 360) + 360) % 360 * Math.PI / 180;
+    var radAlt = (typeof effAlt === 'number' ? effAlt : 0) * Math.PI / 180;
+
+    targetObsPitch = Math.max(-1.45, Math.min(1.45, radAlt));
+    targetObsYaw = radAz;
+
+    targetWorldRotX = 0;
+    targetWorldRotY = radAz + Math.PI;
+
+    if (currentCameraMode === 'observer') {
+      camera.fov = 85;
+      camera.updateProjectionMatrix();
+    }
+  };
+
+  // Boussole céleste temps réel : oriente le regard ou la sphère selon le cap physique du smartphone
+  window.setCompassHeading = function(headingDeg) {
+    if (typeof headingDeg !== 'number' || isNaN(headingDeg)) return;
+    var radHeading = (((headingDeg || 0) % 360) + 360) % 360 * Math.PI / 180;
+    if (currentCameraMode === 'observer') {
+      targetObsYaw = radHeading;
+    } else {
+      targetWorldRotY = radHeading + Math.PI;
+    }
+  };
+
   // Contrôles tactiles (Rotation Orbitale / Regard Observateur et Zoom)
   var isDragging = false;
   var prevX = 0, prevY = 0;
@@ -1207,15 +1243,18 @@ window.onerror = function(msg, url, line, col, err) {
 
   var targetCamPos = new THREE.Vector3();
   var _sunWorldPos = new THREE.Vector3();
+  var _moonWorldPos = new THREE.Vector3();
   var _dirToSun = new THREE.Vector3();
 
   // Boucle de rendu
   (function animate() {
     requestAnimationFrame(animate);
 
-    // Maintien temps réel de l'illumination physique de la Lune par le Soleil (lumière solaire parallèle céleste)
+    // Maintien temps réel de l'illumination physique de la Lune par le Soleil
+    // Le vecteur part de la Lune et pointe précisément vers la position réelle du Soleil dans l'espace 3D
     sunSprite.getWorldPosition(_sunWorldPos);
-    _dirToSun.copy(_sunWorldPos).normalize();
+    moonMesh.getWorldPosition(_moonWorldPos);
+    _dirToSun.subVectors(_sunWorldPos, _moonWorldPos).normalize();
     moonUniforms.uSunDir.value.copy(_dirToSun);
 
     if (currentCameraMode === 'observer') {
