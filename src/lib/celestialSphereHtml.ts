@@ -1073,8 +1073,17 @@ window.onerror = function(msg, url, line, col, err) {
     targetWorldRotY = radAz + Math.PI;
 
     if (currentCameraMode === 'observer') {
+      obsYaw = radAz;
+      obsPitch = targetObsPitch;
+      targetObsYaw = null;
+      targetObsPitch = null;
       camera.fov = 85;
       camera.updateProjectionMatrix();
+      camera.lookAt(
+        Math.sin(obsYaw) * Math.cos(obsPitch),
+        Math.sin(obsPitch),
+        -Math.cos(obsYaw) * Math.cos(obsPitch)
+      );
     }
   };
 

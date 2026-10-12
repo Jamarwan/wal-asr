@@ -24,6 +24,7 @@ import {
 import { buildCelestialSphereHtml } from '../lib/celestialSphereHtml';
 import { CelestialSphereSettingsModal } from './CelestialSphereSettingsModal';
 import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
+import { useCompassSensor } from '../lib/compass/useCompassSensor';
 
 interface Props {
   visible: boolean;
@@ -72,15 +73,27 @@ export const CelestialSphereModal: React.FC<Props> = ({
   const [loading, setLoading] = useState<boolean>(true);
   const [cameraMode, setCameraMode] = useState<'external' | 'observer'>(initialCameraMode || 'external');
   const [selectedBodyTarget, setSelectedBodyTarget] = useState<'sun' | 'moon' | null>(null);
+  const [liveCompassActive, setLiveCompassActive] = useState<boolean>(false);
 
   const effectiveEventTarget = activeEventTarget || selectedBodyTarget;
 
   const effectiveLat = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
   const effectiveLon = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
 
+  const compassReading = useCompassSensor(liveCompassActive && visible, effectiveLat, effectiveLon);
+
   const insets = useSafeAreaInsets();
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
+
+  // Synchronisation continue du cap de la boussole physique vers la sphère 3D
+  useEffect(() => {
+    if (!liveCompassActive || !visible) return;
+    webViewRef.current?.injectJavaScript(`
+      if (window.setCompassHeading) window.setCompassHeading(${compassReading.heading});
+      true;
+    `);
+  }, [liveCompassActive, visible, compassReading.heading]);
 
   useEffect(() => {
     if (!fixedKaaba && viewMode) setCurrentViewMode(viewMode);
@@ -308,6 +321,31 @@ export const CelestialSphereModal: React.FC<Props> = ({
   const handleCardinal = (dir: 'N' | 'O' | 'E' | 'S') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     webViewRef.current?.injectJavaScript(`window.lookAtCardinal && window.lookAtCardinal('${dir}'); true;`);
+  };
+
+  const handleCompassPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    // Réinitialise la vue, le zoom et l'orientation du bonhomme vers la Lune et le Soleil
+    webViewRef.current?.injectJavaScript(`
+      if (window.resetToCelestialTarget) {
+        window.resetToCelestialTarget(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+      } else if (window.lookAtAzimuth) {
+        window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+      }
+      true;
+    `);
+  };
+
+  const handleCompassLongPress = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    const nextState = !liveCompassActive;
+    setLiveCompassActive(nextState);
+    if (!nextState) {
+      webViewRef.current?.injectJavaScript(`
+        if (window.resetToCelestialTarget) window.resetToCelestialTarget(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+        true;
+      `);
+    }
   };
 
   const addTime = (hours: number) => {
@@ -545,13 +583,24 @@ export const CelestialSphereModal: React.FC<Props> = ({
             }}
           />
 
-          {/* Bouton flottant haut-gauche : Boussole réaligner vers le Nord */}
+          {/* Bouton flottant haut-gauche : Boussole réinitialiser vers les astres / cap réel */}
           <TouchableOpacity
-            style={styles.floatBtnTopLeft}
-            onPress={() => handleCardinal('N')}
+            style={[
+              styles.floatBtnTopLeft,
+              liveCompassActive && {
+                backgroundColor: 'rgba(245, 158, 11, 0.35)',
+                borderColor: '#F59E0B',
+              },
+            ]}
+            onPress={handleCompassPress}
+            onLongPress={handleCompassLongPress}
             activeOpacity={0.7}
           >
-            <Ionicons name="compass-outline" size={20} color="#CBD5E1" />
+            <Ionicons
+              name={liveCompassActive ? 'compass' : 'compass-outline'}
+              size={20}
+              color={liveCompassActive ? '#F59E0B' : '#CBD5E1'}
+            />
           </TouchableOpacity>
 
           {/* Bouton flottant bas-droite : Bascule vue Observateur / Externe (icône bonhomme / globe) */}
