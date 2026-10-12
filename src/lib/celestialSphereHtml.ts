@@ -1,8 +1,10 @@
 import {
   SPHERE_TEXTURE_HUMAN,
-  SPHERE_TEXTURE_MOON,
   SPHERE_TEXTURE_SUN,
 } from './celestialSphereAssets';
+import {
+  MOON_DIFFUSE_TEXTURE,
+} from './moonGlobeTextures';
 import { PLANET_TEXTURES } from './celestialPlanetAssets';
 import { CONSTELLATIONS_DATA } from './constellationData';
 import { THREE_MIN_JS } from './threeMinSource';
@@ -62,6 +64,13 @@ export function buildCelestialSphereHtml({
       altFormatted: payload.moon.altitudeDMS.formatted,
       azFormatted: payload.moon.azimuthDMS.formatted,
       illum: payload.moon.illumPct || 50,
+      libElon: payload.moon.librationElonDeg || 0,
+      libElat: payload.moon.librationElatDeg || 0,
+      axisAngle: payload.moon.axisPositionAngleDeg || 0,
+      phaseAngle: payload.moon.phaseAngleDeg || 90,
+      parallacticAngle: payload.moon.parallacticAngleDeg || 0,
+      brightLimbAngle: payload.moon.brightLimbAngleDeg || 0,
+      zenithLimbAngle: payload.moon.zenithLimbAngleDeg || 0,
     },
     planets: payload.planets.map((p) => ({
       key: p.key,
@@ -495,12 +504,61 @@ window.onerror = function(msg, url, line, col, err) {
   sunArcLine.visible = false;
   worldGroup.add(sunArcLine);
 
-  // 6. Lune (Sprite, Rayon vecteur, Trajectoire circulaire 24h)
-  var moonTex = loader.load('${SPHERE_TEXTURE_MOON}');
-  var moonMat = new THREE.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false });
-  var moonSprite = new THREE.Sprite(moonMat);
-  moonSprite.scale.set(1.3, 1.3, 1);
-  worldGroup.add(moonSprite);
+  // 6. Globe Lunaire Réaliste 3D (Sphère texturée avec ombrage solaire temps réel & lumière cendrée)
+  var moonDiffuseTex = loader.load('${MOON_DIFFUSE_TEXTURE}');
+
+  var moonVs = [
+    'varying vec2 vUv;',
+    'varying vec3 vWorldNormal;',
+    'varying vec3 vWorldPos;',
+    'void main() {',
+    '  vUv = uv;',
+    '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+    '  vWorldPos = wp.xyz;',
+    '  vWorldNormal = normalize(mat3(modelMatrix) * normal);',
+    '  gl_Position = projectionMatrix * viewMatrix * wp;',
+    '}'
+  ].join('\\n');
+
+  var moonFs = [
+    'precision highp float;',
+    'uniform sampler2D uDiffuse;',
+    'uniform vec3 uSunDir;',
+    'varying vec2 vUv;',
+    'varying vec3 vWorldNormal;',
+    'varying vec3 vWorldPos;',
+    'void main() {',
+    '  vec4 diffuseColor = texture2D(uDiffuse, vUv);',
+    '  vec3 N = normalize(vWorldNormal);',
+    '  float nDotL = dot(N, uSunDir);',
+    '  float sunFactor = max(nDotL, 0.0);',
+    '  sunFactor = pow(sunFactor, 0.72);',
+    '  float earthshine = 0.09 + 0.05 * max(-nDotL, 0.0);',
+    '  vec3 sunLight = vec3(1.15, 1.10, 1.04) * sunFactor;',
+    '  vec3 earthLight = vec3(0.08, 0.10, 0.14) * earthshine;',
+    '  vec3 finalColor = diffuseColor.rgb * (sunLight + earthLight);',
+    '  gl_FragColor = vec4(finalColor, 1.0);',
+    '}'
+  ].join('\\n');
+
+  var moonUniforms = {
+    uDiffuse: { value: moonDiffuseTex },
+    uSunDir: { value: new THREE.Vector3(0, 1, 0) }
+  };
+
+  var moonMat = new THREE.ShaderMaterial({
+    vertexShader: moonVs,
+    fragmentShader: moonFs,
+    uniforms: moonUniforms
+  });
+
+  // Géométrie sphérique : rayon 0.65 pour un rendu majestueux et lisible sur la sphère céleste (R=9)
+  var moonGeo = new THREE.SphereGeometry(0.65, 64, 48);
+  // Réaligner la texture équirectangulaire pour que (u=0.5, v=0.5) [face visible de la Lune] pointe vers +Z
+  moonGeo.rotateY(-Math.PI / 2);
+
+  var moonMesh = new THREE.Mesh(moonGeo, moonMat);
+  worldGroup.add(moonMesh);
 
   var moonRayMat = new THREE.LineBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.9 });
   var moonRayLine = new THREE.Line(new THREE.BufferGeometry(), moonRayMat);
@@ -732,8 +790,9 @@ window.onerror = function(msg, url, line, col, err) {
     }
 
     // Soleil
+    var pSun = null;
     if (data.sun) {
-      var pSun = to3D(data.sun.alt, data.sun.az);
+      pSun = to3D(data.sun.alt, data.sun.az);
       sunSprite.position.copy(pSun);
       sunRayLine.geometry.dispose();
       sunRayLine.geometry = new THREE.BufferGeometry().setFromPoints([
@@ -742,10 +801,30 @@ window.onerror = function(msg, url, line, col, err) {
       ]);
     }
 
-    // Lune
+    // Lune Réaliste 3D (Orientation précise par rapport au Soleil, librations & tidal locking)
     if (data.moon) {
       var pMoon = to3D(data.moon.alt, data.moon.az);
-      moonSprite.position.copy(pMoon);
+      moonMesh.position.copy(pMoon);
+
+      // Orientation vers l'observateur terrestre (Tidal locking : la face visible fait face à la Terre)
+      moonMesh.rotation.set(0, 0, 0);
+      moonMesh.lookAt(0, 0.95, 0);
+
+      // Roulement diurne astronomique en temps réel (Angle parallactique eta - Position Angle de l'axe P)
+      // Permet à la Lune de pivoter en continu et de montrer son orientation réelle tout au long de son parcours 360°
+      var eta = typeof data.moon.parallacticAngle === 'number' ? data.moon.parallacticAngle : 0;
+      var pAxis = typeof data.moon.axisAngle === 'number' ? data.moon.axisAngle : 17.9;
+      var netRollRad = (eta - pAxis) * Math.PI / 180;
+      moonMesh.rotateZ(netRollRad);
+
+      // Appliquer les librations physiques exactes
+      if (typeof data.moon.libElon === 'number') {
+        moonMesh.rotateY(data.moon.libElon * Math.PI / 180);
+      }
+      if (typeof data.moon.libElat === 'number') {
+        moonMesh.rotateX(data.moon.libElat * Math.PI / 180);
+      }
+
       moonRayLine.geometry.dispose();
       moonRayLine.geometry = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(0, 0.95, 0),
@@ -1128,10 +1207,20 @@ window.onerror = function(msg, url, line, col, err) {
   window.addEventListener('mouseup', onPointerUp);
 
   var targetCamPos = new THREE.Vector3();
+  var _sunWorldPos = new THREE.Vector3();
+  var _moonWorldPos = new THREE.Vector3();
+  var _dirToSun = new THREE.Vector3();
 
   // Boucle de rendu
   (function animate() {
     requestAnimationFrame(animate);
+
+    // Maintien temps réel de l'illumination physique de la Lune par le Soleil dans l'espace World de Three.js
+    // Suit précisément chaque rotation 360° tactile ou temporelle
+    sunSprite.getWorldPosition(_sunWorldPos);
+    moonMesh.getWorldPosition(_moonWorldPos);
+    _dirToSun.subVectors(_sunWorldPos, _moonWorldPos).normalize();
+    moonUniforms.uSunDir.value.copy(_dirToSun);
 
     if (currentCameraMode === 'observer') {
       worldGroup.rotation.x = 0;

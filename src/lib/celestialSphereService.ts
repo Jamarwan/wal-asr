@@ -3,6 +3,7 @@ import { SupportedLanguage, toArabicDigits } from './i18n/translations';
 import { BRIGHT_STARS } from './celestialService';
 import { STAR_SPECTRA } from '../components/StarAstroIcon';
 import { KAABA_COORDINATES } from './compass/qiblaMath';
+import { calculateMoonLimbOrientation } from './astronomyPhysics';
 
 /** Demi-diamètre apparent moyen de la Lune (°) : bord supérieur visible au lever/coucher */
 const MOON_SEMIDIAMETER_DEG = 0.26;
@@ -114,6 +115,13 @@ export interface CelestialBodyLive {
   color: string;
   mag?: number;
   illumPct?: number;
+  librationElonDeg?: number;
+  librationElatDeg?: number;
+  axisPositionAngleDeg?: number;
+  phaseAngleDeg?: number;
+  parallacticAngleDeg?: number;
+  brightLimbAngleDeg?: number;
+  zenithLimbAngleDeg?: number;
 }
 
 export interface TrajectoryPoint {
@@ -375,9 +383,37 @@ export function computeCelestialSphere(
   const eqMoon = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
   const horMoon = horizonOf(date, obs, eqMoon.ra, eqMoon.dec);
   let illumPct = 50;
+  let phaseAngle = 90;
+  let libElon = 0;
+  let libElat = 0;
+  let axisAngle = 17.9;
+  let parallacticAngle = 0;
+  let brightLimbAngle = 0;
+  let zenithLimbAngle = 0;
   try {
     const illum = Astronomy.Illumination(Astronomy.Body.Moon, date);
     illumPct = Math.round(illum.phase_fraction * 100);
+    phaseAngle = Number(illum.phase_angle.toFixed(2));
+    const lib = Astronomy.Libration(date);
+    libElon = Number(lib.elon.toFixed(2));
+    libElat = Number(lib.elat.toFixed(2));
+
+    const rot = Astronomy.RotationAxis(Astronomy.Body.Moon, date);
+    const d2r = Math.PI / 180;
+    const alphaM = eqMoon.ra * 15 * d2r;
+    const deltaM = eqMoon.dec * d2r;
+    const alpha0 = rot.ra * 15 * d2r;
+    const delta0 = rot.dec * d2r;
+    const numP = Math.cos(delta0) * Math.sin(alpha0 - alphaM);
+    const denP =
+      Math.cos(deltaM) * Math.sin(delta0) -
+      Math.sin(deltaM) * Math.cos(delta0) * Math.cos(alpha0 - alphaM);
+    axisAngle = Number((Math.atan2(numP, denP) * (180 / Math.PI)).toFixed(2));
+
+    const limb = calculateMoonLimbOrientation(date, obs.latitude, obs.longitude);
+    parallacticAngle = Number(limb.parallacticAngleDeg.toFixed(2));
+    brightLimbAngle = Number(limb.brightLimbAngleDeg.toFixed(2));
+    zenithLimbAngle = Number(limb.zenithLimbAngleDeg.toFixed(2));
   } catch {}
 
   const moonName = language === 'ar' ? 'القمر' : language === 'en' ? 'Moon' : 'Lune';
@@ -392,6 +428,13 @@ export function computeCelestialSphere(
     isVisible: horMoon.altitude > -MOON_SEMIDIAMETER_DEG,
     color: '#38BDF8',
     illumPct,
+    librationElonDeg: libElon,
+    librationElatDeg: libElat,
+    axisPositionAngleDeg: axisAngle,
+    phaseAngleDeg: phaseAngle,
+    parallacticAngleDeg: parallacticAngle,
+    brightLimbAngleDeg: brightLimbAngle,
+    zenithLimbAngleDeg: zenithLimbAngle,
   };
 
   // 3. Planètes
