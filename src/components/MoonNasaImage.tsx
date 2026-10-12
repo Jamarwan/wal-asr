@@ -90,6 +90,13 @@ export interface MoonNasaImageProps {
    * Fraction d'illumination (0..100) — utilisé uniquement pour le fallback SVG.
    */
   moonFraction?: number | null;
+  /**
+   * Angle de rotation physique exact dans le ciel local (360 - chi) % 360 en degrés.
+   * Aligne la photo NASA 1:1 avec le ciel réel et les autres composants.
+   */
+  moonRotationDeg?: number | null;
+  /** Angle du limbe zénithal (chi) si disponible */
+  zenithLimbAngle?: number | null;
   /** Taille du composant en pixels (défaut : 52) */
   size?: number;
   /** Thème sombre pour le fallback SVG */
@@ -106,6 +113,8 @@ export function MoonNasaImage({
   parallacticAngle,
   phaseAngle,
   moonFraction,
+  moonRotationDeg,
+  zenithLimbAngle,
   size = 52,
   isDark = false,
   circle = true,
@@ -127,8 +136,26 @@ export function MoonNasaImage({
   const frameNumber = angleToFrame(targetAngle);
   const imageSource = MOON_FRAMES[frameNumber];
 
-  // ── Rotation = angle parallactique (0° pour les phases futures par code) ──
-  const effectiveRotation = code && parallacticAngle === undefined ? 0 : (parallacticAngle ?? 0);
+  // ── Rotation : orientation physique exacte du limbe dans le ciel local (Meeus Ch. 48) ──
+  let targetClockAngle: number | null = null;
+  if (moonRotationDeg != null && Number.isFinite(moonRotationDeg)) {
+    targetClockAngle = ((moonRotationDeg % 360) + 360) % 360;
+  } else if (zenithLimbAngle != null && Number.isFinite(zenithLimbAngle)) {
+    targetClockAngle = (((360 - zenithLimbAngle) % 360) + 360) % 360;
+  }
+
+  let effectiveRotation = 0;
+  if (targetClockAngle != null) {
+    // Dans les clichés NASA SVS 4310 (équatoriaux), le limbe éclairé est à 90° (3h, croissant)
+    // ou 270° (9h, décroissant). Pour orienter ce limbe vers targetClockAngle dans le repère local :
+    const isWaxing = targetAngle < 180;
+    const baseLimb = isWaxing ? 90 : 270;
+    let effRot = ((targetClockAngle - baseLimb) % 360 + 360) % 360;
+    if (effRot > 180) effRot -= 360;
+    effectiveRotation = effRot;
+  } else {
+    effectiveRotation = code && parallacticAngle === undefined ? 0 : (parallacticAngle ?? 0);
+  }
   const rotation = `${effectiveRotation.toFixed(1)}deg`;
 
   // ── Fallback SVG si erreur de chargement ────────────────────────────────

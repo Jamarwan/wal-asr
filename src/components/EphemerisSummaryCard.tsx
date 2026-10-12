@@ -6,6 +6,7 @@ import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } fro
 import { MoonNasaImage } from './MoonNasaImage';
 import { SunSkyIcon } from './SunSkyIcon';
 import { CelestialMeridianSkyChart } from './CelestialMeridianSkyChart';
+import { RealisticMoonGlobeCard } from './RealisticMoonGlobeCard';
 import { FurqanVerseCard } from './FurqanVerseCard';
 import { GoldBorderCard } from './GoldBorderCard';
 import { SupportedLanguage, toArabicDigits, getTranslation, getMoonPhaseName } from '../lib/i18n/translations';
@@ -146,6 +147,8 @@ export function EphemerisSummaryCard({
                     code={ephem.moonPhaseCode}
                     moonAgeDays={ephem.moonAgeDays}
                     parallacticAngle={ephem.parallacticAngle}
+                    zenithLimbAngle={ephem.zenithLimbAngle}
+                    moonRotationDeg={ephem.moonRotationDeg}
                     phaseAngle={ephem.phaseAngle}
                     moonFraction={ephem.moonFraction}
                     size={20}
@@ -266,6 +269,14 @@ export function EphemerisSummaryCard({
 
       {/* Carte du Ciel Méridienne en Temps Réel avec Graduations et Données d'Observation */}
       <CelestialMeridianSkyChart
+        lat={lat}
+        lon={lon}
+        cityName={cityName}
+        language={language}
+      />
+
+      {/* Globe Lunaire 3D Réaliste (Modèle astrophysique temps réel & lumière cendrée) */}
+      <RealisticMoonGlobeCard
         lat={lat}
         lon={lon}
         cityName={cityName}

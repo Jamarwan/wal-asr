@@ -142,6 +142,8 @@ export function MoonCard({
           <MoonNasaImage
             moonAgeDays={ephem.moonAgeDays}
             parallacticAngle={ephem.parallacticAngle}
+            zenithLimbAngle={ephem.zenithLimbAngle}
+            moonRotationDeg={ephem.moonRotationDeg}
             phaseAngle={ephem.phaseAngle}
             moonFraction={ephem.moonFraction}
             size={52}

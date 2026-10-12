@@ -442,6 +442,8 @@ export function WeatherCard({
                 moonFraction={ephem?.moonFraction}
                 phaseAngle={ephem?.phaseAngle}
                 parallacticAngle={ephem?.parallacticAngle}
+                zenithLimbAngle={ephem?.zenithLimbAngle}
+                moonRotationDeg={ephem?.moonRotationDeg}
                 colorTop="#86C3DB"
                 colorBottom="#72B9D5"
               />
@@ -546,6 +548,8 @@ export function WeatherCard({
                         moonFraction={ephem?.moonFraction}
                         phaseAngle={ephem?.phaseAngle}
                         parallacticAngle={ephem?.parallacticAngle}
+                        zenithLimbAngle={ephem?.zenithLimbAngle}
+                        moonRotationDeg={ephem?.moonRotationDeg}
                         colorTop="#86C3DB"
                         colorBottom="#72B9D5"
                       />

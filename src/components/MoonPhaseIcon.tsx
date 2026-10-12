@@ -3,6 +3,7 @@ import { View } from "react-native";
 import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from "react-native-svg";
 import * as Astronomy from "astronomy-engine";
 import { getMoonPhaseInfo, moonLitPath } from "../lib/skyBodies";
+import { calculateMoonLimbOrientation } from "../lib/astronomyPhysics";
 
 // ── Interface ────────────────────────────────────────────────────────────────
 
@@ -55,6 +56,10 @@ export interface MoonPhaseIconProps {
    * Angle parallactique / inclinaison directe (0..360°) si déjà pré-calculé (ex. via ephem).
    */
   parallacticAngle?: number | null;
+  /** Angle du limbe zénithal chi (degrés) */
+  zenithLimbAngle?: number | null;
+  /** Rotation exacte sur l'écran en sens horaire (360 - chi) % 360 */
+  moonRotationDeg?: number | null;
 }
 
 // ── Helpers publics (réutilisables par d'autres composants) ──────────────────
@@ -246,6 +251,8 @@ export function MoonPhaseIcon({
   colorTop,
   colorBottom,
   parallacticAngle,
+  zenithLimbAngle,
+  moonRotationDeg,
 }: MoonPhaseIconProps) {
   const [now, setNow] = useState(() => new Date());
 
@@ -310,15 +317,25 @@ export function MoonPhaseIcon({
       }
     }
 
-    // 3. Calcul de la rotation :
-    // Dans MoonNasaImage (NASA SVS 4310), le cliché brut a son limbe à 90° (croissant Est)
-    // et subit une rotation de `parallacticAngle`.
+    // 3. Calcul de la rotation unifiée (Meeus Ch. 48) :
     // Notre tracé moonLitPath a son limbe orienté à 0° (sommet / 12h).
-    // Pour être en synchronisation rigoureuse avec MoonNasaImage et le ciel réel :
-    // rot = ((pAngle + baseLimbAngle) % 360)
+    // Pour pointer vers le Soleil dans le ciel local, l'angle exact est (360 - chi) % 360.
     let rot = 0;
-    if (skyOrientation && pAngle != null) {
-      rot = ((pAngle + baseLimbAngle) % 360 + 360) % 360;
+    if (skyOrientation) {
+      if (moonRotationDeg != null && Number.isFinite(moonRotationDeg)) {
+        rot = ((moonRotationDeg % 360) + 360) % 360;
+      } else if (zenithLimbAngle != null && Number.isFinite(zenithLimbAngle)) {
+        rot = (((360 - zenithLimbAngle) % 360) + 360) % 360;
+      } else if (lat != null && lon != null && Number.isFinite(lat) && Number.isFinite(lon)) {
+        try {
+          const orient = calculateMoonLimbOrientation(when, lat, lon);
+          rot = orient.rotationDeg;
+        } catch {
+          rot = pAngle != null ? ((pAngle + baseLimbAngle) % 360 + 360) % 360 : 0;
+        }
+      } else if (pAngle != null) {
+        rot = ((pAngle + baseLimbAngle) % 360 + 360) % 360;
+      }
     } else {
       rot = (waxing ? 90 : -90) * (south ? -1 : 1);
     }
@@ -326,9 +343,9 @@ export function MoonPhaseIcon({
     return {
       fraction: frac,
       rotation: rot,
-      hasCoords: (lat != null && lon != null) || parallacticAngle != null,
+      hasCoords: (lat != null && lon != null) || parallacticAngle != null || zenithLimbAngle != null,
     };
-  }, [when.getTime(), lat, lon, skyOrientation, phaseAngle, moonFraction, code, parallacticAngle]);
+  }, [when.getTime(), lat, lon, skyOrientation, phaseAngle, moonFraction, code, parallacticAngle, zenithLimbAngle, moonRotationDeg]);
 
   const { fraction, rotation, hasCoords } = astroData;
 

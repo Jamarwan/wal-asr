@@ -361,6 +361,8 @@ export function AlwaysOnDisplayModal({
                   code={ephemeris.moonPhaseCode}
                   moonAgeDays={ephemeris.moonAgeDays}
                   parallacticAngle={ephemeris.parallacticAngle}
+                  zenithLimbAngle={ephemeris.zenithLimbAngle}
+                  moonRotationDeg={ephemeris.moonRotationDeg}
                   phaseAngle={ephemeris.phaseAngle}
                   moonFraction={ephemeris.moonFraction}
                   size={18}

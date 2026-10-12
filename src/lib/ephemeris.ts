@@ -1,6 +1,7 @@
 import * as Astronomy from 'astronomy-engine';
 import {
   DEFAULT_ATMOSPHERE,
+  calculateMoonLimbOrientation,
   calculateOpticalAirmass,
   getAtmosphericRefraction,
   parallacticAngleDeg,
@@ -57,6 +58,12 @@ export type EphemerisData = {
    * Pour l'orientation du croissant, utiliser calculateMoonLimbOrientation (astronomyPhysics).
    */
   parallacticAngle: number;
+  /** Angle du limbe zénithal χ = q - η (0..360°) */
+  zenithLimbAngle?: number;
+  /** Angle de position du limbe éclairé q par rapport au Nord céleste (0..360°) */
+  brightLimbAngle?: number;
+  /** Rotation exacte sur l'écran en sens horaire (360 - χ) % 360 (0° = 12h, 90° = 3h, 180° = 6h, 270° = 9h) */
+  moonRotationDeg?: number;
   /** Réfraction à l'horizon apparent, corrigée de la météo (minutes d'arc, ~34' en conditions standard) */
   horizonRefractionArcmin: number;
   /** Masse d'air de la Lune (1.0 au zénith, ~37.9 à l'horizon ; 37.9 aussi si la Lune est sous l'horizon) */
@@ -354,14 +361,21 @@ export function calculateEphemeris(
   const MEAN_SYNODIC_MONTH = 29.5305882;
   const moonAgeDays = (phaseAngle / 360) * MEAN_SYNODIC_MONTH;
 
-  // Lune : coordonnées de la date (topocentriques), partagées par l'angle parallactique et l'airmass
+  // Lune : coordonnées de la date (topocentriques) et orientation astrophysique exacte du limbe (Meeus Ch. 48)
   let parallacticAngle = 0;
+  let zenithLimbAngle = 0;
+  let brightLimbAngle = 0;
+  let moonRotationDeg = 0;
   let moonAirmass = calculateOpticalAirmass(0);
   let isMoonUpNow = false;
   try {
-    const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
-    parallacticAngle = parallacticAngleDeg(date, lat, lon, moonEqu.ra, moonEqu.dec);
+    const moonOrient = calculateMoonLimbOrientation(date, lat, lon);
+    parallacticAngle = moonOrient.parallacticAngleDeg;
+    zenithLimbAngle = moonOrient.zenithLimbAngleDeg;
+    brightLimbAngle = moonOrient.brightLimbAngleDeg;
+    moonRotationDeg = moonOrient.rotationDeg;
 
+    const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
     // "normal" : hauteur APPARENTE (réfractée), ce qu'attend la masse d'air
     const moonHor = Astronomy.Horizon(date, obs, moonEqu.ra, moonEqu.dec, 'normal');
     isMoonUpNow = moonHor.altitude > 0;
@@ -399,6 +413,9 @@ export function calculateEphemeris(
     followingMajorPhase,
     moonAgeDays,
     parallacticAngle,
+    zenithLimbAngle,
+    brightLimbAngle,
+    moonRotationDeg,
     horizonRefractionArcmin,
     moonAirmass,
     skyConditions,
