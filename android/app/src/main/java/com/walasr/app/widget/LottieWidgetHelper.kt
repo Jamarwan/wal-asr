@@ -83,7 +83,10 @@ object LottieWidgetHelper {
         sizePx: Int,
         progress: Float = 0.5f
     ): Bitmap? {
-        val cacheKey = "$lottieName-$sizePx-$progress"
+        // Pour les animations d'orage, le calque Lightning Bolt clignote et est à 0% d'opacité à progress=0.5 (frame 180).
+        // À progress=0.08f (frame 29), l'éclair d'orage est à 100% d'opacité, éclatant et parfaitement visible.
+        val targetProgress = if (progress == 0.5f && lottieName.startsWith("thunderstorms")) 0.08f else progress
+        val cacheKey = "$lottieName-$sizePx-$targetProgress"
         bitmapCache[cacheKey]?.let { return it }
 
         return try {
@@ -93,7 +96,7 @@ object LottieWidgetHelper {
 
             val drawable = LottieDrawable().apply {
                 this.composition = composition
-                this.progress = progress
+                this.progress = targetProgress
                 setBounds(0, 0, sizePx, sizePx)
             }
 
