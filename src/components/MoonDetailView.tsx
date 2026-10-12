@@ -831,45 +831,6 @@ export const MoonDetailView: React.FC<Props> = ({
             </View>
           </View>
 
-          {/* Ligne 4 : Angle de phase (ψ) & Limbe zénithal (χ) */}
-          <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                {isRTL ? 'زاوية الطور (ψ)' : language === 'en' ? 'Phase Angle (ψ)' : 'Angle de phase (ψ)'}
-              </Text>
-              <Text style={[styles.metricVal, { color: '#38BDF8' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {isRTL ? toArabicDigits(moon.phaseAnglePsiStr) : moon.phaseAnglePsiStr}
-              </Text>
-            </View>
-            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                {isRTL ? 'السمت الحافي (χ)' : language === 'en' ? 'Zenith Limb (χ)' : 'Limbe zénithal (χ)'}
-              </Text>
-              <Text style={[styles.metricVal, { color: '#38BDF8' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {isRTL ? toArabicDigits(moon.zenithLimbStr) : moon.zenithLimbStr}
-              </Text>
-            </View>
-          </View>
-
-          {/* Ligne 5 : Angle parallactique (η) & Diamètre apparent */}
-          <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                {isRTL ? 'الزاوية التباعدية (η)' : language === 'en' ? 'Parallactic (η)' : 'Angle parallactique (η)'}
-              </Text>
-              <Text style={[styles.metricVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {isRTL ? toArabicDigits(moon.parallacticStr) : moon.parallacticStr}
-              </Text>
-            </View>
-            <View style={[styles.metricCell, isRTL && { alignItems: 'flex-end' }]}>
-              <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                {isRTL ? 'القطر الظاهري' : language === 'en' ? 'Apparent Diam.' : 'Diamètre apparent'}
-              </Text>
-              <Text style={[styles.metricVal, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {isRTL ? toArabicDigits(moon.apparentDiamStr) : moon.apparentDiamStr}
-              </Text>
-            </View>
-          </View>
         </View>
 
         {/* Librations Sélénographiques Réelles & Géométrie Apparente */}
@@ -885,7 +846,7 @@ export const MoonDetailView: React.FC<Props> = ({
             <View style={[styles.librationTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
               <Ionicons name="telescope-outline" size={15} color={theme.emerald} />
               <Text style={[styles.librationTitle, { color: theme.textSecondary }]}>
-                {isRTL ? 'الميسان السيلينوغرافي (ترنح القمر)' : language === 'en' ? 'SELENOGRAPHIC LIBRATIONS' : 'LIBRATIONS SÉLÉNOGRAPHIQUES'}
+                {isRTL ? 'الميسان السيلينوغرافي والفيزياء الفلكية' : language === 'en' ? 'SELENOGRAPHIC LIBRATIONS & GEOMETRY' : 'LIBRATIONS SÉLÉNOGRAPHIQUES & GÉOMÉTRIE'}
               </Text>
             </View>
             <View style={[styles.librationBadge, { backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted, borderColor: theme.emerald }]}>
@@ -895,17 +856,17 @@ export const MoonDetailView: React.FC<Props> = ({
             </View>
           </View>
 
-          {/* 3 Metric Cells: Longitude, Latitude, Diamètre */}
+          {/* Ligne 1 : Librations Longitude, Latitude & Diamètre Apparent (unifié) */}
           <View style={[styles.librationMetricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
             {/* Longitude l */}
             <View style={[styles.librationCell, { backgroundColor: 'rgba(0,0,0,0.16)' }]}>
-              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]}>
+              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]} numberOfLines={1}>
                 {isRTL ? 'طول (l)' : 'Long. (l)'}
               </Text>
-              <Text style={[styles.librationCellVal, { color: theme.emerald }]}>
+              <Text style={[styles.librationCellVal, { color: theme.emerald }]} numberOfLines={1}>
                 {isRTL ? toArabicDigits(moon.librationLonStr) : moon.librationLonStr}
               </Text>
-              <Text style={[styles.librationCellDir, { color: theme.textMuted }]}>
+              <Text style={[styles.librationCellDir, { color: theme.textMuted }]} numberOfLines={1}>
                 {moon.librationLonDir === 'W'
                   ? (isRTL ? 'غرباً' : language === 'en' ? 'West' : 'Ouest')
                   : (isRTL ? 'شرقاً' : language === 'en' ? 'East' : 'Est')}
@@ -914,29 +875,71 @@ export const MoonDetailView: React.FC<Props> = ({
 
             {/* Latitude b */}
             <View style={[styles.librationCell, { backgroundColor: 'rgba(0,0,0,0.16)' }]}>
-              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]}>
+              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]} numberOfLines={1}>
                 {isRTL ? 'عرض (b)' : 'Lat. (b)'}
               </Text>
-              <Text style={[styles.librationCellVal, { color: theme.emerald }]}>
+              <Text style={[styles.librationCellVal, { color: theme.emerald }]} numberOfLines={1}>
                 {isRTL ? toArabicDigits(moon.librationLatStr) : moon.librationLatStr}
               </Text>
-              <Text style={[styles.librationCellDir, { color: theme.textMuted }]}>
+              <Text style={[styles.librationCellDir, { color: theme.textMuted }]} numberOfLines={1}>
                 {moon.librationLatDir === 'S'
                   ? (isRTL ? 'جنوباً' : language === 'en' ? 'South' : 'Sud')
                   : (isRTL ? 'شمالاً' : language === 'en' ? 'North' : 'Nord')}
               </Text>
             </View>
 
-            {/* Diamètre Apparent */}
+            {/* Diamètre Apparent Unifié (minutes d'arc & degrés décimaux) */}
             <View style={[styles.librationCell, { backgroundColor: 'rgba(0,0,0,0.16)' }]}>
-              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]}>
+              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]} numberOfLines={1}>
                 {isRTL ? 'القطر الظاهري' : language === 'en' ? 'Ang. Diam.' : 'Diamètre'}
               </Text>
-              <Text style={[styles.librationCellVal, { color: theme.textPrimary }]}>
+              <Text style={[styles.librationCellVal, { color: theme.textPrimary }]} numberOfLines={1}>
                 {isRTL ? toArabicDigits(moon.angularDiameterStr) : moon.angularDiameterStr}
               </Text>
-              <Text style={[styles.librationCellDir, { color: theme.textMuted }]}>
-                {isRTL ? 'دقيقة قوسية' : 'arcmin'}
+              <Text style={[styles.librationCellDir, { color: theme.textMuted }]} numberOfLines={1}>
+                {isRTL ? `${toArabicDigits(moon.diamDeg.toFixed(3))}°` : `${moon.diamDeg.toFixed(3)}°`}
+              </Text>
+            </View>
+          </View>
+
+          {/* Ligne 2 : Angles astrophysiques & Limbe (Phase ψ, Limbe zénithal χ, Parallactique η) */}
+          <View style={[styles.librationMetricsRow, { marginTop: 8 }, isRTL && { flexDirection: 'row-reverse' }]}>
+            {/* Angle de phase ψ */}
+            <View style={[styles.librationCell, { backgroundColor: 'rgba(0,0,0,0.16)' }]}>
+              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                {isRTL ? 'طور (ψ)' : language === 'en' ? 'Phase (ψ)' : 'Phase (ψ)'}
+              </Text>
+              <Text style={[styles.librationCellVal, { color: '#38BDF8' }]} numberOfLines={1}>
+                {isRTL ? toArabicDigits(moon.phaseAnglePsiStr) : moon.phaseAnglePsiStr}
+              </Text>
+              <Text style={[styles.librationCellDir, { color: theme.textMuted }]} numberOfLines={1}>
+                {isRTL ? 'زاوية فيزيائية' : language === 'en' ? 'phase angle' : 'angle de phase'}
+              </Text>
+            </View>
+
+            {/* Limbe zénithal χ */}
+            <View style={[styles.librationCell, { backgroundColor: 'rgba(0,0,0,0.16)' }]}>
+              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                {isRTL ? 'حافي (χ)' : language === 'en' ? 'Zenith (χ)' : 'Limbe (χ)'}
+              </Text>
+              <Text style={[styles.librationCellVal, { color: '#38BDF8' }]} numberOfLines={1}>
+                {isRTL ? toArabicDigits(moon.zenithLimbStr) : moon.zenithLimbStr}
+              </Text>
+              <Text style={[styles.librationCellDir, { color: theme.textMuted }]} numberOfLines={1}>
+                {isRTL ? 'سمت حافي' : language === 'en' ? 'zenith limb' : 'limbe zénithal'}
+              </Text>
+            </View>
+
+            {/* Angle parallactique η */}
+            <View style={[styles.librationCell, { backgroundColor: 'rgba(0,0,0,0.16)' }]}>
+              <Text style={[styles.librationCellLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                {isRTL ? 'تباعدي (η)' : language === 'en' ? 'Parallactic (η)' : 'Parallact. (η)'}
+              </Text>
+              <Text style={[styles.librationCellVal, { color: theme.textPrimary }]} numberOfLines={1}>
+                {isRTL ? toArabicDigits(moon.parallacticStr) : moon.parallacticStr}
+              </Text>
+              <Text style={[styles.librationCellDir, { color: theme.textMuted }]} numberOfLines={1}>
+                {isRTL ? 'دوران ظاهري' : language === 'en' ? 'sky roll' : 'roulement ciel'}
               </Text>
             </View>
           </View>
