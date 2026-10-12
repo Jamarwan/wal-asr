@@ -133,6 +133,7 @@ export interface CelestialSphereSettings {
   showPlanets: boolean;
   showStars: boolean;
   showGrid: boolean;
+  showConstellations: boolean;
 }
 
 export const DEFAULT_CELESTIAL_SETTINGS: CelestialSphereSettings = {
@@ -144,6 +145,7 @@ export const DEFAULT_CELESTIAL_SETTINGS: CelestialSphereSettings = {
   showPlanets: false,
   showStars: false,
   showGrid: false,
+  showConstellations: false,
 };
 
 export interface CelestialStarLive {
@@ -168,6 +170,9 @@ export interface CelestialSpherePayload {
   date: Date;
   dateStr: string;
   timeStr: string;
+  observerLat: number;
+  observerLon: number;
+  lstHours: number;
   sun: CelestialBodyLive;
   moon: CelestialBodyLive;
   planets: CelestialBodyLive[];
@@ -655,10 +660,19 @@ export function computeCelestialSphere(
     timeStr = toArabicDigits(timeStr);
   }
 
+  // Temps sidéral local (LST) pour orientation dynamique temps réel des constellations
+  const siderealTimeObj = Astronomy.MakeTime(date);
+  const gmst = Astronomy.SiderealTime(siderealTimeObj);
+  let lstHours = (gmst + lon / 15.0) % 24;
+  if (lstHours < 0) lstHours += 24;
+
   return {
     date,
     dateStr,
     timeStr,
+    observerLat: lat,
+    observerLon: lon,
+    lstHours,
     sun: sunLive,
     moon: moonLive,
     planets: planetsLive,

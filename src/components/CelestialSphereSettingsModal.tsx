@@ -100,6 +100,24 @@ export const CelestialSphereSettingsModal: React.FC<Props> = ({
           : "La flèche rouge pointe vers le sud",
     },
     {
+      key: 'showConstellations',
+      label:
+        language === 'ar'
+          ? "المجموعات النجمية والبروج"
+          : language === 'en'
+          ? "Constellations & figures"
+          : "Tracé des constellations",
+    },
+    {
+      key: 'showStars',
+      label:
+        language === 'ar'
+          ? "النجوم اللامعة"
+          : language === 'en'
+          ? "Bright stars"
+          : "Étoiles visibles",
+    },
+    {
       key: 'showPaths',
       label:
         language === 'ar'

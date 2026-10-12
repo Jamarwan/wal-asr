@@ -31,6 +31,13 @@ interface Props {
   language?: SupportedLanguage;
   fixedKaaba?: boolean;
   style?: any;
+  showHeader?: boolean;
+  borderless?: boolean;
+  externalDate?: Date | null;
+  activeEventTitle?: string | null;
+  activeEventSubtitle?: string | null;
+  activeEventTarget?: 'sun' | 'moon' | 'both' | null;
+  onResetToLive?: () => void;
 }
 
 export const CelestialSphereCard: React.FC<Props> = ({
@@ -39,6 +46,13 @@ export const CelestialSphereCard: React.FC<Props> = ({
   language = 'fr',
   fixedKaaba = false,
   style,
+  showHeader = true,
+  borderless = false,
+  externalDate = null,
+  activeEventTitle = null,
+  activeEventSubtitle = null,
+  activeEventTarget = null,
+  onResetToLive,
 }) => {
   const { theme, isDark } = useTheme();
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
@@ -48,6 +62,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
   const [settingsModalVisible, setSettingsModalVisible] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [fullscreenVisible, setFullscreenVisible] = useState<boolean>(false);
+  const [cameraMode, setCameraMode] = useState<'external' | 'observer'>('external');
 
   const effectiveLat = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
   const effectiveLon = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
@@ -98,6 +113,27 @@ export const CelestialSphereCard: React.FC<Props> = ({
     return hijriInfo.formatted;
   }, [hijriInfo, language]);
 
+  // Coordonnées de l'astre cible (événement astronomique ou astre visible en temps réel)
+  const targetAstroCoords = useMemo(() => {
+    if (activeEventTarget === 'moon') {
+      return { az: payload.moon.azimuth, alt: payload.moon.altitude };
+    }
+    if (activeEventTarget === 'sun') {
+      return { az: payload.sun.azimuth, alt: payload.sun.altitude };
+    }
+    if (activeEventTarget === 'both') {
+      return { az: payload.sun.azimuth, alt: payload.sun.altitude };
+    }
+    // En temps réel (aucun événement cliqué) : cibler l'astre visible dominant
+    if (payload.sun.altitude > -6) {
+      return { az: payload.sun.azimuth, alt: payload.sun.altitude };
+    }
+    if (payload.moon.altitude > -6) {
+      return { az: payload.moon.azimuth, alt: payload.moon.altitude };
+    }
+    return { az: payload.sun.azimuth, alt: Math.max(0, payload.sun.altitude) };
+  }, [activeEventTarget, payload.sun.azimuth, payload.sun.altitude, payload.moon.azimuth, payload.moon.altitude]);
+
   // HTML initial
   const htmlContent = useMemo(() => {
     return buildCelestialSphereHtml({
@@ -106,6 +142,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
       language,
       settings,
       viewMode: fixedKaaba ? 'kaaba' : viewMode,
+      initialCameraMode: cameraMode,
+      targetAz: targetAstroCoords.az,
+      targetAlt: targetAstroCoords.alt,
     });
   }, [effectiveLat, effectiveLon, language, viewMode, settings, fixedKaaba]);
 
@@ -113,6 +152,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
   useEffect(() => {
     if (loading) return;
     const dataJson = JSON.stringify({
+      observerLat: payload.observerLat,
+      observerLon: payload.observerLon,
+      lstHours: payload.lstHours,
       sun: { alt: payload.sun.altitude, az: payload.sun.azimuth },
       moon: { alt: payload.moon.altitude, az: payload.moon.azimuth },
       sunTrajectory: payload.sunTrajectory,
@@ -149,9 +191,32 @@ export const CelestialSphereCard: React.FC<Props> = ({
       if (window.setGridVisible) window.setGridVisible(${newSettings.showGrid});
       if (window.setPlanetsVisible) window.setPlanetsVisible(${newSettings.showPlanets});
       if (window.setStarsVisible) window.setStarsVisible(${newSettings.showStars});
+      if (window.setConstellationsVisible) window.setConstellationsVisible(${newSettings.showConstellations});
       true;
     `);
   };
+
+  // Synchronisation avec externalDate lorsqu'un événement astronomique est cliqué
+  useEffect(() => {
+    if (externalDate) {
+      setIsLive(false);
+      setCurrentDate(new Date(externalDate.getTime()));
+    } else {
+      setIsLive(true);
+      setCurrentDate(new Date());
+    }
+  }, [externalDate]);
+
+  // Réorientation automatique de la sphère lors d'un changement d'événement astronomique
+  const prevEventTargetRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!loading && activeEventTarget && activeEventTarget !== prevEventTargetRef.current) {
+      prevEventTargetRef.current = activeEventTarget;
+      webViewRef.current?.injectJavaScript(`window.lookAtAzimuth && window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt}); true;`);
+    } else if (!activeEventTarget) {
+      prevEventTargetRef.current = null;
+    }
+  }, [loading, activeEventTarget, targetAstroCoords]);
 
   const addTime = (hours: number) => {
     setIsLive(false);
@@ -163,6 +228,12 @@ export const CelestialSphereCard: React.FC<Props> = ({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setIsLive(true);
     setCurrentDate(new Date());
+    onResetToLive?.();
+    webViewRef.current?.injectJavaScript(`
+      if (window.clearTarget) window.clearTarget();
+      if (window.lookAtAzimuth) window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+      true;
+    `);
   };
 
   const toggleToolbarOption = (key: keyof CelestialSphereSettings) => {
@@ -171,17 +242,30 @@ export const CelestialSphereCard: React.FC<Props> = ({
     applySettings(updated);
   };
 
-  return (
+  const toggleCameraMode = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    const nextMode = cameraMode === 'observer' ? 'external' : 'observer';
+    setCameraMode(nextMode);
+    webViewRef.current?.injectJavaScript(`
+      if (window.setCameraMode) window.setCameraMode('${nextMode}');
+      true;
+    `);
+  };
+
+  const handleZoom = (delta: 1 | -1) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    webViewRef.current?.injectJavaScript(`window.zoomCelestial && window.zoomCelestial(${delta}); true;`);
+  };
+
+  const handleCardinal = (dir: 'N' | 'O' | 'E' | 'S') => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    webViewRef.current?.injectJavaScript(`window.lookAtCardinal && window.lookAtCardinal('${dir}'); true;`);
+  };
+
+  const cardBody = (
     <>
-      <GoldBorderCard
-        borderWidth={1.5}
-        borderRadius={16}
-        angle="diagonal"
-        innerBackgroundColor={theme.cardAlt}
-        style={[{ width: '100%', marginTop: 14 }, style]}
-        contentStyle={{ padding: 14 }}
-      >
-        {/* En-tête de la carte avec sélecteur Vue Locale vs Sainte Kaaba */}
+      {/* En-tête de la carte avec sélecteur Vue Locale vs Sainte Kaaba */}
+      {showHeader && (
         <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]} numberOfLines={1}>
             {isRTL ? 'الكرة السماوية 3D' : language === 'en' ? '3D CELESTIAL SPHERE' : 'SPHÈRE CÉLESTE 3D'}
@@ -281,25 +365,29 @@ export const CelestialSphereCard: React.FC<Props> = ({
             </View>
           )}
         </View>
+      )}
 
-        {/* Double date Grégorienne & Hégirienne (Oumm al-Qura) synchronisée avec le lecteur temporel */}
+
+
+      {/* Double date Grégorienne & Hégirienne (Oumm al-Qura) synchronisée avec le lecteur temporel */}
         <View
           style={[
             styles.dualDateRow,
             {
               backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.04)',
-              borderColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.2)',
+              borderColor: activeEventTitle ? theme.gold : (isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.2)'),
+              borderWidth: activeEventTitle ? 1.5 : 1,
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
-          <Text style={[styles.dateBadgeText, { color: theme.textSecondary }]}>
+          <Text style={[styles.dateBadgeText, { color: activeEventTitle ? theme.textPrimary : theme.textSecondary, fontFamily: activeEventTitle ? 'Outfit_600SemiBold' : 'Outfit_500Medium' }]}>
             {gregorianDateStr}
           </Text>
 
           <Text style={[styles.dateDividerDot, { color: theme.gold }]}>·</Text>
 
-          <Text style={[styles.dateBadgeText, { color: theme.gold, fontFamily: 'Outfit_600SemiBold' }]}>
+          <Text style={[styles.dateBadgeText, { color: theme.gold, fontFamily: 'Outfit_700Bold' }]}>
             {hijriDateStr}
           </Text>
         </View>
@@ -310,14 +398,14 @@ export const CelestialSphereCard: React.FC<Props> = ({
             styles.timeRow,
             {
               backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.05)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)',
+              borderColor: activeEventTitle ? (isDark ? 'rgba(207, 174, 104, 0.5)' : 'rgba(177, 131, 54, 0.45)') : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)'),
               borderWidth: 1,
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
           <View style={[styles.timeInfoBox, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.timeText, { color: theme.textPrimary }]}>{payload.timeStr}</Text>
+            <Text style={[styles.timeText, { color: activeEventTitle ? theme.gold : theme.textPrimary }]}>{payload.timeStr}</Text>
           </View>
 
           <View style={[styles.btnGroup, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -409,6 +497,14 @@ export const CelestialSphereCard: React.FC<Props> = ({
             overScrollMode="never"
             androidLayerType="hardware"
             originWhitelist={['*']}
+            onMessage={(event) => {
+              try {
+                const data = JSON.parse(event.nativeEvent.data);
+                if (data.type === 'cameraModeChange') {
+                  setCameraMode(data.mode);
+                }
+              } catch {}
+            }}
             onLoadEnd={() => {
               setLoading(false);
               const settingsJson = JSON.stringify(settings);
@@ -417,18 +513,21 @@ export const CelestialSphereCard: React.FC<Props> = ({
                 if (window.setGridVisible) window.setGridVisible(${settings.showGrid});
                 if (window.setPlanetsVisible) window.setPlanetsVisible(${settings.showPlanets});
                 if (window.setStarsVisible) window.setStarsVisible(${settings.showStars});
+                if (window.setConstellationsVisible) window.setConstellationsVisible(${settings.showConstellations});
+                if (window.setCameraMode) window.setCameraMode('${cameraMode}');
+                ${targetAstroCoords ? `if (window.lookAtAzimuth) window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});` : ''}
                 true;
               `);
             }}
           />
 
-          {/* Bouton flottant bas-gauche : Agrandir / Plein écran */}
+          {/* Bouton flottant haut-droite : Agrandir / Plein écran */}
           <TouchableOpacity
             style={[
-              styles.floatBtnLeft,
+              styles.floatBtnTopRight,
               {
                 backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
               },
             ]}
             onPress={() => {
@@ -438,6 +537,70 @@ export const CelestialSphereCard: React.FC<Props> = ({
             activeOpacity={0.7}
           >
             <Ionicons name="expand-outline" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
+          </TouchableOpacity>
+
+          {/* Bouton flottant haut-gauche : Boussole réaligner vers le Nord */}
+          <TouchableOpacity
+            style={[
+              styles.floatBtnTopLeft,
+              {
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+              },
+            ]}
+            onPress={() => handleCardinal('N')}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="compass-outline" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
+          </TouchableOpacity>
+
+          {/* Boutons flottants bas-gauche : Zoom (-) en haut, Zoom (+) en bas */}
+          <TouchableOpacity
+            style={[
+              styles.floatBtnZoomOut,
+              {
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+              },
+            ]}
+            onPress={() => handleZoom(-1)}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="remove" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.floatBtnZoomIn,
+              {
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+              },
+            ]}
+            onPress={() => handleZoom(1)}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="add" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
+          </TouchableOpacity>
+
+          {/* Bouton flottant bas-droite : Bascule vue Observateur / Externe */}
+          <TouchableOpacity
+            style={[
+              styles.floatBtnRight,
+              {
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+              },
+              cameraMode === 'observer' && styles.floatBtnActive,
+            ]}
+            onPress={toggleCameraMode}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={cameraMode === 'observer' ? 'globe-outline' : 'body-outline'}
+              size={18}
+              color={cameraMode === 'observer' ? '#38BDF8' : isDark ? '#CBD5E1' : theme.textPrimary}
+            />
           </TouchableOpacity>
 
           {loading && (
@@ -450,7 +613,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
           )}
         </View>
 
-        {/* Barre d'options à cocher rapide (Conforme à Daff Lune) */}
+        {/* Barre d'options à cocher rapide */}
         <View
           style={[
             styles.quickBar,
@@ -613,7 +776,27 @@ export const CelestialSphereCard: React.FC<Props> = ({
             <Text style={[styles.eventTimeRangeText, { color: isDark ? '#F8E8AC' : theme.gold }]}>{payload.nextEventTimeRange}</Text>
           )}
         </View>
-      </GoldBorderCard>
+    </>
+  );
+
+  return (
+    <>
+      {borderless ? (
+        <View style={[{ width: '100%' }, style]}>
+          {cardBody}
+        </View>
+      ) : (
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={16}
+          angle="diagonal"
+          innerBackgroundColor={theme.cardAlt}
+          style={[{ width: '100%', marginTop: 14 }, style]}
+          contentStyle={{ padding: 14 }}
+        >
+          {cardBody}
+        </GoldBorderCard>
+      )}
 
       {/* Modale des paramètres complets de la sphère céleste */}
       <CelestialSphereSettingsModal
@@ -636,6 +819,16 @@ export const CelestialSphereCard: React.FC<Props> = ({
         viewMode={viewMode}
         onViewModeChange={fixedKaaba ? undefined : setViewMode}
         fixedKaaba={fixedKaaba}
+        initialDate={currentDate}
+        initialIsLive={isLive}
+        initialCameraMode={cameraMode}
+        activeEventTarget={activeEventTarget}
+        activeEventTitle={activeEventTitle}
+        onDateChange={(d, live) => {
+          setCurrentDate(d);
+          setIsLive(live);
+        }}
+        onCameraModeChange={(m) => setCameraMode(m)}
       />
     </>
   );
@@ -770,16 +963,26 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'transparent',
   },
-  floatBtnLeft: {
+  floatBtnTopLeft: {
     position: 'absolute',
-    bottom: 10,
+    top: 10,
     left: 10,
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  floatBtnTopRight: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 20,
@@ -788,12 +991,34 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 10,
     right: 10,
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  floatBtnZoomOut: {
+    position: 'absolute',
+    bottom: 50,
+    left: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  floatBtnZoomIn: {
+    position: 'absolute',
+    bottom: 10,
+    left: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 20,
@@ -927,4 +1152,5 @@ const styles = StyleSheet.create({
     color: '#FCD34D',
     letterSpacing: 0.3,
   },
+
 });

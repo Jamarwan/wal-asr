@@ -23,8 +23,9 @@
  * ```
  */
 
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import { View, Image, StyleSheet } from 'react-native';
+import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
 import { MOON_FRAMES } from '../lib/moonFrameMap';
 import { MoonPhaseIcon } from './MoonPhaseIconLegacy';
 
@@ -95,6 +96,8 @@ export interface MoonNasaImageProps {
   isDark?: boolean;
   /** Affichage circulaire rogné (défaut : true). Passer false pour le rendu natif complet. */
   circle?: boolean;
+  /** Halo translucide très discret révélant la silhouette lors de la nouvelle lune et des croissants */
+  showHalo?: boolean;
 }
 
 export function MoonNasaImage({
@@ -106,8 +109,10 @@ export function MoonNasaImage({
   size = 52,
   isDark = false,
   circle = true,
+  showHalo = false,
 }: MoonNasaImageProps) {
   const [hasError, setHasError] = useState(false);
+  const uniqueId = useId().replace(/:/g, '_');
 
   // ── Sélection du frame NASA avec synchronisation astronomique exacte ───
   let targetAngle = 0;
@@ -139,6 +144,83 @@ export function MoonNasaImage({
     );
   }
 
+  // ── Rendu avec Halo translucide très discret ─────────
+  if (showHalo) {
+    // Le globe lunaire NASA SVS mesure exactement 660px de diamètre dans le canevas de 720px (660/720 = 11/12)
+    const diskSize = Math.round(size * (660 / 720));
+    const haloSize = Math.round(size * 1.18);
+    const gradId = `lunarHalo_${uniqueId}_${size}`;
+
+    return (
+      <View
+        style={{
+          width: size,
+          height: size,
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'visible',
+        }}
+      >
+        {/* Halo translucide radial céleste très discret */}
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            width: haloSize,
+            height: haloSize,
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'visible',
+          }}
+        >
+          <Svg width={haloSize} height={haloSize} viewBox={`0 0 ${haloSize} ${haloSize}`}>
+            <Defs>
+              <RadialGradient id={gradId} cx="50%" cy="50%" rx="50%" ry="50%">
+                <Stop offset="0%" stopColor="#DCE8F8" stopOpacity="0.03" />
+                <Stop offset="60%" stopColor="#DCE8F8" stopOpacity="0.06" />
+                <Stop offset="74%" stopColor="#E4EFFC" stopOpacity="0.16" />
+                <Stop offset="77.6%" stopColor="#E4EFFC" stopOpacity="0.20" />
+                <Stop offset="84%" stopColor="#DCE8F8" stopOpacity="0.08" />
+                <Stop offset="92%" stopColor="#DCE8F8" stopOpacity="0.02" />
+                <Stop offset="100%" stopColor="#DCE8F8" stopOpacity="0" />
+              </RadialGradient>
+            </Defs>
+            <Circle cx={haloSize / 2} cy={haloSize / 2} r={haloSize / 2} fill={`url(#${gradId})`} />
+          </Svg>
+        </View>
+
+        {/* Disque lunaire rogné sur le limbe sphérique */}
+        <View
+          style={{
+            width: diskSize,
+            height: diskSize,
+            borderRadius: diskSize / 2,
+            overflow: 'hidden',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: '#000000',
+          }}
+        >
+          <Image
+            source={imageSource}
+            style={[
+              styles.image,
+              {
+                width: size,
+                height: size,
+                transform: [{ rotate: rotation }],
+              },
+            ]}
+            resizeMode="contain"
+            onError={() => setHasError(true)}
+            fadeDuration={200}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  // ── Rendu classique ───────────────────────────────────────────────────
   const borderRadius = circle ? size / 2 : 0;
 
   return (

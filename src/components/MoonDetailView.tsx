@@ -668,7 +668,7 @@ export const MoonDetailView: React.FC<Props> = ({
           </View>
         )}
 
-        {/* Carte de la Lune : Fond noir spatial pur (#000000) natif NASA SVS sans halo */}
+        {/* Carte de la Lune : Fond noir spatial avec halo translucide discret révélant la silhouette */}
         <View
           style={[
             styles.moonSpaceCard,
@@ -684,7 +684,8 @@ export const MoonDetailView: React.FC<Props> = ({
             moonFraction={activeEphem.moonFraction}
             size={210}
             isDark={true}
-            circle={false}
+            circle={true}
+            showHalo={true}
           />
         </View>
 
@@ -1209,7 +1210,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
     borderRadius: 20,
     borderWidth: 1,
-    paddingVertical: 14,
+    paddingVertical: 22,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

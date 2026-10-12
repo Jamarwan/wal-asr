@@ -4,6 +4,8 @@ import {
   SPHERE_TEXTURE_SUN,
 } from './celestialSphereAssets';
 import { PLANET_TEXTURES } from './celestialPlanetAssets';
+import { CONSTELLATIONS_DATA } from './constellationData';
+import { THREE_MIN_JS } from './threeMinSource';
 import { SupportedLanguage } from './i18n/translations';
 import {
   CelestialSpherePayload,
@@ -17,6 +19,9 @@ interface SphereHtmlOptions {
   language?: SupportedLanguage;
   settings?: CelestialSphereSettings;
   viewMode?: 'local' | 'kaaba';
+  initialCameraMode?: 'external' | 'observer';
+  targetAz?: number | null;
+  targetAlt?: number | null;
 }
 
 export function buildCelestialSphereHtml({
@@ -25,6 +30,9 @@ export function buildCelestialSphereHtml({
   language = 'fr',
   settings = DEFAULT_CELESTIAL_SETTINGS,
   viewMode = 'local',
+  initialCameraMode = 'external',
+  targetAz = null,
+  targetAlt = null,
 }: SphereHtmlOptions): string {
   const cardinalN = language === 'ar' ? 'ش' : 'N';
   const cardinalS = language === 'ar' ? 'ج' : 'S';
@@ -38,6 +46,10 @@ export function buildCelestialSphereHtml({
       : (language === 'ar' ? 'القبة المحلية 3D' : 'SPHÈRE LOCALE 3D');
 
   const initialPayloadJson = JSON.stringify({
+    observerLat: payload.observerLat,
+    observerLon: payload.observerLon,
+    lstHours: payload.lstHours,
+    stars: payload.stars,
     sun: {
       alt: payload.sun.altitude,
       az: payload.sun.azimuth,
@@ -66,13 +78,16 @@ export function buildCelestialSphereHtml({
 
   const initialSettingsJson = JSON.stringify(settings);
   const planetTexturesJson = JSON.stringify(PLANET_TEXTURES);
+  const constellationsJson = JSON.stringify(CONSTELLATIONS_DATA);
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+${THREE_MIN_JS}
+</script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -80,23 +95,39 @@ export function buildCelestialSphereHtml({
     background: transparent;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  #canvas-container { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
-  .hud-badge {
-    position: absolute; top: ${compact ? 8 : 14}px; left: ${compact ? 8 : 14}px;
-    background: rgba(15, 77, 68, 0.85); border: 1px solid rgba(207, 174, 104, 0.5);
-    padding: 4px 8px; border-radius: 8px; color: #F2E7D2;
-    font-size: ${compact ? 9 : 10}px; font-weight: 700; letter-spacing: 0.5px;
-    pointer-events: none; z-index: 10; display: flex; align-items: center; gap: 5px;
+  #canvas-container {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    width: 100%; height: 100%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
   }
-  .hud-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 6px #4ADE80; }
+  canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    touch-action: none;
+  }
 </style>
 </head>
 <body>
 <div id="canvas-container"></div>
-<div class="hud-badge"><div class="hud-dot"></div><span>${hudBadgeText}</span></div>
 
 <script>
+window.onerror = function(msg, url, line, col, err) {
+  if (window.ReactNativeWebView) {
+    window.ReactNativeWebView.postMessage(JSON.stringify({
+      type: 'error',
+      message: String(msg),
+      line: line,
+      col: col
+    }));
+  }
+};
 (function() {
   var container = document.getElementById('canvas-container');
   var W = container.clientWidth || window.innerWidth || 320;
@@ -109,7 +140,7 @@ export function buildCelestialSphereHtml({
   var camera = new THREE.PerspectiveCamera(cameraFov, W / H, 0.1, 1000);
 
   var horizonR = 9.0;
-  var boundingRadius = horizonR * 1.48; // Recul caméra optimal : intègre l'horizon et les lettres O/E sans rognage
+  var boundingRadius = horizonR * 1.25; // Cadrage optimal : sphère bien présente et proéminente sans être écrasée
 
   function calculateTargetDistance(w, h) {
     if (!w || !h || w <= 0 || h <= 0) { w = 320; h = 320; }
@@ -118,17 +149,21 @@ export function buildCelestialSphereHtml({
     var tanHalfFov = Math.tan(halfFovRad);
     var distV = boundingRadius / tanHalfFov;
     var distH = boundingRadius / (aspect * tanHalfFov);
-    return Math.max(distV, distH) * 1.02;
+    return Math.max(distV, distH) * 1.15; // Sphère occupant ~78% du conteneur avec Zénith et Nadir parfaitement visibles
   }
 
   var targetDist = calculateTargetDistance(W, H);
   var elevAngle = (20 * Math.PI) / 180; // Élévation à 20° au-dessus de l'horizon
   camera.position.set(0, targetDist * Math.sin(elevAngle), targetDist * Math.cos(elevAngle));
-  camera.lookAt(0, 0.35, 0);
+  camera.lookAt(0, 0.40, 0);
 
-  var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  var renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: true,
+    powerPreference: 'high-performance'
+  });
   renderer.setSize(W, H);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(window.devicePixelRatio || 1);
   renderer.setClearColor(0x000000, 0);
   container.appendChild(renderer.domElement);
 
@@ -146,6 +181,101 @@ export function buildCelestialSphereHtml({
   var starsGroup = new THREE.Group();
   starsGroup.visible = false;
   worldGroup.add(starsGroup);
+
+  // 1b. Voûte céleste équatoriale tournante en temps réel (Constellations & Étoiles)
+  var celestialVaultGroup = new THREE.Group();
+  worldGroup.add(celestialVaultGroup);
+
+  var constellationsGroup = new THREE.Group();
+  constellationsGroup.visible = false;
+  celestialVaultGroup.add(constellationsGroup);
+
+  function eqToVault3D(raH, decDeg, r) {
+    var decRad = (decDeg * Math.PI) / 180;
+    var raRad = (raH * 2 * Math.PI) / 24;
+    return new THREE.Vector3(
+      r * Math.cos(decRad) * Math.sin(raRad),
+      r * Math.sin(decRad),
+      r * Math.cos(decRad) * Math.cos(raRad)
+    );
+  }
+
+  // Construction ultra-rapide des 88 constellations (LineSegments & Points géométriques purs)
+  var CONSTELLATIONS = ${constellationsJson};
+  var constLineMat = new THREE.LineBasicMaterial({
+    color: 0x93C5FD,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false
+  });
+
+  // Texture circulaire douce pour étoiles discrètes des constellations
+  var dotCanvas = document.createElement('canvas');
+  dotCanvas.width = 32;
+  dotCanvas.height = 32;
+  var dCtx = dotCanvas.getContext('2d');
+  var dGrad = dCtx.createRadialGradient(16, 16, 2, 16, 16, 13);
+  dGrad.addColorStop(0, '#FFFFFF');
+  dGrad.addColorStop(0.75, '#FFFFFF');
+  dGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  dCtx.fillStyle = dGrad;
+  dCtx.beginPath();
+  dCtx.arc(16, 16, 13, 0, Math.PI * 2);
+  dCtx.fill();
+  var constDotTex = new THREE.CanvasTexture(dotCanvas);
+
+  var constPoints = [];
+  var constVertexPoints = [];
+  CONSTELLATIONS.forEach(function(c) {
+    if (!c.lines) return;
+    var totalRa = 0, totalDec = 0, ptCount = 0;
+    c.lines.forEach(function(lineStrip) {
+      for (var i = 0; i < lineStrip.length - 1; i++) {
+        var ptA = eqToVault3D(lineStrip[i][0], lineStrip[i][1], horizonR * 0.98);
+        var ptB = eqToVault3D(lineStrip[i+1][0], lineStrip[i+1][1], horizonR * 0.98);
+        constPoints.push(ptA, ptB);
+        constVertexPoints.push(ptA);
+      }
+      if (lineStrip.length > 0) {
+        constVertexPoints.push(eqToVault3D(lineStrip[lineStrip.length - 1][0], lineStrip[lineStrip.length - 1][1], horizonR * 0.98));
+      }
+      lineStrip.forEach(function(pt) {
+        totalRa += pt[0];
+        totalDec += pt[1];
+        ptCount++;
+      });
+    });
+
+    // Label du nom de la constellation (e.g. "Orion")
+    if (c.name && ptCount > 0) {
+      var avgRa = totalRa / ptCount;
+      var avgDec = totalDec / ptCount;
+      var cPos = eqToVault3D(avgRa, avgDec, horizonR * 0.96);
+      var cNameText = ('${language}' === 'fr' ? (c.nameFr || c.name) : c.name);
+      var cLabel = makeTextSprite(cNameText, '#EAB308', 36, 1.6, 0.8);
+      cLabel.position.copy(cPos);
+      constellationsGroup.add(cLabel);
+    }
+  });
+
+  if (constPoints.length > 0) {
+    var linesGeo = new THREE.BufferGeometry().setFromPoints(constPoints);
+    var allConstLines = new THREE.LineSegments(linesGeo, constLineMat);
+    constellationsGroup.add(allConstLines);
+  }
+
+  if (constVertexPoints.length > 0) {
+    var ptsGeo = new THREE.BufferGeometry().setFromPoints(constVertexPoints);
+    var ptsMat = new THREE.PointsMaterial({
+      map: constDotTex,
+      size: 0.12,
+      color: 0xFFFFFF,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false
+    });
+    constellationsGroup.add(new THREE.Points(ptsGeo, ptsMat));
+  }
 
   var starTextureCache = {};
   function getStarTexture(color, glowColor, isSuper) {
@@ -220,13 +350,46 @@ export function buildCelestialSphereHtml({
   var horizonDisc = new THREE.Mesh(discGeo, discMat);
   worldGroup.add(horizonDisc);
 
-  // Anneau d'horizon
-  var ringGeo = new THREE.RingGeometry(horizonR - 0.05, horizonR + 0.05, 96);
+  // Dôme du sol sous l'horizon (hémisphère inférieur Y <= 0)
+  var groundDomeGeo = new THREE.SphereGeometry(horizonR * 0.995, 48, 24, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+  var groundDomeMat = new THREE.MeshBasicMaterial({
+    color: 0x111E26,
+    transparent: true,
+    opacity: 0.58,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  var groundDome = new THREE.Mesh(groundDomeGeo, groundDomeMat);
+  worldGroup.add(groundDome);
+
+  // Ligne d'horizon bicolore : Arc Nord Rouge (270° -> 0° -> 90°), Arc Sud Bleu (90° -> 180° -> 270°)
+  var northArcPts = [];
+  for (var a = 270; a <= 450; a += 3) {
+    var rad = (a % 360) * Math.PI / 180;
+    northArcPts.push(new THREE.Vector3(horizonR * Math.sin(rad), 0.02, -horizonR * Math.cos(rad)));
+  }
+  var northArcGeo = new THREE.BufferGeometry().setFromPoints(northArcPts);
+  var northArcMat = new THREE.LineBasicMaterial({ color: 0xEF4444, linewidth: 2.0 });
+  var northArcLine = new THREE.Line(northArcGeo, northArcMat);
+  worldGroup.add(northArcLine);
+
+  var southArcPts = [];
+  for (var a = 90; a <= 270; a += 3) {
+    var rad = a * Math.PI / 180;
+    southArcPts.push(new THREE.Vector3(horizonR * Math.sin(rad), 0.02, -horizonR * Math.cos(rad)));
+  }
+  var southArcGeo = new THREE.BufferGeometry().setFromPoints(southArcPts);
+  var southArcMat = new THREE.LineBasicMaterial({ color: 0x3B82F6, linewidth: 2.0 });
+  var southArcLine = new THREE.Line(southArcGeo, southArcMat);
+  worldGroup.add(southArcLine);
+
+  // Anneau d'horizon discret
+  var ringGeo = new THREE.RingGeometry(horizonR - 0.04, horizonR + 0.04, 96);
   ringGeo.rotateX(-Math.PI / 2);
-  var ringMat = new THREE.MeshBasicMaterial({ color: 0x94A3B8, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+  var ringMat = new THREE.MeshBasicMaterial({ color: 0x64748B, side: THREE.DoubleSide, transparent: true, opacity: 0.5 });
   worldGroup.add(new THREE.Mesh(ringGeo, ringMat));
 
-  // Flèches cardinales sur le disque (plus longues et nettes)
+  // Flèches cardinales sur le disque (plus longues et nettes, uniquement en vue extérieure)
   var northArrowGeo = new THREE.BufferGeometry();
   var northVerts = new Float32Array([
     0, 0.02, 0,
@@ -280,33 +443,33 @@ export function buildCelestialSphereHtml({
     return s;
   }
 
-  var labelN = makeTextSprite('${cardinalN}', '#EF4444', 92, 4.2, 2.1);
-  labelN.position.set(0, 0.35, -horizonR - 1.2);
+  var labelN = makeTextSprite('${cardinalN}', '#EF4444', 68, 3.2, 1.6);
+  labelN.position.set(0, 0.35, -horizonR * 0.98);
   worldGroup.add(labelN);
 
-  var labelS = makeTextSprite('${cardinalS}', '#3B82F6', 92, 4.2, 2.1);
-  labelS.position.set(0, 0.35, horizonR + 1.2);
+  var labelS = makeTextSprite('${cardinalS}', '#3B82F6', 68, 3.2, 1.6);
+  labelS.position.set(0, 0.35, horizonR * 0.98);
   worldGroup.add(labelS);
 
-  var labelE = makeTextSprite('${cardinalE}', '#F2E7D2', 88, 4.2, 2.1);
-  labelE.position.set(horizonR + 1.2, 0.35, 0);
+  var labelE = makeTextSprite('${cardinalE}', '#FACC15', 68, 3.2, 1.6);
+  labelE.position.set(horizonR * 0.98, 0.35, 0);
   worldGroup.add(labelE);
 
-  var labelW = makeTextSprite('${cardinalW}', '#F2E7D2', 88, 4.2, 2.1);
-  labelW.position.set(-horizonR - 1.2, 0.35, 0);
+  var labelW = makeTextSprite('${cardinalW}', '#FACC15', 68, 3.2, 1.6);
+  labelW.position.set(-horizonR * 0.98, 0.35, 0);
   worldGroup.add(labelW);
 
   // Axe Zénith / Nadir
-  var zenGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -horizonR * 1.05, 0), new THREE.Vector3(0, horizonR * 1.05, 0)]);
+  var zenGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -horizonR * 1.02, 0), new THREE.Vector3(0, horizonR * 1.02, 0)]);
   var zenMat = new THREE.LineBasicMaterial({ color: 0xE2E8F0, transparent: true, opacity: 0.65 });
   worldGroup.add(new THREE.Line(zenGeo, zenMat));
 
-  var zenithSprite = makeTextSprite('${labelZenith}', '#CBD5E1', 64, 4.5, 2.2);
-  zenithSprite.position.set(0, horizonR + 0.9, 0);
+  var zenithSprite = makeTextSprite('${labelZenith}', '#CBD5E1', 54, 3.6, 1.8);
+  zenithSprite.position.set(0, horizonR + 0.8, 0);
   worldGroup.add(zenithSprite);
 
-  var nadirSprite = makeTextSprite('${labelNadir}', '#64748B', 64, 4.5, 2.2);
-  nadirSprite.position.set(0, -horizonR - 0.9, 0);
+  var nadirSprite = makeTextSprite('${labelNadir}', '#CBD5E1', 54, 3.6, 1.8);
+  nadirSprite.position.set(0, -horizonR - 0.8, 0);
   worldGroup.add(nadirSprite);
 
   // 5. Soleil (Sprite, Rayon vecteur, Trajectoire circulaire 24h)
@@ -353,7 +516,7 @@ export function buildCelestialSphereHtml({
   eclipticLine.visible = false;
   worldGroup.add(eclipticLine);
 
-  // 9. Planètes réelles (Sprites avec textures authentiques de Daff Lune)
+  // 9. Planètes réelles (Sprites avec textures authentiques)
   var rawPlanetTextures = ${planetTexturesJson};
   var planetTextureMap = {};
   for (var pKey in rawPlanetTextures) {
@@ -362,29 +525,22 @@ export function buildCelestialSphereHtml({
   var planetsGroup = new THREE.Group();
   worldGroup.add(planetsGroup);
 
-  // 10. Grille céleste discrète avec graduations d'altitudes (Coordonnées horizontales Alt / Az)
+  // 10. Grille alt-azimutale avec graduations horizontales et verticales
   var gridGroup = new THREE.Group();
   worldGroup.add(gridGroup);
 
-  // Matériaux calibrés : opacité douce et fine pour une discrétion absolue
-  var gridMainMat = new THREE.LineBasicMaterial({
-    color: 0x38BDF8,
+  // Matériaux épurés ardoise/gris
+  var gridMajorMat = new THREE.LineBasicMaterial({
+    color: 0x94A3B8,
+    transparent: true,
+    opacity: 0.35,
+    depthWrite: false
+  });
+
+  var gridMinorMat = new THREE.LineBasicMaterial({
+    color: 0x64748B,
     transparent: true,
     opacity: 0.20,
-    depthWrite: false
-  });
-
-  var gridSubMat = new THREE.LineBasicMaterial({
-    color: 0x38BDF8,
-    transparent: true,
-    opacity: 0.10,
-    depthWrite: false
-  });
-
-  var gridTickMat = new THREE.LineBasicMaterial({
-    color: 0x7DD3FC,
-    transparent: true,
-    opacity: 0.40,
     depthWrite: false
   });
 
@@ -393,78 +549,69 @@ export function buildCelestialSphereHtml({
     return String(str).replace(/[0-9]/g, function(d) { return digits[Number(d)]; });
   }
 
-  function makeAltGradSprite(text) {
+  // Fonction générateur de texte sprite jaune pour graduations
+  function makeGradSprite(text, fontSize, isBold, color, scaleW, scaleH) {
     var c = document.createElement('canvas');
     c.width = 256; c.height = 128;
     var ctx = c.getContext('2d');
-    ctx.font = 'bold 54px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.font = (isBold ? 'bold ' : '600 ') + (fontSize || 52) + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    // Contour noir net et épais pour détacher le texte de tout fond
-    ctx.strokeStyle = 'rgba(2, 6, 23, 0.95)';
-    ctx.lineWidth = 8;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
+    ctx.lineWidth = 6;
     ctx.strokeText(text, 128, 64);
-    // Texte blanc céleste brillant avec éclat lumineux
-    ctx.fillStyle = '#FFFFFF';
-    ctx.shadowColor = 'rgba(56, 189, 248, 0.8)';
-    ctx.shadowBlur = 8;
+    ctx.fillStyle = color || '#FACC15'; // Jaune d'or
     ctx.fillText(text, 128, 64);
     var t = new THREE.CanvasTexture(c);
     var m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false });
     var s = new THREE.Sprite(m);
-    s.scale.set(3.2, 1.6, 1);
+    s.scale.set(scaleW || 2.4, scaleH || 1.2, 1);
     return s;
   }
 
-  // Anneaux parallèles d'altitude (+75° à -75°)
-  var altLevels = [75, 60, 45, 30, 15, -15, -30, -45, -60, -75];
-  // Niveaux affichant une étiquette textuelle (aérés pour éviter tout télescopage avec Zénith/Nadir)
-  var labeledLevels = [60, 45, 30, 15, -15, -30, -45, -60];
+  // Graduations horizontales d'altitude : parallèles tous les 10° (10°, 20°, 30°, 40°, 50°, 60°, 70°, 80°)
+  var altParallelLevels = [10, 20, 30, 40, 50, 60, 70, 80, -10, -20, -30, -40, -50, -60, -70, -80];
+  var altKeyAzimuths = [0, 45, 90, 135, 180, 225, 270, 315]; // Répétition des étiquettes d'altitude autour de la sphère
 
-  altLevels.forEach(function(deg) {
+  altParallelLevels.forEach(function(deg) {
     var altRad = deg * Math.PI / 180;
     var rRing = horizonR * Math.cos(altRad);
     var yRing = horizonR * Math.sin(altRad);
     var isMajor = (Math.abs(deg) === 30 || Math.abs(deg) === 60);
 
-    // Anneau circulaire
+    // Cercle horizontal d'altitude
     var pts = [];
     for (var a = 0; a <= 72; a++) {
       var angle = a * Math.PI * 2 / 72;
       pts.push(new THREE.Vector3(rRing * Math.sin(angle), yRing, -rRing * Math.cos(angle)));
     }
     var geo = new THREE.BufferGeometry().setFromPoints(pts);
-    gridGroup.add(new THREE.LineLoop(geo, isMajor ? gridMainMat : gridSubMat));
+    gridGroup.add(new THREE.LineLoop(geo, isMajor ? gridMajorMat : gridMinorMat));
 
-    // Graduations altitudes textuelles le long du méridien
-    if (labeledLevels.indexOf(deg) !== -1) {
-      var labelTxt = (deg > 0 ? '+' : '') + deg + '°';
-      if ('${language}' === 'ar') labelTxt = toArabicDigitsJs(labelTxt);
+    // Nombres d'altitudes en jaune (10, 20, 30, 40...) au-dessus de l'horizon
+    if (deg > 0 && deg <= 80) {
+      var altTxt = String(deg);
+      if ('${language}' === 'ar') altTxt = toArabicDigitsJs(altTxt);
 
-      // Côté Sud (décalé à droite du méridien central pour une lisibilité parfaite)
-      var sprS = makeAltGradSprite(labelTxt);
-      sprS.position.set(1.1, yRing, rRing * 0.98);
-      gridGroup.add(sprS);
-
-      // Côté Nord (décalé à droite du méridien Nord lors de la rotation)
-      var sprN = makeAltGradSprite(labelTxt);
-      sprN.position.set(1.1, yRing, -rRing * 0.98);
-      gridGroup.add(sprN);
-
-      // Ticks horizontaux de graduation bien visibles sur le méridien
-      var tickPts = [
-        new THREE.Vector3(-0.45, yRing, rRing),
-        new THREE.Vector3(0.45, yRing, rRing)
-      ];
-      var tickGeo = new THREE.BufferGeometry().setFromPoints(tickPts);
-      gridGroup.add(new THREE.Line(tickGeo, gridTickMat));
+      altKeyAzimuths.forEach(function(azDeg) {
+        var azRad = azDeg * Math.PI / 180;
+        var spr = makeGradSprite(altTxt, 52, true, '#FACC15', 1.8, 0.9);
+        spr.position.set(
+          rRing * Math.sin(azRad),
+          yRing + 0.30,
+          -rRing * Math.cos(azRad)
+        );
+        gridGroup.add(spr);
+      });
     }
   });
 
-  // Méridiens d'azimut verticaux du Zénith au Nadir (tous les 30°, opacité très discrète)
-  for (var az = 0; az < 360; az += 30) {
+  // Graduations verticales d'azimut : méridiens tous les 10° du Nadir au Zénith
+  for (var az = 0; az < 360; az += 10) {
     var azRad = az * Math.PI / 180;
     var sinAz = Math.sin(azRad);
     var cosAz = Math.cos(azRad);
+    var isMajorAz = (az % 30 === 0);
+
     var meridianPts = [];
     for (var alt = -90; alt <= 90; alt += 5) {
       var aRad = alt * Math.PI / 180;
@@ -473,7 +620,20 @@ export function buildCelestialSphereHtml({
       meridianPts.push(new THREE.Vector3(rA * sinAz, yA, -rA * cosAz));
     }
     var mGeo = new THREE.BufferGeometry().setFromPoints(meridianPts);
-    gridGroup.add(new THREE.Line(mGeo, gridSubMat));
+    gridGroup.add(new THREE.Line(mGeo, isMajorAz ? gridMajorMat : gridMinorMat));
+
+    // Graduations azimutales (degrés) le long de l'horizon (les 4 cardinaux sont gérés par labelN, labelE, labelS, labelW)
+    if (az !== 0 && az !== 90 && az !== 180 && az !== 270) {
+      var labelHoriz = String(az);
+      if ('${language}' === 'ar') labelHoriz = toArabicDigitsJs(labelHoriz);
+      var sprH = makeGradSprite(labelHoriz, 48, false, '#FACC15', 1.8, 0.9);
+      sprH.position.set(
+        (horizonR * 0.98) * sinAz,
+        0.30,
+        -(horizonR * 0.98) * cosAz
+      );
+      gridGroup.add(sprH);
+    }
   }
   gridGroup.visible = false;
 
@@ -495,25 +655,25 @@ export function buildCelestialSphereHtml({
       northArrowMat.color.setHex(0x3B82F6);
       southArrowMat.color.setHex(0xEF4444);
       worldGroup.remove(labelN);
-      labelN = makeTextSprite('${cardinalN}', '#3B82F6', 92, 4.2, 2.1);
-      labelN.position.set(0, 0.35, -horizonR - 1.2);
+      labelN = makeTextSprite('${cardinalN}', '#3B82F6', 68, 3.2, 1.6);
+      labelN.position.set(0, 0.35, -horizonR * 0.98);
       worldGroup.add(labelN);
 
       worldGroup.remove(labelS);
-      labelS = makeTextSprite('${cardinalS}', '#EF4444', 92, 4.2, 2.1);
-      labelS.position.set(0, 0.35, horizonR + 1.2);
+      labelS = makeTextSprite('${cardinalS}', '#EF4444', 68, 3.2, 1.6);
+      labelS.position.set(0, 0.35, horizonR * 0.98);
       worldGroup.add(labelS);
     } else {
       northArrowMat.color.setHex(0xEF4444);
       southArrowMat.color.setHex(0x3B82F6);
       worldGroup.remove(labelN);
-      labelN = makeTextSprite('${cardinalN}', '#EF4444', 92, 4.2, 2.1);
-      labelN.position.set(0, 0.35, -horizonR - 1.2);
+      labelN = makeTextSprite('${cardinalN}', '#EF4444', 68, 3.2, 1.6);
+      labelN.position.set(0, 0.35, -horizonR * 0.98);
       worldGroup.add(labelN);
 
       worldGroup.remove(labelS);
-      labelS = makeTextSprite('${cardinalS}', '#3B82F6', 92, 4.2, 2.1);
-      labelS.position.set(0, 0.35, horizonR + 1.2);
+      labelS = makeTextSprite('${cardinalS}', '#3B82F6', 68, 3.2, 1.6);
+      labelS.position.set(0, 0.35, horizonR * 0.98);
       worldGroup.add(labelS);
     }
   }
@@ -534,22 +694,29 @@ export function buildCelestialSphereHtml({
     if (typeof s.showPlanets !== 'undefined') planetsGroup.visible = !!s.showPlanets;
     if (typeof s.showStars !== 'undefined') starsGroup.visible = !!s.showStars;
     if (typeof s.showGrid !== 'undefined') gridGroup.visible = !!s.showGrid;
+    if (typeof s.showConstellations !== 'undefined') constellationsGroup.visible = !!s.showConstellations;
     if (typeof s.redArrowPointsSouth !== 'undefined') updateCardinalArrows(!!s.redArrowPointsSouth);
   };
 
   window.setPlanetsVisible = function(v) { planetsGroup.visible = !!v; };
   window.setGridVisible = function(v) { gridGroup.visible = !!v; };
   window.setStarsVisible = function(v) { starsGroup.visible = !!v; };
-
-  // Application immédiate des paramètres initiaux reçus de l'écran précédent
-  var initSettings = ${JSON.stringify(settings)};
-  if (initSettings) {
-    updateCelestialSettings(initSettings);
-  }
+  window.setConstellationsVisible = function(v) { constellationsGroup.visible = !!v; };
 
   // Mise à jour des positions
   window.updateCelestialSphere = function(data) {
     if (!data) return;
+    if (data.sun || data.moon) updateDefaultTarget(data.sun, data.moon);
+
+    // Voûte céleste (temps sidéral local et latitude)
+    if (data.observerLat !== undefined && data.lstHours !== undefined) {
+      var latRad = (data.observerLat * Math.PI) / 180;
+      var lstRad = (data.lstHours * 2 * Math.PI) / 24;
+      celestialVaultGroup.rotation.order = 'XYZ';
+      celestialVaultGroup.rotation.y = -lstRad;
+      celestialVaultGroup.rotation.x = latRad - (Math.PI / 2);
+      celestialVaultGroup.rotation.z = 0;
+    }
 
     // Soleil
     if (data.sun) {
@@ -601,7 +768,7 @@ export function buildCelestialSphereHtml({
       eclipticLine.geometry = new THREE.BufferGeometry().setFromPoints(ptsEcl);
     }
 
-    // Planètes avec vraies textures Daff Lune et noms localisés
+    // Planètes avec textures réalistes et noms localisés
     while(planetsGroup.children.length > 0) {
       planetsGroup.remove(planetsGroup.children[0]);
     }
@@ -622,10 +789,10 @@ export function buildCelestialSphereHtml({
         pObj.position.copy(pos);
         planetsGroup.add(pObj);
 
-        // Label du nom de la planète
+        // Label du nom de la planète (taille fine, positionné au-dessus sans chevauchement)
         if (p.name) {
-          var pLabel = makeTextSprite(p.name, p.color || '#F2E7D2', 62, 3.2, 1.6);
-          var pLabelPos = to3D(p.alt + 2.4, p.az);
+          var pLabel = makeTextSprite(p.name, p.color || '#F2E7D2', 36, 1.5, 0.75);
+          var pLabelPos = to3D(p.alt + 5.5, p.az);
           pLabel.position.copy(pLabelPos);
           planetsGroup.add(pLabel);
         }
@@ -647,10 +814,10 @@ export function buildCelestialSphereHtml({
         sObj.position.copy(pos);
         starsGroup.add(sObj);
 
-        // Label du nom de l'étoile
+        // Label du nom de l'étoile (taille fine et discrète, au-dessus de l'étoile)
         if (s.name) {
-          var sLabel = makeTextSprite(s.name, '#E2E8F0', 58, 2.8, 1.4);
-          var sLabelPos = to3D(s.alt + 2.1, s.az);
+          var sLabel = makeTextSprite(s.name, '#CBD5E1', 32, 1.3, 0.65);
+          var sLabelPos = to3D(s.alt + 4.5, s.az);
           sLabel.position.copy(sLabelPos);
           starsGroup.add(sLabel);
         }
@@ -664,15 +831,195 @@ export function buildCelestialSphereHtml({
   var initSettings = ${initialSettingsJson};
   window.updateCelestialSettings(initSettings);
 
-  // Contrôles tactiles (Rotation Orbitale avec inertie et Zoom à 2 doigts)
+  // Mode de vue caméra ('external' = sphère 3D globale, 'observer' = point de vue bonhomme au centre)
+  var currentCameraMode = '${initialCameraMode || "external"}';
+  var currentTargetAz = ${typeof targetAz === 'number' ? targetAz : 'null'};
+  var currentTargetAlt = ${typeof targetAlt === 'number' ? targetAlt : 'null'};
+
+  var defaultTargetAz = null;
+  var defaultTargetAlt = null;
+  function updateDefaultTarget(sun, moon) {
+    if (!sun) return;
+    if (sun.alt > -6) {
+      defaultTargetAz = sun.az;
+      defaultTargetAlt = sun.alt;
+    } else if (moon && moon.alt > -6) {
+      defaultTargetAz = moon.az;
+      defaultTargetAlt = moon.alt;
+    } else {
+      defaultTargetAz = sun.az;
+      defaultTargetAlt = Math.max(0, sun.alt);
+    }
+  }
+  if (initData) {
+    updateDefaultTarget(initData.sun, initData.moon);
+  }
+
+  function getEffectiveTarget() {
+    var az = (typeof currentTargetAz === 'number') ? currentTargetAz : defaultTargetAz;
+    var alt = (typeof currentTargetAlt === 'number') ? currentTargetAlt : defaultTargetAlt;
+    return { az: az, alt: alt };
+  }
+
+  var effInit = getEffectiveTarget();
+  var obsYaw = effInit.az !== null ? (((effInit.az || 0) % 360) * Math.PI / 180) : 0;
+  var obsPitch = effInit.alt !== null ? Math.max(-1.45, Math.min(1.45, (effInit.alt || 0) * Math.PI / 180)) : 0.10;
+  var extDist = targetDist;
+
+  // Si un événement ou astre initial est ciblé, orienter d'emblée la sphère externe
+  if (effInit.az !== null) {
+    worldGroup.rotation.y = (((effInit.az || 0) % 360) * Math.PI / 180) + Math.PI;
+    worldGroup.rotation.x = 0.28;
+  }
+
+  function setCameraMode(mode) {
+    currentCameraMode = mode || 'external';
+    velX = 0;
+    velY = 0;
+    targetWorldRotY = null;
+    targetWorldRotX = null;
+    targetObsYaw = null;
+    targetObsPitch = null;
+
+    var eff = getEffectiveTarget();
+
+    if (currentCameraMode === 'observer') {
+      camera.fov = 85; // Grand-angle immersif pour avoir l'événement et l'horizon entièrement visibles
+      camera.updateProjectionMatrix();
+      humanSprite.visible = false;
+      northArrowMesh.visible = false;
+      southArrowMesh.visible = false;
+      worldGroup.rotation.x = 0;
+      worldGroup.rotation.y = 0;
+      camera.position.set(0, 0, 0);
+
+      // Orienter immédiatement le regard observateur vers l'astre ou l'événement
+      if (eff.az !== null) {
+        var radAz = ((eff.az || 0) % 360) * Math.PI / 180;
+        var radAlt = ((eff.alt || 0) % 360) * Math.PI / 180;
+        obsYaw = radAz;
+        obsPitch = Math.max(-1.45, Math.min(1.45, radAlt));
+        camera.lookAt(
+          Math.sin(obsYaw) * Math.cos(obsPitch),
+          Math.sin(obsPitch),
+          -Math.cos(obsYaw) * Math.cos(obsPitch)
+        );
+      }
+    } else {
+      camera.fov = 45;
+      camera.updateProjectionMatrix();
+      humanSprite.visible = true;
+      northArrowMesh.visible = true;
+      southArrowMesh.visible = true;
+      extDist = targetDist;
+      camera.position.set(0, targetDist * Math.sin(elevAngle), targetDist * Math.cos(elevAngle));
+      camera.lookAt(0, 0.40, 0);
+
+      // Orienter la sphère externe face caméra vers l'astre ou l'événement
+      if (eff.az !== null) {
+        var radAz = ((eff.az || 0) % 360) * Math.PI / 180;
+        targetWorldRotX = 0.28;
+        targetWorldRotY = radAz + Math.PI;
+      }
+    }
+    if (window.ReactNativeWebView) {
+      window.ReactNativeWebView.postMessage(JSON.stringify({
+        type: 'cameraModeChange',
+        mode: currentCameraMode
+      }));
+    }
+  }
+
+  window.clearTarget = function() {
+    currentTargetAz = null;
+    currentTargetAlt = null;
+  };
+
+  function toggleCameraMode() {
+    setCameraMode(currentCameraMode === 'observer' ? 'external' : 'observer');
+  }
+
+  window.setCameraMode = setCameraMode;
+  window.toggleCameraMode = toggleCameraMode;
+
+  // Zoom unifié (+1 = zoom avant, -1 = zoom arrière)
+  window.zoomCelestial = function(delta) {
+    if (currentCameraMode === 'observer') {
+      var nextFov = camera.fov - delta * 8;
+      camera.fov = Math.max(20, Math.min(115, nextFov)); // Zoom arrière étendu jusqu'à 115° pour vue d'ensemble complète
+      camera.updateProjectionMatrix();
+    } else {
+      var factor = delta > 0 ? 0.85 : 1.18;
+      extDist = Math.max(targetDist * 0.45, Math.min(targetDist * 2.2, extDist * factor));
+    }
+  };
+
+  var targetObsYaw = null;
+  var targetObsPitch = null;
+  var targetWorldRotY = null;
+  var targetWorldRotX = null;
+
+  window.lookAtCardinal = function(dir) {
+    var d = (dir || 'N').toUpperCase();
+    if (d === 'O') d = 'W';
+
+    velX = 0;
+    velY = 0;
+
+    if (currentCameraMode === 'observer') {
+      targetObsPitch = 0.10; // Regard au niveau de l'horizon
+      if (d === 'N') targetObsYaw = 0;
+      else if (d === 'E') targetObsYaw = Math.PI / 2;
+      else if (d === 'S') targetObsYaw = Math.PI;
+      else if (d === 'W') targetObsYaw = -Math.PI / 2;
+    } else {
+      targetWorldRotX = 0.28;
+      if (d === 'N') targetWorldRotY = Math.PI;
+      else if (d === 'E') targetWorldRotY = -Math.PI / 2;
+      else if (d === 'S') targetWorldRotY = 0;
+      else if (d === 'W') targetWorldRotY = Math.PI / 2;
+    }
+  };
+
+  window.lookAtAzimuth = function(azDeg, altDeg) {
+    if (typeof azDeg !== 'number' || isNaN(azDeg)) return;
+    currentTargetAz = azDeg;
+    currentTargetAlt = typeof altDeg === 'number' ? altDeg : 0;
+    var radAz = ((azDeg || 0) % 360) * Math.PI / 180;
+    var radAlt = currentTargetAlt * Math.PI / 180;
+
+    velX = 0;
+    velY = 0;
+
+    targetObsPitch = Math.max(-1.45, Math.min(1.45, radAlt));
+    targetObsYaw = radAz;
+
+    targetWorldRotX = 0.28;
+    targetWorldRotY = radAz + Math.PI;
+
+    if (currentCameraMode === 'observer') {
+      obsYaw = radAz;
+      obsPitch = targetObsPitch;
+      targetObsYaw = null;
+      targetObsPitch = null;
+      camera.fov = Math.max(camera.fov, 85); // Grand angle pour voir l'événement et l'horizon complètement
+      camera.updateProjectionMatrix();
+    }
+  };
+
+  // Contrôles tactiles (Rotation Orbitale / Regard Observateur et Zoom)
   var isDragging = false;
   var prevX = 0, prevY = 0;
   var velX = 0, velY = 0;
   var pinchDist = 0;
-  var minRotX = -elevAngle; // Bloqué net dès que l'horizon est atteint (regard rasoir horizontal)
-  var maxRotX = 1.25;      // Bascule vers le bas pour vue zénithale / plongée d'en haut
+  var minRotX = -1.45;
+  var maxRotX = 1.45;
 
   function onPointerDown(e) {
+    targetObsYaw = null;
+    targetObsPitch = null;
+    targetWorldRotY = null;
+    targetWorldRotX = null;
     isDragging = true;
     velX = 0; velY = 0;
     var t = e.touches ? e.touches[0] : e;
@@ -688,8 +1035,12 @@ export function buildCelestialSphereHtml({
       var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       if (pinchDist > 0) {
         var factor = pinchDist / d;
-        camera.position.multiplyScalar(factor);
-        camera.position.clampLength(targetDist * 0.45, targetDist * 2.8);
+        if (currentCameraMode === 'observer') {
+          camera.fov = Math.max(20, Math.min(115, camera.fov * factor));
+          camera.updateProjectionMatrix();
+        } else {
+          extDist = Math.max(targetDist * 0.45, Math.min(targetDist * 2.2, extDist * factor));
+        }
       }
       pinchDist = d;
       return;
@@ -697,10 +1048,20 @@ export function buildCelestialSphereHtml({
     var t = e.touches ? e.touches[0] : e;
     var dx = t.clientX - prevX;
     var dy = t.clientY - prevY;
-    worldGroup.rotation.y += dx * 0.007;
-    worldGroup.rotation.x = Math.max(minRotX, Math.min(maxRotX, worldGroup.rotation.x + dy * 0.005));
-    velX = dx * 0.007; velY = dy * 0.005;
-    prevX = t.clientX; prevY = t.clientY;
+
+    if (currentCameraMode === 'observer') {
+      obsYaw -= dx * 0.005;
+      obsPitch = Math.max(-1.50, Math.min(1.50, obsPitch - dy * 0.004));
+      velX = -dx * 0.005;
+      velY = -dy * 0.004;
+    } else {
+      worldGroup.rotation.y += dx * 0.007;
+      worldGroup.rotation.x = Math.max(minRotX, Math.min(maxRotX, worldGroup.rotation.x + dy * 0.006));
+      velX = dx * 0.007;
+      velY = dy * 0.006;
+    }
+    prevX = t.clientX;
+    prevY = t.clientY;
   }
 
   function onPointerUp() { isDragging = false; pinchDist = 0; }
@@ -715,23 +1076,68 @@ export function buildCelestialSphereHtml({
   // Boucle de rendu
   (function animate() {
     requestAnimationFrame(animate);
-    if (!isDragging) {
-      worldGroup.rotation.y += velX;
-      worldGroup.rotation.x = Math.max(minRotX, Math.min(maxRotX, worldGroup.rotation.x + velY));
-      if (worldGroup.rotation.x <= minRotX || worldGroup.rotation.x >= maxRotX) {
-        velY = 0;
+
+    if (currentCameraMode === 'observer') {
+      worldGroup.rotation.x = 0;
+      worldGroup.rotation.y = 0;
+      camera.position.set(0, 0, 0);
+      humanSprite.visible = false;
+      northArrowMesh.visible = false;
+      southArrowMesh.visible = false;
+
+      if (targetObsYaw !== null) {
+        var diffYaw = THREE.MathUtils.euclideanModulo(targetObsYaw - obsYaw + Math.PI, Math.PI * 2) - Math.PI;
+        obsYaw += diffYaw * 0.15;
+        if (Math.abs(diffYaw) < 0.005) { obsYaw = targetObsYaw; targetObsYaw = null; }
       }
-      velX *= 0.94; velY *= 0.94;
+      if (targetObsPitch !== null) {
+        obsPitch = THREE.MathUtils.lerp(obsPitch, targetObsPitch, 0.15);
+        if (Math.abs(obsPitch - targetObsPitch) < 0.005) { obsPitch = targetObsPitch; targetObsPitch = null; }
+      }
+
+      if (!isDragging && targetObsYaw === null && targetObsPitch === null) {
+        obsYaw += velX;
+        obsPitch = Math.max(-1.50, Math.min(1.50, obsPitch + velY));
+        velX *= 0.92;
+        velY *= 0.92;
+      }
+
+      var lookX = Math.sin(obsYaw) * Math.cos(obsPitch);
+      var lookY = Math.sin(obsPitch);
+      var lookZ = -Math.cos(obsYaw) * Math.cos(obsPitch);
+      camera.lookAt(lookX, lookY, lookZ);
+    } else {
+      camera.fov = 45;
+      camera.updateProjectionMatrix();
+
+      if (targetWorldRotY !== null) {
+        var diffY = THREE.MathUtils.euclideanModulo(targetWorldRotY - worldGroup.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
+        worldGroup.rotation.y += diffY * 0.15;
+        if (Math.abs(diffY) < 0.005) { worldGroup.rotation.y = targetWorldRotY; targetWorldRotY = null; }
+      }
+      if (targetWorldRotX !== null) {
+        worldGroup.rotation.x = THREE.MathUtils.lerp(worldGroup.rotation.x, targetWorldRotX, 0.15);
+        if (Math.abs(worldGroup.rotation.x - targetWorldRotX) < 0.005) { worldGroup.rotation.x = targetWorldRotX; targetWorldRotX = null; }
+      }
+
+      if (!isDragging && targetWorldRotY === null && targetWorldRotX === null) {
+        worldGroup.rotation.y += velX;
+        worldGroup.rotation.x = Math.max(minRotX, Math.min(maxRotX, worldGroup.rotation.x + velY));
+        if (worldGroup.rotation.x <= minRotX || worldGroup.rotation.x >= maxRotX) {
+          velY = 0;
+        }
+        velX *= 0.94;
+        velY *= 0.94;
+      }
+
+      var targetCamPos = new THREE.Vector3(0, extDist * Math.sin(elevAngle), extDist * Math.cos(elevAngle));
+      camera.position.lerp(targetCamPos, 0.15);
+      humanSprite.visible = true;
+      northArrowMesh.visible = true;
+      southArrowMesh.visible = true;
+      camera.lookAt(0, 0.40, 0);
     }
 
-    if (isNaN(camera.position.x) || isNaN(camera.position.y) || isNaN(camera.position.z)) {
-      var w = container.clientWidth || window.innerWidth || 320;
-      var h = container.clientHeight || window.innerHeight || 320;
-      var tDist = calculateTargetDistance(w, h);
-      camera.position.set(0, tDist * Math.sin(elevAngle), tDist * Math.cos(elevAngle));
-    }
-
-    camera.lookAt(0, 0.35, 0);
     renderer.render(scene, camera);
   })();
 
@@ -742,11 +1148,11 @@ export function buildCelestialSphereHtml({
     if (!w || !h || w <= 0 || h <= 0) return;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    renderer.setPixelRatio(window.devicePixelRatio || 1);
     renderer.setSize(w, h);
     var newDist = calculateTargetDistance(w, h);
-    var currentLen = camera.position.length();
-    var factor = newDist / (currentLen || 1);
-    camera.position.multiplyScalar(factor);
+    targetDist = newDist;
+    extDist = Math.max(targetDist * 0.45, Math.min(targetDist * 2.2, extDist));
   }
   window.addEventListener('resize', handleResize);
   setTimeout(handleResize, 100);

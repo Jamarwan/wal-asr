@@ -12,6 +12,7 @@ import {
   Image,
 } from 'react-native';
 import { Ionicons, Feather, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { SvgXml } from 'react-native-svg';
 import { MASDJID_SVG } from '../assets/masdjidSvg';
 import { useTheme } from '../theme/ThemeContext';
@@ -21,11 +22,11 @@ import { GoldBorderCard } from './GoldBorderCard';
 import {
   getAstronomicalHijriDate,
   getHijriYearOverview,
-  MECCA_COORDINATES,
   HIJRI_MONTHS,
   HijriYearOverview,
   HijriMonthSummary,
 } from '../lib/hijriUmmAlQura';
+import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import {
   fetchOnlineUmmAlQuraVerification,
@@ -474,10 +475,90 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setSelectedMonthIndex(idx);
     scrollToMonth(idx, true);
+    setSelectedAstroEvent(null);
   };
 
   const lagAbs = Math.abs(criterion.lagMinutes);
   const lagAbsFormatted = language === 'ar' ? toArabicDigits(lagAbs.toFixed(1)) : lagAbs.toFixed(1);
+
+  // État de l'événement astronomique sélectionné pour projection sur la sphère céleste 3D
+  type AstroEventKey = 'conjunction' | 'sunset' | 'moonset' | 'lag';
+  const [selectedAstroEvent, setSelectedAstroEvent] = useState<AstroEventKey | null>(null);
+
+  const handleToggleEvent = (eventKey: AstroEventKey) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setSelectedAstroEvent((prev) => (prev === eventKey ? null : eventKey));
+  };
+
+  const activeEventData = useMemo(() => {
+    if (!selectedAstroEvent) return null;
+    const dateFormatted = formatMakkahDateStr(criterion.sunsetMecca, language);
+
+    switch (selectedAstroEvent) {
+      case 'conjunction':
+        return {
+          date: criterion.conjunctionDate,
+          title: language === 'ar'
+            ? `الاقتران المركزي · ${formatMakkahClock(criterion.conjunctionDate, language)}`
+            : language === 'en'
+            ? `Geocentric Conjunction · ${formatMakkahClock(criterion.conjunctionDate, language)}`
+            : `Conjonction géocentrique · ${formatMakkahClock(criterion.conjunctionDate, language)}`,
+          subtitle: language === 'ar'
+            ? `محاذاة الشمس والقمر · ${dateFormatted}`
+            : language === 'en'
+            ? `Sun-Moon Alignment · ${dateFormatted}`
+            : `Alignement Soleil-Lune · ${dateFormatted}`,
+          target: 'both' as const,
+        };
+      case 'sunset':
+        return {
+          date: criterion.sunsetMecca,
+          title: language === 'ar'
+            ? `غروب الشمس بمكة · ${formatMakkahClock(criterion.sunsetMecca, language)}`
+            : language === 'en'
+            ? `Sunset in Makkah · ${formatMakkahClock(criterion.sunsetMecca, language)}`
+            : `Coucher du soleil à La Mecque · ${formatMakkahClock(criterion.sunsetMecca, language)}`,
+          subtitle: language === 'ar'
+            ? `الشمس في الأفق (٠°) · ${dateFormatted}`
+            : language === 'en'
+            ? `Sun at Horizon (0°) · ${dateFormatted}`
+            : `Soleil à l'horizon (0°) · ${dateFormatted}`,
+          target: 'sun' as const,
+        };
+      case 'moonset':
+        return {
+          date: criterion.moonsetMecca,
+          title: language === 'ar'
+            ? `غروب القمر بمكة · ${formatMakkahClock(criterion.moonsetMecca, language)}`
+            : language === 'en'
+            ? `Moonset in Makkah · ${formatMakkahClock(criterion.moonsetMecca, language)}`
+            : `Coucher de la lune à La Mecque · ${formatMakkahClock(criterion.moonsetMecca, language)}`,
+          subtitle: language === 'ar'
+            ? `القمر في الأفق (٠°) · ${dateFormatted}`
+            : language === 'en'
+            ? `Moon at Horizon (0°) · ${dateFormatted}`
+            : `Lune à l'horizon (0°) · ${dateFormatted}`,
+          target: 'moon' as const,
+        };
+      case 'lag':
+        return {
+          date: criterion.sunsetMecca,
+          title: language === 'ar'
+            ? `مدة المكث · ${criterion.lagMinutes > 0 ? `+${lagAbsFormatted}` : `-${lagAbsFormatted}`} د`
+            : language === 'en'
+            ? `Moon Lag Time · ${criterion.lagMinutes > 0 ? `+${lagAbsFormatted}` : `-${lagAbsFormatted}`} min`
+            : `Durée de présence (المكث) · ${criterion.lagMinutes > 0 ? `+${lagAbsFormatted}` : `-${lagAbsFormatted}`} min`,
+          subtitle: language === 'ar'
+            ? `موقع الهلال عند غروب الشمس · ${dateFormatted}`
+            : language === 'en'
+            ? `Crescent position at sunset · ${dateFormatted}`
+            : `Position du croissant au coucher du soleil · ${dateFormatted}`,
+          target: 'moon' as const,
+        };
+      default:
+        return null;
+    }
+  }, [selectedAstroEvent, criterion, language, lagAbsFormatted]);
 
   return (
     <View style={styles.container}>
@@ -737,60 +818,140 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
         {t.monthExamSub} · {formatMakkahDateStr(criterion.sunsetMecca, language)}
       </Text>
 
-      {/* Grille 2x2 des 4 mesures astronomiques */}
+      {/* Grille 2x2 des 4 mesures astronomiques interactives */}
       <View style={styles.metricsGrid}>
         {/* Conjonction */}
-        <View style={[styles.metricCell, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        <TouchableOpacity
+          activeOpacity={0.75}
+          onPress={() => handleToggleEvent('conjunction')}
+          style={[
+            styles.metricCell,
+            {
+              backgroundColor: selectedAstroEvent === 'conjunction'
+                ? (isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(177, 131, 54, 0.18)')
+                : theme.card,
+              borderColor: selectedAstroEvent === 'conjunction' ? theme.gold : theme.cardBorder,
+              borderWidth: selectedAstroEvent === 'conjunction' ? 1.5 : 1,
+            },
+          ]}
+        >
           <View style={[styles.metricCellTop, isRTL && { flexDirection: 'row-reverse' }]}>
             <Ionicons name="sparkles" size={13} color={theme.gold} />
-            <Text style={[styles.metricCellLabel, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
+            <Text style={[styles.metricCellLabel, { color: selectedAstroEvent === 'conjunction' ? theme.gold : theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
               {t.conjunctionLabel}
             </Text>
+            {selectedAstroEvent === 'conjunction' && (
+              <Ionicons name="eye" size={12} color={theme.gold} style={{ marginStart: 'auto' }} />
+            )}
           </View>
           <Text style={[styles.metricCellValue, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
             {formatMakkahClock(criterion.conjunctionDate, language)}
           </Text>
-        </View>
+        </TouchableOpacity>
 
         {/* Coucher du soleil */}
-        <View style={[styles.metricCell, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        <TouchableOpacity
+          activeOpacity={0.75}
+          onPress={() => handleToggleEvent('sunset')}
+          style={[
+            styles.metricCell,
+            {
+              backgroundColor: selectedAstroEvent === 'sunset'
+                ? (isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(177, 131, 54, 0.18)')
+                : theme.card,
+              borderColor: selectedAstroEvent === 'sunset' ? theme.gold : theme.cardBorder,
+              borderWidth: selectedAstroEvent === 'sunset' ? 1.5 : 1,
+            },
+          ]}
+        >
           <View style={[styles.metricCellTop, isRTL && { flexDirection: 'row-reverse' }]}>
             <Feather name="sunset" size={13} color={theme.gold} />
-            <Text style={[styles.metricCellLabel, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
+            <Text style={[styles.metricCellLabel, { color: selectedAstroEvent === 'sunset' ? theme.gold : theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
               {t.sunsetMeccaLabel}
             </Text>
+            {selectedAstroEvent === 'sunset' && (
+              <Ionicons name="eye" size={12} color={theme.gold} style={{ marginStart: 'auto' }} />
+            )}
           </View>
           <Text style={[styles.metricCellValue, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
             {formatMakkahClock(criterion.sunsetMecca, language)}
           </Text>
-        </View>
+        </TouchableOpacity>
 
         {/* Coucher de la lune */}
-        <View style={[styles.metricCell, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        <TouchableOpacity
+          activeOpacity={0.75}
+          onPress={() => handleToggleEvent('moonset')}
+          style={[
+            styles.metricCell,
+            {
+              backgroundColor: selectedAstroEvent === 'moonset'
+                ? (isDark ? 'rgba(56, 189, 248, 0.20)' : 'rgba(2, 132, 199, 0.14)')
+                : theme.card,
+              borderColor: selectedAstroEvent === 'moonset' ? (isDark ? '#38BDF8' : '#0284C7') : theme.cardBorder,
+              borderWidth: selectedAstroEvent === 'moonset' ? 1.5 : 1,
+            },
+          ]}
+        >
           <View style={[styles.metricCellTop, isRTL && { flexDirection: 'row-reverse' }]}>
             <Feather name="moon" size={13} color={theme.cyan} />
-            <Text style={[styles.metricCellLabel, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
+            <Text style={[styles.metricCellLabel, { color: selectedAstroEvent === 'moonset' ? (isDark ? '#38BDF8' : '#0284C7') : theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
               {t.moonsetMeccaLabel}
             </Text>
+            {selectedAstroEvent === 'moonset' && (
+              <Ionicons name="eye" size={12} color={isDark ? '#38BDF8' : '#0284C7'} style={{ marginStart: 'auto' }} />
+            )}
           </View>
           <Text style={[styles.metricCellValue, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
             {formatMakkahClock(criterion.moonsetMecca, language)}
           </Text>
-        </View>
+        </TouchableOpacity>
 
         {/* Durée du séjour sur l'horizon (المكث) */}
-        <View style={[styles.metricCell, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        <TouchableOpacity
+          activeOpacity={0.75}
+          onPress={() => handleToggleEvent('lag')}
+          style={[
+            styles.metricCell,
+            {
+              backgroundColor: selectedAstroEvent === 'lag'
+                ? (isDark ? 'rgba(239, 68, 68, 0.20)' : 'rgba(239, 68, 68, 0.12)')
+                : theme.card,
+              borderColor: selectedAstroEvent === 'lag' ? (criterion.lagMinutes > 0 ? theme.emerald : '#EF4444') : theme.cardBorder,
+              borderWidth: selectedAstroEvent === 'lag' ? 1.5 : 1,
+            },
+          ]}
+        >
           <View style={[styles.metricCellTop, isRTL && { flexDirection: 'row-reverse' }]}>
             <Feather name="clock" size={13} color={criterion.lagMinutes > 0 ? theme.emerald : '#EF4444'} />
-            <Text style={[styles.metricCellLabel, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
+            <Text style={[styles.metricCellLabel, { color: selectedAstroEvent === 'lag' ? (criterion.lagMinutes > 0 ? theme.emerald : '#EF4444') : theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
               {t.lagLabel}
             </Text>
+            {selectedAstroEvent === 'lag' && (
+              <Ionicons name="eye" size={12} color={criterion.lagMinutes > 0 ? theme.emerald : '#EF4444'} style={{ marginStart: 'auto' }} />
+            )}
           </View>
           <Text style={[styles.metricCellValue, { color: criterion.lagMinutes > 0 ? theme.emerald : '#EF4444', textAlign: isRTL ? 'right' : 'left' }]}>
             {criterion.lagMinutes > 0 ? `+${lagAbsFormatted}` : `-${lagAbsFormatted}`} {language === 'ar' ? 'د' : 'min'}
           </Text>
-        </View>
+        </TouchableOpacity>
       </View>
+
+      {/* ── Sphère Céleste 3D · Sainte Kaaba (Point de référence UAQ) ── */}
+      <CelestialSphereCard
+        lat={KAABA_COORDINATES.latitude}
+        lon={KAABA_COORDINATES.longitude}
+        language={language}
+        fixedKaaba
+        showHeader={false}
+        borderless
+        style={{ width: '100%' }}
+        externalDate={activeEventData?.date ?? null}
+        activeEventTitle={activeEventData?.title ?? null}
+        activeEventSubtitle={activeEventData?.subtitle ?? null}
+        activeEventTarget={activeEventData?.target ?? null}
+        onResetToLive={() => setSelectedAstroEvent(null)}
+      />
 
       {/* ── 6. Les 2 Conditions d'Oumm al-Qura ── */}
       <View style={[styles.conditionsBox, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
@@ -911,15 +1072,6 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
           </View>
         )}
       </View>
-
-      {/* ── Sphère Céleste 3D · Sainte Kaaba (Point de référence UAQ) ── */}
-      <CelestialSphereCard
-        lat={MECCA_COORDINATES.latitude}
-        lon={MECCA_COORDINATES.longitude}
-        language={language}
-        fixedKaaba
-        style={{ marginTop: 10, marginBottom: 4 }}
-      />
 
       {/* ── 9. TABLEAU RÉCAPITULATIF DES 12 MOIS DE L'ANNÉE (Dépliable) ── */}
       <GoldBorderCard
