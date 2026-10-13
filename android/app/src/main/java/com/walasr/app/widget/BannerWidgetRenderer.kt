@@ -31,11 +31,7 @@ import kotlin.math.sin
  */
 object BannerWidgetRenderer {
 
-    private var cachedBitmap: Bitmap? = null
-    private var lastRenderSlot: Long = -1L
-    private var lastRenderWidth: Int = 0
-    private var lastRenderHeight: Int = 0
-    private var lastSvgHash: Int = 0
+    private val bitmapCache = mutableMapOf<String, Bitmap>()
 
     // Paliers de ciel officiels selon la hauteur du soleil (SKY_KEYFRAMES de DynamicBanner.tsx)
     private data class SkyStep(val alt: Float, val top: String, val mid: String, val bot: String, val star: Float)
@@ -292,13 +288,9 @@ object BannerWidgetRenderer {
 
         val currentHash = (svgXmlFromPayload?.hashCode() ?: 0) * 31 + (sunAlt.toInt() * 31 + if (isNight) 1 else 0)
 
-        if (cachedBitmap != null &&
-            lastRenderSlot == nowSlot &&
-            lastRenderWidth == renderW &&
-            lastRenderHeight == renderH &&
-            lastSvgHash == currentHash
-        ) {
-            return cachedBitmap!!
+        val cacheKey = "${renderW}x${renderH}-$nowSlot-$currentHash"
+        bitmapCache[cacheKey]?.let { cached ->
+            if (!cached.isRecycled) return cached
         }
 
         val (svgToRender, skyTopHex) = if (!svgXmlFromPayload.isNullOrEmpty()) {
@@ -366,12 +358,12 @@ object BannerWidgetRenderer {
         roundCanvas.drawBitmap(bitmap, 0f, 0f, maskPaint)
         bitmap.recycle()
 
-        // Mise en cache
-        cachedBitmap = roundedBitmap
-        lastRenderSlot = nowSlot
-        lastRenderWidth = renderW
-        lastRenderHeight = renderH
-        lastSvgHash = currentHash
+        // Mise en cache (nettoyage si la taille dépasse 6 bitmaps)
+        if (bitmapCache.size > 6) {
+            bitmapCache.values.forEach { if (!it.isRecycled) it.recycle() }
+            bitmapCache.clear()
+        }
+        bitmapCache[cacheKey] = roundedBitmap
 
         return roundedBitmap
     }

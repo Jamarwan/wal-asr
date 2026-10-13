@@ -39,9 +39,11 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
         val density = context.resources.displayMetrics.density
         for (appWidgetId in appWidgetIds) {
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
-            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
-            val targetW = Math.max((minWidthDp * density * 2f).toInt(), 1200)
-            val targetH = (targetW / 2.60f).toInt()
+            val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 340)
+            val bannerWidthDp = (minWidthDp - 18f).coerceAtLeast(260f)
+            val bannerAspect = bannerWidthDp / 136f
+            val targetW = Math.max((bannerWidthDp * density * 2f).toInt(), 1200)
+            val targetH = (targetW / bannerAspect).toInt()
             val views = buildViews(context, targetW, targetH)
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
@@ -55,9 +57,11 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
     ) {
         super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
         val density = context.resources.displayMetrics.density
-        val minWidthDp = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
-        val targetW = Math.max((minWidthDp * density * 2f).toInt(), 1200)
-        val targetH = (targetW / 2.60f).toInt()
+        val minWidthDp = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 340)
+        val bannerWidthDp = (minWidthDp - 18f).coerceAtLeast(260f)
+        val bannerAspect = bannerWidthDp / 136f
+        val targetW = Math.max((bannerWidthDp * density * 2f).toInt(), 1200)
+        val targetH = (targetW / bannerAspect).toInt()
         val views = buildViews(context, targetW, targetH)
         appWidgetManager.updateAppWidget(appWidgetId, views)
     }
@@ -95,16 +99,18 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             if (ids.isNotEmpty()) {
                 for (id in ids) {
                     val options = mgr.getAppWidgetOptions(id)
-                    val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
-                    val targetW = Math.max((minWidthDp * density * 2f).toInt(), 1200)
-                    val targetH = (targetW / 2.50f).toInt()
+                    val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 340)
+                    val bannerWidthDp = (minWidthDp - 18f).coerceAtLeast(260f)
+                    val bannerAspect = bannerWidthDp / 136f
+                    val targetW = Math.max((bannerWidthDp * density * 2f).toInt(), 1200)
+                    val targetH = (targetW / bannerAspect).toInt()
                     val views = buildViews(context, targetW, targetH)
                     mgr.updateAppWidget(id, views)
                 }
             }
         }
 
-        fun buildViews(context: Context, targetWidth: Int = 1200, targetHeight: Int = 461): RemoteViews {
+        fun buildViews(context: Context, targetWidth: Int = 1200, targetHeight: Int = 508): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.prayer_widget_dashboard)
             val prefs = context.getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
             val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null)
