@@ -13,8 +13,10 @@ import Svg, {
   G,
 } from 'react-native-svg';
 import { Ionicons, Feather } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits, getTranslation } from '../lib/i18n/translations';
+import { KAABA_LAT, KAABA_LNG } from '../lib/compass/qiblaMath';
 import {
   computeCelestialSky,
   VisibleBodyItem,
@@ -45,6 +47,7 @@ export interface VisibleCelestialBodiesCardProps {
   lat: number;
   lon: number;
   date?: Date;
+  cityName?: string;
   language?: SupportedLanguage;
 }
 
@@ -52,20 +55,25 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
   lat,
   lon,
   date = new Date(),
+  cityName,
   language = 'fr',
 }) => {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
   const isRTL = language === 'ar';
 
+  const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
   const [activeFilter, setActiveFilter] = useState<'all' | 'planetsMoon' | 'stars'>('all');
   const [sortBy, setSortBy] = useState<'alt' | 'mag'>('alt');
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
+  const effectiveLat = viewMode === 'kaaba' ? KAABA_LAT : lat;
+  const effectiveLon = viewMode === 'kaaba' ? KAABA_LNG : lon;
+
   // Calcul astronomique conforme et partagé entre la carte et la liste
   const celestialData = useMemo(() => {
-    return computeCelestialSky(lat, lon, date, language);
-  }, [lat, lon, date, language]);
+    return computeCelestialSky(effectiveLat, effectiveLon, date, language);
+  }, [effectiveLat, effectiveLon, date, language]);
 
   const filteredItems = useMemo(() => {
     let list: VisibleBodyItem[] = [];
@@ -130,15 +138,83 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
 
   return (
     <View style={styles.card}>
-      {/* ── 1. En-tête : Style strictement identique à la carte Soleil (sans icône, majuscule sobre) ── */}
+      {/* ── 1. En-tête : Style avec sélecteur Vue Locale vs Sainte Kaaba ── */}
       <View style={[styles.cardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-        <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary }]}>
+        <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary, flex: 1 }]}>
           {isRTL
             ? 'الأجرام المرئية فوق الأفق'
             : language === 'en'
             ? 'VISIBLE CELESTIAL BODIES ABOVE THE HORIZON'
             : "ASTRES VISIBLES AU-DESSUS DE L'HORIZON"}
         </Text>
+
+        {/* Sélecteur compact Vue Locale / Kaaba */}
+        <View
+          style={[
+            styles.viewModeSelector,
+            {
+              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
+              borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(177, 131, 54, 0.25)',
+            },
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}
+        >
+          <TouchableOpacity
+            style={[
+              styles.viewModeBtn,
+              viewMode === 'local' && {
+                backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                borderColor: theme.gold,
+                borderWidth: 0.5,
+              },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              setViewMode('local');
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : theme.textMuted} />
+            <Text
+              style={[
+                styles.viewModeText,
+                { color: viewMode === 'local' ? theme.gold : theme.textMuted },
+                viewMode === 'local' && styles.viewModeTextActive,
+              ]}
+              numberOfLines={1}
+            >
+              {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.viewModeBtn,
+              viewMode === 'kaaba' && {
+                backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                borderColor: theme.gold,
+                borderWidth: 0.5,
+              },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              setViewMode('kaaba');
+            }}
+            activeOpacity={0.8}
+          >
+            <Text style={{ fontSize: 10 }}>🕋</Text>
+            <Text
+              style={[
+                styles.viewModeText,
+                { color: viewMode === 'kaaba' ? theme.gold : theme.textMuted },
+                viewMode === 'kaaba' && styles.viewModeTextActive,
+              ]}
+              numberOfLines={1}
+            >
+              {isRTL ? 'الكعبة' : 'Kaaba'}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* ── 2. Carte du Ciel en projection azimutale locale (Falak 360°) ── */}
@@ -590,13 +666,40 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
     paddingTop: 4,
     paddingBottom: 6,
-    alignItems: 'flex-start',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
   },
   cardHeaderTitle: {
     fontSize: 11,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.8,
+  },
+  viewModeSelector: {
+    flexDirection: 'row',
+    borderRadius: 16,
+    padding: 2,
+    borderWidth: 1,
+    gap: 2,
+  },
+  viewModeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 13,
+    gap: 3,
+  },
+  viewModeText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+  },
+  viewModeTextActive: {
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
   },
   svgWrap: {
     alignItems: 'center',

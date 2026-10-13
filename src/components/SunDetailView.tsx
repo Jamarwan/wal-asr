@@ -940,7 +940,7 @@ export const SunDetailView: React.FC<Props> = ({
       </View>
 
       {/* Section unifiée : Carte du ciel et astres visibles au-dessus de l'horizon */}
-      <VisibleCelestialBodiesCard lat={lat} lon={lon} date={now} language={language} />
+      <VisibleCelestialBodiesCard lat={lat} lon={lon} date={now} cityName={weather?.cityName} language={language} />
     </View>
   );
 };

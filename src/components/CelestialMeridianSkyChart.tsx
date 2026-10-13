@@ -15,12 +15,14 @@ import Svg, {
 } from 'react-native-svg';
 import * as Astronomy from 'astronomy-engine';
 import { Feather, Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { getMoonPhaseImage } from '../lib/moonFrameMap';
 import { calculateMoonLimbOrientation } from '../lib/astronomyPhysics';
 import { BRIGHT_STARS } from '../lib/celestialService';
 import { STAR_SPECTRA } from './StarAstroIcon';
+import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
 
 const CELESTIAL_PHOTOS: Record<string, any> = {
   sun: require('../assets/celestial/sun.png'),
@@ -189,6 +191,13 @@ export function CelestialMeridianSkyChart({
   const [showNames, setShowNames] = useState(true);
   const [showPath, setShowPath] = useState(true);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
+
+  const effectiveLat = viewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
+  const effectiveLon = viewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
+  const effectiveCity = viewMode === 'kaaba'
+    ? (isRTL ? 'مكة المكرمة' : language === 'en' ? 'Makkah' : 'La Mecque')
+    : cityName;
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -211,7 +220,7 @@ export function CelestialMeridianSkyChart({
     moonItem,
     sunAltitude,
   } = useMemo(() => {
-    const obs = new Astronomy.Observer(lat, lon, 0);
+    const obs = new Astronomy.Observer(effectiveLat, effectiveLon, 0);
     const next1s = new Date(now.getTime() + 1000);
 
     const list: Array<{
@@ -549,7 +558,7 @@ export function CelestialMeridianSkyChart({
     // Calcul de l'orientation astrophysique exacte du limbe dans le ciel local (Meeus Ch. 48)
     let moonRotationDeg = 0;
     try {
-      const moonOrient = calculateMoonLimbOrientation(now, lat, lon);
+      const moonOrient = calculateMoonLimbOrientation(now, effectiveLat, effectiveLon);
       const targetClockAngle = moonOrient.rotationDeg; // (360 - chi) % 360
       // Cliché NASA SVS 4310 :
       // - Phase croissante (0..180°) : limbe éclairé vers 3h (90°)
@@ -574,7 +583,7 @@ export function CelestialMeridianSkyChart({
       moonItem: moonVisibleItem,
       sunAltitude,
     };
-  }, [lat, lon, now, language]);
+  }, [effectiveLat, effectiveLon, now, language]);
 
   // Seules les métriques du Soleil et de la Lune sont affichées (exactement comme l'application de référence)
   const telemetryBodies = useMemo(() => {
@@ -586,39 +595,107 @@ export function CelestialMeridianSkyChart({
   // Gradient dynamique du ciel calculé depuis l'altitude solaire
   const skyGrad = getSkyGradient(sunAltitude);
 
-  // Formatage de la date, heure et localisation sur UNE SEULE LIGNE
+  // Fuseau horaire d'affichage (Riyad pour la Kaaba, sinon fuseau local du téléphone)
+  const effectiveTz = viewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
+
+  // Formatage de la date, heure et localisation
   const timeString = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    ...(effectiveTz ? { timeZone: effectiveTz } : {}),
   });
   const dateString = now.toLocaleDateString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
     day: 'numeric',
     month: 'short',
     weekday: 'short',
+    ...(effectiveTz ? { timeZone: effectiveTz } : {}),
   });
 
-  const locationString = cityName
-    ? cityName
-    : `${lat.toFixed(1)}\u00B0${lat >= 0 ? (isRTL ? 'ش' : 'N') : (isRTL ? 'ج' : 'S')}, ${Math.abs(lon).toFixed(1)}\u00B0${lon >= 0 ? (isRTL ? 'ق' : 'E') : (isRTL ? 'غ' : 'O')}`;
+  const localButtonLabel = isRTL
+    ? 'محلي'
+    : (cityName && cityName.length <= 8 ? cityName : (language === 'en' ? 'Local' : 'Locale'));
 
   return (
     <View style={styles.container}>
-      {/* ── 1. En-tête : Date, Heure et Localisation sur UNE SEULE LIGNE (Respect de la charte) ── */}
+      {/* ── 1. En-tête : Date, Heure et Sélecteur Vue Locale vs Sainte Kaaba ── */}
       <View style={[styles.singleLineHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-        <Text style={[styles.headerDate, { color: theme.textSecondary }]} numberOfLines={1}>
-          {isRTL ? toArabicDigits(dateString) : dateString}
-        </Text>
-        <Text style={[styles.headerSeparator, { color: theme.textMuted }]}>•</Text>
-        <Text style={[styles.headerTime, { color: isDark ? theme.goldText : theme.gold }]} numberOfLines={1}>
-          {isRTL ? toArabicDigits(timeString) : timeString}
-        </Text>
-        <Text style={[styles.headerSeparator, { color: theme.textMuted }]}>•</Text>
-        <View style={[styles.locInlineRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Feather name="map-pin" size={10} color={theme.emerald} />
-          <Text style={[styles.headerLocation, { color: theme.textSecondary }]} numberOfLines={1}>
-            {isRTL ? toArabicDigits(locationString) : locationString}
+        <View style={[styles.headerDateTimeBox, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.headerDate, { color: theme.textSecondary }]} numberOfLines={1}>
+            {isRTL ? toArabicDigits(dateString) : dateString}
           </Text>
+          <Text style={[styles.headerSeparator, { color: theme.textMuted }]}>•</Text>
+          <Text style={[styles.headerTime, { color: isDark ? theme.goldText : theme.gold }]} numberOfLines={1}>
+            {isRTL ? toArabicDigits(timeString) : timeString}
+          </Text>
+        </View>
+
+        {/* Sélecteur compact Vue Locale / Kaaba */}
+        <View
+          style={[
+            styles.viewModeSelector,
+            {
+              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
+              borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(177, 131, 54, 0.25)',
+            },
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}
+        >
+          <TouchableOpacity
+            style={[
+              styles.viewModeBtn,
+              viewMode === 'local' && {
+                backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                borderColor: theme.gold,
+                borderWidth: 0.5,
+              },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              setViewMode('local');
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : theme.textMuted} />
+            <Text
+              style={[
+                styles.viewModeText,
+                { color: viewMode === 'local' ? theme.gold : theme.textMuted },
+                viewMode === 'local' && styles.viewModeTextActive,
+              ]}
+              numberOfLines={1}
+            >
+              {localButtonLabel}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.viewModeBtn,
+              viewMode === 'kaaba' && {
+                backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                borderColor: theme.gold,
+                borderWidth: 0.5,
+              },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              setViewMode('kaaba');
+            }}
+            activeOpacity={0.8}
+          >
+            <Text style={{ fontSize: 10 }}>🕋</Text>
+            <Text
+              style={[
+                styles.viewModeText,
+                { color: viewMode === 'kaaba' ? theme.gold : theme.textMuted },
+                viewMode === 'kaaba' && styles.viewModeTextActive,
+              ]}
+              numberOfLines={1}
+            >
+              {isRTL ? 'الكعبة' : 'Kaaba'}
+            </Text>
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -1094,10 +1171,14 @@ const styles = StyleSheet.create({
   },
   singleLineHeader: {
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 4,
     marginBottom: 8,
+  },
+  headerDateTimeBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
   },
   headerDate: {
@@ -1117,15 +1198,29 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     letterSpacing: 0.3,
   },
-  locInlineRow: {
+  viewModeSelector: {
+    flexDirection: 'row',
+    borderRadius: 16,
+    padding: 2,
+    borderWidth: 1,
+    gap: 2,
+  },
+  viewModeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 13,
     gap: 3,
   },
-  headerLocation: {
-    fontSize: 11.5,
-    fontFamily: 'Outfit_500Medium',
-    fontWeight: '500',
+  viewModeText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+  },
+  viewModeTextActive: {
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
   },
   chartWrapper: {
     position: 'relative',

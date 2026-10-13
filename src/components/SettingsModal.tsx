@@ -40,6 +40,7 @@ import WalAsrLocationMap from './WalAsrLocationMap';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuranAudio } from '../quran/useQuranAudio';
 import { VerseShareModal } from './quran/VerseShareModal';
+import { SURAH_LOADERS } from '../quran/surahLoaders';
 
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
@@ -103,6 +104,31 @@ import { formatHijriUmmAlQura } from '../lib/hijri';
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
 const ABOUT_LOGO_DARK_XML = inlineGradientHrefs(WALASR_LOGO_DARK_SVG);
 const ABOUT_LOGO_LIGHT_XML = inlineGradientHrefs(WALASR_LOGO_PETROL_SVG);
+
+// Textes et traductions officiels strictement issus du Saint Coran embarqué (assets/quran/surahs/)
+const surah10Data = SURAH_LOADERS[10] ? SURAH_LOADERS[10]() : null;
+const YUNUS_35_ARABIC: string =
+  surah10Data?.arabic?.[34]
+    ? `${surah10Data.arabic[34]} ﴿٣٥﴾`
+    : 'قُلْ هَلْ مِن شُرَكَآئِكُم مَّن يَهْدِىٓ إِلَى ٱلْحَقِّ ۚ قُلِ ٱللَّهُ يَهْدِى لِلْحَقِّ ۗ أَفَمَن يَهْدِىٓ إِلَى ٱلْحَقِّ أَحَقُّ أَن يُتَّبَعَ أَمَّن لَّا يَهِدِّىٓ إِلَّآ أَن يُهْدَىٰ ۖ فَمَا لَكُمْ كَيْفَ تَحْكُمُونَ ﴿٣٥﴾';
+const YUNUS_35_FR: string =
+  surah10Data?.translation?.[34] ??
+  "Dis: «Est-ce qu'il y a parmi vos associés un qui guide vers la vérité?» Dis: «C'est Allah qui guide vers la vérité. Celui qui guide vers la vérité est-il plus digne d'être suivi, ou bien celui qui ne se dirige qu'autant qu'il est lui-même dirigé? Qu'avez-vous donc? Comment jugez-vous ainsi?»";
+const YUNUS_35_EN: string =
+  surah10Data?.translationEn?.[34] ??
+  'Say, "Are there of your \'partners\' any who guides to the truth?" Say, "Allah guides to the truth. So is He who guides to the truth more worthy to be followed or he who guides not unless he is guided? Then what is [wrong] with you - how do you judge?"';
+
+const surah3Data = SURAH_LOADERS[3] ? SURAH_LOADERS[3]() : null;
+const ALI_IMRAN_103_ARABIC: string =
+  surah3Data?.arabic?.[102]
+    ? `${surah3Data.arabic[102]} ﴿١٠٣﴾`
+    : 'وَٱعْتَصِمُوا۟ بِحَبْلِ ٱللَّهِ جَمِيعًۭا وَلَا تَفَرَّقُوا۟ ۚ وَٱذْكُرُوا۟ نِعْمَتَ ٱللَّهِ عَلَيْكُمْ إِذْ كُنتُمْ أَعْدَآءًۭ فَأَلَّفَ بَيْنَ قُلُوبِكُمْ فَأَصْبَحْتُم بِنِعْمَتِهِۦٓ إِخْوَٰنًۭا وَكُنتُمْ عَلَىٰ شَفَا حُفْرَةٍۢ مِّنَ ٱلنَّارِ فَأَنقَذَكُم مِّنْهَا ۗ كَذَٰلِكَ يُبَيِّنُ ٱللَّهُ لَكُمْ ءَايَٰتِهِۦ لَعَلَّكُمْ تَهْتَدُونَ ﴿١٠٣﴾';
+const ALI_IMRAN_103_FR: string =
+  surah3Data?.translation?.[102] ??
+  "Et cramponnez-vous tous ensemble au «Habl» (câble) d'Allah et ne soyez pas divisés; et rappelez-vous le bienfait d'Allah sur vous: lorsque vous étiez ennemis, c'est Lui qui réconcilia vos cœurs. Puis, par Son bienfait, vous êtes devenus frères. Et alors que vous étiez au bord d'un abîme de Feu, c'est Lui qui vous en a sauvés. Ainsi Allah vous montre Ses signes afin que vous soyez bien guidés.";
+const ALI_IMRAN_103_EN: string =
+  surah3Data?.translationEn?.[102] ??
+  'And hold firmly to the rope of Allah all together and do not become divided. And remember the favor of Allah upon you - when you were enemies and He brought your hearts together and you became, by His favor, brothers. And you were on the edge of a pit of the Fire, and He saved you from it. Thus does Allah make clear to you His verses that you may be guided.';
 
 export interface GpsDetails {
   latitude: number;
@@ -5303,11 +5329,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         writingDirection: 'rtl',
                       }}
                     >
-                      {'قُلْ هَلْ مِن شُرَكَآئِكُم مَّن يَهْدِىٓ إِلَى ٱلْحَقِّ ۚ قُلِ ٱللَّهُ يَهْدِى لِلْحَقِّ ۗ أَفَمَن يَهْدِىٓ إِلَى ٱلْحَقِّ أَحَقُّ أَن يُتَّبَعَ أَمَّن لَّا يَهِدِّىٓ إِلَّآ أَن يُهْدَىٰ ۖ فَمَا لَكُمْ كَيْفَ تَحْكُمُونَ ﴿٣٥﴾'}
+                      {YUNUS_35_ARABIC}
                     </Text>
                   </View>
 
-                  {/* Traduction intégrale (FR et EN) */}
+                  {/* Traduction intégrale strictement issue du Coran embarqué (FR et EN) */}
                   {lang !== 'ar' && (
                     <Text
                       style={{
@@ -5320,9 +5346,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         marginTop: 4,
                       }}
                     >
-                      {lang === 'en'
-                        ? '« Say, "Are there of your \'partners\' any who guides to the truth?" Say, "Allah guides to the truth. So is He who guides to the truth more worthy to be followed or he who guides not unless he is guided? Then what is [wrong] with you - how do you judge?" »'
-                        : '« Dis : "Est-ce qu’il y a parmi vos associés un qui guide vers la vérité ?" Dis : "C’est Allah qui guide vers la vérité. Celui qui guide vers la vérité est-il plus digne d’être suivi, ou bien celui qui ne se dirige qu’autant qu’il est lui-même dirigé ? Qu’avez-vous donc ? Comment jugez-vous ainsi ?" »'}
+                      {lang === 'en' ? `« ${YUNUS_35_EN} »` : `« ${YUNUS_35_FR} »`}
                     </Text>
                   )}
 
@@ -5504,15 +5528,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   visible={aliImranShareModalVisible}
                   surahNumber={3}
                   ayahNumber={103}
-                  arabicText={
-                    'وَٱعْتَصِمُوا۟ بِحَبْلِ ٱللَّهِ جَمِيعًۭا وَلَا تَفَرَّقُوا۟ ۚ وَٱذْكُرُوا۟ نِعْمَتَ ٱللَّهِ عَلَيْكُمْ إِذْ كُنتُمْ أَعْدَآءًۭ فَأَلَّفَ بَيْنَ قُلُوبِكُمْ فَأَصْبَحْتُم بِنِعْمَتِهِۦٓ إِخْوَٰنًۭا وَكُنتُمْ عَلَىٰ شَفَا حُفْرَةٍۢ مِّنَ ٱلنَّارِ فَأَنقَذَكُم مِّنْهَا ۗ كَذَٰلِكَ يُبَيِّنُ ٱللَّهُ لَكُمْ ءَايَٰتِهِۦ لَعَلَّكُمْ تَهْتَدُونَ ﴿١٠٣﴾'
-                  }
-                  translationFr={
-                    "Et cramponnez-vous tous ensemble au «Habl» (câble) d’Allah et ne soyez pas divisés ; et rappelez-vous le bienfait d’Allah sur vous : lorsque vous étiez ennemis, c’est Lui qui réconcilia vos cœurs. Puis, par Son bienfait, vous êtes devenus frères. Et alors que vous étiez au bord d’un abîme de Feu, c’est Lui qui vous en a sauvés. Ainsi Allah vous montre Ses signes afin que vous soyez bien guidés."
-                  }
-                  translationEn={
-                    'And hold firmly to the rope of Allah all together and do not become divided. And remember the favor of Allah upon you - when you were enemies and He brought your hearts together and you became, by His favor, brothers. And you were on the edge of a pit of the Fire, and He saved you from it. Thus does Allah make clear to you His verses that you may be guided.'
-                  }
+                  arabicText={ALI_IMRAN_103_ARABIC}
+                  translationFr={ALI_IMRAN_103_FR}
+                  translationEn={ALI_IMRAN_103_EN}
                   onClose={() => setAliImranShareModalVisible(false)}
                 />
 
@@ -5521,15 +5539,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   visible={yunusShareModalVisible}
                   surahNumber={10}
                   ayahNumber={35}
-                  arabicText={
-                    'قُلْ هَلْ مِن شُرَكَآئِكُم مَّن يَهْدِىٓ إِلَى ٱلْحَقِّ ۚ قُلِ ٱللَّهُ يَهْدِى لِلْحَقِّ ۗ أَفَمَن يَهْدِىٓ إِلَى ٱلْحَقِّ أَحَقُّ أَن يُتَّبَعَ أَمَّن لَّا يَهِدِّىٓ إِلَّآ أَن يُهْدَىٰ ۖ فَمَا لَكُمْ كَيْفَ تَحْكُمُونَ ﴿٣٥﴾'
-                  }
-                  translationFr={
-                    "Dis: «Est-ce qu'il y a parmi vos associés un qui guide vers la vérité?» Dis: «C'est Allah qui guide vers la vérité. Celui qui guide vers la vérité est-il plus digne d'être suivi, ou bien celui qui ne se dirige qu'autant qu'il est lui-même dirigé? Qu'avez-vous donc? Comment jugez-vous ainsi?»"
-                  }
-                  translationEn={
-                    'Say, "Are there of your \'partners\' any who guides to the truth?" Say, "Allah guides to the truth. So is He who guides to the truth more worthy to be followed or he who guides not unless he is guided? Then what is [wrong] with you - how do you judge?"'
-                  }
+                  arabicText={YUNUS_35_ARABIC}
+                  translationFr={YUNUS_35_FR}
+                  translationEn={YUNUS_35_EN}
                   onClose={() => setYunusShareModalVisible(false)}
                 />
 
