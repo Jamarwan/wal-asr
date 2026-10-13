@@ -317,10 +317,10 @@ export const MoonDetailView: React.FC<Props> = ({
   const hourKey = Math.floor(now.getTime() / 3600000);
   const dayKey = now.toDateString();
 
-  // Recalcul en direct de toutes les métriques astronomiques de la Lune pour la position sélectionnée (rafraîchi chaque minute)
+  // Recalcul dynamique temps réel à la seconde de toutes les métriques astronomiques de la Lune pour la position sélectionnée
   const moon = useMemo(() => {
     return getMoonAstronomicalData(activeLat, activeLon, now, activeOffsetMinutes);
-  }, [activeLat, activeLon, minuteKey, activeOffsetMinutes]);
+  }, [activeLat, activeLon, now, activeOffsetMinutes]);
 
   // Éphémérides physiques complètes recalculées pour l'observateur actif (rafraîchi chaque minute)
   const activeEphem = useMemo(() => {
