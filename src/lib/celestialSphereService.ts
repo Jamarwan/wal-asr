@@ -147,7 +147,7 @@ export const DEFAULT_CELESTIAL_SETTINGS: CelestialSphereSettings = {
   showEcliptic: false,
   showRays: true,
   redArrowPointsSouth: false,
-  showPaths: false,
+  showPaths: true,
   showPlanets: false,
   showStars: false,
   showGrid: false,
@@ -648,7 +648,7 @@ export function computeCelestialSphere(
       }
     }
   } catch {
-    nextEventLabel = language === 'ar' ? 'السماء الصافية' : 'Ciel dégagé';
+    nextEventLabel = language === 'ar' ? 'السماء الصافية' : language === 'en' ? 'Clear sky' : 'Ciel dégagé';
   }
 
   // Plage horaire du crépuscule ou de l'événement solaire actuel

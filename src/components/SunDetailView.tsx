@@ -926,72 +926,12 @@ export const SunDetailView: React.FC<Props> = ({
           language={language}
         />
 
-        {/* Note exégétique et géodésique : « Yukawwiru » (Enroulement sphérique et rotation terrestre) */}
-        <GoldBorderCard
-          borderWidth={1.5}
-          borderRadius={16}
-          angle="diagonal"
-          innerBackgroundColor={theme.cardAlt}
-          style={styles.exegesisCard}
-          contentStyle={{ padding: 14 }}
-        >
-          <View style={[styles.exegesisHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.exegesisIconWrap, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.15)' }]}>
-              <Ionicons name="globe-outline" size={14} color={isDark ? theme.emeraldLight : '#00798E'} />
-            </View>
-            <Text style={[styles.exegesisTitle, { color: isDark ? theme.emeraldLight : '#00798E' }, isRTL && { textAlign: 'right' }]}>
-              {isRTL
-                ? 'دلالة فعل « يُكَوِّرُ » :'
-                : language === 'en'
-                ? 'The Verb “Yukawwiru” (يُكَوِّرُ) :'
-                : 'Le verbe « Yukawwiru » (يُكَوِّرُ) :'}
-            </Text>
-          </View>
-          <Text style={[styles.exegesisBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
-            {isRTL
-              ? 'مشتق من الجذر (ك-و-ر)، الذي يدل في اللغة العربية على اللفّ والتدوير (التكوير)، كلفّ العمامة (الكِوارة) على الرأس المستدير. ويدل استعمال هذا الفعل على أن الليل والنهار يتعاقبان ويلتفان باستمرار على سطح كروي، واصفاً دوران الأرض وحركة خط الغلس والضوء (الترمينيتور).'
-              : language === 'en'
-              ? 'Derived from the root K-W-R, which in Arabic signifies wrapping or winding around a sphere, just as a turban (Kuwārah) is wound around a round head. This verb conveys that night and day continuously wrap around a curved, spherical surface, describing the Earth’s rotation and the continuous progression of the day/night terminator.'
-              : 'Issu de la racine K-W-R (ك-و-ر), qui désigne en arabe l’action d’enrouler (Takwîr), comme on enroule un turban (Kuwârah) autour d’une tête sphérique. L’usage de ce verbe indique que l’ombre et la lumière s’enroulent continuellement sur une surface courbe et sphérique, décrivant la rotation de la Terre et la progression continue du terminateur jour/nuit.'}
-          </Text>
-        </GoldBorderCard>
-
         {/* Sphère Céleste Locale 3D · Horizon topocentrique, Soleil, Lune, Planètes */}
         <CelestialSphereCard
           lat={lat}
           lon={lon}
           language={language}
         />
-
-        {/* Note exégétique et cosmologique : « Kullun yajrî » (Trajectoires célestes) */}
-        <GoldBorderCard
-          borderWidth={1.5}
-          borderRadius={16}
-          angle="diagonal"
-          innerBackgroundColor={theme.cardAlt}
-          style={styles.exegesisCard}
-          contentStyle={{ padding: 14 }}
-        >
-          <View style={[styles.exegesisHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.exegesisIconWrap, { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.15)' : 'rgba(177, 131, 54, 0.12)' }]}>
-              <Ionicons name="planet-outline" size={14} color={theme.gold} />
-            </View>
-            <Text style={[styles.exegesisTitle, { color: theme.gold }, isRTL && { textAlign: 'right' }]}>
-              {isRTL
-                ? 'جريان الشمس والقمر (« كُلٌّ يَجْرِي ») :'
-                : language === 'en'
-                ? 'The Course of the Sun and Moon (“Kullun yajrī”) :'
-                : 'La trajectoire du Soleil et de la Lune (« Kullun yajrî » - كُلٌّ يَجْرِي) :'}
-            </Text>
-          </View>
-          <Text style={[styles.exegesisBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
-            {isRTL
-              ? 'يربط القرآن الكريم هذا التكوير بحركة الأجرام السماوية للشمس والقمر، مؤكداً أن كلاً منهما يتحرك في فلك ومسار محدد إلى أجل مسمى.'
-              : language === 'en'
-              ? 'The verse directly links this wrapping to the celestial mechanics of the Sun and Moon, affirming that each travels along a defined orbit until an appointed term.'
-              : 'Le verset relie directement cet enroulement à la mécanique céleste du Soleil et de la Lune, affirmant que chacun d’eux se déplace le long d’une orbite définie jusqu’à un terme précis.'}
-          </Text>
-        </GoldBorderCard>
       </View>
 
       {/* Section unifiée : Carte du ciel et astres visibles au-dessus de l'horizon */}
@@ -1364,32 +1304,5 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontFamily: 'Outfit_500Medium',
     marginTop: 2,
-  },
-  exegesisCard: {
-    width: '100%',
-    marginTop: 12,
-  },
-  exegesisHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-  },
-  exegesisIconWrap: {
-    width: 24,
-    height: 24,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  exegesisTitle: {
-    fontFamily: 'Outfit_700Bold',
-    fontSize: 13,
-    flex: 1,
-  },
-  exegesisBody: {
-    fontFamily: 'Outfit_400Regular',
-    fontSize: 12.5,
-    lineHeight: 18.5,
   },
 });

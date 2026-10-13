@@ -26,6 +26,9 @@ const TRANSLATION_FR =
 const TRANSLATION_EN =
   'He created the heavens and earth in truth. He wraps the night over the day and wraps the day over the night and has subjected the sun and the moon, each running [its course] for a specified term. Unquestionably, He is the Exalted in Might, the Perpetual Forgiver.';
 
+const TAFSIR_AR =
+  'خلق الله السماوات والأرض بالحق، يُدخِل الليل على النهار ويُدخِل النهار على الليل في تعاقب مستمر، وسخّر الشمس والقمر كلٌّ يجري في فلكه لأجل مسمى.';
+
 export interface ZumarVerseCardProps {
   onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
   onPlayAyah?: (surahNumber: number, ayahNumber: number) => void;
@@ -66,6 +69,29 @@ export const ZumarVerseCard: React.FC<ZumarVerseCardProps> = ({
     }
   };
 
+  const labelPlay =
+    language === 'ar'
+      ? isPlaying
+        ? 'إيقاف مؤقت'
+        : 'استمع إلى الآية'
+      : language === 'en'
+      ? isPlaying
+        ? 'Pause'
+        : 'Listen to ayah'
+      : isPlaying
+      ? 'Pause'
+      : 'Écouter le verset';
+
+  const labelRead =
+    language === 'ar'
+      ? 'قراءة في المصحف الشريف'
+      : language === 'en'
+      ? 'Read in Holy Quran'
+      : 'Lire dans le Saint Coran';
+
+  const labelShare =
+    language === 'ar' ? 'مشاركة الآية' : language === 'en' ? 'Share ayah' : 'Partager le verset';
+
   return (
     <>
       <View style={[styles.card, style]}>
@@ -83,20 +109,24 @@ export const ZumarVerseCard: React.FC<ZumarVerseCardProps> = ({
             </Text>
           </View>
 
-          {/* Traduction Contextuelle (Outfit Italic) */}
-          {language !== 'ar' && (
-            <View style={styles.translationBox}>
-              <Text style={[styles.translationText, { color: theme.textSecondary }]}>
-                « {language === 'en' ? TRANSLATION_EN : TRANSLATION_FR} »
-              </Text>
-            </View>
-          )}
+          {/* Traduction ou Tafsir Contextuel */}
+          <View style={styles.translationBox}>
+            <Text
+              style={[
+                styles.translationText,
+                { color: theme.textSecondary },
+                isRTL && styles.arabicExegesisText,
+              ]}
+            >
+              « {language === 'ar' ? TAFSIR_AR : language === 'en' ? TRANSLATION_EN : TRANSLATION_FR} »
+            </Text>
+          </View>
 
           {/* Ligne de Pied : Référence & Actions */}
           <View style={[styles.footerRow, { borderTopColor: theme.line }, isRTL && { flexDirection: 'row-reverse' }]}>
             <View style={[styles.refGroup, isRTL && { flexDirection: 'row-reverse' }]}>
               <Text style={[styles.refSurah, { color: theme.gold }]}>
-                {isRTL ? 'سورة الزمر' : 'Sourate Az-Zumar'}
+                {language === 'ar' ? 'سورة الزمر' : language === 'en' ? 'Surah Az-Zumar' : 'Sourate Az-Zumar'}
               </Text>
               <Text style={[styles.refAyah, { color: theme.textMuted }]}>
                 · {isRTL ? `${toArabicDigits(SURAH_NUMBER)}:${toArabicDigits(AYAH_NUMBER)}` : `${SURAH_NUMBER}:${AYAH_NUMBER}`}
@@ -116,7 +146,7 @@ export const ZumarVerseCard: React.FC<ZumarVerseCardProps> = ({
                   style={styles.iconActionBtn}
                   onPress={handlePlayToggle}
                   activeOpacity={0.75}
-                  accessibilityLabel={isPlaying ? 'Pause' : 'Écouter le verset'}
+                  accessibilityLabel={labelPlay}
                 >
                   <Ionicons
                     name={isLoading ? 'reload' : isPlaying ? 'pause' : 'play'}
@@ -139,7 +169,7 @@ export const ZumarVerseCard: React.FC<ZumarVerseCardProps> = ({
                     style={styles.iconActionBtn}
                     onPress={() => onOpenQuranToAyah(SURAH_NUMBER, AYAH_NUMBER)}
                     activeOpacity={0.75}
-                    accessibilityLabel="Lire dans le Saint Coran"
+                    accessibilityLabel={labelRead}
                   >
                     <Ionicons name="book-outline" size={14} color={theme.textPrimary} />
                   </TouchableOpacity>
@@ -157,7 +187,7 @@ export const ZumarVerseCard: React.FC<ZumarVerseCardProps> = ({
                   style={styles.iconActionBtn}
                   onPress={() => setShareModalVisible(true)}
                   activeOpacity={0.75}
-                  accessibilityLabel="Partager le verset"
+                  accessibilityLabel={labelShare}
                 >
                   <Ionicons name="share-social-outline" size={14} color={theme.textPrimary} />
                 </TouchableOpacity>
@@ -211,6 +241,13 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: 'center',
     fontStyle: 'italic',
+  },
+  arabicExegesisText: {
+    fontFamily: 'KFGQPCHafs',
+    fontSize: 14.5,
+    lineHeight: 25,
+    fontStyle: 'normal',
+    writingDirection: 'rtl',
   },
   footerRow: {
     flexDirection: 'row',

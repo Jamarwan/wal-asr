@@ -38,12 +38,12 @@ export function buildCelestialSphereHtml({
   const cardinalS = language === 'ar' ? 'ج' : 'S';
   const cardinalE = language === 'ar' ? 'ق' : 'E';
   const cardinalW = language === 'ar' ? 'غ' : language === 'en' ? 'W' : 'O';
-  const labelZenith = language === 'ar' ? 'السمت' : 'Zénith';
+  const labelZenith = language === 'ar' ? 'السمت' : language === 'en' ? 'Zenith' : 'Zénith';
   const labelNadir = language === 'ar' ? 'النظير' : 'Nadir';
   const hudBadgeText =
     viewMode === 'kaaba'
-      ? (language === 'ar' ? 'سماء الكعبة 3D' : 'SPHÈRE 3D • KAABA')
-      : (language === 'ar' ? 'القبة المحلية 3D' : 'SPHÈRE LOCALE 3D');
+      ? (language === 'ar' ? 'سماء الكعبة 3D' : language === 'en' ? '3D SPHERE • KAABA' : 'SPHÈRE 3D • KAABA')
+      : (language === 'ar' ? 'القبة المحلية 3D' : language === 'en' ? '3D LOCAL SPHERE' : 'SPHÈRE LOCALE 3D');
 
   const initialPayloadJson = JSON.stringify({
     observerLat: payload.observerLat,
@@ -496,7 +496,7 @@ window.onerror = function(msg, url, line, col, err) {
 
   var sunArcMat = new THREE.LineBasicMaterial({ color: 0xFBBF24, transparent: true, opacity: 0.95 });
   var sunArcLine = new THREE.LineLoop(new THREE.BufferGeometry(), sunArcMat);
-  sunArcLine.visible = false;
+  sunArcLine.visible = ${!!settings.showPaths};
   worldGroup.add(sunArcLine);
 
   // 6. Lune (Sprite, Rayon vecteur, Trajectoire circulaire 24h)
@@ -610,7 +610,7 @@ window.onerror = function(msg, url, line, col, err) {
 
   var moonArcMat = new THREE.LineBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.95 });
   var moonArcLine = new THREE.LineLoop(new THREE.BufferGeometry(), moonArcMat);
-  moonArcLine.visible = false;
+  moonArcLine.visible = ${!!settings.showPaths};
   worldGroup.add(moonArcLine);
 
   // 7. Équateur céleste (Ligne 3D boucle fermée)

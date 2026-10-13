@@ -54,8 +54,9 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
       lon,
       compact: false,
       date: openDate,
+      language,
     });
-  }, [visible, openDate, lon]);
+  }, [visible, openDate, lon, language]);
 
   // Terminateur jour/nuit : injecté à chaque changement de date tant que la modale est visible
   useEffect(() => {
@@ -83,7 +84,7 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
               onClose();
             }}
             activeOpacity={0.7}
-            accessibilityLabel="Fermer"
+            accessibilityLabel={language === 'ar' ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
           >
             <Ionicons name="close" size={22} color="#F2E7D2" />
           </TouchableOpacity>
@@ -129,7 +130,11 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
             <View style={styles.loaderWrap}>
               <ActivityIndicator size="large" color="#CFAE68" />
               <Text style={styles.loaderText}>
-                {isRTL ? 'جاري تهيئة نموذج الأرض 3D...' : 'Chargement du globe terrestre 3D...'}
+                {language === 'ar'
+                  ? 'جاري تهيئة نموذج الأرض 3D...'
+                  : language === 'en'
+                  ? 'Initializing 3D Earth Globe...'
+                  : 'Chargement du globe terrestre 3D...'}
               </Text>
             </View>
           )}

@@ -86,8 +86,9 @@ export const CesiumGlobeCard: React.FC<Props> = ({
       lon: initialLonRef.current,
       compact: true,
       date: initialDateRef.current,
+      language,
     });
-  }, []);
+  }, [language]);
 
   // Terminateur jour/nuit : injecte la position exacte du Soleil à chaque changement de currentDate
   // (en direct chaque seconde, ainsi qu'à chaque pas du stepper temporel ±1h/±24h)
@@ -328,7 +329,13 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               setFullscreenVisible(true);
             }}
             activeOpacity={0.7}
-            accessibilityLabel="Ouvrir le globe 3D en plein écran"
+            accessibilityLabel={
+              language === 'ar'
+                ? 'فتح الكرة الأرضية في وضع ملء الشاشة'
+                : language === 'en'
+                ? 'Open 3D globe in fullscreen'
+                : 'Ouvrir le globe 3D en plein écran'
+            }
           >
             <Ionicons name="expand-outline" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
           </TouchableOpacity>
@@ -337,10 +344,38 @@ export const CesiumGlobeCard: React.FC<Props> = ({
             <View style={styles.loaderOverlay}>
               <ActivityIndicator size="large" color={theme.gold} />
               <Text style={[styles.loaderText, { color: theme.textSecondary }]}>
-                {isRTL ? 'جاري تحميل الكرة الأرضية...' : 'Chargement du globe 3D...'}
+                {language === 'ar'
+                  ? 'جاري تحميل الكرة الأرضية...'
+                  : language === 'en'
+                  ? 'Loading 3D Earth Globe...'
+                  : 'Chargement du globe 3D...'}
               </Text>
             </View>
           )}
+        </View>
+
+        {/* Note exégétique et géodésique : « Yukawwiru » (Enroulement sphérique et rotation terrestre) */}
+        <View style={styles.exegesisSection}>
+          <View style={[styles.exegesisDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }]} />
+          <View style={[styles.exegesisHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.exegesisIconWrap, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.15)' }]}>
+              <Ionicons name="globe-outline" size={13} color={isDark ? theme.emeraldLight : '#00798E'} />
+            </View>
+            <Text style={[styles.exegesisTitle, { color: isDark ? theme.emeraldLight : '#00798E' }, isRTL && { textAlign: 'right' }]}>
+              {language === 'ar'
+                ? 'دلالة فعل « يُكَوِّرُ » :'
+                : language === 'en'
+                ? 'The Verb “Yukawwiru” (يُكَوِّرُ) :'
+                : 'Le verbe « Yukawwiru » (يُكَوِّرُ) :'}
+            </Text>
+          </View>
+          <Text style={[styles.exegesisBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+            {language === 'ar'
+              ? 'مشتق من الجذر (ك-و-ر)، الذي يدل في اللغة العربية على اللفّ والتدوير (التكوير)، كلفّ العمامة (الكِوارة) على الرأس المستدير. ويدل استعمال هذا الفعل على أن الليل والنهار يتعاقبان ويلتفان باستمرار على سطح كروي، واصفاً دوران الأرض وحركة خط الغلس والضوء (الترمينيتور).'
+              : language === 'en'
+              ? 'Derived from the root K-W-R (ك-و-ر), which in Arabic signifies wrapping or winding (Takwīr), just as a turban (Kuwārah) is wound around a spherical head. The use of this verb indicates that light and shadow continuously wrap around a curved, spherical surface, describing the rotation of the Earth and the continuous progression of the day/night terminator.'
+              : 'Issu de la racine K-W-R (ك-و-ر), qui désigne en arabe l’action d’enrouler (Takwîr), comme on enroule un turban (Kuwârah) autour d’une tête sphérique. L’usage de ce verbe indique que l’ombre et la lumière s’enroulent continuellement sur une surface courbe et sphérique, décrivant la rotation de la Terre et la progression continue du terminateur jour/nuit.'}
+          </Text>
         </View>
       </GoldBorderCard>
 
@@ -486,5 +521,38 @@ const styles = StyleSheet.create({
   loaderText: {
     fontSize: 11,
     fontFamily: 'Outfit_500Medium',
+  },
+  exegesisSection: {
+    marginTop: 10,
+    width: '100%',
+  },
+  exegesisDivider: {
+    height: 1,
+    width: '100%',
+    marginBottom: 10,
+  },
+  exegesisHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
+  exegesisIconWrap: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  exegesisTitle: {
+    fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
+    letterSpacing: 0.3,
+    flex: 1,
+  },
+  exegesisBody: {
+    fontSize: 12,
+    lineHeight: 18,
+    fontFamily: 'Outfit_400Regular',
   },
 });

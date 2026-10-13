@@ -347,7 +347,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
       {showHeader && (
         <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            {isRTL ? 'الكرة السماوية 3D' : language === 'en' ? '3D CELESTIAL SPHERE' : 'SPHÈRE CÉLESTE 3D'}
+            {isRTL ? 'القبة السماوية 3D' : language === 'en' ? '3D CELESTIAL SPHERE' : 'SPHÈRE CÉLESTE 3D'}
           </Text>
 
           {/* Sélecteur compact Vue Locale / Kaaba ou Badge Kaaba fixe */}
@@ -699,7 +699,11 @@ export const CelestialSphereCard: React.FC<Props> = ({
             <View style={styles.loaderOverlay}>
               <ActivityIndicator size="large" color={theme.gold} />
               <Text style={[styles.loaderText, { color: theme.textSecondary }]}>
-                {isRTL ? 'جاري تحميل الكرة السماوية...' : 'Chargement de la sphère céleste 3D...'}
+                {language === 'ar'
+                  ? 'جاري تحميل القبة السماوية 3D...'
+                  : language === 'en'
+                  ? 'Loading 3D celestial sphere...'
+                  : 'Chargement de la sphère céleste 3D...'}
               </Text>
             </View>
           )}
@@ -733,7 +737,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
             >
               {settings.showPlanets && <Ionicons name="checkmark" size={13} color="#F2E7D2" />}
             </View>
-            <Text style={[styles.checkText, { color: theme.textPrimary }]}>{isRTL ? 'الكواكب' : 'Planètes'}</Text>
+            <Text style={[styles.checkText, { color: theme.textPrimary }]}>
+              {language === 'ar' ? 'الكواكب' : language === 'en' ? 'Planets' : 'Planètes'}
+            </Text>
           </TouchableOpacity>
 
           {/* Case Étoiles */}
@@ -754,7 +760,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
             >
               {settings.showStars && <Ionicons name="checkmark" size={13} color="#F2E7D2" />}
             </View>
-            <Text style={[styles.checkText, { color: theme.textPrimary }]}>{isRTL ? 'النجوم' : 'Étoiles'}</Text>
+            <Text style={[styles.checkText, { color: theme.textPrimary }]}>
+              {language === 'ar' ? 'النجوم' : language === 'en' ? 'Stars' : 'Étoiles'}
+            </Text>
           </TouchableOpacity>
 
           {/* Case Grille */}
@@ -795,7 +803,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
             activeOpacity={0.7}
           >
             <Ionicons name="chevron-down" size={14} color={theme.textMuted} />
-            <Text style={[styles.moreBtnText, { color: theme.textSecondary }]}>{isRTL ? 'المزيد...' : 'Plus...'}</Text>
+            <Text style={[styles.moreBtnText, { color: theme.textSecondary }]}>
+              {language === 'ar' ? 'المزيد...' : language === 'en' ? 'More...' : 'Plus...'}
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -839,7 +849,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
             activeOpacity={0.7}
           >
             <Text style={[styles.astroName, { color: isDark ? '#38BDF8' : '#0284C7' }]}>
-              {isRTL ? 'القمر' : 'Lune'}
+              {language === 'ar' ? 'القمر' : language === 'en' ? 'Moon' : 'Lune'}
             </Text>
             <Text style={[styles.coordLabel, { color: theme.textMuted }]}>{isRTL ? 'الارتفاع:' : 'Alt:'}</Text>
             <Text style={[styles.coordValue, { color: theme.textPrimary }]}>{payload.moon.altitudeDMS.formatted}</Text>
@@ -851,7 +861,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
                 { color: payload.moon.isVisible ? (isDark ? '#46A081' : '#00798E') : theme.textMuted },
               ]}
             >
-              {payload.moon.isVisible ? (isRTL ? 'فوق الأفق' : 'Visible') : (isRTL ? 'تحت الأفق' : 'Sous horizon')}
+              {payload.moon.isVisible
+                ? (language === 'ar' ? 'فوق الأفق' : 'Visible')
+                : (language === 'ar' ? 'تحت الأفق' : language === 'en' ? 'Below horizon' : 'Sous horizon')}
             </Text>
           </TouchableOpacity>
 
@@ -884,7 +896,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
             activeOpacity={0.7}
           >
             <Text style={[styles.astroName, { color: theme.gold }]}>
-              {isRTL ? 'الشمس' : 'Soleil'}
+              {language === 'ar' ? 'الشمس' : language === 'en' ? 'Sun' : 'Soleil'}
             </Text>
             <Text style={[styles.coordLabel, { color: theme.textMuted }]}>{isRTL ? 'الارتفاع:' : 'Alt:'}</Text>
             <Text style={[styles.coordValue, { color: theme.textPrimary }]}>{payload.sun.altitudeDMS.formatted}</Text>
@@ -896,7 +908,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
                 { color: payload.sun.isVisible ? (isDark ? '#46A081' : '#00798E') : theme.textMuted },
               ]}
             >
-              {payload.sun.isVisible ? (isRTL ? 'فوق الأفق' : 'Visible') : (isRTL ? 'تحت الأفق' : 'Sous horizon')}
+              {payload.sun.isVisible
+                ? (language === 'ar' ? 'فوق الأفق' : 'Visible')
+                : (language === 'ar' ? 'تحت الأفق' : language === 'en' ? 'Below horizon' : 'Sous horizon')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -919,6 +933,30 @@ export const CelestialSphereCard: React.FC<Props> = ({
           {!!payload.nextEventTimeRange && (
             <Text style={[styles.eventTimeRangeText, { color: isDark ? '#F8E8AC' : theme.gold }]}>{payload.nextEventTimeRange}</Text>
           )}
+        </View>
+
+        {/* Note exégétique et cosmologique : « Kullun yajrî » (Trajectoires célestes) */}
+        <View style={styles.exegesisSection}>
+          <View style={[styles.exegesisDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }]} />
+          <View style={[styles.exegesisHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.exegesisIconWrap, { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.15)' : 'rgba(177, 131, 54, 0.12)' }]}>
+              <Ionicons name="planet-outline" size={13} color={theme.gold} />
+            </View>
+            <Text style={[styles.exegesisTitle, { color: theme.gold }, isRTL && { textAlign: 'right' }]}>
+              {language === 'ar'
+                ? 'جريان الشمس والقمر (« كُلٌّ يَجْرِي ») :'
+                : language === 'en'
+                ? 'The Course of the Sun and Moon (“Kullun yajrī” - كُلٌّ يَجْرِي) :'
+                : 'La trajectoire du Soleil et de la Lune (« Kullun yajrî » - كُلٌّ يَجْرِي) :'}
+            </Text>
+          </View>
+          <Text style={[styles.exegesisBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+            {language === 'ar'
+              ? 'يربط القرآن الكريم هذا التكوير بحركة الأجرام السماوية للشمس والقمر، مؤكداً أن كلاً منهما يتحرك في فلك ومسار محدد إلى أجل مسمى.'
+              : language === 'en'
+              ? 'The verse directly links this wrapping to the celestial mechanics of the Sun and Moon, affirming that each travels along a defined orbit until an appointed term.'
+              : 'Le verset relie directement cet enroulement à la mécanique céleste du Soleil et de la Lune, affirmant que chacun d’eux se déplace le long d’une orbite définie jusqu’à un terme précis.'}
+          </Text>
         </View>
     </>
   );
@@ -1296,5 +1334,37 @@ const styles = StyleSheet.create({
     color: '#FCD34D',
     letterSpacing: 0.3,
   },
-
+  exegesisSection: {
+    marginTop: 10,
+    width: '100%',
+  },
+  exegesisDivider: {
+    height: 1,
+    width: '100%',
+    marginBottom: 10,
+  },
+  exegesisHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
+  exegesisIconWrap: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  exegesisTitle: {
+    fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
+    letterSpacing: 0.3,
+    flex: 1,
+  },
+  exegesisBody: {
+    fontSize: 12,
+    lineHeight: 18,
+    fontFamily: 'Outfit_400Regular',
+  },
 });

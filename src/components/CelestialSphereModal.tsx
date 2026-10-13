@@ -404,14 +404,14 @@ export const CelestialSphereModal: React.FC<Props> = ({
               Haptics.selectionAsync().catch(() => { });
               onClose();
             }}
-            accessibilityLabel="Fermer"
+            accessibilityLabel={language === 'ar' ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
           >
             <Ionicons name="close" size={24} color="#F2E7D2" />
           </TouchableOpacity>
 
           <View style={styles.headerTitleBox}>
             <Text style={styles.titleText}>
-              {isRTL ? 'الكرة السماوية 3D' : language === 'en' ? '3D Celestial Sphere' : 'Sphère Céleste 3D'}
+              {isRTL ? 'القبة السماوية 3D' : language === 'en' ? '3D Celestial Sphere' : 'Sphère Céleste 3D'}
             </Text>
             {/* Sélecteur Vue Locale vs Sainte Kaaba ou Badge Kaaba fixe */}
             {fixedKaaba ? (
@@ -651,7 +651,13 @@ export const CelestialSphereModal: React.FC<Props> = ({
           {loading && (
             <View style={styles.loaderWrap}>
               <ActivityIndicator size="large" color="#CFAE68" />
-              <Text style={styles.loaderText}>Chargement de la sphère céleste 3D...</Text>
+              <Text style={styles.loaderText}>
+                {language === 'ar'
+                  ? 'جاري تحميل القبة السماوية 3D...'
+                  : language === 'en'
+                  ? 'Loading 3D celestial sphere...'
+                  : 'Chargement de la sphère céleste 3D...'}
+              </Text>
             </View>
           )}
         </View>
@@ -667,7 +673,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
             <View style={[styles.sqCheck, settings.showPlanets && styles.sqCheckActive]}>
               {settings.showPlanets && <Ionicons name="checkmark" size={13} color="#38BDF8" />}
             </View>
-            <Text style={styles.checkText}>{isRTL ? 'الكواكب' : 'Planètes'}</Text>
+            <Text style={styles.checkText}>
+              {language === 'ar' ? 'الكواكب' : language === 'en' ? 'Planets' : 'Planètes'}
+            </Text>
           </TouchableOpacity>
 
           {/* Case Étoiles */}
@@ -679,7 +687,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
             <View style={[styles.sqCheck, settings.showStars && styles.sqCheckActive]}>
               {settings.showStars && <Ionicons name="checkmark" size={13} color="#38BDF8" />}
             </View>
-            <Text style={styles.checkText}>{isRTL ? 'النجوم' : 'Étoiles'}</Text>
+            <Text style={styles.checkText}>
+              {language === 'ar' ? 'النجوم' : language === 'en' ? 'Stars' : 'Étoiles'}
+            </Text>
           </TouchableOpacity>
 
           {/* Case Grille */}
@@ -706,7 +716,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
             activeOpacity={0.7}
           >
             <Ionicons name="chevron-down" size={14} color="#CBD5E1" />
-            <Text style={styles.moreBtnText}>{isRTL ? 'المزيد...' : 'Plus...'}</Text>
+            <Text style={styles.moreBtnText}>
+              {language === 'ar' ? 'المزيد...' : language === 'en' ? 'More...' : 'Plus...'}
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -747,7 +759,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
             </View>
             <View style={styles.telemStatusCol}>
               <Text style={[styles.telemStatusText, { color: payload.moon.isVisible ? '#4ADE80' : '#64748B' }]}>
-                {payload.moon.isVisible ? (isRTL ? 'فوق الأفق' : 'Visible') : (isRTL ? 'تحت الأفق' : 'Sous horizon')}
+                {payload.moon.isVisible
+                  ? (language === 'ar' ? 'فوق الأفق' : 'Visible')
+                  : (language === 'ar' ? 'تحت الأفق' : language === 'en' ? 'Below horizon' : 'Sous horizon')}
               </Text>
             </View>
           </TouchableOpacity>
@@ -790,7 +804,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
             </View>
             <View style={styles.telemStatusCol}>
               <Text style={[styles.telemStatusText, { color: payload.sun.isVisible ? '#4ADE80' : '#64748B' }]}>
-                {payload.sun.isVisible ? (isRTL ? 'فوق الأفق' : 'Visible') : (isRTL ? 'تحت الأفق' : 'Sous horizon')}
+                {payload.sun.isVisible
+                  ? (language === 'ar' ? 'فوق الأفق' : 'Visible')
+                  : (language === 'ar' ? 'تحت الأفق' : language === 'en' ? 'Below horizon' : 'Sous horizon')}
               </Text>
             </View>
           </TouchableOpacity>

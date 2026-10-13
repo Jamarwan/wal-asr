@@ -1,4 +1,5 @@
 import * as Astronomy from 'astronomy-engine';
+import { SupportedLanguage } from './i18n/translations';
 
 /**
  * Sous-point solaire (latitude/longitude géographiques où le Soleil est au zénith).
@@ -35,12 +36,21 @@ interface GlobeHtmlOptions {
   compact?: boolean;
   /** Date initiale pour le Soleil au chargement (par défaut new Date()) */
   date?: Date;
+  /** Langue de l'interface (fr, en, ar) */
+  language?: SupportedLanguage;
 }
 
-export function buildEarthGlobeHtml({ lon, compact = true, date = new Date() }: GlobeHtmlOptions): string {
+export function buildEarthGlobeHtml({ lon, compact = true, date = new Date(), language = 'fr' }: GlobeHtmlOptions): string {
   const sun = getSunSubpoint(date);
   const hudTop = compact ? 10 : 14;
   const hudFont = compact ? 9 : 10;
+
+  const hudLoading = language === 'ar' ? 'جاري تحميل صور NASA…' : language === 'en' ? 'LOADING NASA IMAGERY…' : 'CHARGEMENT IMAGERIE NASA…';
+  const hudBlueMarble = language === 'ar' ? 'بلو ماربل · جاري تحميل صور الأقمار…' : language === 'en' ? 'BLUE MARBLE · LOADING SATELLITE PASSES…' : 'BLUE MARBLE · CHARGEMENT PASSAGES SATELLITE…';
+  const hudViirs = language === 'ar' ? 'NASA VIIRS · دمج يومي' : language === 'en' ? 'NASA VIIRS · composite D−2→D0' : 'NASA VIIRS · mosaïque J−2→J0';
+  const hudUnavailable = language === 'ar' ? 'صور ناسا غير متوفرة · بلو ماربل' : language === 'en' ? 'NASA IMAGE UNAVAILABLE · BLUE MARBLE' : 'IMAGE NASA INDISPONIBLE · BLUE MARBLE';
+  const hudOffline = language === 'ar' ? 'غير متصل' : language === 'en' ? 'OFFLINE' : 'HORS LIGNE';
+  const hudErrorPrefix = language === 'ar' ? 'خطأ : ' : language === 'en' ? 'ERROR: ' : 'ERREUR : ';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -62,11 +72,11 @@ export function buildEarthGlobeHtml({ lon, compact = true, date = new Date() }: 
 </head>
 <body>
 <div id="c"></div>
-<div id="hud"><div id="dot"></div><span id="hudText">CHARGEMENT IMAGERIE NASA…</span></div>
+<div id="hud"><div id="dot"></div><span id="hudText">${hudLoading}</span></div>
 <script>
 function hudError(msg) {
   var t = document.getElementById('hudText'), d = document.getElementById('dot');
-  if (t) t.textContent = 'ERREUR : ' + String(msg).slice(0, 60);
+  if (t) t.textContent = '${hudErrorPrefix}' + String(msg).slice(0, 60);
   if (d) { d.style.background = '#F87171'; d.style.boxShadow = '0 0 6px #F87171'; }
 }
 window.onerror = function (m) { hudError(m); };
@@ -172,7 +182,7 @@ if (typeof THREE === 'undefined') { hudError('three.js non chargé (réseau)'); 
           baseImg = bm;
           cx.drawImage(bm, 0, 0, 2048, 1024);
           tex.needsUpdate = true;
-          if (!loadedDate) setHud('BLUE MARBLE · CHARGEMENT PASSAGES SATELLITE…', '#FBBF24');
+          if (!loadedDate) setHud('${hudBlueMarble}', '#FBBF24');
           return true;
         })
         .catch(function () { return false; });
@@ -248,9 +258,9 @@ if (typeof THREE === 'undefined') { hudError('three.js non chargé (réseau)'); 
         } catch (err) { hudError(err && err.message ? err.message : err); }
         if (any) {
           loadedDate = d0;
-          setHud('NASA VIIRS · mosaïque J−2→J0', '#4ADE80');
+          setHud('${hudViirs}', '#4ADE80');
         } else {
-          setHud(baseOk ? 'IMAGE NASA INDISPONIBLE · BLUE MARBLE' : 'HORS LIGNE', '#F87171');
+          setHud(baseOk ? '${hudUnavailable}' : '${hudOffline}', '#F87171');
         }
       });
     }).then(function () { busy = false; }, function () { busy = false; });
