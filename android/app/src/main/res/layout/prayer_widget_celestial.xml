@@ -167,7 +167,109 @@
         </FrameLayout>
 
         <!-- ============================================================ -->
-        <!-- 2. BANDEAU HÉRO : PROCHAINE PRIÈRE (Horizontal Pleine Largeur)-->
+        <!-- 2. PASTILLES MÉTRIQUES ATMOSPHÉRIQUES                        -->
+        <!-- Comble l'espace vide avec météo haute précision              -->
+        <!-- ============================================================ -->
+        <!-- Ligne 1 : Humidité, Vent, Visibilité, Pression, Précipitations (Compacte 17dp) -->
+        <LinearLayout
+            android:id="@+id/widget_celestial_metrics_row1"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="2.5dp">
+
+            <ImageView
+                android:id="@+id/widget_celestial_metric_humidity"
+                android:layout_width="0dp"
+                android:layout_height="17dp"
+                android:layout_weight="1"
+                android:scaleType="centerInside"
+                android:background="@drawable/widget_metric_pill_dark"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/widget_celestial_metric_wind"
+                android:layout_width="0dp"
+                android:layout_height="17dp"
+                android:layout_weight="1"
+                android:scaleType="centerInside"
+                android:background="@drawable/widget_metric_pill_dark"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/widget_celestial_metric_visibility"
+                android:layout_width="0dp"
+                android:layout_height="17dp"
+                android:layout_weight="1"
+                android:scaleType="centerInside"
+                android:background="@drawable/widget_metric_pill_dark"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/widget_celestial_metric_pressure"
+                android:layout_width="0dp"
+                android:layout_height="17dp"
+                android:layout_weight="1"
+                android:scaleType="centerInside"
+                android:background="@drawable/widget_metric_pill_dark"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/widget_celestial_metric_rain"
+                android:layout_width="0dp"
+                android:layout_height="17dp"
+                android:layout_weight="1"
+                android:scaleType="centerInside"
+                android:background="@drawable/widget_metric_pill_dark"
+                android:contentDescription="@null" />
+        </LinearLayout>
+
+        <!-- Ligne 2 : Point de Rosée, Température Sol, Couverture Nuageuse (Compacte 17dp) -->
+        <LinearLayout
+            android:id="@+id/widget_celestial_metrics_row2"
+            android:layout_width="match_parent"
+            android:layout_height="17dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="2dp">
+
+            <ImageView
+                android:id="@+id/widget_celestial_metric_dew_point"
+                android:layout_width="0dp"
+                android:layout_height="17dp"
+                android:layout_weight="1"
+                android:scaleType="centerInside"
+                android:background="@drawable/widget_metric_pill_dark"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/widget_celestial_metric_soil_temp"
+                android:layout_width="0dp"
+                android:layout_height="17dp"
+                android:layout_weight="1"
+                android:scaleType="centerInside"
+                android:background="@drawable/widget_metric_pill_dark"
+                android:layout_marginEnd="2dp"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/widget_celestial_metric_cloud_cover"
+                android:layout_width="0dp"
+                android:layout_height="17dp"
+                android:layout_weight="1"
+                android:scaleType="centerInside"
+                android:background="@drawable/widget_metric_pill_dark"
+                android:contentDescription="@null" />
+        </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- 3. BANDEAU HÉRO : PROCHAINE PRIÈRE (Épaisseur affinée 3.5dp) -->
         <!-- ============================================================ -->
         <LinearLayout
             android:id="@+id/widget_celestial_next_strip"
@@ -176,10 +278,10 @@
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:background="@drawable/widget_badge_emerald_dark"
-            android:paddingVertical="6.5dp"
-            android:paddingHorizontal="10dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="5dp">
+            android:paddingVertical="3.5dp"
+            android:paddingHorizontal="8dp"
+            android:layout_marginTop="4.5dp"
+            android:layout_marginBottom="3.5dp">
 
             <ImageView
                 android:id="@+id/widget_celestial_next_label"

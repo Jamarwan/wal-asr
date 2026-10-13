@@ -261,7 +261,42 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                         views.setImageViewBitmap(R.id.widget_celestial_weather_icon, weatherBmp)
                     }
 
-                    // 5. Prochaine Prière & Progression recalculée en temps réel
+                    // 5. Pastilles Métriques Atmosphériques (Outfit Medium centré)
+                    val humidityVal = json.optInt("weatherHumidity", 75)
+                    val windVal = json.optInt("weatherWind", 11)
+                    val visVal = json.optInt("weatherVisibility", 20)
+                    val pressureVal = json.optInt("weatherPressure", 1009)
+                    val rainVal = json.optInt("weatherPrecip", 95)
+
+                    val dewPointStr = json.optString("weatherDewPointStr", "💧 Rosée 23°")
+                    val soilTempStr = json.optString("weatherSoilTempStr", "🌡️ Sol 32°")
+                    val cloudCoverStr = json.optString("weatherCloudCoverStr", "☁️ Nuages 43%")
+
+                    val metricList = arrayOf(
+                        Pair(R.id.widget_celestial_metric_humidity, "💧 $humidityVal%"),
+                        Pair(R.id.widget_celestial_metric_wind, "💨 $windVal km/h"),
+                        Pair(R.id.widget_celestial_metric_visibility, "👁 $visVal km"),
+                        Pair(R.id.widget_celestial_metric_pressure, "⏱ $pressureVal hPa"),
+                        Pair(R.id.widget_celestial_metric_rain, "☂ $rainVal%"),
+                        Pair(R.id.widget_celestial_metric_dew_point, dewPointStr),
+                        Pair(R.id.widget_celestial_metric_soil_temp, soilTempStr),
+                        Pair(R.id.widget_celestial_metric_cloud_cover, cloudCoverStr)
+                    )
+                    for ((id, text) in metricList) {
+                        views.setImageViewBitmap(
+                            id,
+                            WidgetTypographyRenderer.createTextBitmap(
+                                context,
+                                text,
+                                7.2f,
+                                colors.metricTextColor,
+                                WidgetTypographyRenderer.getOutfitMedium(context),
+                                align = Paint.Align.CENTER
+                            )
+                        )
+                    }
+
+                    // 6. Prochaine Prière & Progression recalculée en temps réel
                     val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
                     nextAlarmDelay = dynamicState.millisUntilNext
 
@@ -397,6 +432,30 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                         views.setImageViewBitmap(R.id.widget_celestial_weather_icon, weatherBmp)
                     }
 
+                    val fallbackMetrics = arrayOf(
+                        Pair(R.id.widget_celestial_metric_humidity, "💧 75%"),
+                        Pair(R.id.widget_celestial_metric_wind, "💨 11 km/h"),
+                        Pair(R.id.widget_celestial_metric_visibility, "👁 20 km"),
+                        Pair(R.id.widget_celestial_metric_pressure, "⏱ 1009 hPa"),
+                        Pair(R.id.widget_celestial_metric_rain, "☂ 0%"),
+                        Pair(R.id.widget_celestial_metric_dew_point, "💧 Rosée 23°"),
+                        Pair(R.id.widget_celestial_metric_soil_temp, "🌡️ Sol 32°"),
+                        Pair(R.id.widget_celestial_metric_cloud_cover, "☁️ Nuages 43%")
+                    )
+                    for ((id, text) in fallbackMetrics) {
+                        views.setImageViewBitmap(
+                            id,
+                            WidgetTypographyRenderer.createTextBitmap(
+                                context,
+                                text,
+                                7.2f,
+                                defaultColors.metricTextColor,
+                                WidgetTypographyRenderer.getOutfitMedium(context),
+                                align = Paint.Align.CENTER
+                            )
+                        )
+                    }
+
                     renderPrayerCards(
                         views = views,
                         context = context,
@@ -428,7 +487,8 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             val nextNameColor: Int,
             val countdownColor: Int,
             val feelsLikeColor: Int,
-            val minMaxColor: Int
+            val minMaxColor: Int,
+            val metricTextColor: Int
         )
 
         private fun resolveThemeColors(isDark: Boolean, isBordeaux: Boolean, isCafe: Boolean): CelestialThemeColors {
@@ -448,6 +508,7 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             val countdownColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
             val feelsLikeColor = if (isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#F1F5F9")
             val minMaxColor = if (isDark) Color.parseColor("#CBD5E1") else Color.parseColor("#E2E8F0")
+            val metricTextColor = if (isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#334155")
 
             return CelestialThemeColors(
                 primaryTextColor = primaryTextColor,
@@ -457,7 +518,8 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                 nextNameColor = nextNameColor,
                 countdownColor = countdownColor,
                 feelsLikeColor = feelsLikeColor,
-                minMaxColor = minMaxColor
+                minMaxColor = minMaxColor,
+                metricTextColor = metricTextColor
             )
         }
 
@@ -476,6 +538,22 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
             }
             views.setInt(R.id.widget_celestial_location_pill, "setBackgroundResource", pillRes)
             views.setInt(R.id.widget_celestial_dates_pill, "setBackgroundResource", pillRes)
+
+            // Pastilles météo atmosphériques (Row 1 & Row 2)
+            val metricPillBg = if (isDark) R.drawable.widget_metric_pill_dark else R.drawable.widget_metric_pill_light
+            val metricIds = intArrayOf(
+                R.id.widget_celestial_metric_humidity,
+                R.id.widget_celestial_metric_wind,
+                R.id.widget_celestial_metric_visibility,
+                R.id.widget_celestial_metric_pressure,
+                R.id.widget_celestial_metric_rain,
+                R.id.widget_celestial_metric_dew_point,
+                R.id.widget_celestial_metric_soil_temp,
+                R.id.widget_celestial_metric_cloud_cover
+            )
+            for (id in metricIds) {
+                views.setInt(id, "setBackgroundResource", metricPillBg)
+            }
 
             val nextStripRes = if (isDark) {
                 R.drawable.widget_badge_emerald_dark

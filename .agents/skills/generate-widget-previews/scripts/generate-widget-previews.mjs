@@ -507,6 +507,8 @@ function generateCelestialSvg(mode = 'light') {
   const isLight = mode === 'light';
   const cardBg = isLight ? '#FAF7F2' : '#1C1E22';
   const pillBg = isLight ? '#00798E' : '#0F4D44';
+  const weatherPillBg = isLight ? '#EDE8DF' : '#25282F';
+  const textMetric = isLight ? '#1A1814' : '#C5BEB3';
   const heroStripBg = isLight ? '#00798E' : '#0F4D44';
   const heroStripBorder = isLight ? '#006375' : '#165B50';
   const inactiveCellBg = isLight ? '#EDE8DF' : '#25282F';
@@ -519,27 +521,25 @@ function generateCelestialSvg(mode = 'light') {
   const sunOrStars = isLight
     ? `
       <!-- Soleil d'Or Plein Jour -->
-      <g transform="translate(640, 160)">
-        <circle cx="0" cy="0" r="32" fill="#FBBF24"/>
-        <circle cx="0" cy="0" r="46" fill="#FBBF24" opacity="0.25"/>
+      <g transform="translate(640, 145)">
+        <circle cx="0" cy="0" r="28" fill="#FBBF24"/>
+        <circle cx="0" cy="0" r="42" fill="#FBBF24" opacity="0.25"/>
         <g stroke="#FBBF24" stroke-width="3" stroke-linecap="round">
-          <line x1="0" y1="-44" x2="0" y2="-52"/>
-          <line x1="0" y1="44" x2="0" y2="52"/>
-          <line x1="-44" y1="0" x2="-52" y2="0"/>
-          <line x1="44" y1="0" x2="52" y2="0"/>
-          <line x1="-31" y1="-31" x2="-37" y2="-37"/>
-          <line x1="31" y1="31" x2="37" y2="37"/>
-          <line x1="-31" y1="31" x2="-37" y2="37"/>
-          <line x1="31" y1="-31" x2="37" y2="-37"/>
+          <line x1="0" y1="-40" x2="0" y2="-48"/>
+          <line x1="0" y1="40" x2="0" y2="48"/>
+          <line x1="-40" y1="0" x2="-48" y2="0"/>
+          <line x1="40" y1="0" x2="48" y2="0"/>
+          <line x1="-28" y1="-28" x2="-34" y2="-34"/>
+          <line x1="28" y1="28" x2="34" y2="34"/>
+          <line x1="-28" y1="28" x2="-34" y2="34"/>
+          <line x1="28" y1="-28" x2="34" y2="-34"/>
         </g>
       </g>`
     : `
       <!-- Étoiles Crépusculaires -->
       <g fill="#FFFFFF" opacity="0.75">
-        <circle cx="80" cy="130" r="1.5"/><circle cx="160" cy="120" r="2.0"/>
-        <circle cx="260" cy="140" r="1.4"/><circle cx="370" cy="125" r="1.8"/>
-        <circle cx="480" cy="135" r="2.2"/><circle cx="580" cy="120" r="1.5"/>
-        <circle cx="680" cy="130" r="1.8"/>
+        <circle cx="80" cy="115" r="1.5"/><circle cx="170" cy="110" r="1.8"/>
+        <circle cx="300" cy="120" r="1.4"/><circle cx="450" cy="115" r="2.0"/>
       </g>`;
 
   const dune1 = isLight ? '#B9864F' : '#B45309';
@@ -550,70 +550,88 @@ function generateCelestialSvg(mode = 'light') {
   ${commonDefs}
   <defs>
     <clipPath id="celestialBannerClip">
-      <rect x="40" y="96" width="720" height="308" rx="20" ry="20"/>
+      <rect x="40" y="86" width="720" height="230" rx="18" ry="18"/>
     </clipPath>
   </defs>
 
   <rect x="16" y="16" width="768" height="768" rx="28" ry="28" fill="${cardBg}" stroke="url(#goldGrad)" stroke-width="2.5" filter="url(#shadow)"/>
 
-  <g transform="translate(42, 42)">
-    <rect width="160" height="38" rx="19" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
-    <text x="80" y="25" font-family="'Outfit', sans-serif" font-weight="700" font-size="16" fill="#F2E7D2" text-anchor="middle">Dakar  ↻</text>
+  <g transform="translate(42, 38)">
+    <rect width="160" height="36" rx="18" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <text x="80" y="24" font-family="'Outfit', sans-serif" font-weight="700" font-size="16" fill="#F2E7D2" text-anchor="middle">Dakar  ↻</text>
   </g>
-  <g transform="translate(378, 42)">
-    <rect width="380" height="38" rx="19" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
-    <text x="190" y="25" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#F2E7D2" text-anchor="middle">jeu. 8 oct. • 27 Rabia ath-Thani 1448</text>
+  <g transform="translate(378, 38)">
+    <rect width="380" height="36" rx="18" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
+    <text x="190" y="24" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#F2E7D2" text-anchor="middle">jeu. 8 oct. • 27 Rabia ath-Thani 1448</text>
   </g>
 
   <!-- Bannière Céleste Dynamique -->
   <g clip-path="url(#celestialBannerClip)">
-    <rect x="40" y="96" width="720" height="308" fill="url(#${skyGradId})"/>
+    <rect x="40" y="86" width="720" height="230" fill="url(#${skyGradId})"/>
     ${sunOrStars}
 
-    <path d="M40,240 Q200,195 420,230 T760,210 L760,404 L40,404 Z" fill="${dune1}"/>
+    <path d="M40,195 Q220,165 440,195 T760,180 L760,320 L40,320 Z" fill="${dune1}"/>
     <g fill="#088575" stroke="url(#goldGrad)" stroke-width="1.2">
-      <path d="M480,285 Q515,230 550,285 Z" fill="#00798E"/>
-      <rect x="514" y="220" width="3" height="12" fill="#F8E8AC"/>
-      <circle cx="515" cy="216" r="3" fill="#ECC880"/>
-      <rect x="558" y="200" width="16" height="85" fill="#088575"/>
-      <polygon points="555,200 566,170 577,200" fill="#088575"/>
-      <rect x="563" y="215" width="6" height="12" rx="3" fill="#F8E8AC"/>
-      <rect x="563" y="240" width="6" height="12" rx="3" fill="#F8E8AC"/>
+      <path d="M480,225 Q515,175 550,225 Z" fill="#00798E"/>
+      <rect x="514" y="168" width="3" height="12" fill="#F8E8AC"/>
+      <circle cx="515" cy="164" r="3" fill="#ECC880"/>
+      <rect x="558" y="150" width="16" height="75" fill="#088575"/>
+      <polygon points="555,150 566,122 577,150" fill="#088575"/>
+      <rect x="563" y="168" width="6" height="10" rx="3" fill="#F8E8AC"/>
+      <rect x="563" y="190" width="6" height="10" rx="3" fill="#F8E8AC"/>
     </g>
-    <path d="M40,290 Q220,250 460,298 T760,275 L760,404 L40,404 Z" fill="${dune2}"/>
-    <path d="M40,340 Q300,315 540,348 T760,330 L760,404 L40,404 Z" fill="${dune3}"/>
+    <path d="M40,230 Q260,205 500,240 T760,225 L760,320 L40,320 Z" fill="${dune2}"/>
+    <path d="M40,260 Q320,245 560,270 T760,255 L760,320 L40,320 Z" fill="${dune3}"/>
 
-    <g transform="translate(62, 312)">
-      <circle cx="24" cy="24" r="16" fill="#FBBF24"/>
-      <circle cx="24" cy="24" r="22" fill="#F59E0B" opacity="0.35"/>
-      <path d="M22,34 A14,14 0 0,1 46,28 A12,12 0 0,1 58,38 A10,10 0 0,1 50,48 L18,48 A12,12 0 0,1 22,34 Z" fill="#FFFFFF" opacity="0.95"/>
+    <g transform="translate(60, 230)">
+      <circle cx="22" cy="22" r="15" fill="#FBBF24"/>
+      <path d="M20,32 A13,13 0 0,1 42,26 A11,11 0 0,1 54,35 A9,9 0 0,1 46,45 L16,45 A11,11 0 0,1 20,32 Z" fill="#FFFFFF" opacity="0.95"/>
     </g>
-    <text x="140" y="372" font-family="'Outfit', sans-serif" font-weight="900" font-size="64" fill="#FFFFFF">30°</text>
-    <text x="270" y="335" font-family="'Outfit', sans-serif" font-weight="700" font-size="20" fill="#FFFFFF">${isLight ? 'Ensoleillé' : 'Couvert'}</text>
-    <text x="270" y="358" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#F1F5F9">Ressenti 35°</text>
-    <text x="270" y="381" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#E2E8F0">Auj. 25° / 31°</text>
+    <text x="135" y="284" font-family="'Outfit', sans-serif" font-weight="900" font-size="54" fill="#FFFFFF">30°</text>
+    <text x="256" y="254" font-family="'Outfit', sans-serif" font-weight="700" font-size="18" fill="#FFFFFF">${isLight ? 'Ensoleillé' : 'Couvert'}</text>
+    <text x="256" y="274" font-family="'Outfit', sans-serif" font-weight="500" font-size="14.5" fill="#F1F5F9">Ressenti 35°</text>
+    <text x="256" y="294" font-family="'Outfit', sans-serif" font-weight="500" font-size="14.5" fill="#E2E8F0">Auj. 25° / 31°</text>
   </g>
 
-  <g transform="translate(42, 424)">
-    <rect width="716" height="54" rx="15" fill="${heroStripBg}" stroke="${heroStripBorder}" stroke-width="1.2"/>
-    <text x="24" y="34" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="#E0F2FE" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
-    <text x="188" y="34" font-family="'Outfit', sans-serif" font-size="16" fill="#E0F2FE"> · </text>
-    <text x="210" y="35" font-family="'Outfit', sans-serif" font-weight="900" font-size="23" fill="#F2E7D2">Asr</text>
-    <text x="692" y="35" font-family="'Outfit', sans-serif" font-weight="500" font-size="19" fill="#F2E7D2" text-anchor="end">dans 42 min</text>
+  <!-- Métriques Atmosphériques : Ligne 1 -->
+  <g transform="translate(42, 326)">
+    <g transform="translate(0, 0)"><rect width="137" height="32" rx="9" fill="${weatherPillBg}"/><text x="68" y="21" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">💧 74%</text></g>
+    <g transform="translate(144, 0)"><rect width="137" height="32" rx="9" fill="${weatherPillBg}"/><text x="68" y="21" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">💨 9 km/h</text></g>
+    <g transform="translate(288, 0)"><rect width="137" height="32" rx="9" fill="${weatherPillBg}"/><text x="68" y="21" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">👁 21 km</text></g>
+    <g transform="translate(432, 0)"><rect width="141" height="32" rx="9" fill="${weatherPillBg}"/><text x="70" y="21" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">⏲ 1010 hPa</text></g>
+    <g transform="translate(579, 0)"><rect width="137" height="32" rx="9" fill="${weatherPillBg}"/><text x="68" y="21" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">☂ 20%</text></g>
   </g>
 
-  <text x="44" y="504" font-family="'Outfit', sans-serif" font-weight="500" font-size="14.5" fill="${textNameInactive}">Dhouhr · 12:58</text>
-  <rect x="175" y="496" width="450" height="7" rx="3.5" fill="${inactiveCellBg}"/>
-  <rect x="175" y="496" width="355" height="7" rx="3.5" fill="${isLight ? 'url(#petroleGrad)' : 'url(#emeraldGrad)'}"/>
-  <text x="758" y="504" font-family="'Outfit', sans-serif" font-weight="500" font-size="14.5" fill="${textNameInactive}" text-anchor="end">79% écoulé</text>
+  <!-- Métriques Atmosphériques : Ligne 2 -->
+  <g transform="translate(42, 364)">
+    <g transform="translate(0, 0)"><rect width="233" height="32" rx="9" fill="${weatherPillBg}"/><text x="116" y="21" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">💧 Rosée 24°</text></g>
+    <g transform="translate(241, 0)"><rect width="233" height="32" rx="9" fill="${weatherPillBg}"/><text x="116" y="21" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">🌡 Sol 32°</text></g>
+    <g transform="translate(482, 0)"><rect width="234" height="32" rx="9" fill="${weatherPillBg}"/><text x="117" y="21" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">☁ Nuages 100%</text></g>
+  </g>
 
-  <g transform="translate(42, 528)">
-    <g transform="translate(0, 0)"><rect width="113" height="224" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Fajr</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">05:49</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">الفجر</text></g>
-    <g transform="translate(120, 0)"><rect width="113" height="224" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="${textNameInactive}" text-anchor="middle">Chourouq</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">07:00</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="19" fill="${textArabicInactive}" text-anchor="middle">الشروق</text></g>
-    <g transform="translate(241, 0)"><rect width="113" height="224" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Dhouhr</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">12:58</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">الظهر</text></g>
-    <g transform="translate(362, 0)"><rect width="113" height="224" rx="16" fill="${activeCellBg}" stroke="#46A081" stroke-width="2"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="700" font-size="19" fill="#A7F3D0" text-anchor="middle">Asr</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="900" font-size="28" fill="#F2E7D2" text-anchor="middle">16:18</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="22" fill="#A7F3D0" text-anchor="middle">العصر</text></g>
-    <g transform="translate(483, 0)"><rect width="113" height="224" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Maghrib</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">18:54</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">المغرب</text></g>
-    <g transform="translate(603, 0)"><rect width="113" height="224" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="44" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="${textNameInactive}" text-anchor="middle">Icha</text><text x="56.5" y="118" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">20:01</text><text x="56.5" y="184" font-family="'KFGQPC', serif" font-size="21" fill="${textArabicInactive}" text-anchor="middle">العشاء</text></g>
+  <!-- Prochaine Prière Strip (amincie) -->
+  <g transform="translate(42, 404)">
+    <rect width="716" height="44" rx="13" fill="${heroStripBg}" stroke="${heroStripBorder}" stroke-width="1.2"/>
+    <text x="24" y="28" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#E0F2FE" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
+    <text x="182" y="28" font-family="'Outfit', sans-serif" font-size="15" fill="#E0F2FE"> · </text>
+    <text x="202" y="29" font-family="'Outfit', sans-serif" font-weight="900" font-size="21" fill="#F2E7D2">Asr</text>
+    <text x="692" y="29" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="#F2E7D2" text-anchor="end">dans 42 min</text>
+  </g>
+
+  <!-- Barre de progression -->
+  <text x="44" y="468" font-family="'Outfit', sans-serif" font-weight="500" font-size="13.5" fill="${textNameInactive}">Dhouhr · 12:58</text>
+  <rect x="170" y="461" width="460" height="6" rx="3" fill="${inactiveCellBg}"/>
+  <rect x="170" y="461" width="360" height="6" rx="3" fill="${isLight ? 'url(#petroleGrad)' : 'url(#emeraldGrad)'}"/>
+  <text x="758" y="468" font-family="'Outfit', sans-serif" font-weight="500" font-size="13.5" fill="${textNameInactive}" text-anchor="end">79% écoulé</text>
+
+  <!-- 6 Horaires de prières -->
+  <g transform="translate(42, 484)">
+    <g transform="translate(0, 0)"><rect width="113" height="270" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="48" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Fajr</text><text x="56.5" y="140" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">05:49</text><text x="56.5" y="222" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">الفجر</text></g>
+    <g transform="translate(120, 0)"><rect width="113" height="270" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="48" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="${textNameInactive}" text-anchor="middle">Chourouq</text><text x="56.5" y="140" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">07:00</text><text x="56.5" y="222" font-family="'KFGQPC', serif" font-size="19" fill="${textArabicInactive}" text-anchor="middle">الشروق</text></g>
+    <g transform="translate(241, 0)"><rect width="113" height="270" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="48" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Dhouhr</text><text x="56.5" y="140" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">12:58</text><text x="56.5" y="222" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">الظهر</text></g>
+    <g transform="translate(362, 0)"><rect width="113" height="270" rx="16" fill="${activeCellBg}" stroke="#46A081" stroke-width="2"/><text x="56.5" y="48" font-family="'Outfit', sans-serif" font-weight="700" font-size="19" fill="#A7F3D0" text-anchor="middle">Asr</text><text x="56.5" y="140" font-family="'Outfit', sans-serif" font-weight="900" font-size="28" fill="#F2E7D2" text-anchor="middle">16:18</text><text x="56.5" y="222" font-family="'KFGQPC', serif" font-size="22" fill="#A7F3D0" text-anchor="middle">العصر</text></g>
+    <g transform="translate(483, 0)"><rect width="113" height="270" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="48" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="${textNameInactive}" text-anchor="middle">Maghrib</text><text x="56.5" y="140" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">18:54</text><text x="56.5" y="222" font-family="'KFGQPC', serif" font-size="20" fill="${textArabicInactive}" text-anchor="middle">المغرب</text></g>
+    <g transform="translate(603, 0)"><rect width="113" height="270" rx="16" fill="${inactiveCellBg}"/><text x="56.5" y="48" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="${textNameInactive}" text-anchor="middle">Icha</text><text x="56.5" y="140" font-family="'Outfit', sans-serif" font-weight="700" font-size="26" fill="${textTimeInactive}" text-anchor="middle">20:01</text><text x="56.5" y="222" font-family="'KFGQPC', serif" font-size="21" fill="${textArabicInactive}" text-anchor="middle">العشاء</text></g>
   </g>
 </svg>`;
 }
