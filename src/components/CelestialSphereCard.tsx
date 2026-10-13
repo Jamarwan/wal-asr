@@ -39,6 +39,7 @@ interface Props {
   activeEventSubtitle?: string | null;
   activeEventTarget?: 'sun' | 'moon' | 'both' | null;
   onResetToLive?: () => void;
+  showExegesis?: boolean;
 }
 
 export const CelestialSphereCard: React.FC<Props> = ({
@@ -54,6 +55,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
   activeEventSubtitle = null,
   activeEventTarget = null,
   onResetToLive,
+  showExegesis = false,
 }) => {
   const { theme, isDark } = useTheme();
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
@@ -935,29 +937,31 @@ export const CelestialSphereCard: React.FC<Props> = ({
           )}
         </View>
 
-        {/* Note exégétique et cosmologique : « Kullun yajrî » (Trajectoires célestes) */}
-        <View style={styles.exegesisSection}>
-          <View style={[styles.exegesisDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }]} />
-          <View style={[styles.exegesisHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.exegesisIconWrap, { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.15)' : 'rgba(177, 131, 54, 0.12)' }]}>
-              <Ionicons name="planet-outline" size={13} color={theme.gold} />
+        {/* Note exégétique et cosmologique : « Kullun yajrî » (Trajectoires célestes) - Uniquement si showExegesis est vrai */}
+        {showExegesis && (
+          <View style={styles.exegesisSection}>
+            <View style={[styles.exegesisDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }]} />
+            <View style={[styles.exegesisHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.exegesisIconWrap, { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.15)' : 'rgba(177, 131, 54, 0.12)' }]}>
+                <Ionicons name="planet-outline" size={13} color={theme.gold} />
+              </View>
+              <Text style={[styles.exegesisTitle, { color: theme.gold }, isRTL && { textAlign: 'right' }]}>
+                {language === 'ar'
+                  ? 'جريان الشمس والقمر (« كُلٌّ يَجْرِي ») :'
+                  : language === 'en'
+                  ? 'The Course of the Sun and Moon (“Kullun yajrī” - كُلٌّ يَجْرِي) :'
+                  : 'La trajectoire du Soleil et de la Lune (« Kullun yajrî » - كُلٌّ يَجْرِي) :'}
+              </Text>
             </View>
-            <Text style={[styles.exegesisTitle, { color: theme.gold }, isRTL && { textAlign: 'right' }]}>
+            <Text style={[styles.exegesisBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
               {language === 'ar'
-                ? 'جريان الشمس والقمر (« كُلٌّ يَجْرِي ») :'
+                ? 'يربط القرآن الكريم هذا التكوير بحركة الأجرام السماوية للشمس والقمر، مؤكداً أن كلاً منهما يتحرك في فلك ومسار محدد إلى أجل مسمى.'
                 : language === 'en'
-                ? 'The Course of the Sun and Moon (“Kullun yajrī” - كُلٌّ يَجْرِي) :'
-                : 'La trajectoire du Soleil et de la Lune (« Kullun yajrî » - كُلٌّ يَجْرِي) :'}
+                ? 'The verse directly links this wrapping to the celestial mechanics of the Sun and Moon, affirming that each travels along a defined orbit until an appointed term.'
+                : 'Le verset relie directement cet enroulement à la mécanique céleste du Soleil et de la Lune, affirmant que chacun d’eux se déplace le long d’une orbite définie jusqu’à un terme précis.'}
             </Text>
           </View>
-          <Text style={[styles.exegesisBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
-            {language === 'ar'
-              ? 'يربط القرآن الكريم هذا التكوير بحركة الأجرام السماوية للشمس والقمر، مؤكداً أن كلاً منهما يتحرك في فلك ومسار محدد إلى أجل مسمى.'
-              : language === 'en'
-              ? 'The verse directly links this wrapping to the celestial mechanics of the Sun and Moon, affirming that each travels along a defined orbit until an appointed term.'
-              : 'Le verset relie directement cet enroulement à la mécanique céleste du Soleil et de la Lune, affirmant que chacun d’eux se déplace le long d’une orbite définie jusqu’à un terme précis.'}
-          </Text>
-        </View>
+        )}
     </>
   );
 

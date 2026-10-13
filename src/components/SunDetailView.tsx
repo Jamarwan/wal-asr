@@ -935,6 +935,7 @@ export const SunDetailView: React.FC<Props> = ({
           lat={lat}
           lon={lon}
           language={language}
+          showExegesis={true}
         />
       </View>
 
