@@ -561,15 +561,14 @@ function recolor(
     for (const [day, night] of ACCENTS) map[day] = lerpHex(day, night, darkMix);
     out = out.replace(COLOR_RE, (m) => map[m.toLowerCase()] ?? m);
 
-    // Éléments blancs : étoiles (atténuées par les nuages) ou façades des bâtiments (assombries la nuit)
+    // Éléments blancs : façades des bâtiments (assombries la nuit), et élimination des anciennes étoiles statiques
+    // (les vraies étoiles astronomiques en temps réel sont désormais générées dynamiquement dans bodiesSvg)
     const wallColor = lerpHex(WALL_DAY, WALL_NIGHT, darkMix);
-    const effectiveStar = sky.star * Math.max(0, 1 - cloudTotal / 75);
-    const starOp = effectiveStar.toFixed(2);
 
     out = out.replace(PATH_RE, (el) => {
         if (!el.includes('fill="#fff"')) return el;
         if (STAR_D_RE.test(el)) {
-            return effectiveStar < 0.999 ? el.replace('fill="#fff"', `fill="#fff" opacity="${starOp}"`) : el;
+            return ''; // Supprime définitivement les anciennes étoiles statiques dessinées dans le SVG d'origine
         }
         return el.replace('fill="#fff"', `fill="${wallColor}"`);
     });
@@ -648,15 +647,15 @@ export function computeDynamicBannerState(
     }
 
     let bodiesSvg = "";
-    if (lat !== undefined && lon !== undefined) {
-        try {
-            bodiesSvg = buildSkyBodiesSvg(computeSkyBodies(now, lat, lon), {
-                sunAlt: altKey,
-                cloudCoverPct: weather?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
-                warmth: extinction.sunsetWarmthFactor,
-            });
-        } catch { }
-    }
+    const effLat = lat !== undefined ? lat : 14.7167; // Dakar par défaut si coordonnées en cours de chargement
+    const effLon = lon !== undefined ? lon : -17.4677;
+    try {
+        bodiesSvg = buildSkyBodiesSvg(computeSkyBodies(now, effLat, effLon), {
+            sunAlt: altKey,
+            cloudCoverPct: weather?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
+            warmth: extinction.sunsetWarmthFactor,
+        });
+    } catch { }
 
     return {
         xml: recolor(lightXml, sky, darkMix, weather ?? null, altKey, bodiesSvg),

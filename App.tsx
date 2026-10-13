@@ -621,7 +621,12 @@ function MainScreen({
   const loadWeather = useCallback(async (lat: number, lon: number, cityName: string) => {
     try {
       const data = await fetchCurrentWeather(lat, lon, cityName);
-      setWeather(data);
+      setWeather((prev) => {
+        if (!data.fetchedAt && prev.fetchedAt) {
+          return prev;
+        }
+        return data;
+      });
       lastWeatherFetchTimeRef.current = Date.now();
     } catch (e) {
       console.log('Weather fetch error:', e);

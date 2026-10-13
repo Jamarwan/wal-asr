@@ -1015,10 +1015,10 @@ window.onerror = function(msg, url, line, col, err) {
       else if (d === 'W') targetObsYaw = -Math.PI / 2;
     } else {
       targetWorldRotX = 0;
-      if (d === 'N') targetWorldRotY = Math.PI;
-      else if (d === 'E') targetWorldRotY = -Math.PI / 2;
-      else if (d === 'S') targetWorldRotY = 0;
-      else if (d === 'W') targetWorldRotY = Math.PI / 2;
+      if (d === 'N') targetWorldRotY = 0;
+      else if (d === 'E') targetWorldRotY = Math.PI / 2;
+      else if (d === 'S') targetWorldRotY = Math.PI;
+      else if (d === 'W') targetWorldRotY = -Math.PI / 2;
     }
   };
 
@@ -1094,7 +1094,7 @@ window.onerror = function(msg, url, line, col, err) {
     if (currentCameraMode === 'observer') {
       targetObsYaw = radHeading;
     } else {
-      targetWorldRotY = radHeading + Math.PI;
+      targetWorldRotY = radHeading;
     }
   };
 

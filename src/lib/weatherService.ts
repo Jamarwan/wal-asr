@@ -119,12 +119,15 @@ const CACHE_MAX_DEG = 0.25;                // ~25 km : même lieu
 let memoryWeatherCache: CurrentWeather | null = null;
 
 function isCacheUsable(c: CurrentWeather | null, lat: number, lon: number): c is CurrentWeather {
-  if (!c || c.fetchedAt === undefined || c.lat === undefined || c.lon === undefined) return false;
+  if (!c || c.fetchedAt === undefined) return false;
   if (Date.now() - c.fetchedAt > CACHE_MAX_AGE_MS) return false;
-  return Math.abs(c.lat - lat) <= CACHE_MAX_DEG && Math.abs(c.lon - lon) <= CACHE_MAX_DEG;
+  if (c.lat !== undefined && c.lon !== undefined) {
+    return Math.abs(c.lat - lat) <= CACHE_MAX_DEG && Math.abs(c.lon - lon) <= CACHE_MAX_DEG;
+  }
+  return true;
 }
 
-async function fetchWithTimeout(url: string, timeoutMs: number = 7000): Promise<Response> {
+async function fetchWithTimeout(url: string, timeoutMs: number = 10000): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -140,10 +143,67 @@ async function fetchWithTimeout(url: string, timeoutMs: number = 7000): Promise<
  * `new Date("2026-10-02T14:00")` l'interpréterait dans le fuseau de l'APPAREIL, ce qui fausse
  * isSunUp et la recherche de l'heure courante dès que l'appareil n'est pas dans le fuseau du lieu.
  */
-function parseLocalIso(iso: string, utcOffsetSeconds: number): Date {
+export function parseLocalIso(iso: string, utcOffsetSeconds: number): Date {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
   if (!m) return new Date(iso);
   return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - utcOffsetSeconds * 1000);
+}
+
+/**
+ * Recalcule dynamiquement la tranche glissante des 24 prochaines heures en temps réel à partir de `now`,
+ * évitant tout décalage d'affichage au passage d'une nouvelle heure ou de minuit.
+ */
+export function getActive24hForecast(
+  hourly: HourlyWeather[],
+  now: Date,
+  utcOffsetSeconds: number = 0,
+  currentWeather?: {
+    tempC?: number;
+    conditionCode?: number;
+    isDay?: boolean;
+    rainingNow?: boolean;
+    curRateMmH?: number;
+    humidity?: number;
+    windKph?: number;
+  }
+): HourlyWeather[] {
+  if (!hourly || hourly.length === 0) return [];
+
+  const nowMs = now.getTime();
+  // Trouve l'index de l'heure en cours : créneau [tMs, tMs + 3600000[
+  let startIdx = hourly.findIndex((h) => {
+    const tMs = parseLocalIso(h.time, utcOffsetSeconds).getTime();
+    return tMs <= nowMs && tMs + 3600000 > nowMs;
+  });
+
+  if (startIdx < 0) {
+    // Fallback : première heure dont la fin est après maintenant
+    startIdx = hourly.findIndex(
+      (h) => parseLocalIso(h.time, utcOffsetSeconds).getTime() > nowMs - 3600000
+    );
+  }
+  if (startIdx < 0) startIdx = 0;
+
+  const slice = hourly.slice(startIdx, startIdx + 24);
+  return slice.map((item, idx) => {
+    const isMaint = idx === 0;
+    const hourLabel = isMaint ? 'Maint.' : `${item.time.slice(11, 13)}:00`;
+    return {
+      ...item,
+      label: hourLabel,
+      tempC: isMaint && currentWeather?.tempC != null ? currentWeather.tempC : item.tempC,
+      conditionCode: isMaint && currentWeather?.conditionCode != null ? currentWeather.conditionCode : item.conditionCode,
+      isDay: isMaint && currentWeather?.isDay != null ? currentWeather.isDay : item.isDay,
+      precipitationProbabilityPct:
+        isMaint && currentWeather?.rainingNow ? 100 : item.precipitationProbabilityPct,
+      precipitationMm:
+        isMaint && currentWeather?.curRateMmH != null ? currentWeather.curRateMmH : item.precipitationMm,
+      humidityPct:
+        isMaint && currentWeather?.humidity != null ? currentWeather.humidity : item.humidityPct,
+      windSpeedKmh:
+        isMaint && currentWeather?.windKph != null ? currentWeather.windKph : item.windSpeedKmh,
+    };
+  });
 }
 
 /** AOD & poussières (CAMS). Ne rejette jamais : renvoie les valeurs par défaut en cas d'échec. */
@@ -170,7 +230,7 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
   const now = new Date();
   const isDay = isSunUp(lat, lon, now);
   const hourly: HourlyWeather[] = [];
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 48; i++) {
     const hDate = new Date(now.getTime() + i * 3600000);
     const hIsDay = isSunUp(lat, lon, hDate);
     const label = i === 0 ? 'Maint.' : `${String(hDate.getHours()).padStart(2, '0')}:00`;
@@ -257,9 +317,14 @@ export async function fetchCurrentWeather(
 
     let res: Response | null = null;
     try {
-      res = await fetchWithTimeout(forecastUrl, 7000);
+      res = await fetchWithTimeout(forecastUrl, 10000);
     } catch {
-      res = null;
+      try {
+        await new Promise((r) => setTimeout(r, 1000));
+        res = await fetchWithTimeout(forecastUrl, 10000);
+      } catch {
+        res = null;
+      }
     }
 
     if (!res || !res.ok) {
@@ -297,7 +362,7 @@ export async function fetchCurrentWeather(
     const curCloudCover = Math.round(data.current?.cloud_cover ?? -1);
     const { code, desc } = wmoToOwm(curWmo, isDay, curCloudCover);
 
-    // 1. Prévisions horaires 24h
+    // 1. Prévisions horaires (stockage étendu jusqu'à 72h pour glissement dynamique temps réel)
     const hourly: HourlyWeather[] = [];
     const times: string[] = data.hourly?.time || [];
     const temps: number[] = data.hourly?.temperature_2m || [];
@@ -310,14 +375,12 @@ export async function fetchCurrentWeather(
     const hourlyCloudCovers: number[] = data.hourly?.cloud_cover || [];
 
     // Créneau de l'HEURE EN COURS (ex. 01:00 à 01:46) : la première heure dont la fin est après maintenant.
-    // (L'ancien critère « >= maintenant − 30 min » choisissait 02:00 dès 01:30, et le créneau 02:00
-    //  disparaissait alors de la liste, absorbé par « Maint. ».)
     const currentHourIndex = times.findIndex(
       (t: string) => parseLocalIso(t, utcOffsetSeconds).getTime() > now.getTime() - 3600000
     );
     const startIdx = currentHourIndex >= 0 ? currentHourIndex : 0;
 
-    for (let i = startIdx; i < Math.min(startIdx + 24, times.length); i++) {
+    for (let i = startIdx; i < Math.min(startIdx + 72, times.length); i++) {
       const tIso = times[i];
       const hDate = parseLocalIso(tIso, utcOffsetSeconds); // instant réel
       const hIsDay = isSunUp(lat, lon, hDate);

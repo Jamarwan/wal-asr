@@ -10,6 +10,8 @@
 
 import * as Astronomy from 'astronomy-engine';
 import { calculateMoonLimbOrientation, smoothstep } from './astronomyPhysics';
+import { BRIGHT_STARS } from './celestialService';
+import { STAR_SPECTRA } from '../components/StarAstroIcon';
 
 const DEG2RAD = Math.PI / 180;
 
@@ -53,6 +55,24 @@ export interface SkyBodyState {
     y: number;
 }
 
+export interface SkyStar {
+    key: string;
+    alt: number;
+    az: number;
+    x: number;
+    y: number;
+    mag: number;
+    distLy: number;
+    coreR: number;
+    haloR: number;
+    glowR: number;
+    spikeLen: number;
+    coreColor: string;
+    glowColor: string;
+    tintColor: string;
+    isSuper: boolean;
+}
+
 export interface SkyBodies {
     sun: SkyBodyState;
     moon: SkyBodyState & {
@@ -61,6 +81,7 @@ export interface SkyBodies {
     };
     sunArc: Array<[number, number]>;
     moonArc: Array<[number, number]>;
+    stars: SkyStar[];
 }
 
 function bodyAlt(body: Astronomy.Body, date: Date, obs: Astronomy.Observer): number {
@@ -163,6 +184,67 @@ export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodie
     const illum = Astronomy.Illumination(Astronomy.Body.Moon, date);
     const orient = calculateMoonLimbOrientation(date, lat, lon);
 
+    // ── Étoiles authentiques au-dessus de l'horizon en temps réel ──
+    const stars: SkyStar[] = [];
+    const azCenter = lat < 0 ? 0 : 180; // Hémisphère Sud regarde vers le Nord (0°), Hémisphère Nord vers le Sud (180°)
+    const fovAz = 220; // 220° de panorama azimutal étendu
+    const pxPerAzDeg = (BANNER_SKY.xMax - BANNER_SKY.xMin) / fovAz;
+    const xCenter = (BANNER_SKY.xMin + BANNER_SKY.xMax) / 2;
+
+    for (const s of BRIGHT_STARS) {
+        try {
+            const h0 = Astronomy.Horizon(date, obs, s.ra, s.dec, 'normal');
+            if (h0.altitude > 0) {
+                let deltaAz = ((h0.azimuth - azCenter + 540) % 360) - 180;
+                const x = xCenter + (lat < 0 ? -deltaAz : deltaAz) * pxPerAzDeg;
+                const y = altitudeToY(h0.altitude);
+
+                // Cadre visible de la bannière
+                if (x >= 30 && x <= BANNER_SKY.width - 30) {
+                    const spec = STAR_SPECTRA[s.key] || {
+                        core: '#FFFFFF',
+                        glow: '#E2E8F0',
+                        tint: 'rgba(226, 232, 240, 0.35)',
+                        isSuperBright: false,
+                    };
+
+                    // Règle Mix Proximité & Magnitude (Échelle 2.0x adaptée au viewBox 1470×500) :
+                    // 1. Proximité : Plus l'étoile est proche (ex: Sirius 8.6 al), plus le point central est grand
+                    const logMin = Math.log(8.0);
+                    const logMax = Math.log(3000.0);
+                    const logD = Math.log(Math.max(8.0, s.distLy));
+                    const proximityNorm = Math.max(0, Math.min(1, (logMax - logD) / (logMax - logMin)));
+                    const coreR = (1.6 + 2.2 * proximityNorm) * 2.0; // 3.2px à 7.6px
+
+                    // 2. Magnitude visuelle : Plus la magnitude est faible/négative, plus le halo rayonne
+                    const magWeight = Math.max(0, Math.min(1, (2.5 - s.mag) / 4.0));
+                    const glowR = (coreR / 2.0 + 1.8 + 4.5 * magWeight) * 2.0;
+                    const haloR = (coreR / 2.0 + 0.8 + 2.2 * magWeight) * 2.0;
+                    const isSuper = spec.isSuperBright || s.mag <= 0.6;
+                    const spikeLen = isSuper ? glowR * 1.35 : 0;
+
+                    stars.push({
+                        key: s.key,
+                        alt: h0.altitude,
+                        az: h0.azimuth,
+                        x,
+                        y,
+                        mag: s.mag,
+                        distLy: s.distLy,
+                        coreR,
+                        haloR,
+                        glowR,
+                        spikeLen,
+                        coreColor: spec.core,
+                        glowColor: spec.glow,
+                        tintColor: spec.tint,
+                        isSuper,
+                    });
+                }
+            }
+        } catch { }
+    }
+
     return {
         sun: sun.state,
         moon: {
@@ -172,6 +254,7 @@ export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodie
         },
         sunArc: sun.arc,
         moonArc: moon.arc,
+        stars,
     };
 }
 
@@ -211,6 +294,53 @@ export interface SkyBodiesRenderOptions {
 export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): string {
     const cloudDim = 1 - 0.35 * clamp(opt.cloudCoverPct / 100, 0, 1);
     let out = '';
+
+    // ── Étoiles réelles au-dessus de l'horizon (Harvard spectra, magnitude, distance) ──
+    if (b.stars && b.stars.length > 0 && opt.sunAlt < 0) {
+        let starsGroup = '';
+        for (const st of b.stars) {
+            // Réalisme optique absolu identique à CelestialMeridianSkyChart :
+            // 1. Plein jour (sunAlt >= 0°) : disparaissent totalement (opacité = 0).
+            // 2. Crépuscule (0° > sunAlt > -12°) : émergence graduelle selon la magnitude apparente.
+            // 3. Nuit noire (sunAlt <= -12°) : opacité et rayonnement à 100%.
+            let starOpacity = 0;
+            const altStart = Math.min(-0.5, -1.0 - (st.mag + 1.5) * 1.5);
+            const altFull = -12.0;
+            if (opt.sunAlt <= altFull) {
+                starOpacity = 1.0;
+            } else if (opt.sunAlt < altStart) {
+                const t = (altStart - opt.sunAlt) / (altStart - altFull);
+                starOpacity = Math.min(1.0, Math.max(0, 0.5 - 0.5 * Math.cos(t * Math.PI)));
+            }
+
+            // Extinction douce à l'horizon terrestre (masse d'air atmosphérique au ras de l'horizon)
+            const horizonFade = smoothstep(0.5, 3.5, st.alt);
+            const effectiveStarOp = starOpacity * horizonFade * cloudDim;
+
+            if (effectiveStarOp <= 0.01) continue;
+
+            const opStr = effectiveStarOp.toFixed(2);
+            starsGroup +=
+                `<g opacity="${opStr}">` +
+                // Halo externe diffus de la couleur spectrale Harvard
+                `<circle cx="${st.x.toFixed(1)}" cy="${st.y.toFixed(1)}" r="${st.glowR.toFixed(1)}" fill="${st.tintColor}"/>` +
+                // Halo interne concentré
+                `<circle cx="${st.x.toFixed(1)}" cy="${st.y.toFixed(1)}" r="${st.haloR.toFixed(1)}" fill="${st.glowColor}" opacity="0.65"/>` +
+                // Aigrettes de diffraction télescopique ✦ pour étoiles très brillantes
+                (st.spikeLen > 0
+                    ? `<g stroke="${st.coreColor}" stroke-width="1.3" opacity="0.8" stroke-linecap="round">` +
+                      `<line x1="${(st.x - st.spikeLen).toFixed(1)}" y1="${st.y.toFixed(1)}" x2="${(st.x + st.spikeLen).toFixed(1)}" y2="${st.y.toFixed(1)}"/>` +
+                      `<line x1="${st.x.toFixed(1)}" y1="${(st.y - st.spikeLen).toFixed(1)}" x2="${st.x.toFixed(1)}" y2="${(st.y + st.spikeLen).toFixed(1)}"/>` +
+                      `</g>`
+                    : '') +
+                // Cœur lumineux intense dont la dimension est proportionnelle à la proximité réelle
+                `<circle cx="${st.x.toFixed(1)}" cy="${st.y.toFixed(1)}" r="${st.coreR.toFixed(1)}" fill="${st.coreColor}"/>` +
+                `</g>`;
+        }
+        if (starsGroup) {
+            out += `<g id="wa-real-stars">${starsGroup}</g>`;
+        }
+    }
 
     // Trajectoires (pointillés discrets)
     const sunArcVis = smoothstep(-6, 0, opt.sunAlt);

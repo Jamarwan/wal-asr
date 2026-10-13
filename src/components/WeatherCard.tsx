@@ -4,7 +4,7 @@ import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Path, Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import LottieView from 'lottie-react-native';
 import { useTheme } from '../theme/ThemeContext';
-import { CurrentWeather, HourlyWeather, DailyWeather } from '../lib/weatherService';
+import { CurrentWeather, HourlyWeather, DailyWeather, getActive24hForecast, parseLocalIso } from '../lib/weatherService';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import MoonPhaseIcon from './MoonPhaseIcon';
 
@@ -332,21 +332,45 @@ export function WeatherCard({
     return calculateTides(effectiveLat, effectiveLon, now, language);
   }, [lat, lon, now, language]);
 
+  // Tranche glissante des 24 prochaines heures recalculée en temps réel selon `now`
+  const displayHourly = useMemo(() => {
+    if (!weather.hourly || weather.hourly.length === 0) return [];
+    return getActive24hForecast(weather.hourly, now, weather.utcOffsetSeconds ?? 0, {
+      tempC: weather.tempC,
+      conditionCode: weather.conditionCode,
+      isDay: weather.isDay,
+      rainingNow: (weather.precipitationMm ?? 0) >= 0.1,
+      curRateMmH: weather.precipitationMm ?? 0,
+      humidity: weather.humidity,
+      windKph: weather.windKph,
+    });
+  }, [
+    weather.hourly,
+    now,
+    weather.utcOffsetSeconds,
+    weather.tempC,
+    weather.conditionCode,
+    weather.isDay,
+    weather.precipitationMm,
+    weather.humidity,
+    weather.windKph,
+  ]);
+
   // Prepare humidity spline curve data
   const { humidityPoints, humLineD, humAreaD } = useMemo(() => {
-    if (!weather.hourly || weather.hourly.length === 0) {
+    if (!displayHourly || displayHourly.length === 0) {
       return { humidityPoints: [], humLineD: '', humAreaD: '' };
     }
     const stepX = 58;
     const height = 44;
-    const pts = weather.hourly.map((h, i) => {
+    const pts = displayHourly.map((h, i) => {
       const hum = Math.min(100, Math.max(0, h.humidityPct));
       const y = height - (hum / 100.0) * (height - 8) - 4;
       return { x: i * stepX + 29, y };
     });
     const { lineD, areaD } = buildHumiditySpline(pts, height);
     return { humidityPoints: pts, humLineD: lineD, humAreaD: areaD };
-  }, [weather.hourly]);
+  }, [displayHourly]);
 
   return (
     <View style={styles.container}>
@@ -502,7 +526,7 @@ export function WeatherCard({
       </GoldBorderCard>
 
       {/* ── 2. 24h Hourly Forecast (Modale YO style) ── */}
-      {weather.hourly && weather.hourly.length > 0 && (
+      {displayHourly && displayHourly.length > 0 && (
         <View style={styles.sectionWrap}>
           <Text style={[styles.sectionTitle, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
             {isRTL ? 'توقعات ٢٤ ساعة' : language === 'en' ? '24-HOUR FORECAST' : 'PRÉVISIONS 24 HEURES'}
@@ -515,41 +539,44 @@ export function WeatherCard({
             style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
             contentContainerStyle={styles.hourlyList}
           >
-            {weather.hourly.map((item: HourlyWeather, idx: number) => (
-              <View
-                key={`${item.time}-${idx}`}
-                style={[
-                  styles.hourlyItem,
-                  { backgroundColor: theme.card, borderColor: theme.cardBorder },
-                  isRTL && { transform: [{ scaleX: -1 }] },
-                ]}
-              >
-                <Text style={[styles.hourlyTemp, { color: theme.textPrimary }]}>
-                  {'\u200E'}{isRTL ? toArabicDigits(item.tempC) : item.tempC}°
-                </Text>
+            {displayHourly.map((item: HourlyWeather, idx: number) => {
+              const hCode = idx === 0 ? weather.conditionCode : item.conditionCode;
+              const hIsDay = idx === 0 ? weather.isDay : item.isDay;
+              const hDate = parseLocalIso(item.time, weather.utcOffsetSeconds ?? 0);
 
-                <View style={styles.hourlyRainContainer}>
-                  {item.precipitationProbabilityPct > 0 ? (
-                    <Text style={styles.hourlyRainBadge}>
-                      {isRTL ? `${toArabicDigits(item.precipitationProbabilityPct)}٪` : `${item.precipitationProbabilityPct}%`}
-                    </Text>
-                  ) : null}
-                </View>
+              return (
+                <View
+                  key={`${item.time}-${idx}`}
+                  style={[
+                    styles.hourlyItem,
+                    { backgroundColor: theme.card, borderColor: theme.cardBorder },
+                    isRTL && { transform: [{ scaleX: -1 }] },
+                  ]}
+                >
+                  <Text style={[styles.hourlyTemp, { color: theme.textPrimary }]}>
+                    {'\u200E'}{isRTL ? toArabicDigits(item.tempC) : item.tempC}°
+                  </Text>
 
-                <View style={styles.hourlyIconContainer}>
-                  {(() => {
-                    const hCode = idx === 0 ? weather.conditionCode : item.conditionCode;
-                    const hIsDay = idx === 0 ? weather.isDay : item.isDay;
-                    return !hIsDay && CLEAR_NIGHT_CODES.includes(hCode) ? (
+                  <View style={styles.hourlyRainContainer}>
+                    {item.precipitationProbabilityPct > 0 ? (
+                      <Text style={styles.hourlyRainBadge}>
+                        {isRTL ? `${toArabicDigits(item.precipitationProbabilityPct)}٪` : `${item.precipitationProbabilityPct}%`}
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  <View style={styles.hourlyIconContainer}>
+                    {!hIsDay && CLEAR_NIGHT_CODES.includes(hCode) ? (
                       <MoonPhaseIcon
                         size={36}
                         lat={lat ?? weather.lat}
                         lon={lon ?? weather.lon}
-                        moonFraction={ephem?.moonFraction}
-                        phaseAngle={ephem?.phaseAngle}
-                        parallacticAngle={ephem?.parallacticAngle}
-                        zenithLimbAngle={ephem?.zenithLimbAngle}
-                        moonRotationDeg={ephem?.moonRotationDeg}
+                        date={idx === 0 ? undefined : hDate}
+                        moonFraction={idx === 0 ? ephem?.moonFraction : undefined}
+                        phaseAngle={idx === 0 ? ephem?.phaseAngle : undefined}
+                        parallacticAngle={idx === 0 ? ephem?.parallacticAngle : undefined}
+                        zenithLimbAngle={idx === 0 ? ephem?.zenithLimbAngle : undefined}
+                        moonRotationDeg={idx === 0 ? ephem?.moonRotationDeg : undefined}
                         colorTop="#86C3DB"
                         colorBottom="#72B9D5"
                       />
@@ -561,15 +588,15 @@ export function WeatherCard({
                         loop={true}
                         autoPlay={true}
                       />
-                    );
-                  })()}
-                </View>
+                    )}
+                  </View>
 
-                <Text style={[styles.hourlyLabel, { color: idx === 0 ? theme.emerald : theme.textSecondary }]}>
-                  {item.label === 'Maint.' ? (isRTL ? 'الآن' : language === 'en' ? 'Now' : 'Maint.') : (isRTL ? toArabicDigits(item.label) : item.label)}
-                </Text>
-              </View>
-            ))}
+                  <Text style={[styles.hourlyLabel, { color: idx === 0 ? theme.emerald : theme.textSecondary }]}>
+                    {item.label === 'Maint.' ? (isRTL ? 'الآن' : language === 'en' ? 'Now' : 'Maint.') : (isRTL ? toArabicDigits(item.label) : item.label)}
+                  </Text>
+                </View>
+              );
+            })}
           </ScrollView>
         </View>
       )}
@@ -722,7 +749,7 @@ export function WeatherCard({
               {isRTL ? 'الكمية المتوقعة :' : language === 'en' ? 'Expected level :' : 'Niveau prévu :'} {weather.precipitationMm > 0 ? `${isRTL ? toArabicDigits(weather.precipitationMm.toFixed(1)) : weather.precipitationMm.toFixed(1)} ${isRTL ? 'ملم' : 'mm'}` : isRTL ? '٠٫٠ ملم' : '0,0 mm'}
             </Text>
 
-            {weather.hourly && weather.hourly.length > 0 && (
+            {displayHourly && displayHourly.length > 0 && (
               <ScrollView
                 ref={precipScrollRef}
                 horizontal
@@ -731,7 +758,7 @@ export function WeatherCard({
                 style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
                 contentContainerStyle={styles.timelineList}
               >
-                {weather.hourly.map((h: HourlyWeather, i: number) => (
+                {displayHourly.map((h: HourlyWeather, i: number) => (
                   <View
                     key={`rain-${h.time}-${i}`}
                     style={[styles.timelineItem, isRTL && { transform: [{ scaleX: -1 }] }]}
@@ -808,7 +835,7 @@ export function WeatherCard({
               {isRTL ? 'السرعة المقاسة :' : language === 'en' ? 'Measured speed :' : 'Vitesse mesurée :'} {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`} · {getWindDirectionText(weather.windDirectionDeg, 'long', language)} ({getWindDirectionText(weather.windDirectionDeg, 'short', language)})
             </Text>
 
-            {weather.hourly && weather.hourly.length > 0 && (
+            {displayHourly && displayHourly.length > 0 && (
               <ScrollView
                 ref={windScrollRef}
                 horizontal
@@ -817,7 +844,7 @@ export function WeatherCard({
                 style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined}
                 contentContainerStyle={styles.timelineList}
               >
-                {weather.hourly.map((h: HourlyWeather, i: number) => (
+                {displayHourly.map((h: HourlyWeather, i: number) => (
                   <View
                     key={`wind-${h.time}-${i}`}
                     style={[styles.timelineItem, isRTL && { transform: [{ scaleX: -1 }] }]}
@@ -902,7 +929,7 @@ export function WeatherCard({
               {isRTL ? 'الرطوبة المقاسة :' : language === 'en' ? 'Measured relative humidity :' : 'Humidité relative mesurée :'} {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}%`}
             </Text>
 
-            {weather.hourly && weather.hourly.length > 0 && (
+            {displayHourly && displayHourly.length > 0 && (
               <ScrollView
                 ref={humScrollRef}
                 horizontal
@@ -913,7 +940,7 @@ export function WeatherCard({
               >
                 <View>
                   <View style={{ flexDirection: 'row' }}>
-                    {weather.hourly.map((h: HourlyWeather, i: number) => (
+                    {displayHourly.map((h: HourlyWeather, i: number) => (
                       <View
                         key={`hum-val-${i}`}
                         style={[{ width: 58, alignItems: 'center' }, isRTL && { transform: [{ scaleX: -1 }] }]}
@@ -926,7 +953,7 @@ export function WeatherCard({
                   </View>
 
                   <Svg
-                    width={weather.hourly.length * 58}
+                    width={displayHourly.length * 58}
                     height={44}
                     style={{ marginVertical: 4 }}
                   >
@@ -959,7 +986,7 @@ export function WeatherCard({
                   </Svg>
 
                   <View style={{ flexDirection: 'row' }}>
-                    {weather.hourly.map((h: HourlyWeather, i: number) => (
+                    {displayHourly.map((h: HourlyWeather, i: number) => (
                       <View
                         key={`hum-lbl-${i}`}
                         style={[{ width: 58, alignItems: 'center' }, isRTL && { transform: [{ scaleX: -1 }] }]}
