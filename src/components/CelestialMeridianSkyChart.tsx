@@ -220,7 +220,7 @@ export function CelestialMeridianSkyChart({
     moonItem,
     sunAltitude,
   } = useMemo(() => {
-    const obs = new Astronomy.Observer(effectiveLat, effectiveLon, 0);
+    const obs = new Astronomy.Observer(effectiveLat, effectiveLon, viewMode === 'kaaba' ? (KAABA_COORDINATES.elevation ?? 277) : 0);
     const next1s = new Date(now.getTime() + 1000);
 
     const list: Array<{

@@ -97,10 +97,11 @@ export function computeCelestialSky(
   lat: number,
   lon: number,
   date: Date = new Date(),
-  language: SupportedLanguage = 'fr'
+  language: SupportedLanguage = 'fr',
+  elevation: number = 0
 ): CelestialSkyResult {
   const isRTL = language === 'ar';
-  const obs = new Astronomy.Observer(lat, lon, 0);
+  const obs = new Astronomy.Observer(lat, lon, elevation);
 
   // 1. Étoiles visibles
   const stars: VisibleBodyItem[] = [];

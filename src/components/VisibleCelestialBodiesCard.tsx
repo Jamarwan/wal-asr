@@ -16,7 +16,7 @@ import { Ionicons, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits, getTranslation } from '../lib/i18n/translations';
-import { KAABA_LAT, KAABA_LNG } from '../lib/compass/qiblaMath';
+import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION } from '../lib/compass/qiblaMath';
 import {
   computeCelestialSky,
   VisibleBodyItem,
@@ -69,11 +69,12 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
 
   const effectiveLat = viewMode === 'kaaba' ? KAABA_LAT : lat;
   const effectiveLon = viewMode === 'kaaba' ? KAABA_LNG : lon;
+  const effectiveElevation = viewMode === 'kaaba' ? KAABA_ELEVATION : 0;
 
   // Calcul astronomique conforme et partagé entre la carte et la liste
   const celestialData = useMemo(() => {
-    return computeCelestialSky(effectiveLat, effectiveLon, date, language);
-  }, [effectiveLat, effectiveLon, date, language]);
+    return computeCelestialSky(effectiveLat, effectiveLon, date, language, effectiveElevation);
+  }, [effectiveLat, effectiveLon, date, language, effectiveElevation]);
 
   const filteredItems = useMemo(() => {
     let list: VisibleBodyItem[] = [];
