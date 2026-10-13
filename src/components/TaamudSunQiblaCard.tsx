@@ -32,6 +32,7 @@ import { VerseShareModal } from './quran/VerseShareModal';
 import { computeTaamudData } from '../lib/taamudService';
 import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION } from '../lib/compass/qiblaMath';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { TaamudEphemerisHistoryCard } from './TaamudEphemerisHistoryCard';
 
 if (
   Platform.OS === 'android' &&
@@ -942,6 +943,9 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
             </View>
           </View>
         </View>
+
+        {/* ── CARTE DÉPLIABLE : ÉPHÉMÉRIDES ET CALCULS DU TA'ĀMUD (2024-2035) ── */}
+        <TaamudEphemerisHistoryCard language={language} />
       </View>
 
       {/* MODAL DE PARTAGE DU VERSET */}

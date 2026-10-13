@@ -378,19 +378,6 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
           <View style={styles.introContainer}>
             <Text
               style={[
-                styles.introLead,
-                { color: theme.textPrimary },
-                isRTL && { textAlign: 'right' },
-              ]}
-            >
-              {language === 'ar'
-                ? 'لماذا تختلف إحداثيات الشمس عن مواقيت الصلاة بدقائق معدودة؟'
-                : language === 'en'
-                ? 'Why do solar ephemeris and prayer times differ by a few minutes?'
-                : 'Pourquoi les éphémérides et les heures de prière diffèrent-elles de quelques minutes ?'}
-            </Text>
-            <Text
-              style={[
                 styles.introSub,
                 { color: theme.textSecondary },
                 isRTL && { textAlign: 'right' },
