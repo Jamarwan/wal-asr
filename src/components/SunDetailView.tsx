@@ -186,6 +186,7 @@ export const SunDetailView: React.FC<Props> = ({
 
   const frames = nasaData?.frames || [];
   const currentFrame = frames.length > 0 ? frames[Math.min(selectedFrameIndex, frames.length - 1)] : null;
+  const isRealEpicFrame = !earthImageError && Boolean(currentFrame && (currentFrame.hdUrl || currentFrame.thumbUrl));
 
   // Optique et physique atmosphérique de précision (Bennett 1982, Hardie 1962, CAMS)
   const apparentAlt = getApparentAltitude(
@@ -395,7 +396,10 @@ export const SunDetailView: React.FC<Props> = ({
                   setEarthImageError(true);
                   setEarthLoading(false);
                 }}
-                style={styles.earthPhoto}
+                style={[
+                  styles.earthPhoto,
+                  isRealEpicFrame && styles.earthPhotoScaled,
+                ]}
                 resizeMode="contain"
               />
               {earthLoading && (
@@ -1068,6 +1072,7 @@ const styles = StyleSheet.create({
     marginTop: 34,
     marginBottom: 8,
     position: 'relative',
+    overflow: 'hidden',
   },
   sunPhoto: {
     width: 240,
@@ -1076,14 +1081,15 @@ const styles = StyleSheet.create({
   earthPhoto: {
     width: 240,
     height: 240,
-    borderRadius: 120,
+  },
+  earthPhotoScaled: {
+    transform: [{ scale: 1.25 }],
   },
   imageLoadingOverlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(0, 0, 0, 0.25)',
-    borderRadius: 120,
   },
   channelRow: {
     flexDirection: 'row',
