@@ -905,18 +905,18 @@ export const SunDetailView: React.FC<Props> = ({
           </View>
         </GoldBorderCard>
 
+        {/* Sphère Céleste Locale 3D · Horizon topocentrique, Soleil, Lune, Planètes */}
+        <CelestialSphereCard
+          lat={lat}
+          lon={lon}
+          language={language}
+        />
+
         {/* Simulateur 3D Photoréaliste CesiumJS · Rotation tactile libre */}
         <CesiumGlobeCard
           lat={lat}
           lon={lon}
           cityName={weather?.cityName}
-          language={language}
-        />
-
-        {/* Sphère Céleste Locale 3D · Horizon topocentrique, Soleil, Lune, Planètes */}
-        <CelestialSphereCard
-          lat={lat}
-          lon={lon}
           language={language}
         />
       </View>
