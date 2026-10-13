@@ -13,21 +13,24 @@ import { GoldBorderCard } from './GoldBorderCard';
 import { VerseShareModal } from './quran/VerseShareModal';
 import { useQuranAudio } from '../quran/useQuranAudio';
 import { toArabicDigits } from '../lib/i18n/translations';
+import { SURAH_LOADERS } from '../quran/surahLoaders';
 
 const SURAH_NUMBER = 39;
 const AYAH_NUMBER = 5;
 
-const ARABIC_TEXT =
-  'خَلَقَ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ بِٱلْحَقِّ ۖ يُكَوِّرُ ٱلَّيْلَ عَلَى ٱلنَّهَارِ وَيُكَوِّرُ ٱلنَّهَارَ عَلَى ٱلَّيْلِ ۖ وَسَخَّرَ ٱلشَّمْسَ وَٱلْقَمَرَ ۖ كُلٌّۭ يَجْرِى لِأَجَلٍۢ مُّسَمًّى ۗ أَلَا هُوَ ٱلْعَزِيزُ ٱلْغَفَّـٰرُ';
+// Strictement extrait du Saint Coran embarqué (assets/quran/surahs/039.json)
+const surah39Data = SURAH_LOADERS[SURAH_NUMBER] ? SURAH_LOADERS[SURAH_NUMBER]() : null;
+const ARABIC_TEXT: string =
+  surah39Data?.arabic?.[AYAH_NUMBER - 1] ??
+  'خَلَقَ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ بِٱلْحَقِّ ۖ يُكَوِّرُ ٱلَّيْلَ عَلَى ٱلنَّهَارِ وَيُكَوِّرُ ٱلنَّهَارَ عَلَى ٱلَّيْلِ ۖ وَسَخَّرَ ٱلشَّمْسَ وَٱلْقَمَرَ ۖ كُلٌّۭ يَجْرِى لِأَجَلٍۢ مُّسَمًّى ۗ أَلَا هُوَ ٱلْعَزِيزُ ٱلْغَفَّٰرُ';
 
-const TRANSLATION_FR =
-  'Il a créé les cieux et la terre en toute vérité. Il enroule la nuit sur le jour et enroule le jour sur la nuit, et Il a assujetti le soleil et la lune, chacun poursuivant sa course jusqu’à un terme fixé. N’est-ce pas Lui le Puissant, le Grand Pardonneur ?';
+const TRANSLATION_FR: string =
+  surah39Data?.translation?.[AYAH_NUMBER - 1] ??
+  "Il a créé les cieux et la terre en toute vérité. Il enroule la nuit sur le jour et enroule le jour sur la nuit, et Il a assujetti le soleil et la lune à poursuivre chacun sa course pour un terme fixé. C'est bien Lui le Puissant, le Grand Pardonneur!";
 
-const TRANSLATION_EN =
+const TRANSLATION_EN: string =
+  surah39Data?.translationEn?.[AYAH_NUMBER - 1] ??
   'He created the heavens and earth in truth. He wraps the night over the day and wraps the day over the night and has subjected the sun and the moon, each running [its course] for a specified term. Unquestionably, He is the Exalted in Might, the Perpetual Forgiver.';
-
-const TAFSIR_AR =
-  'خلق الله السماوات والأرض بالحق، يُدخِل الليل على النهار ويُدخِل النهار على الليل في تعاقب مستمر، وسخّر الشمس والقمر كلٌّ يجري في فلكه لأجل مسمى.';
 
 export interface ZumarVerseCardProps {
   onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
@@ -109,18 +112,19 @@ export const ZumarVerseCard: React.FC<ZumarVerseCardProps> = ({
             </Text>
           </View>
 
-          {/* Traduction ou Tafsir Contextuel */}
-          <View style={styles.translationBox}>
-            <Text
-              style={[
-                styles.translationText,
-                { color: theme.textSecondary },
-                isRTL && styles.arabicExegesisText,
-              ]}
-            >
-              « {language === 'ar' ? TAFSIR_AR : language === 'en' ? TRANSLATION_EN : TRANSLATION_FR} »
-            </Text>
-          </View>
+          {/* Traduction (masquée en arabe conformément au standard Wal-Asr) */}
+          {language !== 'ar' && (
+            <View style={styles.translationBox}>
+              <Text
+                style={[
+                  styles.translationText,
+                  { color: theme.textSecondary },
+                ]}
+              >
+                « {language === 'en' ? TRANSLATION_EN : TRANSLATION_FR} »
+              </Text>
+            </View>
+          )}
 
           {/* Ligne de Pied : Référence & Actions */}
           <View style={[styles.footerRow, { borderTopColor: theme.line }, isRTL && { flexDirection: 'row-reverse' }]}>
