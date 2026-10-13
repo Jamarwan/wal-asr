@@ -1147,6 +1147,7 @@ function MainScreen({
                 cityName={activeCityName}
                 hijriFormatted={hijri.formatted}
                 onSaveSettings={onSaveSettings}
+                scrollRef={mainScrollRef}
               />
               <CelestialVerseCard
                 language={settings.language}

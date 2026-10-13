@@ -1079,7 +1079,12 @@ export function CelestialMeridianSkyChart({
                   >
                     <Image
                       source={isMoon ? (currentMoonPhoto || CELESTIAL_PHOTOS.moon) : CELESTIAL_PHOTOS.sun}
-                      style={styles.telemetryIcon}
+                      style={[
+                        styles.telemetryIcon,
+                        isMoon && {
+                          transform: [{ rotate: `${(moonRotationDeg ?? 0).toFixed(1)}deg` }],
+                        },
+                      ]}
                       resizeMode="contain"
                     />
                   </View>

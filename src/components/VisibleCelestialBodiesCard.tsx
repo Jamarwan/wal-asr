@@ -28,6 +28,8 @@ import {
 import { StarAstroIcon } from './StarAstroIcon';
 import { GoldBorderCard } from './GoldBorderCard';
 import { getMoonPhaseImage } from '../lib/moonFrameMap';
+import * as Astronomy from 'astronomy-engine';
+import { calculateMoonLimbOrientation } from '../lib/astronomyPhysics';
 
 const CELESTIAL_PHOTOS: Record<string, any> = {
   sun: require('../assets/celestial/sun.png'),
@@ -116,6 +118,28 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
 
   // Helper pour l'icône photographique spatiale réelle de chaque astre
   const renderBodyIcon = (item: VisibleBodyItem) => {
+    if (item.type === 'moon') {
+      const moonPhaseAngle = Astronomy.MoonPhase(date);
+      const moonPhoto = getMoonPhaseImage(moonPhaseAngle);
+      let rot = 0;
+      try {
+        const moonOrient = calculateMoonLimbOrientation(date, effectiveLat, effectiveLon);
+        const targetClockAngle = moonOrient.rotationDeg;
+        const isWaxing = moonPhaseAngle < 180;
+        const baseLimbAngle = isWaxing ? 90 : 270;
+        rot = ((targetClockAngle - baseLimbAngle + 540) % 360) - 180;
+      } catch {}
+      return (
+        <View style={[styles.iconBox, { backgroundColor: '#050D0A', borderRadius: 14, overflow: 'hidden' }]}>
+          <Image
+            source={moonPhoto}
+            style={[styles.photoIcon, { transform: [{ rotate: `${rot.toFixed(1)}deg` }] }]}
+            resizeMode="contain"
+          />
+        </View>
+      );
+    }
+
     const photo = CELESTIAL_PHOTOS[item.key] || (item.type === 'sun' ? CELESTIAL_PHOTOS.sun : null);
 
     if (photo) {

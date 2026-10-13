@@ -26,6 +26,7 @@ import { getTranslation, toArabicDigits } from '../lib/i18n/translations';
 import { AstroLottie } from './AstroLottie';
 import { HeaderDatePill } from './HeaderDatePill';
 import { GoldBorderCard } from './GoldBorderCard';
+import { AstronomyFiqhConcordanceCard } from './AstronomyFiqhConcordanceCard';
 
 export type PrayerScheduleMode = 'day' | 'week' | 'month' | 'year';
 
@@ -137,6 +138,7 @@ interface Props {
   cityName?: string;
   hijriFormatted?: string;
   onSaveSettings?: (p: Partial<AppSettings>) => void;
+  scrollRef?: React.RefObject<ScrollView | null>;
 }
 
 const DAYS_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
@@ -175,6 +177,7 @@ export function PrayerTimesList({
   cityName,
   hijriFormatted,
   onSaveSettings,
+  scrollRef,
 }: Props) {
   const { theme, isDark } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -919,6 +922,17 @@ export function PrayerTimesList({
               </View>
             );
           })()}
+
+          {/* CTA Dépliable : Concordance Astronomie & Fiqh Canonique */}
+          <AstronomyFiqhConcordanceCard
+            lat={lat}
+            lon={lon}
+            date={selectedDate}
+            cityName={cityName}
+            language={lang}
+            settings={settings}
+            scrollRef={scrollRef}
+          />
         </View>
       )}
 

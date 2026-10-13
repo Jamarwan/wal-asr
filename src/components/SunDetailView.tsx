@@ -4,12 +4,13 @@ import * as Astronomy from 'astronomy-engine';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { getSunAstronomicalData, formatDMS } from '../lib/astronomyMetrics';
+import { getSunAstronomicalData } from '../lib/astronomyMetrics';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { AstroLottie } from './AstroLottie';
 import { GoldBorderCard } from './GoldBorderCard';
 import { VisibleCelestialBodiesCard } from './VisibleCelestialBodiesCard';
 import { JplHorizonsSolarCard } from './JplHorizonsSolarCard';
+import { AtmosphericOpticsCard } from './AtmosphericOpticsCard';
 import { CesiumGlobeCard } from './CesiumGlobeCard';
 import { CelestialSphereCard } from './CelestialSphereCard';
 import { ZumarVerseCard } from './ZumarVerseCard';
@@ -24,12 +25,6 @@ import {
   formatArcLabel,
   formatArcCenterStatus,
 } from '../lib/i18n/translations';
-import {
-  getApparentAltitude,
-  getAtmosphericRefraction,
-  calculateOpticalAirmass,
-  calculateAtmosphericExtinction,
-} from '../lib/astronomyPhysics';
 import { CurrentWeather } from '../lib/weatherService';
 import {
   getNasaSolarData,
@@ -187,27 +182,6 @@ export const SunDetailView: React.FC<Props> = ({
   const frames = nasaData?.frames || [];
   const currentFrame = frames.length > 0 ? frames[Math.min(selectedFrameIndex, frames.length - 1)] : null;
   const isRealEpicFrame = !earthImageError && Boolean(currentFrame && (currentFrame.hdUrl || currentFrame.thumbUrl));
-
-  // Optique et physique atmosphérique de précision (Bennett 1982, Hardie 1962, CAMS)
-  const apparentAlt = getApparentAltitude(
-    sun.altitudeDeg,
-    weather?.surfacePressureHpa,
-    weather?.tempC
-  );
-  const refractionArcmin = getAtmosphericRefraction(
-    sun.altitudeDeg,
-    weather?.surfacePressureHpa,
-    weather?.tempC
-  ) ?? 0;
-  const airmass = calculateOpticalAirmass(Math.max(0.1, apparentAlt)) ?? 1.0;
-  const aod = weather?.aerosolOpticalDepth ?? 0.15;
-  const extinction = calculateAtmosphericExtinction(
-    Math.max(0.1, apparentAlt),
-    aod
-  );
-  const extinctionMag = extinction?.totalExtinctionMag ?? 0.2;
-  const refractionDms = `+${Math.floor(refractionArcmin)}'${String(Math.round((refractionArcmin % 1) * 60)).padStart(2, '0')}"`;
-  const apparentAltDms = formatDMS(apparentAlt);
 
   return (
     <View style={styles.container}>
@@ -842,78 +816,11 @@ export const SunDetailView: React.FC<Props> = ({
         />
 
         {/* Physique & Optique Atmosphérique Card (Bennett 1982, Hardie 1962, CAMS) */}
-        <GoldBorderCard
-          borderWidth={1.5}
-          borderRadius={16}
-          angle="diagonal"
-          innerBackgroundColor={theme.cardAlt}
-          style={{ width: '100%', marginTop: 14 }}
-          contentStyle={{ padding: 14 }}
-        >
-          <View style={[styles.cardHeaderSmall, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.twilightTitle, { color: theme.textSecondary }]}>
-              {isRTL ? 'الفيزياء والبصريات الجوية' : language === 'en' ? 'ATMOSPHERIC OPTICS & PHYSICS' : 'PHYSIQUE & OPTIQUE ATMOSPHÉRIQUE'}
-            </Text>
-          </View>
-
-          <View style={styles.metricsGrid}>
-            {/* Row 1: Altitude Apparente (Réfractée) & Masse d'air */}
-            <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.metricCell, { backgroundColor: isDark ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.04)' }, isRTL && { alignItems: 'flex-end' }]}>
-                <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                  {isRTL ? 'الارتفاع الظاهري (انكسار)' : language === 'en' ? 'Apparent Alt. (Refracted)' : 'Altitude Apparente'}
-                </Text>
-                <Text style={[styles.metricVal, { color: theme.cyan }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {isRTL ? formatDmsString(apparentAltDms, true) : apparentAltDms}
-                </Text>
-                <Text style={[styles.metricSub, { color: isDark ? theme.emeraldLight : '#006272' }]}>
-                  {isRTL ? `انكسار : ${toArabicDigits(refractionDms)}` : `Réfraction : ${refractionDms}`}
-                </Text>
-              </View>
-
-              <View style={[styles.metricCell, { backgroundColor: isDark ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.04)' }, isRTL && { alignItems: 'flex-end' }]}>
-                <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                  {isRTL ? 'الكتلة الهوائية (Hardie)' : language === 'en' ? 'Optical Airmass (X)' : "Masse d'air optique"}
-                </Text>
-                <Text style={[styles.metricVal, { color: theme.emerald }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {isRTL ? toArabicDigits((airmass ?? 1).toFixed(2)) : `${(airmass ?? 1).toFixed(2)} X`}
-                </Text>
-                <Text style={[styles.metricSub, { color: theme.textMuted }]}>
-                  {sun.altitudeDeg > 30 ? (isRTL ? 'سمك جوي مثالي' : 'Zénith direct') : (isRTL ? 'سمك جوي مائل' : 'Horizon épais')}
-                </Text>
-              </View>
-            </View>
-
-            {/* Row 2: Extinction CAMS / Rayleigh & Rayonnement direct */}
-            <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.metricCell, { backgroundColor: isDark ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.04)' }, isRTL && { alignItems: 'flex-end' }]}>
-                <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                  {isRTL ? 'الخفوت الجوي (CAMS)' : language === 'en' ? 'Atm. Extinction' : 'Extinction CAMS'}
-                </Text>
-                <Text style={[styles.metricVal, { color: isDark ? theme.gold : '#8A5700' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {isRTL ? `${toArabicDigits((extinctionMag ?? 0.2).toFixed(2))} قدر` : `${(extinctionMag ?? 0.2).toFixed(2)} mag`}
-                </Text>
-                <Text style={[styles.metricSub, { color: theme.textMuted }]}>
-                  AOD 550: {isRTL ? toArabicDigits((aod ?? 0.15).toFixed(2)) : (aod ?? 0.15).toFixed(2)}
-                </Text>
-              </View>
-
-              <View style={[styles.metricCell, { backgroundColor: isDark ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.04)' }, isRTL && { alignItems: 'flex-end' }]}>
-                <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                  {isRTL ? 'الإشعاع المباشر' : language === 'en' ? 'Direct Solar Irradiance' : 'Irradiance Directe'}
-                </Text>
-                <Text style={[styles.metricVal, { color: theme.emeraldLight }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {weather?.directNormalIrradianceWm2 != null && weather.directNormalIrradianceWm2 > 0
-                    ? (isRTL ? `${toArabicDigits(Math.round(weather.directNormalIrradianceWm2))} و/م²` : `${Math.round(weather.directNormalIrradianceWm2)} W/m²`)
-                    : (isRTL ? '٠ و/م² (ليل)' : '0 W/m² (Nuit)')}
-                </Text>
-                <Text style={[styles.metricSub, { color: theme.textMuted }]}>
-                  {weather?.surfacePressureHpa != null ? `${Math.round(weather.surfacePressureHpa)} hPa · ${Math.round(weather.tempC)}°C` : '1013 hPa'}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </GoldBorderCard>
+        <AtmosphericOpticsCard
+          sunAltitudeDeg={sun.altitudeDeg}
+          weather={weather}
+          language={language}
+        />
 
         {/* Carte de Verset Coranique · Sourate Az-Zumar (39:5) · Enroulement sphérique du jour et de la nuit */}
         <ZumarVerseCard
