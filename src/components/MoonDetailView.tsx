@@ -18,6 +18,8 @@ import { KaabaUniversalCalendarCard } from './KaabaUniversalCalendarCard';
 import { QiblaVerseCard } from './QiblaVerseCard';
 import { KAABA_COORDINATES } from './KaabaObservatoryCard';
 import { CrescentReportModal } from './CrescentReportModal';
+import { CelestialSphereModal } from './CelestialSphereModal';
+import * as Haptics from 'expo-haptics';
 import {
   SupportedLanguage,
   toArabicDigits,
@@ -233,6 +235,7 @@ export const MoonDetailView: React.FC<Props> = ({
 
   // Bascule temps réel entre l'observatoire local et l'observatoire de la Sainte Kaaba
   const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
+  const [showSphereModal, setShowSphereModal] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem('WALASR_WEATHER_CACHE')
@@ -689,6 +692,30 @@ export const MoonDetailView: React.FC<Props> = ({
             circle={true}
             showHalo={true}
           />
+
+          {/* Bouton d'accès direct à la Vue Observateur 3D (pointée vers la Lune) */}
+          <TouchableOpacity
+            style={[
+              styles.observerFloatingBtn,
+              isRTL ? { left: 14 } : { right: 14 },
+              {
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(243, 239, 234, 0.92)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+              },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+              setShowSphereModal(true);
+            }}
+            activeOpacity={0.7}
+            accessibilityLabel={isRTL ? 'الرؤية المباشرة من منظور الراصد' : language === 'en' ? 'Observer Sky View' : 'Vue Observateur du ciel'}
+          >
+            <Ionicons
+              name="body-outline"
+              size={18}
+              color={isDark ? '#F2E7D2' : theme.textPrimary}
+            />
+          </TouchableOpacity>
         </View>
 
         {/* State & Phase Badge */}
@@ -1075,6 +1102,20 @@ export const MoonDetailView: React.FC<Props> = ({
         crescent={crescent}
         language={language}
       />
+
+      {/* Modale de la Sphère Céleste 3D en Vue Observateur direct pointée sur la Lune */}
+      <CelestialSphereModal
+        visible={showSphereModal}
+        onClose={() => setShowSphereModal(false)}
+        lat={lat}
+        lon={lon}
+        language={language}
+        initialCameraMode="observer"
+        activeEventTarget="moon"
+        initialIsLive={true}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+      />
     </View>
   );
 };
@@ -1260,6 +1301,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
     marginVertical: 6,
+    position: 'relative',
+  },
+  observerFloatingBtn: {
+    position: 'absolute',
+    bottom: 12,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.35,
+    shadowRadius: 4,
+    elevation: 5,
   },
   stateBadge: {
     alignSelf: 'center',

@@ -24,80 +24,15 @@
         android:padding="9dp">
 
         <!-- ============================================================ -->
-        <!-- 1. EN-TÊTE : LOCALISATION (GAUCHE) & DATES (DROITE)          -->
-        <!-- Badges positionnés au-dessus du bloc bannière                -->
-        <!-- ============================================================ -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="6dp">
-
-            <!-- Pill gauche : Localisation + Refresh -->
-            <LinearLayout
-                android:id="@+id/widget_celestial_location_pill"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="@drawable/widget_pill_gold_dark"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="2.5dp">
-
-                <ImageView
-                    android:id="@+id/widget_celestial_location"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@null" />
-
-                <TextView
-                    android:id="@+id/widget_celestial_refresh_btn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=" ↻"
-                    android:textColor="#F2E7D2"
-                    android:textSize="14sp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="2dp"
-                    android:gravity="center" />
-            </LinearLayout>
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <!-- Pill droite : Date grégorienne & hégirienne -->
-            <LinearLayout
-                android:id="@+id/widget_celestial_dates_pill"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="@drawable/widget_pill_gold_dark"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="2.5dp">
-
-                <ImageView
-                    android:id="@+id/widget_celestial_dates"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@null" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- ============================================================ -->
-        <!-- 2. BANNIÈRE CÉLESTE DYNAMIQUE (ImageView + Météo en bas)     -->
-        <!-- Descendue d'un cran sous les badges                          -->
+        <!-- BANNIÈRE CÉLESTE DYNAMIQUE AVEC BADGES INTÉGRÉS              -->
+        <!-- Badges Localisation/Dates superposés sur le ciel             -->
         <!-- ============================================================ -->
         <FrameLayout
             android:id="@+id/widget_celestial_banner_frame"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
+            android:layout_height="146dp">
 
-            <!-- Bitmap de la bannière céleste dynamique (ciel + soleil/lune + dunes) -->
+            <!-- Bitmap de la bannière céleste dynamique (ciel + soleil/lune + dunes avec coins arrondis) -->
             <ImageView
                 android:id="@+id/widget_celestial_banner"
                 android:layout_width="match_parent"
@@ -105,6 +40,69 @@
                 android:scaleType="fitXY"
                 android:contentDescription="@null"
                 android:importantForAccessibility="no" />
+
+            <!-- 1. BADGES DU HAUT : LOCALISATION (GAUCHE) & DATES (DROITE) superposés sur le ciel -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_gravity="top"
+                android:paddingHorizontal="6dp"
+                android:paddingTop="6dp">
+
+                <!-- Pill gauche : Localisation + Refresh -->
+                <LinearLayout
+                    android:id="@+id/widget_celestial_location_pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/widget_pill_gold_dark"
+                    android:paddingHorizontal="7dp"
+                    android:paddingVertical="2.5dp">
+
+                    <ImageView
+                        android:id="@+id/widget_celestial_location"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@null" />
+
+                    <TextView
+                        android:id="@+id/widget_celestial_refresh_btn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=" ↻"
+                        android:textColor="#F2E7D2"
+                        android:textSize="14sp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="2dp"
+                        android:gravity="center" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <!-- Pill droite : Date grégorienne & hégirienne -->
+                <LinearLayout
+                    android:id="@+id/widget_celestial_dates_pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/widget_pill_gold_dark"
+                    android:paddingHorizontal="7dp"
+                    android:paddingVertical="2.5dp">
+
+                    <ImageView
+                        android:id="@+id/widget_celestial_dates"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@null" />
+                </LinearLayout>
+            </LinearLayout>
 
             <!-- Contenu textuel superposé sur la bannière : Météo en bas à gauche -->
             <LinearLayout

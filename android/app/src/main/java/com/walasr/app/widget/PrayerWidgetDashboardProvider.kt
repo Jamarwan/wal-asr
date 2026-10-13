@@ -97,7 +97,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     val options = mgr.getAppWidgetOptions(id)
                     val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
                     val targetW = Math.max((minWidthDp * density * 2f).toInt(), 1200)
-                    val targetH = (targetW / 2.60f).toInt()
+                    val targetH = (targetW / 2.50f).toInt()
                     val views = buildViews(context, targetW, targetH)
                     mgr.updateAppWidget(id, views)
                 }

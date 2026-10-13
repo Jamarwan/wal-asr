@@ -61,6 +61,10 @@ export function buildCelestialSphereHtml({
       az: payload.moon.azimuth,
       altFormatted: payload.moon.altitudeDMS.formatted,
       azFormatted: payload.moon.azimuthDMS.formatted,
+      phaseFraction: payload.moon.phaseFraction,
+      phaseAngle: payload.moon.phaseAngle,
+      brightLimbAngleDeg: payload.moon.brightLimbAngleDeg,
+      zenithLimbAngleDeg: payload.moon.zenithLimbAngleDeg,
     },
     planets: payload.planets.map((p) => ({
       key: p.key,
@@ -503,6 +507,103 @@ window.onerror = function(msg, url, line, col, err) {
   moonSprite.scale.set(1.3, 1.3, 1);
   worldGroup.add(moonSprite);
 
+  // 6b. Lune Vue Observateur Dédiée (Photographie Réelle NASA SVS 4310 Haute Définition)
+  var moonNasaLoader = new THREE.TextureLoader();
+  var currentMoonNasaFrame = -1;
+  var moonNasaTexture = null;
+
+  function getMoonNasaFrameNum(phaseAngle) {
+    var norm = ((phaseAngle % 360.0) + 360.0) % 360.0;
+    var idx = Math.round((norm / 360.0) * 236);
+    var frame = (idx % 236) + 1;
+    return Math.min(236, Math.max(1, frame));
+  }
+
+  function getMoonNasaRotation(phaseAngle, zenithLimbAngleDeg) {
+    if (typeof zenithLimbAngleDeg !== 'number' || !isFinite(zenithLimbAngleDeg)) return 0.0;
+    var targetClockAngle = ((360.0 - zenithLimbAngleDeg) % 360.0 + 360.0) % 360.0;
+    var isWaxing = ((phaseAngle % 360.0) + 360.0) % 360.0 < 180.0;
+    var baseLimb = isWaxing ? 90.0 : 270.0;
+    var effRot = ((targetClockAngle - baseLimb) % 360.0 + 360.0) % 360.0;
+    if (effRot > 180.0) effRot -= 360.0;
+    return (effRot * Math.PI) / 180.0;
+  }
+
+  function updateMoonNasaTexture(phaseAngle) {
+    if (typeof phaseAngle !== 'number' || !isFinite(phaseAngle)) return;
+    var frameNum = getMoonNasaFrameNum(phaseAngle);
+    if (frameNum === currentMoonNasaFrame && moonNasaTexture) return;
+    currentMoonNasaFrame = frameNum;
+    var pad = ('000' + frameNum).slice(-4);
+    var url = 'file:///android_asset/moonPhases/moon.' + pad + '.jpg';
+    moonNasaLoader.load(url, function(tex) {
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      moonNasaTexture = tex;
+      if (moonObsUniforms && moonObsUniforms.uMoonNasaMap) {
+        moonObsUniforms.uMoonNasaMap.value = tex;
+      }
+    }, undefined, function() {});
+  }
+
+  var moonObsVertexShader = [
+    'varying vec2 vUv;',
+    'void main() {',
+    '  vUv = uv;',
+    '  vec4 mvPosition = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);',
+    '  mvPosition.xy += position.xy;',
+    '  gl_Position = projectionMatrix * mvPosition;',
+    '}'
+  ].join('\\n');
+
+  var moonObsFragmentShader = [
+    'uniform sampler2D uMoonNasaMap;',
+    'uniform float uRotationRad;',
+    'uniform float uBrightness;',
+    'varying vec2 vUv;',
+    'void main() {',
+    '  vec2 p = vUv * 2.0 - 1.0;',
+    '  float r2 = dot(p, p);',
+    '  if (r2 > 1.0) discard;',
+    '',
+    '  // Rotation astronomique physique exacte du limbe zénithal (Meeus Ch. 48)',
+    '  float cosR = cos(uRotationRad);',
+    '  float sinR = sin(uRotationRad);',
+    '  vec2 rotP = vec2(p.x * cosR - p.y * sinR, p.x * sinR + p.y * cosR);',
+    '',
+    '  // Échantillonnage de la photographie réelle NASA SVS (diamètre disque = 660px / 720px = 0.9167)',
+    '  vec2 texUv = vec2(0.5 + rotP.x * 0.4583, 0.5 - rotP.y * 0.4583);',
+    '  vec4 nasaPhoto = texture2D(uMoonNasaMap, texUv);',
+    '',
+    '  // Découpe circulaire adoucie sans aliasing',
+    '  float edgeAlpha = smoothstep(1.0, 0.985, r2);',
+    '  vec3 finalColor = nasaPhoto.rgb * uBrightness;',
+    '  gl_FragColor = vec4(finalColor, edgeAlpha);',
+    '}'
+  ].join('\\n');
+
+  var moonObsUniforms = {
+    uMoonNasaMap: { value: moonTex },
+    uRotationRad: { value: 0.0 },
+    uBrightness: { value: 1.15 },
+  };
+
+  var moonObsShaderMat = new THREE.ShaderMaterial({
+    vertexShader: moonObsVertexShader,
+    fragmentShader: moonObsFragmentShader,
+    uniforms: moonObsUniforms,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+  });
+
+  var moonObsGeom = new THREE.PlaneGeometry(1.8, 1.8);
+  var moonObserverMesh = new THREE.Mesh(moonObsGeom, moonObsShaderMat);
+  moonObserverMesh.renderOrder = 22;
+  moonObserverMesh.visible = false; // Masqué par défaut en vue extérieure
+  worldGroup.add(moonObserverMesh);
+
   var moonRayMat = new THREE.LineBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.9 });
   var moonRayLine = new THREE.Line(new THREE.BufferGeometry(), moonRayMat);
   worldGroup.add(moonRayLine);
@@ -748,11 +849,22 @@ window.onerror = function(msg, url, line, col, err) {
     if (data.moon) {
       var pMoon = to3D(data.moon.alt, data.moon.az);
       moonSprite.position.copy(pMoon);
+      if (moonObserverMesh) {
+        moonObserverMesh.position.copy(pMoon);
+      }
       moonRayLine.geometry.dispose();
       moonRayLine.geometry = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(0, 0.95, 0),
         pMoon
       ]);
+
+      // Phase et limbe zénithal de la Lune en Vue Observateur (Photographie NASA SVS)
+      if (typeof data.moon.phaseAngle === 'number') {
+        updateMoonNasaTexture(data.moon.phaseAngle);
+      }
+      if (typeof data.moon.phaseAngle === 'number' && typeof data.moon.zenithLimbAngleDeg === 'number' && moonObsUniforms) {
+        moonObsUniforms.uRotationRad.value = getMoonNasaRotation(data.moon.phaseAngle, data.moon.zenithLimbAngleDeg);
+      }
     }
 
     // Trajectoire Soleil 24h
@@ -913,6 +1025,8 @@ window.onerror = function(msg, url, line, col, err) {
       humanSprite.visible = false;
       northArrowMesh.visible = false;
       southArrowMesh.visible = false;
+      if (moonSprite) moonSprite.visible = false;
+      if (moonObserverMesh) moonObserverMesh.visible = true;
       worldGroup.rotation.x = 0;
       worldGroup.rotation.y = 0;
       camera.position.set(0, 0, 0);
@@ -937,6 +1051,8 @@ window.onerror = function(msg, url, line, col, err) {
       humanSprite.visible = true;
       northArrowMesh.visible = true;
       southArrowMesh.visible = true;
+      if (moonSprite) moonSprite.visible = true;
+      if (moonObserverMesh) moonObserverMesh.visible = false;
       extDist = targetDist;
       camera.position.set(0, targetDist * Math.sin(elevAngle), targetDist * Math.cos(elevAngle));
       camera.lookAt(0, 0, 0);

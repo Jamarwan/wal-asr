@@ -85,6 +85,7 @@ C:\Users\AI_SSE\wal-asr
 Ou via npm :
 
 npm run build:apk
+npm run build:apk:noclean
 
 
 Options disponibles :

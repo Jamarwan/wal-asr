@@ -100,7 +100,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
   }, [viewMode, fixedKaaba]);
 
   const switchMode = (m: 'local' | 'kaaba') => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     setCurrentViewMode(m);
     onViewModeChange?.(m);
   };
@@ -253,7 +253,15 @@ export const CelestialSphereModal: React.FC<Props> = ({
       observerLon: payload.observerLon,
       lstHours: payload.lstHours,
       sun: { alt: payload.sun.altitude, az: payload.sun.azimuth },
-      moon: { alt: payload.moon.altitude, az: payload.moon.azimuth },
+      moon: {
+        alt: payload.moon.altitude,
+        az: payload.moon.azimuth,
+        phaseFraction: payload.moon.phaseFraction,
+        phaseAngle: payload.moon.phaseAngle,
+        brightLimbAngleDeg: payload.moon.brightLimbAngleDeg,
+        zenithLimbAngleDeg: payload.moon.zenithLimbAngleDeg,
+        parallacticAngleDeg: payload.moon.parallacticAngleDeg,
+      },
       sunTrajectory: payload.sunTrajectory,
       moonTrajectory: payload.moonTrajectory,
       equatorTrajectory: payload.equatorTrajectory,
@@ -297,13 +305,13 @@ export const CelestialSphereModal: React.FC<Props> = ({
   };
 
   const toggleToolbarOption = (key: keyof CelestialSphereSettings) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     const updated = { ...settings, [key]: !settings[key] };
     applySettings(updated);
   };
 
   const toggleCameraMode = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     const nextMode = cameraMode === 'observer' ? 'external' : 'observer';
     setCameraMode(nextMode);
     onCameraModeChange?.(nextMode);
@@ -314,17 +322,17 @@ export const CelestialSphereModal: React.FC<Props> = ({
   };
 
   const handleZoom = (delta: 1 | -1) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     webViewRef.current?.injectJavaScript(`window.zoomCelestial && window.zoomCelestial(${delta}); true;`);
   };
 
   const handleCardinal = (dir: 'N' | 'O' | 'E' | 'S') => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     webViewRef.current?.injectJavaScript(`window.lookAtCardinal && window.lookAtCardinal('${dir}'); true;`);
   };
 
   const handleCompassPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => { });
     // Réinitialise la vue, le zoom et l'orientation du bonhomme vers la Lune et le Soleil
     webViewRef.current?.injectJavaScript(`
       if (window.resetToCelestialTarget) {
@@ -337,7 +345,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
   };
 
   const handleCompassLongPress = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => { });
     const nextState = !liveCompassActive;
     setLiveCompassActive(nextState);
     if (!nextState) {
@@ -350,14 +358,14 @@ export const CelestialSphereModal: React.FC<Props> = ({
 
   const addTime = (hours: number) => {
     setIsLive(false);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     const nextDate = new Date(currentDate.getTime() + hours * 3600 * 1000);
     setCurrentDate(nextDate);
     onDateChange?.(nextDate, false);
   };
 
   const resetToNow = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => { });
     setIsLive(true);
     const now = new Date();
     setCurrentDate(now);
@@ -393,7 +401,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
           <TouchableOpacity
             style={styles.iconBtn}
             onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
+              Haptics.selectionAsync().catch(() => { });
               onClose();
             }}
             accessibilityLabel="Fermer"
@@ -520,13 +528,17 @@ export const CelestialSphereModal: React.FC<Props> = ({
         <View style={styles.webviewWrapper}>
           <WebView
             ref={webViewRef}
-            source={{ html: htmlContent }}
+            source={{ html: htmlContent, baseUrl: 'file:///android_asset/' }}
             style={styles.webview}
             javaScriptEnabled
             domStorageEnabled
             scrollEnabled={false}
             overScrollMode="never"
             androidLayerType="hardware"
+            originWhitelist={['*']}
+            allowFileAccess={true}
+            allowFileAccessFromFileURLs={true}
+            allowUniversalAccessFromFileURLs={true}
             onMessage={(event) => {
               try {
                 const data = JSON.parse(event.nativeEvent.data);
@@ -534,7 +546,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
                   setCameraMode(data.mode);
                   onCameraModeChange?.(data.mode);
                 }
-              } catch {}
+              } catch { }
             }}
             onLoadEnd={() => {
               setLoading(false);
@@ -688,7 +700,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
           <TouchableOpacity
             style={styles.moreBtn}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
               setSettingsModalVisible(true);
             }}
             activeOpacity={0.7}
@@ -711,7 +723,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
               },
             ]}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
               const nextTarget = effectiveEventTarget === 'moon' ? null : 'moon';
               setSelectedBodyTarget(nextTarget);
               if (nextTarget === 'moon') {
@@ -754,7 +766,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
               },
             ]}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
               const nextTarget = effectiveEventTarget === 'sun' ? null : 'sun';
               setSelectedBodyTarget(nextTarget);
               if (nextTarget === 'sun') {

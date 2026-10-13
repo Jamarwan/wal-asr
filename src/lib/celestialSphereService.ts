@@ -3,6 +3,7 @@ import { SupportedLanguage, toArabicDigits } from './i18n/translations';
 import { BRIGHT_STARS } from './celestialService';
 import { STAR_SPECTRA } from '../components/StarAstroIcon';
 import { KAABA_COORDINATES } from './compass/qiblaMath';
+import { calculateMoonLimbOrientation } from './astronomyPhysics';
 
 /** Demi-diamètre apparent moyen de la Lune (°) : bord supérieur visible au lever/coucher */
 const MOON_SEMIDIAMETER_DEG = 0.26;
@@ -114,6 +115,11 @@ export interface CelestialBodyLive {
   color: string;
   mag?: number;
   illumPct?: number;
+  phaseFraction?: number;
+  phaseAngle?: number;
+  brightLimbAngleDeg?: number;
+  zenithLimbAngleDeg?: number;
+  parallacticAngleDeg?: number;
 }
 
 export interface TrajectoryPoint {
@@ -375,9 +381,23 @@ export function computeCelestialSphere(
   const eqMoon = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
   const horMoon = horizonOf(date, obs, eqMoon.ra, eqMoon.dec);
   let illumPct = 50;
+  let phaseFraction = 0.5;
+  let phaseAngle = 90;
   try {
     const illum = Astronomy.Illumination(Astronomy.Body.Moon, date);
-    illumPct = Math.round(illum.phase_fraction * 100);
+    phaseFraction = illum.phase_fraction;
+    phaseAngle = Astronomy.MoonPhase(date);
+    illumPct = Math.round(phaseFraction * 100);
+  } catch {}
+
+  let brightLimbAngleDeg = 0;
+  let zenithLimbAngleDeg = 0;
+  let parallacticAngleDeg = 0;
+  try {
+    const limb = calculateMoonLimbOrientation(date, lat, lon);
+    brightLimbAngleDeg = limb.brightLimbAngleDeg;
+    zenithLimbAngleDeg = limb.zenithLimbAngleDeg;
+    parallacticAngleDeg = limb.parallacticAngleDeg;
   } catch {}
 
   const moonName = language === 'ar' ? 'القمر' : language === 'en' ? 'Moon' : 'Lune';
@@ -392,6 +412,11 @@ export function computeCelestialSphere(
     isVisible: horMoon.altitude > -MOON_SEMIDIAMETER_DEG,
     color: '#38BDF8',
     illumPct,
+    phaseFraction,
+    phaseAngle,
+    brightLimbAngleDeg,
+    zenithLimbAngleDeg,
+    parallacticAngleDeg,
   };
 
   // 3. Planètes

@@ -170,7 +170,15 @@ export const CelestialSphereCard: React.FC<Props> = ({
       observerLon: payload.observerLon,
       lstHours: payload.lstHours,
       sun: { alt: payload.sun.altitude, az: payload.sun.azimuth },
-      moon: { alt: payload.moon.altitude, az: payload.moon.azimuth },
+      moon: {
+        alt: payload.moon.altitude,
+        az: payload.moon.azimuth,
+        phaseFraction: payload.moon.phaseFraction,
+        phaseAngle: payload.moon.phaseAngle,
+        brightLimbAngleDeg: payload.moon.brightLimbAngleDeg,
+        zenithLimbAngleDeg: payload.moon.zenithLimbAngleDeg,
+        parallacticAngleDeg: payload.moon.parallacticAngleDeg,
+      },
       sunTrajectory: payload.sunTrajectory,
       moonTrajectory: payload.moonTrajectory,
       equatorTrajectory: payload.equatorTrajectory,
@@ -559,7 +567,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
         <View style={styles.sphereContainer}>
           <WebView
             ref={webViewRef}
-            source={{ html: htmlContent }}
+            source={{ html: htmlContent, baseUrl: 'file:///android_asset/' }}
             style={styles.webview}
             javaScriptEnabled
             domStorageEnabled
@@ -568,6 +576,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
             overScrollMode="never"
             androidLayerType="hardware"
             originWhitelist={['*']}
+            allowFileAccess={true}
+            allowFileAccessFromFileURLs={true}
+            allowUniversalAccessFromFileURLs={true}
             onMessage={(event) => {
               try {
                 const data = JSON.parse(event.nativeEvent.data);

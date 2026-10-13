@@ -3,7 +3,7 @@
     android:description="@string/widget_desc_dashboard"
     android:initialLayout="@layout/prayer_widget_dashboard"
     android:minWidth="280dp"
-    android:minHeight="340dp"
+    android:minHeight="380dp"
     android:minResizeWidth="220dp"
     android:minResizeHeight="200dp"
     android:targetCellWidth="4"

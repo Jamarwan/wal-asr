@@ -270,7 +270,7 @@ object BannerWidgetRenderer {
     fun renderBannerBitmap(
         context: Context,
         targetWidth: Int = 1200,
-        targetHeight: Int = 461,
+        targetHeight: Int = 480,
         sunAlt: Float = 25f,
         isNight: Boolean = false,
         astronomyJson: JSONObject? = null,
@@ -287,7 +287,7 @@ object BannerWidgetRenderer {
 
         // Résolution Ultra-HD / Retina (minimum 1200x461) pour garantir une netteté vectorielle absolue sans aliasing
         val renderW = Math.max(targetWidth, 1200)
-        val bannerRatio = if (targetHeight > 0) targetWidth.toFloat() / targetHeight.toFloat() else 2.60f
+        val bannerRatio = if (targetHeight > 0) targetWidth.toFloat() / targetHeight.toFloat() else 2.50f
         val renderH = Math.max(targetHeight, (renderW / bannerRatio).toInt())
 
         val currentHash = (svgXmlFromPayload?.hashCode() ?: 0) * 31 + (sunAlt.toInt() * 31 + if (isNight) 1 else 0)
@@ -323,13 +323,13 @@ object BannerWidgetRenderer {
             canvas.drawColor(if (isNight) Color.parseColor("#0B131E") else Color.parseColor("#1565C0"))
         }
 
-        // 2. Rendu vectoriel du SVG via AndroidSVG (xMidYMax slice pour préserver le ratio 1:1 sans déformation)
+        // 2. Rendu vectoriel du SVG via AndroidSVG (xMidYMax meet pour conserver le champ de vision panoramique complet de l'app)
         if (svgToRender.isNotEmpty()) {
             try {
                 val svg = SVG.getFromString(svgToRender)
                 val renderOptions = RenderOptions.create()
                     .viewPort(0f, 0f, renderW.toFloat(), renderH.toFloat())
-                    .preserveAspectRatio(PreserveAspectRatio.of("xMidYMax slice"))
+                    .preserveAspectRatio(PreserveAspectRatio.of("xMidYMax meet"))
                 svg.renderToCanvas(canvas, renderOptions)
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -347,8 +347,8 @@ object BannerWidgetRenderer {
         }
         canvas.drawRect(0f, renderH.toFloat() * 0.60f, renderW.toFloat(), renderH.toFloat(), scrimPaint)
 
-        // 4. Coins légèrement arrondis (12dp proportionnel à la largeur de référence 328dp) avec découpe antialiasée
-        val cornerRadius = renderW * (12f / 328f)
+        // 4. Coins arrondis officiels Wal-Asr (16dp proportionnel à la largeur 328dp) avec découpe antialiasée
+        val cornerRadius = renderW * (16f / 328f)
 
         val roundedBitmap = Bitmap.createBitmap(renderW, renderH, Bitmap.Config.ARGB_8888)
         val roundCanvas = Canvas(roundedBitmap)
