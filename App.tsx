@@ -1164,6 +1164,13 @@ function MainScreen({
                 lon={activeLon}
                 language={settings.language}
                 weather={weather}
+                onOpenQuranToAyah={(surah, ayah) => {
+                  setQuranModalVisible(true);
+                  quranAudio.setCurrentAyah(surah, ayah);
+                }}
+                onPlayAyah={(surah, ayah) => {
+                  quranAudio.togglePlaySingleAyah(surah, ayah);
+                }}
               />
             </>
           )}

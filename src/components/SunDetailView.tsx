@@ -11,6 +11,7 @@ import { VisibleCelestialBodiesCard } from './VisibleCelestialBodiesCard';
 import { JplHorizonsSolarCard } from './JplHorizonsSolarCard';
 import { CesiumGlobeCard } from './CesiumGlobeCard';
 import { CelestialSphereCard } from './CelestialSphereCard';
+import { ZumarVerseCard } from './ZumarVerseCard';
 import {
   SupportedLanguage,
   toArabicDigits,
@@ -48,6 +49,8 @@ interface Props {
   lon: number;
   language?: SupportedLanguage;
   weather?: CurrentWeather;
+  onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
+  onPlayAyah?: (surahNumber: number, ayahNumber: number) => void;
 }
 
 type CelestialViewMode = 'sun' | 'dscovr';
@@ -110,6 +113,8 @@ export const SunDetailView: React.FC<Props> = ({
   lon,
   language = 'fr',
   weather,
+  onOpenQuranToAyah,
+  onPlayAyah,
 }) => {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
@@ -904,6 +909,13 @@ export const SunDetailView: React.FC<Props> = ({
             </View>
           </View>
         </GoldBorderCard>
+
+        {/* Carte de Verset Coranique · Sourate Az-Zumar (39:5) · Enroulement sphérique du jour et de la nuit */}
+        <ZumarVerseCard
+          language={language}
+          onOpenQuranToAyah={onOpenQuranToAyah}
+          onPlayAyah={onPlayAyah}
+        />
 
         {/* Sphère Céleste Locale 3D · Horizon topocentrique, Soleil, Lune, Planètes */}
         <CelestialSphereCard
