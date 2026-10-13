@@ -872,6 +872,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
+  const [yunusShareModalVisible, setYunusShareModalVisible] = useState(false);
+  const isYunusCurrent = quranAudio.surahNumber === 10 && quranAudio.ayahNumber === 35;
+  const isYunusPlaying = isYunusCurrent && quranAudio.isPlaying;
+  const isYunusLoading = isYunusCurrent && quranAudio.isLoading;
+
+  const handleYunusPlayToggle = () => {
+    if (isYunusPlaying) {
+      quranAudio.stopQuranAudio();
+    } else {
+      quranAudio.togglePlaySingleAyah(10, 35);
+    }
+  };
+
   const syncWidgetsWithSettings = React.useCallback(async (newSettings: AppSettings) => {
     try {
       const now = new Date();
@@ -5267,6 +5280,223 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         ? 'يجسد هذا التوجيه القرآني رسالة «والعصر»: جمع شمل المؤمنين في وحدة العبادة بوضع أعلى معايير الدقة العلمية في خدمة مواقيت الصلاة وتدبر القرآن الكريم. وإذا كانت الكعبة المشرفة قد حسمت وحدة المكان للمسلمين عبر محور القبلة، فإن «والعصر» يسعى لتحقيق التقائهم في الزمان: تدارك أي تفاوت وتجاوز كل فرقة لتوحيد الأمة تحت ظلال تقويم هجري قمري واحد، متناغم مع أم القرى.'
                         : "Ce verset illustre parfaitement la vocation de Wal-Asr : rassembler les croyants dans l'unité de l'adoration en mettant la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. Si la Sainte Kaaba scelle déjà l'unité spatiale des fidèles par la Qibla, Wal-Asr œuvre pour leur convergence temporelle : pallier tout décalage et surmonter toute division afin d'harmoniser la communauté sous l'égide d'un seul et même calendrier lunaire hégirien, au diapason de la Mère des Cités (Umm al-Qurā)."}
                   </Text>
+
+                  {/* Séparateur élégant entre les deux enseignements coraniques */}
+                  <View
+                    style={{
+                      height: 1,
+                      backgroundColor: colors.line,
+                      marginVertical: 14,
+                      opacity: 0.6,
+                    }}
+                  />
+
+                  {/* Verset complet 10:35 (Yūnus) en arabe avec calligraphie KFGQPCHafs */}
+                  <View style={{ paddingVertical: 4, alignItems: 'center' }}>
+                    <Text
+                      style={{
+                        fontFamily: 'KFGQPCHafs',
+                        fontSize: 16.5,
+                        color: colors.gold,
+                        lineHeight: 28,
+                        textAlign: 'center',
+                        writingDirection: 'rtl',
+                      }}
+                    >
+                      {'قُلْ هَلْ مِن شُرَكَآئِكُم مَّن يَهْدِىٓ إِلَى ٱلْحَقِّ ۚ قُلِ ٱللَّهُ يَهْدِى لِلْحَقِّ ۗ أَفَمَن يَهْدِىٓ إِلَى ٱلْحَقِّ أَحَقُّ أَن يُتَّبَعَ أَمَّن لَّا يَهِدِّىٓ إِلَّآ أَن يُهْدَىٰ ۖ فَمَا لَكُمْ كَيْفَ تَحْكُمُونَ ﴿٣٥﴾'}
+                    </Text>
+                  </View>
+
+                  {/* Traduction intégrale (FR et EN) */}
+                  {lang !== 'ar' && (
+                    <Text
+                      style={{
+                        fontFamily: 'Outfit_400Regular',
+                        fontSize: 12,
+                        fontStyle: 'italic',
+                        lineHeight: 18,
+                        color: colors.textSecondary,
+                        textAlign: 'center',
+                        marginTop: 4,
+                      }}
+                    >
+                      {lang === 'en'
+                        ? '« Say, "Are there of your \'partners\' any who guides to the truth?" Say, "Allah guides to the truth. So is He who guides to the truth more worthy to be followed or he who guides not unless he is guided? Then what is [wrong] with you - how do you judge?" »'
+                        : '« Dis : "Est-ce qu’il y a parmi vos associés un qui guide vers la vérité ?" Dis : "C’est Allah qui guide vers la vérité. Celui qui guide vers la vérité est-il plus digne d’être suivi, ou bien celui qui ne se dirige qu’autant qu’il est lui-même dirigé ? Qu’avez-vous donc ? Comment jugez-vous ainsi ?" »'}
+                    </Text>
+                  )}
+
+                  {/* Ligne de pied du verset : Référence & Actions (comme pour Sourate Āli 'Imrān) */}
+                  <View
+                    style={{
+                      flexDirection: isRTL ? 'row-reverse' : 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginTop: 10,
+                      borderTopWidth: 1,
+                      borderTopColor: colors.line,
+                      paddingTop: 10,
+                      marginBottom: 10,
+                    }}
+                  >
+                    <View
+                      style={{
+                        flexDirection: isRTL ? 'row-reverse' : 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: '700',
+                          fontFamily: 'Outfit_700Bold',
+                          color: colors.gold,
+                        }}
+                      >
+                        {lang === 'ar' ? 'سورة يونس' : 'Sourate Yunus'}
+                      </Text>
+                      <Text
+                        style={{
+                          fontFamily: 'Outfit_500Medium',
+                          fontSize: 12,
+                          color: colors.textMuted,
+                        }}
+                      >
+                        {lang === 'ar' ? '· ١٠:٣٥' : '· 10:35'}
+                      </Text>
+                    </View>
+
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      {/* Bouton 1 : Lecture audio Or Wal-Asr 7-stops (Sourate 10, Verset 35) */}
+                      <GoldBorderCard
+                        borderWidth={1}
+                        borderRadius={16}
+                        angle="diagonal"
+                        glow={isYunusPlaying}
+                        innerGradient={true}
+                      >
+                        <TouchableOpacity
+                          style={{
+                            width: 32,
+                            height: 32,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                          onPress={handleYunusPlayToggle}
+                          activeOpacity={0.75}
+                          accessibilityLabel={isYunusPlaying ? 'Pause' : 'Écouter le verset 10:35'}
+                        >
+                          <Ionicons
+                            name={isYunusLoading ? 'reload' : isYunusPlaying ? 'pause' : 'play'}
+                            size={14}
+                            color="#081c15"
+                            style={!isYunusPlaying && !isYunusLoading ? { marginLeft: 1 } : undefined}
+                          />
+                        </TouchableOpacity>
+                      </GoldBorderCard>
+
+                      {/* Bouton 2 : Ouvrir dans le Saint Coran */}
+                      <GoldBorderCard
+                        borderWidth={1}
+                        borderRadius={16}
+                        angle="diagonal"
+                        innerBackgroundColor={colors.cardAlt || colors.badgeBg}
+                      >
+                        <TouchableOpacity
+                          style={{
+                            width: 32,
+                            height: 32,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                          onPress={() => {
+                            if (onOpenQuranToAyah) {
+                              onOpenQuranToAyah(10, 35);
+                            }
+                          }}
+                          activeOpacity={0.75}
+                          accessibilityLabel="Lire dans le Saint Coran"
+                        >
+                          <Ionicons name="book-outline" size={14} color={colors.textPrimary} />
+                        </TouchableOpacity>
+                      </GoldBorderCard>
+
+                      {/* Bouton 3 : Partager le verset */}
+                      <GoldBorderCard
+                        borderWidth={1}
+                        borderRadius={16}
+                        angle="diagonal"
+                        innerBackgroundColor={colors.cardAlt || colors.badgeBg}
+                      >
+                        <TouchableOpacity
+                          style={{
+                            width: 32,
+                            height: 32,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                          onPress={() => setYunusShareModalVisible(true)}
+                          activeOpacity={0.75}
+                          accessibilityLabel="Partager le verset 10:35"
+                        >
+                          <Ionicons name="share-social-outline" size={14} color={colors.textPrimary} />
+                        </TouchableOpacity>
+                      </GoldBorderCard>
+                    </View>
+                  </View>
+
+                  {/* Contexte & Portée du Verset */}
+                  <View
+                    style={{
+                      padding: 12,
+                      borderRadius: 14,
+                      backgroundColor: isDark ? 'rgba(207, 174, 104, 0.08)' : 'rgba(31, 95, 74, 0.06)',
+                      borderWidth: 1,
+                      borderColor: isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(31, 95, 74, 0.15)',
+                      gap: 5,
+                      marginTop: 2,
+                    }}
+                  >
+                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
+                      <Text style={{ fontSize: 13 }}>💡</Text>
+                      <Text
+                        style={{
+                          fontFamily: 'Outfit_700Bold',
+                          fontSize: 12.5,
+                          fontWeight: '700',
+                          color: colors.gold,
+                        }}
+                      >
+                        {lang === 'en'
+                          ? 'Context & Scope of the Verse'
+                          : lang === 'ar'
+                            ? 'سياق الآية ودلالتها العقدية'
+                            : 'Contexte & Portée du Verset'}
+                      </Text>
+                    </View>
+                    <Text
+                      style={{
+                        fontFamily: 'Outfit_400Regular',
+                        fontSize: 12,
+                        lineHeight: 18,
+                        color: isDark ? 'rgba(242, 231, 210, 0.95)' : colors.textPrimary,
+                        textAlign: isRTL ? 'right' : 'left',
+                      }}
+                    >
+                      {lang === 'en'
+                        ? "This passage poses a universal rhetorical and logical question:\n• The One who possesses the truth and guides others (Allah) has absolute priority to be followed and obeyed.\n• As opposed to any creature, idol, or strayed guide who is itself in need of guidance and incapable of finding its path without external help."
+                        : lang === 'ar'
+                          ? "يطرح هذا المقطع القرآني برهاناً عقلياً ومنطقياً قاطعاً:\n• فالذي يملك الحق ويهدي إليه سبحانه هو الأحق بالاتباع والطاعة المطلقة.\n• بخلاف المخلوقات والشركاء الذين لا يملكون لأنفسهم نفعاً ولا ضراً، بل هم مفتقرون إلى من يهديهم ولا يهتدون إلا بإرشاد غيرهم."
+                          : "Ce passage pose une question rhétorique et logique universelle :\n• Celui qui possède la vérité et guide autrui (Allah) a la priorité absolue pour être suivi et obéi.\n• Par opposition à toute créature, idole ou guide égaré qui est lui-même dans le besoin d'être guidé et incapable de trouver sa voie sans aide extérieure."}
+                    </Text>
+                  </View>
                 </GoldBorderCard>
 
                 {/* Modal de Partage du Verset 3:103 (Āli 'Imrān) */}
@@ -5284,6 +5514,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     'And hold firmly to the rope of Allah all together and do not become divided. And remember the favor of Allah upon you - when you were enemies and He brought your hearts together and you became, by His favor, brothers. And you were on the edge of a pit of the Fire, and He saved you from it. Thus does Allah make clear to you His verses that you may be guided.'
                   }
                   onClose={() => setAliImranShareModalVisible(false)}
+                />
+
+                {/* Modal de Partage du Verset 10:35 (Yūnus) */}
+                <VerseShareModal
+                  visible={yunusShareModalVisible}
+                  surahNumber={10}
+                  ayahNumber={35}
+                  arabicText={
+                    'قُلْ هَلْ مِن شُرَكَآئِكُم مَّن يَهْدِىٓ إِلَى ٱلْحَقِّ ۚ قُلِ ٱللَّهُ يَهْدِى لِلْحَقِّ ۗ أَفَمَن يَهْدِىٓ إِلَى ٱلْحَقِّ أَحَقُّ أَن يُتَّبَعَ أَمَّن لَّا يَهِدِّىٓ إِلَّآ أَن يُهْدَىٰ ۖ فَمَا لَكُمْ كَيْفَ تَحْكُمُونَ ﴿٣٥﴾'
+                  }
+                  translationFr={
+                    "Dis: «Est-ce qu'il y a parmi vos associés un qui guide vers la vérité?» Dis: «C'est Allah qui guide vers la vérité. Celui qui guide vers la vérité est-il plus digne d'être suivi, ou bien celui qui ne se dirige qu'autant qu'il est lui-même dirigé? Qu'avez-vous donc? Comment jugez-vous ainsi?»"
+                  }
+                  translationEn={
+                    'Say, "Are there of your \'partners\' any who guides to the truth?" Say, "Allah guides to the truth. So is He who guides to the truth more worthy to be followed or he who guides not unless he is guided? Then what is [wrong] with you - how do you judge?"'
+                  }
+                  onClose={() => setYunusShareModalVisible(false)}
                 />
 
                 {/* Section 1: Moteurs de calcul scientifiques avec bordure Thème Gold Wal-Asr */}
