@@ -1210,7 +1210,7 @@ window.onerror = function(msg, url, line, col, err) {
     if (currentCameraMode === 'observer') {
       targetObsYaw = radHeading;
     } else {
-      targetWorldRotY = radHeading;
+      targetWorldRotY = -radHeading;
     }
   };
 

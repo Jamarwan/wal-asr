@@ -62,6 +62,9 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
   const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
   const [expanded, setExpanded] = useState<boolean>(initialExpanded);
+  const [tableScrollX, setTableScrollX] = useState<number>(0);
+  const [tableContainerWidth, setTableContainerWidth] = useState<number>(0);
+  const [tableContentWidth, setTableContentWidth] = useState<number>(530);
 
   const toggleExpand = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -252,9 +255,24 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
             </Text>
 
             {/* Tableau Scrollable Horizontal */}
-            <View style={[styles.tableContainer, { borderColor: theme.line }]}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={{ minWidth: 460 }}>
+            <View
+              style={[styles.tableContainer, { borderColor: theme.line }]}
+              onLayout={(e) => {
+                setTableContainerWidth(e.nativeEvent.layout.width);
+              }}
+            >
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                scrollEventThrottle={16}
+                onScroll={(e) => {
+                  setTableScrollX(e.nativeEvent.contentOffset.x);
+                }}
+                onContentSizeChange={(w) => {
+                  setTableContentWidth(w);
+                }}
+              >
+                <View style={{ minWidth: 530 }}>
                   {/* Table Header */}
                   <View style={[styles.tableHeaderRow, { backgroundColor: isDark ? 'rgba(0,121,142,0.18)' : 'rgba(15,77,68,0.12)', borderBottomColor: theme.line }]}>
                     <Text style={[styles.colHeader, { width: 100, textAlign: 'center' }]}>
@@ -338,6 +356,28 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
                   })}
                 </View>
               </ScrollView>
+
+              {/* Barre indicatrice de défilement horizontal (Scrollbar élégante Or Wal-Asr) */}
+              {tableContentWidth > tableContainerWidth && tableContainerWidth > 0 && (() => {
+                const maxScroll = Math.max(1, tableContentWidth - tableContainerWidth);
+                const thumbWidth = Math.max(36, (tableContainerWidth / tableContentWidth) * tableContainerWidth);
+                const maxThumbTranslate = Math.max(0, tableContainerWidth - thumbWidth);
+                const thumbTranslate = Math.min(maxThumbTranslate, Math.max(0, (tableScrollX / maxScroll) * maxThumbTranslate));
+                return (
+                  <View style={[styles.scrollTrack, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', borderTopColor: theme.line }]}>
+                    <View
+                      style={[
+                        styles.scrollThumb,
+                        {
+                          backgroundColor: theme.gold,
+                          width: thumbWidth,
+                          transform: [{ translateX: thumbTranslate }],
+                        },
+                      ]}
+                    />
+                  </View>
+                );
+              })()}
             </View>
           </View>
 
@@ -519,6 +559,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
     marginTop: 4,
+  },
+  scrollTrack: {
+    height: 4,
+    width: '100%',
+    borderTopWidth: 0.5,
+  },
+  scrollThumb: {
+    height: 4,
+    borderRadius: 2,
   },
   tableHeaderRow: {
     flexDirection: 'row',

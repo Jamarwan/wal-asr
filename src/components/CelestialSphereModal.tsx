@@ -80,7 +80,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
   const effectiveLat = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
   const effectiveLon = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
 
-  const compassReading = useCompassSensor(liveCompassActive && visible, effectiveLat, effectiveLon);
+  const compassReading = useCompassSensor(liveCompassActive && visible, lat, lon);
 
   const insets = useSafeAreaInsets();
   const webViewRef = useRef<WebView>(null);
@@ -333,27 +333,29 @@ export const CelestialSphereModal: React.FC<Props> = ({
 
   const handleCompassPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => { });
-    // Réinitialise la vue, le zoom et l'orientation du bonhomme vers la Lune et le Soleil
-    webViewRef.current?.injectJavaScript(`
-      if (window.resetToCelestialTarget) {
-        window.resetToCelestialTarget(${targetAstroCoords.az}, ${targetAstroCoords.alt});
-      } else if (window.lookAtAzimuth) {
-        window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
-      }
-      true;
-    `);
-  };
-
-  const handleCompassLongPress = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => { });
     const nextState = !liveCompassActive;
     setLiveCompassActive(nextState);
     if (!nextState) {
       webViewRef.current?.injectJavaScript(`
-        if (window.resetToCelestialTarget) window.resetToCelestialTarget(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+        if (window.lookAtAzimuth) window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
         true;
       `);
     }
+  };
+
+  const handleResetToCurrentLocation = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => { });
+    if (currentViewMode !== 'local' && !fixedKaaba) {
+      setCurrentViewMode('local');
+      onViewModeChange?.('local');
+    }
+    setIsLive(true);
+    setCurrentDate(new Date());
+    webViewRef.current?.injectJavaScript(`
+      if (window.clearTarget) window.clearTarget();
+      if (window.lookAtAzimuth) window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+      true;
+    `);
   };
 
   const addTime = (hours: number) => {
@@ -595,7 +597,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
             }}
           />
 
-          {/* Bouton flottant haut-gauche : Boussole réinitialiser vers les astres / cap réel */}
+          {/* Bouton flottant haut-gauche : Boussole Céleste (Technologie 9-axes Qibla) */}
           <TouchableOpacity
             style={[
               styles.floatBtnTopLeft,
@@ -605,7 +607,6 @@ export const CelestialSphereModal: React.FC<Props> = ({
               },
             ]}
             onPress={handleCompassPress}
-            onLongPress={handleCompassLongPress}
             activeOpacity={0.7}
           >
             <Ionicons
@@ -614,6 +615,26 @@ export const CelestialSphereModal: React.FC<Props> = ({
               color={liveCompassActive ? '#F59E0B' : '#CBD5E1'}
             />
           </TouchableOpacity>
+
+          {/* Bouton flottant haut-gauche 2 : Revenir à la localisation actuelle (quand boussole inactive) */}
+          {!liveCompassActive && (
+            <TouchableOpacity
+              style={[
+                styles.floatBtnLocate,
+                currentViewMode === 'kaaba' && {
+                  borderColor: '#F59E0B',
+                },
+              ]}
+              onPress={handleResetToCurrentLocation}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name="locate"
+                size={20}
+                color={currentViewMode === 'kaaba' ? '#F59E0B' : '#CBD5E1'}
+              />
+            </TouchableOpacity>
+          )}
 
           {/* Bouton flottant bas-droite : Bascule vue Observateur / Externe (icône bonhomme / globe) */}
           <TouchableOpacity
@@ -1002,6 +1023,20 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.75)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  floatBtnLocate: {
+    position: 'absolute',
+    top: 60,
+    left: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 20,

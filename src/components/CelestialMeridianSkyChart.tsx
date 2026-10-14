@@ -708,11 +708,9 @@ export function CelestialMeridianSkyChart({
               <SvgStop offset="60%" stopColor={skyGrad.mid} stopOpacity="1" />
               <SvgStop offset="100%" stopColor={skyGrad.bot} stopOpacity="1" />
             </SvgLinearGradient>
-            {moonItem && (
-              <ClipPath id="moonDiscClip">
-                <Circle cx={moonItem.x} cy={moonItem.y} r={moonItem.w / 2} />
-              </ClipPath>
-            )}
+            <ClipPath id="moonDiscClip">
+              <Circle cx={0} cy={0} r={13} />
+            </ClipPath>
           </Defs>
 
           {/* Ciel profond dynamique */}
@@ -938,37 +936,21 @@ export function CelestialMeridianSkyChart({
               >
                 {isMoon ? (
                   <G>
-                    {/* Disque d'occultation sombre de la face nocturne lunaire */}
-                    <Circle
-                      cx={item.x}
-                      cy={item.y}
-                      r={item.w / 2}
-                      fill="#020617"
-                    />
-                    {/* Cliché NASA ultra-réaliste de la phase actuelle orientée dans le ciel */}
-                    {moonItem ? (
-                      <G clipPath="url(#moonDiscClip)">
-                        <G transform={`rotate(${((moonRotationDeg ?? moonParallacticAngle ?? 0)).toFixed(1)} ${item.x} ${item.y})`}>
+                    {/* Cliché NASA ultra-réaliste de la phase actuelle orientée en temps réel selon la Kaaba / Local */}
+                    <G transform={`translate(${item.x}, ${item.y})`}>
+                      <G transform={`rotate(${((moonRotationDeg ?? 0)).toFixed(1)})`}>
+                        <G clipPath="url(#moonDiscClip)">
                           <SvgImage
                             href={photo}
-                            x={item.x - item.w / 2}
-                            y={item.y - item.h / 2}
+                            x={-item.w / 2}
+                            y={-item.h / 2}
                             width={item.w}
                             height={item.h}
                             preserveAspectRatio="xMidYMid slice"
                           />
                         </G>
                       </G>
-                    ) : (
-                      <SvgImage
-                        href={photo}
-                        x={item.x - item.w / 2}
-                        y={item.y - item.h / 2}
-                        width={item.w}
-                        height={item.h}
-                        preserveAspectRatio="xMidYMid slice"
-                      />
-                    )}
+                    </G>
                     {/* Limbe lunaire délicatement souligné (lumière cendrée) */}
                     <Circle
                       cx={item.x}
@@ -1074,7 +1056,7 @@ export function CelestialMeridianSkyChart({
                   <View
                     style={[
                       styles.telemetryIconContainer,
-                      { backgroundColor: isMoon ? '#050D0A' : 'transparent' },
+                      { backgroundColor: isMoon ? '#050D0A' : 'transparent', overflow: 'hidden', borderRadius: 10 },
                     ]}
                   >
                     <Image

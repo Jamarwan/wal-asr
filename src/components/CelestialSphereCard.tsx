@@ -74,7 +74,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
   const effectiveLat = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
   const effectiveLon = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
 
-  const compassReading = useCompassSensor(liveCompassActive, effectiveLat, effectiveLon);
+  const compassReading = useCompassSensor(liveCompassActive, lat, lon);
 
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
@@ -319,28 +319,30 @@ export const CelestialSphereCard: React.FC<Props> = ({
 
   const handleCompassPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    // Réinitialise la vue, le zoom et l'orientation du bonhomme vers la Lune et le Soleil
-    webViewRef.current?.injectJavaScript(`
-      if (window.resetToCelestialTarget) {
-        window.resetToCelestialTarget(${targetAstroCoords.az}, ${targetAstroCoords.alt});
-      } else if (window.lookAtAzimuth) {
-        window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
-      }
-      true;
-    `);
-  };
-
-  const handleCompassLongPress = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     const nextState = !liveCompassActive;
     setLiveCompassActive(nextState);
     if (!nextState) {
       // Re-centrage propre lors de la désactivation
       webViewRef.current?.injectJavaScript(`
-        if (window.resetToCelestialTarget) window.resetToCelestialTarget(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+        if (window.lookAtAzimuth) window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
         true;
       `);
     }
+  };
+
+  const handleResetToCurrentLocation = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    if (viewMode !== 'local' && !fixedKaaba) {
+      setViewMode('local');
+    }
+    setIsLive(true);
+    setCurrentDate(new Date());
+    onResetToLive?.();
+    webViewRef.current?.injectJavaScript(`
+      if (window.clearTarget) window.clearTarget();
+      if (window.lookAtAzimuth) window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
+      true;
+    `);
   };
 
   const cardBody = (
@@ -624,7 +626,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
           </TouchableOpacity>
 
           {/* Bouton flottant haut-gauche : Boussole réaligner vers le Nord */}
-          {/* Bouton flottant haut-gauche : Boussole Céleste (Tap: Réaligner vue & astres, Appui long: Boussole temps réel) */}
+          {/* Bouton flottant haut-gauche : Boussole Céleste (Technologie 9-axes Qibla) */}
           <TouchableOpacity
             style={[
               styles.floatBtnTopLeft,
@@ -638,7 +640,6 @@ export const CelestialSphereCard: React.FC<Props> = ({
               },
             ]}
             onPress={handleCompassPress}
-            onLongPress={handleCompassLongPress}
             activeOpacity={0.7}
           >
             <Ionicons
@@ -647,6 +648,27 @@ export const CelestialSphereCard: React.FC<Props> = ({
               color={liveCompassActive ? theme.gold : (isDark ? '#CBD5E1' : theme.textPrimary)}
             />
           </TouchableOpacity>
+
+          {/* Bouton flottant haut-gauche 2 : Revenir à la localisation actuelle (quand boussole inactive) */}
+          {!liveCompassActive && (
+            <TouchableOpacity
+              style={[
+                styles.floatBtnLocate,
+                {
+                  backgroundColor: isDark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(243, 239, 234, 0.92)',
+                  borderColor: viewMode === 'kaaba' ? theme.gold : (isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)'),
+                },
+              ]}
+              onPress={handleResetToCurrentLocation}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name="locate"
+                size={18}
+                color={viewMode === 'kaaba' ? theme.gold : (isDark ? '#CBD5E1' : theme.textPrimary)}
+              />
+            </TouchableOpacity>
+          )}
 
           {/* Boutons flottants bas-gauche : Zoom (-) en haut, Zoom (+) en bas */}
           <TouchableOpacity
@@ -1152,6 +1174,18 @@ const styles = StyleSheet.create({
   floatBtnTopLeft: {
     position: 'absolute',
     top: 10,
+    left: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  floatBtnLocate: {
+    position: 'absolute',
+    top: 52,
     left: 10,
     width: 36,
     height: 36,
