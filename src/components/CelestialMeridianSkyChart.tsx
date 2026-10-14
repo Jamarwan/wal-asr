@@ -18,8 +18,8 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
-import { getMoonPhaseImage } from '../lib/moonFrameMap';
-import { calculateMoonLimbOrientation } from '../lib/astronomyPhysics';
+import { MOON_FRAMES } from '../lib/moonFrameMap';
+import { getMoonView } from '../lib/moonDisplay';
 import { BRIGHT_STARS } from '../lib/celestialService';
 import { STAR_SPECTRA } from './StarAstroIcon';
 import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
@@ -551,24 +551,10 @@ export function CelestialMeridianSkyChart({
 
     const moonVisibleItem = visible.find((item) => item.key === 'moon');
 
-    // Cliché NASA de la phase lunaire temps réel
-    const moonPhaseAngle = Astronomy.MoonPhase(now);
-    const currentMoonPhoto = getMoonPhaseImage(moonPhaseAngle);
-
-    // Calcul de l'orientation astrophysique exacte du limbe dans le ciel local (Meeus Ch. 48)
-    let moonRotationDeg = 0;
-    try {
-      const moonOrient = calculateMoonLimbOrientation(now, effectiveLat, effectiveLon);
-      const targetClockAngle = moonOrient.rotationDeg; // (360 - chi) % 360
-      // Cliché NASA SVS 4310 :
-      // - Phase croissante (0..180°) : limbe éclairé vers 3h (90°)
-      // - Phase décroissante (180..360°) : limbe éclairé vers 9h (270°)
-      const isWaxing = moonPhaseAngle < 180;
-      const baseLimbAngle = isWaxing ? 90 : 270;
-      moonRotationDeg = ((targetClockAngle - baseLimbAngle + 540) % 360) - 180;
-    } catch {
-      moonRotationDeg = 0;
-    }
+    // Cliché NASA de la phase lunaire temps réel et orientation physique étalonnée (moonDisplay.ts)
+    const moonView = getMoonView(now, effectiveLat, effectiveLon);
+    const currentMoonPhoto = MOON_FRAMES[moonView.frameNumber];
+    const moonRotationDeg = moonView.rotationDeg;
 
     return {
       visibleBodies: visible,

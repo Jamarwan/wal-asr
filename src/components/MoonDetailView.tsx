@@ -681,6 +681,9 @@ export const MoonDetailView: React.FC<Props> = ({
           ]}
         >
           <MoonNasaImage
+            date={now}
+            lat={activeLat}
+            lon={activeLon}
             moonAgeDays={activeEphem.moonAgeDays}
             parallacticAngle={activeEphem.parallacticAngle}
             zenithLimbAngle={activeEphem.zenithLimbAngle}

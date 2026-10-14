@@ -3,7 +3,7 @@ import { SupportedLanguage, toArabicDigits } from './i18n/translations';
 import { BRIGHT_STARS } from './celestialService';
 import { STAR_SPECTRA } from '../components/StarAstroIcon';
 import { KAABA_COORDINATES } from './compass/qiblaMath';
-import { calculateMoonLimbOrientation } from './astronomyPhysics';
+import { getMoonView } from './moonDisplay';
 
 /** Demi-diamètre apparent moyen de la Lune (°) : bord supérieur visible au lever/coucher */
 const MOON_SEMIDIAMETER_DEG = 0.26;
@@ -120,6 +120,8 @@ export interface CelestialBodyLive {
   brightLimbAngleDeg?: number;
   zenithLimbAngleDeg?: number;
   parallacticAngleDeg?: number;
+  frameNumber?: number;
+  rotationDeg?: number;
 }
 
 export interface TrajectoryPoint {
@@ -380,25 +382,7 @@ export function computeCelestialSphere(
   // 2. Lune
   const eqMoon = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
   const horMoon = horizonOf(date, obs, eqMoon.ra, eqMoon.dec);
-  let illumPct = 50;
-  let phaseFraction = 0.5;
-  let phaseAngle = 90;
-  try {
-    const illum = Astronomy.Illumination(Astronomy.Body.Moon, date);
-    phaseFraction = illum.phase_fraction;
-    phaseAngle = Astronomy.MoonPhase(date);
-    illumPct = Math.round(phaseFraction * 100);
-  } catch {}
-
-  let brightLimbAngleDeg = 0;
-  let zenithLimbAngleDeg = 0;
-  let parallacticAngleDeg = 0;
-  try {
-    const limb = calculateMoonLimbOrientation(date, lat, lon);
-    brightLimbAngleDeg = limb.brightLimbAngleDeg;
-    zenithLimbAngleDeg = limb.zenithLimbAngleDeg;
-    parallacticAngleDeg = limb.parallacticAngleDeg;
-  } catch {}
+  const moonView = getMoonView(date, lat, lon);
 
   const moonName = language === 'ar' ? 'القمر' : language === 'en' ? 'Moon' : 'Lune';
   const moonLive: CelestialBodyLive = {
@@ -411,12 +395,14 @@ export function computeCelestialSphere(
     // Bord supérieur visible : hauteur apparente du centre > −demi-diamètre
     isVisible: horMoon.altitude > -MOON_SEMIDIAMETER_DEG,
     color: '#38BDF8',
-    illumPct,
-    phaseFraction,
-    phaseAngle,
-    brightLimbAngleDeg,
-    zenithLimbAngleDeg,
-    parallacticAngleDeg,
+    illumPct: Math.round(moonView.fraction * 100),
+    phaseFraction: moonView.fraction,
+    phaseAngle: moonView.moonPhaseDeg,
+    brightLimbAngleDeg: moonView.brightLimbAngleDeg,
+    zenithLimbAngleDeg: moonView.zenithLimbAngleDeg,
+    parallacticAngleDeg: moonView.parallacticAngleDeg,
+    frameNumber: moonView.frameNumber,
+    rotationDeg: moonView.rotationDeg,
   };
 
   // 3. Planètes

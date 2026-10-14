@@ -1,50 +1,13 @@
-/**
- * MoonNasaImage.tsx
- *
- * Composant d'affichage de la phase lunaire en PHOTOGRAPHIE NASA réelle.
- *
- * Source des images : NASA Scientific Visualization Studio (SVS 4310)
- * 236 frames couvrant un cycle synodique complet (29.53 jours).
- * Chaque frame = ~2.9 heures d'arc (intervalle : 29.53j / 236 ≈ 0.125j).
- *
- * Synchronisation temps réel :
- *   moonAgeDays  (0..29.53)  → frame NASA (1..236)
- *   parallacticAngle (0..360°) → rotation CSS de l'image
- *                               (orientation du croissant dans le ciel local)
- *
- * Fallback automatique :
- *   Si l'image ne charge pas (erreur require), le composant bascule sur
- *   MoonPhaseIconLegacy — le SVG vectoriel astronomique original.
- *
- * ## Comment revenir au SVG legacy
- * Importer depuis MoonPhaseIconLegacy au lieu de MoonNasaImage :
- * ```tsx
- * import { MoonPhaseIcon } from './MoonPhaseIconLegacy'; // ← fallback SVG
- * ```
- */
-
 import React, { useState, useId } from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
 import { MOON_FRAMES } from '../lib/moonFrameMap';
-import { MoonPhaseIcon } from './MoonPhaseIconLegacy';
+import { MoonPhaseIcon, normalizeMoonFraction } from './MoonPhaseIcon';
+import { getMoonView } from '../lib/moonDisplay';
+import { pickMoonFrame, moonImageRotation } from '../lib/moonFrameMath';
 
-/** Durée du mois synodique en jours */
+/** Durée moyenne du mois synodique en jours */
 const SYNODIC_MONTH = 29.5305882;
-/** Nombre total de frames NASA */
-const TOTAL_FRAMES = 236;
-
-/**
- * Convertit moonAgeDays (0..29.53) → numéro de frame (1..236).
- *
- * Formule identique à moon-phases-main/moonFrameMapping.ts#fullSetFrame :
- *   frameNumber = 1 + clamp(round(ageDays / SYNODIC × TOTAL_FRAMES), 0..235)
- */
-function ageToFrame(moonAgeDays: number): number {
-  const days = Math.max(0, moonAgeDays ?? 0);
-  const idx = Math.round((days / SYNODIC_MONTH) * TOTAL_FRAMES);
-  return 1 + Math.min(TOTAL_FRAMES - 1, Math.max(0, idx));
-}
 
 const PHASE_CODE_TO_ANGLE: Record<string, number> = {
   NEW_MOON: 0,
@@ -57,14 +20,17 @@ const PHASE_CODE_TO_ANGLE: Record<string, number> = {
   WANING_CRESCENT: 315,
 };
 
-function angleToFrame(angleDeg: number): number {
-  const norm = ((angleDeg % 360) + 360) % 360;
-  const idx = Math.round((norm / 360) * TOTAL_FRAMES);
-  const frame = (idx % TOTAL_FRAMES) + 1;
-  return Math.min(TOTAL_FRAMES, Math.max(1, frame));
-}
-
 export interface MoonNasaImageProps {
+  /**
+   * Date d'observation pour le calcul astronomique direct.
+   * Si date, lat et lon sont fournis, getMoonView() calcule automatiquement la frame et la rotation.
+   */
+  date?: Date | null;
+  /** Latitude de l'observateur (-90..+90°) */
+  lat?: number | null;
+  /** Longitude de l'observateur (-180..+180°) */
+  lon?: number | null;
+
   /**
    * Code symbolique de phase (ex: 'NEW_MOON', 'FIRST_QUARTER', 'FULL_MOON', 'LAST_QUARTER').
    * Utilisé pour afficher l'image NASA d'une phase majeure future.
@@ -77,9 +43,6 @@ export interface MoonNasaImageProps {
   moonAgeDays?: number | null;
   /**
    * Angle parallactique q (0..360°) — orientation du croissant dans le ciel.
-   * Fourni par EphemerisData.parallacticAngle.
-   * 0° = croissant vertical (observateur à l'équateur),
-   * l'angle varie selon la latitude et l'heure locale.
    */
   parallacticAngle?: number | null;
   /**
@@ -87,12 +50,11 @@ export interface MoonNasaImageProps {
    */
   phaseAngle?: number | null;
   /**
-   * Fraction d'illumination (0..100) — utilisé uniquement pour le fallback SVG.
+   * Fraction d'illumination (0..100 ou 0..1) — utilisé pour pickMoonFrame ou le fallback SVG.
    */
   moonFraction?: number | null;
   /**
    * Angle de rotation physique exact dans le ciel local (360 - chi) % 360 en degrés.
-   * Aligne la photo NASA 1:1 avec le ciel réel et les autres composants.
    */
   moonRotationDeg?: number | null;
   /** Angle du limbe zénithal (chi) si disponible */
@@ -108,6 +70,9 @@ export interface MoonNasaImageProps {
 }
 
 export function MoonNasaImage({
+  date,
+  lat,
+  lon,
   code,
   moonAgeDays,
   parallacticAngle,
@@ -123,40 +88,63 @@ export function MoonNasaImage({
   const [hasError, setHasError] = useState(false);
   const uniqueId = useId().replace(/:/g, '_');
 
-  // ── Sélection du frame NASA avec synchronisation astronomique exacte ───
-  let targetAngle = 0;
-  if (phaseAngle !== undefined && phaseAngle !== null) {
-    targetAngle = phaseAngle;
-  } else if (moonAgeDays !== undefined && moonAgeDays !== null) {
-    targetAngle = (moonAgeDays / SYNODIC_MONTH) * 360;
-  } else if (code && code in PHASE_CODE_TO_ANGLE) {
-    targetAngle = PHASE_CODE_TO_ANGLE[code];
-  }
-
-  const frameNumber = angleToFrame(targetAngle);
-  const imageSource = MOON_FRAMES[frameNumber];
-
-  // ── Rotation : orientation physique exacte du limbe dans le ciel local (Meeus Ch. 48) ──
-  let targetClockAngle: number | null = null;
-  if (moonRotationDeg != null && Number.isFinite(moonRotationDeg)) {
-    targetClockAngle = ((moonRotationDeg % 360) + 360) % 360;
-  } else if (zenithLimbAngle != null && Number.isFinite(zenithLimbAngle)) {
-    targetClockAngle = (((360 - zenithLimbAngle) % 360) + 360) % 360;
-  }
-
+  let frameNumber = 1;
   let effectiveRotation = 0;
-  if (targetClockAngle != null) {
-    // Dans les clichés NASA SVS 4310 (équatoriaux), le limbe éclairé est à 90° (3h, croissant)
-    // ou 270° (9h, décroissant). Pour orienter ce limbe vers targetClockAngle dans le repère local :
-    const isWaxing = targetAngle < 180;
-    const baseLimb = isWaxing ? 90 : 270;
-    let effRot = ((targetClockAngle - baseLimb) % 360 + 360) % 360;
-    if (effRot > 180) effRot -= 360;
-    effectiveRotation = effRot;
+
+  // ── Mode 1 : Calcul direct unifié via moonDisplay.ts ────────────────────
+  if (date && lat != null && lon != null) {
+    const view = getMoonView(date, lat, lon);
+    frameNumber = view.frameNumber;
+    effectiveRotation = view.rotationDeg;
   } else {
-    effectiveRotation = code && parallacticAngle === undefined ? 0 : (parallacticAngle ?? 0);
+    // ── Mode 2 : Rétrocompatible & Codes symboliques futurs ─────────────────
+
+    // A. Sélection de la photo la plus proche par fraction & côté croissant/décroissant
+    if (code && code in PHASE_CODE_TO_ANGLE) {
+      const codeAngle = PHASE_CODE_TO_ANGLE[code];
+      const isWax = codeAngle < 180;
+      const frac = (1 - Math.cos((codeAngle * Math.PI) / 180)) / 2;
+      frameNumber = pickMoonFrame(frac, isWax);
+    } else if (moonFraction != null && Number.isFinite(moonFraction)) {
+      const normFrac = normalizeMoonFraction(moonFraction) ?? 0;
+      const isWax =
+        phaseAngle != null
+          ? ((phaseAngle % 360) + 360) % 360 < 180
+          : moonAgeDays != null
+          ? moonAgeDays < SYNODIC_MONTH / 2
+          : true;
+      frameNumber = pickMoonFrame(normFrac, isWax);
+    } else if (phaseAngle != null && Number.isFinite(phaseAngle)) {
+      const normAngle = ((phaseAngle % 360) + 360) % 360;
+      const isWax = normAngle < 180;
+      const frac = (1 - Math.cos((normAngle * Math.PI) / 180)) / 2;
+      frameNumber = pickMoonFrame(frac, isWax);
+    } else if (moonAgeDays != null && Number.isFinite(moonAgeDays)) {
+      const isWax = moonAgeDays < SYNODIC_MONTH / 2;
+      const frac = (1 - Math.cos(((moonAgeDays / SYNODIC_MONTH) * 2 * Math.PI))) / 2;
+      frameNumber = pickMoonFrame(frac, isWax);
+    }
+
+    // B. Calcul de rotation avec angle propre étalonné (moonFrameMath.ts)
+    let targetClockAngle: number | null = null;
+    if (moonRotationDeg != null && Number.isFinite(moonRotationDeg)) {
+      targetClockAngle = ((moonRotationDeg % 360) + 360) % 360;
+    } else if (zenithLimbAngle != null && Number.isFinite(zenithLimbAngle)) {
+      targetClockAngle = (((360 - zenithLimbAngle) % 360) + 360) % 360;
+    }
+
+    if (targetClockAngle != null) {
+      // Rotation exacte = angle voulu dans le ciel − angle propre mesuré sur la photo
+      effectiveRotation = moonImageRotation(targetClockAngle, frameNumber);
+    } else if (code) {
+      effectiveRotation = 0; // phase majeure future sans observateur
+    } else if (parallacticAngle != null && Number.isFinite(parallacticAngle)) {
+      effectiveRotation = moonImageRotation(parallacticAngle, frameNumber);
+    }
   }
+
   const rotation = `${effectiveRotation.toFixed(1)}deg`;
+  const imageSource = MOON_FRAMES[frameNumber] || MOON_FRAMES[1];
 
   // ── Fallback SVG si erreur de chargement ────────────────────────────────
   if (hasError || !imageSource) {
@@ -173,7 +161,7 @@ export function MoonNasaImage({
 
   // ── Rendu avec Halo translucide très discret ─────────
   if (showHalo) {
-    // Le globe lunaire NASA SVS mesure exactement 660px de diamètre dans le canevas de 720px (660/720 = 11/12)
+    // Le globe lunaire NASA SVS mesure 660px de diamètre dans le canevas de 720px (660/720)
     const diskSize = Math.round(size * (660 / 720));
     const haloSize = Math.round(size * 1.18);
     const gradId = `lunarHalo_${uniqueId}_${size}`;
@@ -216,7 +204,7 @@ export function MoonNasaImage({
           </Svg>
         </View>
 
-        {/* Disque lunaire rogné sur le limbe sphérique */}
+        {/* Disque lunaire rogné sur le limbe sphérique avec rotation physique étalonnée */}
         <View
           style={{
             width: diskSize,
@@ -285,7 +273,5 @@ const styles = StyleSheet.create({
   container: {
     overflow: 'hidden',
   },
-  image: {
-    // Le fond noir de l'image NASA correspond naturellement à la nuit
-  },
+  image: {},
 });

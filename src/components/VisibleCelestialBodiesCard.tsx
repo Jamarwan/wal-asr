@@ -27,9 +27,9 @@ import {
 } from '../lib/celestialService';
 import { StarAstroIcon } from './StarAstroIcon';
 import { GoldBorderCard } from './GoldBorderCard';
-import { getMoonPhaseImage } from '../lib/moonFrameMap';
+import { MOON_FRAMES } from '../lib/moonFrameMap';
 import * as Astronomy from 'astronomy-engine';
-import { calculateMoonLimbOrientation } from '../lib/astronomyPhysics';
+import { getMoonView } from '../lib/moonDisplay';
 
 const CELESTIAL_PHOTOS: Record<string, any> = {
   sun: require('../assets/celestial/sun.png'),
@@ -119,23 +119,25 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
   // Helper pour l'icône photographique spatiale réelle de chaque astre
   const renderBodyIcon = (item: VisibleBodyItem) => {
     if (item.type === 'moon') {
-      const moonPhaseAngle = Astronomy.MoonPhase(date);
-      const moonPhoto = getMoonPhaseImage(moonPhaseAngle);
-      let rot = 0;
-      try {
-        const moonOrient = calculateMoonLimbOrientation(date, effectiveLat, effectiveLon);
-        const targetClockAngle = moonOrient.rotationDeg;
-        const isWaxing = moonPhaseAngle < 180;
-        const baseLimbAngle = isWaxing ? 90 : 270;
-        rot = ((targetClockAngle - baseLimbAngle + 540) % 360) - 180;
-      } catch {}
+      const v = getMoonView(date, effectiveLat, effectiveLon);
+      const moonPhoto = MOON_FRAMES[v.frameNumber];
       return (
-        <View style={[styles.iconBox, { backgroundColor: '#050D0A', borderRadius: 14, overflow: 'hidden' }]}>
-          <Image
-            source={moonPhoto}
-            style={[styles.photoIcon, { transform: [{ rotate: `${rot.toFixed(1)}deg` }] }]}
-            resizeMode="contain"
-          />
+        <View style={styles.iconBox}>
+          <View
+            style={[
+              styles.moonDiskContainer,
+              {
+                borderColor: isDark ? 'rgba(207, 174, 104, 0.45)' : 'rgba(177, 131, 54, 0.35)',
+                backgroundColor: isDark ? '#070C16' : '#0B1424',
+              },
+            ]}
+          >
+            <Image
+              source={moonPhoto}
+              style={[styles.moonDiskImage, { transform: [{ rotate: `${v.rotationDeg.toFixed(1)}deg` }] }]}
+              resizeMode="cover"
+            />
+          </View>
         </View>
       );
     }
@@ -169,8 +171,8 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
           {isRTL
             ? 'الأجرام المرئية فوق الأفق'
             : language === 'en'
-            ? 'VISIBLE CELESTIAL BODIES ABOVE THE HORIZON'
-            : "ASTRES VISIBLES AU-DESSUS DE L'HORIZON"}
+              ? 'VISIBLE CELESTIAL BODIES ABOVE THE HORIZON'
+              : "ASTRES VISIBLES AU-DESSUS DE L'HORIZON"}
         </Text>
 
         {/* Sélecteur compact Vue Locale / Kaaba */}
@@ -194,7 +196,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
               },
             ]}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
               setViewMode('local');
             }}
             activeOpacity={0.8}
@@ -222,7 +224,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
               },
             ]}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
               setViewMode('kaaba');
             }}
             activeOpacity={0.8}
@@ -640,8 +642,8 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
                     {item.type === 'moon'
                       ? item.magnitudeFormatted
                       : isRTL
-                      ? `قدر: ${item.magnitudeFormatted}`
-                      : `Mag. ${item.magnitudeFormatted}`}
+                        ? `قدر: ${item.magnitudeFormatted}`
+                        : `Mag. ${item.magnitudeFormatted}`}
                   </Text>
                 </View>
               </View>
@@ -665,8 +667,8 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
             {isExpanded
               ? (isRTL ? 'إظهار أقل' : language === 'en' ? 'Show less' : 'Afficher moins')
               : (isRTL
-                  ? `عرض كل الأجرام (${toArabicDigits(filteredItems.length)})`
-                  : language === 'en'
+                ? `عرض كل الأجرام (${toArabicDigits(filteredItems.length)})`
+                : language === 'en'
                   ? `Show all ${filteredItems.length} bodies (+${filteredItems.length - INITIAL_COUNT})`
                   : `Voir tous les ${filteredItems.length} astres (+${filteredItems.length - INITIAL_COUNT})`)}
           </Text>
@@ -825,6 +827,19 @@ const styles = StyleSheet.create({
   photoIcon: {
     width: 28,
     height: 28,
+  },
+  moonDiskContainer: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  },
+  moonDiskImage: {
+    width: 31,
+    height: 31,
   },
   itemCenter: {
     flex: 1,

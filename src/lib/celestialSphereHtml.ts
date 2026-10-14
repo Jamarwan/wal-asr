@@ -65,6 +65,8 @@ export function buildCelestialSphereHtml({
       phaseAngle: payload.moon.phaseAngle,
       brightLimbAngleDeg: payload.moon.brightLimbAngleDeg,
       zenithLimbAngleDeg: payload.moon.zenithLimbAngleDeg,
+      frameNumber: payload.moon.frameNumber,
+      rotationDeg: payload.moon.rotationDeg,
     },
     planets: payload.planets.map((p) => ({
       key: p.key,
@@ -512,6 +514,24 @@ window.onerror = function(msg, url, line, col, err) {
   var currentMoonNasaFrame = -1;
   var moonNasaTexture = null;
 
+  function loadMoonNasaFrame(frameNum) {
+    if (typeof frameNum !== 'number' || !isFinite(frameNum)) return;
+    var validFrame = Math.min(236, Math.max(1, Math.round(frameNum)));
+    if (validFrame === currentMoonNasaFrame && moonNasaTexture) return;
+    currentMoonNasaFrame = validFrame;
+    var pad = ('000' + validFrame).slice(-4);
+    var url = 'file:///android_asset/moonPhases/moon.' + pad + '.jpg';
+    moonNasaLoader.load(url, function(tex) {
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      moonNasaTexture = tex;
+      if (moonObsUniforms && moonObsUniforms.uMoonNasaMap) {
+        moonObsUniforms.uMoonNasaMap.value = tex;
+      }
+    }, undefined, function() {});
+  }
+
   function getMoonNasaFrameNum(phaseAngle) {
     var norm = ((phaseAngle % 360.0) + 360.0) % 360.0;
     var idx = Math.round((norm / 360.0) * 236);
@@ -532,19 +552,7 @@ window.onerror = function(msg, url, line, col, err) {
   function updateMoonNasaTexture(phaseAngle) {
     if (typeof phaseAngle !== 'number' || !isFinite(phaseAngle)) return;
     var frameNum = getMoonNasaFrameNum(phaseAngle);
-    if (frameNum === currentMoonNasaFrame && moonNasaTexture) return;
-    currentMoonNasaFrame = frameNum;
-    var pad = ('000' + frameNum).slice(-4);
-    var url = 'file:///android_asset/moonPhases/moon.' + pad + '.jpg';
-    moonNasaLoader.load(url, function(tex) {
-      tex.generateMipmaps = true;
-      tex.minFilter = THREE.LinearMipmapLinearFilter;
-      tex.magFilter = THREE.LinearFilter;
-      moonNasaTexture = tex;
-      if (moonObsUniforms && moonObsUniforms.uMoonNasaMap) {
-        moonObsUniforms.uMoonNasaMap.value = tex;
-      }
-    }, undefined, function() {});
+    loadMoonNasaFrame(frameNum);
   }
 
   var moonObsVertexShader = [
@@ -859,10 +867,15 @@ window.onerror = function(msg, url, line, col, err) {
       ]);
 
       // Phase et limbe zénithal de la Lune en Vue Observateur (Photographie NASA SVS)
-      if (typeof data.moon.phaseAngle === 'number') {
+      if (typeof data.moon.frameNumber === 'number') {
+        loadMoonNasaFrame(data.moon.frameNumber);
+      } else if (typeof data.moon.phaseAngle === 'number') {
         updateMoonNasaTexture(data.moon.phaseAngle);
       }
-      if (typeof data.moon.phaseAngle === 'number' && typeof data.moon.zenithLimbAngleDeg === 'number' && moonObsUniforms) {
+
+      if (typeof data.moon.rotationDeg === 'number' && moonObsUniforms) {
+        moonObsUniforms.uRotationRad.value = (data.moon.rotationDeg * Math.PI) / 180.0;
+      } else if (typeof data.moon.phaseAngle === 'number' && typeof data.moon.zenithLimbAngleDeg === 'number' && moonObsUniforms) {
         moonObsUniforms.uRotationRad.value = getMoonNasaRotation(data.moon.phaseAngle, data.moon.zenithLimbAngleDeg);
       }
     }

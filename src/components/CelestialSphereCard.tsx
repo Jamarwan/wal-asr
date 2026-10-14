@@ -180,6 +180,8 @@ export const CelestialSphereCard: React.FC<Props> = ({
         brightLimbAngleDeg: payload.moon.brightLimbAngleDeg,
         zenithLimbAngleDeg: payload.moon.zenithLimbAngleDeg,
         parallacticAngleDeg: payload.moon.parallacticAngleDeg,
+        frameNumber: payload.moon.frameNumber,
+        rotationDeg: payload.moon.rotationDeg,
       },
       sunTrajectory: payload.sunTrajectory,
       moonTrajectory: payload.moonTrajectory,
