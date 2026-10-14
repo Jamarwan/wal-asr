@@ -14,6 +14,7 @@ import { Ionicons, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import * as FileSystem from 'expo-file-system/legacy';
 import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
@@ -81,6 +82,7 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
   const isAr = language === 'ar';
   const isEn = language === 'en';
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [showTextPreview, setShowTextPreview] = useState(false);
 
   const num = (val: string | number) => (isRTL ? toArabicDigits(val) : String(val));
 
@@ -98,18 +100,18 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
   const fullReportText = useMemo(() => {
     if (language === 'ar') {
       return [
-        '====================================================',
+        '────────────────────────────────',
         'والعصر · تقرير التوافق الفلكي والشرعي',
         'قسم الحسابات الفلكية والتقويم الشرعي',
-        '====================================================',
+        '────────────────────────────────',
         '',
         'الموقع والتقويم',
-        '----------------------------------------------------',
+        '────────────────────────────────',
         `المدينة  : ${cityName} (${latStr}، ${lonStr})`,
         `التاريخ   : ${dateFormatted}`,
         '',
         'الإعدادات الشرعية النشطة',
-        '----------------------------------------------------',
+        '────────────────────────────────',
         `طريقة الحساب : ${methodDisplay}`,
         `زاوية الفجر   : -${num(fajrAngle)}° (الفجر الصادق / البياض المعترض)`,
         `زاوية العشاء : ${ishaInterval > 0 ? `فاصل زمني ${num(ishaInterval)} دقيقة بعد المغرب` : `-${num(ishaAngle)}° (مغيب الشفق الأحمر)`}`,
@@ -117,7 +119,7 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
         `احتياط الظهر : +${num(dhuhrBufferMin)} دقيقة بعد الاستواء الفلكي`,
         '',
         'البيان العلمي والفقهي المفصل لكل وقت',
-        '----------------------------------------------------',
+        '────────────────────────────────',
         '',
         '١. الفجر (الفجر الفلكي مقابل الفجر الشرعي)',
         `• الفلكي الفيزيائي (-١٨٫٠°) : ${num(astroTimes.dawn18HM)} (${num(astroTimes.dawn18HMS)})`,
@@ -172,7 +174,7 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
           : `  تعتمد الطريقة زاوية -${num(ishaAngle)}° لمغيب الشفق الأحمر (الشفق الشرعي عند الجمهور).`,
         '',
         'جدول التوافق الحي',
-        '----------------------------------------------------',
+        '────────────────────────────────',
         'الوقت       الفلكي        الشرعي (الصلاة)    الضابط والقاعدة',
         `الفجر       ${num(astroTimes.dawn18HM)} (-١٨°) ${num(prayerTimes.fajr)}              زاوية الطريقة (-${num(fajrAngle)}°)`,
         `الشروق      ${num(astroTimes.riseHM)}         ${num(prayerTimes.sunrise)}              انتهاء وقت الفجر يقيناً`,
@@ -181,26 +183,26 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
         `المغرب      ${num(astroTimes.setHM)}         ${num(prayerTimes.maghrib)}              مغيب كامل القرص (الإفطار)`,
         `العشاء      ${num(astroTimes.dusk18HM)} (-١٨°) ${num(prayerTimes.isha)}              ${ishaInterval > 0 ? `فاصل ${num(ishaInterval)} دقيقة` : `زاوية -${num(ishaAngle)}°`}`,
         '',
-        '====================================================',
+        '────────────────────────────────',
         'تطبيق والعصر · الحسابات الفلكية والأحكام الشرعية المعتمدة',
-        '====================================================',
+        '────────────────────────────────',
       ].join('\n');
     }
 
     if (language === 'en') {
       return [
-        '====================================================',
+        '────────────────────────────────',
         'WAL-ASR · ASTRONOMICAL & FIQH CONCORDANCE REPORT',
         'Institute for Ephemeris & Canonical Calculations',
-        '====================================================',
+        '────────────────────────────────',
         '',
         'LOCATION & CALENDAR',
-        '----------------------------------------------------',
+        '────────────────────────────────',
         `City : ${cityName} (${latStr}, ${lonStr})`,
         `Date : ${dateFormatted}`,
         '',
         'ACTIVE LITURGICAL SETTINGS',
-        '----------------------------------------------------',
+        '────────────────────────────────',
         `Calculation Method : ${methodDisplay}`,
         `Fajr Angle         : -${num(fajrAngle)}° (True Dawn / Al-Fajr As-Sadiq)`,
         `Isha Rule          : ${ishaInterval > 0 ? `${num(ishaInterval)}m interval after Maghrib` : `-${num(ishaAngle)}° (Red Twilight Disappearance)`}`,
@@ -208,7 +210,7 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
         `Dhuhr Buffer       : +${num(dhuhrBufferMin)} min after astronomical transit`,
         '',
         'SCIENTIFIC & JURISPRUDENTIAL EXPLANATIONS',
-        '----------------------------------------------------',
+        '────────────────────────────────',
         '',
         '1. FAJR (ASTRONOMICAL DAWN vs LITURGICAL DAWN)',
         `• Raw Astrophysics (-18.0°): ${num(astroTimes.dawn18HM)} (${num(astroTimes.dawn18HMS)})`,
@@ -263,7 +265,7 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
           : `  Canonical angle of -${num(ishaAngle)}° for red twilight disappearance (Ash-Shafaq).`,
         '',
         'LIVE CONCORDANCE TABLE',
-        '----------------------------------------------------',
+        '────────────────────────────────',
         'Event       Astronomy     Prayer (Fiqh)   Applied Rule',
         `Fajr        ${num(astroTimes.dawn18HM)} (-18°)  ${num(prayerTimes.fajr)}           Method Angle (-${num(fajrAngle)}°)`,
         `Chourouq    ${num(astroTimes.riseHM)}         ${num(prayerTimes.sunrise)}           Fajr Conclusion Rounding`,
@@ -272,26 +274,26 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
         `Maghrib     ${num(astroTimes.setHM)}         ${num(prayerTimes.maghrib)}           Complete Disk Disappearance`,
         `Isha        ${num(astroTimes.dusk18HM)} (-18°)  ${num(prayerTimes.isha)}           ${ishaInterval > 0 ? `${num(ishaInterval)}m interval` : `Red Twilight (-${num(ishaAngle)}°)`}`,
         '',
-        '====================================================',
+        '────────────────────────────────',
         'Wal-Asr — Canonical Astrophysics & Islamic Jurisprudence',
-        '====================================================',
+        '────────────────────────────────',
       ].join('\n');
     }
 
     // Default French
     return [
-      '====================================================',
+      '────────────────────────────────',
       'WAL-ASR · RAPPORT D\'HARMONISATION ASTRONOMIQUE & FIQH',
       'Institut d\'Éphémérides et de Calcul Liturgique',
-      '====================================================',
+      '────────────────────────────────',
       '',
       'LOCALISATION ET CALENDRIER',
-      '----------------------------------------------------',
+      '────────────────────────────────',
       `Ville : ${cityName} (${latStr}, ${lonStr})`,
       `Date  : ${dateFormatted}`,
       '',
       'PARAMÈTRES LITURGIQUES ACTIFS',
-      '----------------------------------------------------',
+      '────────────────────────────────',
       `Méthode de calcul : ${methodDisplay}`,
       `Angle du Fajr     : -${num(fajrAngle)}° (Aube véritable Al-Fajr As-Sadiq)`,
       `Règle de l'Icha   : ${ishaInterval > 0 ? `Intervalle fixe de ${num(ishaInterval)} min après Maghrib` : `-${num(ishaAngle)}° (Disparition de la lueur rouge)`}`,
@@ -299,7 +301,7 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
       `Marge du Zawal    : +${num(dhuhrBufferMin)} min après le zénith physique`,
       '',
       'EXPLICATIONS SCIENTIFIQUES ET JURIDIQUES DÉTAILLÉES',
-      '----------------------------------------------------',
+      '────────────────────────────────',
       '',
       '1. FAJR (AUBE ASTRONOMIQUE vs AUBE LITURGIQUE)',
       `• Astronomie physique (-18,0°) : ${num(astroTimes.dawn18HM)} (${num(astroTimes.dawn18HMS)})`,
@@ -363,7 +365,7 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
           '  de la lueur rouge crépusculaire (Ash-Shafaq al-Ahmar).',
       '',
       'TABLEAU SYNTHÉTIQUE DE CONCORDANCE',
-      '----------------------------------------------------',
+      '────────────────────────────────',
       'Événement   Astronomie    Prière (Fiqh)   Règle appliquée',
       `Fajr        ${num(astroTimes.dawn18HM)} (-18°)  ${num(prayerTimes.fajr)}           Angle canonique MWL (-${num(fajrAngle)}°)`,
       `Chourouq    ${num(astroTimes.riseHM)}         ${num(prayerTimes.sunrise)}           Arrondi fin de validité Fajr`,
@@ -372,9 +374,9 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
       `Maghrib     ${num(astroTimes.setHM)}         ${num(prayerTimes.maghrib)}           Disparition totale du disque`,
       `Icha        ${num(astroTimes.dusk18HM)} (-18°)  ${num(prayerTimes.isha)}           ${ishaInterval > 0 ? `Intervalle ${num(ishaInterval)} min` : `Angle crépuscule rouge (-${num(ishaAngle)}°)`}`,
       '',
-      '====================================================',
+      '────────────────────────────────',
       'Wal-Asr — Précision Astrophysique & Jurisprudence Islamique',
-      '====================================================',
+      '────────────────────────────────',
     ].join('\n');
   }, [
     language,
@@ -670,10 +672,26 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
         base64: false,
       });
 
+      // Nom de fichier institutionnel, descriptif et soigné (au lieu du UUID temporaire)
+      const safeCity = cityName.replace(/[^a-zA-Z0-9_\u0600-\u06FF]/g, '_');
+      const dateIso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      const customFileName = isRTL
+        ? `تقرير_التوافق_الفلكي_${safeCity}_${dateIso}.pdf`
+        : language === 'en'
+        ? `WalAsr_Concordance_Report_${safeCity}_${dateIso}.pdf`
+        : `WalAsr_Rapport_Harmonisation_${safeCity}_${dateIso}.pdf`;
+
+      const targetUri = `${FileSystem.cacheDirectory}${customFileName}`;
+
+      await FileSystem.copyAsync({
+        from: pdfFile.uri,
+        to: targetUri,
+      });
+
       setGeneratingPdf(false);
 
       if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(pdfFile.uri, {
+        await Sharing.shareAsync(targetUri, {
           UTI: '.pdf',
           mimeType: 'application/pdf',
           dialogTitle: isRTL
@@ -684,8 +702,8 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
         });
       } else {
         await Share.share({
-          url: pdfFile.uri,
-          title: `Rapport_Harmonisation_${cityName}.pdf`,
+          url: targetUri,
+          title: customFileName,
         });
       }
     } catch (error) {
@@ -1073,34 +1091,70 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
                 </View>
               </View>
 
-              {/* ── PRÉVISUALISATION DU TEXTE DU RAPPORT ── */}
+              {/* ── ACCORDÉON DISCRET : APERÇU DU TEXTE DU RAPPORT ── */}
               <View style={styles.previewSection}>
-                <Text style={[styles.previewHeading, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
-                  {isRTL ? 'معاينة نص التقرير الرسمي' : language === 'en' ? 'OFFICIAL REPORT TEXT PREVIEW' : 'APERÇU DU TEXTE DU RAPPORT OFFICIEL'}
-                </Text>
-                <View
+                <TouchableOpacity
+                  onPress={() => setShowTextPreview((prev) => !prev)}
                   style={[
-                    styles.reportBox,
+                    styles.togglePreviewBtn,
                     {
-                      backgroundColor: isDark ? theme.cardAlt : theme.card,
                       borderColor: theme.cardBorder,
+                      backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
                     },
+                    isRTL && { flexDirection: 'row-reverse' },
                   ]}
+                  activeOpacity={0.7}
                 >
-                  <Text
-                    selectable={true}
+                  <Feather
+                    name="file-text"
+                    size={13}
+                    color={theme.textSecondary}
+                  />
+                  <Text style={[styles.togglePreviewBtnText, { color: theme.textSecondary }]}>
+                    {isRTL
+                      ? (showTextPreview ? 'إخفاء نص التقرير الخام' : 'معاينة نص التقرير الخام')
+                      : language === 'en'
+                      ? (showTextPreview ? 'Hide plain text preview' : 'View plain text preview')
+                      : (showTextPreview ? 'Masquer l\'aperçu textuel' : 'Afficher l\'aperçu du texte brut')}
+                  </Text>
+                  <Feather
+                    name={showTextPreview ? 'chevron-up' : 'chevron-down'}
+                    size={13}
+                    color={theme.textSecondary}
+                  />
+                </TouchableOpacity>
+
+                {showTextPreview && (
+                  <View
                     style={[
-                      styles.reportMonoText,
+                      styles.reportBox,
                       {
-                        color: theme.textPrimary,
-                        textAlign: isRTL ? 'right' : 'left',
-                        writingDirection: isRTL ? 'rtl' : 'ltr',
+                        backgroundColor: isDark ? theme.cardAlt : theme.card,
+                        borderColor: theme.cardBorder,
                       },
                     ]}
                   >
-                    {fullReportText}
-                  </Text>
-                </View>
+                    <ScrollView
+                      style={styles.reportScroll}
+                      nestedScrollEnabled={true}
+                      showsVerticalScrollIndicator={true}
+                    >
+                      <Text
+                        selectable={true}
+                        style={[
+                          styles.reportMonoText,
+                          {
+                            color: theme.textPrimary,
+                            textAlign: isRTL ? 'right' : 'left',
+                            writingDirection: isRTL ? 'rtl' : 'ltr',
+                          },
+                        ]}
+                      >
+                        {fullReportText}
+                      </Text>
+                    </ScrollView>
+                  </View>
+                )}
               </View>
             </ScrollView>
 
@@ -1341,23 +1395,35 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_400Regular',
   },
   previewSection: {
-    marginTop: 8,
-    gap: 6,
+    marginTop: 10,
+    gap: 8,
   },
-  previewHeading: {
-    fontSize: 11,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '800',
-    letterSpacing: 0.5,
+  togglePreviewBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  togglePreviewBtnText: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_500Medium',
   },
   reportBox: {
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
-    padding: 12,
+    padding: 10,
+    maxHeight: 180,
+  },
+  reportScroll: {
+    maxHeight: 160,
   },
   reportMonoText: {
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: 9.5,
+    lineHeight: 14,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
   footerRow: {
