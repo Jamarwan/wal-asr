@@ -382,61 +382,50 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         </TouchableOpacity>
       )}
 
-      {/* Line 1: Nom de la sourate + Bouton Choisir la sourate + Croix */}
+      {/* Line 1: CTA unique Sourate (cliquable pour choisir une sourate) + Réduire + Croix */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        {/* Titre de la sourate (pressable si player externe) */}
-        <TouchableOpacity
-          style={[
-            styles.titleCell,
-            isRTL ? { marginLeft: 8, marginRight: 0, flexDirection: 'row-reverse' } : { marginRight: 8, marginLeft: 0 },
-          ]}
-          onPress={handleOpenTarget}
-          disabled={!handleOpenTarget}
-          activeOpacity={0.7}
-          accessibilityLabel={
-            language === 'ar'
-              ? 'فتح المصحف الشريف عند الآية الحالية'
-              : language === 'en'
-              ? 'Open Holy Quran at current verse'
-              : 'Ouvrir le Saint Coran au verset en cours'
-          }
+        {/* CTA unique Sourate */}
+        <GoldBorderCard
+          borderWidth={1.2}
+          borderRadius={10}
+          innerBackgroundColor={theme.badgeBg}
+          style={[styles.surahPillCard, isRTL ? { marginLeft: 8, marginRight: 0 } : { marginRight: 8, marginLeft: 0 }]}
+          contentStyle={styles.surahPillContent}
         >
-          <Text style={[styles.surahTitle, { color: isDark ? '#f2e7d2' : theme.textPrimary }]} numberOfLines={1}>
-            {isRTL && surahMeta
-              ? `${surahMeta.arabic} · ${surahMeta.number}`
-              : surahMeta
-              ? `${surahMeta.number}. ${surahMeta.romanized}`
-              : (language === 'ar' ? 'القرآن الكريم' : language === 'en' ? 'Holy Quran' : 'St Coran')}
-          </Text>
-        </TouchableOpacity>
-
-        {/* Actions header : Choisir la sourate + Réduire + Croix fermeture */}
-        <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse' }]}>
-          {/* Bouton Choisir la sourate */}
-          <GoldBorderCard
-            borderWidth={1.2}
-            borderRadius={10}
-            innerBackgroundColor={theme.badgeBg}
+          <TouchableOpacity
+            style={[
+              styles.surahPillInner,
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+            onPress={onOpenSurahPicker || onOpenQuran || onOpenReciterPicker}
+            activeOpacity={0.7}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            accessibilityRole="button"
+            accessibilityLabel={
+              language === 'ar'
+                ? 'اختيار سورة أخرى'
+                : language === 'en'
+                ? 'Select another surah'
+                : 'Choisir une autre sourate'
+            }
           >
-            <TouchableOpacity
-              style={[
-                styles.reciterBtnInner,
-                isRTL && { flexDirection: 'row-reverse' },
-              ]}
-              onPress={onOpenSurahPicker || onOpenReciterPicker || onOpenQuran}
-              activeOpacity={0.7}
-              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            <Ionicons name="book-outline" size={13} color="#F2E7D2" />
+            <Text
+              style={[styles.surahPillText, { color: '#F2E7D2' }]}
+              numberOfLines={1}
             >
-              <Ionicons name="list-outline" size={14} color="#F2E7D2" />
-              <Text style={[styles.reciterName, { color: '#F2E7D2' }]} numberOfLines={1}>
-                {language === 'ar'
-                  ? 'اختيار السورة'
-                  : language === 'en'
-                  ? 'Select Surah'
-                  : 'Choisir la sourate'}
-              </Text>
-            </TouchableOpacity>
-          </GoldBorderCard>
+              {isRTL && surahMeta
+                ? `${surahMeta.arabic} · ${toArabicDigits(surahMeta.number)}`
+                : surahMeta
+                ? `${surahMeta.number}. ${surahMeta.romanized}`
+                : (language === 'ar' ? 'القرآن الكريم' : language === 'en' ? 'Holy Quran' : 'St Coran')}
+            </Text>
+            <Ionicons name="chevron-down" size={11} color="#F2E7D2" />
+          </TouchableOpacity>
+        </GoldBorderCard>
+
+        {/* Actions header : Réduire + Croix fermeture */}
+        <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse' }]}>
 
           {/* Bouton Réduire vers l'icône dorée flottante */}
           <GoldBorderCard
@@ -998,17 +987,24 @@ const styles = StyleSheet.create({
     gap: 8,
     flexShrink: 0,
   },
-  titleCell: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  surahPillCard: {
     flex: 1,
   },
-  surahTitle: {
-    fontSize: 15.5,
+  surahPillContent: {
+    justifyContent: 'center',
+  },
+  surahPillInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 9,
+    paddingVertical: 4.5,
+    gap: 6,
+  },
+  surahPillText: {
+    fontSize: 13,
     fontFamily: 'Outfit_700Bold',
-    fontWeight: '800',
+    fontWeight: '700',
     flexShrink: 1,
-    letterSpacing: 0.2,
   },
   ayahPillInner: {
     paddingHorizontal: 7,
@@ -1039,19 +1035,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  reciterBtnInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4.5,
-  },
-  reciterName: {
-    fontSize: 12.5,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
-    flexShrink: 1,
-  },
+
   controlsRow: {
     flexDirection: 'row',
     alignItems: 'center',
