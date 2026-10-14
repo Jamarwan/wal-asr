@@ -9,7 +9,8 @@
  */
 
 import * as Astronomy from 'astronomy-engine';
-import { calculateMoonLimbOrientation, smoothstep } from './astronomyPhysics';
+import { smoothstep } from './astronomyPhysics';
+import { getMoonView } from './moonDisplay';
 import { BRIGHT_STARS } from './celestialService';
 import { STAR_SPECTRA } from '../components/StarAstroIcon';
 
@@ -78,6 +79,7 @@ export interface SkyBodies {
     moon: SkyBodyState & {
         illuminatedFraction: number; // 0..1
         rotationDeg: number;         // rotate() horaire ; côté éclairé vers le haut à 0°
+        frameNumber?: number;
     };
     sunArc: Array<[number, number]>;
     moonArc: Array<[number, number]>;
@@ -166,14 +168,13 @@ function bodyState(
 
 /** Phase de la Lune à une date et un lieu donnés (pour les icônes). */
 export function getMoonPhaseInfo(date: Date, lat: number, lon: number) {
-    const illum = Astronomy.Illumination(Astronomy.Body.Moon, date);
-    const phaseAngle = Astronomy.MoonPhase(date); // 0 nouvelle, 90 premier quartier, 180 pleine, 270 dernier quartier
-    const orient = calculateMoonLimbOrientation(date, lat, lon);
+    const v = getMoonView(date, lat, lon);
     return {
-        fraction: clamp(illum.phase_fraction, 0, 1),
-        phaseAngle,
-        waxing: phaseAngle < 180,
-        skyRotationDeg: orient.rotationDeg,
+        fraction: v.fraction,
+        phaseAngle: v.moonPhaseDeg,
+        waxing: v.isWaxing,
+        skyRotationDeg: v.limbClockAngleDeg,
+        frameNumber: v.frameNumber,
     };
 }
 
@@ -181,8 +182,7 @@ export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodie
     const obs = new Astronomy.Observer(lat, lon, 0);
     const sun = bodyState(Astronomy.Body.Sun, date, lat, lon, obs);
     const moon = bodyState(Astronomy.Body.Moon, date, lat, lon, obs);
-    const illum = Astronomy.Illumination(Astronomy.Body.Moon, date);
-    const orient = calculateMoonLimbOrientation(date, lat, lon);
+    const moonView = getMoonView(date, lat, lon);
 
     // ── Étoiles authentiques au-dessus de l'horizon en temps réel ──
     const stars: SkyStar[] = [];
@@ -249,8 +249,9 @@ export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodie
         sun: sun.state,
         moon: {
             ...moon.state,
-            illuminatedFraction: clamp(illum.phase_fraction, 0, 1),
-            rotationDeg: orient.rotationDeg,
+            illuminatedFraction: moonView.fraction,
+            rotationDeg: moonView.limbClockAngleDeg,
+            frameNumber: moonView.frameNumber,
         },
         sunArc: sun.arc,
         moonArc: moon.arc,

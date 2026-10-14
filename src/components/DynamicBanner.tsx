@@ -11,6 +11,7 @@ import {
     smoothstep,
 } from "../lib/astronomyPhysics";
 import { computeSkyBodies, buildSkyBodiesSvg } from "../lib/skyBodies";
+import { getMoonView } from "../lib/moonDisplay";
 
 export type BannerCyclePhase = "day" | "twilight" | "night";
 
@@ -616,10 +617,10 @@ export function computeDynamicBannerState(
             const obs = new Astronomy.Observer(lat, lon, 0);
             const mEq = Astronomy.Equator(Astronomy.Body.Moon, now, obs, true, true);
             const mHor = Astronomy.Horizon(now, obs, mEq.ra, mEq.dec, "normal");
-            const mIllum = Astronomy.Illumination(Astronomy.Body.Moon, now);
-            if (mHor.altitude > 0 && mIllum.phase_fraction > 0.5) {
+            const moonView = getMoonView(now, lat, lon);
+            if (mHor.altitude > 0 && moonView.fraction > 0.5) {
                 const moonClarity =
-                    (mIllum.phase_fraction - 0.5) *
+                    (moonView.fraction - 0.5) *
                     0.25 *
                     Math.sin(mHor.altitude * (Math.PI / 180));
                 const moonWeight = clamp01(-altKey / 6);
