@@ -543,6 +543,7 @@ const styles = StyleSheet.create({
   exegesisSection: {
     marginTop: 10,
     width: '100%',
+    paddingBottom: 6,
   },
   exegesisDivider: {
     height: 1,

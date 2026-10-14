@@ -838,6 +838,14 @@ export const SunDetailView: React.FC<Props> = ({
           borderless
         />
 
+        {/* Séparateur élégant entre le Globe 3D et la Sphère Céleste 3D */}
+        <View
+          style={[
+            styles.sectionDivider,
+            { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' },
+          ]}
+        />
+
         {/* Sphère Céleste Locale 3D · Horizon topocentrique, Soleil, Lune, Planètes */}
         <CelestialSphereCard
           lat={lat}
@@ -845,6 +853,15 @@ export const SunDetailView: React.FC<Props> = ({
           language={language}
           showExegesis={true}
           borderless
+        />
+
+        {/* Séparateur élégant avant les Astres Visibles */}
+        <View
+          style={[
+            styles.sectionDivider,
+            styles.sectionDividerBeforeAstres,
+            { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' },
+          ]}
         />
       </View>
 
@@ -859,6 +876,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginTop: 26,
     paddingBottom: 0,
+  },
+  sectionDivider: {
+    height: 1,
+    width: '100%',
+    marginVertical: 18,
+  },
+  sectionDividerBeforeAstres: {
+    marginBottom: 12,
   },
   cardHeader: {
     width: '100%',
@@ -876,7 +901,7 @@ const styles = StyleSheet.create({
   mainCard: {
     width: '100%',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 0,
   },
   modeSelectorContainer: {
     flexDirection: 'row',
