@@ -19,7 +19,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useTheme } from '../../theme/ThemeContext';
-import { LinearGradient } from 'expo-linear-gradient';
 import { GoldBorderCard } from '../GoldBorderCard';
 import { AyahCard } from './AyahCard';
 import { MushafReader, MushafReaderRef } from './mushaf/MushafReader';
@@ -2113,8 +2112,8 @@ export const QuranModal: React.FC<Props> = ({
           <GoldBorderCard
             borderWidth={1.2}
             borderRadius={18}
-            glow={true}
-            innerBackgroundColor={isDark ? 'rgba(28, 30, 34, 0.95)' : 'rgba(247, 244, 239, 0.96)'}
+            glow={false}
+            innerBackgroundColor={isDark ? '#1C1E22' : '#FAF8F5'}
             style={styles.floatingHeaderCard}
             contentStyle={styles.floatingHeaderContent}
           >
@@ -2301,17 +2300,6 @@ export const QuranModal: React.FC<Props> = ({
               </View>
             )}
           </GoldBorderCard>
-
-          {/* Dégradé doux de fondu sous l'îlot flottant */}
-          <LinearGradient
-            colors={[
-              theme.bg,
-              theme.bg + 'B3',
-              'transparent',
-            ]}
-            style={styles.floatingHeaderFadeGradient}
-            pointerEvents="none"
-          />
         </View>
       </View>
     )}
@@ -2445,7 +2433,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderBottomWidth: 1,
   },
   mushafLinearBar: {
     flexDirection: 'row',
@@ -2568,11 +2555,6 @@ const styles = StyleSheet.create({
   },
   floatingHeaderCard: {
     width: '100%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 8,
   },
   floatingHeaderContent: {
     paddingTop: 8,
@@ -2584,11 +2566,6 @@ const styles = StyleSheet.create({
     height: 1,
     marginVertical: 2,
     marginHorizontal: 4,
-  },
-  floatingHeaderFadeGradient: {
-    height: 28,
-    marginHorizontal: -12,
-    marginTop: 2,
   },
   tabBarWrapper: {
     paddingVertical: 6,

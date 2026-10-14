@@ -410,34 +410,8 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           </Text>
         </TouchableOpacity>
 
-        {/* Actions header : Choisir la sourate + (Œil si accueil) + Réduire + Croix fermeture */}
+        {/* Actions header : Choisir la sourate + Réduire + Croix fermeture */}
         <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse' }]}>
-          {/* Bouton œil (Afficher le Coran depuis l'accueil) */}
-          {Boolean(handleOpenTarget) && (
-            <GoldBorderCard
-              borderWidth={1.2}
-              borderRadius={10}
-              innerBackgroundColor={theme.badgeBg}
-            >
-              <TouchableOpacity
-                style={styles.closeCornerBtnInner}
-                onPress={handleOpenTarget}
-                activeOpacity={0.7}
-                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  language === 'ar'
-                    ? 'عرض المصحف عند الآية الحالية'
-                    : language === 'en'
-                    ? 'View verse in Quran'
-                    : 'Voir le verset dans le Coran'
-                }
-              >
-                <Ionicons name="eye-outline" size={16} color="#F2E7D2" />
-              </TouchableOpacity>
-            </GoldBorderCard>
-          )}
-
           {/* Bouton Choisir la sourate */}
           <GoldBorderCard
             borderWidth={1.2}
@@ -506,7 +480,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         </View>
       </View>
 
-      {/* Line 2: Pastille de verset (cliquable avec sélecteur de verset) + Vitesse + Minuterie de sommeil */}
+      {/* Line 2: Pastille de verset + Vitesse + Minuterie de sommeil + Bouton Œil (Accueil / Coran) */}
       <View style={[styles.subRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <GoldBorderCard
           borderWidth={1.2}
@@ -602,6 +576,49 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                   : sleepTimerMode === 'end_of_surah'
                   ? 'Fin sourate'
                   : 'Minuteur'}
+              </Text>
+            </TouchableOpacity>
+          </GoldBorderCard>
+        )}
+
+        {/* Bouton Œil (Retour à l'accueil sans couper l'audio / Voir dans le Coran) */}
+        {Boolean(onCloseQuran || handleOpenTarget) && (
+          <GoldBorderCard
+            borderWidth={1}
+            borderRadius={8}
+            innerBackgroundColor={isDark ? '#25282F' : '#E5DFD5'}
+            style={[styles.pillCard, { marginHorizontal: 3 }]}
+            contentStyle={styles.pillContent}
+          >
+            <TouchableOpacity
+              style={[styles.navPillInner, isRTL && { flexDirection: 'row-reverse' }]}
+              onPress={onCloseQuran || handleOpenTarget}
+              activeOpacity={0.7}
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+              accessibilityRole="button"
+              accessibilityLabel={
+                onCloseQuran
+                  ? (language === 'ar'
+                      ? 'الرجوع إلى الصفحة الرئيسية مع استمرار التلاوة'
+                      : language === 'en'
+                      ? 'Return to Home without stopping recitation'
+                      : 'Retourner à l’accueil sans couper la récitation audio')
+                  : (language === 'ar'
+                      ? 'عرض المصحف عند الآية الحالية'
+                      : language === 'en'
+                      ? 'View verse in Quran'
+                      : 'Voir le verset dans le Coran')
+              }
+            >
+              <Ionicons
+                name={onCloseQuran ? 'eye-off-outline' : 'eye-outline'}
+                size={12}
+                color={theme.gold}
+              />
+              <Text style={[styles.navPillText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>
+                {onCloseQuran
+                  ? (language === 'ar' ? 'الرئيسية' : language === 'en' ? 'Home' : 'Accueil')
+                  : (language === 'ar' ? 'المصحف' : language === 'en' ? 'Quran' : 'Coran')}
               </Text>
             </TouchableOpacity>
           </GoldBorderCard>
