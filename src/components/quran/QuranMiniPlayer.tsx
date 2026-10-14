@@ -6,6 +6,7 @@ import { getReciter } from '../../quran/recitersCatalog';
 import { getSurahMeta } from '../../quran/surahsCatalog';
 import { toArabicDigits } from '../../lib/i18n/translations';
 import { GoldBorderCard } from '../GoldBorderCard';
+import { AyahPickerModal } from './AyahPickerModal';
 
 interface Props {
   surahNumber: number;
@@ -25,6 +26,7 @@ interface Props {
   onPrevious: () => void;
   onStartSurah?: () => void;
   onEndSurah?: () => void;
+  onSelectAyah?: (ayahNumber: number) => void;
   onNextSurah?: () => void;
   onPreviousSurah?: () => void;
   onStop: () => void;
@@ -61,6 +63,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
   onPrevious,
   onStartSurah,
   onEndSurah,
+  onSelectAyah,
   onNextSurah,
   onPreviousSurah,
   onStop,
@@ -92,6 +95,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
   };
 
   const [isSleepModalVisible, setIsSleepModalVisible] = useState(false);
+  const [isAyahPickerVisible, setIsAyahPickerVisible] = useState(false);
   const surahMeta = getSurahMeta(surahNumber);
   const reciter = getReciter(reciterId);
 
@@ -406,8 +410,34 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           </Text>
         </TouchableOpacity>
 
-        {/* Actions header : Choisir la sourate + Croix fermeture */}
+        {/* Actions header : Choisir la sourate + (Œil si accueil) + Réduire + Croix fermeture */}
         <View style={[styles.headerActions, isRTL && { flexDirection: 'row-reverse' }]}>
+          {/* Bouton œil (Afficher le Coran depuis l'accueil) */}
+          {Boolean(handleOpenTarget) && (
+            <GoldBorderCard
+              borderWidth={1.2}
+              borderRadius={10}
+              innerBackgroundColor={theme.badgeBg}
+            >
+              <TouchableOpacity
+                style={styles.closeCornerBtnInner}
+                onPress={handleOpenTarget}
+                activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  language === 'ar'
+                    ? 'عرض المصحف عند الآية الحالية'
+                    : language === 'en'
+                    ? 'View verse in Quran'
+                    : 'Voir le verset dans le Coran'
+                }
+              >
+                <Ionicons name="eye-outline" size={16} color="#F2E7D2" />
+              </TouchableOpacity>
+            </GoldBorderCard>
+          )}
+
           {/* Bouton Choisir la sourate */}
           <GoldBorderCard
             borderWidth={1.2}
@@ -476,7 +506,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         </View>
       </View>
 
-      {/* Line 2: Pastille de verset + Vitesse + Minuterie de sommeil + Début / Fin sourate */}
+      {/* Line 2: Pastille de verset (cliquable avec sélecteur de verset) + Vitesse + Minuterie de sommeil */}
       <View style={[styles.subRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <GoldBorderCard
           borderWidth={1.2}
@@ -485,13 +515,29 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           style={styles.pillCard}
           contentStyle={styles.pillContent}
         >
-          <View style={styles.ayahPillInner}>
-            <Text style={[styles.ayahPillText, { color: theme.gold }]}>
+          <TouchableOpacity
+            style={[styles.ayahPillInner, { flexDirection: 'row', alignItems: 'center', gap: 3.5 }]}
+            onPress={() => onSelectAyah && setIsAyahPickerVisible(true)}
+            activeOpacity={0.7}
+            disabled={!onSelectAyah}
+            accessibilityRole="button"
+            accessibilityLabel={
+              language === 'ar'
+                ? 'اختيار رقم الآية'
+                : language === 'en'
+                ? 'Select verse number'
+                : 'Choisir le numéro de verset'
+            }
+          >
+            <Text style={[styles.ayahPillText, { color: '#F2E7D2' }]}>
               {isRTL
                 ? `آية ${toArabicDigits(ayahNumber)}/${toArabicDigits(surahMeta?.ayahCount || 0)}`
                 : `v. ${ayahNumber}/${surahMeta?.ayahCount || '-'}`}
             </Text>
-          </View>
+            {Boolean(onSelectAyah) && (
+              <Ionicons name="chevron-down" size={11} color="#F2E7D2" />
+            )}
+          </TouchableOpacity>
         </GoldBorderCard>
 
         {/* Vitesse de lecture */}
@@ -560,136 +606,41 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             </TouchableOpacity>
           </GoldBorderCard>
         )}
-
-        {/* Saut au Début de la sourate (Verset 1) */}
-        {onStartSurah && (
-          <GoldBorderCard
-            borderWidth={1}
-            borderRadius={8}
-            innerBackgroundColor={isDark ? '#25282F' : '#E5DFD5'}
-            style={[styles.pillCard, { marginHorizontal: 3 }]}
-            contentStyle={styles.pillContent}
-          >
-            <TouchableOpacity
-              style={[styles.navPillInner, isRTL && { flexDirection: 'row-reverse' }]}
-              onPress={onStartSurah}
-              activeOpacity={0.7}
-              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-              accessibilityLabel={
-                language === 'ar'
-                  ? 'الرجوع لبداية السورة (الآية 1)'
-                  : language === 'en'
-                  ? 'Start of surah (verse 1)'
-                  : 'Début de sourate (verset 1)'
-              }
-            >
-              <Ionicons name={isRTL ? 'play-skip-forward-outline' : 'play-skip-back-outline'} size={11} color={theme.gold} />
-              <Text style={[styles.navPillText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>
-                {language === 'ar' ? 'البداية' : language === 'en' ? 'Start' : 'Début'}
-              </Text>
-            </TouchableOpacity>
-          </GoldBorderCard>
-        )}
-
-        {/* Saut à la Fin de la sourate (Dernier verset) */}
-        {onEndSurah && (
-          <GoldBorderCard
-            borderWidth={1}
-            borderRadius={8}
-            innerBackgroundColor={isDark ? '#25282F' : '#E5DFD5'}
-            style={[styles.pillCard, { marginHorizontal: 3 }]}
-            contentStyle={styles.pillContent}
-          >
-            <TouchableOpacity
-              style={[styles.navPillInner, isRTL && { flexDirection: 'row-reverse' }]}
-              onPress={onEndSurah}
-              activeOpacity={0.7}
-              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-              accessibilityLabel={
-                language === 'ar'
-                  ? 'الانتقال لنهاية السورة'
-                  : language === 'en'
-                  ? 'End of surah'
-                  : 'Fin de sourate'
-              }
-            >
-              <Text style={[styles.navPillText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>
-                {language === 'ar' ? 'النهاية' : language === 'en' ? 'End' : 'Fin'}
-              </Text>
-              <Ionicons name={isRTL ? 'play-skip-back-outline' : 'play-skip-forward-outline'} size={11} color={theme.gold} />
-            </TouchableOpacity>
-          </GoldBorderCard>
-        )}
       </View>
 
-      {/* Middle Section: Centered Playback Controls */}
+      {/* Middle Section: Centered Symmetrical Playback Controls (5 boutons dorés circulaires) */}
       <View style={[styles.controlsRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        {/* Bouton œil (Afficher le Coran depuis l'accueil) */}
-        {Boolean(handleOpenTarget) && (
-          <GoldBorderCard
-            borderWidth={1.2}
-            borderRadius={18}
-            glow={true}
-            innerGradient={true}
-            style={styles.circleBtnCard}
-            contentStyle={styles.circleBtnContent}
+        {/* 1. Saut au début de la sourate (Verset 1) */}
+        <GoldBorderCard
+          borderWidth={1.2}
+          borderRadius={18}
+          glow={true}
+          innerGradient={true}
+          style={styles.circleBtnCard}
+          contentStyle={styles.circleBtnContent}
+        >
+          <TouchableOpacity
+            style={styles.smallBtnInner}
+            onPress={isRTL ? (onEndSurah || (() => surahMeta && onSelectAyah?.(surahMeta.ayahCount))) : (onStartSurah || (() => onSelectAyah?.(1)))}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={
+              language === 'ar'
+                ? 'بداية السورة (الآية 1)'
+                : language === 'en'
+                ? 'Start of surah (verse 1)'
+                : 'Début de sourate (verset 1)'
+            }
           >
-            <TouchableOpacity
-              style={styles.eyeCenterBtnInner}
-              onPress={handleOpenTarget}
-              activeOpacity={0.7}
-              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              accessibilityRole="button"
-              accessibilityLabel={
-                language === 'ar'
-                  ? 'عرض المصحف عند الآية الحالية'
-                  : language === 'en'
-                  ? 'View verse in Quran'
-                  : 'Voir le verset dans le Coran'
-              }
-            >
-              <Ionicons
-                name="eye-outline"
-                size={18}
-                color="#081c15"
-              />
-            </TouchableOpacity>
-          </GoldBorderCard>
-        )}
+            <Ionicons
+              name={isRTL ? 'play-skip-forward' : 'play-skip-back'}
+              size={15}
+              color="#081c15"
+            />
+          </TouchableOpacity>
+        </GoldBorderCard>
 
-        {/* Bouton œil barré (Retour à l'accueil depuis le Coran) */}
-        {!handleOpenTarget && Boolean(onCloseQuran) && (
-          <GoldBorderCard
-            borderWidth={1.2}
-            borderRadius={18}
-            glow={true}
-            innerGradient={true}
-            style={styles.circleBtnCard}
-            contentStyle={styles.circleBtnContent}
-          >
-            <TouchableOpacity
-              style={styles.eyeCenterBtnInner}
-              onPress={onCloseQuran}
-              activeOpacity={0.7}
-              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              accessibilityRole="button"
-              accessibilityLabel={
-                language === 'ar'
-                  ? 'الرجوع إلى الصفحة الرئيسية'
-                  : language === 'en'
-                  ? 'Return to Home'
-                  : 'Retour à l’accueil'
-              }
-            >
-              <Ionicons
-                name="eye-off-outline"
-                size={18}
-                color="#081c15"
-              />
-            </TouchableOpacity>
-          </GoldBorderCard>
-        )}
-
+        {/* 2. Verset précédent */}
         <GoldBorderCard
           borderWidth={1.2}
           borderRadius={18}
@@ -704,18 +655,24 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             onLongPress={isRTL ? (onEndSurah || onNextSurah) : (onStartSurah || onPreviousSurah)}
             delayLongPress={350}
             activeOpacity={0.7}
+            accessibilityRole="button"
             accessibilityLabel={
               language === 'ar'
-                ? 'الآية السابقة (ضغط مطول: بداية السورة)'
+                ? 'الآية السابقة'
                 : language === 'en'
-                ? 'Previous verse (Long press: start of surah)'
-                : 'Verset précédent (Appui long: début de sourate)'
+                ? 'Previous verse'
+                : 'Verset précédent'
             }
           >
-            <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={16} color="#081c15" />
+            <Ionicons
+              name={isRTL ? 'play-forward' : 'play-back'}
+              size={15}
+              color="#081c15"
+            />
           </TouchableOpacity>
         </GoldBorderCard>
 
+        {/* 3. Bouton central Lecture / Pause */}
         <GoldBorderCard
           borderWidth={2}
           borderRadius={24}
@@ -728,6 +685,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             style={styles.playBtnInner}
             onPress={onPlayPause}
             activeOpacity={0.7}
+            accessibilityRole="button"
             accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
           >
             {isLoading ? (
@@ -740,6 +698,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           </TouchableOpacity>
         </GoldBorderCard>
 
+        {/* 4. Verset suivant */}
         <GoldBorderCard
           borderWidth={1.2}
           borderRadius={18}
@@ -754,15 +713,50 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             onLongPress={isRTL ? (onStartSurah || onPreviousSurah) : (onEndSurah || onNextSurah)}
             delayLongPress={350}
             activeOpacity={0.7}
+            accessibilityRole="button"
             accessibilityLabel={
               language === 'ar'
-                ? 'الآية التالية (ضغط مطول: نهاية السورة)'
+                ? 'الآية التالية'
                 : language === 'en'
-                ? 'Next verse (Long press: end of surah)'
-                : 'Verset suivant (Appui long: fin de sourate)'
+                ? 'Next verse'
+                : 'Verset suivant'
             }
           >
-            <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={16} color="#081c15" />
+            <Ionicons
+              name={isRTL ? 'play-back' : 'play-forward'}
+              size={15}
+              color="#081c15"
+            />
+          </TouchableOpacity>
+        </GoldBorderCard>
+
+        {/* 5. Saut à la fin de la sourate (Dernier verset) */}
+        <GoldBorderCard
+          borderWidth={1.2}
+          borderRadius={18}
+          glow={true}
+          innerGradient={true}
+          style={styles.circleBtnCard}
+          contentStyle={styles.circleBtnContent}
+        >
+          <TouchableOpacity
+            style={styles.smallBtnInner}
+            onPress={isRTL ? (onStartSurah || (() => onSelectAyah?.(1))) : (onEndSurah || (() => surahMeta && onSelectAyah?.(surahMeta.ayahCount)))}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={
+              language === 'ar'
+                ? 'نهاية السورة (آخر آية)'
+                : language === 'en'
+                ? 'End of surah (last verse)'
+                : 'Fin de sourate (dernier verset)'
+            }
+          >
+            <Ionicons
+              name={isRTL ? 'play-skip-back' : 'play-skip-forward'}
+              size={15}
+              color="#081c15"
+            />
           </TouchableOpacity>
         </GoldBorderCard>
       </View>
@@ -921,6 +915,18 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           </GoldBorderCard>
         </View>
       </Modal>
+
+      {/* Ayah Picker Modal */}
+      <AyahPickerModal
+        visible={isAyahPickerVisible}
+        surahNumber={surahNumber}
+        currentAyahNumber={ayahNumber}
+        onSelectAyah={(selectedAyah) => {
+          onSelectAyah?.(selectedAyah);
+        }}
+        onClose={() => setIsAyahPickerVisible(false)}
+        language={language}
+      />
     </GoldBorderCard>
   );
 };
@@ -1033,7 +1039,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 16,
+    gap: 12,
     marginTop: 10,
     marginBottom: 6,
   },

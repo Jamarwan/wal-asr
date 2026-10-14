@@ -19,6 +19,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useTheme } from '../../theme/ThemeContext';
+import { LinearGradient } from 'expo-linear-gradient';
 import { GoldBorderCard } from '../GoldBorderCard';
 import { AyahCard } from './AyahCard';
 import { MushafReader, MushafReaderRef } from './mushaf/MushafReader';
@@ -576,6 +577,7 @@ export const QuranModal: React.FC<Props> = ({
   const [isPlayerMinimized, setIsPlayerMinimized] = useState<boolean>(false);
   const mushafReaderRef = useRef<MushafReaderRef>(null);
   const [mushafPage, setMushafPage] = useState<number>(() => findPageForAyah(currentSurahNumber, 1) || 1);
+  const [floatingHeaderHeight, setFloatingHeaderHeight] = useState<number>(105);
 
   // New features modals state
   const [isKhatmahModalVisible, setIsKhatmahModalVisible] = useState<boolean>(false);
@@ -1086,7 +1088,7 @@ export const QuranModal: React.FC<Props> = ({
   const handlePlayWholeSurah = async () => {
     if (audio.isPlaying && audio.surahNumber === currentSurahNumber) {
       await audio.pauseQuranAudio();
-    } else if (!audio.isPlaying && audio.surahNumber === currentSurahNumber && audio.ayahNumber) {
+    } else if (!audio.isPlaying && audio.surahNumber === currentSurahNumber && audio.ayahNumber && audio.ayahNumber > 1) {
       await audio.resumeQuranAudio();
     } else {
       await audio.playAyah(currentSurahNumber, 1, quranSettings?.reciterId || '7');
@@ -1600,195 +1602,7 @@ export const QuranModal: React.FC<Props> = ({
           </View>
         )}
 
-        {/* 2. Horizontal Pill Tab Bar (identique à Wal-asr Dashboard) */}
-        {readingMode === 'translation' && (
-          <>
-            <View style={styles.tabBarWrapper}>
-          <ScrollView
-            ref={topTabsScrollRef}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={[styles.tabRow, isRTL && { flexDirection: 'row-reverse' }]}
-          >
-            {TABS.map((tabItem) => {
-              const isActive = activeTab === tabItem.key;
-              return (
-                <GoldBorderCard
-                  key={tabItem.key}
-                  borderWidth={isActive ? 1.5 : 1}
-                  borderRadius={20}
-                  glow={isActive}
-                  innerBackgroundColor={
-                    isActive
-                      ? theme.badgeBg
-                      : theme.card
-                  }
-                >
-                  <TouchableOpacity
-                    style={styles.tabButton}
-                    onPress={() => handleTabPress(tabItem.key)}
-                    activeOpacity={0.75}
-                  >
-                    <Text
-                      style={[
-                        styles.tabButtonText,
-                        {
-                          color: isActive
-                            ? '#F2E7D2'
-                            : (isDark ? '#C5BEB3' : '#64748B'),
-                          fontWeight: isActive ? '700' : '500',
-                        },
-                      ]}
-                    >
-                      {tabItem.label}
-                    </Text>
-                  </TouchableOpacity>
-                </GoldBorderCard>
-              );
-            })}
-          </ScrollView>
-        </View>
-
-        {/* Dynamic Search Bar (adapts dynamically for each tab) + Lang / Font steppers */}
-        <View style={[styles.searchBarWrapper, { backgroundColor: theme.bg }]}>
-          <View style={[styles.searchRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <GoldBorderCard
-              borderWidth={1.5}
-              borderRadius={14}
-              innerBackgroundColor={theme.card}
-              style={{ flex: 1 }}
-            >
-              <View
-                style={[
-                  styles.searchInner,
-                  isRTL && { flexDirection: 'row-reverse' },
-                ]}
-              >
-                <Ionicons
-                  name="search"
-                  size={18}
-                  color={currentTabQuery.length > 0 ? theme.emerald : theme.textSecondary}
-                  style={styles.searchIcon}
-                />
-                <TextInput
-                  style={[
-                    styles.searchInput,
-                    { color: theme.textPrimary },
-                    isRTL && { textAlign: 'right' },
-                  ]}
-                  value={currentTabQuery}
-                  onChangeText={handleSearchChange}
-                  placeholder={getSearchPlaceholder(activeTab)}
-                  placeholderTextColor={theme.textSecondary}
-                  returnKeyType="search"
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  clearButtonMode="never"
-                />
-                {currentTabQuery.length > 0 && (
-                  <TouchableOpacity
-                    onPress={handleClearSearch}
-                    style={styles.clearSearchBtn}
-                    activeOpacity={0.7}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    accessibilityLabel="Effacer la recherche"
-                  >
-                    <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
-                  </TouchableOpacity>
-                )}
-              </View>
-            </GoldBorderCard>
-
-            {/* Translation Language Switcher (FR -> EN -> AR) */}
-            <GoldBorderCard
-              borderWidth={1.5}
-              borderRadius={10}
-              innerBackgroundColor={theme.card}
-            >
-              <TouchableOpacity
-                style={styles.langBtn}
-                onPress={toggleTranslationLang}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.langBtnText, { color: theme.gold }]}>
-                  {translationLang === 'fr'
-                    ? 'FR'
-                    : translationLang === 'en'
-                    ? 'EN'
-                    : 'عربي'}
-                </Text>
-              </TouchableOpacity>
-            </GoldBorderCard>
-
-            {/* Font size stepper */}
-            <GoldBorderCard
-              borderWidth={1.5}
-              borderRadius={10}
-              innerBackgroundColor={theme.card}
-            >
-              <View
-                style={[
-                  styles.fontStepper,
-                  isRTL && { flexDirection: 'row-reverse' },
-                ]}
-              >
-                <TouchableOpacity onPress={decreaseFontSize} style={styles.stepperSubBtn}>
-                  <Text style={[styles.stepperText, { color: theme.gold }]}>{isRTL ? 'أ-' : 'A-'}</Text>
-                </TouchableOpacity>
-                <View style={[styles.stepperDivider, { backgroundColor: theme.borderGold }]} />
-                <TouchableOpacity onPress={increaseFontSize} style={styles.stepperSubBtn}>
-                  <Text style={[styles.stepperText, { color: theme.gold }]}>{isRTL ? 'أ+' : 'A+'}</Text>
-                </TouchableOpacity>
-              </View>
-            </GoldBorderCard>
-          </View>
-
-          {/* Active Search Result Summary & Cross-Surah Suggestion Chips */}
-          {currentTabQuery.trim().length > 0 && (
-            <View style={styles.searchFeedbackContainer}>
-              <View style={[styles.searchCountBadge, { backgroundColor: theme.emerald + '15', borderColor: theme.borderGold, borderWidth: 1 }]}>
-                <Text style={[styles.searchCountText, { color: theme.emerald }]}>
-                  {getActiveTabResultSummary()}
-                </Text>
-              </View>
-
-              {activeTab === 'surah' && crossSurahMatches.length > 0 && (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.crossSurahRow}
-                >
-                  <Text style={[styles.crossSurahLabel, { color: theme.textSecondary }]}>
-                    {translationLang === 'ar_only' ? 'الانتقال إلى:' : translationLang === 'en' ? 'Go to:' : 'Aller à :'}
-                  </Text>
-                  {crossSurahMatches.map((s) => (
-                    <GoldBorderCard
-                      key={s.number}
-                      borderWidth={1}
-                      borderRadius={10}
-                      innerBackgroundColor={theme.card}
-                      style={{ marginRight: 6 }}
-                    >
-                      <TouchableOpacity
-                        style={styles.crossSurahChipInner}
-                        onPress={() => handleSelectSurah(s)}
-                        activeOpacity={0.7}
-                      >
-                        <Text style={[styles.crossSurahChipText, { color: theme.textPrimary }]}>
-                          {s.number}. {s.romanized} ({s.arabic})
-                        </Text>
-                      </TouchableOpacity>
-                    </GoldBorderCard>
-                  ))}
-                </ScrollView>
-              )}
-            </View>
-          )}
-        </View>
-          </>
-        )}
-
-        {/* 3. Container: Plein écran pour Mushaf 604 pages OU ScrollView paginé pour les 5 onglets */}
+        {/* 2. Container: Plein écran pour Mushaf 604 pages OU ScrollView paginé pour les 5 onglets avec Îlot Flottant */}
         {readingMode === 'mushaf' ? (
           <View style={{ flex: 1 }}>
             <MushafReader
@@ -1804,10 +1618,11 @@ export const QuranModal: React.FC<Props> = ({
             />
           </View>
         ) : (
-          <ScrollView
-            ref={quranPagerRef}
-          horizontal
-          pagingEnabled
+          <View style={{ flex: 1 }}>
+            <ScrollView
+              ref={quranPagerRef}
+              horizontal
+              pagingEnabled
           showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={(e) => {
             const pageIdx = Math.round(e.nativeEvent.contentOffset.x / modalWidth);
@@ -1845,6 +1660,7 @@ export const QuranModal: React.FC<Props> = ({
                 keyExtractor={keyExtractorAyah}
                 contentContainerStyle={[
                   styles.listContent,
+                  { paddingTop: floatingHeaderHeight + 14 },
                   audio.surahNumber !== null && !isPlayerMinimized && { paddingBottom: 220 },
                 ]}
                 removeClippedSubviews={Platform.OS === 'android'}
@@ -2023,7 +1839,7 @@ export const QuranModal: React.FC<Props> = ({
                             <Text style={[styles.playSurahBtnText, { color: '#f2e7d2' }]}>
                               {audio.isPlaying && audio.surahNumber === currentSurahNumber
                                 ? isRTL ? 'إيقاف التلاوة' : translationLang === 'en' ? 'Pause recitation' : 'Pause récitation'
-                                : (!audio.isPlaying && audio.surahNumber === currentSurahNumber && audio.ayahNumber)
+                                : (!audio.isPlaying && audio.surahNumber === currentSurahNumber && audio.ayahNumber && audio.ayahNumber > 1)
                                 ? isRTL ? 'استئناف التلاوة' : translationLang === 'en' ? 'Resume recitation' : 'Reprendre la récitation'
                                 : isRTL ? 'استمع إلى السورة' : translationLang === 'en' ? 'Listen to surah' : 'Écouter la sourate'}
                             </Text>
@@ -2070,6 +1886,7 @@ export const QuranModal: React.FC<Props> = ({
                 renderItem={renderJuzItem}
                 contentContainerStyle={[
                   styles.listContent,
+                  { paddingTop: floatingHeaderHeight + 14 },
                   audio.surahNumber !== null && !isPlayerMinimized && { paddingBottom: 220 },
                 ]}
                 removeClippedSubviews={Platform.OS === 'android'}
@@ -2116,6 +1933,7 @@ export const QuranModal: React.FC<Props> = ({
                 renderItem={renderHizbItem}
                 contentContainerStyle={[
                   styles.listContent,
+                  { paddingTop: floatingHeaderHeight + 14 },
                   audio.surahNumber !== null && !isPlayerMinimized && { paddingBottom: 220 },
                 ]}
                 removeClippedSubviews={Platform.OS === 'android'}
@@ -2162,6 +1980,7 @@ export const QuranModal: React.FC<Props> = ({
                 renderItem={renderSajdaItem}
                 contentContainerStyle={[
                   styles.listContent,
+                  { paddingTop: floatingHeaderHeight + 14 },
                   audio.surahNumber !== null && !isPlayerMinimized && { paddingBottom: 220 },
                 ]}
                 removeClippedSubviews={Platform.OS === 'android'}
@@ -2237,6 +2056,7 @@ export const QuranModal: React.FC<Props> = ({
                   renderItem={renderFavoriteItem}
                   contentContainerStyle={[
                     styles.listContent,
+                    { paddingTop: floatingHeaderHeight + 14 },
                     audio.surahNumber !== null && !isPlayerMinimized && { paddingBottom: 220 },
                   ]}
                   removeClippedSubviews={Platform.OS === 'android'}
@@ -2275,7 +2095,226 @@ export const QuranModal: React.FC<Props> = ({
             ) : null}
           </View>
         </ScrollView>
-        )}
+
+        {/* Îlot Flottant Fixe des Menus (Onglets + Barre de recherche / Lang / Taille) */}
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.floatingHeaderContainer,
+            isRTL && { direction: 'rtl' },
+          ]}
+          onLayout={(e) => {
+            const h = e.nativeEvent.layout.height;
+            if (h > 0 && Math.abs(h - floatingHeaderHeight) > 3) {
+              setFloatingHeaderHeight(h);
+            }
+          }}
+        >
+          <GoldBorderCard
+            borderWidth={1.2}
+            borderRadius={18}
+            glow={true}
+            innerBackgroundColor={isDark ? 'rgba(28, 30, 34, 0.95)' : 'rgba(247, 244, 239, 0.96)'}
+            style={styles.floatingHeaderCard}
+            contentStyle={styles.floatingHeaderContent}
+          >
+            {/* Ligne 1: Onglets horizontaux */}
+            <ScrollView
+              ref={topTabsScrollRef}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={[styles.tabRow, isRTL && { flexDirection: 'row-reverse' }]}
+            >
+              {TABS.map((tabItem) => {
+                const isActive = activeTab === tabItem.key;
+                return (
+                  <GoldBorderCard
+                    key={tabItem.key}
+                    borderWidth={isActive ? 1.5 : 1}
+                    borderRadius={16}
+                    glow={isActive}
+                    innerBackgroundColor={
+                      isActive
+                        ? theme.badgeBg
+                        : (isDark ? '#25282F' : '#E5DFD5')
+                    }
+                  >
+                    <TouchableOpacity
+                      style={styles.tabButton}
+                      onPress={() => handleTabPress(tabItem.key)}
+                      activeOpacity={0.75}
+                    >
+                      <Text
+                        style={[
+                          styles.tabButtonText,
+                          {
+                            color: isActive
+                              ? '#F2E7D2'
+                              : (isDark ? '#C5BEB3' : '#64748B'),
+                            fontWeight: isActive ? '700' : '500',
+                          },
+                        ]}
+                      >
+                        {tabItem.label}
+                      </Text>
+                    </TouchableOpacity>
+                  </GoldBorderCard>
+                );
+              })}
+            </ScrollView>
+
+            {/* Séparateur subtil entre onglets et recherche */}
+            <View style={[styles.floatingHeaderDivider, { backgroundColor: theme.borderGold + '40' }]} />
+
+            {/* Ligne 2: Barre de recherche dynamique + Langue + Stepper A-/A+ */}
+            <View style={[styles.searchRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <GoldBorderCard
+                borderWidth={1.2}
+                borderRadius={12}
+                innerBackgroundColor={isDark ? '#25282F' : '#EAE5DC'}
+                style={{ flex: 1 }}
+              >
+                <View
+                  style={[
+                    styles.searchInner,
+                    isRTL && { flexDirection: 'row-reverse' },
+                  ]}
+                >
+                  <Ionicons
+                    name="search"
+                    size={17}
+                    color={currentTabQuery.length > 0 ? theme.emerald : theme.textSecondary}
+                    style={styles.searchIcon}
+                  />
+                  <TextInput
+                    style={[
+                      styles.searchInput,
+                      { color: theme.textPrimary },
+                      isRTL && { textAlign: 'right' },
+                    ]}
+                    value={currentTabQuery}
+                    onChangeText={handleSearchChange}
+                    placeholder={getSearchPlaceholder(activeTab)}
+                    placeholderTextColor={theme.textSecondary}
+                    returnKeyType="search"
+                    autoCorrect={false}
+                    autoCapitalize="none"
+                    clearButtonMode="never"
+                  />
+                  {currentTabQuery.length > 0 && (
+                    <TouchableOpacity
+                      onPress={handleClearSearch}
+                      style={styles.clearSearchBtn}
+                      activeOpacity={0.7}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      accessibilityLabel="Effacer la recherche"
+                    >
+                      <Ionicons name="close-circle" size={17} color={theme.textSecondary} />
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </GoldBorderCard>
+
+              {/* Bouton de langue (FR / EN / عربي) */}
+              <GoldBorderCard
+                borderWidth={1.2}
+                borderRadius={10}
+                innerBackgroundColor={isDark ? '#25282F' : '#EAE5DC'}
+              >
+                <TouchableOpacity
+                  style={styles.langBtn}
+                  onPress={toggleTranslationLang}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.langBtnText, { color: theme.gold }]}>
+                    {translationLang === 'fr'
+                      ? 'FR'
+                      : translationLang === 'en'
+                      ? 'EN'
+                      : 'عربي'}
+                  </Text>
+                </TouchableOpacity>
+              </GoldBorderCard>
+
+              {/* Sélecteur de taille de police A- / A+ */}
+              <GoldBorderCard
+                borderWidth={1.2}
+                borderRadius={10}
+                innerBackgroundColor={isDark ? '#25282F' : '#EAE5DC'}
+              >
+                <View
+                  style={[
+                    styles.fontStepper,
+                    isRTL && { flexDirection: 'row-reverse' },
+                  ]}
+                >
+                  <TouchableOpacity onPress={decreaseFontSize} style={styles.stepperSubBtn}>
+                    <Text style={[styles.stepperText, { color: theme.gold }]}>{isRTL ? 'أ-' : 'A-'}</Text>
+                  </TouchableOpacity>
+                  <View style={[styles.stepperDivider, { backgroundColor: theme.borderGold }]} />
+                  <TouchableOpacity onPress={increaseFontSize} style={styles.stepperSubBtn}>
+                    <Text style={[styles.stepperText, { color: theme.gold }]}>{isRTL ? 'أ+' : 'A+'}</Text>
+                  </TouchableOpacity>
+                </View>
+              </GoldBorderCard>
+            </View>
+
+            {/* Feedback résultat recherche */}
+            {currentTabQuery.trim().length > 0 && (
+              <View style={styles.searchFeedbackContainer}>
+                <View style={[styles.searchCountBadge, { backgroundColor: theme.emerald + '15', borderColor: theme.borderGold, borderWidth: 1 }]}>
+                  <Text style={[styles.searchCountText, { color: theme.emerald }]}>
+                    {getActiveTabResultSummary()}
+                  </Text>
+                </View>
+
+                {activeTab === 'surah' && crossSurahMatches.length > 0 && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.crossSurahRow}
+                  >
+                    <Text style={[styles.crossSurahLabel, { color: theme.textSecondary }]}>
+                      {translationLang === 'ar_only' ? 'الانتقال إلى:' : translationLang === 'en' ? 'Go to:' : 'Aller à :'}
+                    </Text>
+                    {crossSurahMatches.map((s) => (
+                      <GoldBorderCard
+                        key={s.number}
+                        borderWidth={1}
+                        borderRadius={10}
+                        innerBackgroundColor={theme.card}
+                        style={{ marginRight: 6 }}
+                      >
+                        <TouchableOpacity
+                          style={styles.crossSurahChipInner}
+                          onPress={() => handleSelectSurah(s)}
+                          activeOpacity={0.7}
+                        >
+                          <Text style={[styles.crossSurahChipText, { color: theme.textPrimary }]}>
+                            {s.number}. {s.romanized} ({s.arabic})
+                          </Text>
+                        </TouchableOpacity>
+                      </GoldBorderCard>
+                    ))}
+                  </ScrollView>
+                )}
+              </View>
+            )}
+          </GoldBorderCard>
+
+          {/* Dégradé doux de fondu sous l'îlot flottant */}
+          <LinearGradient
+            colors={[
+              theme.bg,
+              theme.bg + 'B3',
+              'transparent',
+            ]}
+            style={styles.floatingHeaderFadeGradient}
+            pointerEvents="none"
+          />
+        </View>
+      </View>
+    )}
 
         {/* Floating Mini Player when audio is active (uniquement en mode verset par verset car le mode mushaf a sa barre fixe dédiée) */}
         {readingMode !== 'mushaf' && audio.surahNumber !== null && audio.ayahNumber !== null && (
@@ -2317,6 +2356,11 @@ export const QuranModal: React.FC<Props> = ({
               }}
               onEndSurah={() => {
                 audio.playEndOfSurah(audio.surahNumber || currentSurahNumber);
+              }}
+              onSelectAyah={(selectedAyah) => {
+                const targetSurah = audio.surahNumber || currentSurahNumber;
+                audio.playAyah(targetSurah, selectedAyah, quranSettings?.reciterId || audio.reciterId);
+                handleJumpToAyah(targetSurah, selectedAyah);
               }}
               onNextSurah={audio.playNextSurah}
               onPreviousSurah={audio.playPreviousSurah}
@@ -2514,24 +2558,55 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
-  // Tab Bar styles (Pills matching Wal-asr)
+  // Floating Header Island Styles
+  floatingHeaderContainer: {
+    position: 'absolute',
+    top: 6,
+    left: 12,
+    right: 12,
+    zIndex: 50,
+  },
+  floatingHeaderCard: {
+    width: '100%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  floatingHeaderContent: {
+    paddingTop: 8,
+    paddingBottom: 8,
+    paddingHorizontal: 8,
+    gap: 6,
+  },
+  floatingHeaderDivider: {
+    height: 1,
+    marginVertical: 2,
+    marginHorizontal: 4,
+  },
+  floatingHeaderFadeGradient: {
+    height: 28,
+    marginHorizontal: -12,
+    marginTop: 2,
+  },
   tabBarWrapper: {
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   tabRow: {
     flexDirection: 'row',
-    paddingHorizontal: 12,
-    gap: 8,
+    paddingHorizontal: 2,
+    gap: 6,
     alignItems: 'center',
   },
   tabButton: {
-    paddingVertical: 7,
-    paddingHorizontal: 14,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tabButtonText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
