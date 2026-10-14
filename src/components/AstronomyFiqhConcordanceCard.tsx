@@ -8,12 +8,14 @@ import {
   Platform,
   UIManager,
   ScrollView,
+  Share,
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Astronomy from 'astronomy-engine';
 import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
+import { ConcordanceReportModal } from './ConcordanceReportModal';
 import { getPrayerTimesForLocation, getCalculationParameters } from '../lib/prayerService';
 import { getSettings, AppSettings, CalculationMethodKey, MadhabKey } from '../lib/settingsService';
 import { Madhab } from '../lib/adhan/Madhab';
@@ -152,7 +154,9 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
 }) => {
   const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
+  const num = (val: string | number) => (isRTL ? toArabicDigits(val) : String(val));
   const [expanded, setExpanded] = useState<boolean>(false);
+  const [reportModalVisible, setReportModalVisible] = useState<boolean>(false);
   const ctaContainerRef = useRef<View>(null);
   const ctaYRef = useRef<number>(0);
 
@@ -298,7 +302,10 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
     }
   };
 
-  const num = (val: string | number) => (isRTL ? toArabicDigits(val) : String(val));
+  const handleOpenReportModal = () => {
+    Haptics.selectionAsync().catch(() => {});
+    setReportModalVisible(true);
+  };
 
   return (
     <View
@@ -418,7 +425,7 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
             </Text>
           </View>
 
-          {/* ── SECTION 1 : ICHA vs CRÉPUSCULE ASTRONOMIQUE ── */}
+          {/* ── SECTION 1 : FAJR vs AUBE ASTRONOMIQUE ── */}
           <View style={styles.sectionBlock}>
             <View style={[styles.featureHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <View
@@ -428,6 +435,226 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
                 ]}
               >
                 <Text style={[styles.ruleBadgeNumber, { color: isDark ? theme.gold : theme.emerald }]}>1</Text>
+              </View>
+              <Text
+                style={[
+                  styles.aboutFeatureTitle,
+                  { color: theme.textPrimary, flex: 1 },
+                  isRTL && { textAlign: 'right' },
+                ]}
+              >
+                {language === 'ar'
+                  ? `الفجر (${num(prayerTimes.fajr)}) مقابل الفجر الفلكي -١٨° (${num(astroTimes.dawn18HM)})`
+                  : language === 'en'
+                  ? `Fajr (${num(prayerTimes.fajr)}) vs Astronomical Dawn -18° (${num(astroTimes.dawn18HM)})`
+                  : `Fajr (${num(prayerTimes.fajr)}) vs Aube Astronomique -18° (${num(astroTimes.dawn18HM)})`}
+              </Text>
+            </View>
+
+            <View style={[styles.ruleBox, { backgroundColor: theme.emeraldTint, borderColor: theme.line }]}>
+              <Text style={[styles.ruleSubLabel, { color: theme.cyan }]}>
+                {language === 'ar' ? 'في مرصد الشمس (الفجر الفلكي) :' : language === 'en' ? 'On Sun Ephemeris Card (Dawn):' : 'Sur la carte du Soleil (Aube) :'}
+              </Text>
+              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                {language === 'ar'
+                  ? `تشير السجلات إلى الفجر الفلكي الفيزيائي عند زاوية -١٨٫٠° تحت الأفق (أول استشعار للضوء في طبقات الجو العليا وفق NASA وIAU). تبلغ الشمس زاوية -١٨° اليوم في ${cityName} عند ${num(astroTimes.dawn18HMS)}، وتُعرض مقربة إلى ${num(astroTimes.dawn18HM)}.`
+                  : language === 'en'
+                  ? `The ephemeris indicates universal physical dawn at -18.0° below horizon (first solar photons scattering according to NASA/IAU). The sun reaches -18° today in ${cityName} at ${num(astroTimes.dawn18HMS)}, displayed as ${num(astroTimes.dawn18HM)}.`
+                  : `La ligne encadrée indique l'aube astronomique physique universelle à -18,0° sous l'horizon (première diffusion photonique dans la haute atmosphère selon la NASA et l'UAI). Le soleil atteint -18,0° aujourd'hui à ${cityName} à ${num(astroTimes.dawn18HMS)}, d'où ${num(astroTimes.dawn18HM)}.`}
+              </Text>
+
+              <View style={{ height: 6 }} />
+
+              <Text style={[styles.ruleSubLabel, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                {language === 'ar' ? `في صلاة الفجر (${num(prayerTimes.fajr)}) وفق ${methodDisplay} :` : language === 'en' ? `On Prayer Screen (${num(prayerTimes.fajr)}) using ${methodDisplay}:` : `Sur l'écran des Prières (${num(prayerTimes.fajr)}) selon ${methodDisplay} :`}
+              </Text>
+              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                {fajrAngle === 18 ? (
+                  language === 'ar'
+                    ? `تعتمد طريقة ${methodDisplay} زاوية -١٨٫٠° للفجر الصادق (البياض المعترض). والحساب الفلكي عند -١٨° اليوم يسجل ${num(astroTimes.dawn18HMS)}، ما يعطي ${num(prayerTimes.fajr)} في كِلا العرضين، محققاً تطابقاً كلياً تاماً.`
+                    : language === 'en'
+                    ? `The ${methodDisplay} method uses -18.0° for true dawn (Al-Fajr As-Sadiq). The astronomical calculation at -18° yields ${num(astroTimes.dawn18HMS)}, producing ${num(prayerTimes.fajr)} in both screens, in perfect agreement.`
+                    : `La méthode configurée (${methodDisplay}) utilise l'angle de -18,0° pour l'aube véritable (Al-Fajr As-Sadiq / البياض المعترض). Le calcul astronomique à -18° donne aujourd'hui ${num(astroTimes.dawn18HMS)}, ce qui donne ${num(prayerTimes.fajr)} dans les deux vues, créant une concordance parfaite.`
+                ) : (
+                  language === 'ar'
+                    ? `تعتمد طريقة ${methodDisplay} زاوية -${num(fajrAngle)}° للفجر الصادق. وتبلغ الشمس هذه الزاوية عند ${num(astroTimes.methodDawnHMS)}، ما يعطي صلاة الفجر في تمام ${num(prayerTimes.fajr)}. بالمقابل، يقع الشفق الفلكي العالمي (-١٨°) عند ${num(astroTimes.dawn18HM)}، وهذا يفسر الفارق الزمني بينهما.`
+                    : language === 'en'
+                    ? `The ${methodDisplay} method uses -${num(fajrAngle)}° for true dawn. Sun reaches this angle at ${num(astroTimes.methodDawnHMS)}, setting Fajr at ${num(prayerTimes.fajr)}. Meanwhile, universal astronomical dawn (-18°) occurs at ${num(astroTimes.dawn18HM)}, explaining the difference.`
+                    : `La méthode configurée (${methodDisplay}) retient un angle canonique de -${num(fajrAngle)}° pour l'aube véritable. Le soleil atteint cette dépression à ${num(astroTimes.methodDawnHMS)}, fixant le Fajr à ${num(prayerTimes.fajr)}. Pendant ce temps, l'aube astronomique universelle (-18°) se produit à ${num(astroTimes.dawn18HM)}, ce qui explique la variation.`
+                )}
+              </Text>
+            </View>
+          </View>
+
+          {/* ── SECTION 2 : LEVER DU SOLEIL & CHOUROUQ ── */}
+          <View style={styles.sectionBlock}>
+            <View style={[styles.featureHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View
+                style={[
+                  styles.aboutFeatureIcon,
+                  { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.12)' : theme.emeraldMuted },
+                ]}
+              >
+                <Text style={[styles.ruleBadgeNumber, { color: isDark ? theme.gold : theme.emerald }]}>2</Text>
+              </View>
+              <Text
+                style={[
+                  styles.aboutFeatureTitle,
+                  { color: theme.textPrimary, flex: 1 },
+                  isRTL && { textAlign: 'right' },
+                ]}
+              >
+                {language === 'ar'
+                  ? `شروق الشمس (${num(astroTimes.riseHM)}) مقابل الشروق (${num(prayerTimes.sunrise)})`
+                  : language === 'en'
+                  ? `Sunrise (${num(astroTimes.riseHM)}) vs Chourouq (${num(prayerTimes.sunrise)})`
+                  : `Lever du Soleil (${num(astroTimes.riseHM)}) vs Chourouq (${num(prayerTimes.sunrise)})`}
+              </Text>
+            </View>
+
+            <View style={[styles.ruleBox, { backgroundColor: theme.emeraldTint, borderColor: theme.line }]}>
+              <Text style={[styles.ruleSubLabel, { color: theme.cyan }]}>
+                {language === 'ar' ? 'الفيزياء الفلكية الخام :' : language === 'en' ? 'Raw Astrophysics:' : 'Astronomie physique :'}
+              </Text>
+              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                {language === 'ar'
+                  ? `يظهر طرف القرص الشمسي صباحاً في ${cityName} عند ${num(astroTimes.riseHMS)} (يعرض ${num(astroTimes.riseHM)} في التقريب).`
+                  : language === 'en'
+                  ? `Sun's upper limb emerges at morning in ${cityName} at ${num(astroTimes.riseHMS)} (displayed as ${num(astroTimes.riseHM)}).`
+                  : `Le bord supérieur du soleil apparaît géométriquement à l'horizon le matin à ${cityName} à ${num(astroTimes.riseHMS)} (affiché ${num(astroTimes.riseHM)} en troncature).`}
+              </Text>
+
+              <View style={{ height: 6 }} />
+
+              <Text style={[styles.ruleSubLabel, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                {language === 'ar' ? 'الضابط الفقهي (خروج وقت الفجر) :' : language === 'en' ? 'Liturgical Fiqh (End of Fajr):' : 'Fiqh liturgique (Fin du temps du Fajr) :'}
+              </Text>
+              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                {language === 'ar'
+                  ? `ينتهي وقت الفجر شرعاً عند أول بزوغ للقرص الشمسي فوق الأفق. ويضمن التقريب إلى ${num(prayerTimes.sunrise)} خروج وقت الفجر التام بيقين وتجنب الصلاة وقت طلوع الشمس المنهي عنه قطيعاً.`
+                  : language === 'en'
+                  ? `Fajr legal time ends upon the very first visible ray of sunrise. Rounding up to ${num(prayerTimes.sunrise)} certifies the complete conclusion of Fajr and prevents praying during the forbidden sunrise window.`
+                  : `Le temps légal de la prière du Fajr prend fin dès le tout premier rayon visible à l'horizon. L'arrondi de précaution à ${num(prayerTimes.sunrise)} certifie avec certitude la fin de validité du Fajr et prévient toute prière durant l'intervalle prohibé du lever.`}
+              </Text>
+            </View>
+          </View>
+
+          {/* ── SECTION 3 : ZÉNITH vs DHOUHR ── */}
+          <View style={styles.sectionBlock}>
+            <View style={[styles.featureHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View
+                style={[
+                  styles.aboutFeatureIcon,
+                  { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.12)' : theme.emeraldMuted },
+                ]}
+              >
+                <Text style={[styles.ruleBadgeNumber, { color: isDark ? theme.gold : theme.emerald }]}>3</Text>
+              </View>
+              <Text
+                style={[
+                  styles.aboutFeatureTitle,
+                  { color: theme.textPrimary, flex: 1 },
+                  isRTL && { textAlign: 'right' },
+                ]}
+              >
+                {language === 'ar'
+                  ? `الزوال الفلكي (${num(astroTimes.transitHM)}) مقابل صلاة الظهر (${num(prayerTimes.dhuhr)})`
+                  : language === 'en'
+                  ? `Zenith (${num(astroTimes.transitHM)}) vs Dhuhr (${num(prayerTimes.dhuhr)})`
+                  : `Zénith (${num(astroTimes.transitHM)}) vs Dhouhr (${num(prayerTimes.dhuhr)})`}
+              </Text>
+            </View>
+
+            <View style={[styles.ruleBox, { backgroundColor: theme.emeraldTint, borderColor: theme.line }]}>
+              <Text style={[styles.ruleSubLabel, { color: theme.cyan }]}>
+                {language === 'ar' ? 'في مرصد الشمس :' : language === 'en' ? 'On Sun Ephemeris Card:' : 'Sur la carte du Soleil :'}
+              </Text>
+              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                {language === 'ar'
+                  ? `يقع الاستواء الفلكي الأقصى (الزوال الهندسي لمركز القرص) اليوم عند الساعة ${num(astroTimes.transitHMS)} UTC، ما يُعرض كـ ${num(astroTimes.transitHM)}.`
+                  : language === 'en'
+                  ? `Astronomical noon (exact solar meridian transit) occurs today at ${num(astroTimes.transitHMS)} UTC, displayed as ${num(astroTimes.transitHM)}.`
+                  : `Le zénith physique (passage exact du centre du Soleil au méridien local / culminance céleste) a lieu aujourd'hui à ${num(astroTimes.transitHMS)} UTC, affiché ${num(astroTimes.transitHM)}.`}
+              </Text>
+
+              <View style={{ height: 6 }} />
+
+              <Text style={[styles.ruleSubLabel, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                {language === 'ar' ? `في صلاة الظهر (${num(prayerTimes.dhuhr)}) :` : language === 'en' ? `On Prayer Times Screen (${num(prayerTimes.dhuhr)}):` : `Sur l'écran des Prières (${num(prayerTimes.dhuhr)}) :`}
+              </Text>
+              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                {language === 'ar'
+                  ? `نهى النبي ﷺ بإجماع المذاهب عن الصلاة وقت الاستواء التام (وقت النهي). ولا يدخل وقت الظهر إلا بعد الزوال الشرعي (ميل القرص غرباً). وللتحقق من ذلك يقيناً، تضيف طريقة ${methodDisplay} هامش أمان قدره +${num(dhuhrBufferMin)} دقيقة بعد الاستواء، ثم يجبر الكسر، لتصبح الصلاة في تمام ${num(prayerTimes.dhuhr)}.`
+                  : language === 'en'
+                  ? `Prayer is forbidden at exact solar zenith (Waqt an-Nahi). Dhuhr begins only upon ZAWAL (Sun visibly declining westward). Method ${methodDisplay} adds +${num(dhuhrBufferMin)} min buffer after transit, then rounds up, yielding ${num(prayerTimes.dhuhr)}.`
+                  : `Selon le Prophète ﷺ et le consensus des 4 écoles, il est strictement interdit de prier au zénith exact (Waqt an-Nahi). Le Dhouhr ne débute qu'au Zawal (الزوال) : lorsque le disque amorce son déclin vers l'ouest. La méthode active (${methodDisplay}) applique une marge de sécurité de +${num(dhuhrBufferMin)} min après le zénith, arrondie à la minute supérieure, ce qui donne ${num(prayerTimes.dhuhr)}.`}
+              </Text>
+            </View>
+          </View>
+
+          {/* ── SECTION 4 : COUCHER DU SOLEIL & MAGHRIB ── */}
+          <View style={styles.sectionBlock}>
+            <View style={[styles.featureHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View
+                style={[
+                  styles.aboutFeatureIcon,
+                  { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.12)' : theme.emeraldMuted },
+                ]}
+              >
+                <Text style={[styles.ruleBadgeNumber, { color: isDark ? theme.gold : theme.emerald }]}>4</Text>
+              </View>
+              <Text
+                style={[
+                  styles.aboutFeatureTitle,
+                  { color: theme.textPrimary, flex: 1 },
+                  isRTL && { textAlign: 'right' },
+                ]}
+              >
+                {language === 'ar'
+                  ? `غروب الشمس (${num(astroTimes.setHM)}) مقابل المغرب (${num(prayerTimes.maghrib)})`
+                  : language === 'en'
+                  ? `Sunset (${num(astroTimes.setHM)}) vs Maghrib (${num(prayerTimes.maghrib)})`
+                  : `Coucher du Soleil (${num(astroTimes.setHM)}) vs Maghrib (${num(prayerTimes.maghrib)})`}
+              </Text>
+            </View>
+
+            <View style={[styles.ruleBox, { backgroundColor: theme.emeraldTint, borderColor: theme.line }]}>
+              <Text style={[styles.ruleSubLabel, { color: theme.cyan }]}>
+                {language === 'ar' ? 'الفيزياء الفلكية الخام :' : language === 'en' ? 'Raw Astrophysics:' : 'Astronomie physique :'}
+              </Text>
+              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                {language === 'ar'
+                  ? `يغيب القرص الشمسي تحت الأفق مساءً في ${cityName} عند ${num(astroTimes.setHMS)} (يعرض ${num(astroTimes.setHM)}).`
+                  : language === 'en'
+                  ? `The solar disk disappears below the horizon at evening in ${cityName} at ${num(astroTimes.setHMS)} (displayed as ${num(astroTimes.setHM)}).`
+                  : `Le disque solaire disparaît sous l'horizon le soir à ${cityName} à ${num(astroTimes.setHMS)} (affiché ${num(astroTimes.setHM)} en troncature).`}
+              </Text>
+
+              <View style={{ height: 6 }} />
+
+              <Text style={[styles.ruleSubLabel, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
+                {language === 'ar' ? 'الضابط الفقهي (صحة الإفطار) :' : language === 'en' ? 'Liturgical Fiqh (Fast-breaking / Iftar):' : 'Fiqh liturgique (Rupture du jeûne / Iftar) :'}
+              </Text>
+              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                {language === 'ar'
+                  ? `صحة الإفطار ودخول وقت المغرب مشروطان شرعاً بزوال كامل جرم الشمس تحت الأفق يقيناً. وجبر الثواني من ${num(astroTimes.setHMS)} إلى ${num(prayerTimes.maghrib)} احتياط واجب يضمن عدم الإفطار بثانية واحدة قبل التحقق من الغروب.`
+                  : language === 'en'
+                  ? `Fast-breaking (Iftar) and Maghrib prayer strictly require the complete, unquestioned disappearance of the entire solar disk below the horizon. The canonical rule rounds up from ${num(astroTimes.setHMS)} to ${num(prayerTimes.maghrib)} to ensure no fast is broken prematurely.`
+                  : `La rupture du jeûne (Iftar) et la validité de la prière du Maghrib exigent impérativement la disparition intégrale et certaine de la totalité du disque sous l'horizon. La règle canonique arrondit ${num(astroTimes.setHMS)} à ${num(prayerTimes.maghrib)} par précaution légale absolue afin d'éviter d'interrompre le jeûne ne serait-ce qu'une seconde trop tôt.`}
+              </Text>
+            </View>
+          </View>
+
+          {/* ── SECTION 5 : ICHA vs CRÉPUSCULE ASTRONOMIQUE ── */}
+          <View style={styles.sectionBlock}>
+            <View style={[styles.featureHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View
+                style={[
+                  styles.aboutFeatureIcon,
+                  { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.12)' : theme.emeraldMuted },
+                ]}
+              >
+                <Text style={[styles.ruleBadgeNumber, { color: isDark ? theme.gold : theme.emerald }]}>5</Text>
               </View>
               <Text
                 style={[
@@ -480,157 +707,6 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
                     : language === 'en'
                     ? `The ${methodDisplay} method uses -${num(ishaAngle)}° for red twilight disappearance (Ash-Shafaq al-Ahmar). The sun reaches this exact angle at ${num(astroTimes.methodDuskHMS)}, yielding exactly ${num(prayerTimes.isha)}!`
                     : `La méthode configurée (${methodDisplay}) retient l'angle canonique de -${num(ishaAngle)}° sous l'horizon (disparition de la lueur rouge Ash-Shafaq al-Ahmar). À cet angle précis de -${num(ishaAngle)}°, le soleil est calculé à ${num(astroTimes.methodDuskHMS)}, soit exactement ${num(prayerTimes.isha)} !`
-                )}
-              </Text>
-            </View>
-          </View>
-
-          {/* ── SECTION 2 : ZÉNITH vs DHOUHR ── */}
-          <View style={styles.sectionBlock}>
-            <View style={[styles.featureHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View
-                style={[
-                  styles.aboutFeatureIcon,
-                  { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.12)' : theme.emeraldMuted },
-                ]}
-              >
-                <Text style={[styles.ruleBadgeNumber, { color: isDark ? theme.gold : theme.emerald }]}>2</Text>
-              </View>
-              <Text
-                style={[
-                  styles.aboutFeatureTitle,
-                  { color: theme.textPrimary, flex: 1 },
-                  isRTL && { textAlign: 'right' },
-                ]}
-              >
-                {language === 'ar'
-                  ? `الزوال الفلكي (${num(astroTimes.transitHM)}) مقابل صلاة الظهر (${num(prayerTimes.dhuhr)})`
-                  : language === 'en'
-                  ? `Zenith (${num(astroTimes.transitHM)}) vs Dhuhr (${num(prayerTimes.dhuhr)})`
-                  : `Zénith (${num(astroTimes.transitHM)}) vs Dhouhr (${num(prayerTimes.dhuhr)})`}
-              </Text>
-            </View>
-
-            <View style={[styles.ruleBox, { backgroundColor: theme.emeraldTint, borderColor: theme.line }]}>
-              <Text style={[styles.ruleSubLabel, { color: theme.cyan }]}>
-                {language === 'ar' ? 'في مرصد الشمس :' : language === 'en' ? 'On Sun Ephemeris Card:' : 'Sur la carte du Soleil :'}
-              </Text>
-              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
-                {language === 'ar'
-                  ? `يقع الاستواء الفلكي الأقصى (الزوال الهندسي لمركز القرص) اليوم عند الساعة ${num(astroTimes.transitHMS)} UTC، ما يُعرض كـ ${num(astroTimes.transitHM)}.`
-                  : language === 'en'
-                  ? `Astronomical noon (exact solar meridian transit) occurs today at ${num(astroTimes.transitHMS)} UTC, displayed as ${num(astroTimes.transitHM)}.`
-                  : `Le zénith physique (passage exact du centre du Soleil au méridien local / culminance céleste) a lieu aujourd'hui à ${num(astroTimes.transitHMS)} UTC, affiché ${num(astroTimes.transitHM)}.`}
-              </Text>
-
-              <View style={{ height: 6 }} />
-
-              <Text style={[styles.ruleSubLabel, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                {language === 'ar' ? `في صلاة الظهر (${num(prayerTimes.dhuhr)}) :` : language === 'en' ? `On Prayer Times Screen (${num(prayerTimes.dhuhr)}):` : `Sur l'écran des Prières (${num(prayerTimes.dhuhr)}) :`}
-              </Text>
-              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
-                {language === 'ar'
-                  ? `نهى النبي ﷺ بإجماع المذاهب عن الصلاة وقت الاستواء التام (وقت النهي). ولا يدخل وقت الظهر إلا بعد الزوال الشرعي (ميل القرص غرباً). وللتحقق من ذلك يقيناً، تضيف طريقة ${methodDisplay} هامش أمان قدره +${num(dhuhrBufferMin)} دقيقة بعد الاستواء، ثم يجبر الكسر، لتصبح الصلاة في تمام ${num(prayerTimes.dhuhr)}.`
-                  : language === 'en'
-                  ? `Prayer is forbidden at exact solar zenith (Waqt an-Nahi). Dhuhr begins only upon ZAWAL (Sun visibly declining westward). Method ${methodDisplay} adds +${num(dhuhrBufferMin)} min buffer after transit, then rounds up, yielding ${num(prayerTimes.dhuhr)}.`
-                  : `Selon le Prophète ﷺ et le consensus des 4 écoles, il est strictement interdit de prier au zénith exact (Waqt an-Nahi). Le Dhouhr ne débute qu'au Zawal (الزوال) : lorsque le disque amorce son déclin vers l'ouest. La méthode active (${methodDisplay}) applique une marge de sécurité de +${num(dhuhrBufferMin)} min après le zénith, arrondie à la minute supérieure, ce qui donne ${num(prayerTimes.dhuhr)}.`}
-              </Text>
-            </View>
-          </View>
-
-          {/* ── SECTION 3 : LEVER/CHOUROUQ & COUCHER/MAGHRIB ── */}
-          <View style={styles.sectionBlock}>
-            <View style={[styles.featureHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View
-                style={[
-                  styles.aboutFeatureIcon,
-                  { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.12)' : theme.emeraldMuted },
-                ]}
-              >
-                <Text style={[styles.ruleBadgeNumber, { color: isDark ? theme.gold : theme.emerald }]}>3</Text>
-              </View>
-              <Text
-                style={[
-                  styles.aboutFeatureTitle,
-                  { color: theme.textPrimary, flex: 1 },
-                  isRTL && { textAlign: 'right' },
-                ]}
-              >
-                {language === 'ar'
-                  ? `الشروق (${num(astroTimes.riseHM)} مقابل ${num(prayerTimes.sunrise)}) والمغرب (${num(astroTimes.setHM)} مقابل ${num(prayerTimes.maghrib)})`
-                  : language === 'en'
-                  ? `Sunrise (${num(astroTimes.riseHM)} vs ${num(prayerTimes.sunrise)}) & Sunset (${num(astroTimes.setHM)} vs ${num(prayerTimes.maghrib)})`
-                  : `Lever (${num(astroTimes.riseHM)} vs ${num(prayerTimes.sunrise)}) & Coucher (${num(astroTimes.setHM)} vs ${num(prayerTimes.maghrib)})`}
-              </Text>
-            </View>
-
-            <View style={[styles.ruleBox, { backgroundColor: theme.emeraldTint, borderColor: theme.line }]}>
-              <Text style={[styles.ruleSubLabel, { color: theme.cyan }]}>
-                {language === 'ar' ? 'الفيزياء الفلكية الخام :' : language === 'en' ? 'Raw Astronomy:' : 'Astronomie brute :'}
-              </Text>
-              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
-                {language === 'ar'
-                  ? `يظهر طرف القرص الشمسي صباحاً في ${cityName} عند ${num(astroTimes.riseHMS)} (يعرض ${num(astroTimes.riseHM)}). ويغيب طرفه مساءً عند ${num(astroTimes.setHMS)} (يعرض ${num(astroTimes.setHM)}).`
-                  : language === 'en'
-                  ? `Sun's upper limb emerges at morning at ${num(astroTimes.riseHMS)} (displayed ${num(astroTimes.riseHM)}). Sun's upper limb disappears at evening at ${num(astroTimes.setHMS)} (displayed ${num(astroTimes.setHM)}).`
-                  : `Le bord supérieur du soleil apparaît à l'horizon le matin à ${num(astroTimes.riseHMS)} (affiché ${num(astroTimes.riseHM)} en troncature). Le disque solaire disparaît sous l'horizon le soir à ${num(astroTimes.setHMS)} (affiché ${num(astroTimes.setHM)}).`}
-              </Text>
-
-              <View style={{ height: 6 }} />
-
-              <Text style={[styles.ruleSubLabel, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                {language === 'ar' ? 'الضابط الفقهي والاحتياط :' : language === 'en' ? 'Liturgical Fiqh & Security Rounding:' : 'Fiqh liturgique (Arrondi de précaution) :'}
-              </Text>
-              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
-                {language === 'ar'
-                  ? `• المغرب (${num(prayerTimes.maghrib)}) : صحة الإفطار مشروطة بزوال كامل جرم الشمس يقيناً. وجبر الثواني من ${num(astroTimes.setHMS)} إلى ${num(prayerTimes.maghrib)} يضمن عدم الإفطار بثانية واحدة قبل الغروب.\n• الشروق (${num(prayerTimes.sunrise)}) : ينتهي وقت الفجر عند أول بزوغ للشمس. ويضمن التقريب إلى ${num(prayerTimes.sunrise)} خروج وقت الفجر التام وتجنب الصلاة وقت البزوغ المحرم.`
-                  : language === 'en'
-                  ? `• Maghrib (${num(prayerTimes.maghrib)}): Fast-breaking (Iftar) requires 100% disappearance of the solar disk. Rounding up from ${num(astroTimes.setHMS)} to ${num(prayerTimes.maghrib)} prevents breaking fast premature by seconds.\n• Sunrise (${num(prayerTimes.sunrise)}): Fajr ends upon the first beam of sunrise. Rounding to ${num(prayerTimes.sunrise)} certifies the end of Fajr validity.`
-                  : `• Pour le Maghrib (${num(prayerTimes.maghrib)}) : La rupture du jeûne (Iftar) et la prière ne sont valides qu'après la disparition intégrale et certaine de la totalité du disque. La bibliothèque canonique arrondit ${num(astroTimes.setHMS)} à ${num(prayerTimes.maghrib)} par précaution légale.\n• Pour le Chourouq (${num(prayerTimes.sunrise)}) : Le temps légal du Fajr prend fin au tout premier rayon visible. L'arrondi à ${num(prayerTimes.sunrise)} certifie la fin du temps permis.`}
-              </Text>
-            </View>
-          </View>
-
-          {/* ── SECTION 4 : FAJR vs AUBE ASTRONOMIQUE ── */}
-          <View style={styles.sectionBlock}>
-            <View style={[styles.featureHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View
-                style={[
-                  styles.aboutFeatureIcon,
-                  { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.12)' : theme.emeraldMuted },
-                ]}
-              >
-                <Text style={[styles.ruleBadgeNumber, { color: isDark ? theme.gold : theme.emerald }]}>4</Text>
-              </View>
-              <Text
-                style={[
-                  styles.aboutFeatureTitle,
-                  { color: theme.textPrimary, flex: 1 },
-                  isRTL && { textAlign: 'right' },
-                ]}
-              >
-                {language === 'ar'
-                  ? `الفجر (${num(prayerTimes.fajr)}) وفق زاوية ${methodDisplay} (${num(fajrAngle)}°)`
-                  : language === 'en'
-                  ? `Fajr (${num(prayerTimes.fajr)}) using ${methodDisplay} angle (${num(fajrAngle)}°)`
-                  : `Fajr (${num(prayerTimes.fajr)}) selon l'angle ${methodDisplay} (${num(fajrAngle)}°)`}
-              </Text>
-            </View>
-
-            <View style={[styles.ruleBox, { backgroundColor: theme.emeraldTint, borderColor: theme.line }]}>
-              <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
-                {fajrAngle === 18 ? (
-                  language === 'ar'
-                    ? `تعتمد طريقة ${methodDisplay} زاوية -١٨٫٠° للفجر الصادق (البياض المعترض). والحساب الفلكي عند -١٨° اليوم يسجل ${num(astroTimes.dawn18HMS)}، ما يعطي ${num(prayerTimes.fajr)} في كِلا العرضين، محققاً تطابقاً كلياً تاماً.`
-                    : language === 'en'
-                    ? `The ${methodDisplay} method uses -18.0° for true dawn (Al-Fajr As-Sadiq). The astronomical calculation at -18° yields ${num(astroTimes.dawn18HMS)}, producing ${num(prayerTimes.fajr)} in both screens, in perfect agreement.`
-                    : `La méthode configurée (${methodDisplay}) utilise -18,0° pour l'aube véritable (Al-Fajr As-Sadiq). Le calcul astronomique à -18° donne aujourd'hui ${num(astroTimes.dawn18HMS)}, ce qui donne ${num(prayerTimes.fajr)} dans les deux vues, créant une concordance parfaite.`
-                ) : (
-                  language === 'ar'
-                    ? `تعتمد طريقة ${methodDisplay} زاوية -${num(fajrAngle)}° للفجر الصادق. وتبلغ الشمس هذه الزاوية عند ${num(astroTimes.methodDawnHMS)}، ما يعطي صلاة الفجر في تمام ${num(prayerTimes.fajr)}. بالمقابل، يقع الشفق الفلكي العالمي (-١٨°) عند ${num(astroTimes.dawn18HM)}، وهذا يفسر الفارق الزمني بينهما.`
-                    : language === 'en'
-                    ? `The ${methodDisplay} method uses -${num(fajrAngle)}° for true dawn. Sun reaches this angle at ${num(astroTimes.methodDawnHMS)}, setting Fajr at ${num(prayerTimes.fajr)}. Meanwhile, universal astronomical twilight (-18°) occurs at ${num(astroTimes.dawn18HM)}, explaining the difference.`
-                    : `La méthode configurée (${methodDisplay}) retient un angle de -${num(fajrAngle)}° pour l'aube véritable. Le soleil atteint cette dépression à ${num(astroTimes.methodDawnHMS)}, fixant le Fajr à ${num(prayerTimes.fajr)}. Pendant ce temps, le crépuscule astronomique universel (-18°) se produit à ${num(astroTimes.dawn18HM)}, ce qui explique la variation.`
                 )}
               </Text>
             </View>
@@ -847,6 +923,38 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
             </View>
           </View>
 
+          {/* ── BOUTON CONSULTER & PARTAGER LE RAPPORT D'HARMONISATION ── */}
+          <TouchableOpacity
+            onPress={handleOpenReportModal}
+            style={[
+              styles.shareReportBtn,
+              {
+                backgroundColor: isDark ? theme.goldMuted : theme.emeraldMuted,
+                borderColor: isDark ? theme.gold : theme.emerald,
+              },
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+            activeOpacity={0.75}
+          >
+            <Feather
+              name="file-text"
+              size={15}
+              color={isDark ? theme.gold : theme.emerald}
+            />
+            <Text
+              style={[
+                styles.shareReportBtnText,
+                { color: isDark ? theme.gold : theme.emerald },
+              ]}
+            >
+              {language === 'ar'
+                ? 'تقرير التوافق الفلكي والشرعي'
+                : language === 'en'
+                ? 'Concordance Report'
+                : "Rapport d'harmonisation"}
+            </Text>
+          </TouchableOpacity>
+
           {/* Bouton pour replier avec retour fluide au CTA */}
           <TouchableOpacity
             onPress={handleCollapseToCTA}
@@ -859,6 +967,26 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
           </TouchableOpacity>
         </GoldBorderCard>
       )}
+
+      {/* ── MODALE OFFICIELLE DE RAPPORT D'HARMONISATION (AVANT ENVOI) ── */}
+      <ConcordanceReportModal
+        visible={reportModalVisible}
+        onClose={() => setReportModalVisible(false)}
+        lat={lat}
+        lon={lon}
+        date={effectiveDate}
+        cityName={cityName}
+        language={language}
+        methodKey={methodKey}
+        methodDisplay={methodDisplay}
+        fajrAngle={fajrAngle}
+        ishaAngle={ishaAngle}
+        ishaInterval={ishaInterval}
+        isHanafi={isHanafi}
+        dhuhrBufferMin={dhuhrBufferMin}
+        prayerTimes={prayerTimes}
+        astroTimes={astroTimes}
+      />
     </View>
   );
 };
@@ -1054,5 +1182,23 @@ const styles = StyleSheet.create({
   collapseBottomText: {
     fontSize: 11.5,
     fontFamily: 'Outfit_600SemiBold',
+  },
+  shareReportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    gap: 8,
+    marginTop: 10,
+    marginBottom: 4,
+  },
+  shareReportBtnText: {
+    fontSize: 12.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
 });
