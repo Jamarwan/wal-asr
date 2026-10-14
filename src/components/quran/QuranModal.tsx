@@ -30,7 +30,7 @@ import { TafsirModal } from './TafsirModal';
 import { VerseShareModal } from './VerseShareModal';
 import { KhatmahModal } from './KhatmahModal';
 import { updateKhatmahProgress } from '../../quran/khatmahService';
-import { loadSurah } from '../../quran/quranService';
+import { loadSurah, loadLastQuranPosition, saveLastQuranPosition } from '../../quran/quranService';
 import { getSurahMeta, SURAHS_CATALOG } from '../../quran/surahsCatalog';
 import { JUZ_CATALOG, JuzMeta, getJuzMeta } from '../../quran/juzCatalog';
 import { HIZB_CATALOG, HizbMeta } from '../../quran/hizbCatalog';
@@ -640,25 +640,46 @@ export const QuranModal: React.FC<Props> = ({
   }, []);
 
   // When modal is opened while audio is active, synchronize directly to playing surah, tab & ayah!
+  // When audio is stopped, restore the last listened/read position from persistent storage.
   useEffect(() => {
-    if (visible && (audio.isPlaying || audio.surahNumber)) {
-      if (activeTab !== 'surah') {
-        setActiveTab('surah');
-        quranPagerRef.current?.scrollTo({ x: 0, animated: false });
-        topTabsScrollRef.current?.scrollTo({ x: 0, animated: false });
-      }
-      const targetSurah = audio.surahNumber || currentSurahNumber;
-      if (targetSurah !== currentSurahNumber) {
-        setCurrentSurahNumber(targetSurah);
-      }
-      if (audio.ayahNumber) {
-        const targetIdx = Math.max(0, audio.ayahNumber - 1);
-        setWindowStart(targetIdx);
-        setTargetScrollAyah(audio.ayahNumber);
-        hasScrolled.current = false;
+    if (visible) {
+      if (audio.isPlaying || audio.surahNumber) {
+        if (activeTab !== 'surah') {
+          setActiveTab('surah');
+          quranPagerRef.current?.scrollTo({ x: 0, animated: false });
+          topTabsScrollRef.current?.scrollTo({ x: 0, animated: false });
+        }
+        const targetSurah = audio.surahNumber || currentSurahNumber;
+        if (targetSurah !== currentSurahNumber) {
+          setCurrentSurahNumber(targetSurah);
+        }
+        if (audio.ayahNumber) {
+          const targetIdx = Math.max(0, audio.ayahNumber - 1);
+          setWindowStart(targetIdx);
+          setTargetScrollAyah(audio.ayahNumber);
+          hasScrolled.current = false;
+        }
+      } else {
+        loadLastQuranPosition().then((pos) => {
+          if (pos && pos.surahNumber && pos.surahNumber >= 1 && pos.surahNumber <= 114) {
+            if (pos.surahNumber !== currentSurahNumber) {
+              setCurrentSurahNumber(pos.surahNumber);
+            }
+            if (pos.ayahNumber && pos.ayahNumber > 1) {
+              setTargetScrollAyah(pos.ayahNumber);
+            }
+          }
+        }).catch(() => {});
       }
     }
   }, [visible]);
+
+  // Persist current surah position to storage when navigating
+  useEffect(() => {
+    if (currentSurahNumber >= 1 && currentSurahNumber <= 114) {
+      saveLastQuranPosition(currentSurahNumber, 1).catch(() => {});
+    }
+  }, [currentSurahNumber]);
 
   // Continuous playback sync: ONLY auto-switch when the audio player naturally advances to a new surah during playback
   const lastAudioSurahRef = useRef<number | null>(audio.surahNumber);
@@ -1059,10 +1080,17 @@ export const QuranModal: React.FC<Props> = ({
     topTabsScrollRef.current?.scrollTo({ x: 0, animated: true });
     setTargetScrollAyah(ayahNumber);
     setCurrentSurahNumber((prev) => (prev !== surahNumber ? surahNumber : prev));
+    saveLastQuranPosition(surahNumber, ayahNumber).catch(() => {});
   }, []);
 
   const handlePlayWholeSurah = async () => {
-    await audio.playAyah(currentSurahNumber, 1, quranSettings?.reciterId || '7');
+    if (audio.isPlaying && audio.surahNumber === currentSurahNumber) {
+      await audio.pauseQuranAudio();
+    } else if (!audio.isPlaying && audio.surahNumber === currentSurahNumber && audio.ayahNumber) {
+      await audio.resumeQuranAudio();
+    } else {
+      await audio.playAyah(currentSurahNumber, 1, quranSettings?.reciterId || '7');
+    }
   };
 
   const increaseFontSize = () => {
@@ -1995,6 +2023,8 @@ export const QuranModal: React.FC<Props> = ({
                             <Text style={[styles.playSurahBtnText, { color: '#f2e7d2' }]}>
                               {audio.isPlaying && audio.surahNumber === currentSurahNumber
                                 ? isRTL ? 'إيقاف التلاوة' : translationLang === 'en' ? 'Pause recitation' : 'Pause récitation'
+                                : (!audio.isPlaying && audio.surahNumber === currentSurahNumber && audio.ayahNumber)
+                                ? isRTL ? 'استئناف التلاوة' : translationLang === 'en' ? 'Resume recitation' : 'Reprendre la récitation'
                                 : isRTL ? 'استمع إلى السورة' : translationLang === 'en' ? 'Listen to surah' : 'Écouter la sourate'}
                             </Text>
                           </TouchableOpacity>
@@ -2282,6 +2312,12 @@ export const QuranModal: React.FC<Props> = ({
               }}
               onNext={audio.playNextAyah}
               onPrevious={audio.playPreviousAyah}
+              onStartSurah={() => {
+                audio.playStartOfSurah(audio.surahNumber || currentSurahNumber);
+              }}
+              onEndSurah={() => {
+                audio.playEndOfSurah(audio.surahNumber || currentSurahNumber);
+              }}
               onNextSurah={audio.playNextSurah}
               onPreviousSurah={audio.playPreviousSurah}
               onStop={audio.stopQuranAudio}

@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SURAH_LOADERS } from './surahLoaders';
 import { SURAHS_CATALOG, getSurahMeta } from './surahsCatalog';
 import { AyahData, QuranAudioStatus, Reciter, SurahDetail, SurahMeta } from './types';
@@ -7,6 +8,60 @@ import { isSajdaAyah } from './sajdaCatalog';
 import { findPageForAyah } from './mushafPagesCatalog';
 import { getActiveWordAtMs, getWordStartMs, loadReciterTimings } from './timingService';
 import { VolumeService } from '../native/VolumeModule';
+
+// Clé de persistance de la dernière position d'écoute/lecture
+const LAST_POSITION_STORAGE_KEY = '@walasr_quran_last_position';
+let lastKnownSurahNumber: number = 1;
+let lastKnownAyahNumber: number = 1;
+
+/**
+ * Charge la dernière position sauvegardée (sourate et verset)
+ */
+export async function loadLastQuranPosition(): Promise<{ surahNumber: number; ayahNumber: number }> {
+  try {
+    const raw = await AsyncStorage.getItem(LAST_POSITION_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.surahNumber && parsed.surahNumber >= 1 && parsed.surahNumber <= 114) {
+        lastKnownSurahNumber = parsed.surahNumber;
+        lastKnownAyahNumber = parsed.ayahNumber && parsed.ayahNumber >= 1 ? parsed.ayahNumber : 1;
+      }
+    }
+  } catch (err) {
+    console.warn('[quranService] Failed to load last position:', err);
+  }
+  return { surahNumber: lastKnownSurahNumber, ayahNumber: lastKnownAyahNumber };
+}
+
+// Initialise immédiatement en tâche de fond
+loadLastQuranPosition().catch(() => {});
+
+/**
+ * Sauvegarde la position courante dans AsyncStorage
+ */
+export async function saveLastQuranPosition(surahNumber: number, ayahNumber: number = 1): Promise<void> {
+  if (surahNumber < 1 || surahNumber > 114) return;
+  lastKnownSurahNumber = surahNumber;
+  lastKnownAyahNumber = ayahNumber;
+  try {
+    await AsyncStorage.setItem(
+      LAST_POSITION_STORAGE_KEY,
+      JSON.stringify({ surahNumber, ayahNumber, timestamp: Date.now() })
+    );
+  } catch (err) {
+    console.warn('[quranService] Failed to save last position:', err);
+  }
+}
+
+/**
+ * Renvoie la dernière position connue en mémoire
+ */
+export function getLastKnownPosition(): { surahNumber: number; ayahNumber: number } {
+  return {
+    surahNumber: currentSurahNumber || lastKnownSurahNumber || 1,
+    ayahNumber: currentAyahNumber || lastKnownAyahNumber || 1,
+  };
+}
 
 // In-memory cache for parsed surahs
 const surahCache = new Map<number, SurahDetail>();
@@ -472,6 +527,9 @@ export async function playAyah(
 
   currentSurahNumber = surahNumber;
   currentAyahNumber = ayahNumber;
+  lastKnownSurahNumber = surahNumber;
+  lastKnownAyahNumber = ayahNumber;
+  saveLastQuranPosition(surahNumber, ayahNumber).catch(() => {});
   isAudioLoading = true;
   isAudioPlaying = false;
   notifyAudioListeners();
@@ -592,6 +650,9 @@ export function setCurrentAyah(surahNumber: number, ayahNumber: number, reciterI
   }
   currentSurahNumber = surahNumber;
   currentAyahNumber = ayahNumber;
+  lastKnownSurahNumber = surahNumber;
+  lastKnownAyahNumber = ayahNumber;
+  saveLastQuranPosition(surahNumber, ayahNumber).catch(() => {});
   isAudioPlaying = false;
   isAudioLoading = false;
   notifyAudioListeners();
@@ -697,4 +758,31 @@ export function seekToWord(wordNumber: number) {
     } catch { }
   }
 }
+
+/**
+ * Recommence la récitation au début de la sourate courante (Verset 1).
+ */
+export async function playStartOfSurah(surahNumber?: number) {
+  const targetSurah = surahNumber || currentSurahNumber || lastKnownSurahNumber || 1;
+  if (isAudioPlaying) {
+    await playAyah(targetSurah, 1, currentReciterId);
+  } else {
+    setCurrentAyah(targetSurah, 1, currentReciterId);
+  }
+}
+
+/**
+ * Saute à la fin de la sourate courante (Dernier verset).
+ */
+export async function playEndOfSurah(surahNumber?: number) {
+  const targetSurah = surahNumber || currentSurahNumber || lastKnownSurahNumber || 1;
+  const meta = getSurahMeta(targetSurah);
+  const lastAyah = meta ? meta.ayahCount : 1;
+  if (isAudioPlaying) {
+    await playAyah(targetSurah, lastAyah, currentReciterId);
+  } else {
+    setCurrentAyah(targetSurah, lastAyah, currentReciterId);
+  }
+}
+
 

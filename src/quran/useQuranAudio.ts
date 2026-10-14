@@ -21,6 +21,11 @@ import {
   setSleepTimer,
   playSingleAyah,
   togglePlaySingleAyah,
+  playStartOfSurah,
+  playEndOfSurah,
+  getLastKnownPosition,
+  saveLastQuranPosition,
+  loadLastQuranPosition,
 } from './quranService';
 import { QuranAudioStatus } from './types';
 
@@ -55,5 +60,10 @@ export function useQuranAudio() {
     seekToWord,
     setPlaybackRate,
     setSleepTimer,
+    playStartOfSurah,
+    playEndOfSurah,
+    getLastKnownPosition,
+    saveLastQuranPosition,
+    loadLastQuranPosition,
   };
 }

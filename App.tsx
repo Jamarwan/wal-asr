@@ -1589,6 +1589,12 @@ function MainScreen({
             }}
             onNext={quranAudio.playNextAyah}
             onPrevious={quranAudio.playPreviousAyah}
+            onStartSurah={() => {
+              quranAudio.playStartOfSurah(quranAudio.surahNumber || undefined);
+            }}
+            onEndSurah={() => {
+              quranAudio.playEndOfSurah(quranAudio.surahNumber || undefined);
+            }}
             onNextSurah={quranAudio.playNextSurah}
             onPreviousSurah={quranAudio.playPreviousSurah}
             onStop={() => {

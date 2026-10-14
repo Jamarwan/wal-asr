@@ -23,6 +23,8 @@ interface Props {
   onPlayPause: () => void;
   onNext: () => void;
   onPrevious: () => void;
+  onStartSurah?: () => void;
+  onEndSurah?: () => void;
   onNextSurah?: () => void;
   onPreviousSurah?: () => void;
   onStop: () => void;
@@ -57,6 +59,8 @@ export const QuranMiniPlayer: React.FC<Props> = ({
   onPlayPause,
   onNext,
   onPrevious,
+  onStartSurah,
+  onEndSurah,
   onNextSurah,
   onPreviousSurah,
   onStop,
@@ -472,12 +476,14 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         </View>
       </View>
 
-      {/* Line 2: Pastille de verset + Vitesse + Minuterie de sommeil */}
+      {/* Line 2: Pastille de verset + Vitesse + Minuterie de sommeil + Début / Fin sourate */}
       <View style={[styles.subRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <GoldBorderCard
           borderWidth={1.2}
           borderRadius={8}
           innerBackgroundColor={theme.badgeBg}
+          style={styles.pillCard}
+          contentStyle={styles.pillContent}
         >
           <View style={styles.ayahPillInner}>
             <Text style={[styles.ayahPillText, { color: theme.gold }]}>
@@ -494,7 +500,8 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             borderWidth={1}
             borderRadius={8}
             innerBackgroundColor={isDark ? '#25282F' : '#E5DFD5'}
-            style={{ marginHorizontal: 6 }}
+            style={[styles.pillCard, { marginHorizontal: 3 }]}
+            contentStyle={styles.pillContent}
           >
             <TouchableOpacity
               style={styles.ratePillInner}
@@ -522,6 +529,8 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                 ? '#25282F'
                 : '#E5DFD5'
             }
+            style={[styles.pillCard, { marginHorizontal: 3 }]}
+            contentStyle={styles.pillContent}
           >
             <TouchableOpacity
               style={styles.sleepPillInner}
@@ -551,6 +560,66 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             </TouchableOpacity>
           </GoldBorderCard>
         )}
+
+        {/* Saut au Début de la sourate (Verset 1) */}
+        {onStartSurah && (
+          <GoldBorderCard
+            borderWidth={1}
+            borderRadius={8}
+            innerBackgroundColor={isDark ? '#25282F' : '#E5DFD5'}
+            style={[styles.pillCard, { marginHorizontal: 3 }]}
+            contentStyle={styles.pillContent}
+          >
+            <TouchableOpacity
+              style={[styles.navPillInner, isRTL && { flexDirection: 'row-reverse' }]}
+              onPress={onStartSurah}
+              activeOpacity={0.7}
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+              accessibilityLabel={
+                language === 'ar'
+                  ? 'الرجوع لبداية السورة (الآية 1)'
+                  : language === 'en'
+                  ? 'Start of surah (verse 1)'
+                  : 'Début de sourate (verset 1)'
+              }
+            >
+              <Ionicons name={isRTL ? 'play-skip-forward-outline' : 'play-skip-back-outline'} size={11} color={theme.gold} />
+              <Text style={[styles.navPillText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>
+                {language === 'ar' ? 'البداية' : language === 'en' ? 'Start' : 'Début'}
+              </Text>
+            </TouchableOpacity>
+          </GoldBorderCard>
+        )}
+
+        {/* Saut à la Fin de la sourate (Dernier verset) */}
+        {onEndSurah && (
+          <GoldBorderCard
+            borderWidth={1}
+            borderRadius={8}
+            innerBackgroundColor={isDark ? '#25282F' : '#E5DFD5'}
+            style={[styles.pillCard, { marginHorizontal: 3 }]}
+            contentStyle={styles.pillContent}
+          >
+            <TouchableOpacity
+              style={[styles.navPillInner, isRTL && { flexDirection: 'row-reverse' }]}
+              onPress={onEndSurah}
+              activeOpacity={0.7}
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+              accessibilityLabel={
+                language === 'ar'
+                  ? 'الانتقال لنهاية السورة'
+                  : language === 'en'
+                  ? 'End of surah'
+                  : 'Fin de sourate'
+              }
+            >
+              <Text style={[styles.navPillText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>
+                {language === 'ar' ? 'النهاية' : language === 'en' ? 'End' : 'Fin'}
+              </Text>
+              <Ionicons name={isRTL ? 'play-skip-back-outline' : 'play-skip-forward-outline'} size={11} color={theme.gold} />
+            </TouchableOpacity>
+          </GoldBorderCard>
+        )}
       </View>
 
       {/* Middle Section: Centered Playback Controls */}
@@ -559,9 +628,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         {Boolean(handleOpenTarget) && (
           <GoldBorderCard
             borderWidth={1.2}
-            borderRadius={16}
+            borderRadius={18}
             glow={true}
             innerGradient={true}
+            style={styles.circleBtnCard}
+            contentStyle={styles.circleBtnContent}
           >
             <TouchableOpacity
               style={styles.eyeCenterBtnInner}
@@ -590,9 +661,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
         {!handleOpenTarget && Boolean(onCloseQuran) && (
           <GoldBorderCard
             borderWidth={1.2}
-            borderRadius={16}
+            borderRadius={18}
             glow={true}
             innerGradient={true}
+            style={styles.circleBtnCard}
+            contentStyle={styles.circleBtnContent}
           >
             <TouchableOpacity
               style={styles.eyeCenterBtnInner}
@@ -619,27 +692,37 @@ export const QuranMiniPlayer: React.FC<Props> = ({
 
         <GoldBorderCard
           borderWidth={1.2}
-          borderRadius={16}
+          borderRadius={18}
           glow={true}
           innerGradient={true}
+          style={styles.circleBtnCard}
+          contentStyle={styles.circleBtnContent}
         >
           <TouchableOpacity
             style={styles.smallBtnInner}
             onPress={isRTL ? onNext : onPrevious}
-            onLongPress={isRTL ? onNextSurah : onPreviousSurah}
+            onLongPress={isRTL ? (onEndSurah || onNextSurah) : (onStartSurah || onPreviousSurah)}
             delayLongPress={350}
             activeOpacity={0.7}
-            accessibilityLabel="Verset précédent (Appui long: sourate précédente)"
+            accessibilityLabel={
+              language === 'ar'
+                ? 'الآية السابقة (ضغط مطول: بداية السورة)'
+                : language === 'en'
+                ? 'Previous verse (Long press: start of surah)'
+                : 'Verset précédent (Appui long: début de sourate)'
+            }
           >
-            <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={15} color="#081c15" />
+            <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={16} color="#081c15" />
           </TouchableOpacity>
         </GoldBorderCard>
 
         <GoldBorderCard
           borderWidth={2}
-          borderRadius={20}
+          borderRadius={24}
           glow={true}
           innerGradient={true}
+          style={styles.playBtnCard}
+          contentStyle={styles.circleBtnContent}
         >
           <TouchableOpacity
             style={styles.playBtnInner}
@@ -648,30 +731,38 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
           >
             {isLoading ? (
-              <Ionicons name="reload" size={18} color="#081c15" />
+              <Ionicons name="reload" size={20} color="#081c15" />
             ) : isPlaying ? (
-              <Ionicons name="pause" size={18} color="#081c15" />
+              <Ionicons name="pause" size={20} color="#081c15" />
             ) : (
-              <Ionicons name="play" size={18} color="#081c15" style={{ marginLeft: 2 }} />
+              <Ionicons name="play" size={20} color="#081c15" style={{ marginLeft: 2 }} />
             )}
           </TouchableOpacity>
         </GoldBorderCard>
 
         <GoldBorderCard
           borderWidth={1.2}
-          borderRadius={16}
+          borderRadius={18}
           glow={true}
           innerGradient={true}
+          style={styles.circleBtnCard}
+          contentStyle={styles.circleBtnContent}
         >
           <TouchableOpacity
             style={styles.smallBtnInner}
             onPress={isRTL ? onPrevious : onNext}
-            onLongPress={isRTL ? onPreviousSurah : onNextSurah}
+            onLongPress={isRTL ? (onStartSurah || onPreviousSurah) : (onEndSurah || onNextSurah)}
             delayLongPress={350}
             activeOpacity={0.7}
-            accessibilityLabel="Verset suivant (Appui long: sourate suivante)"
+            accessibilityLabel={
+              language === 'ar'
+                ? 'الآية التالية (ضغط مطول: نهاية السورة)'
+                : language === 'en'
+                ? 'Next verse (Long press: end of surah)'
+                : 'Verset suivant (Appui long: fin de sourate)'
+            }
           >
-            <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={15} color="#081c15" />
+            <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={16} color="#081c15" />
           </TouchableOpacity>
         </GoldBorderCard>
       </View>
@@ -918,6 +1009,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 4,
   },
+  pillCard: {
+    alignSelf: 'center',
+  },
+  pillContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   reciterBtnInner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -936,24 +1034,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 16,
-    marginTop: 9,
-    marginBottom: 4,
+    marginTop: 10,
+    marginBottom: 6,
+  },
+  circleBtnCard: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignSelf: 'center',
+  },
+  circleBtnContent: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playBtnCard: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignSelf: 'center',
   },
   eyeCenterBtnInner: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
   smallBtnInner: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
   playBtnInner: {
-    width: 40,
-    height: 40,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1102,6 +1218,17 @@ const styles = StyleSheet.create({
     paddingVertical: 2.5,
   },
   sleepPillText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+  },
+  navPillInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3.5,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+  },
+  navPillText: {
     fontSize: 11,
     fontFamily: 'Outfit_600SemiBold',
   },
