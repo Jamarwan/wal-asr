@@ -406,7 +406,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               ? `${surahMeta.arabic} · ${surahMeta.number}`
               : surahMeta
               ? `${surahMeta.number}. ${surahMeta.romanized}`
-              : 'Coran'}
+              : (language === 'ar' ? 'القرآن الكريم' : language === 'en' ? 'Holy Quran' : 'St Coran')}
           </Text>
         </TouchableOpacity>
 
@@ -604,10 +604,10 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                       ? 'Return to Home without stopping recitation'
                       : 'Retourner à l’accueil sans couper la récitation audio')
                   : (language === 'ar'
-                      ? 'عرض المصحف عند الآية الحالية'
+                      ? 'الرجوع إلى المصحف الشريف عند الآية الحالية'
                       : language === 'en'
-                      ? 'View verse in Quran'
-                      : 'Voir le verset dans le Coran')
+                      ? 'Return to the Holy Quran'
+                      : 'Retourner au Saint Coran')
               }
             >
               <Ionicons
@@ -618,7 +618,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               <Text style={[styles.navPillText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>
                 {onCloseQuran
                   ? (language === 'ar' ? 'الرئيسية' : language === 'en' ? 'Home' : 'Accueil')
-                  : (language === 'ar' ? 'المصحف' : language === 'en' ? 'Quran' : 'Coran')}
+                  : (language === 'ar' ? 'رجوع' : language === 'en' ? 'Return' : 'Retour')}
               </Text>
             </TouchableOpacity>
           </GoldBorderCard>
