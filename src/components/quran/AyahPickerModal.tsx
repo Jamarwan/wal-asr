@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Modal,
@@ -33,6 +33,7 @@ export const AyahPickerModal: React.FC<Props> = ({
 }) => {
   const { theme, isDark } = useTheme();
   const [filterQuery, setFilterQuery] = useState('');
+  const flatListRef = useRef<FlatList<number>>(null);
 
   const surahMeta = useMemo(() => getSurahMeta(surahNumber), [surahNumber]);
   const isRTL = language === 'ar';
@@ -52,6 +53,20 @@ export const AyahPickerModal: React.FC<Props> = ({
       return western.includes(cleanQ) || arabic.includes(cleanQ);
     });
   }, [totalAyahs, filterQuery]);
+
+  // Auto-scroll vers le verset en cours d'écoute à l'ouverture
+  useEffect(() => {
+    if (visible && currentAyahNumber > 10 && filterQuery === '') {
+      const targetIndex = Math.max(
+        0,
+        Math.min(ayahList.length - 1, Math.floor((currentAyahNumber - 1) / 5) * 5)
+      );
+      const timer = setTimeout(() => {
+        flatListRef.current?.scrollToIndex({ index: targetIndex, animated: false });
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [visible, currentAyahNumber, ayahList.length, filterQuery]);
 
   const handleSelect = (num: number) => {
     onSelectAyah(num);
@@ -228,16 +243,27 @@ export const AyahPickerModal: React.FC<Props> = ({
 
           {/* Grille des versets */}
           <FlatList
+            ref={flatListRef}
             data={ayahList}
             keyExtractor={(num) => `ayah_${num}`}
             numColumns={5}
             renderItem={renderAyahItem}
             contentContainerStyle={styles.gridContainer}
             showsVerticalScrollIndicator={true}
-            initialNumToRender={35}
+            initialNumToRender={40}
             maxToRenderPerBatch={50}
-            windowSize={7}
+            windowSize={9}
             style={styles.list}
+            getItemLayout={(_, index) => ({
+              length: 49,
+              offset: 49 * Math.floor(index / 5),
+              index,
+            })}
+            onScrollToIndexFailed={(info) => {
+              setTimeout(() => {
+                flatListRef.current?.scrollToIndex({ index: info.index, animated: false });
+              }, 100);
+            }}
           />
         </GoldBorderCard>
       </View>
@@ -256,11 +282,12 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 390,
-    maxHeight: '75%',
+    maxHeight: '78%',
     borderRadius: 24,
   },
   modalContent: {
     padding: 16,
+    paddingBottom: 6,
     flexShrink: 1,
   },
   headerRow: {
@@ -324,7 +351,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   gridContainer: {
-    paddingVertical: 6,
+    paddingTop: 6,
+    paddingBottom: 36,
   },
   gridItemWrapper: {
     flex: 1 / 5,
