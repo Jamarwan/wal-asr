@@ -69,8 +69,9 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
   - **Horloge Dynamique Géolocalisée & Stepper Temporel** :
     - Bloc date et heure en direct synchronisé sur le fuseau horaire de la localisation choisie (heure locale de l'appareil en mode `Locale`, heure officielle de La Mecque `Asia/Riyadh` UTC+3 en mode `Kaaba`).
     - Stepper temporel complet (`◀◀` -24h, `◀` -1h, `⏸/▶` pause/live, `▶` +1h, `▶▶` +24h) recalculant et animant le terminateur solaire et l'éclairage jour/nuit en direct sur le globe.
-  - **Double Intégration Visuelle (Carte intégrée & Plein écran)** :
-    - *Carte compacte intégrée* : Liseré métallisé 7-stops `GoldBorderCard`, s'intégrant harmonieusement dans le flux de l'Observatoire Solaire (`SunDetailView`).
+  - **Double Intégration Visuelle & Mode Pleine Largeur Sans Bordure (`borderless`)** :
+    - *Mode Pleine Largeur Épuré (`borderless={true}`)* : Affichage fluide « edge-to-edge » sans cadres dorés imbriqués (`GoldBorderCard`), harmonisé avec la présentation du module d'Oumm al-Qura (`SaudiUmmAlQuraCard`).
+    - *Rythme Vertical Calibré & Séparateurs Élégants (`sectionDivider`)* : Séparation subtile via des lignes fines semi-transparentes (`rgba(255, 255, 255, 0.08)`) associées à une marge rigoureusement symétrique de **18 px au-dessus et 18 px en-dessous** (`marginVertical: 18`, compensation du padding d'en-tête via `sectionDividerBeforeAstres: { marginBottom: 12 }` et `mainCard: { marginBottom: 0 }`, padding de sécurité `paddingBottom: 6` sur les notes exégétiques), garantissant une aération visuelle optimale et prévenant toute collision d'éléments.
     - *Bouton flottant bas-gauche (`floatBtnLeft`)* : Bouton discret semi-transparent en bas à gauche sur le globe ouvrant l'exploration plein écran (`CesiumCosmicGlobeModal`).
 - **Sphère Céleste 3D & Repère Topocentrique (Vue Locale & Sainte Kaaba) (`CelestialSphereCard` & `CelestialSphereModal`)** :
   - **Repère Topocentrique d'Horizon en Temps Réel (Three.js WebGL)** :
@@ -81,7 +82,7 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
     - Contrôle gestuel tactile : rotation orbitale libre à 360° avec amortissement d'inertie fluide et zoom à deux doigts (*pinch-to-zoom*).
   - **Corps Célestes & Trajectoires Diurnes sur 24 Heures** :
     - **Soleil** : Texture PNG photoréaliste officielle haute résolution, rayon vecteur lumineux dirigé vers l'observateur et tracé continu du cercle diurne complet sur 24h.
-    - **Lune** : Texture lunaire exacte, rayon lunaire pointant l'observateur et spline 3D de sa course diurne fermée, avec statut d'horizon en direct (« Visible » ou « Sous horizon »).
+    - **Lune** : Texture lunaire NASA SVS 4310 exacte sélectionnée parmi les 236 photographies réelles via `getMoonView(date, lat, lon)` et orientée avec l'angle de rotation physique calibré (`rotationDeg`), rayon lunaire pointant l'observateur et spline 3D de sa course diurne fermée, avec statut d'horizon en direct (« Visible » ou « Sous horizon »).
     - **Planètes du Système Solaire** : Mercure, Vénus, Mars, Jupiter, Saturne avec ses anneaux, Uranus, Neptune et Pluton projetées avec leurs textures réalistes authentiques et leurs labels nominatifs selon leurs coordonnées horizontales ($Alt, Az$) calculées par `astronomy-engine`.
     - **Étoiles Authentiques du Ciel (`BRIGHT_STARS`)** : Sirius, Bételgeuse, Rigel, Véga, Arcturus, Aldébaran, Capella, Procyon, Canopus, Polaire, etc. modélisées selon leurs couleurs spectrales réelles (Harvard O-B-A-F-G-K-M), leurs aigrettes de diffraction télescopique (✦) et leurs noms géodésiques en temps réel.
     - **Grille Céleste Discrète & Graduations d'Altitude** : Réseau de coordonnées horizontales aérien et semi-transparent (opacité calibrée à 10-20% pour ne pas encombrer la scène), anneaux d'altitude (+15° à +75°, -15° à -75°) enrichis de **graduations d'altitudes textuelles** le long des méridiens (`+60°`, `+45°`, `+30°`, `+15°`, `-15°`, `-30°`, etc.) et ticks horizontaux d'astrolabe.
@@ -91,7 +92,7 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
   - **Contrôles Temporels Interactifs & Double Affichage** :
     - Stepper temporel : `◀◀` (-1 jour), `◀` (-1 heure), `▶/⏸` (Bascule Temps réel / Pause), `▶` (+1 heure), `▶▶` (+1 jour).
     - Barre d'options rapides directement sous le canevas : filtrage des planètes, étoiles, grille azimutale/altitudinale et modale des paramètres étendus.
-    - Intégration en carte `GoldBorderCard` (`SPHÈRE CÉLESTE 3D`) et modale immersive plein écran avec StatusBar translucide et design bilingue (FR / EN / AR avec support RTL).
+    - Double mode d'affichage : intégration fluide pleine largeur sans bordure (`borderless`) dans `SunDetailView` et modale immersive plein écran (`CelestialSphereModal`) avec StatusBar translucide et design trilingue (FR / EN / AR avec support RTL).
     - **100% Autonome & Hors-Ligne** : Toutes les textures sont intégrées en base64 au cœur de l'application, sans aucune dépendance réseau.
 - **Observatoire Solaire Dynamique NASA SDO (`SunDetailView`)** :
   - **Flux direct en quasi-temps réel (Goddard Space Flight Center)** : 3 canaux scientifiques commutables instantanément (HD calibré, Taches solaires actives du jour via *HMI Continuum*, et Couronne magnétique d'extrême ultraviolet à 1 million de degrés via *AIA 171 Å*).
@@ -155,12 +156,67 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
 - Déclinaison magnétique mondiale corrigée en direct (`geomagnetism`).
 - Retour haptique tactile (`expo-haptics`) dès l'alignement exact avec l'axe de la Mecque.
 
-### ☀️🌙 7. Éphémérides Célestes & Mécanique Lunaire
-- Moteur géocentrique propulsé par **astronomy-engine** :
-  - Course solaire : Lever, zénith, coucher, durée du jour et crépuscules civils, nautiques et astronomiques.
-  - **Photographies réelles NASA SVS 4310 (`MoonNasaImage`)** : 236 photographies haute définition couvrant le cycle synodique complet (29.53 jours), synchronisées en direct sur l'âge lunaire (`moonAgeDays`) et orientées dans le ciel local selon l'angle parallactique (`parallacticAngle`).
-  - **Moteur vectoriel astronomique (`MoonPhaseIcon`)** : Modélisation géométrique SVG exacte du terminateur lunaire et calcul de fraction illuminée normalisée.
-  - Calendrier Hégirien Umm Al-Qura dynamique avec suivi des 12 lunaisons et ajustement fin ($\pm 1, \pm 2\text{ jours}$).
+### ☀️🌙 7. Éphémérides Célestes & Architecture de Rendu Lunaire NASA (NASA SVS 4310)
+
+Wal-Asr intègre une architecture astrophysique de pointe pour le calcul et le rendu photographique de la Lune, résolvant un problème d'optique céleste souvent ignoré par les applications grand public :
+
+#### 🔬 Le Défi Astrophysique : L'Inclinaison Intrinsèque des Clichés NASA
+- La bibliothèque **NASA Scientific Visualization Studio (SVS 4310)** fournit **236 photographies réelles haute résolution** (`moon.0001.jpg` à `moon.0236.jpg`) capturant la libration et la phase lunaire sur une lunaison synodique de référence (29,5305882 jours).
+- **Le piège des modèles analytiques simplistes** : Les modèles conventionnels postulent arbitrairement que le limbe éclairé est perpendiculaire à l'horizontale ($90^\circ$ pour la Lune croissante et $270^\circ$ pour la Lune décroissante). Or, dans la réalité céleste, l'axe polaire de la Lune et son plan orbital sont inclinés d'environ $5.14^\circ$ sur l'écliptique et la Terre présente une obliquité de $23.44^\circ$. Lors de la prise de vue de référence de la NASA, l'inclinaison propre du terminateur dans le cadre de l'image s'écarte de $90^\circ / 270^\circ$ **jusqu'à $\pm 30^\circ$** !
+- Appliquer directement l'angle du ciel sur un cliché déjà incliné sans compensation produisait des erreurs angulaires majeures sur l'orientation apparente du croissant.
+
+#### 📐 Le Pipeline d'Étalonnage Photométrique (`scripts/measure-moon-frames.py`)
+Pour corriger définitivement ce biais, un script de photométrie assisté par ordinateur analyse chacune des 236 images brutes via **Pillow** et **NumPy** :
+1. **Extraction Géométrique & Centroïde Discal** : Calcul du barycentre lumineux de la pleine lune pour déterminer les coordonnées du centre $(x_0, y_0)$ et le rayon physique moyen du disque $R$ en pixels.
+2. **Seuillage Adaptatif de Luminance & Masque d'Illumination** : Application d'un masque booléen sur la luminance en échelle de gris avec seuil anti-bruit adaptatif ($\text{gray} > 20.0$) à l'intérieur du disque physique ($r \le 1.15 \times R$).
+3. **Fraction Éclairée Mesurée ($k_{\text{measured}}$)** : Ratio exact entre la surface illuminée mesurée et la surface totale du disque discal :
+   $$k = \frac{\sum \text{pixels éclairés}}{\pi R^2} \in [0.0, 1.0]$$
+4. **Direction Réelle du Limbe Éclairé ($\theta_{\text{photo}}$)** : Détection du contour du limbe par gradient directionnel et calcul de l'angle horaire exact (en degrés $[0^\circ, 360^\circ[$, depuis le sommet vertical de la photo dans le sens des aiguilles d'une montre) pointant vers le centre de l'arc illuminé.
+5. **Compilation Automatique dans `src/lib/moonFrameData.ts`** :
+   - `MOON_FRAME_FRACTION` : Vecteur des 236 fractions réelles mesurées.
+   - `MOON_FRAME_WAXING` : Indicateur booléen de phase croissante ($1 \le i \le 118$) vs décroissante ($119 \le i \le 236$).
+   - `MOON_FRAME_LIMB_CW` : Vecteur des 236 angles horaires mesurés du limbe.
+   - `MOON_FRAME_DATA_SOURCE = 'measured'` validant l'étalonnage physique.
+
+#### 🧮 Moteur Mathématique Pur (`src/lib/moonFrameMath.ts`)
+- **Sélection Minimale par Distance Euclidienne (`pickMoonFrame`)** :
+  Recherche de la frame $i \in [1, 236]$ du bon côté du cycle ($\text{waxing} = \text{isWaxing}$) minimisant la distance absolue à la fraction d'illumination théorique cible :
+  $$i^* = \arg\min_{i \,|\, \text{waxing}[i] = \text{isWaxing}} \left| \text{fraction}[i] - k_{\text{target}} \right|$$
+- **Compensation Différentielle de Rotation (`moonImageRotation`)** :
+  Calcul de la rotation horaire relative à appliquer au composant graphique pour que le limbe pointe précisément vers l'angle voulu dans le ciel local ($\theta_{\text{sky}}$) :
+  $$\Delta \theta = \text{normalizeSigned180}\left( \theta_{\text{sky}} - \theta_{\text{photo}}[i^*] \right) \in [-180^\circ, +180^\circ[$$
+
+#### 🌟 Source Unique de Vérité (`src/lib/moonDisplay.ts` · `getMoonView`)
+Toute l'application converge vers une fonction unique mémoïsée à la minute :
+```typescript
+export interface MoonView {
+  frameNumber: number;        // Cliché NASA optimal (1..236)
+  rotationDeg: number;        // Rotation SVG/CSS exacte [-180°, +180°[
+  fraction: number;           // Fraction éclairée réelle (0..1)
+  isWaxing: boolean;          // Phase croissante (true) ou décroissante (false)
+  moonPhaseDeg: number;       // Angle de phase astronomique (0..360°, 0° = Nouvelle Lune)
+  limbClockAngleDeg: number;  // Direction du limbe dans le ciel depuis le zénith
+  parallacticAngleDeg: number;// Angle parallactique local η
+  brightLimbAngleDeg: number; // Angle de position du limbe q (Meeus Ch. 48)
+  zenithLimbAngleDeg: number; // Angle zénithal χ = q − η (Meeus Ch. 48)
+}
+```
+- **Mécanique Céleste Rigoureuse (Jean Meeus Ch. 48 & `astronomy-engine`)** :
+  - Angle du limbe éclairé par rapport au pôle Nord céleste :
+    $$\tan q = \frac{\cos \delta_\odot \sin(\alpha_\odot - \alpha_\leftmoon)}{\sin \delta_\odot \cos \delta_\leftmoon - \cos \delta_\odot \sin \delta_\leftmoon \cos(\alpha_\odot - \alpha_\leftmoon)}$$
+  - Angle parallactique $\eta$ (angle entre le méridien céleste et le cercle vertical de l'observateur) :
+    $$\tan \eta = \frac{\sin H}{\tan \phi \cos \delta_\leftmoon - \sin \delta_\leftmoon \cos H}$$
+  - Angle zénithal du limbe : $\chi = q - \eta$.
+  - Direction horaire depuis le zénith : $\theta_{\text{sky}} = (360^\circ - \chi) \pmod{360^\circ}$.
+
+#### 📱 Déploiement Harmonisé dans Tout l'Écosystème
+Cette architecture unique alimente en temps réel :
+- **`MoonNasaImage.tsx`** : Composant maître avec gestion des 236 frames, rognage circulaire, lueur de silhouette (*halo*) pour les néoménies et fallback SVG vectoriel `MoonPhaseIcon`.
+- **Sphère Céleste 3D (`CelestialSphereCard.tsx` & `CelestialSphereModal.tsx`)** : La texture de la Lune en 3D est projetée avec la photo NASA exacte et orientée selon `rotationDeg`.
+- **Bannières Dynamiques (`DynamicBanner.tsx`)** : Clarté nocturne lunaire et texture dans le ciel désertique synchronisées sur `getMoonView`.
+- **Carte des Astres Visibles (`VisibleCelestialBodiesCard.tsx`)** : Représentation astronomique de la Lune au-dessus de l'horizon.
+- **Mode AOD / Veilleuse Céleste (`AlwaysOnDisplayModal.tsx`)** : Cliché NASA calibré en direct sur le chevet.
+- **Widgets Android 4×3 Dashboard & 2×2 Hijri** : Affichage photo-réaliste temps réel.
 
 ### 🌙 8. Observatoire du Nouveau Croissant (*Hilal*) & Générateur de Rapports Temps Réel (Exclusivité 29ᵉ Soir)
 
@@ -173,14 +229,33 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
   - **Mode Sainte Kaaba (La Mecque)** :
     - Bascule tactile instantanée via le sélecteur d'en-tête vers les coordonnées sacrées de La Mecque ($21.4225^\circ\text{ N}, 39.8262^\circ\text{ E}$, UTC+3) pour confronter immédiatement la visibilité locale aux critères officiels du calendrier **Oumm al-Qura (KACST)**.
 
+- **Algorithme Officiel d'Oumm al-Qura (KACST) & Module Annuel (`SaudiUmmAlQuraCard` & `hijriUmmAlQura.ts`)** :
+  - **Base Géodésique Inviolable de La Mecque** : Tous les calculs officiels d'Oumm al-Qura sont ancrés au centre géométrique de la Sainte Kaaba ($\phi = 21^\circ 25' 21''\text{ N}$, $\lambda = 39^\circ 49' 34''\text{ E}$, altitude $277\text{ m}$).
+  - **Les Deux Critères Cumulatifs KACST (depuis 1423 H / 2002)** : Au soir du 29ᵉ jour du mois lunaire à La Mecque :
+    1. **Conjonction géocentrique antérieure au coucher solaire** :
+       $$t_{\text{conjonction}} < t_{\text{sunset}}(\text{Kaaba})$$
+    2. **Coucher de la Lune postérieur au coucher du Soleil** (durée de présence positive) :
+       $$Lag = t_{\text{moonset}}(\text{Kaaba}) - t_{\text{sunset}}(\text{Kaaba}) > 0\text{ min}$$
+  - **Règle de Décision Binaire** :
+    - Si les deux critères sont validés $\rightarrow$ le mois compte **29 jours**, le nouveau mois commence dès le lendemain.
+    - Si l'un des deux critères fait défaut $\rightarrow$ le mois compte **30 jours complets** (*Ikmāl al-'Iddah* / إكمال العدة ثلاثين يوماً).
+  - **Distinction Juridique & Liturgique Officielle** :
+    - *8 mois civils* : L'algorithme astronomique KACST fait autorité absolue et régit l'ensemble de la vie civile et administrative saoudienne.
+    - *4 mois sacrés et d'adoration* (Chaabane, Ramadan, Chawwal/Aïd et Dhou al-Hijja/Hajj) : La Cour Suprême du Royaume (*Al-Mahkamah al-'Ulyā*) organise une séance officielle de vérification oculaire du croissant (*Taharrī al-Hilāl*) au soir du 29ᵉ jour.
+  - **Simulateur Interactif des 12 Mois Hégiriens** : Tableau dynamique déroulant calculant pour chaque mois l'instant précis de la conjonction géocentrique, le coucher du soleil et de la lune à La Mecque, le *Lag* exact en minutes et le verdict astronomique officiel.
+
 - **Chaîne Astrophysique & Modélisation de Pointe (`astronomyPhysics` & `crescentVisibility`)** :
   - **Conjonction géocentrique universelle (Phase 0° / *Al-Mahaq*)** : Calcul à la seconde près de l'instant de naissance physique de la nouvelle Lune.
   - **Détection bidirectionnelle du coucher lunaire** : Recherche adaptative par rapport au coucher du Soleil ($+1.0\text{ j}$ si la Lune est au-dessus de l'horizon, $-1.0\text{ j}$ si elle est en dessous), éliminant tout saut temporel aberrant de 24h lorsque la Lune se couche avant le Soleil.
   - **Retard sur le Soleil ($Lag = T_{\text{moonset}} - T_{\text{sunset}}$)** et **Hauteur topocentrique au crépuscule ($h$)**.
-  - **Limite physique absolue d'André Danjon (1932/1936)** : Invalidation immédiate si l'élongation $ARCL < 7.0^\circ$ (rupture physique du croissant provoquée par l'ombre des reliefs et cratères lunaires).
-  - **Modèle de visibilité du Dr. Mohammad Odeh (2004) & Critère de Yallop (HMNAO)** : Classification rigoureuse en Zones A (œil nu), B (aide optique), C (optique uniquement) et D (non visible).
-  - **Orientation du limbe et inclinaison des cornes (Jean Meeus ch. 48 & XEphem `moon.c`)** : Calcul trigonométrique sphérique précis de l'angle du limbe éclairé $q$, de l'angle parallactique local $\eta$ et de l'angle zénithal des cornes $\chi = q - \eta$.
-  - **Atmosphère réelle & Extinction optique (Copernicus CAMS)** : Intégration en direct de l'épaisseur optique des aérosols (AOD 550 nm), des poussières sahariennes en suspension ($\mu\text{g/m}^3$) et de la visibilité météorologique.
+  - **Limite physique absolue d'André Danjon (1932/1936)** : Invalidation immédiate si l'élongation $ARCL < 7.0^\circ$ (rupture physique du croissant provoquée par l'ombre et la rugosité des reliefs et cratères lunaires).
+  - **Modèle de visibilité du Dr. Mohammad Odeh (2004) & Critère de Yallop (HMNAO)** : Classification rigoureuse en Zones A (œil nu), B (aide optique), C (optique uniquement) et D (non visible) basée sur l'arc de vision ($ARCV$) et la largeur du croissant ($W$).
+  - **Réfraction Atmosphérique Standard (G.G. Bennett 1982)** :
+    $$R(h) = \frac{1}{\tan\left(h + \frac{7.31}{h + 4.4}\right)} \times \frac{P}{1010} \times \frac{283}{273 + T} \text{ (minutes d'arc)}$$
+  - **Masse d'Air Optique Relative (Kasten & Young 1989)** :
+    $$X(h) = \frac{1}{\sin h + 0.50572 \cdot (h + 6.07995)^{-1.6364}}$$
+  - **Orientation du limbe et inclinaison des cornes (Jean Meeus Ch. 48 & XEphem `moon.c`)** : Calcul trigonométrique sphérique précis de l'angle du limbe éclairé $q$, de l'angle parallactique local $\eta$ et de l'angle zénithal des cornes $\chi = q - \eta$.
+  - **Atmosphère réelle & Extinction optique (Copernicus CAMS & Hardie 1962)** : Intégration en direct de l'épaisseur optique des aérosols (AOD 550 nm), des poussières sahariennes en suspension ($\mu\text{g/m}^3$) et de la visibilité météorologique réelle.
 
 - **Générateur & Partage Natif de Rapports d'Observation (`CrescentReportModal`)** :
   - **Bouton d'en-tête `[📄]` & Bouton d'action doré pleine largeur** : Déclenche l'ouverture de la modal officielle de rapport encadrée par le dégradé d'Or 7-stops.
@@ -279,6 +354,7 @@ wal-asr/
 │   └── weather-lottie/              # 43 animations vectorielles Meteocons
 ├── scripts/                         # Outils de build, thème, audit et maintenance
 │   ├── audit/                       # Suite d'audit astrophysique (run-astronomy-audit.ts)
+│   ├── measure-moon-frames.py       # Mesure photométrique des 236 frames NASA (Pillow & NumPy)
 │   ├── build-and-deploy-apk.ps1     # Pipeline de compilation Release & déploiement ADB
 │   ├── theme-studio.mjs             # Theme Studio CLI pour inspecter et tester les palettes
 │   ├── generate-widget-previews.mjs # Générateur des 8 rendus de widgets (SVG & PNG)
@@ -292,31 +368,48 @@ wal-asr/
 │   ├── components/                  # Composants visuels React Native
 │   │   ├── quran/                   # Lecteur, modales de sourates et récitateurs
 │   │   ├── compass/                 # Boussole Qibla gyroscopique
+│   │   ├── SaudiUmmAlQuraCard.tsx   # Algorithme officiel d'Oumm al-Qura KACST (La Mecque)
+│   │   ├── CelestialSphereCard.tsx  # Dôme céleste topocentrique 3D interactif (Three.js)
+│   │   ├── CelestialSphereModal.tsx # Modale immersive plein écran du dôme céleste
+│   │   ├── CesiumGlobeCard.tsx      # Globe terrestre 3D plein écran & rotation tactile libre
+│   │   ├── CesiumCosmicGlobeModal.tsx # Exploration 360° du Globe terrestre en plein écran
+│   │   ├── VisibleCelestialBodiesCard.tsx # Carte du ciel et astres visibles au-dessus de l'horizon
+│   │   ├── JplHorizonsSolarCard.tsx # Éphémérides Solaires NASA JPL Horizons (Modèle DE440)
+│   │   ├── AtmosphericOpticsCard.tsx# Optique atmosphérique (Bennett 1982, CAMS, extinction)
 │   │   ├── TaamudSunQiblaCard.tsx   # Observatoire solaire du Ta'āmud (DMS & SVG)
 │   │   ├── QuranSpaceTimeCorrelationCard.tsx # Cosmologie Coranique Espace & Temps
 │   │   ├── AlwaysOnDisplayModal.tsx # Mode AOD / Veilleuse céleste (Météo Lottie & Lune NASA)
-│   │   ├── DynamicBanner.tsx        # Bannières dynamiques du désert (jour/nuit)
+│   │   ├── DynamicBanner.tsx        # Bannières dynamiques du désert (jour/nuit/lune)
 │   │   ├── GoldBorderCard.tsx       # Composant de contour métallisé 7-stops
 │   │   ├── PrayerHeroCard.tsx       # Carte principale de la prière imminente
 │   │   ├── PrayerTimesList.tsx      # Grille des 5 prières quotidiennes
 │   │   ├── WeatherCard.tsx          # Météo 24h avec animations Lottie
 │   │   ├── WeatherLottieIcon.tsx    # Icône météo Lottie dynamique Meteocons
-│   │   ├── MoonNasaImage.tsx        # Rendu photographique réel NASA SVS 4310
+│   │   ├── MoonNasaImage.tsx        # Rendu photographique réel NASA SVS 4310 unifié
 │   │   ├── MoonPhaseIcon.tsx        # Tracé géométrique vectoriel du terminateur
 │   │   ├── MoonCard.tsx / MoonDetailView.tsx # Phases et terminateur lunaire
-│   │   ├── SunDetailView.tsx        # Trajectoire solaire et éphémérides
-│   │   ├── CesiumGlobeCard.tsx      # Carte intégrée Globe Terrestre 3D & rotation tactile
-│   │   ├── CesiumCosmicGlobeModal.tsx # Modale plein écran Globe 3D & exploration 360°
+│   │   ├── SunDetailView.tsx        # Trajectoire solaire, éphémérides et observatoire
 │   │   ├── XEphemEarthTerminatorCard.tsx # Planisphère Terre & Terminateur (Satellites IR NOAA/SSEC)
 │   │   ├── VerseShareModal.tsx      # Partage esthétique de cartes de versets (export image)
 │   │   └── SettingsModal.tsx        # Modalité des paramètres complets
 │   ├── lib/                         # Moteurs de calcul et services
-│   │   ├── earthGlobeHtml.ts        # Moteur WebGL Three.js & empilement NASA GIBS / VIIRS / MODIS
+│   │   ├── moonDisplay.ts           # Source unique de vérité pour l'affichage lunaire (getMoonView)
+│   │   ├── moonFrameData.ts         # Données mesurées des 236 photographies NASA
+│   │   ├── moonFrameMath.ts         # Moteur mathématique pur (pickMoonFrame, moonImageRotation)
+│   │   ├── moonFrameMap.ts          # Table de chargement des 236 images NASA
+│   │   ├── astronomyPhysics.ts      # Physique céleste, Bennett 1982, Kasten-Young 1989, Meeus
+│   │   ├── crescentVisibility.ts    # Modèles de visibilité du Hilal (Odeh, Yallop, Danjon)
+│   │   ├── hijriUmmAlQura.ts        # Algorithme officiel KACST d'Oumm al-Qura & simulateur 12 mois
+│   │   ├── hijriSyncService.ts      # Vérification et synchronisation officielle du calendrier
+│   │   ├── celestialSphereHtml.ts   # Moteur WebGL Three.js de la Sphère Céleste 3D
+│   │   ├── celestialSphereService.ts# Éphémérides topocentriques pour le dôme 3D
+│   │   ├── earthGlobeHtml.ts        # Moteur WebGL CesiumJS & empilement NASA GIBS / VIIRS / MODIS
+│   │   ├── jplHorizonsSolarService.ts # Client et calculs d'éphémérides JPL DE440
+│   │   ├── nasaSolarService.ts      # Imagerie SDO (HMI/AIA) & DSCOVR L1 (EPIC)
 │   │   ├── adhan/                   # Calculs astronomiques des prières (local)
 │   │   ├── taamudService.ts         # Calculs géodésiques du zénith à La Mecque
 │   │   ├── astronomyMetrics.ts      # Éphémérides et mécanique céleste
 │   │   ├── audioService.ts          # Moteur de lecture audio
-│   │   ├── hijri.ts                 # Calendrier hégirien Umm Al-Qura
 │   │   ├── prayerService.ts         # Orchestration des horaires
 │   │   ├── settingsService.ts       # Sauvegarde et persistance des réglages
 │   │   └── weatherService.ts        # Client Open-Meteo & couches atmosphériques
@@ -390,6 +483,9 @@ npm run widgets:previews
 
 # Lancer le Theme Studio interactif CLI (palettes Dark/Light, Or 24K, Bordeaux, etc.)
 node scripts/theme-studio.mjs
+
+# Mesurer et étalonner photométriquement les 236 photographies réelles NASA SVS 4310
+python scripts/measure-moon-frames.py
 
 # Vérifier l'intégrité des 114 sourates et 6 236 versets du Coran
 npm run verify:quran
