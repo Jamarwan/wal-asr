@@ -15,6 +15,9 @@ interface Props {
   lon: number;
   cityName?: string;
   language?: SupportedLanguage;
+  borderless?: boolean;
+  showHeader?: boolean;
+  style?: any;
 }
 
 export const CesiumGlobeCard: React.FC<Props> = ({
@@ -22,6 +25,9 @@ export const CesiumGlobeCard: React.FC<Props> = ({
   lon,
   cityName = 'Ma Position',
   language = 'fr',
+  borderless = false,
+  showHeader = true,
+  style,
 }) => {
   const { theme, isDark } = useTheme();
   const [loading, setLoading] = useState(true);
@@ -123,17 +129,10 @@ export const CesiumGlobeCard: React.FC<Props> = ({
     webViewRef.current?.injectJavaScript(buildSunUpdateScript(currentDate));
   };
 
-  return (
+  const cardBody = (
     <>
-      <GoldBorderCard
-        borderWidth={1.5}
-        borderRadius={16}
-        angle="diagonal"
-        innerBackgroundColor={theme.cardAlt}
-        style={{ width: '100%', marginTop: 14 }}
-        contentStyle={{ padding: 14 }}
-      >
-        {/* En-tête de la carte avec sélecteur Vue Locale vs Sainte Kaaba */}
+      {/* En-tête de la carte avec sélecteur Vue Locale vs Sainte Kaaba */}
+      {showHeader && (
         <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.cardTitle, { color: theme.textPrimary }]} numberOfLines={1}>
             {isRTL ? 'الكرة الأرضية 3D' : language === 'en' ? '3D EARTH GLOBE' : 'GLOBE TERRESTRE 3D'}
@@ -199,8 +198,9 @@ export const CesiumGlobeCard: React.FC<Props> = ({
             </TouchableOpacity>
           </View>
         </View>
+      )}
 
-        {/* Stepper Temporel compact avec heure correspondant à la localisation choisie */}
+      {/* Stepper Temporel compact avec heure correspondant à la localisation choisie */}
         <View
           style={[
             styles.timeRow,
@@ -377,7 +377,25 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               : 'Issu de la racine K-W-R (ك-و-ر), qui désigne en arabe l’action d’enrouler (Takwîr), comme on enroule un turban (Kuwârah) autour d’une tête sphérique. L’usage de ce verbe indique que l’ombre et la lumière s’enroulent continuellement sur une surface courbe et sphérique, décrivant la rotation de la Terre et la progression continue du terminateur jour/nuit.'}
           </Text>
         </View>
-      </GoldBorderCard>
+    </>
+  );
+
+  return (
+    <>
+      {borderless ? (
+        <View style={[{ width: '100%', marginTop: 14 }, style]}>{cardBody}</View>
+      ) : (
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={16}
+          angle="diagonal"
+          innerBackgroundColor={theme.cardAlt}
+          style={[{ width: '100%', marginTop: 14 }, style]}
+          contentStyle={{ padding: 14 }}
+        >
+          {cardBody}
+        </GoldBorderCard>
+      )}
 
       <CesiumCosmicGlobeModal
         visible={fullscreenVisible}

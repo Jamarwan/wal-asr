@@ -835,6 +835,7 @@ export const SunDetailView: React.FC<Props> = ({
           lon={lon}
           cityName={weather?.cityName}
           language={language}
+          borderless
         />
 
         {/* Sphère Céleste Locale 3D · Horizon topocentrique, Soleil, Lune, Planètes */}
@@ -843,6 +844,7 @@ export const SunDetailView: React.FC<Props> = ({
           lon={lon}
           language={language}
           showExegesis={true}
+          borderless
         />
       </View>
 
