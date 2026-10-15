@@ -1,5 +1,19 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Animated,
+  Easing,
+  LayoutAnimation,
+  Platform,
+  UIManager,
+} from 'react-native';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 import { Ionicons, MaterialCommunityIcons, Feather, FontAwesome5 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Astronomy from 'astronomy-engine';
@@ -236,6 +250,15 @@ export const MoonDetailView: React.FC<Props> = ({
   // Bascule temps réel entre l'observatoire local et l'observatoire de la Sainte Kaaba
   const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
   const [showSphereModal, setShowSphereModal] = useState(false);
+  const [showPerspectiveInfo, setShowPerspectiveInfo] = useState(false);
+
+  const togglePerspectiveInfo = () => {
+    try {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    } catch {}
+    Haptics.selectionAsync().catch(() => {});
+    setShowPerspectiveInfo((prev) => !prev);
+  };
 
   useEffect(() => {
     AsyncStorage.getItem('WALASR_WEATHER_CACHE')
@@ -421,13 +444,59 @@ export const MoonDetailView: React.FC<Props> = ({
 
       {/* Main Celestial Card */}
       <View style={styles.mainCard}>
-        {/* Card Title: Lune & Badge Double Horloge Cliquable (Local vs Kaaba) */}
+        {/* Ligne 1 : Titre LUNE & CTA Déployable d'explication de la perspective céleste */}
         <View style={[styles.cardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
           <Text style={[styles.cardHeaderTitle, { color: theme.textSecondary }]}>
             {language === 'ar' ? 'القمر' : language === 'en' ? 'MOON' : 'LUNE'}
           </Text>
 
-          {/* Double badge cliquable pour basculer en temps réel entre Temps Local et Temps Kaaba */}
+          <TouchableOpacity
+            style={[
+              styles.perspectiveCtaBtn,
+              {
+                backgroundColor: showPerspectiveInfo
+                  ? (isDark ? 'rgba(212, 182, 114, 0.18)' : 'rgba(177, 131, 54, 0.15)')
+                  : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)'),
+                borderColor: showPerspectiveInfo
+                  ? theme.borderGold
+                  : (isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.10)'),
+              },
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+            onPress={togglePerspectiveInfo}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={
+              language === 'ar'
+                ? 'شرح الرؤية والمنظور'
+                : language === 'en'
+                ? 'Perspective explanation'
+                : 'Explication de la perspective'
+            }
+          >
+            <Ionicons
+              name={showPerspectiveInfo ? 'information-circle' : 'information-circle-outline'}
+              size={13}
+              color={showPerspectiveInfo ? theme.gold : theme.textSecondary}
+            />
+            <Text
+              style={[
+                styles.perspectiveCtaText,
+                { color: showPerspectiveInfo ? theme.gold : theme.textSecondary },
+              ]}
+            >
+              {language === 'ar' ? 'المنظور والسطح' : language === 'en' ? 'Perspective & Surface' : 'Perspective & Surface'}
+            </Text>
+            <Ionicons
+              name={showPerspectiveInfo ? 'chevron-up' : 'chevron-down'}
+              size={12}
+              color={showPerspectiveInfo ? theme.gold : theme.textMuted}
+            />
+          </TouchableOpacity>
+        </View>
+
+        {/* Ligne 2 : Badges de sélection Temps Local vs Temps Kaaba descendus d'une ligne */}
+        <View style={[styles.selectorRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <View
             style={[
               styles.doubleBadgeContainer,
@@ -512,6 +581,189 @@ export const MoonDetailView: React.FC<Props> = ({
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Panneau d'explication pédagogique déployable */}
+        {showPerspectiveInfo && (
+          <View
+            style={[
+              styles.perspectiveInfoCard,
+              {
+                backgroundColor: theme.cardAlt,
+                borderColor: isDark ? 'rgba(212, 182, 114, 0.4)' : 'rgba(177, 131, 54, 0.35)',
+              },
+            ]}
+          >
+            {/* Bloc 1 : Ce qui est strictement identique */}
+            <View style={styles.perspectiveSection}>
+              <View style={[styles.perspectiveSectionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="checkmark-circle" size={13} color={theme.emerald} />
+                <Text style={[styles.perspectiveSectionTitle, { color: theme.emerald, textAlign: isRTL ? 'right' : 'left' }]}>
+                  {language === 'ar'
+                    ? 'ما هو متطابق تماماً في جميع أنحاء الأرض في نفس اللحظة :'
+                    : language === 'en'
+                    ? 'Strictly identical worldwide at the exact same moment:'
+                    : 'Ce qui est strictement identique partout sur Terre au même instant :'}
+                </Text>
+              </View>
+
+              <View style={styles.perspectiveBullets}>
+                <View style={[styles.perspectiveBulletRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.perspectiveBulletDot, { color: theme.gold }]}>•</Text>
+                  <Text style={[styles.perspectiveBulletText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+                    <Text style={{ fontWeight: '700', color: theme.textPrimary }}>
+                      {language === 'ar' ? 'النسبة المضيئة : ' : language === 'en' ? 'Illuminated fraction: ' : 'La fraction éclairée : '}
+                    </Text>
+                    {language === 'ar'
+                      ? 'نفس النسبة المئوية للسطح المضاء مرئية في آن واحد من أي نقطة على وجه الأرض.'
+                      : language === 'en'
+                      ? 'the exact same percentage of visible light simultaneously from anywhere on Earth.'
+                      : 'le même pourcentage visible simultanément depuis n’importe quel point du globe.'}
+                  </Text>
+                </View>
+
+                <View style={[styles.perspectiveBulletRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.perspectiveBulletDot, { color: theme.gold }]}>•</Text>
+                  <Text style={[styles.perspectiveBulletText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+                    <Text style={{ fontWeight: '700', color: theme.textPrimary }}>
+                      {language === 'ar'
+                        ? 'المناطق الجغرافية القمرية المضاءة : '
+                        : language === 'en'
+                        ? 'Illuminated lunar regions: '
+                        : 'Les régions géographiques lunaires éclairées : '}
+                    </Text>
+                    {language === 'ar'
+                      ? 'نظراً للدوران المتزامن للقمر مع الأرض، فإنه يقابلنا بالوجه نفسه دائماً. خط شروق الشمس وغروبها على سطحه يمر بالضبط فوق نفس الفوهات والبحار (مثل بحر الشدائد Mare Crisium) في نفس اللحظة.'
+                      : language === 'en'
+                      ? 'as the Moon is tidally locked (synchronous rotation), it always presents the same face to Earth. The solar terminator crosses the exact same craters and maria (e.g. Mare Crisium) simultaneously.'
+                      : 'la Lune étant en rotation synchrone avec la Terre, elle nous présente toujours la même face. Le terminateur solaire (la frontière jour/nuit sur la Lune) passe donc exactement sur les mêmes cratères et les mêmes mers (ex. Mare Crisium) au même moment, où que vous soyez sur Terre.'}
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={[styles.perspectiveDivider, { backgroundColor: theme.cardBorder }]} />
+
+            {/* Bloc 2 : Ce qui change selon le lieu d'observation */}
+            <View style={styles.perspectiveSection}>
+              <View style={[styles.perspectiveSectionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="compass-outline" size={13} color={theme.gold} />
+                <Text style={[styles.perspectiveSectionTitle, { color: theme.gold, textAlign: isRTL ? 'right' : 'left' }]}>
+                  {language === 'ar'
+                    ? 'ما الذي يختلف حسب موقع الراصد (الموقع المحلي مقابل الكعبة المشرفة) :'
+                    : language === 'en'
+                    ? 'What varies between observatories (Local vs Holy Kaaba):'
+                    : 'Ce qui varie selon l’observatoire (Local vs Sainte Kaaba) :'}
+                </Text>
+              </View>
+
+              <View style={styles.perspectiveBullets}>
+                {/* 1. L'angle sous lequel on regarde le ciel (l'Angle Parallactique η) */}
+                <View style={[styles.perspectiveBulletRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.perspectiveBulletDot, { color: theme.gold }]}>•</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.perspectiveBulletText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+                      <Text style={{ fontWeight: '700', color: theme.textPrimary }}>
+                        {language === 'ar'
+                          ? 'زاوية النظر إلى السماء (زاوية اختلاف المنظر η) : '
+                          : language === 'en'
+                          ? 'Viewing angle from Earth (Parallactic Angle η): '
+                          : 'L’angle sous lequel on regarde le ciel (l’Angle Parallactique η) : '}
+                      </Text>
+                      {language === 'ar'
+                        ? 'الأرض كروية. راصدان في موقعين مختلفين خطاً وعرضاً لا يشتركان في نفس "الأعلى" (سمت الرأس يتجه بشكل مختلف في الفضاء).'
+                        : language === 'en'
+                        ? 'Earth is round. Two observers at different latitudes and longitudes do not share the same "Up" (their local zeniths point differently in space).'
+                        : 'La Terre est ronde. Deux observateurs situés à des latitudes et longitudes différentes n’ont pas le même « Haut » (leur zénith est incliné différemment dans l’espace).'}
+                    </Text>
+
+                    {/* Exemples concrets des hémisphères et des tropiques */}
+                    <Text style={[styles.perspectiveSubIntro, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+                      {language === 'ar'
+                        ? 'المثال الأوضح هو المقارنة بين نصفي الكرة الأرضية :'
+                        : language === 'en'
+                        ? 'The clearest example is the contrast between hemispheres:'
+                        : 'L’exemple le plus parlant est celui des hémisphères :'}
+                    </Text>
+
+                    <View style={[styles.perspectiveSubBullets, isRTL && { paddingLeft: 0, paddingRight: 10 }]}>
+                      {/* Nord */}
+                      <View style={[styles.perspectiveSubBulletRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <Text style={[styles.perspectiveSubBulletDot, { color: theme.emerald }]}>-</Text>
+                        <Text style={[styles.perspectiveSubBulletText, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+                          <Text style={{ fontWeight: '600', color: theme.textPrimary }}>
+                            {language === 'ar'
+                              ? 'في النصف الشمالي (مثل أوروبا) : '
+                              : language === 'en'
+                              ? 'Northern Hemisphere (e.g. Europe): '
+                              : 'Dans l’Hémisphère Nord (ex. Europe) : '}
+                          </Text>
+                          {language === 'ar'
+                            ? 'يظهر الهلال المتزايد مضاءً من اليمين على شكل حرف «D».'
+                            : language === 'en'
+                            ? 'the waxing crescent is lit on the right, shaped like a "D".'
+                            : 'le premier croissant apparaît éclairé à droite en forme de « D ».'}
+                        </Text>
+                      </View>
+
+                      {/* Sud */}
+                      <View style={[styles.perspectiveSubBulletRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <Text style={[styles.perspectiveSubBulletDot, { color: theme.emerald }]}>-</Text>
+                        <Text style={[styles.perspectiveSubBulletText, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+                          <Text style={{ fontWeight: '600', color: theme.textPrimary }}>
+                            {language === 'ar'
+                              ? 'في النصف الجنوبي (مثل جنوب إفريقيا وأستراليا) : '
+                              : language === 'en'
+                              ? 'Southern Hemisphere (e.g. South Africa, Australia): '
+                              : 'Dans l’Hémisphère Sud (ex. Afrique du Sud, Australie) : '}
+                          </Text>
+                          {language === 'ar'
+                            ? 'نظراً لانقلاب الرأس بالنسبة للقطب الشمالي، يظهر نفس الهلال في نفس اللحظة مضاءً من اليسار على شكل حرف «C»!'
+                            : language === 'en'
+                            ? 'standing inverted relative to the North Pole, the crescent appears lit on the left, shaped like a "C"!'
+                            : 'comme l’observateur a la tête inversée par rapport au pôle Nord, le même croissant au même moment apparaît éclairé à gauche en forme de « C » !'}
+                        </Text>
+                      </View>
+
+                      {/* Équateur et Tropiques */}
+                      <View style={[styles.perspectiveSubBulletRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                        <Text style={[styles.perspectiveSubBulletDot, { color: theme.emerald }]}>-</Text>
+                        <Text style={[styles.perspectiveSubBulletText, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+                          <Text style={{ fontWeight: '600', color: theme.textPrimary }}>
+                            {language === 'ar'
+                              ? 'قرب خط الاستواء والمدارين (مثل دكار ومكة المكرمة) : '
+                              : language === 'en'
+                              ? 'Near Equator & Tropics (e.g. Dakar, Makkah): '
+                              : 'Près de l’Équateur et des tropiques (ex. Dakar, La Mecque) : '}
+                          </Text>
+                          {language === 'ar'
+                            ? 'يصعد القمر عمودياً ويبدو الهلال كـ«زورق» مستلقٍ فوق الأفق (مضاءً من الأسفل أو من الأعلى).'
+                            : language === 'en'
+                            ? 'the Moon climbs vertically and the crescent often rests like a "boat" cradled on the horizon (lit from below or above).'
+                            : 'la Lune monte à la verticale et le croissant ressemble souvent à une « barque » posée sur l’horizon (éclairé par le bas ou par le haut).'}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                </View>
+
+                {/* 2. Réorientation automatique Meeus */}
+                <View style={[styles.perspectiveBulletRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.perspectiveBulletDot, { color: theme.gold }]}>•</Text>
+                  <Text style={[styles.perspectiveBulletText, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+                    <Text style={{ fontWeight: '700', color: theme.textPrimary }}>
+                      {language === 'ar' ? 'المحاكاة البصرية الدقيقة : ' : language === 'en' ? 'Exact optical rendering: ' : 'Rendu optique exact : '}
+                    </Text>
+                    {language === 'ar'
+                      ? 'بدمج زاوية اختلاف المنظر والاتجاه نحو الشمس (Meeus Ch. 48)، يدير تطبيق والعصر صورة ناسا ديناميكياً لتطابق تماماً ما تراه عينك المجردة أو تلسكوبك في السماء المحلية.'
+                      : language === 'en'
+                      ? 'fusing parallactic angle and solar direction (Meeus Ch. 48), Wal-Asr dynamically rotates the NASA view to faithfully mirror what your naked eye or telescope sees from the ground.'
+                      : 'en combinant l’angle parallactique et la direction du Soleil (Meeus Ch. 48), Wal-Asr fait pivoter dynamiquement la photo NASA pour refléter avec une fidélité absolue ce que voient vos yeux ou un télescope au sol.'}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        )}
 
         {/* Section Nouveau croissant : affichée de façon PERMANENTE tout au long du 29e jour hégirien */}
         {isObservationPeriod && (
@@ -1266,20 +1518,43 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     textTransform: 'uppercase',
   },
+  perspectiveCtaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4.5,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  perspectiveCtaText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
+    letterSpacing: 0.2,
+  },
+  selectorRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
   doubleBadgeContainer: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 12,
     borderWidth: 1,
-    padding: 2,
-    gap: 3,
+    padding: 3,
+    gap: 4,
   },
   badgeSegment: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'center',
+    gap: 5,
     paddingHorizontal: 8,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: 9,
     borderWidth: 1,
     borderColor: 'transparent',
@@ -1289,10 +1564,84 @@ const styles = StyleSheet.create({
     // le fond semi-transparent du segment et crée une tache grise parasite.
   },
   badgeSegmentText: {
-    fontSize: 9.5,
+    fontSize: 10,
     fontFamily: 'Outfit_600SemiBold',
     fontVariant: ['tabular-nums'],
     letterSpacing: 0.2,
+  },
+  perspectiveInfoCard: {
+    width: '100%',
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 12,
+    marginBottom: 8,
+  },
+  perspectiveSection: {
+    width: '100%',
+  },
+  perspectiveSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
+  },
+  perspectiveSectionTitle: {
+    fontSize: 11,
+    fontFamily: 'Outfit_700Bold',
+    letterSpacing: 0.2,
+    flex: 1,
+  },
+  perspectiveBullets: {
+    gap: 6,
+    paddingHorizontal: 2,
+  },
+  perspectiveBulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+  },
+  perspectiveBulletDot: {
+    fontSize: 13,
+    lineHeight: 16,
+  },
+  perspectiveBulletText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_400Regular',
+    lineHeight: 15,
+    flex: 1,
+  },
+  perspectiveSubIntro: {
+    fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
+    marginTop: 5,
+    marginBottom: 2,
+    letterSpacing: 0.1,
+  },
+  perspectiveSubBullets: {
+    gap: 4,
+    paddingLeft: 10,
+    marginTop: 3,
+  },
+  perspectiveSubBulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 5,
+  },
+  perspectiveSubBulletDot: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '700',
+  },
+  perspectiveSubBulletText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_400Regular',
+    lineHeight: 14,
+    flex: 1,
+  },
+  perspectiveDivider: {
+    height: 1,
+    width: '100%',
+    marginVertical: 10,
   },
   moonSpaceCard: {
     width: '100%',
