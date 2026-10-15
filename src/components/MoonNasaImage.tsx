@@ -2,11 +2,11 @@ import React, { useState, useId } from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
 import { MOON_FRAMES } from '../lib/moonFrameMap';
-import { MoonPhaseIcon, normalizeMoonFraction } from './MoonPhaseIcon';
-import { getMoonView } from '../lib/moonDisplay';
+import { MoonPhaseIcon } from './MoonPhaseIconLegacy';
 import { pickMoonFrame, moonImageRotation } from '../lib/moonFrameMath';
+import { getMoonView } from '../lib/moonDisplay';
 
-/** Durée moyenne du mois synodique en jours */
+/** Durée du mois synodique en jours */
 const SYNODIC_MONTH = 29.5305882;
 
 const PHASE_CODE_TO_ANGLE: Record<string, number> = {
@@ -17,20 +17,13 @@ const PHASE_CODE_TO_ANGLE: Record<string, number> = {
   FULL_MOON: 180,
   WANING_GIBBOUS: 225,
   LAST_QUARTER: 270,
+  THIRD_QUARTER: 270,
   WANING_CRESCENT: 315,
 };
 
-export interface MoonNasaImageProps {
-  /**
-   * Date d'observation pour le calcul astronomique direct.
-   * Si date, lat et lon sont fournis, getMoonView() calcule automatiquement la frame et la rotation.
-   */
-  date?: Date | null;
-  /** Latitude de l'observateur (-90..+90°) */
-  lat?: number | null;
-  /** Longitude de l'observateur (-180..+180°) */
-  lon?: number | null;
+const wrap360 = (deg: number) => ((deg % 360) + 360) % 360;
 
+export interface MoonNasaImageProps {
   /**
    * Code symbolique de phase (ex: 'NEW_MOON', 'FIRST_QUARTER', 'FULL_MOON', 'LAST_QUARTER').
    * Utilisé pour afficher l'image NASA d'une phase majeure future.
@@ -46,11 +39,11 @@ export interface MoonNasaImageProps {
    */
   parallacticAngle?: number | null;
   /**
-   * Angle de phase astronomique (0..360°) — synchronisation directe temps réel NASA.
+   * Angle de phase astronomique MoonPhase (0..360°, 0 = nouvelle lune, 180 = pleine lune).
    */
   phaseAngle?: number | null;
   /**
-   * Fraction d'illumination (0..100 ou 0..1) — utilisé pour pickMoonFrame ou le fallback SVG.
+   * Fraction d'illumination en POURCENTS (0..100) — utilisée seulement si aucun angle de phase ni âge n'est fourni.
    */
   moonFraction?: number | null;
   /**
@@ -59,6 +52,13 @@ export interface MoonNasaImageProps {
   moonRotationDeg?: number | null;
   /** Angle du limbe zénithal (chi) si disponible */
   zenithLimbAngle?: number | null;
+  /**
+   * MODE SIMPLE (recommandé) : fournir lat + lon (et éventuellement date) — le choix de la photo et sa rotation
+   * sont alors calculés par getMoonView(), source unique de vérité. Les autres props d'angle sont ignorées.
+   */
+  lat?: number;
+  lon?: number;
+  date?: Date;
   /** Taille du composant en pixels (défaut : 52) */
   size?: number;
   /** Thème sombre pour le fallback SVG */
@@ -70,9 +70,6 @@ export interface MoonNasaImageProps {
 }
 
 export function MoonNasaImage({
-  date,
-  lat,
-  lon,
   code,
   moonAgeDays,
   parallacticAngle,
@@ -80,6 +77,9 @@ export function MoonNasaImage({
   moonFraction,
   moonRotationDeg,
   zenithLimbAngle,
+  lat,
+  lon,
+  date,
   size = 52,
   isDark = false,
   circle = true,
@@ -88,70 +88,74 @@ export function MoonNasaImage({
   const [hasError, setHasError] = useState(false);
   const uniqueId = useId().replace(/:/g, '_');
 
-  let frameNumber = 1;
+  let frameNumber: number;
   let effectiveRotation = 0;
 
-  // ── Mode 1 : Calcul direct unifié via moonDisplay.ts ────────────────────
-  if (date && lat != null && lon != null) {
-    const view = getMoonView(date, lat, lon);
+  if (lat != null && lon != null && Number.isFinite(lat) && Number.isFinite(lon)) {
+    // ── Mode simple : tout vient de getMoonView (photo choisie par fraction + côté, rotation = angle voulu − angle propre) ──
+    const view = getMoonView(date ?? new Date(), lat, lon);
     frameNumber = view.frameNumber;
     effectiveRotation = view.rotationDeg;
   } else {
-    // ── Mode 2 : Rétrocompatible & Codes symboliques futurs ─────────────────
+    // ── Mode compatible : mêmes props qu'avant ──
+    let derivedPhaseAngle: number | null = null;
+    let isWaxing = true;
 
-    // A. Sélection de la photo la plus proche par fraction & côté croissant/décroissant
     if (code && code in PHASE_CODE_TO_ANGLE) {
-      const codeAngle = PHASE_CODE_TO_ANGLE[code];
-      const isWax = codeAngle < 180;
-      const frac = (1 - Math.cos((codeAngle * Math.PI) / 180)) / 2;
-      frameNumber = pickMoonFrame(frac, isWax);
-    } else if (moonFraction != null && Number.isFinite(moonFraction)) {
-      const normFrac = normalizeMoonFraction(moonFraction) ?? 0;
-      const isWax =
-        phaseAngle != null
-          ? ((phaseAngle % 360) + 360) % 360 < 180
-          : moonAgeDays != null
-          ? moonAgeDays < SYNODIC_MONTH / 2
-          : true;
-      frameNumber = pickMoonFrame(normFrac, isWax);
+      derivedPhaseAngle = PHASE_CODE_TO_ANGLE[code] ?? 0;
+      isWaxing = derivedPhaseAngle <= 180;
     } else if (phaseAngle != null && Number.isFinite(phaseAngle)) {
-      const normAngle = ((phaseAngle % 360) + 360) % 360;
-      const isWax = normAngle < 180;
-      const frac = (1 - Math.cos((normAngle * Math.PI) / 180)) / 2;
-      frameNumber = pickMoonFrame(frac, isWax);
+      derivedPhaseAngle = wrap360(phaseAngle);
+      isWaxing = derivedPhaseAngle <= 180;
     } else if (moonAgeDays != null && Number.isFinite(moonAgeDays)) {
-      const isWax = moonAgeDays < SYNODIC_MONTH / 2;
-      const frac = (1 - Math.cos(((moonAgeDays / SYNODIC_MONTH) * 2 * Math.PI))) / 2;
-      frameNumber = pickMoonFrame(frac, isWax);
+      const normalizedAge = ((moonAgeDays % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH;
+      derivedPhaseAngle = (normalizedAge / SYNODIC_MONTH) * 360;
+      isWaxing = normalizedAge <= SYNODIC_MONTH / 2;
     }
 
-    // B. Calcul de rotation avec angle propre étalonné (moonFrameMath.ts)
-    let targetClockAngle: number | null = null;
+    if (derivedPhaseAngle != null) {
+      const fraction01 = (1 - Math.cos((derivedPhaseAngle * Math.PI) / 180)) / 2;
+      frameNumber = pickMoonFrame(fraction01, isWaxing);
+    } else if (moonFraction != null && Number.isFinite(moonFraction)) {
+      // Fraction fournie en pourcents (0..100)
+      const fraction01 = Math.max(0, Math.min(1, moonFraction > 1 ? moonFraction / 100 : moonFraction));
+      frameNumber = pickMoonFrame(fraction01, true);
+    } else {
+      frameNumber = 1;
+    }
+
+    // Calcul de la rotation demandée
+    let targetRotation: number | null = null;
     if (moonRotationDeg != null && Number.isFinite(moonRotationDeg)) {
-      targetClockAngle = ((moonRotationDeg % 360) + 360) % 360;
+      targetRotation = moonRotationDeg;
     } else if (zenithLimbAngle != null && Number.isFinite(zenithLimbAngle)) {
-      targetClockAngle = (((360 - zenithLimbAngle) % 360) + 360) % 360;
+      targetRotation = wrap360(360 - zenithLimbAngle);
+    } else if (parallacticAngle != null && Number.isFinite(parallacticAngle)) {
+      targetRotation = wrap360(parallacticAngle);
     }
 
-    if (targetClockAngle != null) {
-      // Rotation exacte = angle voulu dans le ciel − angle propre mesuré sur la photo
-      effectiveRotation = moonImageRotation(targetClockAngle, frameNumber);
-    } else if (code) {
-      effectiveRotation = 0; // phase majeure future sans observateur
-    } else if (parallacticAngle != null && Number.isFinite(parallacticAngle)) {
-      effectiveRotation = moonImageRotation(parallacticAngle, frameNumber);
+    if (targetRotation != null) {
+      effectiveRotation = moonImageRotation(targetRotation, frameNumber);
     }
   }
 
-  const rotation = `${effectiveRotation.toFixed(1)}deg`;
-  const imageSource = MOON_FRAMES[frameNumber] || MOON_FRAMES[1];
-
-  // ── Fallback SVG si erreur de chargement ────────────────────────────────
+  // ── Fallback SVG si le bundle d'images échoue ou frame introuvable ───────
+  const imageSource = MOON_FRAMES[frameNumber];
   if (hasError || !imageSource) {
+    let fallbackPhase = 0;
+    if (code && code in PHASE_CODE_TO_ANGLE) {
+      fallbackPhase = PHASE_CODE_TO_ANGLE[code] ?? 0;
+    } else if (phaseAngle != null && Number.isFinite(phaseAngle)) {
+      fallbackPhase = phaseAngle;
+    } else if (moonAgeDays != null && Number.isFinite(moonAgeDays)) {
+      fallbackPhase = (moonAgeDays / SYNODIC_MONTH) * 360;
+    } else if (moonFraction != null && Number.isFinite(moonFraction)) {
+      fallbackPhase = moonFraction > 1 ? moonFraction : moonFraction * 100;
+    }
     return (
       <MoonPhaseIcon
+        phaseAngle={fallbackPhase}
         code={code}
-        phaseAngle={phaseAngle}
         moonFraction={moonFraction}
         size={size}
         isDark={isDark}
@@ -159,52 +163,56 @@ export function MoonNasaImage({
     );
   }
 
-  // ── Rendu avec Halo translucide très discret ─────────
+  const rotation = `${Math.round(effectiveRotation)}deg`;
+
+  // ── Rendu avec Halo ───────────────────────────────────────────────────
   if (showHalo) {
-    // Le globe lunaire NASA SVS mesure 660px de diamètre dans le canevas de 720px (660/720)
-    const diskSize = Math.round(size * (660 / 720));
-    const haloSize = Math.round(size * 1.18);
-    const gradId = `lunarHalo_${uniqueId}_${size}`;
+    const haloPadding = Math.round(size * 0.15);
+    const outerSize = size + haloPadding * 2;
+    const diskSize = size;
+    const center = outerSize / 2;
+    const rOuter = outerSize / 2;
+    const rDisk = diskSize / 2;
+    const gradId = `moon_halo_${uniqueId}`;
 
     return (
       <View
-        style={{
-          width: size,
-          height: size,
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'visible',
-        }}
-      >
-        {/* Halo translucide radial céleste très discret */}
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            width: haloSize,
-            height: haloSize,
+        style={[
+          styles.container,
+          {
+            width: outerSize,
+            height: outerSize,
             alignItems: 'center',
             justifyContent: 'center',
-            overflow: 'visible',
-          }}
+          },
+        ]}
+      >
+        <Svg
+          width={outerSize}
+          height={outerSize}
+          style={StyleSheet.absoluteFillObject}
+          pointerEvents="none"
         >
-          <Svg width={haloSize} height={haloSize} viewBox={`0 0 ${haloSize} ${haloSize}`}>
-            <Defs>
-              <RadialGradient id={gradId} cx="50%" cy="50%" rx="50%" ry="50%">
-                <Stop offset="0%" stopColor="#DCE8F8" stopOpacity="0.03" />
-                <Stop offset="60%" stopColor="#DCE8F8" stopOpacity="0.06" />
-                <Stop offset="74%" stopColor="#E4EFFC" stopOpacity="0.16" />
-                <Stop offset="77.6%" stopColor="#E4EFFC" stopOpacity="0.20" />
-                <Stop offset="84%" stopColor="#DCE8F8" stopOpacity="0.08" />
-                <Stop offset="92%" stopColor="#DCE8F8" stopOpacity="0.02" />
-                <Stop offset="100%" stopColor="#DCE8F8" stopOpacity="0" />
-              </RadialGradient>
-            </Defs>
-            <Circle cx={haloSize / 2} cy={haloSize / 2} r={haloSize / 2} fill={`url(#${gradId})`} />
-          </Svg>
-        </View>
+          <Defs>
+            <RadialGradient
+              id={gradId}
+              cx={center}
+              cy={center}
+              rx={rOuter}
+              ry={rOuter}
+              fx={center}
+              fy={center}
+              gradientUnits="userSpaceOnUse"
+            >
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.09} />
+              <Stop offset={`${Math.round((rDisk / rOuter) * 85)}%`} stopColor="#FFFFFF" stopOpacity={0.06} />
+              <Stop offset={`${Math.round((rDisk / rOuter) * 100)}%`} stopColor="#FFFFFF" stopOpacity={0.03} />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={center} cy={center} r={rOuter} fill={`url(#${gradId})`} />
+        </Svg>
 
-        {/* Disque lunaire rogné sur le limbe sphérique avec rotation physique étalonnée */}
         <View
           style={{
             width: diskSize,

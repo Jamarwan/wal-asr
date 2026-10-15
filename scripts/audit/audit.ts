@@ -137,7 +137,7 @@ function setProcessTz(tz: string): boolean {
 
 const CITIES = [
   { name: 'Dakar', lat: 14.6937, lon: -17.4441, tz: 'Africa/Dakar' },
-  { name: 'La Mecque', lat: 21.4225241, lon: 39.8261818, tz: 'Asia/Riyadh' },
+  { name: 'La Mecque', lat: 21.4225, lon: 39.8262, tz: 'Asia/Riyadh' },
   { name: 'Le Caire', lat: 30.0444, lon: 31.2357, tz: 'Africa/Cairo' },
   { name: 'Istanbul', lat: 41.0082, lon: 28.9784, tz: 'Europe/Istanbul' },
   { name: 'Djakarta', lat: -6.2088, lon: 106.8456, tz: 'Asia/Jakarta' },
@@ -208,12 +208,17 @@ async function sectionStatic() {
     if (!all.some((f) => /notification_icon\.(png|xml|webp)$/.test(f))) miss.push('notification_icon (smallIcon)');
     if (!all.some((f) => /ic_launcher\.(png|xml|webp)$/.test(f))) miss.push('ic_launcher (largeIcon)');
     const ap = read(CFG.adhanPlayer) || '';
-    const arr = ap.match(/BUNDLED_RAW_SOUNDS[^=]*=\s*\[([^\]]*)\]/s);
-    const raws = arr ? [...arr[1].matchAll(/['"]([\w]+)['"]/g)].map((m) => m[1]) : [];
+    let raws: string[] = [];
+    const lit = ap.match(/BUNDLED_RAW_SOUNDS[^=]*=\s*\[([^\]]*)\]/s);
+    if (lit) raws = raws.concat([...lit[1].matchAll(/['"](\w+)['"]/g)].map((m) => m[1]));
+    const tbl = ap.match(/SOUND_KEY_TO_RAW[^=]*=\s*\{([\s\S]*?)\n\};/);
+    if (tbl) raws = raws.concat([...tbl[1].matchAll(/:\s*['"](\w+)['"]/g)].map((m) => m[1]));
+    raws = [...new Set(raws)];
     const files = new Set(listFiles(CFG.raw, /\.(mp3|ogg|wav|m4a)$/).map((f) => path.basename(f).replace(/\.[^.]+$/, '')));
     for (const r of raws) if (!files.has(r)) miss.push(`res/raw/${r}.* (listé dans BUNDLED_RAW_SOUNDS)`);
     const badNames = [...files].filter((f) => !/^[a-z0-9_]+$/.test(f));
     if (badNames.length) miss.push('noms invalides pour Android : ' + badNames.join(', '));
+    if (!raws.length) miss.push('aucun nom de son lu dans adhanPlayer.ts (analyse impossible)');
     return miss.length ? bad('manquant : ' + miss.join(' ; ')) : ok(`${raws.length} sons déclarés, tous présents`);
   });
 
@@ -237,7 +242,7 @@ async function sectionStatic() {
     const ts = read(CFG.adhanPlayer); const kt = walk(P(CFG.kotlinAdhan), /Module\.kt$/).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
     if (!ts || !kt) return skip('adhanPlayer.ts ou AdhanPlayerModule.kt absent');
     const exposed = new Set([...kt.matchAll(/@ReactMethod(?:\([^)]*\))?\s*fun\s+(\w+)/g)].map((m) => m[1]));
-    const v = ts.match(/(?:const|let|var)\s+(\w+)\s*(?::[^=]+)?=\s*(?:Platform\.OS\s*===[^?]+\?\s*\(?)?NativeModules\.\w+/);
+    const v = ts.match(/(?:const|let|var)\s+(\w+)\s*(?::[^=]+)?=\s*NativeModules\.\w+/);
     if (!v) return warn('variable du module natif introuvable dans adhanPlayer.ts');
     const called = new Set([...ts.matchAll(new RegExp(`\\b${v[1]}\\??\\.(\\w+)\\s*\\(`, 'g'))].map((m) => m[1]));
     const miss = [...called].filter((c) => !exposed.has(c));
@@ -283,6 +288,54 @@ async function sectionStatic() {
     let n = 0;
     for (const f of lay) n += (fs.readFileSync(f, 'utf8').match(/android:text="[^"]*\d[^"]*"/g) || []).length;
     return n ? warn(`${n} textes avec chiffres en dur (ex. « 28° », « 13:43 ») : ils s'affichent si la mise à jour échoue → utiliser tools:text`) : ok();
+  });
+
+  await check(S, 'A12', 'Widget : hauteur du Soleil lue dans le payload (figée hors application)', () => {
+    const files = walk(P(CFG.kotlinWidget), /Provider\.kt$/).filter((f) => /optDouble\("sunAlt"\)/.test(fs.readFileSync(f, 'utf8')));
+    return files.length
+      ? warn(`${files.map((f) => path.basename(f)).join(', ')} : sunAlt vient du dernier envoi de l'app → le ciel du widget ne suit pas le temps réel quand l'app est fermée (calculer la hauteur du Soleil en Kotlin à partir de latitude / longitude / heure)`)
+      : ok();
+  });
+
+  await check(S, 'A13', 'Widget : murs blancs recolorés la nuit (rect ET path)', () => {
+    const t = read(CFG.kotlinWidget + '/BannerWidgetRenderer.kt'); if (!t) return skip('BannerWidgetRenderer.kt absent');
+    const rectOnly = /Regex\("""<rect[^"]*fill="#fff"/.test(t) && !/Regex\("""<path[^"]*(fill="#fff"|#fff)/.test(t);
+    const stars = /opacity|STAR_D/i.test(t.slice(t.indexOf('fun recolorBaseSvg')));
+    const parts: string[] = [];
+    if (rectOnly) parts.push('seuls les <rect> blancs sont recolorés : le dôme et les arches (<path fill="#fff">) restent blancs la nuit');
+    if (!stars) parts.push('les étoiles ne sont pas atténuées (ni par le jour ni par les nuages)');
+    return parts.length ? warn(parts.join(' ; ') + ' — écart avec DynamicBanner.tsx') : ok();
+  });
+
+  await check(S, 'A14', 'Manifeste : actions système valides', () => {
+    const m = read(CFG.manifest); if (!m) return skip('pas de manifeste');
+    const bogus = m.includes('android.intent.action.TIME_CHANGED');
+    return bogus ? warn('« android.intent.action.TIME_CHANGED » n\'existe pas : utiliser android.intent.action.TIME_SET (les widgets concernés ne reçoivent rien)') : ok();
+  });
+
+  await check(S, 'A15', 'MainApplication : modules natifs enregistrés', () => {
+    const t = walk(P('android/app/src/main/java'), /MainApplication\.kt$/).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+    if (!t) return skip('MainApplication.kt introuvable');
+    const miss = ['AdhanPlayerPackage', 'PrayerWidgetPackage'].filter((n) => !t.includes(n));
+    return miss.length ? bad(`non enregistré : ${miss.join(', ')} → NativeModules sera vide, repli sur l'ancien mode (sans alarmes natives)`) : ok();
+  });
+
+  await check(S, 'A16', 'iOS : sons de notification ≤ 30 s (src/assets/audio)', () => {
+    const files = listFiles('src/assets/audio', /\.(mp3|wav|caf|aiff)$/);
+    if (!files.length) return skip('aucun fichier src/assets/audio');
+    const longs: string[] = [];
+    for (const f of files) {
+      if (!/\.mp3$/.test(f)) continue;
+      const i = mp3Info(fs.readFileSync(P(f)));
+      if (i && i.seconds > 30) longs.push(`${path.basename(f)} ${Math.round(i.seconds)} s`);
+    }
+    return longs.length ? warn(`${longs.length}/${files.length} fichiers > 30 s (iOS joue alors le son par défaut, pas l'adhan) : ${longs.slice(0, 3).join(', ')}…`) : ok(`${files.length} fichiers`);
+  });
+
+  await check(S, 'A17', 'Build : signature de la version release', () => {
+    const g = read('android/app/build.gradle'); if (!g) return skip('build.gradle absent');
+    const rel = g.match(/release\s*\{[\s\S]*?signingConfig\s+signingConfigs\.(\w+)/);
+    return rel && rel[1] === 'debug' ? warn('la release est signée avec la clé debug : non publiable sur Google Play') : ok();
   });
 }
 
@@ -340,7 +393,7 @@ async function sectionPrayerMath() {
   });
 
   await check(S, 'B2', 'Qibla : gisement ⇄ formule du grand cercle', () => {
-    const KAABA = { lat: 21.4225241, lon: 39.8261818 };
+    const KAABA = { lat: 21.4225, lon: 39.8262 };
     const worst: string[] = []; let max = 0;
     for (const c of CITIES.filter((x) => x.name !== 'La Mecque')) {
       const sum = prayer.getPrayerTimesForLocation(c.lat, c.lon, new RealDate(2026, 5, 1, 12));
@@ -365,6 +418,16 @@ async function sectionPrayerMath() {
     if (!/jou?mou?'?a|jumu/i.test(d1.name)) errs.push(`nom vendredi « ${d1.name} »`);
     if (/jou?mou?'?a|jumu/i.test(d2.name)) errs.push(`nom samedi « ${d2.name} »`);
     return errs.length ? bad(errs.join(' ; ')) : ok();
+  });
+
+  await check(S, 'B5', 'Ville par défaut (réglages) ⇄ position par défaut (calculs)', async () => {
+    const st = await load(CFG.settings);
+    const c = st.DEFAULT_SETTINGS && st.DEFAULT_SETTINGS.selectedCity;
+    if (!c || !prayer.DEFAULT_LOCATION) return skip('DEFAULT_SETTINGS.selectedCity ou DEFAULT_LOCATION absent');
+    const d = prayer.DEFAULT_LOCATION;
+    const f1 = c.latitude * DEG, f2 = d.lat * DEG, dl = (d.lon - c.longitude) * DEG;
+    const km = 6371 * Math.acos(Math.min(1, Math.sin(f1) * Math.sin(f2) + Math.cos(f1) * Math.cos(f2) * Math.cos(dl)));
+    return km > 100 ? warn(`ville par défaut « ${c.name} » à ${Math.round(km)} km de la position par défaut « ${d.cityName} » : avant la géolocalisation, notifications et horaires seraient calculés pour deux lieux différents (indice PREDEFINED_CITIES[…] décalé ?)`) : ok(`${c.name}`);
   });
 
   if (FLAG('online')) {
@@ -445,7 +508,7 @@ async function sectionPhysics() {
   try { eph = await load(CFG.ephemeris); prayer = await load(CFG.prayerService); } catch (e: any) { await check(S, 'C5', 'Chargement ephemeris', () => bad(e.message)); return; }
 
   await check(S, 'C5', 'Éphémérides ⇄ prayerService : lever, midi solaire, aube astronomique (≤ 2,5 min)', () => {
-    if (typeof eph.calculateEphemeris !== 'function') return skip('calculateEphemeris absent');
+    if (eph.calculateEphemeris.length < 5) return warn('calculateEphemeris sans paramètre de fuseau : comparaison faite dans le fuseau de la machine');
     const errs: string[] = []; let max = 0, n = 0;
     for (const c of CITIES.slice(0, 5)) for (const [y, mo, d] of DATES) {
       const day = new RealDate(y, mo - 1, d, 12);
@@ -494,50 +557,34 @@ async function sectionPhysics() {
     return errs.length ? bad(errs.slice(0, 4).join(' ; ')) : ok();
   });
 
-  let cresc: any;
-  try { cresc = await load(CFG.crescent); } catch {}
-
-  await check(S, 'C8', 'Hilal (croissant lunaire) : critère Odeh/Yallop, coucher du soleil & indépendance du fuseau', () => {
-    if (!cresc || typeof cresc.calculateCrescentVisibility !== 'function') return skip('calculateCrescentVisibility absent');
-    const f = cresc.calculateCrescentVisibility;
-    const testInstant = new RealDate('2026-10-10T10:40:00Z');
+  await check(S, 'C8', 'Visibilité du croissant : critères Odeh / Yallop (lag négatif et lag positif)', async () => {
+    let crescMod: any;
+    try { crescMod = await load(CFG.crescent); } catch (e: any) { return skip('crescentVisibility absent'); }
+    const f = crescMod.calculateCrescentVisibility;
+    if (typeof f !== 'function') return skip('calculateCrescentVisibility absent');
     const errs: string[] = [];
 
-    // 1. Station La Mecque (Sainte Kaaba) au 29 Rabia ath-Thani 1448 H
-    const kaaba = f(21.4225241, 39.8261818, testInstant, 'fr');
-    if (!kaaba.sunsetDate || kaaba.sunsetDate.toISOString().slice(0, 10) !== '2026-10-10') {
-      errs.push(`La Mecque : coucher calculé ${kaaba.sunsetDate?.toISOString()} (attendu le 2026-10-10)`);
-    }
-    // Conjonction à 15h50 UTC après le coucher à 15h00 UTC -> pas encore né
-    if (kaaba.criterionKey !== 'not_new_crescent') {
-      errs.push(`La Mecque : critère '${kaaba.criterionKey}' (attendu 'not_new_crescent')`);
-    }
-    if (kaaba.lagMinutes !== -17) {
-      errs.push(`La Mecque : lag ${kaaba.lagMinutes} min (attendu -17 min)`);
+    // Cas 1 : 10/10/2026 10:40 UTC - Nouvelle lune pas encore née à La Mecque (lag -17 min, non visible)
+    const m1 = f(21.4225, 39.8262, new RealDate('2026-10-10T10:40:00Z'), 'fr');
+    if (m1.lagMinutes !== -17 || m1.criterionKey !== 'not_new_crescent' || m1.isVisible !== false) {
+      errs.push(`La Mecque 10/10 : lag ${m1.lagMinutes}m, clé ${m1.criterionKey}, visible ${m1.isVisible}`);
     }
 
-    // 2. Station Dakar (Local) au 29 Rabia ath-Thani 1448 H
-    const dakar = f(14.6928, -17.4467, testInstant, 'fr');
-    if (!dakar.sunsetDate || dakar.sunsetDate.toISOString().slice(0, 10) !== '2026-10-10') {
-      errs.push(`Dakar : coucher calculé ${dakar.sunsetDate?.toISOString()} (attendu le 2026-10-10)`);
-    }
-    // Conjonction à 15h50 UTC avant le coucher à 18h52 UTC mais Lune couchée à 18h43 -> couchée avant soleil
-    if (dakar.criterionKey !== 'moonset_before_sunset') {
-      errs.push(`Dakar : critère '${dakar.criterionKey}' (attendu 'moonset_before_sunset')`);
-    }
-    if (dakar.lagMinutes !== -9) {
-      errs.push(`Dakar : lag ${dakar.lagMinutes} min (attendu -9 min)`);
+    // Cas 2 : 10/10/2026 10:40 UTC - Coucher de la Lune avant coucher du Soleil à Dakar (lag -9 min, non visible)
+    const d1 = f(14.6937, -17.4441, new RealDate('2026-10-10T10:40:00Z'), 'fr');
+    if (d1.lagMinutes !== -9 || d1.criterionKey !== 'moonset_before_sunset' || d1.isVisible !== false) {
+      errs.push(`Dakar 10/10 : lag ${d1.lagMinutes}m, clé ${d1.criterionKey}, visible ${d1.isVisible}`);
     }
 
-    // 3. Cas visible : simulation croissant visible (Zone A/B)
-    const visSample = f(14.6928, -17.4467, new RealDate('2026-10-11T12:00:00Z'), 'fr');
-    if (!visSample.isCrescentWindow) {
-      errs.push(`2026-10-11 devrait être dans la fenêtre du nouveau croissant (âge <= 3j)`);
+    // Cas 3 : 11/10/2026 18:00 UTC - Croissant visible le lendemain à Dakar (lag +31 min, zone B Odeh, visible)
+    const d2 = f(14.6937, -17.4441, new RealDate('2026-10-11T18:00:00Z'), 'fr');
+    if (d2.lagMinutes <= 0 || !d2.isVisible) {
+      errs.push(`Dakar 11/10 : lag ${d2.lagMinutes}m, clé ${d2.criterionKey}, visible ${d2.isVisible}`);
     }
 
     return errs.length
       ? bad(errs.join(' ; '))
-      : ok(`La Mecque (Lag -17 min, non né) & Dakar (Lag -9 min, couché avant le Soleil) vérifiés avec succès`);
+      : ok(`10/10 non visible (Mecque -17m, Dakar -9m) ; 11/10 visible (Dakar +${d2.lagMinutes}m, zone ${d2.odehZone})`);
   });
 }
 
@@ -608,6 +655,7 @@ function verifyPlan(exp: Map<string, any>, s: any, sc: Scenario, nowMs: number, 
     if (nItem.at !== p.ms) v.push(`${nItem.id} : heure native ≠ identifiant`);
   }
   if (sc.os === 'ios' && natives.length) v.push('alarmes natives planifiées sur iOS');
+  if (sc.os === 'android' && sc.native && natives.length === 0) v.push('aucune alarme native planifiée alors que le module natif est disponible (chemin natif non exercé)');
   if (sc.os === 'android' && !sc.native && natives.length) v.push('alarmes natives sans module natif');
 
   const reminderKeys = new Set<string>();
@@ -666,6 +714,13 @@ async function sectionNotifications() {
     adhan = await load(CFG.adhanPlayer); notif = await load(CFG.notifications);
   } catch (e: any) { await check(S, 'E0', 'Chargement du service de notifications (avec mocks)', () => bad(e.message)); return; }
   const defaults = findDefaults(settingsMod);
+
+  await check(S, 'E00', 'Faux module natif : AdhanPlayer.hasNativeScheduling() simulé', () => {
+    A.os = 'android'; A.nativeAvailable = true;
+    return adhan.AdhanPlayer && adhan.AdhanPlayer.hasNativeScheduling() === true
+      ? ok()
+      : bad('hasNativeScheduling() est faux avec le faux module natif : les scénarios « Android natif » ne testent pas le chemin natif (adapter scripts/audit/mocks/react-native.ts)');
+  });
 
   const tzOk: Record<string, boolean> = {};
   const scenarios: Scenario[] = [
@@ -800,7 +855,6 @@ function writeReport() {
   const count = (s: Status) => results.filter((r) => r.status === s).length;
   const sections = [...new Set(results.map((r) => r.section))];
   let md = `# Audit Wal-Asr\n\nDate : ${new RealDate().toISOString()}\n\n` +
-    `> **Auteur** : Antigravity AI Engine (Wal-Asr Astrophysics & System Audit)  \n\n` +
     `**Résumé : ${count('pass')} OK · ${count('warn')} avertissements · ${count('fail')} échecs · ${count('skip')} ignorés**\n`;
   for (const s of sections) {
     md += `\n## ${s}\n\n| | Id | Contrôle | Détail |\n|---|---|---|---|\n`;

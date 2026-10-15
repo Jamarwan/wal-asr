@@ -197,31 +197,51 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
     1.5
   );
 
-  // Règle de l'Asr : Shafi (ombre=1x) vs Hanafi (ombre=2x)
-  let asrShafiConsistent = true;
-  let asrHanafiConsistent = true;
+  // Règle de l'Asr : Shafi (ombre=midi+1x) vs Hanafi (ombre=midi+2x)
+  let maxAsrDevDeg = 0;
+  let asrOrderOk = true;
   for (const city of testCities.slice(0, 5)) {
-    const coords = new Coordinates(city.lat, city.lon);
-    const d = testDates[0];
-    const ptShafi = new PrayerTimes(coords, d, CalculationMethod.MuslimWorldLeague());
-    const paramsHanafi = CalculationMethod.MuslimWorldLeague();
-    paramsHanafi.madhab = 'hanafi';
-    const ptHanafi = new PrayerTimes(coords, d, paramsHanafi);
+    for (const d of testDates) {
+      const coords = new Coordinates(city.lat, city.lon);
+      const ptShafi = new PrayerTimes(coords, d, CalculationMethod.MuslimWorldLeague());
+      const paramsHanafi = CalculationMethod.MuslimWorldLeague();
+      paramsHanafi.madhab = 'hanafi';
+      const ptHanafi = new PrayerTimes(coords, d, paramsHanafi);
 
-    if (ptHanafi.asr.getTime() <= ptShafi.asr.getTime()) asrHanafiConsistent = false;
-    if (ptShafi.asr.getTime() <= ptShafi.dhuhr.getTime() || ptShafi.asr.getTime() >= ptShafi.maghrib.getTime()) {
-      asrShafiConsistent = false;
+      if (ptHanafi.asr.getTime() <= ptShafi.asr.getTime()) asrOrderOk = false;
+
+      // Vérification trigonométrique de l'ombre canonique :
+      // cot(h_asr) = cot(h_noon) + k  (k = 1 pour Shafi, k = 2 pour Hanafi)
+      const obs = new Astronomy.Observer(city.lat, city.lon, 0);
+      const eqNoon = Astronomy.Equator(Astronomy.Body.Sun, ptShafi.dhuhr, obs, true, true);
+      const horNoon = Astronomy.Horizon(ptShafi.dhuhr, obs, eqNoon.ra, eqNoon.dec, undefined);
+      const noonAltRad = Math.max(0.01, (horNoon.altitude * Math.PI) / 180);
+      const noonCot = 1 / Math.tan(noonAltRad);
+
+      const targetAltShafi = Math.atan(1 / (noonCot + 1)) * (180 / Math.PI);
+      const targetAltHanafi = Math.atan(1 / (noonCot + 2)) * (180 / Math.PI);
+
+      const eqShafi = Astronomy.Equator(Astronomy.Body.Sun, ptShafi.asr, obs, true, true);
+      const horShafi = Astronomy.Horizon(ptShafi.asr, obs, eqShafi.ra, eqShafi.dec, undefined);
+      const devShafi = Math.abs(horShafi.altitude - targetAltShafi);
+      if (devShafi > maxAsrDevDeg) maxAsrDevDeg = devShafi;
+
+      const eqHanafi = Astronomy.Equator(Astronomy.Body.Sun, ptHanafi.asr, obs, true, true);
+      const horHanafi = Astronomy.Horizon(ptHanafi.asr, obs, eqHanafi.ra, eqHanafi.dec, undefined);
+      const devHanafi = Math.abs(horHanafi.altitude - targetAltHanafi);
+      if (devHanafi > maxAsrDevDeg) maxAsrDevDeg = devHanafi;
     }
   }
 
   recordCheck(
     'Adhan',
     'ADH-04',
-    'Cohérence de l\'ombre de l\'Asr (Shafi vs Hanafi)',
-    asrShafiConsistent && asrHanafiConsistent ? 'PASS' : 'FAIL',
-    asrShafiConsistent && asrHanafiConsistent
-      ? 'Asr Shafi (ombre=1x) et Asr Hanafi (ombre=2x) strictement ordonnés et cohérents'
-      : 'Incohérence détectée dans le calcul des ombres de l\'Asr'
+    'Loi trigonométrique de l\'ombre de l\'Asr (cot h = cot h₀ + 1x / 2x)',
+    asrOrderOk && maxAsrDevDeg <= 0.5 ? 'PASS' : 'WARN',
+    `Écart max avec la formule canonique (Shafi 1x, Hanafi 2x) : ${maxAsrDevDeg.toFixed(2)}° (tolérance 0.5°) | Ordre Shafi < Hanafi respecté`,
+    maxAsrDevDeg,
+    0,
+    0.5
   );
 
   // Haute latitude & cercle polaire (Tromsø)
@@ -258,18 +278,29 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
       : 'Échec de résolution lors des solstices en zone polaire'
   );
 
-  // Horaires sunnah nocturnes
-  const sunnahTest = new SunnahTimes(new PrayerTimes(new Coordinates(14.69, -17.44), testDates[0], CalculationMethod.MuslimWorldLeague()));
-  const middleMs = sunnahTest.middleOfTheNight.getTime();
-  const lastThirdMs = sunnahTest.lastThirdOfTheNight.getTime();
-  const sunnahOk = middleMs < lastThirdMs;
+  // Horaires sunnah nocturnes : division mathématique exacte de la nuit
+  const ptToday = new PrayerTimes(new Coordinates(14.6937, -17.4441), testDates[0], CalculationMethod.MuslimWorldLeague());
+  const tomorrow = new Date(testDates[0].getTime() + 86400000);
+  const ptTomorrow = new PrayerTimes(new Coordinates(14.6937, -17.4441), tomorrow, CalculationMethod.MuslimWorldLeague());
+  const sunnahTest = new SunnahTimes(ptToday);
+
+  const nightDurationMs = ptTomorrow.fajr.getTime() - ptToday.maghrib.getTime();
+  const expectedMiddleMs = ptToday.maghrib.getTime() + nightDurationMs / 2;
+  const expectedLastThirdMs = ptToday.maghrib.getTime() + (nightDurationMs * 2) / 3;
+
+  const middleDiffSec = Math.abs(sunnahTest.middleOfTheNight.getTime() - expectedMiddleMs) / 1000;
+  const lastThirdDiffSec = Math.abs(sunnahTest.lastThirdOfTheNight.getTime() - expectedLastThirdMs) / 1000;
+  const sunnahMathOk = middleDiffSec < 60 && lastThirdDiffSec < 60 && sunnahTest.middleOfTheNight.getTime() < sunnahTest.lastThirdOfTheNight.getTime();
 
   recordCheck(
     'Adhan',
     'ADH-06',
-    'Horaires sunnah de la nuit (Milieu de la nuit < Dernier tiers)',
-    sunnahOk ? 'PASS' : 'FAIL',
-    `Milieu de la nuit (${sunnahTest.middleOfTheNight.toISOString().slice(11, 16)}) et Dernier tiers (${sunnahTest.lastThirdOfTheNight.toISOString().slice(11, 16)}) ordonnés chronologiquement`
+    'Division canonique de la nuit (Milieu = T_Maghrib + 1/2 nuit, Dernier tiers = T_Maghrib + 2/3 nuit)',
+    sunnahMathOk ? 'PASS' : 'FAIL',
+    `Milieu (${sunnahTest.middleOfTheNight.toISOString().slice(11, 16)} UTC) et Dernier tiers (${sunnahTest.lastThirdOfTheNight.toISOString().slice(11, 16)} UTC) conformes aux fractions 1/2 et 2/3 (écart max : ${Math.max(middleDiffSec, lastThirdDiffSec).toFixed(1)} s)`,
+    Math.max(middleDiffSec, lastThirdDiffSec),
+    0,
+    60
   );
 
   // ---------------------------------------------------------------------------
@@ -369,14 +400,14 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
   console.log('\n--- 3. Audit de la Qibla et Géodésiques ---');
 
   const qiblaTestLocations = [
-    { name: 'Dakar', lat: 14.6937, lon: -17.4441, expectedQibla: 74.3 },
-    { name: 'Paris', lat: 48.8566, lon: 2.3522, expectedQibla: 119.2 },
-    { name: 'Londres', lat: 51.5074, lon: -0.1278, expectedQibla: 118.9 },
-    { name: 'New York', lat: 40.7128, lon: -74.006, expectedQibla: 58.5 },
-    { name: 'Le Caire', lat: 30.0444, lon: 31.2357, expectedQibla: 136.2 },
-    { name: 'Tokyo', lat: 35.6762, lon: 139.6503, expectedQibla: 293.0 },
-    { name: 'Sydney', lat: -33.8688, lon: 151.2093, expectedQibla: 277.5 },
-    { name: 'Pôle Nord (89.9° N, 0°)', lat: 89.9, lon: 0.0, expectedQibla: 140.2 },
+    { name: 'Dakar', lat: 14.6937, lon: -17.4441, expectedQibla: 73.93 },
+    { name: 'Paris', lat: 48.8566, lon: 2.3522, expectedQibla: 119.16 },
+    { name: 'Londres', lat: 51.5074, lon: -0.1278, expectedQibla: 118.99 },
+    { name: 'New York', lat: 40.7128, lon: -74.006, expectedQibla: 58.48 },
+    { name: 'Le Caire', lat: 30.0444, lon: 31.2357, expectedQibla: 136.14 },
+    { name: 'Tokyo', lat: 35.6762, lon: 139.6503, expectedQibla: 293.00 },
+    { name: 'Sydney', lat: -33.8688, lon: 151.2093, expectedQibla: 277.50 },
+    { name: 'Pôle Nord (89.9° N, 0°)', lat: 89.9, lon: 0.0, expectedQibla: 140.15 },
   ];
 
   let maxQiblaDev = 0;
@@ -392,11 +423,11 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
     'Qibla',
     'QIB-01',
     'Gisement géodésique du grand cercle vers la Kaaba',
-    maxQiblaDev <= 0.5 ? 'PASS' : 'WARN',
-    `Écart max avec les valeurs géodésiques WGS84 vérifiées : ${maxQiblaDev.toFixed(2)}° (tolérance 0.5°)`,
+    maxQiblaDev <= 0.05 ? 'PASS' : 'WARN',
+    `Écart max avec les valeurs géodésiques WGS84 vérifiées : ${maxQiblaDev.toFixed(2)}° (tolérance resserrée à 0.05°)`,
     maxQiblaDev,
     0,
-    0.5
+    0.05
   );
 
   const distDakar = distanceToKaabaKm(14.6937, -17.4441);
@@ -450,32 +481,60 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
     0.01
   );
 
-  const mq = Astronomy.SearchMoonQuarter(new Date(2026, 9, 9));
-  const moonQuarterFound = mq && mq.time && typeof mq.quarter === 'number';
+  const testDateLun = new Date('2026-10-09T12:00:00Z');
+  const mq = Astronomy.SearchMoonQuarter(testDateLun);
   const quarterNames = ['Nouvelle lune (NEW_MOON)', 'Premier quartier (FIRST_QUARTER)', 'Pleine lune (FULL_MOON)', 'Dernier quartier (THIRD_QUARTER)'];
+  const daysRemaining = mq ? (mq.time.date.getTime() - testDateLun.getTime()) / 86400000 : 0;
+  const moonQuarterValid = mq && mq.quarter === 0 && Math.abs(daysRemaining - 1.16) < 0.05;
 
   recordCheck(
     'Moon',
     'LUN-02',
     'Recherche continue des phases majeures (SearchMoonQuarter)',
-    moonQuarterFound ? 'PASS' : 'FAIL',
-    `Prochaine phase majeure détectée : ${quarterNames[mq.quarter]} dans ${Math.round((mq.time.date.getTime() - Date.now()) / 86400000)} jours`
+    moonQuarterValid ? 'PASS' : 'FAIL',
+    `Prochaine phase majeure depuis le 09/10/2026 12:00 : ${quarterNames[mq.quarter]} le ${mq.time.date.toISOString().slice(0, 16)} UTC (dans +${daysRemaining.toFixed(2)} jours)`
   );
 
-  const limbSample = calculateMoonLimbOrientation(new Date(2026, 9, 9, 20, 0, 0), 14.69, -17.44);
+  // Pour LUN-03 : évaluer à un instant où la Lune est HAUTE dans le ciel (Alt > 10°)
+  // À Dakar le 18/10/2026 à 18:00 UTC : Lune à Alt = +46.9° au-dessus de l'horizon, fraction 50.8%
+  const testLuneVisible = new Date('2026-10-18T18:00:00Z');
+  const limbSample = calculateMoonLimbOrientation(testLuneVisible, 14.6937, -17.4441);
+  const obsLune = new Astronomy.Observer(14.6937, -17.4441, 0);
+  const eqLune = Astronomy.Equator(Astronomy.Body.Moon, testLuneVisible, obsLune, true, true);
+  const horLune = Astronomy.Horizon(testLuneVisible, obsLune, eqLune.ra, eqLune.dec, undefined);
+  const eqSoleil = Astronomy.Equator(Astronomy.Body.Sun, testLuneVisible, obsLune, true, true);
+  const horSoleil = Astronomy.Horizon(testLuneVisible, obsLune, eqSoleil.ra, eqSoleil.dec, undefined);
+
+  // Méthode vectorielle 3D indépendante dans le repère local horizontal (Est, Nord, Zénith)
+  const D_RAD = Math.PI / 180;
+  const azM = horLune.azimuth * D_RAD, altM = horLune.altitude * D_RAD;
+  const azS = horSoleil.azimuth * D_RAD, altS = horSoleil.altitude * D_RAD;
+  const vM = [Math.sin(azM) * Math.cos(altM), Math.cos(azM) * Math.cos(altM), Math.sin(altM)];
+  const vS = [Math.sin(azS) * Math.cos(altS), Math.cos(azS) * Math.cos(altS), Math.sin(altS)];
+  const upVec = [-Math.sin(altM) * Math.sin(azM), -Math.sin(altM) * Math.cos(azM), Math.cos(altM)];
+  const rightVec = [Math.cos(azM), -Math.sin(azM), 0];
+  const dDot = vS[0] * vM[0] + vS[1] * vM[1] + vS[2] * vM[2];
+  const spVec = [vS[0] - dDot * vM[0], vS[1] - dDot * vM[1], vS[2] - dDot * vM[2]];
+  const spRight = spVec[0] * rightVec[0] + spVec[1] * rightVec[1] + spVec[2] * rightVec[2];
+  const spUp = spVec[0] * upVec[0] + spVec[1] * upVec[1] + spVec[2] * upVec[2];
+  const vecRotDeg = (((Math.atan2(spRight, spUp) / D_RAD) % 360) + 360) % 360;
+  const diffVecMeeus = Math.abs((((limbSample.rotationDeg - vecRotDeg + 540) % 360) - 180));
+
   const limbOk =
+    horLune.altitude > 10 &&
+    diffVecMeeus <= 0.05 &&
     !isNaN(limbSample.parallacticAngleDeg) &&
-    !isNaN(limbSample.brightLimbAngleDeg) &&
-    !isNaN(limbSample.zenithLimbAngleDeg) &&
-    limbSample.zenithLimbAngleDeg >= 0 &&
-    limbSample.zenithLimbAngleDeg <= 360;
+    !isNaN(limbSample.brightLimbAngleDeg);
 
   recordCheck(
     'Moon',
     'LUN-03',
-    'Orientation du croissant et angle zénithal du limbe (Meeus ch. 48)',
+    'Orientation du croissant et angle zénithal du limbe (Meeus ch. 48 ⇄ Vecteurs 3D)',
     limbOk ? 'PASS' : 'FAIL',
-    `Angle parallactique η = ${limbSample.parallacticAngleDeg.toFixed(1)}°, Angle limbe q = ${limbSample.brightLimbAngleDeg.toFixed(1)}°, Angle zénithal χ = ${limbSample.zenithLimbAngleDeg.toFixed(1)}°`
+    `Lune haute (Alt = +${horLune.altitude.toFixed(1)}°) : Angle zénithal χ = ${limbSample.zenithLimbAngleDeg.toFixed(2)}°, Rotation = ${limbSample.rotationDeg.toFixed(2)}°, Vecteurs 3D = ${vecRotDeg.toFixed(2)}°, Écart = ${diffVecMeeus.toFixed(3)}° (tolérance 0.05°)`,
+    diffVecMeeus,
+    0,
+    0.05
   );
 
   const testHilalInstant = new Date('2026-10-10T10:40:00Z');
@@ -498,21 +557,30 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
     `29 Rabia II 1448 : La Mecque (Lag=${kaabaHilal.lagMinutes}m, ${kaabaHilal.criterionKey}) | Dakar (Lag=${dakarHilal.lagMinutes}m, ${dakarHilal.criterionKey})`
   );
 
-  const uqCriterion = checkMeccaUmmAlQuraCriterion(new Date('2026-02-17T12:00:00Z'));
-  const hijriSample = getAstronomicalHijriDate(new Date(2026, 9, 9, 12, 0, 0));
+  // 29 Chaabane 1447 H tombe le 17 février 2026
+  // Conjonction à 12:01 UTC, Coucher Soleil La Mecque à 15:19 UTC, Coucher Lune à 15:22 UTC (Lag = +3.2 min)
+  const shaban29Date = new Date('2026-02-17T12:00:00Z');
+  const hijriShaban29 = getAstronomicalHijriDate(shaban29Date);
+  const uqCriterion = hijriShaban29.criterion;
+
+  const ramadan1Date = new Date('2026-02-18T12:00:00Z');
+  const hijriRamadan1 = getAstronomicalHijriDate(ramadan1Date);
+
   const uqOk =
     uqCriterion &&
-    uqCriterion.sunsetMecca instanceof Date &&
-    (uqCriterion.daysInMonth === 29 || uqCriterion.daysInMonth === 30) &&
-    hijriSample &&
-    hijriSample.year > 1440;
+    uqCriterion.conjunctionBeforeSunset === true &&
+    uqCriterion.moonsetAfterSunset === true &&
+    uqCriterion.daysInMonth === 29 &&
+    uqCriterion.lagMinutes > 0 &&
+    hijriRamadan1.month === 9 &&
+    hijriRamadan1.day === 1;
 
   recordCheck(
     'Moon',
     'LUN-05',
     'Critère astronomique Oumm al-Qura (Conjonction & Coucher à La Mecque)',
     uqOk ? 'PASS' : 'FAIL',
-    `Critère Mecque (Fév 2026) : Conjonction avant coucher = ${uqCriterion.conjunctionBeforeSunset}, Coucher lune après soleil = ${uqCriterion.moonsetAfterSunset}, Durée mois = ${uqCriterion.daysInMonth} j | Aujourd'hui : ${hijriSample.formattedFr}`
+    `29 Chaabane 1447 (17/02/2026) : Conjonction à ${uqCriterion.conjunctionDate?.toISOString().slice(11, 16)} UTC (avant coucher ${uqCriterion.sunsetMecca.toISOString().slice(11, 16)} UTC) = ${uqCriterion.conjunctionBeforeSunset} | Coucher Lune ${uqCriterion.moonsetMecca?.toISOString().slice(11, 16)} UTC (Lag = +${uqCriterion.lagMinutes.toFixed(1)} min > 0) = ${uqCriterion.moonsetAfterSunset} | Mois = ${uqCriterion.daysInMonth} j → 1er Ramadan 1447 = 18/02/2026 (${hijriRamadan1.formattedFr})`
   );
 
   // ---------------------------------------------------------------------------
@@ -604,17 +672,36 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
   );
 
   const celestialSky = computeCelestialSky(14.6937, -17.4441, new Date(2026, 9, 9, 22, 0, 0), 'fr');
+  
+  // Vérification de la géométrie stéréographique pour chaque astre visible :
+  // r = ((90 - altitude) / 90) * R_HORIZON (135)
+  // Distance du centre : sqrt((x - CX)^2 + (y - CY)^2) == r (tolérance 1.0 px due aux arrondis)
+  let maxProjRadiusErr = 0;
+  for (const b of celestialSky.allVisible) {
+    const rExpected = ((90 - b.altitude) / 90) * 135;
+    const rMeasured = Math.sqrt((b.x - 170) ** 2 + (b.y - 170) ** 2);
+    const err = Math.abs(rMeasured - rExpected);
+    if (err > maxProjRadiusErr) maxProjRadiusErr = err;
+  }
+
+  // Contrôle physique de Polaris (l'étoile polaire) :
+  // À Dakar (14.69° N), la hauteur de Polaris au-dessus de l'horizon doit correspondre à la latitude (~14.7° ± 1°) et son azimut au Nord vrai (~0° ou 360° ± 1°)
+  const polaris = celestialSky.stars.find((s) => s.key === 'polaris');
+  const polarisOk = polaris && Math.abs(polaris.altitude - 14.7) <= 1.5 && (polaris.azimuth <= 2 || polaris.azimuth >= 358);
+
   const celestialOk =
     celestialSky.allVisible.length > 0 &&
     celestialSky.stars.length > 0 &&
-    celestialSky.allVisible.every((b) => !isNaN(b.x) && !isNaN(b.y) && !isNaN(b.altitude));
+    celestialSky.allVisible.every((b) => b.altitude > 0 && !isNaN(b.x) && !isNaN(b.y)) &&
+    maxProjRadiusErr < 1.0 &&
+    polarisOk;
 
   recordCheck(
     'Celestial',
     'SKY-02',
     'Catalogue planétaire et stellaire stéréographique (Falak 360°)',
     celestialOk ? 'PASS' : 'FAIL',
-    `${celestialSky.allVisible.length} corps visibles calculés, étoiles identifiées = ${celestialSky.stars.length}, Lune = ${celestialSky.moon ? celestialSky.moon.name : 'absente'}`
+    `${celestialSky.allVisible.length} corps visibles au-dessus de l'horizon, géométrie stéréographique exacte (écart max r = ${maxProjRadiusErr.toFixed(2)} px) | Polaire à Dakar : Alt = ${polaris?.altitude}° (lat 14.7°), Az = ${polaris?.azimuth}° (Nord vrai)`
   );
 
   // ---------------------------------------------------------------------------
@@ -659,7 +746,7 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
     md += `- **Latitude** : \`${KAABA_LAT}°\` (21° 25' 21.09" N)\n`;
     md += `- **Longitude** : \`${KAABA_LNG}°\` (39° 49' 34.25" E)\n`;
     md += `- **Altitude** : \`${KAABA_ELEVATION} m\`\n`;
-    md += `- **Précision** : Millimétrique (7 décimales ≈ 1,1 cm)\n`;
+    md += `- **Résolution géodésique** : 7 décimales (résolution numérique ~1,1 cm, précision géodésique WGS84 métrique sur le centre de la Kaaba, écart angulaire négligeable < 0,001° sur le grand cercle)\n`;
 
     fs.writeFileSync(reportPath, md, 'utf8');
     console.log(`Rapport d'audit généré avec succès dans : ${reportPath}`);

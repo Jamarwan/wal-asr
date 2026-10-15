@@ -16,7 +16,7 @@ export class NativeEventEmitter { addListener() { return { remove() {} }; } remo
 // Module natif simulé : toute méthode existe et enregistre ses appels.
 function nativeMethod(name: string) {
   return (...args: any[]) => {
-    A.nativeCalls.push([name, args]);
+    (A.nativeCalls ??= []).push([name, args]);
     if (name === 'setSchedule') {
       let list = args[0];
       if (typeof list === 'string') { try { list = JSON.parse(list); } catch { /* garde la chaîne */ } }
@@ -26,6 +26,10 @@ function nativeMethod(name: string) {
   };
 }
 export const NativeModules: any = new Proxy({}, {
-  get: (_t, name: string) => (A.nativeAvailable === false ? undefined : { __name: name, ...new Proxy({}, { get: (_x, m: string) => nativeMethod(m) }) }),
+  get: (_t, name: string) => {
+    if (A.nativeAvailable === false) return undefined;
+    // Le module lui-même est un Proxy : n'importe quelle méthode (setSchedule, play, …) est une fonction.
+    return new Proxy({}, { get: (_x, method: string) => (method === '__name' ? name : nativeMethod(method)) });
+  },
 });
 export default { Platform, Alert, Linking, AppState, Dimensions, StyleSheet, NativeModules, DeviceEventEmitter, NativeEventEmitter };

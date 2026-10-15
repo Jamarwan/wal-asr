@@ -929,7 +929,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               </Text>
               <Text style={[styles.telemetryValueSub, { color: theme.gold }]}>
                 {perspective === 'makkah'
-                  ? (isRTL ? '< ٠٫٥ مم (انعدام تام)' : '< 0.5 mm (Absence totale)')
+                  ? (isRTL ? '~ ١٫٢ مم / م (شبه منعدم)' : '~ 1.2 mm / m (Quasi-nulle)')
                   : `Ombre à ${selectedEvent.userShadowBearing}°`}
               </Text>
             </View>
