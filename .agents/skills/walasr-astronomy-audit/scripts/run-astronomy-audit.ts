@@ -482,17 +482,21 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
   );
 
   const testDateLun = new Date('2026-10-09T12:00:00Z');
-  const mq = Astronomy.SearchMoonQuarter(testDateLun);
-  const quarterNames = ['Nouvelle lune (NEW_MOON)', 'Premier quartier (FIRST_QUARTER)', 'Pleine lune (FULL_MOON)', 'Dernier quartier (THIRD_QUARTER)'];
-  const daysRemaining = mq ? (mq.time.date.getTime() - testDateLun.getTime()) / 86400000 : 0;
-  const moonQuarterValid = mq && mq.quarter === 0 && Math.abs(daysRemaining - 1.16) < 0.05;
+  const ephLun = calculateEphemeris(14.6937, -17.4441, testDateLun, undefined, 0);
+  const nextMajorPhase = ephLun.nextMajorPhase;
+  const lun02Valid =
+    nextMajorPhase !== null &&
+    nextMajorPhase.code === 'NEW_MOON' &&
+    nextMajorPhase.daysRemaining === 1 &&
+    nextMajorPhase.hoursRemaining > 27 &&
+    nextMajorPhase.hoursRemaining < 29;
 
   recordCheck(
     'Moon',
     'LUN-02',
-    'Recherche continue des phases majeures (SearchMoonQuarter)',
-    moonQuarterValid ? 'PASS' : 'FAIL',
-    `Prochaine phase majeure depuis le 09/10/2026 12:00 : ${quarterNames[mq.quarter]} le ${mq.time.date.toISOString().slice(0, 16)} UTC (dans +${daysRemaining.toFixed(2)} jours)`
+    'Recherche continue des phases majeures (SearchMoonQuarter ⇄ nextMajorPhase)',
+    lun02Valid ? 'PASS' : 'FAIL',
+    `Prochaine phase au 09/10/2026 12:00 : code=${nextMajorPhase?.code} (attendu NEW_MOON), daysRemaining=${nextMajorPhase?.daysRemaining} (attendu 1, demain), hoursRemaining=${nextMajorPhase?.hoursRemaining}h (${nextMajorPhase?.formattedDate})`
   );
 
   // Pour LUN-03 : évaluer à un instant où la Lune est HAUTE dans le ciel (Alt > 10°)

@@ -508,7 +508,7 @@ async function sectionPhysics() {
   try { eph = await load(CFG.ephemeris); prayer = await load(CFG.prayerService); } catch (e: any) { await check(S, 'C5', 'Chargement ephemeris', () => bad(e.message)); return; }
 
   await check(S, 'C5', 'Éphémérides ⇄ prayerService : lever, midi solaire, aube astronomique (≤ 2,5 min)', () => {
-    if (eph.calculateEphemeris.length < 5) return warn('calculateEphemeris sans paramètre de fuseau : comparaison faite dans le fuseau de la machine');
+    if (eph.calculateEphemeris.length > 0 && eph.calculateEphemeris.length < 5) return warn('calculateEphemeris sans paramètre de fuseau : comparaison faite dans le fuseau de la machine');
     const errs: string[] = []; let max = 0, n = 0;
     for (const c of CITIES.slice(0, 5)) for (const [y, mo, d] of DATES) {
       const day = new RealDate(y, mo - 1, d, 12);

@@ -17,12 +17,22 @@ export type MoonPhaseCode =
   | 'LAST_QUARTER'
   | 'WANING_CRESCENT';
 
+/** Langue des textes générés ici (pour l'instant : formattedDate des phases majeures). */
+export type EphemerisLanguage = 'fr' | 'en' | 'ar';
+
 export type NextMajorPhase = {
   code: MoonPhaseCode;
   label: string;
   dateIso: string;
+  /** Date + heure locale du lieu, dans la langue demandée (« Dim. 11 oct. à 15:47 »). */
   formattedDate: string;
+  /**
+   * Jours CALENDAIRES (heure locale du lieu) entre aujourd'hui et la phase :
+   * 0 = aujourd'hui, 1 = demain… Une phase dans 10 h, mais demain, vaut donc 1 (et non plus 0).
+   */
   daysRemaining: number;
+  /** Heures exactes restantes (1 décimale) — à utiliser pour « dans 10 h ». */
+  hoursRemaining: number;
 };
 
 export type EphemerisData = {
@@ -184,6 +194,7 @@ export function getSkyConditionSummary(score: number, language: string = 'fr'): 
   }
 }
 
+/** Libellés français (la traduction des noms de phase se fait côté interface avec getMoonPhaseName). */
 export const MOON_PHASE_FR: Record<MoonPhaseCode, { label: string }> = {
   NEW_MOON: { label: 'Nouvelle lune' },
   WAXING_CRESCENT: { label: 'Premier croissant' },
@@ -248,16 +259,47 @@ function formatTime(d: Date | null | undefined, utcOffsetMinutes: number): strin
   return hh + ':' + mm;
 }
 
+// ───────────────────────── Dates localisées ─────────────────────────
 const WEEKDAYS_FR = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
 const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
-function formatNextPhaseDate(d: Date, utcOffsetMinutes: number): string {
+const WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const MONTHS_AR = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+];
+
+const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+function toArabicIndic(value: string | number): string {
+  return String(value).replace(/\d/g, (d) => ARABIC_INDIC_DIGITS[Number(d)]);
+}
+
+/**
+ * Date + heure locale du lieu d'un instant donné, dans la langue demandée.
+ *   fr : « Dim. 11 oct. à 15:47 »   en : « Sun, Oct 11 at 15:47 »   ar : « الأحد ١١ أكتوبر الساعة ١٥:٤٧ »
+ */
+export function formatNextPhaseDate(
+  d: Date,
+  utcOffsetMinutes: number,
+  language: EphemerisLanguage = 'fr'
+): string {
   const l = shiftToLocal(d, utcOffsetMinutes);
   const hh = String(l.getUTCHours()).padStart(2, '0');
   const mm = String(l.getUTCMinutes()).padStart(2, '0');
-  return (
-    WEEKDAYS_FR[l.getUTCDay()] + ' ' + l.getUTCDate() + ' ' + MONTHS_FR[l.getUTCMonth()] + ' à ' + hh + ':' + mm
-  );
+  const wd = l.getUTCDay();
+  const mo = l.getUTCMonth();
+  const day = l.getUTCDate();
+
+  if (language === 'en') {
+    return WEEKDAYS_EN[wd] + ', ' + MONTHS_EN[mo] + ' ' + day + ' at ' + hh + ':' + mm;
+  }
+  if (language === 'ar') {
+    return WEEKDAYS_AR[wd] + ' ' + toArabicIndic(day) + ' ' + MONTHS_AR[mo] + ' الساعة ' + toArabicIndic(hh + ':' + mm);
+  }
+  return WEEKDAYS_FR[wd] + ' ' + day + ' ' + MONTHS_FR[mo] + ' à ' + hh + ':' + mm;
 }
 
 /** Nombre de jours calendaires (heure locale du lieu) entre le début de journée et l'événement. */
@@ -270,9 +312,37 @@ function dayOffset(event: Date | null | undefined, startOfDay: Date, utcOffsetMi
   return Math.round((db - da) / 86400000);
 }
 
+/** Construit une « phase majeure » à partir d'un quartier d'astronomy-engine. */
+function buildMajorPhase(
+  quarter: number,
+  fallbackCode: MoonPhaseCode,
+  eventDate: Date,
+  now: Date,
+  startOfDay: Date,
+  utcOffsetMinutes: number,
+  language: EphemerisLanguage
+): NextMajorPhase {
+  const code = QUARTER_TO_CODE[quarter] ?? fallbackCode;
+  const hours = Math.max(0, (eventDate.getTime() - now.getTime()) / 3600000);
+  return {
+    code,
+    label: MOON_PHASE_FR[code].label,
+    dateIso: eventDate.toISOString(),
+    formattedDate: formatNextPhaseDate(eventDate, utcOffsetMinutes, language),
+    daysRemaining: Math.max(0, dayOffset(eventDate, startOfDay, utcOffsetMinutes) ?? 0),
+    hoursRemaining: Number(hours.toFixed(1)),
+  };
+}
+
+const MOON_EQUATORIAL_RADIUS_KM = 1737.4;
+const ASTRONOMICAL_UNIT_KM = 149597870.7;
+/** Hauteur géométrique du centre du Soleil au lever / coucher (réfraction 34' + demi-diamètre 16'). */
+const SUN_RISE_SET_ALTITUDE_DEG = -0.833;
+
 /**
  * @param utcOffsetMinutes décalage UTC du LIEU en minutes (ex. Dakar = 0, Paris été = 120).
  *   Par défaut : fuseau de l'appareil.
+ * @param language langue des textes générés ici (formattedDate des phases majeures). Défaut : 'fr'.
  */
 export function calculateEphemeris(
   lat: number = 14.6937,
@@ -280,6 +350,7 @@ export function calculateEphemeris(
   date: Date = new Date(),
   weatherContext?: WeatherAtmosphericContext,
   utcOffsetMinutes: number = -date.getTimezoneOffset(),
+  language: EphemerisLanguage = 'fr',
 ): EphemerisData {
   const obs = new Astronomy.Observer(lat, lon, 10);
 
@@ -298,14 +369,28 @@ export function calculateEphemeris(
   const sunsetDate = sunsetEvent?.date ?? null;
   const solarNoonDate = solarNoonEvent?.time?.date ?? null;
 
+  // Durée du jour = du lever au PREMIER coucher qui le SUIT.
+  // (Aux hautes latitudes, le coucher « du jour » peut tomber juste après minuit, AVANT le lever :
+  //  la soustraction directe donnait alors 0 h 00.)
   let dayLength: string | null = null;
   let dayLengthMinutes: number | null = null;
-  if (sunriseDate && sunsetDate) {
-    const diffMs = Math.max(0, sunsetDate.getTime() - sunriseDate.getTime());
+  let sunsetAfterSunrise: Date | null = sunsetDate;
+  if (sunriseDate && (!sunsetDate || sunsetDate.getTime() <= sunriseDate.getTime())) {
+    sunsetAfterSunrise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, sunriseDate, 1.2)?.date ?? null;
+  }
+  if (sunriseDate && sunsetAfterSunrise) {
+    const diffMs = Math.max(0, sunsetAfterSunrise.getTime() - sunriseDate.getTime());
     dayLengthMinutes = Math.round(diffMs / 60000);
     const h = Math.floor(diffMs / 3600000);
     const m = Math.floor((diffMs % 3600000) / 60000);
     dayLength = h + 'h ' + String(m).padStart(2, '0') + 'm';
+  } else if (!sunriseDate && !sunsetDate && solarNoonDate) {
+    // Ni lever ni coucher : jour polaire (Soleil toujours levé) ou nuit polaire (jamais levé).
+    const noonEqu = Astronomy.Equator(Astronomy.Body.Sun, solarNoonDate, obs, true, true);
+    const noonHor = Astronomy.Horizon(solarNoonDate, obs, noonEqu.ra, noonEqu.dec, undefined);
+    const polarDay = noonHor.altitude > SUN_RISE_SET_ALTITUDE_DEG;
+    dayLengthMinutes = polarDay ? 1440 : 0;
+    dayLength = polarDay ? '24h 00m' : '0h 00m';
   }
 
   // Crépuscules (hauteur géométrique du centre du Soleil)
@@ -331,27 +416,11 @@ export function calculateEphemeris(
   try {
     const mq = Astronomy.SearchMoonQuarter(date);
     if (mq && mq.time?.date) {
-      const qCode = QUARTER_TO_CODE[mq.quarter] ?? 'FULL_MOON';
-      const qDate = mq.time.date;
-      nextMajorPhase = {
-        code: qCode,
-        label: MOON_PHASE_FR[qCode].label,
-        dateIso: qDate.toISOString(),
-        formattedDate: formatNextPhaseDate(qDate, utcOffsetMinutes),
-        daysRemaining: Math.max(0, Math.round((qDate.getTime() - date.getTime()) / 86400000)),
-      };
+      nextMajorPhase = buildMajorPhase(mq.quarter, 'FULL_MOON', mq.time.date, date, startOfDay, utcOffsetMinutes, language);
 
       const mq2 = Astronomy.NextMoonQuarter(mq);
       if (mq2 && mq2.time?.date) {
-        const q2Code = QUARTER_TO_CODE[mq2.quarter] ?? 'NEW_MOON';
-        const q2Date = mq2.time.date;
-        followingMajorPhase = {
-          code: q2Code,
-          label: MOON_PHASE_FR[q2Code].label,
-          dateIso: q2Date.toISOString(),
-          formattedDate: formatNextPhaseDate(q2Date, utcOffsetMinutes),
-          daysRemaining: Math.max(0, Math.round((q2Date.getTime() - date.getTime()) / 86400000)),
-        };
+        followingMajorPhase = buildMajorPhase(mq2.quarter, 'NEW_MOON', mq2.time.date, date, startOfDay, utcOffsetMinutes, language);
       }
     }
   } catch (e) {
@@ -378,8 +447,13 @@ export function calculateEphemeris(
     const moonEqu = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
     // "normal" : hauteur APPARENTE (réfractée), ce qu'attend la masse d'air
     const moonHor = Astronomy.Horizon(date, obs, moonEqu.ra, moonEqu.dec, 'normal');
-    isMoonUpNow = moonHor.altitude > 0;
     moonAirmass = Number(calculateOpticalAirmass(Math.max(0, moonHor.altitude)).toFixed(1));
+
+    // « Lune levée » avec le MÊME critère que SearchRiseSet (moonriseTime / moonsetTime) :
+    // bord supérieur du disque au-dessus de l'horizon apparent = hauteur apparente du centre + demi-diamètre.
+    const moonSemiDiameterDeg =
+      (Math.asin(Math.min(1, MOON_EQUATORIAL_RADIUS_KM / (moonEqu.dist * ASTRONOMICAL_UNIT_KM))) * 180) / Math.PI;
+    isMoonUpNow = moonHor.altitude + moonSemiDiameterDeg > 0;
   } catch { }
 
   // Réfraction à l'horizon apparent (h = 0°), corrigée pression / température
@@ -435,7 +509,7 @@ export function isSunUp(
     const obs = new Astronomy.Observer(lat, lon, 10);
     const equ = Astronomy.Equator(Astronomy.Body.Sun, date, obs, true, true);
     const hor = Astronomy.Horizon(date, obs, equ.ra, equ.dec, undefined); // sans réfraction
-    return hor.altitude > -0.833;
+    return hor.altitude > SUN_RISE_SET_ALTITUDE_DEG;
   } catch {
     const h = date.getHours() + date.getMinutes() / 60;
     return h >= 6.5 && h < 19.1;
