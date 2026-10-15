@@ -146,6 +146,46 @@ function resolveAnimKey(conditionCode: number, isDay: boolean): AnimKey {
   return isDay ? "clear-day" : "clear-night";
 }
 
+// ── Coefficients de compensation optique ──────────────────────────────────────
+/**
+ * Dans la bibliothèque Meteocons, `clear-day` occupe ~112px sur 128px (88% du canvas),
+ * alors que les animations combinées (nuage + soleil comme `mostly-clear-day`) n'occupent que 64 à 74px,
+ * ce qui les rendait visuellement deux fois plus petites que le Soleil seul.
+ * Cette table de calibration harmonise le diamètre visuel perçu de toutes les icônes météo.
+ */
+const OPTICAL_SCALE: Partial<Record<AnimKey, number>> = {
+  "mostly-clear-day": 1.40,
+  "mostly-clear-night": 1.32,
+  "partly-cloudy-day": 1.34,
+  "partly-cloudy-night": 1.30,
+  "partly-cloudy-day-rain": 1.25,
+  "partly-cloudy-night-rain": 1.25,
+  "partly-cloudy-day-drizzle": 1.25,
+  "partly-cloudy-night-drizzle": 1.25,
+  "overcast": 1.30,
+  "overcast-day": 1.26,
+  "overcast-night": 1.26,
+  "overcast-day-rain": 1.22,
+  "overcast-night-rain": 1.22,
+  "rain": 1.28,
+  "drizzle": 1.28,
+  "sleet": 1.25,
+  "snow": 1.25,
+  "smoke": 1.25,
+  "clear-night": 1.35,
+  "fog": 1.25,
+  "fog-day": 1.25,
+  "fog-night": 1.25,
+  "haze-day": 1.25,
+  "haze-night": 1.25,
+  "dust-day": 1.22,
+  "dust-night": 1.22,
+  "thunderstorms-day": 1.22,
+  "thunderstorms-night": 1.22,
+  "thunderstorms-day-rain": 1.20,
+  "thunderstorms-night-rain": 1.20,
+};
+
 // ── Composant ─────────────────────────────────────────────────────────────────
 
 export interface WeatherLottieIconProps {
@@ -168,15 +208,20 @@ export function WeatherLottieIcon({
 }: WeatherLottieIconProps) {
   const key = resolveAnimKey(conditionCode, isDay);
   const source = ANIM[key];
+  const scale = OPTICAL_SCALE[key] ?? 1.0;
 
   return (
-    <View style={{ width: size, height: size }}>
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>
       <LottieView
         source={source}
-        style={{ width: size, height: size }}
+        style={{
+          width: size,
+          height: size,
+          ...(scale !== 1.0 ? { transform: [{ scale }] } : {}),
+        }}
         autoPlay={autoPlay}
         loop={loop}
-        resizeMode="cover"
+        resizeMode="contain"
         // HARDWARE accélère le rendu sur Android, AUTOMATIC sur iOS
         renderMode={Platform.OS === "android" ? "HARDWARE" : "AUTOMATIC"}
       />

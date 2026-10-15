@@ -395,7 +395,10 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     )
 
                     // 8. Éphéméride Lune : PHASES DU CYCLE en Outfit véritable
-                    bindLinearMoonPhases(views, context, json, language, colors)
+                    bindLinearMoonPhases(views, context, json, language, colors, isDark)
+
+                    // 9. Marées : Prochaine marée (Marée haute / basse, compte à rebours, coefficient)
+                    bindTidesCard(views, context, json, language, colors, isDark)
 
                 } else {
                     // Repli neutre si aucun payload n'a encore été écrit
@@ -457,7 +460,8 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         mutedColor = defaultColors.subMutedColor
                     )
 
-                    bindLinearMoonPhases(views, context, null, "fr", defaultColors)
+                    bindLinearMoonPhases(views, context, null, "fr", defaultColors, isDark = true)
+                    bindTidesCard(views, context, null, "fr", defaultColors, isDark = true)
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -504,7 +508,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
 
             val inactivePhaseNameColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
             val inactivePhaseDateColor = if (isDark) {
-                Color.parseColor("#C5BEB3")
+                Color.parseColor("#F2E7D2")
             } else if (isCafe) {
                 Color.parseColor("#5A4537")
             } else if (isBordeaux) {
@@ -513,7 +517,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 Color.parseColor("#1B4D43")
             }
             val inactivePhaseTimeColor = if (isDark) {
-                Color.parseColor("#C5BEB3")
+                Color.parseColor("#D5CEC4")
             } else if (isCafe) {
                 Color.parseColor("#7D6B5D")
             } else if (isBordeaux) {
@@ -613,6 +617,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 if (isDark) R.drawable.widget_tile_gold_dark else R.drawable.widget_tile_gold_light
             }
             views.setInt(R.id.widget_dashboard_moon_card, "setBackgroundResource", tileRes)
+            views.setInt(R.id.widget_dashboard_tide_card, "setBackgroundResource", tileRes)
 
             val badgeBgRes = if (isDark) {
                 R.drawable.widget_badge_emerald_dark
@@ -624,6 +629,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 R.drawable.widget_badge_emerald_light
             }
             views.setInt(R.id.widget_dashboard_moon_next_badge, "setBackgroundResource", badgeBgRes)
+            views.setInt(R.id.widget_dashboard_tide_badge, "setBackgroundResource", badgeBgRes)
 
             // Progression du quartier
             if (isDark) {
@@ -802,20 +808,22 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             context: Context,
             json: JSONObject?,
             language: String,
-            colors: DashboardThemeColors
+            colors: DashboardThemeColors,
+            isDark: Boolean = true
         ) {
             val currentPhase = json?.optString("moonPhaseName")?.takeIf { it.isNotEmpty() }
                 ?: json?.optString("moonCycleTitle")?.takeIf { it.isNotEmpty() && it != "PHASES DU CYCLE" && it != "LUNAR PHASES" && it != "أطوار الدورة القمرية" }
                 ?: computeRealtimeMoonPhase(System.currentTimeMillis(), language)
 
             val title = if (language == "ar") currentPhase else currentPhase.uppercase()
+            val moonTitleColor = if (isDark) colors.primaryTextColor else colors.themeAccentColor
             views.setImageViewBitmap(
                 R.id.widget_dashboard_moon_title,
                 WidgetTypographyRenderer.createTextBitmap(
                     context,
                     title,
                     8.0f,
-                    colors.primaryTextColor,
+                    moonTitleColor,
                     WidgetTypographyRenderer.getOutfitBold(context),
                     letterSpacing = 0.03f
                 )
@@ -945,6 +953,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 val dColor = if (i == 0) colors.themeAccentColor else colors.inactivePhaseDateColor
                 val tColor = if (i == 0) colors.themeAccentColor else colors.inactivePhaseTimeColor
                 val font = if (i == 0) WidgetTypographyRenderer.getOutfitBold(context) else WidgetTypographyRenderer.getOutfitMedium(context)
+                val dateFont = if (i == 0) WidgetTypographyRenderer.getOutfitBold(context) else WidgetTypographyRenderer.getOutfitSemiBold(context)
 
                 views.setImageViewBitmap(
                     nameIds[i],
@@ -952,13 +961,162 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 )
                 views.setImageViewBitmap(
                     dateIds[i],
-                    WidgetTypographyRenderer.createTextBitmap(context, dateStr, 7f, dColor, font, align = Paint.Align.CENTER)
+                    WidgetTypographyRenderer.createTextBitmap(context, dateStr, 7.5f, dColor, dateFont, align = Paint.Align.CENTER)
                 )
                 views.setImageViewBitmap(
                     timeIds[i],
                     WidgetTypographyRenderer.createTextBitmap(context, timeStr, 7f, tColor, font, align = Paint.Align.CENTER)
                 )
             }
+        }
+
+        private fun bindTidesCard(
+            views: RemoteViews,
+            context: Context,
+            json: JSONObject?,
+            language: String,
+            colors: DashboardThemeColors,
+            isDark: Boolean
+        ) {
+            val tideJson = json?.optJSONObject("tides")
+            val tideType = json?.optString("tideNextType")?.takeIf { it.isNotEmpty() }
+                ?: tideJson?.optString("nextType", "high") ?: "high"
+            val isHigh = (tideType == "high")
+
+            val defaultTypeLabel = if (isHigh) {
+                if (language == "ar") "المدّ" else if (language == "en") "High tide" else "Marée haute"
+            } else {
+                if (language == "ar") "الجزر" else if (language == "en") "Low tide" else "Marée basse"
+            }
+            val typeLabel = json?.optString("tideNextTypeLabel")?.takeIf { it.isNotEmpty() }
+                ?: tideJson?.optString("nextTypeLabel", defaultTypeLabel) ?: defaultTypeLabel
+
+            val defaultDay = if (language == "ar") "اليوم" else if (language == "en") "Today" else "Auj."
+            val dayLabel = json?.optString("tideNextDay")?.takeIf { it.isNotEmpty() }
+                ?: tideJson?.optString("nextDayLabel", defaultDay) ?: defaultDay
+
+            val timeFormatted = json?.optString("tideNextTime")?.takeIf { it.isNotEmpty() }
+                ?: tideJson?.optString("nextTimeFormatted", "04:21") ?: "04:21"
+
+            val defaultCountdown = if (language == "ar") "في — د" else if (language == "en") "in — min" else "dans 39 min"
+            val countdownText = json?.optString("tideNextCountdown")?.takeIf { it.isNotEmpty() }
+                ?: tideJson?.optString("nextCountdownText", defaultCountdown) ?: defaultCountdown
+
+            val coefficient = json?.optInt("tideCoefficient", tideJson?.optInt("coefficient", 63) ?: 63) ?: 63
+
+            // 1. Dessin de l'icône de marée vectorielle (flèche haute ou basse dans pastille 34dp)
+            val iconBmp = renderTideArrowBitmap(context, isHigh = isHigh, isDark = isDark, sizeDp = 34)
+            views.setImageViewBitmap(R.id.widget_dashboard_tide_icon, iconBmp)
+
+            // 2. Titre : Type (Jour) · Heure
+            val titleStr = "$typeLabel ($dayLabel) · $timeFormatted"
+            views.setImageViewBitmap(
+                R.id.widget_dashboard_tide_title,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    titleStr,
+                    11.5f,
+                    colors.primaryTextColor,
+                    WidgetTypographyRenderer.getOutfitBold(context)
+                )
+            )
+
+            // 3. Décompte : dans X min
+            val countdownColor = if (isHigh) {
+                if (isDark) Color.parseColor("#34D399") else Color.parseColor("#059669")
+            } else {
+                if (isDark) Color.parseColor("#38BDF8") else Color.parseColor("#0284C7")
+            }
+            views.setImageViewBitmap(
+                R.id.widget_dashboard_tide_countdown,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    countdownText,
+                    10f,
+                    countdownColor,
+                    WidgetTypographyRenderer.getOutfitSemiBold(context)
+                )
+            )
+
+            // 4. Badge Coefficient
+            val badgeText = if (language == "ar") {
+                "معامل $coefficient"
+            } else {
+                "Coeff. $coefficient"
+            }
+            views.setImageViewBitmap(
+                R.id.widget_dashboard_tide_badge,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context,
+                    badgeText,
+                    8.5f,
+                    colors.themeAccentColor,
+                    WidgetTypographyRenderer.getOutfitBold(context)
+                )
+            )
+        }
+
+        fun renderTideArrowBitmap(
+            context: Context,
+            isHigh: Boolean,
+            isDark: Boolean,
+            sizeDp: Int = 34
+        ): Bitmap {
+            val density = context.resources.displayMetrics.density
+            val px = (sizeDp * density).toInt().coerceAtLeast(48)
+            val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+            val half = px / 2f
+            val radius = half - density * 1f
+
+            // Fond circulaire translucide
+            paint.style = Paint.Style.FILL
+            paint.color = if (isHigh) {
+                if (isDark) Color.argb(45, 16, 185, 129) else Color.argb(40, 16, 185, 129)
+            } else {
+                if (isDark) Color.argb(45, 2, 132, 199) else Color.argb(40, 2, 132, 199)
+            }
+            canvas.drawCircle(half, half, radius, paint)
+
+            // Liseré fin
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = density * 1f
+            paint.color = if (isHigh) {
+                if (isDark) Color.argb(90, 16, 185, 129) else Color.argb(120, 16, 185, 129)
+            } else {
+                if (isDark) Color.argb(90, 2, 132, 199) else Color.argb(120, 2, 132, 199)
+            }
+            canvas.drawCircle(half, half, radius, paint)
+
+            // Dessin flèche
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = density * 2.2f
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.strokeJoin = Paint.Join.ROUND
+            paint.color = if (isHigh) {
+                Color.parseColor("#10B981")
+            } else {
+                Color.parseColor("#0284C7")
+            }
+
+            val arrowH = px * 0.44f
+            val arrowW = px * 0.28f
+            val shaftTop = half - arrowH / 2f
+            val shaftBottom = half + arrowH / 2f
+
+            if (isHigh) {
+                canvas.drawLine(half, shaftBottom, half, shaftTop, paint)
+                canvas.drawLine(half - arrowW, shaftTop + arrowW, half, shaftTop, paint)
+                canvas.drawLine(half + arrowW, shaftTop + arrowW, half, shaftTop, paint)
+            } else {
+                canvas.drawLine(half, shaftTop, half, shaftBottom, paint)
+                canvas.drawLine(half - arrowW, shaftBottom - arrowW, half, shaftBottom, paint)
+                canvas.drawLine(half + arrowW, shaftBottom - arrowW, half, shaftBottom, paint)
+            }
+
+            return bitmap
         }
 
         /**

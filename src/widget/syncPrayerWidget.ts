@@ -16,6 +16,7 @@ import {
 import { getSunAltitude, computeDynamicBannerState } from '../components/DynamicBanner';
 import { BANNER_BG1_SVG_LIGHT } from '../assets/bannerBg1Svg';
 import { getHomeBannerXml, HomeBannerKey } from '../assets/bannersCatalog';
+import { calculateTides } from '../lib/tidesService';
 
 export async function syncPrayerWidget(params: {
   prayer: PrayerSummary;
@@ -58,8 +59,8 @@ export async function syncPrayerWidget(params: {
   const nextPrayerName = language === 'ar'
     ? ((isNextDhuhr && isFriday) ? 'الجمعة' : (prayer.nextPrayerNameAr || 'الفجر'))
     : language === 'en'
-    ? ((isNextDhuhr && isFriday) ? "Jumu'ah" : (prayer.nextPrayerNameEn || prayer.nextPrayerName || 'Fajr'))
-    : ((isNextDhuhr && isFriday) ? "Joumou'a" : (prayer.nextPrayerName || 'Fajr'));
+      ? ((isNextDhuhr && isFriday) ? "Jumu'ah" : (prayer.nextPrayerNameEn || prayer.nextPrayerName || 'Fajr'))
+      : ((isNextDhuhr && isFriday) ? "Joumou'a" : (prayer.nextPrayerName || 'Fajr'));
   const nextPrayerNameAr = (isNextDhuhr && isFriday)
     ? 'الجمعة'
     : (prayer.nextPrayerNameAr || '');
@@ -83,8 +84,8 @@ export async function syncPrayerWidget(params: {
     language === 'ar'
       ? 'تقويم أم القرى · KACST'
       : language === 'en'
-      ? 'Umm Al-Qura · KACST'
-      : 'Oumm al-Qura · KACST';
+        ? 'Umm Al-Qura · KACST'
+        : 'Oumm al-Qura · KACST';
 
   const isSunrise = nextPrayerKey === 'sunrise' || nextPrayerKey === 'chourouq';
   const isMidnight = nextPrayerKey === 'middleOfTheNight' || nextPrayerKey === 'middleofthenight';
@@ -92,8 +93,8 @@ export async function syncPrayerWidget(params: {
   const nextPrayerHeader = isSunrise || isMidnight
     ? ''
     : isTahajjud
-    ? (language === 'ar' ? 'الثلث الأخير' : language === 'en' ? 'TAHAJJUD' : 'DERNIER TIERS')
-    : (language === 'ar' ? 'الصلاة القادمة' : language === 'en' ? 'NEXT PRAYER' : 'PROCHAINE PRIÈRE');
+      ? (language === 'ar' ? 'الثلث الأخير' : language === 'en' ? 'TAHAJJUD' : 'DERNIER TIERS')
+      : (language === 'ar' ? 'الصلاة القادمة' : language === 'en' ? 'NEXT PRAYER' : 'PROCHAINE PRIÈRE');
 
   const dhuhrLabel = isFriday
     ? (language === 'ar' ? 'الجمعة' : language === 'en' ? "Jumu'ah" : "Joumou'a")
@@ -119,8 +120,8 @@ export async function syncPrayerWidget(params: {
     ? language === 'ar'
       ? `المحسوسة ${toArabicDigits(Math.round(weather.feelsLikeC))}°`
       : language === 'en'
-      ? `Feels like ${Math.round(weather.feelsLikeC)}°`
-      : `Ressenti ${Math.round(weather.feelsLikeC)}°`
+        ? `Feels like ${Math.round(weather.feelsLikeC)}°`
+        : `Ressenti ${Math.round(weather.feelsLikeC)}°`
     : undefined;
 
   // Calcul tendance du jour (min/max) "Auj. °min/°max"
@@ -149,8 +150,8 @@ export async function syncPrayerWidget(params: {
     ? language === 'ar'
       ? `اليوم ${toArabicDigits(minTemp)}° / ${toArabicDigits(maxTemp)}°`
       : language === 'en'
-      ? `Today ${minTemp}° / ${maxTemp}°`
-      : `Auj. ${minTemp}° / ${maxTemp}°`
+        ? `Today ${minTemp}° / ${maxTemp}°`
+        : `Auj. ${minTemp}° / ${maxTemp}°`
     : undefined;
   const visKm = weather?.visibilityM != null
     ? Math.round(weather.visibilityM / 1000)
@@ -181,37 +182,37 @@ export async function syncPrayerWidget(params: {
     ? language === 'ar'
       ? `💧 ندى ${toArabicDigits(dewVal)}°`
       : language === 'en'
-      ? `💧 Dew ${dewVal}°`
-      : `💧 Rosée ${dewVal}°`
+        ? `💧 Dew ${dewVal}°`
+        : `💧 Rosée ${dewVal}°`
     : language === 'ar'
       ? `💧 ندى --°`
       : language === 'en'
-      ? `💧 Dew --°`
-      : `💧 Rosée --°`;
+        ? `💧 Dew --°`
+        : `💧 Rosée --°`;
 
   const weatherSoilTempStr = soilVal != null
     ? language === 'ar'
       ? `🌡️ تربة ${toArabicDigits(soilVal)}°`
       : language === 'en'
-      ? `🌡️ Soil ${soilVal}°`
-      : `🌡️ Sol ${soilVal}°`
+        ? `🌡️ Soil ${soilVal}°`
+        : `🌡️ Sol ${soilVal}°`
     : language === 'ar'
       ? `🌡️ تربة --°`
       : language === 'en'
-      ? `🌡️ Soil --°`
-      : `🌡️ Sol --°`;
+        ? `🌡️ Soil --°`
+        : `🌡️ Sol --°`;
 
   const weatherCloudCoverStr = cloudVal != null
     ? language === 'ar'
       ? `☁️ غيوم ${toArabicDigits(cloudVal)}٪`
       : language === 'en'
-      ? `☁️ Clouds ${cloudVal}%`
-      : `☁️ Nuages ${cloudVal}%`
+        ? `☁️ Clouds ${cloudVal}%`
+        : `☁️ Nuages ${cloudVal}%`
     : language === 'ar'
       ? `☁️ غيوم --٪`
       : language === 'en'
-      ? `☁️ Clouds --%`
-      : `☁️ Nuages --%`;
+        ? `☁️ Clouds --%`
+        : `☁️ Nuages --%`;
 
   // Weather icon mapping
   let weatherIcon = 'clear_day';
@@ -257,15 +258,15 @@ export async function syncPrayerWidget(params: {
   const numStr = rawMoonPct >= 99.95
     ? '100'
     : (rawMoonPct >= 99.0 || (rawMoonPct > 0 && rawMoonPct < 1.0))
-    ? rawMoonPct.toFixed(1)
-    : Math.round(rawMoonPct).toString();
+      ? rawMoonPct.toFixed(1)
+      : Math.round(rawMoonPct).toString();
   const formattedMoonPct = language === 'en' ? numStr : numStr.replace('.', ',');
 
   const moonClean = language === 'ar'
     ? `${toArabicDigits(formattedMoonPct)}% مضاء`
     : language === 'en'
-    ? `${formattedMoonPct}% illuminated`
-    : `${formattedMoonPct}% illuminée`;
+      ? `${formattedMoonPct}% illuminated`
+      : `${formattedMoonPct}% illuminée`;
   const ephemMoon = `🌙 ${moonClean}`;
   const ephemMoonClean = moonClean;
 
@@ -305,8 +306,8 @@ export async function syncPrayerWidget(params: {
   const nextBadgeLabel = language === 'ar'
     ? 'القادم'
     : language === 'en'
-    ? 'Next'
-    : 'Prochain';
+      ? 'Next'
+      : 'Prochain';
 
   // Progression angulaire vers le prochain quartier majeur (0% à 100%)
   const normAngle = ((moonPhaseAngle % 360) + 360) % 360;
@@ -427,8 +428,8 @@ export async function syncPrayerWidget(params: {
   const prevPrayerName = language === 'ar'
     ? ((prevIsDhuhr && isFriday) ? 'الجمعة' : (prayer.previousPrayerNameAr || 'العشاء'))
     : language === 'en'
-    ? ((prevIsDhuhr && isFriday) ? "Jumu'ah" : (prayer.previousPrayerName || 'Isha'))
-    : ((prevIsDhuhr && isFriday) ? "Joumou'a" : (prayer.previousPrayerName || 'Icha'));
+      ? ((prevIsDhuhr && isFriday) ? "Jumu'ah" : (prayer.previousPrayerName || 'Isha'))
+      : ((prevIsDhuhr && isFriday) ? "Joumou'a" : (prayer.previousPrayerName || 'Icha'));
   const prevPrayerSummary = prayer.previousPrayerTime
     ? `${prevPrayerName} · ${prayer.previousPrayerTime}`
     : prevPrayerName;
@@ -437,8 +438,8 @@ export async function syncPrayerWidget(params: {
   const progressPercentText = language === 'ar'
     ? `${toArabicDigits(progressPercent)}% منقضٍ`
     : language === 'en'
-    ? `${progressPercent}% elapsed`
-    : `${progressPercent}% écoulé`;
+      ? `${progressPercent}% elapsed`
+      : `${progressPercent}% écoulé`;
 
   // Éphéméride & télémétrie céleste exacte (alignée sur DynamicBanner)
   let astronomyTelemetry: any = null;
@@ -494,7 +495,36 @@ export async function syncPrayerWidget(params: {
     console.warn('[syncPrayerWidget] Banner SVG generation error:', e);
   }
 
+  const effectiveLat = latitude ?? 14.6937;
+  const effectiveLon = longitude ?? -17.4441;
+  let tidesData: ReturnType<typeof calculateTides> | null = null;
+  try {
+    tidesData = calculateTides(effectiveLat, effectiveLon, now, language);
+  } catch (e) {
+    console.warn('[syncPrayerWidget] Tides calculation error:', e);
+  }
+
   const payload = {
+    tides: tidesData ? {
+      nextType: tidesData.nextEvent?.type ?? 'high',
+      nextTypeLabel: tidesData.nextEvent?.typeLabel ?? (language === 'ar' ? 'المدّ' : language === 'en' ? 'High tide' : 'Marée haute'),
+      nextTimeFormatted: tidesData.nextEvent?.timeFormatted ?? '—',
+      nextDayLabel: tidesData.nextEvent?.dayLabel ?? (language === 'ar' ? 'اليوم' : language === 'en' ? 'Today' : 'Auj.'),
+      nextCountdownText: tidesData.nextEvent?.countdownText ?? '—',
+      coefficient: tidesData.coefficient,
+      state: tidesData.state,
+      stateLabel: tidesData.stateLabel,
+      type: tidesData.type,
+      typeLabel: tidesData.typeLabel,
+    } : null,
+    tideNextType: tidesData?.nextEvent?.type ?? 'high',
+    tideNextTypeLabel: tidesData?.nextEvent?.typeLabel ?? (language === 'ar' ? 'المدّ' : language === 'en' ? 'High tide' : 'Marée haute'),
+    tideNextTime: tidesData?.nextEvent?.timeFormatted ?? '—',
+    tideNextDay: tidesData?.nextEvent?.dayLabel ?? (language === 'ar' ? 'اليوم' : language === 'en' ? 'Today' : 'Auj.'),
+    tideNextCountdown: tidesData?.nextEvent?.countdownText ?? '—',
+    tideCoefficient: tidesData?.coefficient ?? 63,
+    tideStateLabel: tidesData?.stateLabel ?? (language === 'ar' ? 'صاعد' : language === 'en' ? 'Rising' : 'Montante'),
+    tideTypeLabel: tidesData?.typeLabel ?? (language === 'ar' ? 'متوسط' : language === 'en' ? 'Intermediate' : 'Intermédiaire'),
     language,
     cityName,
     hijriBadge,

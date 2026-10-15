@@ -509,43 +509,75 @@ export const SunDetailView: React.FC<Props> = ({
 
         {/* Fiche d'astrophysique de la vue inverse (Quand DSCOVR est sélectionné) */}
         {viewMode === 'dscovr' && currentFrame && (
-          <View style={styles.metricsGrid}>
-            <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View
-                style={[
-                  styles.metricCell,
-                  { backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.04)' },
-                  isRTL && { alignItems: 'flex-end' },
-                ]}
+          <View style={styles.dscovrMetricsGrid}>
+            <View style={[styles.dscovrRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              {/* Carte 1 : Position & Orbite du Satellite */}
+              <GoldBorderCard
+                borderWidth={1.2}
+                borderRadius={14}
+                angle="diagonal"
+                innerBackgroundColor={theme.cardAlt}
+                style={{ flex: 1 }}
+                contentStyle={styles.dscovrCardContent}
               >
-                <Text style={[styles.metricLabel, { color: theme.textMuted }]}>
-                  {isRTL ? 'موقع المرصد' : 'Position Observatoire'}
-                </Text>
-                <Text style={[styles.metricVal, { color: theme.emerald }]}>
-                  Lagrange L1 (1.5M km)
-                </Text>
-                <Text style={[styles.metricSub, { color: theme.textMuted }]}>
-                  Équilibre gravitationnel Terre-Soleil
-                </Text>
-              </View>
+                <View style={[styles.dscovrCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.dscovrCardLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                    {isRTL ? 'موقع المرصد' : language === 'en' ? 'Observatory' : 'Position Observatoire'}
+                  </Text>
+                  <View style={[styles.dscovrBadge, { backgroundColor: isDark ? 'rgba(98, 184, 154, 0.18)' : 'rgba(15, 77, 68, 0.08)' }]}>
+                    <Text style={[styles.dscovrBadgeText, { color: theme.emerald }]}>
+                      {isRTL ? '١٫٥ م كم' : '1.5M km'}
+                    </Text>
+                  </View>
+                </View>
 
-              <View
-                style={[
-                  styles.metricCell,
-                  { backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.04)' },
-                  isRTL && { alignItems: 'flex-end' },
-                ]}
+                <Text
+                  style={[styles.dscovrCardValue, { color: theme.emerald }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
+                  {isRTL ? 'نقطة لاغرانج L1' : 'Lagrange L1'}
+                </Text>
+
+                <Text style={[styles.dscovrCardSub, { color: theme.textMuted }]} numberOfLines={2}>
+                  {isRTL ? 'توازن جاذبي بين الأرض والشمس' : language === 'en' ? 'Sun-Earth gravitational balance' : 'Équilibre gravitationnel Terre-Soleil'}
+                </Text>
+              </GoldBorderCard>
+
+              {/* Carte 2 : Phase terrestre & Éclairage */}
+              <GoldBorderCard
+                borderWidth={1.2}
+                borderRadius={14}
+                angle="diagonal"
+                innerBackgroundColor={theme.cardAlt}
+                style={{ flex: 1 }}
+                contentStyle={styles.dscovrCardContent}
               >
-                <Text style={[styles.metricLabel, { color: theme.textMuted }]}>
-                  {isRTL ? 'إضاءة الأرض' : 'Phase terrestre'}
+                <View style={[styles.dscovrCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Text style={[styles.dscovrCardLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                    {isRTL ? 'إضاءة الأرض' : language === 'en' ? 'Earth Phase' : 'Phase terrestre'}
+                  </Text>
+                  <View style={[styles.dscovrBadge, { backgroundColor: isDark ? 'rgba(207, 174, 104, 0.18)' : 'rgba(207, 174, 104, 0.12)' }]}>
+                    <Text style={[styles.dscovrBadgeText, { color: theme.gold }]}>
+                      {isRTL ? '١٠٠٪' : '100%'}
+                    </Text>
+                  </View>
+                </View>
+
+                <Text
+                  style={[styles.dscovrCardValue, { color: theme.gold }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
+                  {isRTL ? 'قرص كامل مضاء' : language === 'en' ? 'Full Sunlit Disc' : 'Disque diurne'}
                 </Text>
-                <Text style={[styles.metricVal, { color: theme.gold }]}>
-                  {isRTL ? 'قرص مضاء (L1)' : 'Disque diurne (L1)'}
+
+                <Text style={[styles.dscovrCardSub, { color: theme.textMuted }]} numberOfLines={2}>
+                  {isRTL ? 'الوجه المضاء بنور الشمس' : language === 'en' ? 'Daylit hemisphere from L1' : 'Face diurne vue du satellite L1'}
                 </Text>
-                <Text style={[styles.metricSub, { color: theme.textMuted }]}>
-                  {isRTL ? 'وجه الأرض المضاء بنور الشمس' : 'Face diurne vue du satellite'}
-                </Text>
-              </View>
+              </GoldBorderCard>
             </View>
           </View>
         )}
@@ -1162,6 +1194,58 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+  },
+  dscovrMetricsGrid: {
+    width: '100%',
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  dscovrRow: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  dscovrCardContent: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 4,
+    justifyContent: 'center',
+    minHeight: 88,
+  },
+  dscovrCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dscovrCardLabel: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    flex: 1,
+  },
+  dscovrBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 8,
+  },
+  dscovrBadgeText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  dscovrCardValue: {
+    fontSize: 14.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    letterSpacing: 0.1,
+  },
+  dscovrCardSub: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
+    lineHeight: 14,
+    opacity: 0.85,
   },
   twilightCardContent: {
     padding: 14,
