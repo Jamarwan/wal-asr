@@ -10,7 +10,7 @@
 
 **Observatoire céleste, Détection du Hilal & Rapports d'observation en temps réel, Horaires de prière islamiques de très haute précision, Saint Coran avec récitation audio, 8 Widgets Android, Cosmologie coranique et Alignement solaire de la Qibla (*Ta'āmud*).**
 
-[Fonctionnalités](#-fonctionnalités-majeures) • [Observatoire Hilal & Rapports](#-8-observatoire-du-nouveau-croissant-hilal--générateur-de-rapports-temps-réel-exclusivité-29ᵉ-soir) • [Coran & Cosmologie](#-module-saint-coran--cosmologie) • [8 Widgets Android](#-les-8-widgets-android-natifs) • [Design System](#-charte-graphique--design-system) • [Architecture](#-architecture-du-projet) • [Scripts & Outils](#-scripts-et-outils)
+[Fonctionnalités](#-fonctionnalités-majeures) • [Observatoire Hilal & Rapports](#-8-observatoire-du-nouveau-croissant-hilal--générateur-de-rapports-temps-réel-exclusivité-29ᵉ-soir) • [Saint Coran](#-4-module-saint-coran-complet-القرآن-الكريم) • [Cosmologie](#-3-cosmologie-coranique--espace--temps) • [8 Widgets Android](#-les-8-widgets-android-natifs) • [Design System](#-charte-graphique--design-system) • [Architecture](#-architecture-du-projet) • [Scripts & Outils](#-scripts-et-outils)
 
 </div>
 
@@ -100,6 +100,9 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
 - **Vue Inverse : La Terre vue du Soleil (NASA DSCOVR / EPIC)** :
   - **Imagerie depuis le Point de Lagrange L1** : Clichés polychromatiques de la Terre entière capturés par le satellite DSCOVR à **1,5 million de kilomètres**, positionné directement entre le Soleil et la Terre.
   - **Coordonnées du Zénith Solaire (Point Sub-Solaire)** : Calcul en direct de la latitude et de la longitude géographiques où le Soleil est à la verticale absolue ($90^\circ$ au zénith) lors de la prise de vue, avec classification géographique automatique de la région illuminée (Péninsule Arabique, Afrique, Europe, Asie, Amériques, Océans).
+  - **Cartes Télémétriques DSCOVR L1 (`GoldBorderCard`)** :
+    - *Position Observatoire L1* : Télémétrie orbitale (~1,5 M km au point de Lagrange L1, équilibre gravitationnel Terre-Soleil, champ de vision polychromatique EPIC).
+    - *Phase Terrestre vue du Soleil* : Disque terrestre 100% illuminé (*Pleine Terre / Full Earth*), angle de phase $\approx 0^\circ$ à $180^\circ$ du Soleil, contraste géométrique de réflexion.
   - **Stepper Temporel Interactif (◀ / ▶)** : Navigation tactile fluide image par image permettant d'observer la Terre tourner sous le Soleil sur une rotation complète de 24 heures.
 - **Instrumentation Scientifique : Éphémérides Solaires NASA JPL Horizons (`JplHorizonsSolarCard`) — Modèle DE440** :
   - **Précision Astrométrique Millimétrique** : Calcul géocentrique et topocentrique conforme aux algorithmes du Jet Propulsion Laboratory (JPL) de la NASA (éphémérides planétaires DE440 / IAU SOFA).
@@ -275,8 +278,13 @@ Cette architecture unique alimente en temps réel :
 - **Modèles météorologiques numériques haute résolution (Open-Meteo)** :
   - Météo en direct et prévisions horaires 24h sans clé d'API, agrégeant les modèles opérationnels de pointe : **ECMWF IFS** (~9 km, Centre Européen), **GFS** (NOAA, ~13 km) et **ICON** (DWD Allemagne).
   - Télémétrie atmosphérique multicouche : nébulosité globale et étagée (basse, moyenne, haute altitude), humidité relative, pression atmosphérique, point de rosée et radiations solaires directes/diffuses.
-- **Animations vectorielles Meteocons** :
+- **Animations vectorielles Meteocons & Étalonnage Optique (`WeatherLottieIcon`)** :
   - 43 animations vectorielles fluides et légères de la collection **Meteocons** adaptées en continu au cycle jour/nuit.
+  - **Compensation optique adaptative (`OPTICAL_SCALE`)** : Rééquilibrage géométrique neutralisant les disparités de marges internes du canevas 128×128 de Meteocons (certaines icônes comme `mostly-clear-day` n'occupant que 73×64 px contre 131×131 px pour `clear-day`), avec des facteurs d'échelle optique dédiés (jusqu'à ×1.35) garantissant une cohérence visuelle parfaite et une taille perçue uniforme sur l'ensemble des 43 conditions météorologiques (cartes, widgets et mode AOD).
+- **Marées Océaniques & Harmoniques Gravitationnelles (`tidesService`)** :
+  - Modélisation semi-diurne locale des marées (pleine mer / basse mer) corrélée à la position héliocentrique et lunaire.
+  - Coefficient de marée dynamique (20 à 120), marées de vives-eaux (*syzygie* / nouvelle lune & pleine lune) et mortes-eaux (*quadrature*), synchronisées avec le calendrier islamique.
+  - Intégration sur le widget Dashboard 4×3 avec flèche directionnelle montante/descendante dynamique, coefficient et compte à rebours.
 - **Cartes de versets thématiques & Partage** :
   - Rapprochement spirituel entre le temps céleste et les passages coraniques (`CelestialVerseCard`, `WeatherVerseCard`, `VerseOfTheDayCard`) et module de partage d'images haute résolution (`VerseShareModal`).
 
@@ -297,7 +305,7 @@ Wal-Asr intègre **8 widgets écran d'accueil natifs**, adaptables aux thèmes S
 | **2. Compact** | `2×2` | Format carré épuré : Prière imminente, compte à rebours dynamique et heure exacte. |
 | **3. Hijri** | `2×2` | Calendrier lunaire islamique : Date hégirienne Umm Al-Qura, nom du mois islamique et phase lunaire en direct. |
 | **4. Celestial** | `4×2` | Données astronomiques complètes : Azimut, élévation solaire, heures des crépuscules et liseré doré métallisé. |
-| **5. Dashboard** | `4×3` | Station de bord panoramique : Fusion des horaires de prière, météo locale en direct, phase lunaire synodique temps réel en en-tête et calendrier hégirien. |
+| **5. Dashboard** | `4×3` | Station de bord panoramique : Fusion des horaires de prière, météo locale en direct avec icône Lottie étalonnée, phase lunaire synodique temps réel en en-tête, calendrier hégirien et carte de la prochaine marée (flèche directionnelle dynamique, coefficient et compte à rebours). |
 | **6. Banner** | `4×1` | Bandeau ultra-fin pour tête d'écran : Prière imminente et compte à rebours sur une seule ligne discrète. |
 | **7. Vertical** | `2×3` | Grille en colonne : Idéal pour les configurations d'écran d'accueil organisées verticalement. |
 | **8. Minimal** | `2×1` | Capsule essentielle : La prière imminente et son horaire dans un format passe-partout. |
@@ -377,6 +385,8 @@ wal-asr/
 │   │   ├── JplHorizonsSolarCard.tsx # Éphémérides Solaires NASA JPL Horizons (Modèle DE440)
 │   │   ├── AtmosphericOpticsCard.tsx# Optique atmosphérique (Bennett 1982, CAMS, extinction)
 │   │   ├── TaamudSunQiblaCard.tsx   # Observatoire solaire du Ta'āmud (DMS & SVG)
+│   │   ├── TaamudEphemerisHistoryCard.tsx # Historique et éphémérides comparatives du Ta'āmud
+│   │   ├── CrescentReportModal.tsx  # Générateur & partage officiel de rapports d'observation Hilal
 │   │   ├── QuranSpaceTimeCorrelationCard.tsx # Cosmologie Coranique Espace & Temps
 │   │   ├── AlwaysOnDisplayModal.tsx # Mode AOD / Veilleuse céleste (Météo Lottie & Lune NASA)
 │   │   ├── DynamicBanner.tsx        # Bannières dynamiques du désert (jour/nuit/lune)
@@ -384,11 +394,11 @@ wal-asr/
 │   │   ├── PrayerHeroCard.tsx       # Carte principale de la prière imminente
 │   │   ├── PrayerTimesList.tsx      # Grille des 5 prières quotidiennes
 │   │   ├── WeatherCard.tsx          # Météo 24h avec animations Lottie
-│   │   ├── WeatherLottieIcon.tsx    # Icône météo Lottie dynamique Meteocons
+│   │   ├── WeatherLottieIcon.tsx    # Icône météo Lottie dynamique Meteocons & échelle optique
 │   │   ├── MoonNasaImage.tsx        # Rendu photographique réel NASA SVS 4310 unifié
 │   │   ├── MoonPhaseIcon.tsx        # Tracé géométrique vectoriel du terminateur
 │   │   ├── MoonCard.tsx / MoonDetailView.tsx # Phases et terminateur lunaire
-│   │   ├── SunDetailView.tsx        # Trajectoire solaire, éphémérides et observatoire
+│   │   ├── SunDetailView.tsx        # Trajectoire solaire, télémétrie DSCOVR L1 et observatoire
 │   │   ├── XEphemEarthTerminatorCard.tsx # Planisphère Terre & Terminateur (Satellites IR NOAA/SSEC)
 │   │   ├── VerseShareModal.tsx      # Partage esthétique de cartes de versets (export image)
 │   │   └── SettingsModal.tsx        # Modalité des paramètres complets
@@ -408,6 +418,9 @@ wal-asr/
 │   │   ├── nasaSolarService.ts      # Imagerie SDO (HMI/AIA) & DSCOVR L1 (EPIC)
 │   │   ├── adhan/                   # Calculs astronomiques des prières (local)
 │   │   ├── taamudService.ts         # Calculs géodésiques du zénith à La Mecque
+│   │   ├── tidesService.ts          # Marées océaniques, harmoniques gravitationnelles et coefficients
+│   │   ├── ephemeris.ts             # Service unifié d'éphémérides célestes et solaires
+│   │   ├── skyBodies.ts             # Catalogue et modélisation des corps célestes et planètes
 │   │   ├── astronomyMetrics.ts      # Éphémérides et mécanique céleste
 │   │   ├── audioService.ts          # Moteur de lecture audio
 │   │   ├── prayerService.ts         # Orchestration des horaires
