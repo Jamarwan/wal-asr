@@ -599,10 +599,10 @@ export const MoonDetailView: React.FC<Props> = ({
                 <Ionicons name="checkmark-circle" size={13} color={theme.emerald} />
                 <Text style={[styles.perspectiveSectionTitle, { color: theme.emerald, textAlign: isRTL ? 'right' : 'left' }]}>
                   {language === 'ar'
-                    ? 'ما هو متطابق تماماً في جميع أنحاء الأرض في نفس اللحظة :'
+                    ? '١. ما هو متطابق تماماً في جميع أنحاء الأرض في نفس اللحظة :'
                     : language === 'en'
-                    ? 'Strictly identical worldwide at the exact same moment:'
-                    : 'Ce qui est strictement identique partout sur Terre au même instant :'}
+                    ? '1. Strictly identical worldwide at the exact same moment:'
+                    : '1. Ce qui est strictement identique partout sur Terre au même instant :'}
                 </Text>
               </View>
 
@@ -611,7 +611,7 @@ export const MoonDetailView: React.FC<Props> = ({
                   <Text style={[styles.perspectiveBulletDot, { color: theme.gold }]}>•</Text>
                   <Text style={[styles.perspectiveBulletText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
                     <Text style={{ fontWeight: '700', color: theme.textPrimary }}>
-                      {language === 'ar' ? 'النسبة المضيئة : ' : language === 'en' ? 'Illuminated fraction: ' : 'La fraction éclairée : '}
+                      {language === 'ar' ? '١.١. النسبة المضيئة : ' : language === 'en' ? '1.1. Illuminated fraction: ' : '1.1. La fraction éclairée : '}
                     </Text>
                     {language === 'ar'
                       ? 'نفس النسبة المئوية للسطح المضاء مرئية في آن واحد من أي نقطة على وجه الأرض.'
@@ -626,10 +626,10 @@ export const MoonDetailView: React.FC<Props> = ({
                   <Text style={[styles.perspectiveBulletText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
                     <Text style={{ fontWeight: '700', color: theme.textPrimary }}>
                       {language === 'ar'
-                        ? 'المناطق الجغرافية القمرية المضاءة : '
+                        ? '١.٢. المناطق الجغرافية القمرية المضاءة : '
                         : language === 'en'
-                        ? 'Illuminated lunar regions: '
-                        : 'Les régions géographiques lunaires éclairées : '}
+                        ? '1.2. Illuminated lunar regions: '
+                        : '1.2. Les régions géographiques lunaires éclairées : '}
                     </Text>
                     {language === 'ar'
                       ? 'نظراً للدوران المتزامن للقمر مع الأرض، فإنه يقابلنا بالوجه نفسه دائماً. خط شروق الشمس وغروبها على سطحه يمر بالضبط فوق نفس الفوهات والبحار (مثل بحر الشدائد Mare Crisium) في نفس اللحظة.'
@@ -649,25 +649,25 @@ export const MoonDetailView: React.FC<Props> = ({
                 <Ionicons name="compass-outline" size={13} color={theme.gold} />
                 <Text style={[styles.perspectiveSectionTitle, { color: theme.gold, textAlign: isRTL ? 'right' : 'left' }]}>
                   {language === 'ar'
-                    ? 'ما الذي يختلف حسب موقع الراصد (الموقع المحلي مقابل الكعبة المشرفة) :'
+                    ? '٢. ما الذي يختلف حسب موقع الراصد (الموقع المحلي مقابل الكعبة المشرفة) :'
                     : language === 'en'
-                    ? 'What varies between observatories (Local vs Holy Kaaba):'
-                    : 'Ce qui varie selon l’observatoire (Local vs Sainte Kaaba) :'}
+                    ? '2. What varies between observatories (Local vs Holy Kaaba):'
+                    : '2. Ce qui varie selon l’observatoire (Local vs Sainte Kaaba) :'}
                 </Text>
               </View>
 
               <View style={styles.perspectiveBullets}>
-                {/* 1. L'angle sous lequel on regarde le ciel (l'Angle Parallactique η) */}
+                {/* 2.1 L'angle sous lequel on regarde le ciel (l'Angle Parallactique η) */}
                 <View style={[styles.perspectiveBulletRow, isRTL && { flexDirection: 'row-reverse' }]}>
                   <Text style={[styles.perspectiveBulletDot, { color: theme.gold }]}>•</Text>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.perspectiveBulletText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
                       <Text style={{ fontWeight: '700', color: theme.textPrimary }}>
                         {language === 'ar'
-                          ? 'زاوية النظر إلى السماء (زاوية اختلاف المنظر η) : '
+                          ? '٢.١. زاوية النظر إلى السماء (زاوية اختلاف المنظر η) : '
                           : language === 'en'
-                          ? 'Viewing angle from Earth (Parallactic Angle η): '
-                          : 'L’angle sous lequel on regarde le ciel (l’Angle Parallactique η) : '}
+                          ? '2.1. Viewing angle from Earth (Parallactic Angle η): '
+                          : '2.1. L’angle sous lequel on regarde le ciel (l’Angle Parallactique η) : '}
                       </Text>
                       {language === 'ar'
                         ? 'الأرض كروية. راصدان في موقعين مختلفين خطاً وعرضاً لا يشتركان في نفس "الأعلى" (سمت الرأس يتجه بشكل مختلف في الفضاء).'
@@ -746,12 +746,12 @@ export const MoonDetailView: React.FC<Props> = ({
                   </View>
                 </View>
 
-                {/* 2. Réorientation automatique Meeus */}
+                {/* 2.2 Réorientation automatique Meeus */}
                 <View style={[styles.perspectiveBulletRow, isRTL && { flexDirection: 'row-reverse' }]}>
                   <Text style={[styles.perspectiveBulletDot, { color: theme.gold }]}>•</Text>
                   <Text style={[styles.perspectiveBulletText, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
                     <Text style={{ fontWeight: '700', color: theme.textPrimary }}>
-                      {language === 'ar' ? 'المحاكاة البصرية الدقيقة : ' : language === 'en' ? 'Exact optical rendering: ' : 'Rendu optique exact : '}
+                      {language === 'ar' ? '٢.٢. المحاكاة البصرية الدقيقة : ' : language === 'en' ? '2.2. Exact optical rendering: ' : '2.2. Rendu optique exact : '}
                     </Text>
                     {language === 'ar'
                       ? 'بدمج زاوية اختلاف المنظر والاتجاه نحو الشمس (Meeus Ch. 48)، يدير تطبيق والعصر صورة ناسا ديناميكياً لتطابق تماماً ما تراه عينك المجردة أو تلسكوبك في السماء المحلية.'
