@@ -88,7 +88,7 @@ Dans [`src/lib/weatherService.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/weath
 ```typescript
 const atmosphericFields =
   'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,' +
-  'wind_speed_10m,wind_direction_10m,precipitation,surface_pressure,' +
+  'wind_speed_10m,wind_direction_10m,precipitation,rain,showers,surface_pressure,' +
   'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,' +
   'visibility,direct_normal_irradiance,diffuse_radiation,' +
   'dew_point_2m,soil_temperature_0cm,temperature_850hPa,temperature_500hPa,temperature_200hPa';
@@ -153,23 +153,32 @@ Dans [`src/components/XEphemEarthTerminatorCard.tsx`](file:///c:/Users/AI_SSE/wa
 
 Les données de couverture nuageuse ne sont pas de simples chiffres passifs ; elles influent dynamiquement sur toute l'interface :
 
-1. **Bannière Dynamique du Ciel ([`DynamicBanner.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/DynamicBanner.tsx))** :
-   - Les étoiles sont atténuées proportionnellement à la couverture nuageuse :
+1. **Bannière Dynamique du Ciel ([`DynamicBanner.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/DynamicBanner.tsx) & [`skyBodies.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/skyBodies.ts))** :
+   - **Étoiles astronomiques Harvard réelles** : l'extinction stellaire intègre la masse d'air à l'horizon (`smoothstep(0.5, 3.5, st.alt)`) et l'atténuation nuageuse continue :
      ```typescript
-     const effectiveStar = sky.star * Math.max(0, 1 - cloudTotal / 75);
+     const cloudDim = 1 - 0.35 * clamp(opt.cloudCoverPct / 100, 0, 1);
+     const effectiveStarOp = starOpacity * horizonFade * cloudDim;
      ```
-   - La teinte du coucher de soleil et l'opacité de la brume d'Harmattan sont ajustées en fonction de l'épaisseur optique des aérosols (`AOD`) et des poussières sahariennes (`CAMS`).
+   - **Couches atmosphériques dynamiques vectorielles** générées en SVG :
+     - Cirrus fins d'altitude (`high > 15 || effectiveCloud >= 20`).
+     - Cumulus volumétriques à double ombrage (`effectiveCloud >= 18`).
+     - Nappe de stratocumulus continue (`effectiveCloud >= 50`).
+     - Voile d'aérosols et brume d'Harmattan assombrie la nuit (`dust > 25 || aod > 0.25`).
+     - Précipitations réelles (gouttes de pluie et brume inclinées par la vitesse du vent).
+     - Nappes de brouillard denses (`visibilityM < 3000` ou WMO 741/701).
+   - L'éclairage diffus du paysage et des collines est modulé par l'atténuation du ciel couvert (`overcastDampen`).
 2. **Observatoire de la Sainte Kaaba ([`KaabaObservatoryCard.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/KaabaObservatoryCard.tsx))** :
-   - Évalue la qualité d'observation céleste (Seeing astronomique, réfraction et extinction) en temps réel à La Mecque en prenant en compte la nébulosité locale de La Mecque.
-3. **Widgets Écran d'Accueil ([`prayer_widget_full.xml`](file:///c:/Users/AI_SSE/wal-asr/android/app/src/main/res/layout/prayer_widget_full.xml))** :
-   - Affiche l'icône Meteocons Lottie officielle adaptée (ex. *clear-day*, *partly-cloudy-day*, *overcast*) et répercute la nébulosité sur les prévisions horaires et quotidiennes.
+   - Évalue la qualité d'observation céleste (Seeing astronomique, réfraction et extinction) en temps réel à La Mecque en interrogeant la météo locale en direct via Open-Meteo.
+3. **Interface Application & Widgets Android ([`WeatherLottieIcon.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/WeatherLottieIcon.tsx), [`prayer_widget_full.xml`](file:///c:/Users/AI_SSE/wal-asr/android/app/src/main/res/layout/prayer_widget_full.xml))** :
+   - Dans l'application : animations vectorielles Lottie (Meteocons) étalonnées au pixel près par compensation optique (`OPTICAL_SCALE`).
+   - Sur les widgets Android : icônes météo haute fidélité (78dp dans le widget 4×4 Full), pastilles d'indices atmosphériques (humidité, vent, pression, visibilité, précipitations) et prévisions horaires synchronisées.
 
 ---
 
 ## 6. Cycle de Vie, Fréquence et Cache
 
-* **Fréquence active** : Requête toutes les **15 minutes** en utilisation continue ([`App.tsx` ligne 540](file:///c:/Users/AI_SSE/wal-asr/App.tsx#L540)).
-* **Retour au premier plan** : Requête automatique si l'application est réactivée après plus de **10 minutes** de veille ([`App.tsx` ligne 637](file:///c:/Users/AI_SSE/wal-asr/App.tsx#L637)).
+* **Fréquence active** : Requête toutes les **15 minutes** en utilisation continue ([`App.tsx` ligne 674](file:///c:/Users/AI_SSE/wal-asr/App.tsx#L674)).
+* **Retour au premier plan** : Requête automatique si l'application est réactivée après plus de **10 minutes** de veille ([`App.tsx` ligne 807](file:///c:/Users/AI_SSE/wal-asr/App.tsx#L807)).
 * **Cache double niveau** :
   - Mémoire vive : `memoryWeatherCache`.
   - Persistant : `AsyncStorage: WALASR_WEATHER_CACHE`.
@@ -188,4 +197,7 @@ Les données de couverture nuageuse ne sont pas de simples chiffres passifs ; el
 | [`src/lib/astronomyPhysics.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/astronomyPhysics.ts) | Modélisation physique de l'atmosphère, de la visibilité en mètres et de l'extinction lumineuse. |
 | [`src/lib/ephemeris.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/ephemeris.ts) | Calculs de position des corps célestes, seeing atmosphérique et indice de clarté du ciel. |
 | [`src/components/WeatherCard.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/WeatherCard.tsx) | Écran météo principal injectant `weather.cloudCoverPct` dans la carte terminateur et détaillant les prévisions horaires/7 jours. |
-| [`src/components/DynamicBanner.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/DynamicBanner.tsx) | Rendu de la bannière dynamique du ciel modulée par la nébulosité et la position des astres. |
+| [`src/components/WeatherLottieIcon.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/WeatherLottieIcon.tsx) | Composant d'icône Meteocons vectorielle avec étalonnage optique adaptatif (`OPTICAL_SCALE`) garantissant une taille perçue uniforme pour les 43 conditions. |
+| [`src/components/DynamicBanner.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/DynamicBanner.tsx) | Rendu de la bannière dynamique du ciel modulée par la nébulosité, les aérosols et la position des astres. |
+| [`src/lib/skyBodies.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/skyBodies.ts) | Calcul vectoriel astronomique des trajectoires Soleil/Lune, phase lunaire orientée et étoiles réelles Harvard sous influence nuageuse. |
+| [`src/lib/tidesService.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/tidesService.ts) | Modélisation semi-diurne des marées océaniques et composante gravitationnelle en phase avec la syzygie lunaire et le calendrier hégirien. |
