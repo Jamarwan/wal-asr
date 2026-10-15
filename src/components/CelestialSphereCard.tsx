@@ -835,6 +835,24 @@ export const CelestialSphereCard: React.FC<Props> = ({
           </TouchableOpacity>
         </View>
 
+        {/* Indication d'interaction : centrage caméra (garantie sur 1 seule ligne) */}
+        <View style={[styles.telemetryHintRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Ionicons name="locate-outline" size={11} color={theme.textMuted} />
+          <Text
+            style={[styles.telemetryHintText, { color: theme.textMuted }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+            ellipsizeMode="tail"
+          >
+            {language === 'ar'
+              ? 'اضغط للمحاذاة على الجرم'
+              : language === 'en'
+              ? 'Click to center on the body'
+              : "Cliquez pour centrer sur l'astre"}
+          </Text>
+        </View>
+
         {/* Télémétrie DMS en temps réel */}
         <View
           style={[
@@ -1308,8 +1326,21 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_600SemiBold',
     color: '#E2E8F0',
   },
+  telemetryHintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4.5,
+    marginTop: 6,
+    marginBottom: 4,
+    paddingHorizontal: 2,
+  },
+  telemetryHintText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_500Medium',
+    letterSpacing: 0.15,
+  },
   telemetryBox: {
-    marginTop: 8,
+    marginTop: 2,
     backgroundColor: 'rgba(0, 0, 0, 0.2)',
     borderRadius: 10,
     paddingHorizontal: 10,

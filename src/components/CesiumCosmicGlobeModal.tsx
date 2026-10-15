@@ -12,8 +12,10 @@ import {
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { SupportedLanguage } from '../lib/i18n/translations';
+import { useTheme } from '../theme/ThemeContext';
+import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { buildEarthGlobeHtml, buildSunUpdateScript, buildCenterLonScript } from '../lib/earthGlobeHtml';
+import { KAABA_LAT, KAABA_LNG } from '../lib/compass/qiblaMath';
 
 interface Props {
   visible: boolean;
@@ -23,6 +25,11 @@ interface Props {
   cityName?: string;
   language?: SupportedLanguage;
   currentDate?: Date;
+  viewMode?: 'local' | 'kaaba';
+  isLive?: boolean;
+  onViewModeChange?: (mode: 'local' | 'kaaba') => void;
+  onDateChange?: (date: Date) => void;
+  onLiveChange?: (live: boolean) => void;
 }
 
 export const CesiumCosmicGlobeModal: React.FC<Props> = ({
@@ -30,40 +37,133 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
   onClose,
   lon,
   language = 'fr',
-  currentDate,
+  currentDate: propCurrentDate,
+  viewMode: propViewMode = 'local',
+  isLive: propIsLive = true,
+  onViewModeChange,
+  onDateChange,
+  onLiveChange,
 }) => {
+  const { theme, isDark } = useTheme();
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<'local' | 'kaaba'>(propViewMode);
+  const [currentDate, setCurrentDate] = useState<Date>(propCurrentDate || new Date());
+  const [isLive, setIsLive] = useState<boolean>(propIsLive);
+  const [htmlContent, setHtmlContent] = useState<string>('');
+
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
 
-  // Générer le HTML 3D à l'ouverture de la modal avec la date exacte du lecteur
-  const [openDate, setOpenDate] = useState<Date | null>(null);
+  const propCurrentDateRef = useRef(propCurrentDate);
+  propCurrentDateRef.current = propCurrentDate;
+  const propViewModeRef = useRef(propViewMode);
+  propViewModeRef.current = propViewMode;
+  const propIsLiveRef = useRef(propIsLive);
+  propIsLiveRef.current = propIsLive;
+  const lonRef = useRef(lon);
+  lonRef.current = lon;
 
+  // Initialisation à l'ouverture de la modale :
+  // Le code HTML Three.js est construit UNE SEULE FOIS par session d'ouverture.
+  // Les bascules Locale ⇄ Kaaba et les pas de temps ne reconstruisent JAMAIS le HTML,
+  // ce qui garantit un basculement immédiat et sans rechargement, exactement comme sur la carte.
   useEffect(() => {
     if (visible) {
       setLoading(true);
-      setOpenDate(currentDate || new Date());
+      const initialDate = propCurrentDateRef.current || new Date();
+      const initialMode = propViewModeRef.current || 'local';
+      const initialLon = initialMode === 'kaaba' ? KAABA_LNG : lonRef.current;
+      setCurrentDate(initialDate);
+      setViewMode(initialMode);
+      setIsLive(propIsLiveRef.current ?? true);
+      setHtmlContent(
+        buildEarthGlobeHtml({
+          lon: initialLon,
+          compact: false,
+          date: initialDate,
+          language,
+        })
+      );
     } else {
-      setOpenDate(null);
+      setHtmlContent('');
     }
-  }, [visible]);
+  }, [visible, language]);
 
-  const htmlContent = useMemo(() => {
-    if (!visible || !openDate) return '';
-    return buildEarthGlobeHtml({
-      lon,
-      compact: false,
-      date: openDate,
-      language,
-    });
-  }, [visible, openDate, lon, language]);
+  // Horloge en direct dans la modale
+  useEffect(() => {
+    if (!visible || !isLive) return;
+    const timer = setInterval(() => {
+      const now = new Date();
+      setCurrentDate(now);
+      if (onDateChange) onDateChange(now);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [visible, isLive, onDateChange]);
 
-  // Terminateur jour/nuit : injecté à chaque changement de date tant que la modale est visible
+  // Formatage de la date et de l'heure selon la localisation choisie (Locale vs Kaaba Asia/Riyadh)
+  const timeStrings = useMemo(() => {
+    const effectiveTz = viewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
+    const dOptions: Intl.DateTimeFormatOptions = {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      weekday: 'short',
+      ...(effectiveTz ? { timeZone: effectiveTz } : {}),
+    };
+    const tOptions: Intl.DateTimeFormatOptions = {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+      ...(effectiveTz ? { timeZone: effectiveTz } : {}),
+    };
+    const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
+    let dateStr = currentDate.toLocaleDateString(locale, dOptions);
+    let timeStr = new Intl.DateTimeFormat(locale, tOptions).format(currentDate);
+    if (viewMode === 'kaaba') {
+      timeStr = `${timeStr} UTC+3`;
+    }
+    if (isRTL) {
+      dateStr = toArabicDigits(dateStr);
+      timeStr = toArabicDigits(timeStr);
+    }
+    return { dateStr, timeStr };
+  }, [currentDate, viewMode, language, isRTL]);
+
+  // Terminateur jour/nuit : injecté dynamiquement sans recharger la WebView
   useEffect(() => {
     if (!visible) return;
-    const dateToUse = currentDate || new Date();
-    webViewRef.current?.injectJavaScript(buildSunUpdateScript(dateToUse));
+    webViewRef.current?.injectJavaScript(buildSunUpdateScript(currentDate));
   }, [visible, currentDate]);
+
+  const addTime = (hours: number) => {
+    setIsLive(false);
+    if (onLiveChange) onLiveChange(false);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    const newDate = new Date(currentDate.getTime() + hours * 3600 * 1000);
+    setCurrentDate(newDate);
+    if (onDateChange) onDateChange(newDate);
+    webViewRef.current?.injectJavaScript(buildSunUpdateScript(newDate));
+  };
+
+  const resetToNow = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setIsLive(true);
+    if (onLiveChange) onLiveChange(true);
+    const now = new Date();
+    setCurrentDate(now);
+    if (onDateChange) onDateChange(now);
+    webViewRef.current?.injectJavaScript(buildSunUpdateScript(now));
+  };
+
+  const switchViewMode = (mode: 'local' | 'kaaba') => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setViewMode(mode);
+    if (onViewModeChange) onViewModeChange(mode);
+    const targetLon = mode === 'kaaba' ? KAABA_LNG : lon;
+    webViewRef.current?.injectJavaScript(buildCenterLonScript(targetLon));
+    webViewRef.current?.injectJavaScript(buildSunUpdateScript(currentDate));
+  };
 
   return (
     <Modal
@@ -76,33 +176,179 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
       <View style={styles.container}>
         <StatusBar barStyle="light-content" backgroundColor="#000000" translucent />
 
-        <View style={[styles.headerContainer, isRTL && { flexDirection: 'row-reverse' }]}>
-          <TouchableOpacity
-            style={styles.closeBtn}
-            onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
-              onClose();
-            }}
-            activeOpacity={0.7}
-            accessibilityLabel={language === 'ar' ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
-          >
-            <Ionicons name="close" size={22} color="#F2E7D2" />
-          </TouchableOpacity>
+        {/* Section de contrôle supérieure compacte */}
+        <View style={styles.topControlSection}>
+          {/* Ligne 1 : Bouton Fermer + Titre + Sélecteur Locale / Kaaba */}
+          <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <TouchableOpacity
+              style={styles.closeBtn}
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                onClose();
+              }}
+              activeOpacity={0.7}
+              accessibilityLabel={language === 'ar' ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
+            >
+              <Ionicons name="close" size={20} color="#F2E7D2" />
+            </TouchableOpacity>
 
-          <View style={styles.titleBox}>
-            <Text style={styles.headerTitle} numberOfLines={1}>
-              {isRTL ? 'الكرة الأرضية ثلاثية الأبعاد' : language === 'en' ? '3D Earth' : 'Globe Terrestre 3D'}
+            <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+              {isRTL ? 'الكرة الأرضية 3D' : language === 'en' ? '3D EARTH GLOBE' : 'GLOBE TERRESTRE 3D'}
             </Text>
-            <Text style={styles.headerSub}>
-              {isRTL
-                ? 'صور NASA VIIRS · خط الليل والنهار الحقيقي'
-                : language === 'en'
-                ? 'NASA VIIRS imagery · Real day/night terminator'
-                : 'Imagerie NASA VIIRS · Terminateur jour/nuit réel'}
-            </Text>
+
+            {/* Sélecteur compact Vue Locale / Kaaba */}
+            <View
+              style={[
+                styles.viewModeSelector,
+                {
+                  backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(177, 131, 54, 0.25)',
+                },
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+            >
+              <TouchableOpacity
+                style={[
+                  styles.viewModeBtn,
+                  viewMode === 'local' && {
+                    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                    borderColor: theme.gold,
+                    borderWidth: 0.5,
+                  },
+                ]}
+                onPress={() => switchViewMode('local')}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : theme.textMuted} />
+                <Text
+                  style={[
+                    styles.viewModeText,
+                    { color: viewMode === 'local' ? theme.gold : theme.textMuted },
+                    viewMode === 'local' && styles.viewModeTextActive,
+                  ]}
+                >
+                  {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.viewModeBtn,
+                  viewMode === 'kaaba' && {
+                    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                    borderColor: theme.gold,
+                    borderWidth: 0.5,
+                  },
+                ]}
+                onPress={() => switchViewMode('kaaba')}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 10 }}>🕋</Text>
+                <Text
+                  style={[
+                    styles.viewModeText,
+                    { color: viewMode === 'kaaba' ? theme.gold : theme.textMuted },
+                    viewMode === 'kaaba' && styles.viewModeTextActive,
+                  ]}
+                >
+                  {isRTL ? 'الكعبة' : 'Kaaba'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
-          <View style={{ width: 38 }} />
+          {/* Ligne 2 : Stepper Temporel compact (remplace le texte redondant) */}
+          <View
+            style={[
+              styles.timeRow,
+              {
+                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.05)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)',
+                borderWidth: 1,
+              },
+              isRTL && { flexDirection: 'row-reverse' },
+            ]}
+          >
+            <View style={styles.timeInfoBox}>
+              <Text style={[styles.dateText, { color: theme.gold }]}>{timeStrings.dateStr}</Text>
+              <Text style={[styles.timeText, { color: theme.textPrimary }]}>{timeStrings.timeStr}</Text>
+            </View>
+
+            <View style={[styles.btnGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+              <TouchableOpacity
+                style={[
+                  styles.miniBtn,
+                  {
+                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  },
+                ]}
+                onPress={() => addTime(-24)}
+              >
+                <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀◀</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.miniBtn,
+                  {
+                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  },
+                ]}
+                onPress={() => addTime(-1)}
+              >
+                <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.miniBtn,
+                  {
+                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  },
+                  isLive && {
+                    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.45)' : 'rgba(0, 121, 142, 0.15)',
+                    borderColor: isDark ? '#46A081' : '#00798E',
+                  },
+                ]}
+                onPress={() => (isLive ? setIsLive(false) : resetToNow())}
+              >
+                <Text
+                  style={[
+                    styles.miniBtnText,
+                    { color: theme.textPrimary },
+                    isLive && { color: isDark ? '#46A081' : '#00798E' },
+                  ]}
+                >
+                  {isLive ? '⏸' : '▶'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.miniBtn,
+                  {
+                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  },
+                ]}
+                onPress={() => addTime(1)}
+              >
+                <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.miniBtn,
+                  {
+                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  },
+                ]}
+                onPress={() => addTime(24)}
+              >
+                <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶▶</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
 
         <View style={styles.webviewWrap}>
@@ -120,8 +366,9 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
               mixedContentMode="always"
               onLoadEnd={() => {
                 setLoading(false);
-                webViewRef.current?.injectJavaScript(buildCenterLonScript(lon));
-                webViewRef.current?.injectJavaScript(buildSunUpdateScript(currentDate || new Date()));
+                const targetLon = viewMode === 'kaaba' ? KAABA_LNG : lon;
+                webViewRef.current?.injectJavaScript(buildCenterLonScript(targetLon));
+                webViewRef.current?.injectJavaScript(buildSunUpdateScript(currentDate));
               }}
             />
           )}
@@ -149,43 +396,103 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#000000',
   },
-  headerContainer: {
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 12 : 16,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
+  topControlSection: {
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 8 : 14,
+    paddingHorizontal: 12,
+    paddingBottom: 8,
     backgroundColor: 'rgba(5, 15, 18, 0.95)',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(207, 174, 104, 0.25)',
   },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
   closeBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(207, 174, 104, 0.35)',
   },
-  titleBox: {
-    flex: 1,
-    alignItems: 'center',
-    paddingHorizontal: 10,
-  },
   headerTitle: {
-    fontSize: 14,
+    fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    flex: 1,
+    marginHorizontal: 10,
+  },
+  viewModeSelector: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    borderRadius: 14,
+    padding: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(207, 174, 104, 0.35)',
+  },
+  viewModeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 11,
+    gap: 3,
+  },
+  viewModeText: {
+    fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
+    color: '#94A3B8',
+  },
+  viewModeTextActive: {
+    fontFamily: 'Outfit_700Bold',
+  },
+  timeRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  timeInfoBox: {
+    flexDirection: 'column',
+  },
+  dateText: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
+    color: '#FBBF24',
+    letterSpacing: 0.2,
+  },
+  timeText: {
+    fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
     color: '#F2E7D2',
     letterSpacing: 0.5,
   },
-  headerSub: {
-    fontSize: 10.5,
-    fontFamily: 'Outfit_500Medium',
-    color: '#4ADE80',
-    marginTop: 2,
+  btnGroup: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  miniBtn: {
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  miniBtnText: {
+    fontSize: 10,
+    color: '#F2E7D2',
+    fontFamily: 'Outfit_600SemiBold',
   },
   webviewWrap: {
     flex: 1,

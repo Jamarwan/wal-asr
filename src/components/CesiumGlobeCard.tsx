@@ -43,14 +43,14 @@ export const CesiumGlobeCard: React.FC<Props> = ({
   const webViewRef = useRef<WebView>(null);
   const isRTL = language === 'ar';
 
-  // Horloge en direct
+  // Horloge en direct (mise en pause si le plein écran est ouvert pour éviter les doubles ticks)
   useEffect(() => {
-    if (!isLive) return;
+    if (!isLive || fullscreenVisible) return;
     const timer = setInterval(() => {
       setCurrentDate(new Date());
     }, 1000);
     return () => clearInterval(timer);
-  }, [isLive]);
+  }, [isLive, fullscreenVisible]);
 
   // Formatage de la date et de l'heure selon la localisation choisie (Locale vs Kaaba Asia/Riyadh)
   const timeStrings = useMemo(() => {
@@ -400,11 +400,16 @@ export const CesiumGlobeCard: React.FC<Props> = ({
       <CesiumCosmicGlobeModal
         visible={fullscreenVisible}
         onClose={() => setFullscreenVisible(false)}
-        lat={effectiveLat}
-        lon={effectiveLon}
-        cityName={effectiveCity}
+        lat={lat}
+        lon={lon}
+        cityName={cityName}
         language={language}
         currentDate={currentDate}
+        viewMode={viewMode}
+        isLive={isLive}
+        onViewModeChange={switchViewMode}
+        onDateChange={setCurrentDate}
+        onLiveChange={setIsLive}
       />
     </>
   );
@@ -503,7 +508,7 @@ const styles = StyleSheet.create({
   },
   globeContainer: {
     width: '100%',
-    height: 330,
+    height: 370,
     borderRadius: 12,
     overflow: 'hidden',
     backgroundColor: '#03080A',

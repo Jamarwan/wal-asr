@@ -745,6 +745,24 @@ export const CelestialSphereModal: React.FC<Props> = ({
           </TouchableOpacity>
         </View>
 
+        {/* Indication d'interaction : centrage caméra (garantie sur 1 seule ligne) */}
+        <View style={[styles.telemetryHintRow, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Ionicons name="locate-outline" size={11} color="#94A3B8" />
+          <Text
+            style={styles.telemetryHintText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+            ellipsizeMode="tail"
+          >
+            {language === 'ar'
+              ? 'اضغط للمحاذاة على الجرم'
+              : language === 'en'
+              ? 'Click to center on the body'
+              : "Cliquez pour centrer sur l'astre"}
+          </Text>
+        </View>
+
         {/* Tableau de télémétrie de précision */}
         <View style={styles.telemetryBox}>
           {/* Ligne Lune */}
@@ -1151,10 +1169,25 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_600SemiBold',
     color: '#E2E8F0',
   },
+  telemetryHintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4.5,
+    marginHorizontal: 16,
+    marginTop: 6,
+    marginBottom: 2,
+  },
+  telemetryHintText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
+    color: '#94A3B8',
+    letterSpacing: 0.15,
+  },
   telemetryBox: {
     backgroundColor: 'rgba(15, 23, 42, 0.35)',
     marginHorizontal: 14,
-    marginVertical: 10,
+    marginTop: 4,
+    marginBottom: 10,
     borderRadius: 10,
     padding: 10,
     borderWidth: 1,

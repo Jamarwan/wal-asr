@@ -93,7 +93,7 @@ if (typeof THREE === 'undefined') { hudError('three.js non chargé (réseau)'); 
   function fitDistance() {
     var vHalf = camera.fov * Math.PI / 360;
     var hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
-    return 1.2 / Math.sin(Math.min(vHalf, hHalf));
+    return ${compact ? 1.28 : 1.22} / Math.sin(Math.min(vHalf, hHalf));
   }
   function applyZoom() { camera.position.z = fitDistance() * zoom; }
   applyZoom();
@@ -231,24 +231,19 @@ if (typeof THREE === 'undefined') { hudError('three.js non chargé (réseau)'); 
   function refreshImagery() {
     if (busy) return;
     busy = true;
-    var d0 = utcDate(0), d1 = utcDate(-1), d2 = utcDate(-2);
-    // Empilement chronologique & multi-satellites :
-    // 1. Base Blue Marble intégrale
-    // 2. NOAA-20 J-2 (comblement historique haute couverture)
-    // 3. MODIS Terra J-1 (couvre à 94% la bande Pacifique/antiméridien laissée vide par SNPP)
-    // 4. NOAA-20 J-1 (observation intermédiaire veille)
-    // 5. SNPP J-1 (observation principale veille)
-    // 6. NOAA-20 J0 (prochains passages du jour en temps quasi-réel)
-    // 7. SNPP J0 (prochains passages du jour en temps quasi-réel)
+    var d0 = utcDate(0), d1 = utcDate(-1);
+    // Empilement chronologique & multi-satellites haute performance :
+    // 1. Base Blue Marble intégrale (instantanée)
+    // 2. NOAA-20 J-1 (observation veille)
+    // 3. SNPP J-1 (observation principale veille)
+    // 4. NOAA-20 J0 & SNPP J0 (prochains passages du jour en temps quasi-réel)
     var stack = [
-      { layer: N20, date: d2 },
-      { layer: TERRA, date: d1 },
       { layer: N20, date: d1 },
       { layer: SNPP, date: d1 },
       { layer: N20, date: d0 },
       { layer: SNPP, date: d0 }
     ];
-    var loads = stack.map(function (s) { return load(gibsLayerUrl(s.layer, s.date), 25000).catch(function () { return null; }); });
+    var loads = stack.map(function (s) { return load(gibsLayerUrl(s.layer, s.date), 9000).catch(function () { return null; }); });
     loadBase().then(function (baseOk) {
       return Promise.all(loads).then(function (imgs) {
         var any = false;
@@ -271,7 +266,7 @@ if (typeof THREE === 'undefined') { hudError('three.js non chargé (réseau)'); 
   // ── Rotation tactile ────────────────────────────────────────────
   var drag = false, px = 0, py = 0, vx = 0, vy = 0, pinch = 0;
   function down(e) {
-    drag = true; vx = vy = 0;
+    drag = true; vx = vy = 0; targetRotY = null;
     var t = e.touches ? e.touches[0] : e; px = t.clientX; py = t.clientY;
     if (e.touches && e.touches.length === 2) pinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
   }
@@ -296,18 +291,36 @@ if (typeof THREE === 'undefined') { hudError('three.js non chargé (réseau)'); 
   window.addEventListener('mousemove', move);
   window.addEventListener('mouseup', up);
 
-  // Recentrage dynamique sur une longitude (Vue Locale / Kaaba)
+  // Recentrage dynamique fluide sur une longitude (Vue Locale / Kaaba) avec interpolation sphérique à 60 fps
+  var targetRotY = null;
+  var targetRotX = 0.16;
   window.setCenterLon = function(targetLon) {
-    earth.rotation.y = (-targetLon - 90) * Math.PI / 180;
-    earth.rotation.x = 0.16;
+    var dest = (-targetLon - 90) * Math.PI / 180;
+    var cur = earth.rotation.y;
+    var twoPi = Math.PI * 2;
+    var diff = ((dest - cur) % twoPi + twoPi * 1.5) % twoPi - Math.PI;
+    targetRotY = cur + diff;
+    targetRotX = 0.16;
     vx = 0; vy = 0;
   };
 
   (function loop() {
     requestAnimationFrame(loop);
     if (!drag) {
-      earth.rotation.y += vx; earth.rotation.x = Math.max(-1.4, Math.min(1.4, earth.rotation.x + vy));
-      vx *= 0.94; vy *= 0.94;
+      if (targetRotY !== null) {
+        earth.rotation.y += (targetRotY - earth.rotation.y) * 0.1;
+        earth.rotation.x += (targetRotX - earth.rotation.x) * 0.1;
+        if (Math.abs(targetRotY - earth.rotation.y) < 0.001) {
+          earth.rotation.y = targetRotY;
+          earth.rotation.x = targetRotX;
+          targetRotY = null;
+        }
+      } else {
+        earth.rotation.y += vx; earth.rotation.x = Math.max(-1.4, Math.min(1.4, earth.rotation.x + vy));
+        vx *= 0.94; vy *= 0.94;
+      }
+    } else {
+      targetRotY = null;
     }
     renderer.render(scene, camera);
   })();

@@ -86,47 +86,19 @@ export interface SkyBodies {
     stars: SkyStar[];
 }
 
-function bodyAlt(body: Astronomy.Body, date: Date, obs: Astronomy.Observer): number {
-    const eq = Astronomy.Equator(body, date, obs, true, true);
-    return Astronomy.Horizon(date, obs, eq.ra, eq.dec, 'normal').altitude;
+const FOV_AZ = 220; // 220° de panorama azimutal (de l'Est à l'Ouest)
+
+export function getAzCenter(lat: number): number {
+    return lat < 0 ? 0 : 180;
 }
 
-function findArc(body: Astronomy.Body, nowMs: number, obs: Astronomy.Observer): Arc | null {
-    const step = SAMPLE_MIN * 60000;
-    const n = Math.round((HALF_WINDOW_H * 60) / SAMPLE_MIN);
-    const s: Array<{ t: number; alt: number }> = [];
-    for (let k = -n; k <= n; k++) {
-        const t = nowMs + k * step;
-        s.push({ t, alt: bodyAlt(body, new Date(t), obs) });
-    }
-    if (s[n].alt < THRESH) return null;
-
-    let a = n;
-    while (a > 0 && s[a - 1].alt >= THRESH) a--;
-    let b = n;
-    while (b < s.length - 1 && s[b + 1].alt >= THRESH) b++;
-
-    let t0 = s[a].t;
-    if (a > 0) {
-        const p = s[a - 1], q = s[a];
-        t0 = p.t + ((THRESH - p.alt) / (q.alt - p.alt)) * (q.t - p.t);
-    }
-    let t1 = s[b].t;
-    if (b < s.length - 1) {
-        const p = s[b], q = s[b + 1];
-        t1 = p.t + ((p.alt - THRESH) / (p.alt - q.alt)) * (q.t - p.t);
-    }
-    return { t0, t1, points: s.slice(a, b + 1) };
-}
-
-const arcCache = new Map<string, Arc | null>();
-function cachedArc(body: Astronomy.Body, nowMs: number, lat: number, lon: number, obs: Astronomy.Observer) {
-    const key = `${body}|${Math.floor(nowMs / 600000)}|${lat.toFixed(2)}|${lon.toFixed(2)}`;
-    if (arcCache.has(key)) return arcCache.get(key)!;
-    const arc = findArc(body, nowMs, obs);
-    arcCache.set(key, arc);
-    if (arcCache.size > 12) arcCache.delete(arcCache.keys().next().value as string);
-    return arc;
+export function azAltToX(az: number, lat: number): number {
+    const { xMin, xMax } = BANNER_SKY;
+    const pxPerAzDeg = (xMax - xMin) / FOV_AZ;
+    const xCenter = (xMin + xMax) / 2;
+    const azCenter = getAzCenter(lat);
+    const deltaAz = ((az - azCenter + 540) % 360) - 180;
+    return xCenter + (lat < 0 ? -deltaAz : deltaAz) * pxPerAzDeg;
 }
 
 export function altitudeToY(alt: number): number {
@@ -135,10 +107,64 @@ export function altitudeToY(alt: number): number {
     return yHorizon - alt * pxPerDegBelow;
 }
 
-function progressToX(p: number, lat: number): number {
-    const { xMin, xMax, width } = BANNER_SKY;
-    const x = xMin + (xMax - xMin) * clamp(p, 0, 1);
-    return lat < 0 ? width - x : x; // hémisphère Sud : on regarde vers le Nord, l'Est est à droite
+/**
+ * Calcul rigoureux de la Trajectoire Réelle d'un astre (Diurnal Path).
+ * Identique au calcul de la Voûte Céleste (CelestialMeridianSkyChart) : échantillonnage azimutal et altitudinal
+ * d'un horizon à l'autre autour du transit méridien, reliant fidèlement les positions réelles de l'astre.
+ */
+function computeRealDiurnalArc(
+    body: Astronomy.Body,
+    date: Date,
+    lat: number,
+    lon: number,
+    obs: Astronomy.Observer
+): Array<[number, number]> {
+    try {
+        const searchStart = new Date(date.getTime() - 14 * 3600000);
+        const t1 = Astronomy.SearchHourAngle(body, obs, 0, searchStart);
+        let transitTime = t1.time.date;
+        if (date.getTime() - transitTime.getTime() > 14 * 3600000) {
+            const t2 = Astronomy.SearchHourAngle(body, obs, 0, new Date(transitTime.getTime() + 3600000));
+            transitTime = t2.time.date;
+        }
+
+        const pts: Array<[number, number]> = [];
+        // Échantillonnage continu d'un horizon à l'autre (-8h à +8h autour du transit)
+        for (let t = -8.0; t <= 8.0; t += 0.15) {
+            const sampleTime = new Date(transitTime.getTime() + t * 3600000);
+            const eq = Astronomy.Equator(body, sampleTime, obs, true, true);
+            const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
+
+            if (h.altitude >= -0.8) {
+                const alt = Math.max(0, h.altitude);
+                const x = azAltToX(h.azimuth, lat);
+                const y = altitudeToY(alt);
+                if (x >= 20 && x <= BANNER_SKY.width - 20) {
+                    pts.push([x, y]);
+                }
+            }
+        }
+        pts.sort((a, b) => a[0] - b[0]);
+        return pts;
+    } catch {
+        return [];
+    }
+}
+
+const realArcCache = new Map<string, Array<[number, number]>>();
+function cachedRealArc(
+    body: Astronomy.Body,
+    nowMs: number,
+    lat: number,
+    lon: number,
+    obs: Astronomy.Observer
+): Array<[number, number]> {
+    const key = `${body}|${Math.floor(nowMs / 600000)}|${lat.toFixed(2)}|${lon.toFixed(2)}`;
+    if (realArcCache.has(key)) return realArcCache.get(key)!;
+    const arc = computeRealDiurnalArc(body, new Date(nowMs), lat, lon, obs);
+    realArcCache.set(key, arc);
+    if (realArcCache.size > 12) realArcCache.delete(realArcCache.keys().next().value as string);
+    return arc;
 }
 
 function bodyState(
@@ -149,21 +175,13 @@ function bodyState(
     obs: Astronomy.Observer
 ): { state: SkyBodyState; arc: Array<[number, number]> } {
     const nowMs = date.getTime();
-    const alt = bodyAlt(body, date, obs);
-    const arc = cachedArc(body, nowMs, lat, lon, obs);
+    const eq = Astronomy.Equator(body, date, obs, true, true);
+    const hor = Astronomy.Horizon(date, obs, eq.ra, eq.dec, 'normal');
+    const x = azAltToX(hor.azimuth, lat);
+    const y = altitudeToY(hor.altitude);
+    const arcPts = cachedRealArc(body, nowMs, lat, lon, obs);
 
-    let progress = 0.5;
-    let arcPts: Array<[number, number]> = [];
-    if (arc && arc.t1 > arc.t0) {
-        progress = (nowMs - arc.t0) / (arc.t1 - arc.t0);
-        arcPts = arc.points
-            .filter((p) => p.alt >= 0)
-            .map((p) => [
-                progressToX((p.t - arc.t0) / (arc.t1 - arc.t0), lat),
-                altitudeToY(p.alt),
-            ] as [number, number]);
-    }
-    return { state: { alt, x: progressToX(progress, lat), y: altitudeToY(alt) }, arc: arcPts };
+    return { state: { alt: hor.altitude, x, y }, arc: arcPts };
 }
 
 /** Phase de la Lune à une date et un lieu donnés (pour les icônes). */
@@ -186,17 +204,12 @@ export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodie
 
     // ── Étoiles authentiques au-dessus de l'horizon en temps réel ──
     const stars: SkyStar[] = [];
-    const azCenter = lat < 0 ? 0 : 180; // Hémisphère Sud regarde vers le Nord (0°), Hémisphère Nord vers le Sud (180°)
-    const fovAz = 220; // 220° de panorama azimutal étendu
-    const pxPerAzDeg = (BANNER_SKY.xMax - BANNER_SKY.xMin) / fovAz;
-    const xCenter = (BANNER_SKY.xMin + BANNER_SKY.xMax) / 2;
 
     for (const s of BRIGHT_STARS) {
         try {
             const h0 = Astronomy.Horizon(date, obs, s.ra, s.dec, 'normal');
             if (h0.altitude > 0) {
-                let deltaAz = ((h0.azimuth - azCenter + 540) % 360) - 180;
-                const x = xCenter + (lat < 0 ? -deltaAz : deltaAz) * pxPerAzDeg;
+                const x = azAltToX(h0.azimuth, lat);
                 const y = altitudeToY(h0.altitude);
 
                 // Cadre visible de la bannière
@@ -343,19 +356,22 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
         }
     }
 
-    // Trajectoires (pointillés discrets)
+    // Trajectoires célestes réelles (distinction Soleil Or Éclatant / Lune Argent, parfaitement lisibles)
     const sunArcVis = smoothstep(-6, 0, opt.sunAlt);
     const sunD = arcPath(b.sunArc);
     if (sunD && sunArcVis > 0.02) {
-        out += `<path d="${sunD}" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 9" opacity="${(0.22 * sunArcVis).toFixed(2)}"/>`;
+        // Trajectoire solaire : Or solaire éclatant (#FDE047), tirets longs et nets, haute visibilité
+        const sunOp = (0.85 * sunArcVis).toFixed(2);
+        out += `<path d="${sunD}" fill="none" stroke="#FDE047" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="6 7" opacity="${sunOp}"/>`;
     }
     const moonD = arcPath(b.moonArc);
     if (moonD) {
         const nightness = 1 - smoothstep(-8, 2, opt.sunAlt);
-        // Masquer la trajectoire lunaire de jour (soleil bien levé + lune sous l'horizon)
-        const moonArcOp = (opt.sunAlt > 2 && b.moon.alt < -2) ? 0 : (0.1 + 0.14 * nightness);
+        // Masquer la trajectoire lunaire de jour uniquement si la Lune est sous l'horizon
+        const moonArcOp = (opt.sunAlt > 2 && b.moon.alt < -2) ? 0 : (0.35 + 0.20 * nightness);
         if (moonArcOp > 0.01) {
-            out += `<path d="${moonD}" fill="none" stroke="#dbe7ff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 9" opacity="${moonArcOp.toFixed(2)}"/>`;
+            // Trajectoire lunaire : Blanc nacré argenté céleste, perles fines
+            out += `<path d="${moonD}" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 7" opacity="${moonArcOp.toFixed(2)}"/>`;
         }
     }
 
