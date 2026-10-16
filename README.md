@@ -8,9 +8,9 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-MIT-0F4D44.svg?style=for-the-badge)](LICENSE)
 
-**Observatoire céleste, Détection du Hilal & Rapports d'observation en temps réel, Horaires de prière islamiques de très haute précision, Saint Coran avec récitation audio, 8 Widgets Android, Cosmologie coranique et Alignement solaire de la Qibla (*Ta'āmud*).**
+**Observatoire céleste, Détection du Hilal & Rapports d'observation en temps réel, Horaires de prière islamiques de très haute précision, Saint Coran avec récitation audio, 8 Widgets Android, Cosmologie coranique, Concordance Fiqh & Astronomie et Alignement solaire de la Qibla (*Ta'āmud*).**
 
-[Fonctionnalités](#-fonctionnalités-majeures) • [Observatoire Hilal & Rapports](#-8-observatoire-du-nouveau-croissant-hilal--générateur-de-rapports-temps-réel-exclusivité-29ᵉ-soir) • [Saint Coran](#-4-module-saint-coran-complet-القرآن-الكريم) • [Cosmologie](#-3-cosmologie-coranique--espace--temps) • [8 Widgets Android](#-les-8-widgets-android-natifs) • [Design System](#-charte-graphique--design-system) • [Architecture](#-architecture-du-projet) • [Scripts & Outils](#-scripts-et-outils)
+[Fonctionnalités](#-fonctionnalités-majeures) • [Observatoire Hilal & Rapports](#-8-observatoire-du-nouveau-croissant-hilal--générateur-de-rapports-temps-réel-exclusivité-29ᵉ-soir) • [Saint Coran](#-4-module-saint-coran-complet-القرآن-الكريم) • [Cosmologie](#-3-cosmologie-coranique--espace--temps) • [Concordance Fiqh & Astronomie](#-10-concordance-astronomie--fiqh--expertise--rapports-officiels) • [8 Widgets Android](#-les-8-widgets-android-natifs) • [Design System](#-charte-graphique--design-system) • [Architecture](#-architecture-du-projet) • [Scripts & Outils](#-scripts-et-outils)
 
 </div>
 
@@ -112,21 +112,28 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
   - **Orientation du Disque Solaire ($P$) & Angle Parallactique ($q$)** : Angle de position du pôle nord solaire ($P$) et rotation apparente du disque par rapport au zénith de l'observateur.
   - **Diamètre Angulaire Apparent & Latitude Héliographique ($B_0$)** : Diamètre angulaire apparent en minutes et secondes d'arc et inclinaison du centre du disque solaire.
   - **Design Conforme Wal-Asr** : `GoldBorderCard`, palette Crème `#F2E7D2` / Émeraude / Or 7-stops, typographie Outfit, bilingue FR / EN / AR avec support RTL natif.
-- **Phénomène céleste de la Qibla (`TaamudSunQiblaCard`)** : Calcul trigonométrique en temps réel du passage du Soleil pile au zénith de la Sainte Kaaba (les **28 mai** à 12h18 et **16 juillet** à 12h27 heure de La Mecque).
-- **Haute précision astronomique DMS** : Télémétrie en degrés, minutes et secondes d'arc :
-  - Hauteur solaire zénithale : $89^\circ 58' 16''$ ($89.9712^\circ$)
-  - Déclinaison solaire : $+21^\circ 27' 04''$
-  - Écart au zénith parfait : $0^\circ 01' 44''$
-  - Ombre projetée : $< 0.5\text{ mm}$ (absence totale d'ombre)
-- **Graphique vectoriel interactif SVG** : Modélisation en direct de l'axe solaire, de l'azimut et de l'alignement universel de la Qibla par l'ombre inversée.
+- **Alignement Solaire Sacré de la Qibla (*Ta'āmud ash-Shams*) (`TaamudSunQiblaCard`)** :
+  - **Moteur Temporel Dynamique & Formulations Contextuelles (`getDynamicTaamudExplanation` dans `src/lib/taamudService.ts`)** : Calcul trigonométrique prédictif en temps réel du passage du Soleil à la verticale absolue de la Sainte Kaaba (les **28 mai** à 12h18 et **16 juillet** à 12h27 heure de La Mecque). L'application détermine automatiquement si les dates sont passées pour l'année en cours, imminentes avec compte à rebours jours/heures/minutes, ou programmées pour l'année suivante, en adaptant avec rigueur les formulations théologiques et scientifiques en français, anglais et arabe.
+  - **Haute précision astrométrique DMS** : Télémétrie en degrés, minutes et secondes d'arc :
+    - Hauteur solaire zénithale : $89^\circ 58' 16''$ ($89.9712^\circ$)
+    - Déclinaison solaire : $+21^\circ 27' 04''$
+    - Écart au zénith parfait : $0^\circ 01' 44''$
+    - Ombre projetée : $< 0.5\text{ mm}$ (absence totale d'ombre physique)
+  - **Graphique vectoriel interactif SVG** : Modélisation en direct de l'axe solaire, de l'azimut et de l'alignement universel de la Qibla par l'ombre inversée.
+- **Tableau Comparatif des Éphémérides 2024–2035 (`TaamudEphemerisHistoryCard`)** :
+  - Carte CTA déployable modélisant les 24 passages du Soleil au zénith de la Kaaba sur plus d'une décennie avec scrollbar tactile dédiée, date grégorienne, heure exacte UTC et La Mecque, hauteur d'élévation ($89.97^\circ$) et confirmation de l'absence d'ombre.
+- **Verset Coranique de l'Enroulement Cosmique (`ZumarVerseCard`)** :
+  - Méditation du verset sacré de la **Sourate Az-Zumar (39:5)** (*Yukawwiru al-layla 'alā an-nahār...* / *« Il enroule la nuit sur le jour et enroule le jour sur la nuit, et Il a assujetti le soleil et la lune, chacun poursuivant sa course jusqu'à un terme fixé... »*) précédant harmonieusement le Globe 3D Cesium et la Sphère Céleste Three.js.
 
 ### 🌌 3. Cosmologie Coranique · Espace & Temps
-- Traité interactif (`QuranSpaceTimeCorrelationCard`) documentant les 5 grandes correspondances célestes et théologiques où le Coran unifie la **direction** ($l'\text{Espace}$ / la Qibla) et le **temps** ($le\text{ Mīqāt}$ / les heures de prière) :
-  1. **L'Ombre et le Soleil** : La mesure du temps qui révèle la direction *(Sourate Al-Furqān 25:45-46)*.
-  2. **Al-Mashriq et Al-Maghrib** : La fusion de l'espace et du temps *(Sourate Al-Baqarah 2:115 & 2:144)*.
-  3. **Les Étoiles** : Horloges de la nuit et boussoles de la Qibla *(Sourates An-Nahl 16:16 & Al-An'ām 6:97)*.
-  4. **Le Mīqāt et le Shatr** : Les deux coordonnées cosmiques inséparables de la Prière *(Sourates An-Nisā' 4:103 & Al-Baqarah 2:144)*.
-  5. **Le Seigneur des deux Levants et des deux Couchants** : Le cycle des saisons et l'angle azimutal *(Sourate Ar-Rahmān 55:17)*.
+- **Bouton CTA Déployable Haute Fidélité (`QuranSpaceTimeCorrelationCard`)** :
+  - Encadré par le dégradé d'Or Métallique 7-stops (`GoldBorderCard`), avec icône céleste (`planet-outline`), chevron interactif, animation fluide (`LayoutAnimation.easeInEaseOut`) et bouton de repli inférieur (`▲ Réduire la cosmologie coranique`).
+  - Documente les 5 grandes correspondances célestes et théologiques où le Saint Coran unifie la **direction** ($l'\text{Espace}$ / la Qibla) et le **temps** ($le\text{ Mīqāt}$ / les heures de prière) :
+    1. **L'Ombre et le Soleil** : La mesure du temps qui révèle la direction *(Sourate Al-Furqān 25:45-46)* — intégrant en direct le moteur dynamique du *Ta'āmud*.
+    2. **Al-Mashriq et Al-Maghrib** : La fusion de l'espace et du temps *(Sourate Al-Baqarah 2:115 & 2:144)*.
+    3. **Les Étoiles** : Horloges de la nuit et boussoles de la Qibla *(Sourates An-Nahl 16:16 & Al-An'ām 6:97)*.
+    4. **Le Mīqāt et le Shatr** : Les deux coordonnées cosmiques inséparables de la Prière *(Sourates An-Nisā' 4:103 & Al-Baqarah 2:144)*.
+    5. **Le Seigneur des deux Levants et des deux Couchants** : Le cycle des saisons et l'angle azimutal *(Sourate Ar-Rahmān 55:17)*.
 
 ### 📖 4. Module Saint Coran Complet (القرآن الكريم)
 - **114 sourates complètes intégrées en local** (6 236 versets) dans `assets/quran/surahs/`.
@@ -141,9 +148,12 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
   - Saad Al-Ghamdi (سعد الغامدي)
   - Maher Al-Muaiqly (ماهر المعيقلي)
   - Abu Bakr Al-Shatri (أبو بكر الشاطري)
-- **Lecteur audio fluide (`expo-audio`)** :
+- **Lecteur audio fluide (`expo-audio`) & Ergonomie Récitée** :
+  - **Îlot d'Onglets Flottant Fixe (`QuranTabBar`)** : Barre d'outils suspendue avec fondu dégradé vertical et 5 boutons d'action centrés.
+  - **Bouton CTA de Sourate Unifié** : Titre et sélecteur de sourate fusionnés en un CTA unique au contour d'or 7-stops ouvrant la sélection instantanée des 114 sourates.
+  - **Modale de Sélection Directe de Verset (`AyahPickerModal`)** : Grille paginée ergonomique pour sauter directement au verset souhaité sans défilement fastidieux, avec marge de sécurité anti-rognage.
+  - **Contrôles Audio Avancés & Persistance** : Boutons de saut direct au Début (`⏮`) ou à la Fin (`⏭`) de la sourate, centrage vertical automatique du verset en cours de récitation, mini-lecteur persistant flottant (`QuranMiniPlayer`) et mémorisation instantanée du verset d'écoute.
   - Streaming audio haute fidélité avec lecture continue verset par verset ou sourate entière.
-  - Mini-lecteur persistant flottant (`QuranMiniPlayer`) avec reprise, pause, navigation et fermeture.
   - Modale de lecture immersive (`QuranModal`) avec surlignage synchronisé du verset en cours d'écoute.
 
 ### 🌙 5. Mode AOD (Always-On Display) / Veilleuse Céleste
@@ -153,11 +163,11 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
 - **Protection anti-burn-in OLED** : Micro-déplacement imperceptible des pixels à intervalle régulier.
 - **Gestion oculaire & énergie** : 3 modes de luminosité tactile (Normal, Nuit, Eco OLED), bascule d'affichage des secondes et maintien d'écran actif (`expo-keep-awake`).
 
-### 🧭 6. Boussole Qibla Gyroscopique WGS 84
+### 🧭 6. Boussole Qibla Gyroscopique WGS 84 & Capteurs 9-Axes
 - Détection magnétique et inertielle en temps réel via les capteurs matériels (`expo-sensors`).
 - Calcul géodésique grand-cercle (orthodromique) vers les coordonnées de la Sainte Kaaba ($21.4225241^\circ\text{ N}, 39.8261818^\circ\text{ E}$, élévation $277\text{ m}$).
 - Déclinaison magnétique mondiale corrigée en direct (`geomagnetism`).
-- Retour haptique tactile (`expo-haptics`) dès l'alignement exact avec l'axe de la Mecque.
+- **Bascule Capteurs 9-Axes en Direct (`9-Axis Compass Toggle`) & Recentrage** : Contrôle tactile pour basculer entre la boussole gyroscopique fluide et l'analyse brute 9-axes, avec bouton de recentrage instantané (`re-center`) et guidage haptique (`expo-haptics`) dès l'alignement exact avec l'axe de la Mecque.
 
 ### ☀️🌙 7. Éphémérides Célestes & Architecture de Rendu Lunaire NASA (NASA SVS 4310)
 
@@ -220,6 +230,18 @@ Cette architecture unique alimente en temps réel :
 - **Carte des Astres Visibles (`VisibleCelestialBodiesCard.tsx`)** : Représentation astronomique de la Lune au-dessus de l'horizon.
 - **Mode AOD / Veilleuse Céleste (`AlwaysOnDisplayModal.tsx`)** : Cliché NASA calibré en direct sur le chevet.
 - **Widgets Android 4×3 Dashboard & 2×2 Hijri** : Affichage photo-réaliste temps réel.
+
+#### 🔭 Perspective, Surface Lunaire & Optique Atmosphérique
+- **Module Déployable « Perspective & Surface Lunaire » (`MoonDetailView.tsx`)** :
+  - Carte CTA déployable bordée du dégradé d'Or 7-stops articulant un parcours didactique rigoureusement numéroté (1, 1.1, 1.2, 2, 2.1, 2.2) :
+    - *1. Perspective & Orientation Locale* : Angle de position du limbe ($q$), angle parallactique ($\eta$) et angle zénithal ($\chi = q - \eta$) restituant l'inclinaison apparente exacte des cornes du croissant dans le ciel de l'observateur.
+    - *2. Librations Lunaires & Surface Visible* : Calcul des balancements géométriques et physiques en latitude ($b$) et longitude ($l$), dévoilant jusqu'à $59\%$ de la surface lunaire totale depuis la Terre.
+    - *3. Métriques Célestes en Temps Réel* : Recalcul à la seconde de la distance Terre-Lune (périgée/apogée), du diamètre angulaire et de l'âge synodique.
+- **Module Optique Atmosphérique & Extinction Céleste (`AtmosphericOpticsCard.tsx`)** :
+  - **Réfraction Astronomique Standard (G.G. Bennett 1982)** corrigée en temps réel de la pression barométrique et température locales.
+  - **Masse d'Air Optique Relative (Kasten & Young 1989)** : Modélisation continue du trajet optique des rayons lumineux du zénith jusqu'à l'horizon rasé.
+  - **Extinction Atmosphérique Photométrique (Hardie 1962)** : Atténuation en magnitudes stellaires.
+  - **Atmosphère Réelle & Épaisseur Optique des Aérosols (Copernicus CAMS)** : Données réelles d'AOD 550 nm et de poussières désertiques en suspension.
 
 ### 🌙 8. Observatoire du Nouveau Croissant (*Hilal*) & Générateur de Rapports Temps Réel (Exclusivité 29ᵉ Soir)
 
@@ -288,7 +310,37 @@ Cette architecture unique alimente en temps réel :
 - **Cartes de versets thématiques & Partage** :
   - Rapprochement spirituel entre le temps céleste et les passages coraniques (`CelestialVerseCard`, `WeatherVerseCard`, `VerseOfTheDayCard`) et module de partage d'images haute résolution (`VerseShareModal`).
 
-### 🔔 10. Notifications & Notification Permanente
+### 📜 10. Concordance Astronomie & Fiqh — Expertise & Rapports Officiels
+- **Rapprochement Méthodologique & Canonique (`AstronomyFiqhConcordanceCard.tsx`)** :
+  - Pont rigoureux entre les sources sacrées du droit musulman (Coran, Sunnah, consensus des juristes/*Ijmā'*) et la mécanique céleste moderne.
+  - Analyse détaillée des 8 grands marqueurs spatio-temporels :
+    1. *Fajr Sadiq (Aube véritable)* vs *Fajr Kadhib (Aube fausse / Lumière zodiacale)* — seuils crépusculaires solaires de $15^\circ$ à $18^\circ$ sous l'horizon.
+    2. *Shourouq (Lever du Soleil)* : Dépression apparente et réfraction de Bennett 1982 ($h = -0^\circ 50'$).
+    3. *Zawal (Zénith & Déclinaison)* : Passage au méridien local et calcul du début de Dhuhr.
+    4. *Asr* : Règle de l'ombre de l'objet ($1\times$ pour Shafi'i/Maliki/Hanbali vs $2\times$ pour Hanafi).
+    5. *Maghrib (Coucher du Soleil)* : Disparition géométrique complète du disque solaire sous l'horizon topocentrique ($h = -0^\circ 50'$).
+    6. *Isha (Disparition du Crépuscule rouge/blanc)* : Angle de dépression sous l'horizon.
+    7. *Qibla WGS 84* : Orthodromie sphérique vers la Kaaba et correction géomagnétique mondiale.
+    8. *Nouveau Croissant (Hilal)* : Critères astronomiques de conjonction et visibilité oculaire (Danjon, Odeh, Yallop).
+- **Générateur & Exportateur de Rapports d'Expertise (`ConcordanceReportModal.tsx`)** :
+  - **Génération Native de Documents PDF (`expo-print`)** : Mise en page professionnelle certifiée Wal-Asr, avec en-têtes officiels, calligraphie arabe sacrée, typographie Outfit et métriques astrométriques complètes.
+  - **Partage Universel Multilingue (`expo-sharing`)** : Export instantané en PDF ou texte brut vers WhatsApp, Telegram, Email, SMS et comités théologiques d'observation.
+
+### ✨ 11. Paramètres & Vocation Universelle (CTAs Déployables GoldBorder)
+L'onglet *À propos* de la modale des paramètres ([SettingsModal.tsx](file:///c:/Users/AI_SSE/wal-asr/src/components/SettingsModal.tsx)) est orchestré autour de 3 grands boutons **CTAs déployables** [GoldBorderCard](file:///c:/Users/AI_SSE/wal-asr/src/components/GoldBorderCard.tsx) fidèles à la charte Wal-Asr (contour or métallisé 1.5px, fond opaque selon le thème clair/sombre, animations fluides `LayoutAnimation` et boutons de repliage dédiés) :
+1. **✨ Vocation & Convergence Universelle** :
+   - Méditation du verset d'union de la **Sourate Āli 'Imrān (3:103)** (*Wa'tasimū bi-habli Allāhi jamī'an...*), faisant écho direct au numéro 103 de la **Sourate Al-Asr**.
+   - Méditation du verset de la **Sourate Yūnus (10:35)** (*Qul hal min shurakā'ikum man yahdī ilā al-haqq...*).
+   - Récitation audio intégrée avec bouton de lecture doré métallisé 7-stops et modales de partage social dédiées ([VerseShareModal.tsx](file:///c:/Users/AI_SSE/wal-asr/src/components/VerseShareModal.tsx)).
+   - Bouton inférieur de repli : `▲ Réduire la vocation universelle`.
+2. **⚙️ Moteurs Scientifiques & Géodésie** :
+   - Déploiement interactif des 4 piliers technologiques : Éphémérides astronomiques locales, Horaires islamiques certifiés, Calendrier lunaire Oumm al-Qura KACST, et Qibla sensori-motrice WGS 84.
+   - Bouton inférieur de repli : `▲ Réduire les moteurs scientifiques`.
+3. **🌌 Cosmologie Coranique · Espace & Temps** :
+   - Accès immédiat au traité interactif des 5 corrélations célestes et géodésiques unifiant l'espace et le temps coranique ([QuranSpaceTimeCorrelationCard.tsx](file:///c:/Users/AI_SSE/wal-asr/src/components/QuranSpaceTimeCorrelationCard.tsx)).
+   - Bouton inférieur de repli : `▲ Réduire la cosmologie coranique`.
+
+### 🔔 12. Notifications & Notification Permanente
 - Moteur de notification propulsé par **Notifee** (`@notifee/react-native`) avec canaux d'importance maximale (`HIGH_IMPORTANCE`).
 - Notification permanente de la prière en cours avec barre de progression temporelle et dégradé métallique du thème actif.
 - Gestion d'Adhans complets et pré-écoute interactive scrubbable (`AudioScrubberBar`).
@@ -363,6 +415,7 @@ wal-asr/
 ├── scripts/                         # Outils de build, thème, audit et maintenance
 │   ├── audit/                       # Suite d'audit astrophysique (run-astronomy-audit.ts)
 │   ├── measure-moon-frames.py       # Mesure photométrique des 236 frames NASA (Pillow & NumPy)
+│   ├── check-moon-orientation.ts    # Validation mathématique de l'orientation du limbe lunaire
 │   ├── build-and-deploy-apk.ps1     # Pipeline de compilation Release & déploiement ADB
 │   ├── theme-studio.mjs             # Theme Studio CLI pour inspecter et tester les palettes
 │   ├── generate-widget-previews.mjs # Générateur des 8 rendus de widgets (SVG & PNG)
@@ -374,34 +427,37 @@ wal-asr/
 │   │   ├── walasrSvg.ts             # Emblèmes officiels inlinés
 │   │   └── walasrLogoSvg.ts         # Déclinaisons de logos
 │   ├── components/                  # Composants visuels React Native
-│   │   ├── quran/                   # Lecteur, modales de sourates et récitateurs
-│   │   ├── compass/                 # Boussole Qibla gyroscopique
+│   │   ├── quran/                   # Lecteur, AyahPickerModal, îlot d'onglets et récitateurs
+│   │   ├── compass/                 # Boussole Qibla gyroscopique 9-axes
 │   │   ├── SaudiUmmAlQuraCard.tsx   # Algorithme officiel d'Oumm al-Qura KACST (La Mecque)
+│   │   ├── AstronomyFiqhConcordanceCard.tsx # Rapprochement Fiqh & Astronomie (8 marqueurs)
+│   │   ├── ConcordanceReportModal.tsx # Générateur officiel de rapports de concordance (Export PDF & Texte)
 │   │   ├── CelestialSphereCard.tsx  # Dôme céleste topocentrique 3D interactif (Three.js)
 │   │   ├── CelestialSphereModal.tsx # Modale immersive plein écran du dôme céleste
 │   │   ├── CesiumGlobeCard.tsx      # Globe terrestre 3D plein écran & rotation tactile libre
-│   │   ├── CesiumCosmicGlobeModal.tsx # Exploration 360° du Globe terrestre en plein écran
+│   │   ├── CesiumCosmicGlobeModal.tsx # Exploration 360° du Globe terrestre 60fps en plein écran
+│   │   ├── ZumarVerseCard.tsx       # Verset de l'Enroulement Cosmique (Az-Zumar 39:5)
 │   │   ├── VisibleCelestialBodiesCard.tsx # Carte du ciel et astres visibles au-dessus de l'horizon
 │   │   ├── JplHorizonsSolarCard.tsx # Éphémérides Solaires NASA JPL Horizons (Modèle DE440)
-│   │   ├── AtmosphericOpticsCard.tsx# Optique atmosphérique (Bennett 1982, CAMS, extinction)
-│   │   ├── TaamudSunQiblaCard.tsx   # Observatoire solaire du Ta'āmud (DMS & SVG)
-│   │   ├── TaamudEphemerisHistoryCard.tsx # Historique et éphémérides comparatives du Ta'āmud
+│   │   ├── AtmosphericOpticsCard.tsx# Optique atmosphérique (Bennett 1982, Kasten-Young, extinction)
+│   │   ├── TaamudSunQiblaCard.tsx   # Observatoire solaire du Ta'āmud (Moteur dynamique & SVG)
+│   │   ├── TaamudEphemerisHistoryCard.tsx # Éphémérides comparatives du Ta'āmud 2024–2035 (Scrollbar)
 │   │   ├── CrescentReportModal.tsx  # Générateur & partage officiel de rapports d'observation Hilal
-│   │   ├── QuranSpaceTimeCorrelationCard.tsx # Cosmologie Coranique Espace & Temps
+│   │   ├── QuranSpaceTimeCorrelationCard.tsx # Cosmologie Coranique Espace & Temps (CTA Déployable GoldBorder)
 │   │   ├── AlwaysOnDisplayModal.tsx # Mode AOD / Veilleuse céleste (Météo Lottie & Lune NASA)
 │   │   ├── DynamicBanner.tsx        # Bannières dynamiques du désert (jour/nuit/lune)
-│   │   ├── GoldBorderCard.tsx       # Composant de contour métallisé 7-stops
+│   │   ├── GoldBorderCard.tsx       # Composant de contour métallisé 7-stops officiel
 │   │   ├── PrayerHeroCard.tsx       # Carte principale de la prière imminente
 │   │   ├── PrayerTimesList.tsx      # Grille des 5 prières quotidiennes
 │   │   ├── WeatherCard.tsx          # Météo 24h avec animations Lottie
 │   │   ├── WeatherLottieIcon.tsx    # Icône météo Lottie dynamique Meteocons & échelle optique
 │   │   ├── MoonNasaImage.tsx        # Rendu photographique réel NASA SVS 4310 unifié
 │   │   ├── MoonPhaseIcon.tsx        # Tracé géométrique vectoriel du terminateur
-│   │   ├── MoonCard.tsx / MoonDetailView.tsx # Phases et terminateur lunaire
+│   │   ├── MoonCard.tsx / MoonDetailView.tsx # Phases, librations et perspective lunaire (CTA Déployable)
 │   │   ├── SunDetailView.tsx        # Trajectoire solaire, télémétrie DSCOVR L1 et observatoire
 │   │   ├── XEphemEarthTerminatorCard.tsx # Planisphère Terre & Terminateur (Satellites IR NOAA/SSEC)
 │   │   ├── VerseShareModal.tsx      # Partage esthétique de cartes de versets (export image)
-│   │   └── SettingsModal.tsx        # Modalité des paramètres complets
+│   │   └── SettingsModal.tsx        # Modalité des paramètres complets (3 CTAs Déployables GoldBorder)
 │   ├── lib/                         # Moteurs de calcul et services
 │   │   ├── moonDisplay.ts           # Source unique de vérité pour l'affichage lunaire (getMoonView)
 │   │   ├── moonFrameData.ts         # Données mesurées des 236 photographies NASA
@@ -417,7 +473,7 @@ wal-asr/
 │   │   ├── jplHorizonsSolarService.ts # Client et calculs d'éphémérides JPL DE440
 │   │   ├── nasaSolarService.ts      # Imagerie SDO (HMI/AIA) & DSCOVR L1 (EPIC)
 │   │   ├── adhan/                   # Calculs astronomiques des prières (local)
-│   │   ├── taamudService.ts         # Calculs géodésiques du zénith à La Mecque
+│   │   ├── taamudService.ts         # Calculs géodésiques du Ta'āmud & formulations temporelles dynamiques
 │   │   ├── tidesService.ts          # Marées océaniques, harmoniques gravitationnelles et coefficients
 │   │   ├── ephemeris.ts             # Service unifié d'éphémérides célestes et solaires
 │   │   ├── skyBodies.ts             # Catalogue et modélisation des corps célestes et planètes
@@ -444,13 +500,13 @@ wal-asr/
 | :--- | :--- |
 | **Plateforme** | [React Native 0.83](https://reactnative.dev/) avec [Expo SDK 55](https://expo.dev/) (Nouvelle Architecture Fabric) |
 | **Langage** | [TypeScript 5.3](https://www.typescriptlang.org/) (Typage strict `noImplicitAny`) |
-| **Moteurs Célestes & 3D** | WebGL / Three.js (Globe 3D photoréaliste & terminateur dynamique), `adhan-js` (calculs locaux), `astronomy-engine` (éphémérides), NASA SVS 4310 & `geomagnetism` (WGS 84) |
+| **Moteurs Célestes & 3D** | WebGL / CesiumJS (Globe 3D photoréaliste 60fps & terminateur dynamique), Three.js (Sphère céleste 3D topocentrique), `react-native-webview`, `adhan-js` (calculs locaux), `astronomy-engine` (éphémérides), NASA SVS 4310 & `geomagnetism` (WGS 84) |
 | **Imagerie Satellitaire** | **NASA GIBS** (VIIRS Suomi-NPP, NOAA-20, MODIS Terra, Blue Marble WMS), **NOAA / SSEC RealEarth™** (Constellation Meteosat, GOES-16/18, Himawari-9, Infrarouge thermique 10.7 µm) |
 | **Météorologie & NWP** | **Open-Meteo** (Modèles haute résolution ECMWF IFS ~9 km, GFS NOAA ~13 km, DWD ICON) |
 | **Notifications** | [@notifee/react-native](https://notifee.app/) (Haute priorité & notification continue avec barre de progression) |
 | **Audio** | `expo-audio` (Streaming et lecture continue des récitations coraniques et Adhans) |
-| **Capteurs & Écran** | `expo-sensors`, `expo-location`, `expo-haptics`, `expo-keep-awake` |
-| **Graphismes & Partage** | `react-native-svg`, `lottie-react-native` (Meteocons), `react-native-view-shot` & `expo-sharing` |
+| **Capteurs & Écran** | `expo-sensors` (Magnétomètre, accéléromètre, boussole 9-axes), `expo-location`, `expo-haptics`, `expo-keep-awake` |
+| **Graphismes, Impression & Partage** | `react-native-svg`, `lottie-react-native` (Meteocons), `expo-print` (Génération PDF certifiée des rapports Fiqh), `react-native-view-shot` & `expo-sharing` |
 | **Typographie** | `@expo-google-fonts/outfit` & calligraphie arabe sacrée `KFGQPC Uthmanic Hafs` |
 | **Persistance** | `@react-native-async-storage/async-storage` |
 
