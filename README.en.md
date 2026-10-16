@@ -1,6 +1,10 @@
-# Wal-Asr (وَالْعَصْرِ)
-
 <div align="center">
+
+<img src="assets/01_walasr.png" width="128" height="128" alt="Wal-Asr Icon" style="border-radius: 28px;" />
+<br><br>
+<img src="assets/walasr-logo-gold-header.png" width="320" alt="Wal-Asr Logo" />
+
+# Wal-Asr (وَالْعَصْرِ)
 
 ![Wal-Asr Badge](https://img.shields.io/badge/Wal--Asr-%D9%88%D9%8E%D8%A7%D9%84%D8%B9%D9%8E%D8%B5%D9%92%D8%B1%D9%90-0F4D44?style=for-the-badge)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactnative.dev/)
@@ -8,9 +12,11 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-MIT-0F4D44.svg?style=for-the-badge)](LICENSE)
 
-**Celestial observatory, Hilal detection & real-time observation reports, high-precision Islamic prayer times, Holy Quran with audio recitation, 8 Android Widgets, Quranic cosmology, Fiqh & Astronomy concordance, and solar Qibla alignment (*Ta'āmud*).**
+<p>
+  <b>Celestial observatory, Hilal detection & real-time observation reports, high-precision Islamic prayer times, Holy Quran with audio recitation, 8 Android Widgets, Quranic cosmology, Fiqh & Astronomy concordance, and solar Qibla alignment (<i>Ta'āmud</i>).</b>
+</p>
 
-<p align="center">
+<p>
   <b>Langues / Languages / اللغات :</b><br>
   <a href="README.md">Français</a> • <b>English</b> • <a href="README.ar.md">العربية</a>
 </p>

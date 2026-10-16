@@ -1,8 +1,12 @@
 <div dir="rtl">
 
-# والعصر (Wal-Asr)
-
 <div align="center">
+
+<img src="assets/01_walasr.png" width="128" height="128" alt="Wal-Asr Icon" style="border-radius: 28px;" />
+<br><br>
+<img src="assets/walasr-logo-gold-header.png" width="320" alt="Wal-Asr Logo" />
+
+# والعصر (Wal-Asr)
 
 ![Wal-Asr Badge](https://img.shields.io/badge/Wal--Asr-%D9%88%D9%8E%D8%A7%D9%84%D8%B9%D9%8E%D8%B5%D9%92%D8%B1%D9%90-0F4D44?style=for-the-badge)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactnative.dev/)
@@ -10,9 +14,11 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-MIT-0F4D44.svg?style=for-the-badge)](LICENSE)
 
-**مرصد فلكي إسلامي، تحري الهلال والتقارير الرصدية اللحظية، مواقيت صلاة فائقة الدقة، القرآن الكريم كاملاً مع التلاوة الصوتية، 8 ودجات أندرويد أصلية، الكونيات القرآنية، التوافق بين الفقه والفلك، وتعامد الشمس على الكعبة المشرفة.**
+<p>
+  <b>مرصد فلكي إسلامي، تحري الهلال والتقارير الرصدية اللحظية، مواقيت صلاة فائقة الدقة، القرآن الكريم كاملاً مع التلاوة الصوتية، 8 ودجات أندرويد أصلية، الكونيات القرآنية، التوافق بين الفقه والفلك، وتعامد الشمس على الكعبة المشرفة.</b>
+</p>
 
-<p align="center">
+<p>
   <b>اللغات / Langues / Languages :</b><br>
   <a href="README.md">Français</a> • <a href="README.en.md">English</a> • <b>العربية</b>
 </p>
