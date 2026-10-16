@@ -10,7 +10,7 @@
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactnative.dev/)
 [![Expo](https://img.shields.io/badge/Expo_SDK-55-000020?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![License](https://img.shields.io/badge/License-MIT-0F4D44.svg?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/License-GNU_GPLv3-0F4D44.svg?style=for-the-badge)](LICENSE)
 
 <p>
   <b>Celestial observatory, Hilal detection & real-time observation reports, high-precision Islamic prayer times, Holy Quran with audio recitation, 8 Android Widgets, Quranic cosmology, Fiqh & Astronomy concordance, and solar Qibla alignment (<i>Ta'āmud</i>).</b>
