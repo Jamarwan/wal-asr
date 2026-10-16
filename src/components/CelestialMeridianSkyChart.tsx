@@ -20,6 +20,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { MOON_FRAMES } from '../lib/moonFrameMap';
 import { getMoonView } from '../lib/moonDisplay';
+import { buildPolylinePath, PathPoint } from '../lib/skyPath';
 import { BRIGHT_STARS } from '../lib/celestialService';
 import { STAR_SPECTRA } from './StarAstroIcon';
 import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
@@ -58,6 +59,58 @@ const BODIES: BodyConfig[] = [
   { key: 'uranus', body: Astronomy.Body.Uranus, name: { fr: 'Uranus', ar: 'أورانوس', en: 'Uranus' }, size: { w: 22, h: 22 }, color: '#67E8F9' },
   { key: 'pluto', body: Astronomy.Body.Pluto, name: { fr: 'Pluton', ar: 'بلوتو', en: 'Pluto' }, size: { w: 18, h: 18 }, color: '#C084FC' },
 ];
+
+// Paramètres géométriques SVG (largeur 340, hauteur 540 — dôme fluide sans cassure)
+// X : 170 = Sud (180°), 92 = Est (90°), 248 = Ouest (270°) ; échelle azimut : 78 px pour 90°
+// Y : 510 = horizon (0°), 35 = zénith (90°)
+const X_CENTER = 170;
+const PX_PER_AZ_DEG = 78 / 90;
+const Y_HORIZON = 510;
+const PX_PER_ALT_DEG = 475 / 90;
+
+const chartX = (azimuthDeg: number) => X_CENTER + (((azimuthDeg - 180 + 540) % 360) - 180) * PX_PER_AZ_DEG;
+const chartY = (altitudeDeg: number) => Y_HORIZON - altitudeDeg * PX_PER_ALT_DEG;
+
+function makeObserver(viewMode: 'local' | 'kaaba', lat: number, lon: number): Astronomy.Observer {
+  return new Astronomy.Observer(lat, lon, viewMode === 'kaaba' ? (KAABA_COORDINATES.elevation ?? 277) : 0);
+}
+
+// Échantillonnage fin et continu pour un dôme parfaitement arrondi au sommet
+const PATH_TIME_OFFSETS_H: number[] = (() => {
+  const offsets: number[] = [];
+  for (let t = -7.5; t < -1.5; t += 0.1) offsets.push(t);
+  for (let t = -1.5; t <= 1.5; t += 0.02) offsets.push(t);
+  for (let t = 1.52; t <= 7.5; t += 0.1) offsets.push(t);
+  return offsets;
+})();
+
+/**
+ * Trajectoire diurne réelle d'un astre autour de son prochain passage au méridien.
+ * Le chemin est COUPÉ sous l'horizon et quand l'azimut franchit 0°/360° (astre passant au nord du zénith).
+ */
+function computeDiurnalPath(body: Astronomy.Body, obs: Astronomy.Observer, ref: Date): string {
+  try {
+    const searchStart = new Date(ref.getTime() - 12 * 3600000);
+    let transitTime = Astronomy.SearchHourAngle(body, obs, 0, searchStart).time.date;
+    if (ref.getTime() - transitTime.getTime() > 12 * 3600000) {
+      transitTime = Astronomy.SearchHourAngle(body, obs, 0, new Date(transitTime.getTime() + 3600000)).time.date;
+    }
+    const points: PathPoint[] = [];
+    for (const tOffset of PATH_TIME_OFFSETS_H) {
+      const sampleTime = new Date(transitTime.getTime() + tOffset * 3600000);
+      const eq = Astronomy.Equator(body, sampleTime, obs, true, true);
+      const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
+      points.push({
+        x: chartX(h.azimuth),
+        y: chartY(Math.max(0, h.altitude)),
+        visible: h.altitude >= -0.5,
+      });
+    }
+    return buildPolylinePath(points);
+  } catch (e) {
+    return '';
+  }
+}
 
 // Gradient dynamique Jour/Nuit base sur l altitude solaire
 // sunAlt en degres : +90 (zenith) -> 0 (horizon) -> -18 (nuit astronomique)
@@ -171,19 +224,48 @@ function formatCountdown(totalSec: number, language: string = 'fr'): string {
   return `${m}m ${s.toString().padStart(2, '0')}s`;
 }
 
-// Paramètres géométriques SVG (Largeur 340, Hauteur 540)
-// X : 170 = Sud (180°), 92 = Est (90°), 248 = Ouest (270°)
-// Facteur d'échelle Azimut : 78 px pour 90° = 0.866 px/degré
-const X_CENTER = 170;
-const PX_PER_AZ_DEG = 78 / 90;
-const Y_HORIZON = 510;
-const PX_PER_ALT_DEG = 475 / 90;
+interface BodyEntry {
+  key: string;
+  body: Astronomy.Body;
+  name: string;
+  color: string;
+  alt: number;
+  az: number;
+  altDms: string;
+  azDms: string;
+  rateAltStr: string;
+  isRising: boolean;
+  distStr: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  labelPlacement: 'top' | 'bottom';
+}
 
-// Échantillonnage ultra-fin continu pour un dôme fluide et parfaitement arrondi au sommet
-const TIME_OFFSETS: number[] = [];
-for (let t = -7.5; t < -1.5; t += 0.1) TIME_OFFSETS.push(t);
-for (let t = -1.5; t <= 1.5; t += 0.02) TIME_OFFSETS.push(t);
-for (let t = 1.52; t <= 7.5; t += 0.1) TIME_OFFSETS.push(t);
+interface StarEntry {
+  key: string;
+  name: string;
+  constellation: string;
+  alt: number;
+  az: number;
+  x: number;
+  y: number;
+  mag: number;
+  distLy: number;
+  coreR: number;
+  haloR: number;
+  glowR: number;
+  spikeLen: number;
+  coreColor: string;
+  glowColor: string;
+  tintColor: string;
+  isSuper: boolean;
+  opacity: number;
+  labelPlacement: 'top' | 'bottom';
+  labelX: number;
+  labelY: number;
+}
 
 export interface CelestialMeridianSkyChartProps {
   lat: number;
@@ -201,7 +283,7 @@ export function CelestialMeridianSkyChart({
   const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
 
-  // Horloge 100% temps réel à la seconde
+  // Horloge 100% temps réel à la seconde (affichage, positions, vitesses, décompte)
   const [now, setNow] = useState<Date>(() => new Date());
   const [showNames, setShowNames] = useState(true);
   const [showPath, setShowPath] = useState(true);
@@ -210,9 +292,6 @@ export function CelestialMeridianSkyChart({
 
   const effectiveLat = viewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
   const effectiveLon = viewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
-  const effectiveCity = viewMode === 'kaaba'
-    ? (isRTL ? 'مكة المكرمة' : language === 'en' ? 'Makkah' : 'La Mecque')
-    : cityName;
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -221,149 +300,36 @@ export function CelestialMeridianSkyChart({
     return () => clearInterval(timer);
   }, []);
 
-  // Époque à la minute pour découpler les calculs lourds (tracés diurnes, recherche de transits) du timer à la seconde
-  const minuteEpoch = Math.floor(now.getTime() / 60000);
+  const minuteKey = Math.floor(now.getTime() / 60000);
 
-  // 1. Tracés de trajectoires diurnes et transit supérieur (calculés seulement à la minute ou sur bascule de mode)
-  const { trajectoryPathD, sunTrajectoryPathD, transitTarget } = useMemo(() => {
-    const obs = new Astronomy.Observer(effectiveLat, effectiveLon, viewMode === 'kaaba' ? (KAABA_COORDINATES.elevation ?? 277) : 0);
-    const minuteTime = new Date(minuteEpoch * 60000);
+  // ── Calculs LOURDS, refaits une fois par MINUTE seulement ──
+  // trajectoires diurnes (≈ 270 échantillons chacune) et prochains passages au méridien (10 recherches).
+  // Les trajectoires ne sont calculées que si « Afficher les chemins » est coché.
+  const heavy = useMemo(() => {
+    const obs = makeObserver(viewMode, effectiveLat, effectiveLon);
+    const ref = new Date(minuteKey * 60000);
 
-    // Recherche du prochain transit supérieur (exécuté 1 fois par minute au lieu de chaque seconde)
-    let nearest: { name: string; targetDate: Date } | null = null;
+    const transits: Array<{ key: string; date: Date }> = [];
     for (const b of BODIES) {
-      if (b.key === 'sun') continue;
       try {
-        const t = Astronomy.SearchHourAngle(b.body, obs, 0, minuteTime);
-        const diffSec = Math.round((t.time.date.getTime() - minuteTime.getTime()) / 1000);
-        if (diffSec >= 0 && diffSec <= 86400) {
-          if (!nearest || t.time.date.getTime() < nearest.targetDate.getTime()) {
-            nearest = {
-              name: b.name[language] || b.name.fr,
-              targetDate: t.time.date,
-            };
-          }
-        }
+        const t = Astronomy.SearchHourAngle(b.body, obs, 0, ref);
+        transits.push({ key: b.key, date: t.time.date });
       } catch (e) {}
     }
 
-    if (!showPath) {
-      return { trajectoryPathD: '', sunTrajectoryPathD: '', transitTarget: nearest };
-    }
-
-    // ── Calcul rigoureux de la Trajectoire Réelle de la Lune (anti-saut au zénith nord |Δx| > 100) ──
-    const pathDPoints: string[] = [];
-    try {
-      const searchStart = new Date(minuteTime.getTime() - 12 * 3600000);
-      const t1 = Astronomy.SearchHourAngle(Astronomy.Body.Moon, obs, 0, searchStart);
-      let transitTime = t1.time.date;
-      if (minuteTime.getTime() - transitTime.getTime() > 12 * 3600000) {
-        const t2 = Astronomy.SearchHourAngle(Astronomy.Body.Moon, obs, 0, new Date(transitTime.getTime() + 3600000));
-        transitTime = t2.time.date;
-      }
-
-      let prevMoonX: number | null = null;
-      for (const tOffset of TIME_OFFSETS) {
-        const sampleTime = new Date(transitTime.getTime() + tOffset * 3600000);
-        const eq = Astronomy.Equator(Astronomy.Body.Moon, sampleTime, obs, true, true);
-        const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
-
-        if (h.altitude >= -0.5) {
-          const alt = Math.max(0, h.altitude);
-          const dAz = ((h.azimuth - 180 + 540) % 360) - 180;
-          const x = X_CENTER + dAz * PX_PER_AZ_DEG;
-          const y = Y_HORIZON - alt * PX_PER_ALT_DEG;
-          const isJump = prevMoonX !== null && Math.abs(x - prevMoonX) > 100;
-          pathDPoints.push(`${pathDPoints.length === 0 || isJump ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
-          prevMoonX = x;
-        } else {
-          prevMoonX = null;
-        }
-      }
-    } catch (e) {}
-
-    // ── Calcul rigoureux de la Trajectoire Réelle du Soleil (anti-saut au zénith nord |Δx| > 100) ──
-    const sunPathDPoints: string[] = [];
-    try {
-      const searchStart = new Date(minuteTime.getTime() - 12 * 3600000);
-      const s1 = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, searchStart);
-      let sunTransitTime = s1.time.date;
-      if (minuteTime.getTime() - sunTransitTime.getTime() > 12 * 3600000) {
-        const s2 = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, new Date(sunTransitTime.getTime() + 3600000));
-        sunTransitTime = s2.time.date;
-      }
-
-      let prevSunX: number | null = null;
-      for (const tOffset of TIME_OFFSETS) {
-        const sampleTime = new Date(sunTransitTime.getTime() + tOffset * 3600000);
-        const eq = Astronomy.Equator(Astronomy.Body.Sun, sampleTime, obs, true, true);
-        const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
-
-        if (h.altitude >= -0.5) {
-          const alt = Math.max(0, h.altitude);
-          const dAz = ((h.azimuth - 180 + 540) % 360) - 180;
-          const x = X_CENTER + dAz * PX_PER_AZ_DEG;
-          const y = Y_HORIZON - alt * PX_PER_ALT_DEG;
-          const isJump = prevSunX !== null && Math.abs(x - prevSunX) > 100;
-          sunPathDPoints.push(`${sunPathDPoints.length === 0 || isJump ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
-          prevSunX = x;
-        } else {
-          prevSunX = null;
-        }
-      }
-    } catch (e) {}
-
     return {
-      trajectoryPathD: pathDPoints.join(' '),
-      sunTrajectoryPathD: sunPathDPoints.join(' '),
-      transitTarget: nearest,
+      transits,
+      moonPathD: showPath ? computeDiurnalPath(Astronomy.Body.Moon, obs, ref) : '',
+      sunPathD: showPath ? computeDiurnalPath(Astronomy.Body.Sun, obs, ref) : '',
     };
-  }, [effectiveLat, effectiveLon, viewMode, minuteEpoch, showPath, language]);
+  }, [effectiveLat, effectiveLon, viewMode, minuteKey, showPath]);
 
-  // 2. Calcul astronomique dynamique temps réel pour chaque astre
-  const {
-    visibleBodies,
-    visibleStars = [],
-    allBodiesList,
-    nextTransit,
-    currentMoonPhoto,
-    moonRotationDeg = 0,
-    moonItem,
-    sunAltitude,
-  } = useMemo(() => {
-    const obs = new Astronomy.Observer(effectiveLat, effectiveLon, viewMode === 'kaaba' ? (KAABA_COORDINATES.elevation ?? 277) : 0);
+  // ── Calculs LÉGERS, refaits à chaque seconde ──
+  const live = useMemo(() => {
+    const obs = makeObserver(viewMode, effectiveLat, effectiveLon);
     const next1s = new Date(now.getTime() + 1000);
 
-    const list: Array<{
-      key: string;
-      body: Astronomy.Body;
-      name: string;
-      color: string;
-      alt: number;
-      az: number;
-      altDms: string;
-      azDms: string;
-      rateAltStr: string;
-      isRising: boolean;
-      distStr: string;
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-      labelPlacement: 'top' | 'bottom';
-    }> = [];
-
-    // Décompte temps réel du transit sans réévaluer SearchHourAngle
-    let nextTransitObj: { name: string; seconds: number } | null = null;
-    if (transitTarget) {
-      const transitSeconds = Math.round((transitTarget.targetDate.getTime() - now.getTime()) / 1000);
-      if (transitSeconds >= 0 && transitSeconds <= 86400) {
-        nextTransitObj = {
-          name: transitTarget.name,
-          seconds: transitSeconds,
-        };
-      }
-    }
+    const list: BodyEntry[] = [];
 
     for (const b of BODIES) {
       try {
@@ -392,10 +358,6 @@ export function CelestialMeridianSkyChart({
             : `${eq0.dist.toFixed(2)} UA`;
         }
 
-        let deltaAz = ((h0.azimuth - 180 + 540) % 360) - 180;
-        const x = X_CENTER + deltaAz * PX_PER_AZ_DEG;
-        const y = Y_HORIZON - h0.altitude * PX_PER_ALT_DEG;
-
         list.push({
           key: b.key,
           body: b.body,
@@ -408,13 +370,24 @@ export function CelestialMeridianSkyChart({
           rateAltStr,
           isRising,
           distStr,
-          x,
-          y,
+          x: chartX(h0.azimuth),
+          y: chartY(h0.altitude),
           w: b.size.w,
           h: b.size.h,
           labelPlacement: 'top',
         });
       } catch (e) {}
+    }
+
+    // Prochain passage au méridien (hors Soleil), décompte à la seconde à partir des dates calculées chaque minute
+    let nearestTransit: { name: string; seconds: number } | null = null;
+    for (const tr of heavy.transits) {
+      if (tr.key === 'sun') continue;
+      const seconds = Math.round((tr.date.getTime() - now.getTime()) / 1000);
+      if (seconds >= 0 && seconds <= 86400 && (!nearestTransit || seconds < nearestTransit.seconds)) {
+        const cfg = BODIES.find((bb) => bb.key === tr.key);
+        nearestTransit = { name: cfg ? cfg.name[language] || cfg.name.fr : tr.key, seconds };
+      }
     }
 
     const visible = list.filter((item) => item.alt > 0 && item.x >= 14 && item.x <= 326 && item.y >= 15 && item.y <= 515);
@@ -436,47 +409,24 @@ export function CelestialMeridianSkyChart({
       }
     }
 
-    // Altitude et position solaire pour piloter le réalisme optique diurne et crépusculaire
+    // Altitude solaire pour piloter le réalisme optique diurne et crépusculaire
     const sunEntry = list.find((b) => b.key === 'sun');
     const sunAltitude = sunEntry ? sunEntry.alt : -90;
 
-    // ── Calcul astronomique en direct pour chaque étoile visible au-dessus de l'horizon ──
-    const starList: Array<{
-      key: string;
-      name: string;
-      constellation: string;
-      alt: number;
-      az: number;
-      x: number;
-      y: number;
-      mag: number;
-      distLy: number;
-      coreR: number;
-      haloR: number;
-      glowR: number;
-      spikeLen: number;
-      coreColor: string;
-      glowColor: string;
-      tintColor: string;
-      isSuper: boolean;
-      opacity: number;
-      labelPlacement: 'top' | 'bottom';
-      labelX: number;
-      labelY: number;
-    }> = [];
+    // ── Étoiles visibles au-dessus de l'horizon ──
+    const starList: StarEntry[] = [];
 
     for (const s of BRIGHT_STARS) {
       try {
         const h0 = Astronomy.Horizon(now, obs, s.ra, s.dec, 'normal');
         if (h0.altitude > 0) {
-          let deltaAz = ((h0.azimuth - 180 + 540) % 360) - 180;
-          const x = X_CENTER + deltaAz * PX_PER_AZ_DEG;
-          const y = Y_HORIZON - h0.altitude * PX_PER_ALT_DEG;
+          const x = chartX(h0.azimuth);
+          const y = chartY(h0.altitude);
 
           if (x >= 14 && x <= 326 && y >= 15 && y <= 512) {
-            // Réalisme optique absolu :
-            // 1. Plein jour (sunAltitude >= 0°) : les étoiles s'estompent et disparaissent totalement (opacité = 0).
-            // 2. Crépuscule (0° > sunAltitude > -12°) : émergence graduelle selon la magnitude apparente de chaque étoile.
+            // Réalisme optique :
+            // 1. Plein jour (sunAltitude >= 0°) : les étoiles disparaissent (opacité = 0).
+            // 2. Crépuscule (0° > sunAltitude > -12°) : émergence graduelle selon la magnitude de chaque étoile.
             // 3. Nuit noire (sunAltitude <= -12°) : opacité et rayonnement à 100%.
             let starOpacity = 0;
             if (sunAltitude < 0) {
@@ -490,7 +440,6 @@ export function CelestialMeridianSkyChart({
               }
             }
 
-            // En plein jour ou avant leur seuil d'émergence, les étoiles sont totalement masquées
             if (starOpacity <= 0.01) {
               continue;
             }
@@ -503,14 +452,14 @@ export function CelestialMeridianSkyChart({
             };
 
             // Règle Mix Proximité & Magnitude :
-            // 1. Proximité : Plus l'étoile est proche (ex: Sirius 8.6 al), plus le point central est grand
+            // 1. Proximité : plus l'étoile est proche (ex: Sirius 8.6 al), plus le point central est grand
             const logMin = Math.log(8.0);
             const logMax = Math.log(3000.0);
             const logD = Math.log(Math.max(8.0, s.distLy));
             const proximityNorm = Math.max(0, Math.min(1, (logMax - logD) / (logMax - logMin)));
             const coreR = 1.6 + 2.2 * proximityNorm; // 1.6px à 3.8px
 
-            // 2. Magnitude visuelle : Plus la magnitude est faible/négative, plus le halo rayonne
+            // 2. Magnitude visuelle : plus la magnitude est faible/négative, plus le halo rayonne
             const magWeight = Math.max(0, Math.min(1, (2.5 - s.mag) / 4.0));
             const glowR = coreR + 1.8 + 4.5 * magWeight;
             const haloR = coreR + 0.8 + 2.2 * magWeight;
@@ -584,30 +533,42 @@ export function CelestialMeridianSkyChart({
       }
     }
 
-    const moonVisibleItem = visible.find((item) => item.key === 'moon');
-
-    // Cliché NASA de la phase lunaire temps réel et orientation physique étalonnée (moonDisplay.ts)
+    // Cliché NASA de la phase lunaire temps réel et orientation physique étalonnée (moonDisplay.ts, mémoïsé à la minute)
     const moonView = getMoonView(now, effectiveLat, effectiveLon);
-    const currentMoonPhoto = MOON_FRAMES[moonView.frameNumber];
-    const moonRotationDeg = moonView.rotationDeg;
 
     return {
       visibleBodies: visible,
       visibleStars: starList,
       allBodiesList: list,
-      nextTransit: nextTransitObj,
-      currentMoonPhoto,
-      moonRotationDeg: moonRotationDeg ?? 0,
-      moonItem: moonVisibleItem,
+      nextTransit: nearestTransit,
+      currentMoonPhoto: MOON_FRAMES[moonView.frameNumber],
+      moonRotationDeg: moonView.rotationDeg,
       sunAltitude,
     };
-  }, [effectiveLat, effectiveLon, viewMode, now, language, transitTarget]);
+  }, [effectiveLat, effectiveLon, viewMode, now, language, heavy]);
+
+  const {
+    visibleBodies,
+    visibleStars,
+    allBodiesList,
+    nextTransit,
+    currentMoonPhoto,
+    moonRotationDeg,
+    sunAltitude,
+  } = live;
+  const trajectoryPathD = heavy.moonPathD;
+  const sunTrajectoryPathD = heavy.sunPathD;
+
+  // La face sombre de la photo est noire et opaque : de jour, on atténue la photo pour qu'elle ne
+  // forme pas un disque noir sur le ciel bleu (opacité 0.62 en plein jour → 1 à partir de -6°).
+  const moonPhotoOpacity =
+    sunAltitude >= 0 ? 0.62 : sunAltitude <= -6 ? 1 : 0.62 + 0.38 * (-sunAltitude / 6);
 
   // Seules les métriques du Soleil et de la Lune sont affichées (exactement comme l'application de référence)
   const telemetryBodies = useMemo(() => {
     const moon = allBodiesList.find((b) => b.key === 'moon');
     const sun = allBodiesList.find((b) => b.key === 'sun');
-    return [moon, sun].filter(Boolean) as typeof allBodiesList;
+    return [moon, sun].filter(Boolean) as BodyEntry[];
   }, [allBodiesList]);
 
   // Gradient dynamique du ciel calculé depuis l'altitude solaire
@@ -619,7 +580,7 @@ export function CelestialMeridianSkyChart({
   // Statut crépusculaire dynamique temps réel (identique à la Sphère Céleste 3D)
   const twilightEvent = useMemo(() => {
     return computeTwilightEvent(effectiveLat, effectiveLon, now, language, effectiveTz);
-  }, [effectiveLat, effectiveLon, minuteEpoch, language, effectiveTz]);
+  }, [effectiveLat, effectiveLon, minuteKey, language, effectiveTz]);
 
   // Formatage de la date, heure et localisation
   const timeString = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
@@ -959,9 +920,9 @@ export function CelestialMeridianSkyChart({
               >
                 {isMoon ? (
                   <G>
-                    {/* Cliché NASA ultra-réaliste de la phase actuelle orientée en temps réel selon la Kaaba / Local */}
+                    {/* Cliché NASA de la phase actuelle orienté en temps réel selon la Kaaba / Local */}
                     <G transform={`translate(${item.x}, ${item.y})`}>
-                      <G transform={`rotate(${((moonRotationDeg ?? 0)).toFixed(1)})`}>
+                      <G transform={`rotate(${moonRotationDeg.toFixed(1)})`}>
                         <G clipPath="url(#moonDiscClip)">
                           <SvgImage
                             href={photo}
@@ -969,6 +930,7 @@ export function CelestialMeridianSkyChart({
                             y={-item.h / 2}
                             width={item.w}
                             height={item.h}
+                            opacity={moonPhotoOpacity}
                             preserveAspectRatio="xMidYMid slice"
                           />
                         </G>
@@ -1113,7 +1075,7 @@ export function CelestialMeridianSkyChart({
                       style={[
                         styles.telemetryIcon,
                         isMoon && {
-                          transform: [{ rotate: `${(moonRotationDeg ?? 0).toFixed(1)}deg` }],
+                          transform: [{ rotate: `${moonRotationDeg.toFixed(1)}deg` }],
                         },
                       ]}
                       resizeMode="contain"

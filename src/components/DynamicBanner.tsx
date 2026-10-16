@@ -437,7 +437,7 @@ function buildAtmosphericSvgLayers(
             `<stop offset="0.6" stop-color="${hazeColor}" stop-opacity="${hazeIntensity}"/>` +
             `<stop offset="1" stop-color="${hazeColor}" stop-opacity="${hazeIntensity}"/>` +
             `</linearGradient></defs>` +
-            `<rect x="0" y="80" width="1470" height="200" fill="url(#wa-harmattan-haze)"/>`;
+            `<rect x="0" y="80" width="1470" height="360" fill="url(#wa-harmattan-haze)"/>`;
     }
 
     // 5. Précipitations réelles (pluie, averses, orage)
@@ -497,7 +497,7 @@ function buildAtmosphericSvgLayers(
             `<stop offset="0.5" stop-color="${fogColor}" stop-opacity="0.45"/>` +
             `<stop offset="1" stop-color="${fogColor}" stop-opacity="0.65"/>` +
             `</linearGradient></defs>` +
-            `<rect x="0" y="100" width="1470" height="260" fill="url(#wa-fog-bank)"/>`;
+            `<rect x="0" y="100" width="1470" height="340" fill="url(#wa-fog-bank)"/>`;
     }
 
     return elements;

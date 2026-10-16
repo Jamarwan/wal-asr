@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import Svg, {
   Circle,
@@ -8,8 +8,6 @@ import Svg, {
   RadialGradient,
   Stop,
   Text as SvgText,
-  Image as SvgImage,
-  ClipPath,
   G,
 } from 'react-native-svg';
 import { Ionicons, Feather } from '@expo/vector-icons';
@@ -28,8 +26,9 @@ import {
 import { StarAstroIcon } from './StarAstroIcon';
 import { GoldBorderCard } from './GoldBorderCard';
 import { MOON_FRAMES } from '../lib/moonFrameMap';
-import * as Astronomy from 'astronomy-engine';
 import { getMoonView } from '../lib/moonDisplay';
+import { moonLitPath } from '../lib/skyBodies';
+import { moonLitAngleOnZenithChart } from '../lib/skyPath';
 
 const CELESTIAL_PHOTOS: Record<string, any> = {
   sun: require('../assets/celestial/sun.png'),
@@ -48,6 +47,10 @@ const CELESTIAL_PHOTOS: Record<string, any> = {
 export interface VisibleCelestialBodiesCardProps {
   lat: number;
   lon: number;
+  /**
+   * Instant affiché. S'il est omis, la carte utilise l'heure réelle, rafraîchie toutes les minutes
+   * (l'ancien `date = new Date()` par défaut recréait la date à chaque rendu et annulait les useMemo).
+   */
   date?: Date;
   cityName?: string;
   language?: SupportedLanguage;
@@ -56,7 +59,7 @@ export interface VisibleCelestialBodiesCardProps {
 export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProps> = ({
   lat,
   lon,
-  date: propDate,
+  date: dateProp,
   cityName,
   language = 'fr',
 }) => {
@@ -64,17 +67,14 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
   const t = getTranslation(language);
   const isRTL = language === 'ar';
 
-  const [internalDate, setInternalDate] = useState<Date>(() => new Date());
-
+  // Horloge interne : stable entre deux rendus, rafraîchie chaque minute (sauf si `date` est imposée).
+  const [liveNow, setLiveNow] = useState<Date>(() => new Date());
   useEffect(() => {
-    if (propDate) return;
-    const timer = setInterval(() => {
-      setInternalDate(new Date());
-    }, 60000);
-    return () => clearInterval(timer);
-  }, [propDate]);
-
-  const effectiveDate = propDate ?? internalDate;
+    if (dateProp) return;
+    const id = setInterval(() => setLiveNow(new Date()), 60000);
+    return () => clearInterval(id);
+  }, [dateProp]);
+  const date = dateProp ?? liveNow;
 
   const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
   const [activeFilter, setActiveFilter] = useState<'all' | 'planetsMoon' | 'stars'>('all');
@@ -87,8 +87,14 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
 
   // Calcul astronomique conforme et partagé entre la carte et la liste
   const celestialData = useMemo(() => {
-    return computeCelestialSky(effectiveLat, effectiveLon, effectiveDate, language, effectiveElevation);
-  }, [effectiveLat, effectiveLon, effectiveDate, language, effectiveElevation]);
+    return computeCelestialSky(effectiveLat, effectiveLon, date, language, effectiveElevation);
+  }, [effectiveLat, effectiveLon, date, language, effectiveElevation]);
+
+  // Vue de la Lune (photo + rotation + fraction + orientation), mémoïsée à la minute dans moonDisplay.ts
+  const moonView = useMemo(
+    () => getMoonView(date, effectiveLat, effectiveLon),
+    [date, effectiveLat, effectiveLon]
+  );
 
   const filteredItems = useMemo(() => {
     let list: VisibleBodyItem[] = [];
@@ -131,8 +137,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
   // Helper pour l'icône photographique spatiale réelle de chaque astre
   const renderBodyIcon = (item: VisibleBodyItem) => {
     if (item.type === 'moon') {
-      const v = getMoonView(effectiveDate, effectiveLat, effectiveLon);
-      const moonPhoto = MOON_FRAMES[v.frameNumber];
+      const moonPhoto = MOON_FRAMES[moonView.frameNumber];
       return (
         <View style={styles.iconBox}>
           <View
@@ -146,7 +151,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
           >
             <Image
               source={moonPhoto}
-              style={[styles.moonDiskImage, { transform: [{ rotate: `${v.rotationDeg.toFixed(1)}deg` }] }]}
+              style={[styles.moonDiskImage, { transform: [{ rotate: `${moonView.rotationDeg.toFixed(1)}deg` }] }]}
               resizeMode="cover"
             />
           </View>
@@ -172,6 +177,44 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
       <View style={styles.iconBox}>
         <StarAstroIcon starKey={item.key} magnitude={item.magnitude} size={28} />
       </View>
+    );
+  };
+
+  // ── Lune sur la carte zénithale : croissant / gibbeuse réel, orienté vers le Soleil ──
+  const renderDomeMoon = () => {
+    const moon = celestialData.moon;
+    if (!moon) return null;
+    const R = 6.5;
+    // Côté éclairé : angle du ciel réel (depuis le zénith) transposé sur la carte vue de dessus (est à droite)
+    const litAngle = moonLitAngleOnZenithChart(moon.x, moon.y, CX, CY, moonView.limbClockAngleDeg);
+    const litPath = moonView.fraction >= 0.995 ? '' : moonLitPath(0, 0, R, moonView.fraction);
+
+    return (
+      <G>
+        <Circle cx={moon.x} cy={moon.y} r={14} fill="url(#moon_glow)" />
+        {/* Disque entier (côté nuit) */}
+        <Circle cx={moon.x} cy={moon.y} r={R} fill="#3a3f52" stroke="#e8e6d8" strokeWidth={0.8} />
+        {/* Partie éclairée */}
+        {moonView.fraction >= 0.995 ? (
+          <Circle cx={moon.x} cy={moon.y} r={R} fill="#f2e6c1" />
+        ) : litPath ? (
+          <G transform={`translate(${moon.x}, ${moon.y}) rotate(${litAngle.toFixed(1)})`}>
+            <Path d={litPath} fill="#f2e6c1" />
+          </G>
+        ) : null}
+        <SvgText
+          x={moon.labelX}
+          y={moon.labelY}
+          fill="#f2e6c1"
+          fontSize={8.5}
+          fontWeight="800"
+          textAnchor="middle"
+        >
+          {language === 'ar'
+            ? `القمر (${toArabicDigits(moon.illumStr || '')}٪)`
+            : `Lune (${moon.illumStr || ''}%)`}
+        </SvgText>
+      </G>
     );
   };
 
@@ -426,33 +469,8 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
               );
             })}
 
-          {/* 3. La Lune en direct (si au-dessus de l'horizon) */}
-          {celestialData.moon && (
-            <G>
-              <Circle cx={celestialData.moon.x} cy={celestialData.moon.y} r={14} fill="url(#moon_glow)" />
-              {/* Marqueur uni sans fausse phase (la phase réelle orientée est visualisée dans la liste détaillée) */}
-              <Circle
-                cx={celestialData.moon.x}
-                cy={celestialData.moon.y}
-                r={6.5}
-                fill="#F2E6C1"
-                stroke="#FFFFFF"
-                strokeWidth={1}
-              />
-              <SvgText
-                x={celestialData.moon.labelX}
-                y={celestialData.moon.labelY}
-                fill="#f2e6c1"
-                fontSize={8.5}
-                fontWeight="800"
-                textAnchor="middle"
-              >
-                {language === 'ar'
-                  ? `القمر (${toArabicDigits(celestialData.moon.illumStr || '')}٪)`
-                  : `Lune (${celestialData.moon.illumStr || ''}%)`}
-              </SvgText>
-            </G>
-          )}
+          {/* 3. La Lune en direct (si au-dessus de l'horizon), avec sa vraie phase orientée */}
+          {renderDomeMoon()}
 
           {/* 4. Le Soleil (si en plein jour) */}
           {celestialData.sun && (
