@@ -143,8 +143,8 @@ export const CesiumGlobeCard: React.FC<Props> = ({
             style={[
               styles.viewModeSelector,
               {
-                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
-                borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(177, 131, 54, 0.25)',
+                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 121, 142, 0.08)',
+                borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(207, 174, 104, 0.35)',
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
@@ -153,19 +153,23 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               style={[
                 styles.viewModeBtn,
                 viewMode === 'local' && {
-                  backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
-                  borderColor: theme.gold,
-                  borderWidth: 0.5,
+                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                  borderColor: isDark ? '#E5C478' : '#CFAE68',
+                  borderWidth: 1,
                 },
               ]}
               onPress={() => switchViewMode('local')}
               activeOpacity={0.8}
             >
-              <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : theme.textMuted} />
+              <Ionicons
+                name="location-sharp"
+                size={11}
+                color={viewMode === 'local' ? '#F2E7D2' : theme.textMuted}
+              />
               <Text
                 style={[
                   styles.viewModeText,
-                  { color: viewMode === 'local' ? theme.gold : theme.textMuted },
+                  { color: viewMode === 'local' ? '#F2E7D2' : theme.textMuted },
                   viewMode === 'local' && styles.viewModeTextActive,
                 ]}
               >
@@ -177,9 +181,9 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               style={[
                 styles.viewModeBtn,
                 viewMode === 'kaaba' && {
-                  backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
-                  borderColor: theme.gold,
-                  borderWidth: 0.5,
+                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                  borderColor: isDark ? '#E5C478' : '#CFAE68',
+                  borderWidth: 1,
                 },
               ]}
               onPress={() => switchViewMode('kaaba')}
@@ -189,7 +193,7 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               <Text
                 style={[
                   styles.viewModeText,
-                  { color: viewMode === 'kaaba' ? theme.gold : theme.textMuted },
+                  { color: viewMode === 'kaaba' ? '#F2E7D2' : theme.textMuted },
                   viewMode === 'kaaba' && styles.viewModeTextActive,
                 ]}
               >
@@ -205,16 +209,16 @@ export const CesiumGlobeCard: React.FC<Props> = ({
           style={[
             styles.timeRow,
             {
-              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.05)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)',
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.08)',
+              borderColor: isDark ? 'rgba(229, 196, 120, 0.35)' : 'rgba(207, 174, 104, 0.35)',
               borderWidth: 1,
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
           <View style={styles.timeInfoBox}>
-            <Text style={[styles.dateText, { color: theme.gold }]}>{timeStrings.dateStr}</Text>
-            <Text style={[styles.timeText, { color: theme.textPrimary }]}>{timeStrings.timeStr}</Text>
+            <Text style={[styles.dateText, { color: isDark ? '#E5C478' : '#CFAE68' }]}>{timeStrings.dateStr}</Text>
+            <Text style={[styles.timeText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>{timeStrings.timeStr}</Text>
           </View>
 
           <View style={[styles.btnGroup, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -222,36 +226,36 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.12)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(0, 121, 142, 0.25)',
                 },
               ]}
               onPress={() => addTime(-24)}
             >
-              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀◀</Text>
+              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : '#00798E' }]}>◀◀</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.12)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(0, 121, 142, 0.25)',
                 },
               ]}
               onPress={() => addTime(-1)}
             >
-              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀</Text>
+              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : '#00798E' }]}>◀</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
-                },
-                isLive && {
-                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.45)' : 'rgba(0, 121, 142, 0.15)',
-                  borderColor: isDark ? '#46A081' : '#00798E',
+                  backgroundColor: isLive
+                    ? (isDark ? '#0F4D44' : '#00798E')
+                    : (isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.12)'),
+                  borderColor: isLive
+                    ? (isDark ? '#E5C478' : '#CFAE68')
+                    : (isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(0, 121, 142, 0.25)'),
                 },
               ]}
               onPress={() => (isLive ? setIsLive(false) : resetToNow())}
@@ -259,8 +263,7 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               <Text
                 style={[
                   styles.miniBtnText,
-                  { color: theme.textPrimary },
-                  isLive && { color: isDark ? '#46A081' : '#00798E' },
+                  { color: isLive ? (isDark ? '#E5C478' : '#F2E7D2') : (isDark ? '#F2E7D2' : '#00798E') },
                 ]}
               >
                 {isLive ? '⏸' : '▶'}
@@ -270,25 +273,25 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.12)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(0, 121, 142, 0.25)',
                 },
               ]}
               onPress={() => addTime(1)}
             >
-              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶</Text>
+              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : '#00798E' }]}>▶</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.12)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(0, 121, 142, 0.25)',
                 },
               ]}
               onPress={() => addTime(24)}
             >
-              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶▶</Text>
+              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : '#00798E' }]}>▶▶</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -320,8 +323,8 @@ export const CesiumGlobeCard: React.FC<Props> = ({
             style={[
               styles.floatBtnLeft,
               {
-                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)',
+                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.75)' : 'rgba(0, 121, 142, 0.8)',
+                borderColor: isDark ? 'rgba(229, 196, 120, 0.45)' : 'rgba(207, 174, 104, 0.5)',
               },
             ]}
             onPress={() => {
@@ -337,7 +340,7 @@ export const CesiumGlobeCard: React.FC<Props> = ({
                 : 'Ouvrir le globe 3D en plein écran'
             }
           >
-            <Ionicons name="expand-outline" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
+            <Ionicons name="expand-outline" size={18} color="#F2E7D2" />
           </TouchableOpacity>
 
           {loading && (
@@ -484,6 +487,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     color: '#F2E7D2',
     letterSpacing: 0.5,
+    fontVariant: ['tabular-nums'],
   },
   btnGroup: {
     flexDirection: 'row',

@@ -396,8 +396,8 @@ export const CelestialSphereCard: React.FC<Props> = ({
               style={[
                 styles.viewModeSelector,
                 {
-                  backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(177, 131, 54, 0.25)',
+                  backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 121, 142, 0.08)',
+                  borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(207, 174, 104, 0.35)',
                 },
                 isRTL && { flexDirection: 'row-reverse' },
               ]}
@@ -406,9 +406,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
                 style={[
                   styles.viewModeBtn,
                   viewMode === 'local' && {
-                    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
-                    borderColor: theme.gold,
-                    borderWidth: 0.5,
+                    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                    borderColor: isDark ? '#E5C478' : '#CFAE68',
+                    borderWidth: 1,
                   },
                 ]}
                 onPress={() => {
@@ -417,11 +417,15 @@ export const CelestialSphereCard: React.FC<Props> = ({
                 }}
                 activeOpacity={0.8}
               >
-                <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : theme.textMuted} />
+                <Ionicons
+                  name="location-sharp"
+                  size={11}
+                  color={viewMode === 'local' ? '#F2E7D2' : theme.textMuted}
+                />
                 <Text
                   style={[
                     styles.viewModeText,
-                    { color: viewMode === 'local' ? theme.gold : theme.textMuted },
+                    { color: viewMode === 'local' ? '#F2E7D2' : theme.textMuted },
                     viewMode === 'local' && styles.viewModeTextActive,
                   ]}
                 >
@@ -433,9 +437,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
                 style={[
                   styles.viewModeBtn,
                   viewMode === 'kaaba' && {
-                    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
-                    borderColor: theme.gold,
-                    borderWidth: 0.5,
+                    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                    borderColor: isDark ? '#E5C478' : '#CFAE68',
+                    borderWidth: 1,
                   },
                 ]}
                 onPress={() => {
@@ -448,7 +452,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
                 <Text
                   style={[
                     styles.viewModeText,
-                    { color: viewMode === 'kaaba' ? theme.gold : theme.textMuted },
+                    { color: viewMode === 'kaaba' ? '#F2E7D2' : theme.textMuted },
                     viewMode === 'kaaba' && styles.viewModeTextActive,
                   ]}
                 >
@@ -460,27 +464,25 @@ export const CelestialSphereCard: React.FC<Props> = ({
         </View>
       )}
 
-
-
       {/* Double date Grégorienne & Hégirienne (Oumm al-Qura) synchronisée avec le lecteur temporel */}
         <View
           style={[
             styles.dualDateRow,
             {
-              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.04)',
-              borderColor: activeEventTitle ? theme.gold : (isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.2)'),
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.08)',
+              borderColor: activeEventTitle ? (isDark ? '#E5C478' : '#CFAE68') : (isDark ? 'rgba(229, 196, 120, 0.35)' : 'rgba(207, 174, 104, 0.35)'),
               borderWidth: activeEventTitle ? 1.5 : 1,
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
-          <Text style={[styles.dateBadgeText, { color: activeEventTitle ? theme.textPrimary : theme.textSecondary, fontFamily: activeEventTitle ? 'Outfit_600SemiBold' : 'Outfit_500Medium' }]}>
+          <Text style={[styles.dateBadgeText, { color: activeEventTitle ? (isDark ? '#F2E7D2' : theme.textPrimary) : theme.textSecondary, fontFamily: activeEventTitle ? 'Outfit_600SemiBold' : 'Outfit_500Medium' }]}>
             {gregorianDateStr}
           </Text>
 
-          <Text style={[styles.dateDividerDot, { color: theme.gold }]}>·</Text>
+          <Text style={[styles.dateDividerDot, { color: isDark ? '#E5C478' : '#CFAE68' }]}>·</Text>
 
-          <Text style={[styles.dateBadgeText, { color: theme.gold, fontFamily: 'Outfit_700Bold' }]}>
+          <Text style={[styles.dateBadgeText, { color: isDark ? '#E5C478' : '#CFAE68', fontFamily: 'Outfit_700Bold' }]}>
             {hijriDateStr}
           </Text>
         </View>
@@ -490,15 +492,15 @@ export const CelestialSphereCard: React.FC<Props> = ({
           style={[
             styles.timeRow,
             {
-              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.05)',
-              borderColor: activeEventTitle ? (isDark ? 'rgba(207, 174, 104, 0.5)' : 'rgba(177, 131, 54, 0.45)') : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)'),
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.08)',
+              borderColor: activeEventTitle ? (isDark ? '#E5C478' : '#CFAE68') : (isDark ? 'rgba(229, 196, 120, 0.35)' : 'rgba(207, 174, 104, 0.35)'),
               borderWidth: 1,
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
           <View style={[styles.timeInfoBox, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.timeText, { color: activeEventTitle ? theme.gold : theme.textPrimary }]}>{payload.timeStr}</Text>
+            <Text style={[styles.timeText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>{payload.timeStr}</Text>
           </View>
 
           <View style={[styles.btnGroup, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -506,36 +508,36 @@ export const CelestialSphereCard: React.FC<Props> = ({
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.12)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(0, 121, 142, 0.25)',
                 },
               ]}
               onPress={() => addTime(-24)}
             >
-              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀◀</Text>
+              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : '#00798E' }]}>◀◀</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.12)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(0, 121, 142, 0.25)',
                 },
               ]}
               onPress={() => addTime(-1)}
             >
-              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀</Text>
+              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : '#00798E' }]}>◀</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
-                },
-                isLive && {
-                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.45)' : 'rgba(0, 121, 142, 0.15)',
-                  borderColor: isDark ? '#46A081' : '#00798E',
+                  backgroundColor: isLive
+                    ? (isDark ? '#0F4D44' : '#00798E')
+                    : (isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.12)'),
+                  borderColor: isLive
+                    ? (isDark ? '#E5C478' : '#CFAE68')
+                    : (isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(0, 121, 142, 0.25)'),
                 },
               ]}
               onPress={() => (isLive ? setIsLive(false) : resetToNow())}
@@ -543,8 +545,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
               <Text
                 style={[
                   styles.miniBtnText,
-                  { color: theme.textPrimary },
-                  isLive && { color: isDark ? '#46A081' : '#00798E' },
+                  { color: isLive ? (isDark ? '#E5C478' : '#F2E7D2') : (isDark ? '#F2E7D2' : '#00798E') },
                 ]}
               >
                 {isLive ? '⏸' : '▶'}
@@ -554,25 +555,25 @@ export const CelestialSphereCard: React.FC<Props> = ({
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.12)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(0, 121, 142, 0.25)',
                 },
               ]}
               onPress={() => addTime(1)}
             >
-              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶</Text>
+              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : '#00798E' }]}>▶</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.12)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(0, 121, 142, 0.25)',
                 },
               ]}
               onPress={() => addTime(24)}
             >
-              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶▶</Text>
+              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : '#00798E' }]}>▶▶</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -622,8 +623,8 @@ export const CelestialSphereCard: React.FC<Props> = ({
             style={[
               styles.floatBtnTopRight,
               {
-                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.75)' : 'rgba(0, 121, 142, 0.8)',
+                borderColor: isDark ? 'rgba(229, 196, 120, 0.45)' : 'rgba(207, 174, 104, 0.5)',
               },
             ]}
             onPress={() => {
@@ -632,21 +633,20 @@ export const CelestialSphereCard: React.FC<Props> = ({
             }}
             activeOpacity={0.7}
           >
-            <Ionicons name="expand-outline" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
+            <Ionicons name="expand-outline" size={18} color="#F2E7D2" />
           </TouchableOpacity>
 
-          {/* Bouton flottant haut-gauche : Boussole réaligner vers le Nord */}
           {/* Bouton flottant haut-gauche : Boussole Céleste (Technologie 9-axes Qibla) */}
           <TouchableOpacity
             style={[
               styles.floatBtnTopLeft,
               {
                 backgroundColor: liveCompassActive
-                  ? (isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(217, 119, 6, 0.25)')
-                  : (isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)'),
+                  ? (isDark ? '#0F4D44' : '#00798E')
+                  : (isDark ? 'rgba(15, 77, 68, 0.75)' : 'rgba(0, 121, 142, 0.8)'),
                 borderColor: liveCompassActive
-                  ? theme.gold
-                  : (isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)'),
+                  ? (isDark ? '#E5C478' : '#CFAE68')
+                  : (isDark ? 'rgba(229, 196, 120, 0.45)' : 'rgba(207, 174, 104, 0.5)'),
               },
             ]}
             onPress={handleCompassPress}
@@ -655,7 +655,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
             <Ionicons
               name={liveCompassActive ? 'compass' : 'compass-outline'}
               size={18}
-              color={liveCompassActive ? theme.gold : (isDark ? '#CBD5E1' : theme.textPrimary)}
+              color={liveCompassActive ? (isDark ? '#E5C478' : '#F2E7D2') : '#F2E7D2'}
             />
           </TouchableOpacity>
 
@@ -665,8 +665,10 @@ export const CelestialSphereCard: React.FC<Props> = ({
               style={[
                 styles.floatBtnLocate,
                 {
-                  backgroundColor: isDark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(243, 239, 234, 0.92)',
-                  borderColor: viewMode === 'kaaba' ? theme.gold : (isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)'),
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.75)' : 'rgba(0, 121, 142, 0.8)',
+                  borderColor: viewMode === 'kaaba'
+                    ? (isDark ? '#E5C478' : '#CFAE68')
+                    : (isDark ? 'rgba(229, 196, 120, 0.45)' : 'rgba(207, 174, 104, 0.5)'),
                 },
               ]}
               onPress={handleResetToCurrentLocation}
@@ -675,7 +677,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
               <Ionicons
                 name="locate"
                 size={18}
-                color={viewMode === 'kaaba' ? theme.gold : (isDark ? '#CBD5E1' : theme.textPrimary)}
+                color={viewMode === 'kaaba' ? (isDark ? '#E5C478' : '#CFAE68') : '#F2E7D2'}
               />
             </TouchableOpacity>
           )}
@@ -685,28 +687,28 @@ export const CelestialSphereCard: React.FC<Props> = ({
             style={[
               styles.floatBtnZoomOut,
               {
-                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.75)' : 'rgba(0, 121, 142, 0.8)',
+                borderColor: isDark ? 'rgba(229, 196, 120, 0.45)' : 'rgba(207, 174, 104, 0.5)',
               },
             ]}
             onPress={() => handleZoom(-1)}
             activeOpacity={0.7}
           >
-            <Ionicons name="remove" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
+            <Ionicons name="remove" size={18} color="#F2E7D2" />
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[
               styles.floatBtnZoomIn,
               {
-                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.75)' : 'rgba(0, 121, 142, 0.8)',
+                borderColor: isDark ? 'rgba(229, 196, 120, 0.45)' : 'rgba(207, 174, 104, 0.5)',
               },
             ]}
             onPress={() => handleZoom(1)}
             activeOpacity={0.7}
           >
-            <Ionicons name="add" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
+            <Ionicons name="add" size={18} color="#F2E7D2" />
           </TouchableOpacity>
 
           {/* Bouton flottant bas-droite : Bascule vue Observateur / Externe */}
@@ -714,10 +716,13 @@ export const CelestialSphereCard: React.FC<Props> = ({
             style={[
               styles.floatBtnRight,
               {
-                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+                backgroundColor: cameraMode === 'observer'
+                  ? (isDark ? '#0F4D44' : '#00798E')
+                  : (isDark ? 'rgba(15, 77, 68, 0.75)' : 'rgba(0, 121, 142, 0.8)'),
+                borderColor: cameraMode === 'observer'
+                  ? (isDark ? '#E5C478' : '#CFAE68')
+                  : (isDark ? 'rgba(229, 196, 120, 0.45)' : 'rgba(207, 174, 104, 0.5)'),
               },
-              cameraMode === 'observer' && styles.floatBtnActive,
             ]}
             onPress={toggleCameraMode}
             activeOpacity={0.7}
@@ -725,7 +730,7 @@ export const CelestialSphereCard: React.FC<Props> = ({
             <Ionicons
               name={cameraMode === 'observer' ? 'globe-outline' : 'body-outline'}
               size={18}
-              color={cameraMode === 'observer' ? '#38BDF8' : isDark ? '#CBD5E1' : theme.textPrimary}
+              color={cameraMode === 'observer' ? (isDark ? '#E5C478' : '#F2E7D2') : '#F2E7D2'}
             />
           </TouchableOpacity>
 
@@ -836,8 +841,8 @@ export const CelestialSphereCard: React.FC<Props> = ({
             }}
             activeOpacity={0.7}
           >
-            <Ionicons name="chevron-down" size={14} color={theme.textMuted} />
-            <Text style={[styles.moreBtnText, { color: theme.textSecondary }]}>
+            <Ionicons name="chevron-down" size={14} color={isDark ? '#E5C478' : '#00798E'} />
+            <Text style={[styles.moreBtnText, { color: isDark ? '#E5C478' : '#00798E' }]}>
               {language === 'ar' ? 'المزيد...' : language === 'en' ? 'More...' : 'Plus...'}
             </Text>
           </TouchableOpacity>
@@ -845,9 +850,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
 
         {/* Indication d'interaction : centrage caméra (garantie sur 1 seule ligne) */}
         <View style={[styles.telemetryHintRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="locate-outline" size={11} color={theme.textMuted} />
+          <Ionicons name="locate-outline" size={11} color={isDark ? '#E5C478' : '#CFAE68'} />
           <Text
-            style={[styles.telemetryHintText, { color: theme.textMuted }]}
+            style={[styles.telemetryHintText, { color: isDark ? '#E5C478' : '#CFAE68' }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
@@ -866,8 +871,8 @@ export const CelestialSphereCard: React.FC<Props> = ({
           style={[
             styles.telemetryBox,
             {
-              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.05)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)',
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.2)' : 'rgba(0, 121, 142, 0.08)',
+              borderColor: isDark ? 'rgba(229, 196, 120, 0.25)' : 'rgba(207, 174, 104, 0.25)',
             },
           ]}
         >
@@ -878,12 +883,12 @@ export const CelestialSphereCard: React.FC<Props> = ({
               {
                 backgroundColor:
                   effectiveEventTarget === 'moon'
-                    ? (isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.12)')
-                    : (isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.02)'),
+                    ? (isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.2)')
+                    : (isDark ? 'rgba(15, 77, 68, 0.18)' : 'rgba(0, 121, 142, 0.05)'),
                 borderColor:
                   effectiveEventTarget === 'moon'
-                    ? (isDark ? 'rgba(56, 189, 248, 0.5)' : 'rgba(2, 132, 199, 0.4)')
-                    : (isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)'),
+                    ? (isDark ? '#E5C478' : '#CFAE68')
+                    : (isDark ? 'rgba(229, 196, 120, 0.25)' : 'rgba(207, 174, 104, 0.25)'),
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
@@ -909,14 +914,14 @@ export const CelestialSphereCard: React.FC<Props> = ({
             <Text style={[styles.astroName, { color: isDark ? '#38BDF8' : '#0284C7' }]}>
               {language === 'ar' ? 'القمر' : language === 'en' ? 'Moon' : 'Lune'}
             </Text>
-            <Text style={[styles.coordLabel, { color: theme.textMuted }]}>{isRTL ? 'الارتفاع:' : 'Alt:'}</Text>
-            <Text style={[styles.coordValue, { color: theme.textPrimary }]}>{payload.moon.altitudeDMS.formatted}</Text>
-            <Text style={[styles.coordLabel, { color: theme.textMuted }]}>{isRTL ? 'السمت:' : 'Az:'}</Text>
-            <Text style={[styles.coordValue, { color: theme.textPrimary }]}>{payload.moon.azimuthDMS.formatted}</Text>
+            <Text style={[styles.coordLabel, { color: isDark ? 'rgba(229, 196, 120, 0.6)' : '#64748B' }]}>{isRTL ? 'الارتفاع:' : 'Alt:'}</Text>
+            <Text style={[styles.coordValue, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>{payload.moon.altitudeDMS.formatted}</Text>
+            <Text style={[styles.coordLabel, { color: isDark ? 'rgba(229, 196, 120, 0.6)' : '#64748B' }]}>{isRTL ? 'السمت:' : 'Az:'}</Text>
+            <Text style={[styles.coordValue, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>{payload.moon.azimuthDMS.formatted}</Text>
             <Text
               style={[
                 styles.illumBadge,
-                { color: payload.moon.isVisible ? (isDark ? '#46A081' : '#00798E') : theme.textMuted },
+                { color: payload.moon.isVisible ? (isDark ? '#E5C478' : '#00798E') : theme.textMuted },
               ]}
             >
               {payload.moon.isVisible
@@ -932,12 +937,12 @@ export const CelestialSphereCard: React.FC<Props> = ({
               {
                 backgroundColor:
                   effectiveEventTarget === 'sun'
-                    ? (isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(217, 119, 6, 0.12)')
-                    : (isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.02)'),
+                    ? (isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.2)')
+                    : (isDark ? 'rgba(15, 77, 68, 0.18)' : 'rgba(0, 121, 142, 0.05)'),
                 borderColor:
                   effectiveEventTarget === 'sun'
-                    ? (isDark ? 'rgba(245, 158, 11, 0.5)' : 'rgba(217, 119, 6, 0.4)')
-                    : (isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)'),
+                    ? (isDark ? '#E5C478' : '#CFAE68')
+                    : (isDark ? 'rgba(229, 196, 120, 0.25)' : 'rgba(207, 174, 104, 0.25)'),
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
@@ -960,17 +965,17 @@ export const CelestialSphereCard: React.FC<Props> = ({
             }}
             activeOpacity={0.7}
           >
-            <Text style={[styles.astroName, { color: theme.gold }]}>
+            <Text style={[styles.astroName, { color: isDark ? '#E5C478' : '#CFAE68' }]}>
               {language === 'ar' ? 'الشمس' : language === 'en' ? 'Sun' : 'Soleil'}
             </Text>
-            <Text style={[styles.coordLabel, { color: theme.textMuted }]}>{isRTL ? 'الارتفاع:' : 'Alt:'}</Text>
-            <Text style={[styles.coordValue, { color: theme.textPrimary }]}>{payload.sun.altitudeDMS.formatted}</Text>
-            <Text style={[styles.coordLabel, { color: theme.textMuted }]}>{isRTL ? 'السمت:' : 'Az:'}</Text>
-            <Text style={[styles.coordValue, { color: theme.textPrimary }]}>{payload.sun.azimuthDMS.formatted}</Text>
+            <Text style={[styles.coordLabel, { color: isDark ? 'rgba(229, 196, 120, 0.6)' : '#64748B' }]}>{isRTL ? 'الارتفاع:' : 'Alt:'}</Text>
+            <Text style={[styles.coordValue, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>{payload.sun.altitudeDMS.formatted}</Text>
+            <Text style={[styles.coordLabel, { color: isDark ? 'rgba(229, 196, 120, 0.6)' : '#64748B' }]}>{isRTL ? 'السمت:' : 'Az:'}</Text>
+            <Text style={[styles.coordValue, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>{payload.sun.azimuthDMS.formatted}</Text>
             <Text
               style={[
                 styles.illumBadge,
-                { color: payload.sun.isVisible ? (isDark ? '#46A081' : '#00798E') : theme.textMuted },
+                { color: payload.sun.isVisible ? (isDark ? '#E5C478' : '#00798E') : theme.textMuted },
               ]}
             >
               {payload.sun.isVisible
@@ -985,18 +990,18 @@ export const CelestialSphereCard: React.FC<Props> = ({
           style={[
             styles.eventBanner,
             {
-              backgroundColor: isDark ? 'rgba(207, 174, 104, 0.12)' : 'rgba(177, 131, 54, 0.12)',
-              borderColor: isDark ? 'rgba(207, 174, 104, 0.3)' : 'rgba(177, 131, 54, 0.35)',
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.3)' : 'rgba(0, 121, 142, 0.12)',
+              borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.35)',
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
           <View style={[styles.eventBannerLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="notifications-outline" size={13} color={theme.gold} />
-            <Text style={[styles.eventBannerText, { color: theme.gold }]} numberOfLines={1}>{payload.nextEventLabel}</Text>
+            <Ionicons name="notifications-outline" size={13} color={isDark ? '#E5C478' : '#CFAE68'} />
+            <Text style={[styles.eventBannerText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]} numberOfLines={1}>{payload.nextEventLabel}</Text>
           </View>
           {!!payload.nextEventTimeRange && (
-            <Text style={[styles.eventTimeRangeText, { color: isDark ? '#F8E8AC' : theme.gold }]}>{payload.nextEventTimeRange}</Text>
+            <Text style={[styles.eventTimeRangeText, { color: isDark ? '#E5C478' : '#CFAE68' }]}>{payload.nextEventTimeRange}</Text>
           )}
         </View>
 
@@ -1391,6 +1396,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     color: '#F2E7D2',
     letterSpacing: 0.3,
+    fontVariant: ['tabular-nums'],
   },
   illumBadge: {
     fontSize: 9.5,
