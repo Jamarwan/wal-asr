@@ -86,6 +86,7 @@ Ou via npm :
 
 npm run build:apk
 npm run build:apk:noclean
+npm run release
 
 
 Options disponibles :
