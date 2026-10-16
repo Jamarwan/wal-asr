@@ -250,15 +250,10 @@ export const AyahPickerModal: React.FC<Props> = ({
             renderItem={renderAyahItem}
             contentContainerStyle={styles.gridContainer}
             showsVerticalScrollIndicator={true}
-            initialNumToRender={40}
+            initialNumToRender={60}
             maxToRenderPerBatch={50}
-            windowSize={9}
+            windowSize={7}
             style={styles.list}
-            getItemLayout={(_, index) => ({
-              length: 49,
-              offset: 49 * Math.floor(index / 5),
-              index,
-            })}
             onScrollToIndexFailed={(info) => {
               setTimeout(() => {
                 flatListRef.current?.scrollToIndex({ index: info.index, animated: false });
@@ -282,13 +277,15 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 390,
-    maxHeight: '78%',
+    maxHeight: '82%',
     borderRadius: 24,
   },
   modalContent: {
-    padding: 16,
-    paddingBottom: 6,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 16,
     flexShrink: 1,
+    maxHeight: '100%',
   },
   headerRow: {
     flexDirection: 'row',
@@ -349,10 +346,11 @@ const styles = StyleSheet.create({
   },
   list: {
     marginTop: 4,
+    flexShrink: 1,
   },
   gridContainer: {
     paddingTop: 6,
-    paddingBottom: 36,
+    paddingBottom: 28,
   },
   gridItemWrapper: {
     flex: 1 / 5,
