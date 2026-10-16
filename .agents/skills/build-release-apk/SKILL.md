@@ -86,7 +86,19 @@ Ou via npm :
 
 npm run build:apk
 npm run build:apk:noclean
+
 npm run release
+
+# 1. Mettez à jour le numéro de version dans package.json et app.json (ex: "1.0.2")
+
+# 2. Enregistrez et envoyez la modification
+git add package.json app.json
+git commit -m "chore(release): passage à la version 1.0.2"
+git push origin main
+
+# 3. Créez et poussez le tag officiel de release
+git tag -a v1.0.2 -m "Release v1.0.2 - Wal-Asr"
+git push origin v1.0.2
 
 
 Options disponibles :
