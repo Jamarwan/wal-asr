@@ -72,7 +72,7 @@
 ---
 
 <a id="apercus"></a>
-## 📱 Aperçus de l'Application
+## Aperçus de l'Application
 
 <div align="center">
 

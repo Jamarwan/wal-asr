@@ -72,7 +72,7 @@
 ---
 
 <a id="showcase"></a>
-## 📱 Application Showcase
+## Application Showcase
 
 <div align="center">
 
