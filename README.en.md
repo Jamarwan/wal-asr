@@ -54,6 +54,7 @@
 - [**Technical Stack**](#stack)
 - [**Automated Scripts & Tools**](#scripts)
 - [**Installation & Getting Started**](#installation)
+- [**Code of Conduct**](#code-of-conduct)
 - [**License**](#license)
 
 </details>
@@ -515,9 +516,15 @@ npm run verify:quran
    npm run build:apk
    ```
 
+<a id="code-of-conduct"></a>
+## Code of Conduct
+
+The Wal-Asr project upholds an ethical and scientific charter inspired by Surah Al-Asr (103) and open-source standards. All contributors are invited to review and honor our [**Code of Conduct**](CODE_OF_CONDUCT.en.md) ([Français](CODE_OF_CONDUCT.md) • [العربية](CODE_OF_CONDUCT.ar.md)).
+
 ---
 
 <a id="license"></a>
 ## License
 
 This project is licensed under the **MIT License**. You are free to use, modify, and distribute it.
+

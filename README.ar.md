@@ -56,6 +56,7 @@
 - [المنظومة التقنية والمكتبات](#stack)
 - [الأدوات والسكربتات المؤتمتة](#scripts)
 - [التثبيت والتشغيل السريع](#installation)
+- [ميثاق السلوك وقواعد المجتمع](#code-of-conduct)
 - [الترخيص](#license)
 
 </details>
@@ -395,6 +396,11 @@ npm run verify:quran
    # أو تجميع وتثبيت APK Release مباشرة
    npm run build:apk
    ```
+
+<a id="code-of-conduct"></a>
+## ميثاق السلوك وقواعد المجتمع
+
+يلتزم مشروع « والعصر » بميثاق أخلاقي وعلمي رفيع مستمد من سورة العصر ومبادئ المصادر المفتوحة. ندعو جميع المساهمين للاطلاع على [**ميثاق السلوك**](CODE_OF_CONDUCT.ar.md) والالتزام به ([Français](CODE_OF_CONDUCT.md) • [English](CODE_OF_CONDUCT.en.md)).
 
 ---
 

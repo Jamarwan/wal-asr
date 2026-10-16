@@ -54,6 +54,7 @@
 - [**Stack Technique**](#stack)
 - [**Scripts et Outils**](#scripts)
 - [**Installation & Prise en Main**](#installation)
+- [**Code de Conduite**](#code-de-conduite)
 - [**Licence**](#license)
 
 </details>
@@ -667,7 +668,15 @@ npm run verify:quran
 
 ---
 
+<a id="code-de-conduite"></a>
+## Code de Conduite
+
+Le projet Wal-Asr applique une charte d'excellence éthique et scientifique inspirée de la Sourate Al-Asr (103) et des standards ouverts du logiciel libre. Tous les contributeurs sont invités à consulter et respecter notre [**Code de Conduite**](CODE_OF_CONDUCT.md) ([English](CODE_OF_CONDUCT.en.md) • [العربية](CODE_OF_CONDUCT.ar.md)).
+
+---
+
 <a id="license"></a>
 ## Licence
 
 Ce projet est distribué sous la **licence MIT**. Vous êtes libre de l'utiliser, de le modifier et de contribuer à son amélioration.
+
