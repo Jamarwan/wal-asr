@@ -255,10 +255,12 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
 
 <a id="features-compass"></a>
 ### 6. Boussole Qibla Gyroscopique WGS 84 & Capteurs 9-Axes
-- Détection magnétique et inertielle en temps réel via les capteurs matériels (`expo-sensors`).
-- Calcul géodésique grand-cercle (orthodromique) vers les coordonnées de la Sainte Kaaba ($21.4225241^\circ\text{ N}, 39.8261818^\circ\text{ E}$, élévation $277\text{ m}$).
-- Déclinaison magnétique mondiale corrigée en direct (`geomagnetism`).
-- **Bascule Capteurs 9-Axes en Direct (`9-Axis Compass Toggle`) & Recentrage** : Contrôle tactile pour basculer entre la boussole gyroscopique fluide et l'analyse brute 9-axes, avec bouton de recentrage instantané (`re-center`) et guidage haptique (`expo-haptics`) dès l'alignement exact avec l'axe de la Mecque.
+- **Fusion Matérielle 9-Axes & Modèle WMM** : Exploite `Sensor.TYPE_ROTATION_VECTOR` (fusion matérielle gyro + accéléromètre + magnétomètre) avec compensation d'orientation de l'écran et déclinaison magnétique WMM mondiale (`GeomagneticField`) alignée sur le Nord Vrai.
+- **Filtre Passe-Bas Adaptatif & Zone Morte Anti-Jitter** : Coefficient $\alpha$ dynamique selon la vitesse angulaire ($\alpha = 0.03$ au repos pour une aiguille immobile sans tremblement, jusqu'à $\alpha = 0.65$ en rotation rapide sans temps de traîne ni lag).
+- **Détection d'Inclinaison & Guide « Poser à plat »** : Analyse en continu du Pitch et du Roll pour prévenir l'utilisateur en cas d'inclinaison excessive ($> 30^\circ$) et préserver la précision spatiale.
+- **Détection des Perturbations Magnétiques** : Surveillance active de l'indice de précision matérielle avec alerte de recalibration en huit (figure-8).
+- **Calcul Géodésique Orthodromique** : Cap de grand-cercle calculé en haute précision vers les coordonnées exactes de la Sainte Kaaba ($21.4225241^\circ\text{ N}, 39.8261818^\circ\text{ E}$, élévation $277\text{ m}$) avec distance en temps réel et guidage haptique (`expo-haptics`) lors de l'alignement parfait ($\pm 3^\circ$).
+- **Synchronisation Sphère 3D** : Oriente en temps réel la voûte céleste et le regard observateur dans le moteur WebGL Three.js.
 
 <a id="features-ephemeris"></a>
 ### 7. Éphémérides Célestes & Architecture de Rendu Lunaire NASA (NASA SVS 4310)
@@ -579,6 +581,7 @@ wal-asr/
 │   │   ├── tidesService.ts          # Marées océaniques, harmoniques gravitationnelles et coefficients
 │   │   ├── ephemeris.ts             # Service unifié d'éphémérides célestes et solaires
 │   │   ├── skyBodies.ts             # Catalogue et modélisation des corps célestes et planètes
+│   │   ├── skyPath.ts               # Générateur de polylignes SVG célestes et orientation lunaire zénithale
 │   │   ├── astronomyMetrics.ts      # Éphémérides et mécanique céleste
 │   │   ├── audioService.ts          # Moteur de lecture audio
 │   │   ├── prayerService.ts         # Orchestration des horaires

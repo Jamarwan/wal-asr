@@ -15,6 +15,8 @@ export const hasNativeModule = Boolean(Native);
 export interface CompassHeadingEvent {
   heading: number; // degrees from True North (0-360)
   accuracy: number; // degrees accuracy (<0 means unreliable/calibration needed)
+  pitch?: number; // pitch tilt in degrees (-180 to 180)
+  roll?: number; // roll tilt in degrees (-90 to 90)
 }
 
 type HeadingListener = (event: CompassHeadingEvent) => void;

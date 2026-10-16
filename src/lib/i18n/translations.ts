@@ -288,6 +288,8 @@ export interface TranslationStrings {
   accuracyExcellent: string;
   accuracyMedium: string;
   accuracyLow: string;
+  tiltPhoneFlat: string;
+  calibrateCompassMotion: string;
 
   // Settings
   settingsTitle: string;
@@ -595,6 +597,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     accuracyExcellent: 'Excellente',
     accuracyMedium: 'Moyenne',
     accuracyLow: 'Perturbée',
+    tiltPhoneFlat: 'Poser le téléphone à plat',
+    calibrateCompassMotion: 'Perturbation : effectuez un 8 dans l\'air',
 
     settingsTitle: 'Paramètres',
     settingsSubtitle: 'Heures de prière & Préférences',
@@ -899,6 +903,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     accuracyExcellent: 'Excellent',
     accuracyMedium: 'Medium',
     accuracyLow: 'Disturbed',
+    tiltPhoneFlat: 'Hold phone flat for best accuracy',
+    calibrateCompassMotion: 'Magnetic interference: move phone in figure-8',
 
     settingsTitle: 'Settings',
     settingsSubtitle: 'Prayer Times & Preferences',
@@ -1203,6 +1209,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     accuracyExcellent: 'ممتازة',
     accuracyMedium: 'متوسطة',
     accuracyLow: 'مشوشة',
+    tiltPhoneFlat: 'ضع الهاتف بشكل أفقي لدقة أفضل',
+    calibrateCompassMotion: 'تشويش مغناطيسي: حرك الهاتف على شكل 8',
 
     settingsTitle: 'الإعدادات',
     settingsSubtitle: 'مواقيت الصلاة والتفضيلات الشخصية',

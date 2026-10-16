@@ -224,10 +224,12 @@ Designed with complete autonomy and purity in mind, the application operates **1
 
 <a id="features-compass"></a>
 ### 6. WGS 84 Gyroscopic Qibla Compass & 9-Axis Sensors
-- Real-time magnetic and inertial tracking via hardware sensors (`expo-sensors`).
-- Great-circle geodetic computation towards the Kaaba ($21.4225241^\circ\text{ N}, 39.8261818^\circ\text{ E}$, elevation $277\text{ m}$).
-- Worldwide magnetic declination corrected live (`geomagnetism`).
-- **9-Axis Live Sensor Toggle & Recentering**: Switch between smooth gyroscopic compass and raw 9-axis analysis with recenter button (`re-center`) and tactile haptic feedback (`expo-haptics`).
+- **Hardware 9-Axis Fusion & WMM Model**: Uses `Sensor.TYPE_ROTATION_VECTOR` (hardware fusion: gyro + accelerometer + magnetometer) with display rotation compensation and World Magnetic Model (WMM) declination correction (`GeomagneticField`) aligned to True North.
+- **Adaptive Circular Low-Pass Filter & Anti-Jitter Deadband**: Dynamic $\alpha$ blend based on angular velocity ($\alpha = 0.03$ at rest for a rock-solid needle without flutter, up to $\alpha = 0.65$ on fast turns with zero latency).
+- **Tilt Detection & "Hold Phone Flat" Guidance**: Real-time Pitch & Roll monitoring alerting the user if device tilt exceeds $30^\circ$ to prevent vertical axis distortion.
+- **Magnetic Interference Detection & Calibration**: Active hardware accuracy monitoring displaying figure-8 calibration alerts upon local magnetic anomalies.
+- **High-Precision Geodetic Orthodromy**: Great-circle forward bearing to the Holy Kaaba ($21.4225241^\circ\text{ N}, 39.8261818^\circ\text{ E}$, elevation $277\text{ m}$) with real-time distance and haptic confirmation (`expo-haptics`) upon exact alignment ($\pm 3^\circ$).
+- **3D Celestial Sphere Synchronization**: Live camera and sky vault orientation inside the Three.js WebGL engine.
 
 <a id="features-ephemeris"></a>
 ### 7. Celestial Ephemerides & NASA Lunar Rendering Architecture (SVS 4310)
@@ -429,6 +431,7 @@ wal-asr/
 │   │   ├── tidesService.ts          # Oceanic tides, gravitational harmonics, and coefficients
 │   │   ├── ephemeris.ts             # Unified solar and celestial ephemeris service
 │   │   ├── skyBodies.ts             # Catalog and modeling of celestial bodies and planets
+│   │   ├── skyPath.ts               # Celestial SVG polyline generator and zenith lunar orientation
 │   │   ├── astronomyMetrics.ts      # Celestial mechanics and ephemerides
 │   │   ├── audioService.ts          # Audio playback engine
 │   │   ├── prayerService.ts         # Prayer scheduling orchestration

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, Dimensions, Platform } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, Platform, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
 import { useCompassSensor } from '../lib/compass/useCompassSensor';
@@ -44,7 +44,14 @@ export function QiblaCompass({
   }, [distanceKm]);
 
   // 2. Stream hardware-fused, tilt-compensated heading
-  const { heading, mode, signalStrength, signalQuality } = useCompassSensor(
+  const {
+    heading,
+    mode,
+    signalStrength,
+    signalQuality,
+    isFlat,
+    needsCalibration,
+  } = useCompassSensor(
     true,
     latitude,
     longitude
@@ -137,6 +144,25 @@ export function QiblaCompass({
               : `${t.turnDegree} ${isRTL ? toArabicDigits(Math.round(shortestDiff)) : Math.round(shortestDiff)}° ${turnDirection}`}
           </Text>
         </View>
+
+        {needsCalibration && (
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={handleOpenSystemCompass}
+            style={[styles.statusBanner, { backgroundColor: '#EF444415', borderColor: '#EF444460' }]}
+          >
+            <Text style={[styles.statusBannerText, { color: '#EF4444' }]}>
+              ⚠️ {t.calibrateCompassMotion}
+            </Text>
+          </TouchableOpacity>
+        )}
+        {!needsCalibration && !isFlat && (
+          <View style={[styles.statusBanner, { backgroundColor: isDark ? '#F59E0B18' : '#FEF3C7', borderColor: isDark ? '#F59E0B50' : '#FDE68A' }]}>
+            <Text style={[styles.statusBannerText, { color: isDark ? '#FBBF24' : '#B45309' }]}>
+              📱 {t.tiltPhoneFlat}
+            </Text>
+          </View>
+        )}
       </View>
 
       {/* High-Precision Instrument Dial */}
@@ -318,6 +344,22 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     letterSpacing: 0.5,
+  },
+  statusBanner: {
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: '92%',
+  },
+  statusBannerText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    textAlign: 'center',
   },
   dialContainer: {
     marginVertical: 10,

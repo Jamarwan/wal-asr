@@ -726,73 +726,85 @@ export function PrayerTimesList({
                   </View>
                 </View>
 
-                {/* Badge du temps restant au milieu pour la prière à venir */}
-                <View style={[styles.itemCenter, isRTL && { flexDirection: 'row-reverse' }]}>
-                  {isNext && (
-                    <GoldBorderCard
-                      borderWidth={1.5}
-                      borderRadius={999}
-                      angle="diagonal"
-                      innerBackgroundColor={theme.badgeBg}
+                {/* Colonne droite : Heure + Cloche en première ligne, Badge sous l'heure en deuxième ligne */}
+                <View
+                  style={[
+                    styles.itemRight,
+                    isRTL ? { alignItems: 'flex-start' } : { alignItems: 'flex-end' },
+                  ]}
+                >
+                  <View style={[styles.timeRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                    <TouchableOpacity
+                      style={styles.bellBtn}
+                      onPress={() => handleToggleNotification(p.id)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      activeOpacity={0.65}
+                      accessibilityLabel={getBellA11yLabel(p.id, notifState)}
                     >
-                      <View
-                        style={[
-                          styles.remainingBadge,
-                          isRTL && { flexDirection: 'row-reverse' },
-                        ]}
+                      <Ionicons
+                        name={getBellIconName(notifState)}
+                        size={16}
+                        color={getBellIconColor(notifState, isNext, isDark, theme)}
+                        style={notifState === 'off' ? { opacity: 0.45 } : undefined}
+                      />
+                    </TouchableOpacity>
+
+                    <Text
+                      style={[
+                        styles.timeText,
+                        { color: theme.textPrimary },
+                        isPassed && { color: theme.textMuted },
+                        isNext && {
+                          color: isDark ? theme.emeraldLight : theme.emerald,
+                          fontFamily: 'Outfit_700Bold',
+                          fontWeight: '800',
+                        },
+                      ]}
+                    >
+                      {isRTL ? toArabicDigits(p.time) : p.time}
+                    </Text>
+                  </View>
+
+                  {/* Badge en 2ème ligne sous l'heure, aligné en face du nom arabe */}
+                  {isNext && (
+                    <View
+                      style={[
+                        styles.badgeRow,
+                        isRTL ? { alignItems: 'flex-start' } : { alignItems: 'flex-end' },
+                      ]}
+                    >
+                      <GoldBorderCard
+                        borderWidth={1}
+                        borderRadius={999}
+                        angle="diagonal"
+                        innerBackgroundColor={theme.badgeBg}
                       >
-                        <Ionicons
-                          name="time-outline"
-                          size={12}
-                          color="#f2e7d2"
-                        />
-                        <Text
+                        <View
                           style={[
-                            styles.remainingBadgeText,
-                            {
-                              color: '#f2e7d2',
-                              fontWeight: '800',
-                            },
+                            styles.remainingBadge,
+                            isRTL && { flexDirection: 'row-reverse' },
                           ]}
                         >
-                          {remainingText}
-                        </Text>
-                      </View>
-                    </GoldBorderCard>
+                          <Ionicons
+                            name="time-outline"
+                            size={10.5}
+                            color="#f2e7d2"
+                          />
+                          <Text
+                            style={[
+                              styles.remainingBadgeText,
+                              {
+                                color: '#f2e7d2',
+                                fontWeight: '800',
+                              },
+                            ]}
+                          >
+                            {remainingText}
+                          </Text>
+                        </View>
+                      </GoldBorderCard>
+                    </View>
                   )}
-                </View>
-
-                {/* Cloche d'activation et Heure de la prière */}
-                <View style={[styles.itemRight, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <TouchableOpacity
-                    style={styles.bellBtn}
-                    onPress={() => handleToggleNotification(p.id)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    activeOpacity={0.65}
-                    accessibilityLabel={getBellA11yLabel(p.id, notifState)}
-                  >
-                    <Ionicons
-                      name={getBellIconName(notifState)}
-                      size={16}
-                      color={getBellIconColor(notifState, isNext, isDark, theme)}
-                      style={notifState === 'off' ? { opacity: 0.45 } : undefined}
-                    />
-                  </TouchableOpacity>
-
-                  <Text
-                    style={[
-                      styles.timeText,
-                      { color: theme.textPrimary },
-                      isPassed && { color: theme.textMuted },
-                      isNext && {
-                        color: isDark ? theme.emeraldLight : theme.emerald,
-                        fontFamily: 'Outfit_700Bold',
-                        fontWeight: '800',
-                      },
-                    ]}
-                  >
-                    {isRTL ? toArabicDigits(p.time) : p.time}
-                  </Text>
                 </View>
               </View>
             );
@@ -1301,11 +1313,16 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   itemRight: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  timeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
     gap: 8,
-    minWidth: 78,
+  },
+  badgeRow: {
+    marginTop: 3,
   },
   bellBtn: {
     width: 28,
@@ -1353,23 +1370,17 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
   },
-  itemCenter: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
   remainingBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    gap: 3.5,
+    paddingHorizontal: 7,
+    paddingVertical: 1.5,
     borderRadius: 999,
   },
   remainingBadgeText: {
     color: '#FFFFFF',
-    fontSize: 11,
+    fontSize: 10,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],

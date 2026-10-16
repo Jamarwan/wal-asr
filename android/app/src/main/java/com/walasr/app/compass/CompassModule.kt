@@ -175,11 +175,15 @@ class CompassModule(reactContext: ReactApplicationContext) :
 
     SensorManager.getOrientation(remapped, orientation)
     val magneticAzimuth = Math.toDegrees(orientation[0].toDouble())
+    val pitchDeg = Math.toDegrees(orientation[1].toDouble())
+    val rollDeg = Math.toDegrees(orientation[2].toDouble())
     val trueHeading = normalize(magneticAzimuth + declination)
 
     val payload = Arguments.createMap().apply {
       putDouble("heading", trueHeading)
       putDouble("accuracy", accuracyDegrees.toDouble())
+      putDouble("pitch", pitchDeg)
+      putDouble("roll", rollDeg)
     }
     reactApplicationContext
       .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
