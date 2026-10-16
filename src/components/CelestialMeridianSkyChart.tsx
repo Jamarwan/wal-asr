@@ -23,6 +23,7 @@ import { getMoonView } from '../lib/moonDisplay';
 import { BRIGHT_STARS } from '../lib/celestialService';
 import { STAR_SPECTRA } from './StarAstroIcon';
 import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
+import { computeTwilightEvent } from '../lib/celestialSphereService';
 
 const CELESTIAL_PHOTOS: Record<string, any> = {
   sun: require('../assets/celestial/sun.png'),
@@ -615,6 +616,11 @@ export function CelestialMeridianSkyChart({
   // Fuseau horaire d'affichage (Riyad pour la Kaaba, sinon fuseau local du téléphone)
   const effectiveTz = viewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
 
+  // Statut crépusculaire dynamique temps réel (identique à la Sphère Céleste 3D)
+  const twilightEvent = useMemo(() => {
+    return computeTwilightEvent(effectiveLat, effectiveLon, now, language, effectiveTz);
+  }, [effectiveLat, effectiveLon, minuteEpoch, language, effectiveTz]);
+
   // Formatage de la date, heure et localisation
   const timeString = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
     hour: '2-digit',
@@ -1053,6 +1059,32 @@ export function CelestialMeridianSkyChart({
         </TouchableOpacity>
       </View>
 
+      {/* ── Bannière crépusculaire dynamique avec plage horaire à droite (identique à la carte Sphère 3D) ── */}
+      {!!twilightEvent.nextEventLabel && (
+        <View
+          style={[
+            styles.twilightBanner,
+            {
+              backgroundColor: isDark ? 'rgba(207, 174, 104, 0.12)' : 'rgba(177, 131, 54, 0.12)',
+              borderColor: isDark ? 'rgba(207, 174, 104, 0.3)' : 'rgba(177, 131, 54, 0.35)',
+            },
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}
+        >
+          <View style={[styles.twilightBannerLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="notifications-outline" size={13} color={theme.gold} />
+            <Text style={[styles.twilightBannerText, { color: theme.gold }]} numberOfLines={1}>
+              {twilightEvent.nextEventLabel}
+            </Text>
+          </View>
+          {!!twilightEvent.nextEventTimeRange && (
+            <Text style={[styles.twilightTimeRangeText, { color: isDark ? '#F8E8AC' : theme.gold }]}>
+              {twilightEvent.nextEventTimeRange}
+            </Text>
+          )}
+        </View>
+      )}
+
       {/* ── 5. Métriques Dynamiques Temps Réel : Strictement Lune et Soleil ── */}
       <View style={[styles.telemetryCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
         {telemetryBodies.map((b, idx) => {
@@ -1338,5 +1370,35 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     marginHorizontal: 8,
+  },
+  twilightBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginTop: 6,
+    paddingVertical: 5.5,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  twilightBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  twilightBannerText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  twilightTimeRangeText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 0.3,
   },
 });

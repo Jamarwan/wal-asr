@@ -350,6 +350,117 @@ function computeTwilightTimeRange(
   }
 }
 
+/** Calcule le statut crépusculaire / solaire et la plage horaire correspondante */
+export function computeTwilightEvent(
+  lat: number,
+  lon: number,
+  date: Date = new Date(),
+  language: SupportedLanguage = 'fr',
+  timeZone?: string,
+  providedObs?: Astronomy.Observer,
+  providedHorSun?: { geomAlt: number }
+): { nextEventLabel: string; nextEventTimeRange: string } {
+  const isKaaba = isKaabaLocation(lat, lon);
+  const effectiveTz = timeZone || (isKaaba ? 'Asia/Riyadh' : undefined);
+  const obs = providedObs || new Astronomy.Observer(lat, lon, isKaaba ? KAABA_COORDINATES.elevation : 0);
+
+  let sunGeomAlt: number;
+  if (providedHorSun) {
+    sunGeomAlt = providedHorSun.geomAlt;
+  } else {
+    const eqSun = Astronomy.Equator(Astronomy.Body.Sun, date, obs, true, true);
+    const horSun = horizonOf(date, obs, eqSun.ra, eqSun.dec);
+    sunGeomAlt = horSun.geomAlt;
+  }
+
+  let nextEventLabel = '';
+  try {
+    const nextSunrise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, date, 1);
+    const nextSunset = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, date, 1);
+    const diffSunriseH = nextSunrise ? (nextSunrise.date.getTime() - date.getTime()) / 3600000 : 99;
+    const diffSunsetH = nextSunset ? (nextSunset.date.getTime() - date.getTime()) / 3600000 : 99;
+
+    if (sunGeomAlt < -18) {
+      nextEventLabel =
+        language === 'ar'
+          ? 'الليل الفلكي التام'
+          : language === 'en'
+          ? 'Deep Astronomical Night'
+          : 'Nuit astronomique complète';
+    } else if (sunGeomAlt < -12) {
+      nextEventLabel =
+        language === 'ar'
+          ? 'الشفق الفلكي'
+          : language === 'en'
+          ? 'Astronomical Twilight'
+          : 'Crépuscule astronomique';
+    } else if (sunGeomAlt < -6) {
+      nextEventLabel =
+        language === 'ar'
+          ? 'الشفق الملاحي'
+          : language === 'en'
+          ? 'Nautical Twilight'
+          : 'Crépuscule nautique';
+    } else if (sunGeomAlt < SUN_RISESET_ALT_DEG) {
+      nextEventLabel =
+        language === 'ar'
+          ? 'الشفق المدني'
+          : language === 'en'
+          ? 'Civil Twilight'
+          : 'Crépuscule civil';
+    } else {
+      if (diffSunsetH > 0 && diffSunsetH < 24) {
+        const totalMinutes = Math.round(diffSunsetH * 60);
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        let countdownStr = '';
+        if (hours > 0 && minutes > 0) {
+          countdownStr =
+            language === 'ar'
+              ? `${toArabicDigits(hours)} س و ${toArabicDigits(minutes)} د`
+              : language === 'en'
+              ? `${hours}h ${minutes}m`
+              : `${hours} h ${minutes} min`;
+        } else if (hours > 0) {
+          countdownStr =
+            language === 'ar'
+              ? `${toArabicDigits(hours)} س`
+              : language === 'en'
+              ? `${hours}h`
+              : `${hours} h`;
+        } else {
+          countdownStr =
+            language === 'ar'
+              ? `${toArabicDigits(minutes)} د`
+              : language === 'en'
+              ? `${minutes} min`
+              : `${minutes} min`;
+        }
+        nextEventLabel =
+          language === 'ar'
+            ? `غروب الشمس خلال ${countdownStr}`
+            : language === 'en'
+            ? `Sunset in ${countdownStr}`
+            : `Coucher du soleil dans ${countdownStr}`;
+      } else {
+        nextEventLabel =
+          language === 'ar' ? 'النهار مشمس' : language === 'en' ? 'Daylight' : 'Plein jour';
+      }
+    }
+  } catch {
+    nextEventLabel = language === 'ar' ? 'السماء الصافية' : language === 'en' ? 'Clear sky' : 'Ciel dégagé';
+  }
+
+  let nextEventTimeRange = '';
+  try {
+    nextEventTimeRange = computeTwilightTimeRange(obs, date, sunGeomAlt, effectiveTz, language);
+  } catch {
+    nextEventTimeRange = '';
+  }
+
+  return { nextEventLabel, nextEventTimeRange };
+}
+
 /** Calcule l'état astronomique complet de la Sphère Céleste Locale */
 export function computeCelestialSphere(
   lat: number,
@@ -556,94 +667,15 @@ export function computeCelestialSphere(
   }
 
   // 5. Prochain événement crépusculaire / solaire
-  let nextEventLabel = '';
-  try {
-    const nextSunrise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, date, 1);
-    const nextSunset = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, date, 1);
-    const diffSunriseH = nextSunrise ? (nextSunrise.date.getTime() - date.getTime()) / 3600000 : 99;
-    const diffSunsetH = nextSunset ? (nextSunset.date.getTime() - date.getTime()) / 3600000 : 99;
-
-    // Libellés sur la hauteur GÉOMÉTRIQUE : cohérents avec la plage horaire (SearchAltitude)
-    const sunGeomAlt = horSun.geomAlt;
-    if (sunGeomAlt < -18) {
-      // Nuit astronomique complète
-      nextEventLabel =
-        language === 'ar'
-          ? 'الليل الفلكي التام'
-          : language === 'en'
-          ? 'Deep Astronomical Night'
-          : 'Nuit astronomique complète';
-    } else if (sunGeomAlt < -12) {
-      nextEventLabel =
-        language === 'ar'
-          ? 'الشفق الفلكي'
-          : language === 'en'
-          ? 'Astronomical Twilight'
-          : 'Crépuscule astronomique';
-    } else if (sunGeomAlt < -6) {
-      nextEventLabel =
-        language === 'ar'
-          ? 'الشفق الملاحي'
-          : language === 'en'
-          ? 'Nautical Twilight'
-          : 'Crépuscule nautique';
-    } else if (sunGeomAlt < SUN_RISESET_ALT_DEG) {
-      nextEventLabel =
-        language === 'ar'
-          ? 'الشفق المدني'
-          : language === 'en'
-          ? 'Civil Twilight'
-          : 'Crépuscule civil';
-    } else {
-      if (diffSunsetH > 0 && diffSunsetH < 24) {
-        const totalMinutes = Math.round(diffSunsetH * 60);
-        const hours = Math.floor(totalMinutes / 60);
-        const minutes = totalMinutes % 60;
-        let countdownStr = '';
-        if (hours > 0 && minutes > 0) {
-          countdownStr =
-            language === 'ar'
-              ? `${toArabicDigits(hours)} س و ${toArabicDigits(minutes)} د`
-              : language === 'en'
-              ? `${hours}h ${minutes}m`
-              : `${hours} h ${minutes} min`;
-        } else if (hours > 0) {
-          countdownStr =
-            language === 'ar'
-              ? `${toArabicDigits(hours)} س`
-              : language === 'en'
-              ? `${hours}h`
-              : `${hours} h`;
-        } else {
-          countdownStr =
-            language === 'ar'
-              ? `${toArabicDigits(minutes)} د`
-              : language === 'en'
-              ? `${minutes} min`
-              : `${minutes} min`;
-        }
-        nextEventLabel =
-          language === 'ar'
-            ? `غروب الشمس خلال ${countdownStr}`
-            : language === 'en'
-            ? `Sunset in ${countdownStr}`
-            : `Coucher du soleil dans ${countdownStr}`;
-      } else {
-        nextEventLabel =
-          language === 'ar' ? 'النهار مشمس' : language === 'en' ? 'Daylight' : 'Plein jour';
-      }
-    }
-  } catch {
-    nextEventLabel = language === 'ar' ? 'السماء الصافية' : language === 'en' ? 'Clear sky' : 'Ciel dégagé';
-  }
-
-  // Plage horaire du crépuscule ou de l'événement solaire actuel
-  let nextEventTimeRange = '';
-  try {
-    nextEventTimeRange = computeTwilightTimeRange(obs, date, horSun.geomAlt, effectiveTz, language);
-  } catch {
-    nextEventTimeRange = '';
-  }
+  const { nextEventLabel, nextEventTimeRange } = computeTwilightEvent(
+    lat,
+    lon,
+    date,
+    language,
+    effectiveTz,
+    obs,
+    horSun
+  );
 
   // 6. Formatage date et heure selon le fuseau horaire de la localisation choisie
   const dOptions: Intl.DateTimeFormatOptions = {
