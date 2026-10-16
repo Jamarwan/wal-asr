@@ -69,7 +69,15 @@
 ### Une résonance symbolique forte
 Ce commandement divin à l'union sacrée porte le **numéro 103**, faisant écho direct au numéro de la **Sourate 103 (*Al-Asr*)** !
 
-Ce verset illustre parfaitement la vocation de **Wal-Asr** : rassembler les croyants dans l'unité de l'adoration en mettant la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran.  
+> **بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ**  
+>  
+> **وَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾**  
+>  
+> *« Au nom d'Allah, le Tout Miséricordieux, le Très Miséricordieux »*  
+> *« Par le Temps ! L’homme est certes, en perdition, sauf ceux qui croient et accomplissent les bonnes œuvres, s’enjoignent mutuellement la vérité et s’enjoignent mutuellement l’endurance. »*  
+> — **Sourate Al-ʿAsr (103)**
+
+Ces versets illustrent parfaitement la vocation de **Wal-Asr** : rassembler les croyants dans l'unité de l'adoration en mettant la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran.  
 Si la Sainte Kaaba scelle déjà l'unité spatiale des fidèles par la Qibla, Wal-Asr œuvre pour leur convergence temporelle : pallier tout décalage et surmonter toute division afin d'harmoniser la communauté sous l'égide d'un seul et même calendrier lunaire hégirien, au diapason de la Mère des Cités (*Umm al-Qurā*).
 
 Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de manière **100% autonome et hors-ligne** pour tous ses calculs de prières, d'éphémérides et de géodésie céleste, **sans publicité, sans tracking invasif et sans clé d'API payante**.

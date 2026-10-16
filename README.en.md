@@ -69,7 +69,15 @@
 ### A Strong Symbolic Resonance
 This divine command for sacred unity bears verse **number 103**, directly echoing the number of **Surah 103 (*Al-Asr*)**!
 
-This verse perfectly illustrates the vocation of **Wal-Asr**: gathering believers in unity of worship by placing the highest scientific rigor at the service of prayer punctuality and meditation on the Holy Quran.  
+> **بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ**  
+>  
+> **وَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾**  
+>  
+> *“In the name of Allah, the Entirely Merciful, the Especially Merciful”*  
+> *“By time, indeed, mankind is in loss, except for those who have believed and done righteous deeds and advised each other to truth and advised each other to patience.”*  
+> — **Surah Al-ʿAsr (103)**
+
+These verses perfectly illustrate the vocation of **Wal-Asr**: gathering believers in unity of worship by placing the highest scientific rigor at the service of prayer punctuality and meditation on the Holy Quran.  
 While the Holy Kaaba seals the spatial unity of believers through the Qibla, Wal-Asr works for their temporal convergence: bridging any discrepancy and overcoming division to harmonize the community under a unified Hijri lunar calendar, aligned with the Mother of Cities (*Umm al-Qurā*).
 
 Designed with complete autonomy and purity in mind, the application operates **100% offline and standalone** for all its prayer, ephemeris, and geodetic calculations, **without advertising, without tracking, and without paid API keys**.
