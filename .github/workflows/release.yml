@@ -84,11 +84,22 @@ jobs:
             echo "tag=v$(node -p "require('./package.json').version")" >> $GITHUB_OUTPUT
           fi
 
+      - name: 📝 Préparation du texte de Release
+        id: release_notes
+        run: |
+          TAG="${{ steps.release_tag.outputs.tag }}"
+          if [ -f "RELEASE_NOTES_${TAG}.md" ]; then
+            echo "body_path=RELEASE_NOTES_${TAG}.md" >> $GITHUB_OUTPUT
+          elif [ -f "RELEASE_NOTES.md" ]; then
+            echo "body_path=RELEASE_NOTES.md" >> $GITHUB_OUTPUT
+          fi
+
       - name: 🎉 Publication automatique sur GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release_tag.outputs.tag }}
           name: Wal-Asr ${{ steps.release_tag.outputs.tag }}
+          body_path: ${{ steps.release_notes.outputs.body_path }}
           draft: false
           prerelease: false
           generate_release_notes: true

@@ -19,6 +19,7 @@
     "build:apk": "powershell -ExecutionPolicy Bypass -File scripts/build-and-deploy-apk.ps1",
     "build:apk:noclean": "powershell -ExecutionPolicy Bypass -File scripts/build-and-deploy-apk.ps1 -SkipClean",
     "build:apk:noinstall": "powershell -ExecutionPolicy Bypass -File scripts/build-and-deploy-apk.ps1 -SkipInstall",
+    "release": "powershell -ExecutionPolicy Bypass -File scripts/publish-release.ps1",
     "prebuild:android": "npx expo prebuild --platform android",
     "audit:astronomy": "npx tsx --tsconfig scripts/audit/tsconfig.json .agents/skills/walasr-astronomy-audit/scripts/run-astronomy-audit.ts",
     "audit:astronomy:report": "npx tsx --tsconfig scripts/audit/tsconfig.json .agents/skills/walasr-astronomy-audit/scripts/run-astronomy-audit.ts --report",
