@@ -25,6 +25,7 @@ import { buildCelestialSphereHtml } from '../lib/celestialSphereHtml';
 import { CelestialSphereSettingsModal } from './CelestialSphereSettingsModal';
 import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
 import { useCompassSensor } from '../lib/compass/useCompassSensor';
+import { useTheme } from '../theme/ThemeContext';
 
 interface Props {
   visible: boolean;
@@ -65,6 +66,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
   onDateChange,
   onCameraModeChange,
 }) => {
+  const { theme, isDark } = useTheme();
   const [currentDate, setCurrentDate] = useState<Date>(initialDate ? new Date(initialDate.getTime()) : new Date());
   const [isLive, setIsLive] = useState<boolean>(initialIsLive !== undefined ? initialIsLive : true);
   const [currentViewMode, setCurrentViewMode] = useState<'local' | 'kaaba'>(fixedKaaba ? 'kaaba' : viewMode);
@@ -409,20 +411,35 @@ export const CelestialSphereModal: React.FC<Props> = ({
         <StatusBar barStyle="light-content" backgroundColor="#000000" translucent />
 
         {/* En-tête */}
-        <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View
+          style={[
+            styles.header,
+            {
+              borderBottomColor: isDark ? 'rgba(229, 196, 120, 0.2)' : 'rgba(207, 174, 104, 0.25)',
+            },
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}
+        >
           <TouchableOpacity
-            style={styles.iconBtn}
+            style={[
+              styles.iconBtn,
+              {
+                backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                borderColor: isDark ? '#E5C478' : '#CFAE68',
+                borderWidth: 1,
+              },
+            ]}
             onPress={() => {
               Haptics.selectionAsync().catch(() => { });
               onClose();
             }}
             accessibilityLabel={language === 'ar' ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
           >
-            <Ionicons name="close" size={24} color="#F2E7D2" />
+            <Ionicons name="close" size={20} color="#F2E7D2" />
           </TouchableOpacity>
 
           <View style={styles.headerTitleBox}>
-            <Text style={styles.titleText}>
+            <Text style={[styles.titleText, { color: '#F2E7D2' }]}>
               {isRTL ? 'القبة السماوية 3D' : language === 'en' ? '3D Celestial Sphere' : 'Sphère Céleste 3D'}
             </Text>
             {/* Sélecteur Vue Locale vs Sainte Kaaba ou Badge Kaaba fixe */}
@@ -430,36 +447,77 @@ export const CelestialSphereModal: React.FC<Props> = ({
               <View
                 style={[
                   styles.modalViewModeBtn,
-                  styles.modalViewModeBtnActive,
-                  { paddingHorizontal: 10, paddingVertical: 2.5, marginTop: 4 },
+                  {
+                    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                    borderColor: isDark ? '#E5C478' : '#CFAE68',
+                    borderWidth: 1,
+                    paddingHorizontal: 10,
+                    paddingVertical: 2.5,
+                    marginTop: 4,
+                  },
                   isRTL && { flexDirection: 'row-reverse' },
                 ]}
               >
                 <Text style={{ fontSize: 9 }}>🕋</Text>
-                <Text style={[styles.modalViewModeText, styles.modalViewModeTextActive, { marginStart: 4 }]}>
+                <Text style={[styles.modalViewModeText, { color: '#F2E7D2', marginStart: 4 }]}>
                   {isRTL ? 'الكعبة' : 'Kaaba'}
                 </Text>
               </View>
             ) : (
-              <View style={[styles.modalViewModeSelector, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View
+                style={[
+                  styles.modalViewModeSelector,
+                  {
+                    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+                    borderColor: isDark ? 'rgba(229, 196, 120, 0.35)' : 'rgba(207, 174, 104, 0.35)',
+                  },
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
+              >
                 <TouchableOpacity
-                  style={[styles.modalViewModeBtn, currentViewMode === 'local' && styles.modalViewModeBtnActive]}
+                  style={[
+                    styles.modalViewModeBtn,
+                    currentViewMode === 'local' && {
+                      backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                      borderColor: isDark ? '#E5C478' : '#CFAE68',
+                      borderWidth: 1,
+                    },
+                  ]}
                   onPress={() => switchMode('local')}
                   activeOpacity={0.8}
                 >
                   <Ionicons name="location-sharp" size={10} color={currentViewMode === 'local' ? '#F2E7D2' : '#94A3B8'} />
-                  <Text style={[styles.modalViewModeText, currentViewMode === 'local' && styles.modalViewModeTextActive]}>
+                  <Text
+                    style={[
+                      styles.modalViewModeText,
+                      { color: currentViewMode === 'local' ? '#F2E7D2' : '#94A3B8' },
+                      currentViewMode === 'local' && styles.modalViewModeTextActive,
+                    ]}
+                  >
                     {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.modalViewModeBtn, currentViewMode === 'kaaba' && styles.modalViewModeBtnActive]}
+                  style={[
+                    styles.modalViewModeBtn,
+                    currentViewMode === 'kaaba' && {
+                      backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                      borderColor: isDark ? '#E5C478' : '#CFAE68',
+                      borderWidth: 1,
+                    },
+                  ]}
                   onPress={() => switchMode('kaaba')}
                   activeOpacity={0.8}
                 >
                   <Text style={{ fontSize: 9 }}>🕋</Text>
-                  <Text style={[styles.modalViewModeText, currentViewMode === 'kaaba' && styles.modalViewModeTextActive]}>
+                  <Text
+                    style={[
+                      styles.modalViewModeText,
+                      { color: currentViewMode === 'kaaba' ? '#F2E7D2' : '#94A3B8' },
+                      currentViewMode === 'kaaba' && styles.modalViewModeTextActive,
+                    ]}
+                  >
                     {isRTL ? 'الكعبة' : 'Kaaba'}
                   </Text>
                 </TouchableOpacity>
@@ -467,8 +525,22 @@ export const CelestialSphereModal: React.FC<Props> = ({
             )}
           </View>
 
-          <TouchableOpacity style={styles.iconBtn} onPress={resetToNow}>
-            <Ionicons name="refresh" size={20} color={isLive ? '#4ADE80' : '#F2E7D2'} />
+          <TouchableOpacity
+            style={[
+              styles.iconBtn,
+              {
+                backgroundColor: isLive
+                  ? (isDark ? '#0F4D44' : '#00798E')
+                  : (isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)'),
+                borderColor: isLive
+                  ? (isDark ? '#E5C478' : '#CFAE68')
+                  : (isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)'),
+                borderWidth: 1,
+              },
+            ]}
+            onPress={resetToNow}
+          >
+            <Ionicons name="refresh" size={18} color={isLive ? (isDark ? '#E5C478' : '#F2E7D2') : '#F2E7D2'} />
           </TouchableOpacity>
         </View>
 
@@ -476,20 +548,23 @@ export const CelestialSphereModal: React.FC<Props> = ({
         <View
           style={[
             styles.dualDateRow,
-            activeEventTitle && {
-              borderColor: '#CFAE68',
-              borderWidth: 1.5,
+            {
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.2)',
+              borderColor: activeEventTitle
+                ? (isDark ? '#E5C478' : '#CFAE68')
+                : (isDark ? 'rgba(229, 196, 120, 0.35)' : 'rgba(207, 174, 104, 0.35)'),
+              borderWidth: activeEventTitle ? 1.5 : 1,
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
-          <Text style={[styles.dateBadgeText, { color: activeEventTitle ? '#F2E7D2' : '#94A3B8', fontFamily: activeEventTitle ? 'Outfit_600SemiBold' : 'Outfit_500Medium' }]}>
+          <Text style={[styles.dateBadgeText, { color: '#F2E7D2', fontFamily: activeEventTitle ? 'Outfit_600SemiBold' : 'Outfit_500Medium' }]}>
             {gregorianDateStr}
           </Text>
 
-          <Text style={[styles.dateDividerDot, activeEventTitle && { color: '#CFAE68' }]}>·</Text>
+          <Text style={[styles.dateDividerDot, { color: isDark ? '#E5C478' : '#CFAE68' }]}>·</Text>
 
-          <Text style={[styles.dateBadgeText, { color: '#CFAE68', fontFamily: activeEventTitle ? 'Outfit_700Bold' : 'Outfit_600SemiBold' }]}>
+          <Text style={[styles.dateBadgeText, { color: isDark ? '#E5C478' : '#CFAE68', fontFamily: 'Outfit_700Bold' }]}>
             {hijriDateStr}
           </Text>
         </View>
@@ -498,39 +573,92 @@ export const CelestialSphereModal: React.FC<Props> = ({
         <View
           style={[
             styles.timeStepper,
-            activeEventTitle && {
-              borderColor: 'rgba(207, 174, 104, 0.5)',
+            {
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.2)',
+              borderColor: isDark ? 'rgba(229, 196, 120, 0.35)' : 'rgba(207, 174, 104, 0.35)',
               borderWidth: 1,
             },
+            isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
           <View style={[styles.timeDisplay, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.timeValue, activeEventTitle && { color: '#CFAE68' }]}>{payload.timeStr}</Text>
+            <Text style={[styles.timeValue, { color: '#F2E7D2' }]}>{payload.timeStr}</Text>
           </View>
 
           <View style={[styles.stepperBtns, isRTL && { flexDirection: 'row-reverse' }]}>
-            <TouchableOpacity style={styles.stepBtn} onPress={() => addTime(-24)}>
+            <TouchableOpacity
+              style={[
+                styles.stepBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
+                },
+              ]}
+              onPress={() => addTime(-24)}
+            >
               <Text style={styles.stepBtnText}>◀◀</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.stepBtn} onPress={() => addTime(-1)}>
+            <TouchableOpacity
+              style={[
+                styles.stepBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
+                },
+              ]}
+              onPress={() => addTime(-1)}
+            >
               <Text style={styles.stepBtnText}>◀</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.stepBtn, isLive && styles.stepBtnActive]}
+              style={[
+                styles.stepBtn,
+                {
+                  backgroundColor: isLive
+                    ? (isDark ? '#0F4D44' : '#00798E')
+                    : (isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)'),
+                  borderColor: isLive
+                    ? (isDark ? '#E5C478' : '#CFAE68')
+                    : (isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)'),
+                },
+              ]}
               onPress={() => {
                 const nextLive = !isLive;
                 setIsLive(nextLive);
                 onDateChange?.(currentDate, nextLive);
               }}
             >
-              <Text style={[styles.stepBtnText, isLive && { color: '#4ADE80' }]}>
+              <Text
+                style={[
+                  styles.stepBtnText,
+                  { color: isLive ? (isDark ? '#E5C478' : '#F2E7D2') : '#F2E7D2' },
+                ]}
+              >
                 {isLive ? '⏸' : '▶'}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.stepBtn} onPress={() => addTime(1)}>
+            <TouchableOpacity
+              style={[
+                styles.stepBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
+                },
+              ]}
+              onPress={() => addTime(1)}
+            >
               <Text style={styles.stepBtnText}>▶</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.stepBtn} onPress={() => addTime(24)}>
+            <TouchableOpacity
+              style={[
+                styles.stepBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
+                },
+              ]}
+              onPress={() => addTime(24)}
+            >
               <Text style={styles.stepBtnText}>▶▶</Text>
             </TouchableOpacity>
           </View>
@@ -611,9 +739,13 @@ export const CelestialSphereModal: React.FC<Props> = ({
           <TouchableOpacity
             style={[
               styles.floatBtnTopLeft,
-              liveCompassActive && {
-                backgroundColor: 'rgba(245, 158, 11, 0.35)',
-                borderColor: '#F59E0B',
+              {
+                backgroundColor: liveCompassActive
+                  ? (isDark ? '#0F4D44' : '#00798E')
+                  : (isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)'),
+                borderColor: liveCompassActive
+                  ? (isDark ? '#E5C478' : '#CFAE68')
+                  : (isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)'),
               },
             ]}
             onPress={handleCompassPress}
@@ -622,7 +754,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
             <Ionicons
               name={liveCompassActive ? 'compass' : 'compass-outline'}
               size={20}
-              color={liveCompassActive ? '#F59E0B' : '#CBD5E1'}
+              color={liveCompassActive ? (isDark ? '#E5C478' : '#F2E7D2') : '#F2E7D2'}
             />
           </TouchableOpacity>
 
@@ -631,8 +763,11 @@ export const CelestialSphereModal: React.FC<Props> = ({
             <TouchableOpacity
               style={[
                 styles.floatBtnLocate,
-                currentViewMode === 'kaaba' && {
-                  borderColor: '#F59E0B',
+                {
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)',
+                  borderColor: currentViewMode === 'kaaba'
+                    ? (isDark ? '#E5C478' : '#CFAE68')
+                    : (isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)'),
                 },
               ]}
               onPress={handleResetToCurrentLocation}
@@ -641,7 +776,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
               <Ionicons
                 name="locate"
                 size={20}
-                color={currentViewMode === 'kaaba' ? '#F59E0B' : '#CBD5E1'}
+                color={currentViewMode === 'kaaba' ? (isDark ? '#E5C478' : '#CFAE68') : '#F2E7D2'}
               />
             </TouchableOpacity>
           )}
@@ -650,7 +785,14 @@ export const CelestialSphereModal: React.FC<Props> = ({
           <TouchableOpacity
             style={[
               styles.floatBtnRight,
-              cameraMode === 'observer' && styles.floatBtnActive,
+              {
+                backgroundColor: cameraMode === 'observer'
+                  ? (isDark ? '#0F4D44' : '#00798E')
+                  : (isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)'),
+                borderColor: cameraMode === 'observer'
+                  ? (isDark ? '#E5C478' : '#CFAE68')
+                  : (isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)'),
+              },
             ]}
             onPress={toggleCameraMode}
             activeOpacity={0.7}
@@ -658,30 +800,42 @@ export const CelestialSphereModal: React.FC<Props> = ({
             <Ionicons
               name={cameraMode === 'observer' ? 'globe-outline' : 'body-outline'}
               size={20}
-              color={cameraMode === 'observer' ? '#38BDF8' : '#CBD5E1'}
+              color={cameraMode === 'observer' ? (isDark ? '#E5C478' : '#F2E7D2') : '#F2E7D2'}
             />
           </TouchableOpacity>
 
           {/* Boutons flottants bas-gauche : Zoom (-) en haut, Zoom (+) en bas */}
           <TouchableOpacity
-            style={styles.floatBtnZoomOut}
+            style={[
+              styles.floatBtnZoomOut,
+              {
+                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)',
+                borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+              },
+            ]}
             onPress={() => handleZoom(-1)}
             activeOpacity={0.7}
           >
-            <Ionicons name="remove" size={20} color="#CBD5E1" />
+            <Ionicons name="remove" size={20} color="#F2E7D2" />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.floatBtnZoomIn}
+            style={[
+              styles.floatBtnZoomIn,
+              {
+                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)',
+                borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+              },
+            ]}
             onPress={() => handleZoom(1)}
             activeOpacity={0.7}
           >
-            <Ionicons name="add" size={20} color="#CBD5E1" />
+            <Ionicons name="add" size={20} color="#F2E7D2" />
           </TouchableOpacity>
 
           {loading && (
             <View style={styles.loaderWrap}>
-              <ActivityIndicator size="large" color="#CFAE68" />
+              <ActivityIndicator size="large" color={isDark ? '#E5C478' : '#CFAE68'} />
               <Text style={styles.loaderText}>
                 {language === 'ar'
                   ? 'جاري تحميل القبة السماوية 3D...'
@@ -694,17 +848,39 @@ export const CelestialSphereModal: React.FC<Props> = ({
         </View>
 
         {/* Barre d'options à cocher rapide */}
-        <View style={[styles.quickBar, isRTL && styles.quickBarRTL]}>
+        <View
+          style={[
+            styles.quickBar,
+            {
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.2)' : 'rgba(0, 121, 142, 0.15)',
+              borderColor: isDark ? 'rgba(229, 196, 120, 0.25)' : 'rgba(207, 174, 104, 0.25)',
+            },
+            isRTL && styles.quickBarRTL,
+          ]}
+        >
           {/* Case Planètes */}
           <TouchableOpacity
             style={styles.checkItem}
             onPress={() => toggleToolbarOption('showPlanets')}
             activeOpacity={0.7}
           >
-            <View style={[styles.sqCheck, settings.showPlanets && styles.sqCheckActive]}>
-              {settings.showPlanets && <Ionicons name="checkmark" size={13} color="#38BDF8" />}
+            <View
+              style={[
+                styles.sqCheck,
+                {
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+                },
+                settings.showPlanets && {
+                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                  borderColor: isDark ? '#E5C478' : '#CFAE68',
+                },
+              ]}
+            >
+              {settings.showPlanets && (
+                <Ionicons name="checkmark" size={13} color={isDark ? '#E5C478' : '#F2E7D2'} />
+              )}
             </View>
-            <Text style={styles.checkText}>
+            <Text style={[styles.checkText, { color: '#F2E7D2' }]}>
               {language === 'ar' ? 'الكواكب' : language === 'en' ? 'Planets' : 'Planètes'}
             </Text>
           </TouchableOpacity>
@@ -715,10 +891,23 @@ export const CelestialSphereModal: React.FC<Props> = ({
             onPress={() => toggleToolbarOption('showStars')}
             activeOpacity={0.7}
           >
-            <View style={[styles.sqCheck, settings.showStars && styles.sqCheckActive]}>
-              {settings.showStars && <Ionicons name="checkmark" size={13} color="#38BDF8" />}
+            <View
+              style={[
+                styles.sqCheck,
+                {
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+                },
+                settings.showStars && {
+                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                  borderColor: isDark ? '#E5C478' : '#CFAE68',
+                },
+              ]}
+            >
+              {settings.showStars && (
+                <Ionicons name="checkmark" size={13} color={isDark ? '#E5C478' : '#F2E7D2'} />
+              )}
             </View>
-            <Text style={styles.checkText}>
+            <Text style={[styles.checkText, { color: '#F2E7D2' }]}>
               {language === 'ar' ? 'النجوم' : language === 'en' ? 'Stars' : 'Étoiles'}
             </Text>
           </TouchableOpacity>
@@ -729,10 +918,23 @@ export const CelestialSphereModal: React.FC<Props> = ({
             onPress={() => toggleToolbarOption('showGrid')}
             activeOpacity={0.7}
           >
-            <View style={[styles.sqCheck, settings.showGrid && styles.sqCheckActive]}>
-              {settings.showGrid && <Ionicons name="checkmark" size={13} color="#38BDF8" />}
+            <View
+              style={[
+                styles.sqCheck,
+                {
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+                },
+                settings.showGrid && {
+                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                  borderColor: isDark ? '#E5C478' : '#CFAE68',
+                },
+              ]}
+            >
+              {settings.showGrid && (
+                <Ionicons name="checkmark" size={13} color={isDark ? '#E5C478' : '#F2E7D2'} />
+              )}
             </View>
-            <MaterialCommunityIcons name="grid" size={14} color="#CBD5E1" style={{ marginLeft: 2 }} />
+            <MaterialCommunityIcons name="grid" size={14} color="#F2E7D2" style={{ marginLeft: 2 }} />
           </TouchableOpacity>
 
           <View style={{ flex: 1 }} />
@@ -746,8 +948,8 @@ export const CelestialSphereModal: React.FC<Props> = ({
             }}
             activeOpacity={0.7}
           >
-            <Ionicons name="chevron-down" size={14} color="#CBD5E1" />
-            <Text style={styles.moreBtnText}>
+            <Ionicons name="chevron-down" size={14} color={isDark ? '#E5C478' : '#CFAE68'} />
+            <Text style={[styles.moreBtnText, { color: isDark ? '#E5C478' : '#CFAE68' }]}>
               {language === 'ar' ? 'المزيد...' : language === 'en' ? 'More...' : 'Plus...'}
             </Text>
           </TouchableOpacity>
@@ -755,9 +957,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
 
         {/* Indication d'interaction : centrage caméra (garantie sur 1 seule ligne) */}
         <View style={[styles.telemetryHintRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="locate-outline" size={11} color="#94A3B8" />
+          <Ionicons name="locate-outline" size={11} color={isDark ? '#E5C478' : '#CFAE68'} />
           <Text
-            style={styles.telemetryHintText}
+            style={[styles.telemetryHintText, { color: isDark ? '#E5C478' : '#CFAE68' }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
@@ -772,7 +974,15 @@ export const CelestialSphereModal: React.FC<Props> = ({
         </View>
 
         {/* Tableau de télémétrie de précision */}
-        <View style={styles.telemetryBox}>
+        <View
+          style={[
+            styles.telemetryBox,
+            {
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.2)' : 'rgba(0, 121, 142, 0.15)',
+              borderColor: isDark ? 'rgba(229, 196, 120, 0.25)' : 'rgba(207, 174, 104, 0.25)',
+            },
+          ]}
+        >
           {/* Ligne Lune */}
           <TouchableOpacity
             style={[
@@ -780,12 +990,12 @@ export const CelestialSphereModal: React.FC<Props> = ({
               {
                 backgroundColor:
                   effectiveEventTarget === 'moon'
-                    ? 'rgba(56, 189, 248, 0.16)'
-                    : 'rgba(255, 255, 255, 0.02)',
+                    ? (isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)')
+                    : (isDark ? 'rgba(15, 77, 68, 0.18)' : 'rgba(0, 121, 142, 0.12)'),
                 borderColor:
                   effectiveEventTarget === 'moon'
-                    ? 'rgba(56, 189, 248, 0.5)'
-                    : 'rgba(255, 255, 255, 0.05)',
+                    ? (isDark ? '#E5C478' : '#CFAE68')
+                    : (isDark ? 'rgba(229, 196, 120, 0.25)' : 'rgba(207, 174, 104, 0.25)'),
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
@@ -806,15 +1016,20 @@ export const CelestialSphereModal: React.FC<Props> = ({
               <Text style={[styles.telemBodyName, { color: '#38BDF8' }]}>{payload.moon.name}</Text>
             </View>
             <View style={styles.telemValCol}>
-              <Text style={styles.telemValLabel}>Alt:</Text>
+              <Text style={[styles.telemValLabel, { color: isDark ? 'rgba(229, 196, 120, 0.6)' : 'rgba(207, 174, 104, 0.6)' }]}>Alt:</Text>
               <Text style={styles.telemValText}>{payload.moon.altitudeDMS.formatted}</Text>
             </View>
             <View style={styles.telemValCol}>
-              <Text style={styles.telemValLabel}>Az:</Text>
+              <Text style={[styles.telemValLabel, { color: isDark ? 'rgba(229, 196, 120, 0.6)' : 'rgba(207, 174, 104, 0.6)' }]}>Az:</Text>
               <Text style={styles.telemValText}>{payload.moon.azimuthDMS.formatted}</Text>
             </View>
             <View style={styles.telemStatusCol}>
-              <Text style={[styles.telemStatusText, { color: payload.moon.isVisible ? '#4ADE80' : '#64748B' }]}>
+              <Text
+                style={[
+                  styles.telemStatusText,
+                  { color: payload.moon.isVisible ? (isDark ? '#E5C478' : '#CFAE68') : '#94A3B8' },
+                ]}
+              >
                 {payload.moon.isVisible
                   ? (language === 'ar' ? 'فوق الأفق' : 'Visible')
                   : (language === 'ar' ? 'تحت الأفق' : language === 'en' ? 'Below horizon' : 'Sous horizon')}
@@ -829,12 +1044,12 @@ export const CelestialSphereModal: React.FC<Props> = ({
               {
                 backgroundColor:
                   effectiveEventTarget === 'sun'
-                    ? 'rgba(245, 158, 11, 0.16)'
-                    : 'rgba(255, 255, 255, 0.02)',
+                    ? (isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)')
+                    : (isDark ? 'rgba(15, 77, 68, 0.18)' : 'rgba(0, 121, 142, 0.12)'),
                 borderColor:
                   effectiveEventTarget === 'sun'
-                    ? 'rgba(245, 158, 11, 0.5)'
-                    : 'rgba(255, 255, 255, 0.05)',
+                    ? (isDark ? '#E5C478' : '#CFAE68')
+                    : (isDark ? 'rgba(229, 196, 120, 0.25)' : 'rgba(207, 174, 104, 0.25)'),
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
@@ -852,18 +1067,23 @@ export const CelestialSphereModal: React.FC<Props> = ({
             activeOpacity={0.7}
           >
             <View style={styles.telemNameCol}>
-              <Text style={[styles.telemBodyName, { color: '#FBBF24' }]}>{payload.sun.name}</Text>
+              <Text style={[styles.telemBodyName, { color: isDark ? '#E5C478' : '#CFAE68' }]}>{payload.sun.name}</Text>
             </View>
             <View style={styles.telemValCol}>
-              <Text style={styles.telemValLabel}>Alt:</Text>
+              <Text style={[styles.telemValLabel, { color: isDark ? 'rgba(229, 196, 120, 0.6)' : 'rgba(207, 174, 104, 0.6)' }]}>Alt:</Text>
               <Text style={styles.telemValText}>{payload.sun.altitudeDMS.formatted}</Text>
             </View>
             <View style={styles.telemValCol}>
-              <Text style={styles.telemValLabel}>Az:</Text>
+              <Text style={[styles.telemValLabel, { color: isDark ? 'rgba(229, 196, 120, 0.6)' : 'rgba(207, 174, 104, 0.6)' }]}>Az:</Text>
               <Text style={styles.telemValText}>{payload.sun.azimuthDMS.formatted}</Text>
             </View>
             <View style={styles.telemStatusCol}>
-              <Text style={[styles.telemStatusText, { color: payload.sun.isVisible ? '#4ADE80' : '#64748B' }]}>
+              <Text
+                style={[
+                  styles.telemStatusText,
+                  { color: payload.sun.isVisible ? (isDark ? '#E5C478' : '#CFAE68') : '#94A3B8' },
+                ]}
+              >
                 {payload.sun.isVisible
                   ? (language === 'ar' ? 'فوق الأفق' : 'Visible')
                   : (language === 'ar' ? 'تحت الأفق' : language === 'en' ? 'Below horizon' : 'Sous horizon')}
@@ -873,13 +1093,22 @@ export const CelestialSphereModal: React.FC<Props> = ({
         </View>
 
         {/* Bannière crépusculaire avec plage horaire à droite */}
-        <View style={[styles.eventBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View
+          style={[
+            styles.eventBadge,
+            {
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.3)' : 'rgba(0, 121, 142, 0.25)',
+              borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+            },
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}
+        >
           <View style={[styles.eventBadgeLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="notifications-outline" size={14} color="#FBBF24" />
-            <Text style={styles.eventText} numberOfLines={1}>{payload.nextEventLabel}</Text>
+            <Ionicons name="notifications-outline" size={14} color={isDark ? '#E5C478' : '#CFAE68'} />
+            <Text style={[styles.eventText, { color: '#F2E7D2' }]} numberOfLines={1}>{payload.nextEventLabel}</Text>
           </View>
           {!!payload.nextEventTimeRange && (
-            <Text style={styles.eventTimeRangeText}>{payload.nextEventTimeRange}</Text>
+            <Text style={[styles.eventTimeRangeText, { color: isDark ? '#E5C478' : '#CFAE68' }]}>{payload.nextEventTimeRange}</Text>
           )}
         </View>
       </View>
@@ -908,7 +1137,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+    borderBottomColor: 'rgba(207, 174, 104, 0.3)',
   },
   iconBtn: {
     width: 40,
@@ -1244,6 +1473,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     color: '#F2E7D2',
     letterSpacing: 0.3,
+    fontVariant: ['tabular-nums'],
   },
   telemStatusCol: {
     minWidth: 50,
