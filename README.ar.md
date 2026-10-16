@@ -4,7 +4,7 @@
 
 <img src="assets/01_walasr.png" width="160" height="160" alt="Wal-Asr Icon" style="border-radius: 36px;" />
 <br><br>
-<img src="assets/walasr-logo-petrol-header.png" width="340" alt="Wal-Asr Logo" />
+<img src="assets/walasr-logo-gold-header.png" width="340" alt="Wal-Asr Logo" />
 
 # وَالْعَصْرِ
 
