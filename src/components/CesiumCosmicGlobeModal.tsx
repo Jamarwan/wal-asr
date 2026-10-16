@@ -181,7 +181,13 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
           {/* Ligne 1 : Bouton Fermer + Titre + Sélecteur Locale / Kaaba */}
           <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <TouchableOpacity
-              style={styles.closeBtn}
+              style={[
+                styles.closeBtn,
+                {
+                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                  borderColor: isDark ? '#E5C478' : '#CFAE68',
+                },
+              ]}
               onPress={() => {
                 Haptics.selectionAsync().catch(() => {});
                 onClose();
@@ -189,20 +195,20 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
               activeOpacity={0.7}
               accessibilityLabel={language === 'ar' ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
             >
-              <Ionicons name="close" size={20} color="#F2E7D2" />
+              <Ionicons name="close" size={18} color="#F2E7D2" />
             </TouchableOpacity>
 
-            <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.headerTitle, { color: '#F2E7D2' }]} numberOfLines={1}>
               {isRTL ? 'الكرة الأرضية 3D' : language === 'en' ? '3D EARTH GLOBE' : 'GLOBE TERRESTRE 3D'}
             </Text>
 
-            {/* Sélecteur compact Vue Locale / Kaaba */}
+            {/* Sélecteur compact Vue Locale / Kaaba aux couleurs officielles Wal-Asr */}
             <View
               style={[
                 styles.viewModeSelector,
                 {
-                  backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
-                  borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(177, 131, 54, 0.25)',
+                  backgroundColor: 'rgba(0, 0, 0, 0.45)',
+                  borderColor: isDark ? 'rgba(229, 196, 120, 0.35)' : 'rgba(207, 174, 104, 0.35)',
                 },
                 isRTL && { flexDirection: 'row-reverse' },
               ]}
@@ -211,19 +217,23 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
                 style={[
                   styles.viewModeBtn,
                   viewMode === 'local' && {
-                    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
-                    borderColor: theme.gold,
-                    borderWidth: 0.5,
+                    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                    borderColor: isDark ? '#E5C478' : '#CFAE68',
+                    borderWidth: 1,
                   },
                 ]}
                 onPress={() => switchViewMode('local')}
                 activeOpacity={0.8}
               >
-                <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : theme.textMuted} />
+                <Ionicons
+                  name="location-sharp"
+                  size={11}
+                  color={viewMode === 'local' ? '#F2E7D2' : '#94A3B8'}
+                />
                 <Text
                   style={[
                     styles.viewModeText,
-                    { color: viewMode === 'local' ? theme.gold : theme.textMuted },
+                    { color: viewMode === 'local' ? '#F2E7D2' : '#94A3B8' },
                     viewMode === 'local' && styles.viewModeTextActive,
                   ]}
                 >
@@ -235,9 +245,9 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
                 style={[
                   styles.viewModeBtn,
                   viewMode === 'kaaba' && {
-                    backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
-                    borderColor: theme.gold,
-                    borderWidth: 0.5,
+                    backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                    borderColor: isDark ? '#E5C478' : '#CFAE68',
+                    borderWidth: 1,
                   },
                 ]}
                 onPress={() => switchViewMode('kaaba')}
@@ -247,7 +257,7 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
                 <Text
                   style={[
                     styles.viewModeText,
-                    { color: viewMode === 'kaaba' ? theme.gold : theme.textMuted },
+                    { color: viewMode === 'kaaba' ? '#F2E7D2' : '#94A3B8' },
                     viewMode === 'kaaba' && styles.viewModeTextActive,
                   ]}
                 >
@@ -257,21 +267,23 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
             </View>
           </View>
 
-          {/* Ligne 2 : Stepper Temporel compact (remplace le texte redondant) */}
+          {/* Ligne 2 : Stepper Temporel compact aux couleurs officielles Wal-Asr */}
           <View
             style={[
               styles.timeRow,
               {
-                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.05)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)',
+                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.2)',
+                borderColor: isDark ? 'rgba(229, 196, 120, 0.35)' : 'rgba(207, 174, 104, 0.35)',
                 borderWidth: 1,
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
           >
             <View style={styles.timeInfoBox}>
-              <Text style={[styles.dateText, { color: theme.gold }]}>{timeStrings.dateStr}</Text>
-              <Text style={[styles.timeText, { color: theme.textPrimary }]}>{timeStrings.timeStr}</Text>
+              <Text style={[styles.dateText, { color: isDark ? '#E5C478' : '#CFAE68' }]}>
+                {timeStrings.dateStr}
+              </Text>
+              <Text style={styles.timeText}>{timeStrings.timeStr}</Text>
             </View>
 
             <View style={[styles.btnGroup, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -279,36 +291,36 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
                 style={[
                   styles.miniBtn,
                   {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
+                    borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
                   },
                 ]}
                 onPress={() => addTime(-24)}
               >
-                <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀◀</Text>
+                <Text style={styles.miniBtnText}>◀◀</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[
                   styles.miniBtn,
                   {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
+                    borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
                   },
                 ]}
                 onPress={() => addTime(-1)}
               >
-                <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀</Text>
+                <Text style={styles.miniBtnText}>◀</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[
                   styles.miniBtn,
                   {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
-                  },
-                  isLive && {
-                    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.45)' : 'rgba(0, 121, 142, 0.15)',
-                    borderColor: isDark ? '#46A081' : '#00798E',
+                    backgroundColor: isLive
+                      ? (isDark ? '#0F4D44' : '#00798E')
+                      : (isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)'),
+                    borderColor: isLive
+                      ? (isDark ? '#E5C478' : '#CFAE68')
+                      : (isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)'),
                   },
                 ]}
                 onPress={() => (isLive ? setIsLive(false) : resetToNow())}
@@ -316,8 +328,7 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
                 <Text
                   style={[
                     styles.miniBtnText,
-                    { color: theme.textPrimary },
-                    isLive && { color: isDark ? '#46A081' : '#00798E' },
+                    isLive && { color: isDark ? '#E5C478' : '#F2E7D2' },
                   ]}
                 >
                   {isLive ? '⏸' : '▶'}
@@ -327,25 +338,25 @@ export const CesiumCosmicGlobeModal: React.FC<Props> = ({
                 style={[
                   styles.miniBtn,
                   {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
+                    borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
                   },
                 ]}
                 onPress={() => addTime(1)}
               >
-                <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶</Text>
+                <Text style={styles.miniBtnText}>▶</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[
                   styles.miniBtn,
                   {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                    backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
+                    borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
                   },
                 ]}
                 onPress={() => addTime(24)}
               >
-                <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶▶</Text>
+                <Text style={styles.miniBtnText}>▶▶</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -400,9 +411,9 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 8 : 14,
     paddingHorizontal: 12,
     paddingBottom: 8,
-    backgroundColor: 'rgba(5, 15, 18, 0.95)',
+    backgroundColor: '#070C16',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(207, 174, 104, 0.25)',
+    borderBottomColor: 'rgba(207, 174, 104, 0.3)',
   },
   headerRow: {
     flexDirection: 'row',
@@ -414,17 +425,15 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(207, 174, 104, 0.35)',
   },
   headerTitle: {
     fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    letterSpacing: 0.6,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
     flex: 1,
     marginHorizontal: 10,
@@ -475,7 +484,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'Outfit_700Bold',
     color: '#F2E7D2',
-    letterSpacing: 0.5,
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 0,
+    paddingRight: 6,
   },
   btnGroup: {
     flexDirection: 'row',

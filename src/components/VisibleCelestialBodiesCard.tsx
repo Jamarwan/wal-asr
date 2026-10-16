@@ -191,21 +191,21 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
 
     return (
       <G>
-        <Circle cx={moon.x} cy={moon.y} r={14} fill="url(#moon_glow)" />
-        {/* Disque entier (côté nuit) */}
-        <Circle cx={moon.x} cy={moon.y} r={R} fill="#3a3f52" stroke="#e8e6d8" strokeWidth={0.8} />
-        {/* Partie éclairée */}
+        <Circle cx={moon.x} cy={moon.y} r={9.5} fill="url(#moon_glow)" />
+        {/* Disque entier (côté nuit sombre et subtil, sans contour blanc éblouissant) */}
+        <Circle cx={moon.x} cy={moon.y} r={R} fill="#0d1424" stroke="rgba(255, 255, 255, 0.18)" strokeWidth={0.5} />
+        {/* Partie éclairée vive avec découpe nette du croissant */}
         {moonView.fraction >= 0.995 ? (
-          <Circle cx={moon.x} cy={moon.y} r={R} fill="#f2e6c1" />
+          <Circle cx={moon.x} cy={moon.y} r={R} fill="#FFF3D1" />
         ) : litPath ? (
           <G transform={`translate(${moon.x}, ${moon.y}) rotate(${litAngle.toFixed(1)})`}>
-            <Path d={litPath} fill="#f2e6c1" />
+            <Path d={litPath} fill="#FFF3D1" />
           </G>
         ) : null}
         <SvgText
           x={moon.labelX}
           y={moon.labelY}
-          fill="#f2e6c1"
+          fill="#F2E7D2"
           fontSize={8.5}
           fontWeight="800"
           textAnchor="middle"
@@ -309,8 +309,8 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
               <Stop offset="100%" stopColor="#060913" />
             </RadialGradient>
             <RadialGradient id="moon_glow" cx="50%" cy="50%" rx="50%" ry="50%">
-              <Stop offset="0%" stopColor="rgba(242, 230, 193, 0.45)" />
-              <Stop offset="60%" stopColor="rgba(242, 230, 193, 0.12)" />
+              <Stop offset="0%" stopColor="rgba(242, 230, 193, 0.14)" />
+              <Stop offset="70%" stopColor="rgba(242, 230, 193, 0.03)" />
               <Stop offset="100%" stopColor="transparent" />
             </RadialGradient>
           </Defs>

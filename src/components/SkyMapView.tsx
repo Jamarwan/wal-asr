@@ -100,8 +100,9 @@ export function SkyMapView({
             </RadialGradient>
             {/* Lueur pour la Lune */}
             <RadialGradient id="moon_glow" cx="50%" cy="50%" rx="50%" ry="50%">
-              <Stop offset="0%" stopColor="rgba(242, 230, 193, 0.45)" />
-              <Stop offset="100%" stopColor="rgba(242, 230, 193, 0)" />
+              <Stop offset="0%" stopColor="rgba(242, 230, 193, 0.14)" />
+              <Stop offset="70%" stopColor="rgba(242, 230, 193, 0.03)" />
+              <Stop offset="100%" stopColor="transparent" />
             </RadialGradient>
           </Defs>
 
@@ -260,21 +261,21 @@ export function SkyMapView({
           {/* 3. La Lune en direct (si au-dessus de l'horizon) */}
           {moonItem && (
             <G>
-              <Circle cx={moonItem.x} cy={moonItem.y} r={14} fill="url(#moon_glow)" />
+              <Circle cx={moonItem.x} cy={moonItem.y} r={9.5} fill="url(#moon_glow)" />
               <Circle
                 cx={moonItem.x}
                 cy={moonItem.y}
                 r={6.5}
-                fill="#3a3f52"
-                stroke="#e8e6d8"
-                strokeWidth={0.8}
+                fill="#0d1424"
+                stroke="rgba(255, 255, 255, 0.18)"
+                strokeWidth={0.5}
               />
               {/* Portion éclairée */}
               <Circle
                 cx={moonItem.x}
                 cy={moonItem.y}
                 r={6.5 * Math.max(0.1, (moonItem.illum ?? 100) / 100)}
-                fill="#f2e6c1"
+                fill="#FFF3D1"
               />
               <SvgText
                 x={moonItem.labelX}
