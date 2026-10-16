@@ -954,9 +954,8 @@ export const MoonDetailView: React.FC<Props> = ({
               styles.observerFloatingBtn,
               isRTL ? { left: 14 } : { right: 14 },
               {
-                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.85)' : theme.badgeBg,
-                borderColor: theme.borderGold,
-                borderWidth: 1.5,
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(243, 239, 234, 0.92)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
               },
             ]}
             onPress={() => {
@@ -969,7 +968,7 @@ export const MoonDetailView: React.FC<Props> = ({
             <Ionicons
               name="body-outline"
               size={18}
-              color="#F2E7D2"
+              color={isDark ? '#F2E7D2' : theme.textPrimary}
             />
           </TouchableOpacity>
         </View>

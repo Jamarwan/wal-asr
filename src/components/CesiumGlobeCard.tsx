@@ -143,9 +143,8 @@ export const CesiumGlobeCard: React.FC<Props> = ({
             style={[
               styles.viewModeSelector,
               {
-                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.45)' : theme.emeraldTint,
-                borderColor: theme.borderGold,
-                borderWidth: 1.5,
+                backgroundColor: isDark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(0, 0, 0, 0.06)',
+                borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(177, 131, 54, 0.25)',
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
@@ -154,23 +153,19 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               style={[
                 styles.viewModeBtn,
                 viewMode === 'local' && {
-                  backgroundColor: isDark ? '#0F4D44' : theme.badgeBg,
-                  borderColor: theme.borderGold,
-                  borderWidth: 1.5,
+                  backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                  borderColor: theme.gold,
+                  borderWidth: 0.5,
                 },
               ]}
               onPress={() => switchViewMode('local')}
               activeOpacity={0.8}
             >
-              <Ionicons
-                name="location-sharp"
-                size={11}
-                color={viewMode === 'local' ? '#F2E7D2' : theme.textMuted}
-              />
+              <Ionicons name="location-sharp" size={11} color={viewMode === 'local' ? theme.gold : theme.textMuted} />
               <Text
                 style={[
                   styles.viewModeText,
-                  { color: viewMode === 'local' ? '#F2E7D2' : theme.textMuted },
+                  { color: viewMode === 'local' ? theme.gold : theme.textMuted },
                   viewMode === 'local' && styles.viewModeTextActive,
                 ]}
               >
@@ -182,9 +177,9 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               style={[
                 styles.viewModeBtn,
                 viewMode === 'kaaba' && {
-                  backgroundColor: isDark ? '#0F4D44' : theme.badgeBg,
-                  borderColor: theme.borderGold,
-                  borderWidth: 1.5,
+                  backgroundColor: isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.18)',
+                  borderColor: theme.gold,
+                  borderWidth: 0.5,
                 },
               ]}
               onPress={() => switchViewMode('kaaba')}
@@ -194,7 +189,7 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               <Text
                 style={[
                   styles.viewModeText,
-                  { color: viewMode === 'kaaba' ? '#F2E7D2' : theme.textMuted },
+                  { color: viewMode === 'kaaba' ? theme.gold : theme.textMuted },
                   viewMode === 'kaaba' && styles.viewModeTextActive,
                 ]}
               >
@@ -210,16 +205,16 @@ export const CesiumGlobeCard: React.FC<Props> = ({
           style={[
             styles.timeRow,
             {
-              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : theme.emeraldTint,
-              borderColor: theme.borderGold,
+              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.05)',
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)',
               borderWidth: 1,
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
           <View style={styles.timeInfoBox}>
-            <Text style={[styles.dateText, { color: isDark ? theme.borderGold : theme.gold }]}>{timeStrings.dateStr}</Text>
-            <Text style={[styles.timeText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>{timeStrings.timeStr}</Text>
+            <Text style={[styles.dateText, { color: theme.gold }]}>{timeStrings.dateStr}</Text>
+            <Text style={[styles.timeText, { color: theme.textPrimary }]}>{timeStrings.timeStr}</Text>
           </View>
 
           <View style={[styles.btnGroup, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -227,37 +222,36 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint,
-                  borderColor: theme.borderGold,
-                  borderWidth: 1.5,
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
                 },
               ]}
               onPress={() => addTime(-24)}
             >
-              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : theme.emerald }]}>◀◀</Text>
+              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀◀</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint,
-                  borderColor: theme.borderGold,
-                  borderWidth: 1.5,
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
                 },
               ]}
               onPress={() => addTime(-1)}
             >
-              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : theme.emerald }]}>◀</Text>
+              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>◀</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isLive
-                    ? (isDark ? '#0F4D44' : theme.badgeBg)
-                    : (isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint),
-                  borderColor: theme.borderGold,
-                  borderWidth: 1.5,
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
+                },
+                isLive && {
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.45)' : 'rgba(0, 121, 142, 0.15)',
+                  borderColor: isDark ? '#46A081' : '#00798E',
                 },
               ]}
               onPress={() => (isLive ? setIsLive(false) : resetToNow())}
@@ -265,7 +259,8 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               <Text
                 style={[
                   styles.miniBtnText,
-                  { color: isLive ? '#F2E7D2' : (isDark ? '#F2E7D2' : theme.emerald) },
+                  { color: theme.textPrimary },
+                  isLive && { color: isDark ? '#46A081' : '#00798E' },
                 ]}
               >
                 {isLive ? '⏸' : '▶'}
@@ -275,27 +270,25 @@ export const CesiumGlobeCard: React.FC<Props> = ({
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint,
-                  borderColor: theme.borderGold,
-                  borderWidth: 1.5,
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
                 },
               ]}
               onPress={() => addTime(1)}
             >
-              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : theme.emerald }]}>▶</Text>
+              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.miniBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint,
-                  borderColor: theme.borderGold,
-                  borderWidth: 1.5,
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)',
                 },
               ]}
               onPress={() => addTime(24)}
             >
-              <Text style={[styles.miniBtnText, { color: isDark ? '#F2E7D2' : theme.emerald }]}>▶▶</Text>
+              <Text style={[styles.miniBtnText, { color: theme.textPrimary }]}>▶▶</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -327,9 +320,8 @@ export const CesiumGlobeCard: React.FC<Props> = ({
             style={[
               styles.floatBtnLeft,
               {
-                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.85)' : theme.badgeBg,
-                borderColor: theme.borderGold,
-                borderWidth: 1.5,
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)',
               },
             ]}
             onPress={() => {
@@ -345,7 +337,7 @@ export const CesiumGlobeCard: React.FC<Props> = ({
                 : 'Ouvrir le globe 3D en plein écran'
             }
           >
-            <Ionicons name="expand-outline" size={18} color="#F2E7D2" />
+            <Ionicons name="expand-outline" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
           </TouchableOpacity>
 
           {loading && (
@@ -366,10 +358,10 @@ export const CesiumGlobeCard: React.FC<Props> = ({
         <View style={styles.exegesisSection}>
           <View style={[styles.exegesisDivider, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)' }]} />
           <View style={[styles.exegesisHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.exegesisIconWrap, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint }]}>
-              <Ionicons name="globe-outline" size={13} color={isDark ? theme.emeraldLight : theme.emerald} />
+            <View style={[styles.exegesisIconWrap, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.15)' }]}>
+              <Ionicons name="globe-outline" size={13} color={isDark ? theme.emeraldLight : '#00798E'} />
             </View>
-            <Text style={[styles.exegesisTitle, { color: isDark ? theme.emeraldLight : theme.emerald }, isRTL && { textAlign: 'right' }]}>
+            <Text style={[styles.exegesisTitle, { color: isDark ? theme.emeraldLight : '#00798E' }, isRTL && { textAlign: 'right' }]}>
               {language === 'ar'
                 ? 'دلالة فعل « يُكَوِّرُ » :'
                 : language === 'en'
@@ -492,7 +484,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     color: '#F2E7D2',
     letterSpacing: 0.5,
-    fontVariant: ['tabular-nums'],
   },
   btnGroup: {
     flexDirection: 'row',
