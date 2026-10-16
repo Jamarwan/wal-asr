@@ -12,6 +12,7 @@ import {
   CelestialSphereSettings,
   DEFAULT_CELESTIAL_SETTINGS,
 } from './celestialSphereService';
+import { MOON_FRAME_FRACTION, MOON_FRAME_WAXING, MOON_FRAME_LIMB_CW } from './moonFrameData';
 
 interface SphereHtmlOptions {
   payload: CelestialSpherePayload;
@@ -85,6 +86,14 @@ export function buildCelestialSphereHtml({
   const planetTexturesJson = JSON.stringify(PLANET_TEXTURES);
   const constellationsJson = JSON.stringify(CONSTELLATIONS_DATA);
 
+  // Table des 236 photos NASA : fraction éclairée, côté (croissante/décroissante) et angle propre du limbe
+  // (mesurés par scripts/measure-moon-frames.py). Le choix de la photo et sa rotation sont faits dans la page.
+  const moonFramesJson = JSON.stringify({
+    fraction: MOON_FRAME_FRACTION.map((v) => Number(v.toFixed(4))),
+    waxing: MOON_FRAME_WAXING,
+    limb: MOON_FRAME_LIMB_CW.map((v) => Number(v.toFixed(2))),
+  });
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -139,6 +148,8 @@ window.onerror = function(msg, url, line, col, err) {
   var H = container.clientHeight || window.innerHeight || 320;
   if (!W || W <= 0) W = 320;
   if (!H || H <= 0) H = 320;
+  var viewW = W;
+  var viewH = H;
 
   var scene = new THREE.Scene();
   var cameraFov = 45;
@@ -146,6 +157,36 @@ window.onerror = function(msg, url, line, col, err) {
 
   var horizonR = 9.0;
   var boundingRadius = (horizonR + 1.25) * 1.22; // Cadrage optimal : axe Zénith / Nadir entièrement visible sans coupure
+
+  // Cache des textures de libellés : les textes ne sont dessinés qu'UNE fois (avant : un canvas + une texture
+  // GPU par libellé et par seconde, jamais libérés).
+  var labelTexCache = {};
+  function getLabelTexture(text, color, fontSize) {
+    var key = text + '|' + (color || '') + '|' + (fontSize || 84);
+    if (labelTexCache[key]) return labelTexCache[key];
+    var c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    var ctx = c.getContext('2d');
+    ctx.font = 'bold ' + (fontSize || 84) + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = color || '#F2E7D2';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.98)';
+    ctx.shadowBlur = 12;
+    ctx.fillText(text, 128, 64);
+    var t = new THREE.CanvasTexture(c);
+    labelTexCache[key] = t;
+    return t;
+  }
+
+  // Vide un groupe dynamique en libérant matériaux et géométries (les textures partagées restent en cache).
+  function clearGroup(group) {
+    while (group.children.length > 0) {
+      var child = group.children[0];
+      group.remove(child);
+      if (child.material && child.material.dispose) child.material.dispose();
+      if (child.geometry && child.geometry.dispose) child.geometry.dispose();
+    }
+  }
 
   function calculateTargetDistance(w, h) {
     if (!w || !h || w <= 0 || h <= 0) { w = 320; h = 320; }
@@ -431,18 +472,9 @@ window.onerror = function(msg, url, line, col, err) {
   worldGroup.add(new THREE.Line(nsGeo, axisMat));
   worldGroup.add(new THREE.Line(ewGeo, axisMat));
 
-  // Textes cardinaux et pôles (Sprites Canvas haute définition et grande netteté)
+  // Textes cardinaux et pôles (Sprites Canvas haute définition ; texture mise en cache par texte)
   function makeTextSprite(text, color, fontSize, scaleW, scaleH, depthTest) {
-    var c = document.createElement('canvas');
-    c.width = 256; c.height = 128;
-    var ctx = c.getContext('2d');
-    ctx.font = 'bold ' + (fontSize || 84) + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = color || '#F2E7D2';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.98)';
-    ctx.shadowBlur = 12;
-    ctx.fillText(text, 128, 64);
-    var t = new THREE.CanvasTexture(c);
+    var t = getLabelTexture(text, color, fontSize);
     var m = new THREE.SpriteMaterial({
       map: t,
       transparent: true,
@@ -501,7 +533,7 @@ window.onerror = function(msg, url, line, col, err) {
   sunArcLine.visible = ${!!settings.showPaths};
   worldGroup.add(sunArcLine);
 
-  // 6. Lune (Sprite, Rayon vecteur, Trajectoire circulaire 24h)
+  // 6. Lune (Sprite de repli, Rayon vecteur, Trajectoire circulaire 24h)
   var moonTex = loader.load('${SPHERE_TEXTURE_MOON}');
   var moonMat = new THREE.SpriteMaterial({ map: moonTex, transparent: true, depthWrite: false, depthTest: false });
   var moonSprite = new THREE.Sprite(moonMat);
@@ -509,58 +541,79 @@ window.onerror = function(msg, url, line, col, err) {
   moonSprite.scale.set(1.3, 1.3, 1);
   worldGroup.add(moonSprite);
 
-  // 6b. Lune Vue Observateur Dédiée (Photographie Réelle NASA SVS 4310 Haute Définition)
+  // ───────────────────────────────────────────────────────────────────────────
+  // 6b. LUNE À LA VRAIE PHASE, CÔTÉ ÉCLAIRÉ TOUJOURS TOURNÉ VERS LE SOLEIL
+  //
+  // Photographie NASA SVS 4310 sur un billboard (carré toujours face à la caméra), en vue observateur ET en vue
+  // extérieure. L'orientation n'est PAS calculée une fois pour toutes : à chaque image, on projette à l'écran
+  // la Lune et un point voisin dans la direction du Soleil, et on tourne la photo pour que son limbe éclairé
+  // pointe exactement dans cette direction écran. Elle reste donc juste quelles que soient les manipulations :
+  // rotation du globe au doigt, changement de mode, zoom / champ de vision, boussole, pas de temps, redimensionnement.
+  // (L'ancien angle « zénith en haut de l'écran » n'était exact que Lune au centre et caméra sans inclinaison.)
+  // ───────────────────────────────────────────────────────────────────────────
+  var MOON_FRAMES_DATA = ${moonFramesJson};
   var moonNasaLoader = new THREE.TextureLoader();
   var currentMoonNasaFrame = -1;
   var moonNasaTexture = null;
+  var moonTexLimbRad = 0.0;        // angle propre du limbe éclairé de la photo CHARGÉE (rad, horaire depuis le haut)
+  var moonNasaFailures = 0;
+  var moonPosLocal = new THREE.Vector3(0, 1, 0);
+  var sunPosLocal = new THREE.Vector3(0, -1, 0);
+  var hasMoonSunPositions = false;
+
+  // Choix de la photo : fraction éclairée la plus proche parmi les photos du même côté (croissante / décroissante)
+  function pickMoonFrameJs(phaseAngle) {
+    var a = ((phaseAngle % 360) + 360) % 360;
+    var waxing = a < 180;
+    var f = (1 - Math.cos(a * Math.PI / 180)) / 2;
+    var best = -1, bestD = 1e9;
+    for (var i = 0; i < MOON_FRAMES_DATA.fraction.length; i++) {
+      if (MOON_FRAMES_DATA.waxing[i] !== waxing) continue;
+      var d = Math.abs(MOON_FRAMES_DATA.fraction[i] - f);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    if (best < 0) best = 0;
+    return best + 1;
+  }
 
   function loadMoonNasaFrame(frameNum) {
     if (typeof frameNum !== 'number' || !isFinite(frameNum)) return;
+    if (moonNasaFailures >= 3) return; // fichiers absents (ex. iOS) : on garde l'icône de repli
     var validFrame = Math.min(236, Math.max(1, Math.round(frameNum)));
-    if (validFrame === currentMoonNasaFrame && moonNasaTexture) return;
+    if (validFrame === currentMoonNasaFrame) return;
     currentMoonNasaFrame = validFrame;
     var pad = ('000' + validFrame).slice(-4);
     var url = 'file:///android_asset/moonPhases/moon.' + pad + '.jpg';
     moonNasaLoader.load(url, function(tex) {
+      if (validFrame !== currentMoonNasaFrame) { tex.dispose(); return; } // réponse périmée
       tex.generateMipmaps = true;
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.magFilter = THREE.LinearFilter;
+      var old = moonNasaTexture;
       moonNasaTexture = tex;
-      if (moonObsUniforms && moonObsUniforms.uMoonNasaMap) {
-        moonObsUniforms.uMoonNasaMap.value = tex;
-      }
-    }, undefined, function() {});
+      // L'angle du limbe est celui de la photo réellement affichée (pas de décalage pendant le chargement)
+      moonTexLimbRad = (MOON_FRAMES_DATA.limb[validFrame - 1] || 90) * Math.PI / 180.0;
+      moonObsUniforms.uMoonNasaMap.value = tex;
+      if (old) old.dispose();
+      refreshMoonVisibility();
+    }, undefined, function() {
+      moonNasaFailures += 1;
+      currentMoonNasaFrame = -1;
+    });
   }
 
-  function getMoonNasaFrameNum(phaseAngle) {
-    var norm = ((phaseAngle % 360.0) + 360.0) % 360.0;
-    var idx = Math.round((norm / 360.0) * 236);
-    var frame = (idx % 236) + 1;
-    return Math.min(236, Math.max(1, frame));
-  }
-
-  function getMoonNasaRotation(phaseAngle, zenithLimbAngleDeg) {
-    if (typeof zenithLimbAngleDeg !== 'number' || !isFinite(zenithLimbAngleDeg)) return 0.0;
-    var targetClockAngle = ((360.0 - zenithLimbAngleDeg) % 360.0 + 360.0) % 360.0;
-    var isWaxing = ((phaseAngle % 360.0) + 360.0) % 360.0 < 180.0;
-    var baseLimb = isWaxing ? 90.0 : 270.0;
-    var effRot = ((targetClockAngle - baseLimb) % 360.0 + 360.0) % 360.0;
-    if (effRot > 180.0) effRot -= 360.0;
-    return (effRot * Math.PI) / 180.0;
-  }
-
-  function updateMoonNasaTexture(phaseAngle) {
+  function setMoonPhase(phaseAngle) {
     if (typeof phaseAngle !== 'number' || !isFinite(phaseAngle)) return;
-    var frameNum = getMoonNasaFrameNum(phaseAngle);
-    loadMoonNasaFrame(frameNum);
+    loadMoonNasaFrame(pickMoonFrameJs(phaseAngle));
   }
 
   var moonObsVertexShader = [
+    'uniform float uSize;',
     'varying vec2 vUv;',
     'void main() {',
     '  vUv = uv;',
     '  vec4 mvPosition = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);',
-    '  mvPosition.xy += position.xy;',
+    '  mvPosition.xy += position.xy * uSize;',
     '  gl_Position = projectionMatrix * mvPosition;',
     '}'
   ].join('\\n');
@@ -575,13 +628,15 @@ window.onerror = function(msg, url, line, col, err) {
     '  float r2 = dot(p, p);',
     '  if (r2 > 1.0) discard;',
     '',
-    '  // Rotation astronomique physique exacte du limbe zénithal (Meeus Ch. 48)',
+    '  // uRotationRad = rotation HORAIRE à appliquer à la photo (rad). Le point q de la photo affiché en p',
+    '  // est p tourné dans le sens ANTI-horaire de cet angle.',
     '  float cosR = cos(uRotationRad);',
     '  float sinR = sin(uRotationRad);',
-    '  vec2 rotP = vec2(p.x * cosR - p.y * sinR, p.x * sinR + p.y * cosR);',
+    '  vec2 q = vec2(p.x * cosR - p.y * sinR, p.x * sinR + p.y * cosR);',
     '',
-    '  // Échantillonnage de la photographie réelle NASA SVS (diamètre disque = 660px / 720px = 0.9167)',
-    '  vec2 texUv = vec2(0.5 + rotP.x * 0.4583, 0.5 - rotP.y * 0.4583);',
+    '  // Photo NASA : disque de 660 px dans 720 px = rayon 0.4583. v vers le HAUT (flipY par défaut de three.js) :',
+    '  // l\\'ancien « 0.5 - q.y » retournait la photo verticalement (mers à l\\'envers).',
+    '  vec2 texUv = vec2(0.5 + q.x * 0.4583, 0.5 + q.y * 0.4583);',
     '  vec4 nasaPhoto = texture2D(uMoonNasaMap, texUv);',
     '',
     '  // Découpe circulaire adoucie sans aliasing',
@@ -595,6 +650,7 @@ window.onerror = function(msg, url, line, col, err) {
     uMoonNasaMap: { value: moonTex },
     uRotationRad: { value: 0.0 },
     uBrightness: { value: 1.15 },
+    uSize: { value: 0.72 },
   };
 
   var moonObsShaderMat = new THREE.ShaderMaterial({
@@ -609,8 +665,47 @@ window.onerror = function(msg, url, line, col, err) {
   var moonObsGeom = new THREE.PlaneGeometry(1.8, 1.8);
   var moonObserverMesh = new THREE.Mesh(moonObsGeom, moonObsShaderMat);
   moonObserverMesh.renderOrder = 22;
-  moonObserverMesh.visible = false; // Masqué par défaut en vue extérieure
+  moonObserverMesh.visible = false; // affiché dès que la photo est chargée ; sinon l'icône de repli reste visible
   worldGroup.add(moonObserverMesh);
+
+  // La photo NASA remplace l'icône dès qu'elle est chargée (vue observateur : 1.8 ; vue extérieure : 1.3 comme l'icône)
+  function refreshMoonVisibility() {
+    var ready = !!moonNasaTexture;
+    moonObserverMesh.visible = ready;
+    moonSprite.visible = !ready;
+    moonObsUniforms.uSize.value = (currentCameraMode === 'observer') ? 1.0 : (1.3 / 1.8);
+  }
+
+  // Orientation temps réel : direction ÉCRAN de la Lune vers le Soleil
+  var _vm = new THREE.Vector3();
+  var _vs = new THREE.Vector3();
+  var _vt = new THREE.Vector3();
+  var _vp0 = new THREE.Vector3();
+  var _vp1 = new THREE.Vector3();
+  function updateMoonLitDirection() {
+    if (!hasMoonSunPositions || !moonObserverMesh.visible) return;
+    // Direction du Soleil vue de la Lune ≈ direction du Soleil vue de l'observateur (distance >> Terre-Lune)
+    _vm.copy(moonPosLocal).normalize();
+    _vs.copy(sunPosLocal).normalize();
+    // Tangente à la sphère céleste au point de la Lune, orientée vers le Soleil
+    _vt.copy(_vs).addScaledVector(_vm, -_vs.dot(_vm));
+    if (_vt.lengthSq() < 1e-10) return; // Soleil et Lune alignés : on garde l'angle précédent
+    _vt.normalize();
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+    _vp0.copy(moonPosLocal);
+    _vp1.copy(moonPosLocal).addScaledVector(_vt, 0.6);
+    worldGroup.localToWorld(_vp0);
+    worldGroup.localToWorld(_vp1);
+    _vp0.project(camera);
+    _vp1.project(camera);
+    var dx = (_vp1.x - _vp0.x) * (viewW / 2);
+    var dy = (_vp1.y - _vp0.y) * (viewH / 2);
+    if (Math.abs(dx) + Math.abs(dy) < 1e-6) return;
+    var screenAngle = Math.atan2(dx, dy); // horaire depuis le haut de l'écran
+    // La photo est tournée pour que son limbe propre (moonTexLimbRad) pointe vers screenAngle
+    moonObsUniforms.uRotationRad.value = screenAngle - moonTexLimbRad;
+  }
 
   var moonRayMat = new THREE.LineBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.9 });
   var moonRayLine = new THREE.Line(new THREE.BufferGeometry(), moonRayMat);
@@ -772,11 +867,13 @@ window.onerror = function(msg, url, line, col, err) {
       northArrowMat.color.setHex(0x3B82F6);
       southArrowMat.color.setHex(0xEF4444);
       worldGroup.remove(labelN);
+      labelN.material.dispose();
       labelN = makeTextSprite('${cardinalN}', '#3B82F6', 68, 3.2, 1.6);
       labelN.position.set(0, 0.35, -horizonR * 0.98);
       worldGroup.add(labelN);
 
       worldGroup.remove(labelS);
+      labelS.material.dispose();
       labelS = makeTextSprite('${cardinalS}', '#EF4444', 68, 3.2, 1.6);
       labelS.position.set(0, 0.35, horizonR * 0.98);
       worldGroup.add(labelS);
@@ -784,11 +881,13 @@ window.onerror = function(msg, url, line, col, err) {
       northArrowMat.color.setHex(0xEF4444);
       southArrowMat.color.setHex(0x3B82F6);
       worldGroup.remove(labelN);
+      labelN.material.dispose();
       labelN = makeTextSprite('${cardinalN}', '#EF4444', 68, 3.2, 1.6);
       labelN.position.set(0, 0.35, -horizonR * 0.98);
       worldGroup.add(labelN);
 
       worldGroup.remove(labelS);
+      labelS.material.dispose();
       labelS = makeTextSprite('${cardinalS}', '#3B82F6', 68, 3.2, 1.6);
       labelS.position.set(0, 0.35, horizonR * 0.98);
       worldGroup.add(labelS);
@@ -846,6 +945,7 @@ window.onerror = function(msg, url, line, col, err) {
     if (data.sun) {
       pSun = to3D(data.sun.alt, data.sun.az);
       sunSprite.position.copy(pSun);
+      sunPosLocal.copy(pSun);
       sunRayLine.geometry.dispose();
       sunRayLine.geometry = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(0, 0.95, 0),
@@ -857,27 +957,21 @@ window.onerror = function(msg, url, line, col, err) {
     if (data.moon) {
       var pMoon = to3D(data.moon.alt, data.moon.az);
       moonSprite.position.copy(pMoon);
-      if (moonObserverMesh) {
-        moonObserverMesh.position.copy(pMoon);
-      }
+      moonObserverMesh.position.copy(pMoon);
+      moonPosLocal.copy(pMoon);
       moonRayLine.geometry.dispose();
       moonRayLine.geometry = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(0, 0.95, 0),
         pMoon
       ]);
 
-      // Phase et limbe zénithal de la Lune en Vue Observateur (Photographie NASA SVS)
-      if (typeof data.moon.frameNumber === 'number') {
-        loadMoonNasaFrame(data.moon.frameNumber);
-      } else if (typeof data.moon.phaseAngle === 'number') {
-        updateMoonNasaTexture(data.moon.phaseAngle);
+      // Phase : choix de la photo NASA ; l'orientation vers le Soleil est calculée à chaque image (updateMoonLitDirection)
+      if (typeof data.moon.phaseAngle === 'number') {
+        setMoonPhase(data.moon.phaseAngle);
       }
-
-      if (typeof data.moon.rotationDeg === 'number' && moonObsUniforms) {
-        moonObsUniforms.uRotationRad.value = (data.moon.rotationDeg * Math.PI) / 180.0;
-      } else if (typeof data.moon.phaseAngle === 'number' && typeof data.moon.zenithLimbAngleDeg === 'number' && moonObsUniforms) {
-        moonObsUniforms.uRotationRad.value = getMoonNasaRotation(data.moon.phaseAngle, data.moon.zenithLimbAngleDeg);
-      }
+    }
+    if (data.sun || data.moon) {
+      hasMoonSunPositions = true;
     }
 
     // Trajectoire Soleil 24h
@@ -909,9 +1003,7 @@ window.onerror = function(msg, url, line, col, err) {
     }
 
     // Planètes avec textures réalistes et noms localisés
-    while(planetsGroup.children.length > 0) {
-      planetsGroup.remove(planetsGroup.children[0]);
-    }
+    clearGroup(planetsGroup);
     if (data.planets) {
       data.planets.forEach(function(p) {
         var pos = to3D(p.alt, p.az);
@@ -923,8 +1015,8 @@ window.onerror = function(msg, url, line, col, err) {
           var pScale = (p.key === 'jupiter' || p.key === 'saturn') ? 1.05 : (p.key === 'venus' || p.key === 'mars') ? 0.8 : 0.65;
           pObj.scale.set(pScale, pScale, 1);
         } else {
-          var pMat = new THREE.MeshBasicMaterial({ color: p.color || 0xFFFFFF });
-          pObj = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), pMat);
+          var pMat2 = new THREE.MeshBasicMaterial({ color: p.color || 0xFFFFFF });
+          pObj = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), pMat2);
         }
         pObj.position.copy(pos);
         planetsGroup.add(pObj);
@@ -940,9 +1032,7 @@ window.onerror = function(msg, url, line, col, err) {
     }
 
     // Étoiles authentiques (BRIGHT_STARS) avec spectres optiques et labels
-    while(starsGroup.children.length > 0) {
-      starsGroup.remove(starsGroup.children[0]);
-    }
+    clearGroup(starsGroup);
     if (data.stars) {
       data.stars.forEach(function(s) {
         var pos = to3D(s.alt, s.az);
@@ -1038,8 +1128,6 @@ window.onerror = function(msg, url, line, col, err) {
       humanSprite.visible = false;
       northArrowMesh.visible = false;
       southArrowMesh.visible = false;
-      if (moonSprite) moonSprite.visible = false;
-      if (moonObserverMesh) moonObserverMesh.visible = true;
       worldGroup.rotation.x = 0;
       worldGroup.rotation.y = 0;
       camera.position.set(0, 0, 0);
@@ -1064,8 +1152,6 @@ window.onerror = function(msg, url, line, col, err) {
       humanSprite.visible = true;
       northArrowMesh.visible = true;
       southArrowMesh.visible = true;
-      if (moonSprite) moonSprite.visible = true;
-      if (moonObserverMesh) moonObserverMesh.visible = false;
       extDist = targetDist;
       camera.position.set(0, targetDist * Math.sin(elevAngle), targetDist * Math.cos(elevAngle));
       camera.lookAt(0, 0, 0);
@@ -1079,6 +1165,8 @@ window.onerror = function(msg, url, line, col, err) {
         targetWorldRotY = null;
       }
     }
+    // Lune : photo NASA (si chargée) ou icône de repli, à la taille du mode
+    refreshMoonVisibility();
     if (window.ReactNativeWebView) {
       window.ReactNativeWebView.postMessage(JSON.stringify({
         type: 'cameraModeChange',
@@ -1370,6 +1458,9 @@ window.onerror = function(msg, url, line, col, err) {
       camera.lookAt(0, 0, 0);
     }
 
+    // Caméra, globe et champ de vision sont à jour : orienter la Lune vers le Soleil dans CETTE vue
+    updateMoonLitDirection();
+
     renderer.render(scene, camera);
   })();
 
@@ -1378,6 +1469,8 @@ window.onerror = function(msg, url, line, col, err) {
     var w = container.clientWidth || window.innerWidth;
     var h = container.clientHeight || window.innerHeight;
     if (!w || !h || w <= 0 || h <= 0) return;
+    viewW = w;
+    viewH = h;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(window.devicePixelRatio || 1);
