@@ -563,5 +563,5 @@ The source code of **Wal-Asr** is distributed under the **GNU General Public Lic
 ### Trademarks and Visual Identity (All Rights Reserved)
 The name **"Wal-Asr" (العَصْر)**, the official logo, the application icon, graphic identity, and all vector artistic creations and branding assets (including files in `assets/walasr_branding/`, `src/assets/`, celestial banners, and liturgical vector designs) are the exclusive intellectual property of their author(s). **They are explicitly excluded from the GPL-3.0 license.** Any use, redistribution, or modification of the brand name, icon, or logo without prior written authorization is strictly prohibited.
 
-For more details, see the [LICENSE.md](LICENSE.md) file.
+For more details, see the [LICENSE.md](docs/community/LICENSE.en.md) file ([Français](LICENSE.md) • [العربية](docs/community/LICENSE.ar.md)).
 

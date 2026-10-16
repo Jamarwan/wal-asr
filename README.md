@@ -715,5 +715,5 @@ Le code source de l'application **Wal-Asr** est distribué sous licence libre **
 ### Marques et Identité Visuelle (Droits Réservés)
 Le nom **« Wal-Asr » (العَصْر)**, le logo officiel, l'icône de l'application, la charte graphique et l'ensemble des créations artistiques vectorielles (notamment les dossiers `assets/walasr_branding/`, `src/assets/`, les bannières célestes et designs liturgiques) sont la propriété intellectuelle exclusive de leur(s) auteur(s). **Ils sont expressément exclus de la licence libre GPL-3.0.** Toute utilisation, redistribution ou modification de la marque, du nom, de l'icône ou du logo sans autorisation écrite préalable est formellement interdite.
 
-Pour plus de détails, consultez le fichier [LICENSE.md](LICENSE.md).
+Pour plus de détails, consultez le fichier [LICENSE.md](LICENSE.md) ([English](docs/community/LICENSE.en.md) • [العربية](docs/community/LICENSE.ar.md)).
 
