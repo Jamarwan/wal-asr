@@ -1,9 +1,17 @@
-import React, { useMemo } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useState, useMemo } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, LayoutAnimation, Platform, UIManager } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GoldBorderCard } from './GoldBorderCard';
 import { useTheme } from '../theme/ThemeContext';
 import { getDynamicTaamudExplanation } from '../lib/taamudService';
+
+if (
+  Platform.OS === 'android' &&
+  !(global as any).nativeFabricUIManager &&
+  (UIManager as any).setLayoutAnimationEnabledExperimental
+) {
+  (UIManager as any).setLayoutAnimationEnabledExperimental(true);
+}
 
 interface QuranSpaceTimeCorrelationCardProps {
   language?: 'fr' | 'en' | 'ar';
@@ -14,6 +22,14 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
 }) => {
   const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
+  const [expanded, setExpanded] = useState(false);
+
+  const toggleExpand = () => {
+    try {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    } catch {}
+    setExpanded((prev) => !prev);
+  };
 
   const iconBg = isDark ? 'rgba(207, 174, 104, 0.12)' : 'rgba(31, 95, 74, 0.1)';
   const iconColor = isDark ? theme.gold : theme.emerald;
@@ -30,21 +46,62 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
   );
 
   return (
-    <GoldBorderCard
-      borderWidth={1.5}
-      borderRadius={18}
-      angle="diagonal"
-      innerBackgroundColor={theme.card}
-      contentStyle={styles.aboutSectionCard}
-    >
-      {/* ── EN-TÊTE PRINCIPAL (CRÈME WAL-ASR STRICT) ── */}
-      <Text style={[styles.aboutSectionHeader, { color: theme.textPrimary }, isRTL && { textAlign: 'right' }]}>
-        {language === 'en'
-          ? 'QURANIC COSMOLOGY · SPACE & TIME'
-          : language === 'ar'
-          ? 'المحور الكوني والشرعي · الزمان والمكان'
-          : 'COSMOLOGIE CORANIQUE · ESPACE & TEMPS'}
-      </Text>
+    <View style={styles.container}>
+      {/* ── CTA BOUTON GOLD BORDER (Style officiel Wal-Asr) ── */}
+      <GoldBorderCard
+        borderWidth={1.5}
+        borderRadius={12}
+        angle="horizontal"
+        innerBackgroundColor={isDark ? theme.card : theme.cardAlt}
+      >
+        <TouchableOpacity
+          style={[styles.ctaBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
+          onPress={toggleExpand}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="planet-outline" size={16} color={goldAccent} />
+          <Text
+            style={[
+              styles.ctaBtnText,
+              {
+                color: isDark ? '#F2E7D2' : titleColor,
+                textAlign: isRTL ? 'right' : 'left',
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {language === 'en'
+              ? 'QURANIC COSMOLOGY · SPACE & TIME'
+              : language === 'ar'
+              ? 'المحور الكوني والشرعي · الزمان والمكان'
+              : 'COSMOLOGIE CORANIQUE · ESPACE & TEMPS'}
+          </Text>
+          <Ionicons
+            name={expanded ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color={goldAccent}
+          />
+        </TouchableOpacity>
+      </GoldBorderCard>
+
+      {/* ── CONTENU DÉPLIABLE DYNAMIQUE ── */}
+      {expanded && (
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={18}
+          angle="diagonal"
+          innerBackgroundColor={theme.card}
+          style={styles.cardOuter}
+          contentStyle={styles.aboutSectionCard}
+        >
+          {/* ── EN-TÊTE PRINCIPAL (CRÈME WAL-ASR STRICT) ── */}
+          <Text style={[styles.aboutSectionHeader, { color: theme.textPrimary }, isRTL && { textAlign: 'right' }]}>
+            {language === 'en'
+              ? 'QURANIC COSMOLOGY · SPACE & TIME'
+              : language === 'ar'
+              ? 'المحور الكوني والشرعي · الزمان والمكان'
+              : 'COSMOLOGIE CORANIQUE · ESPACE & TEMPS'}
+          </Text>
 
       {/* ── INTRODUCTION GÉNÉRALE ── */}
       <View style={styles.introContainer}>
@@ -548,7 +605,23 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
           </View>
         </View>
       </View>
-    </GoldBorderCard>
+          {/* Bouton pour replier */}
+          <TouchableOpacity
+            onPress={toggleExpand}
+            style={[styles.collapseBottomBtn, { borderTopColor: theme.line }]}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.collapseBottomText, { color: isDark ? goldAccent : theme.emerald }]}>
+              {language === 'ar'
+                ? '▲ طي المحور الكوني والشرعي'
+                : language === 'en'
+                ? '▲ Collapse Quranic Cosmology'
+                : '▲ Réduire la cosmologie coranique'}
+            </Text>
+          </TouchableOpacity>
+        </GoldBorderCard>
+      )}
+    </View>
   );
 };
 
@@ -728,5 +801,39 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontFamily: 'Outfit_400Regular',
     lineHeight: 16.5,
+  },
+  container: {
+    width: '100%',
+    marginTop: 10,
+  },
+  ctaBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  ctaBtnText: {
+    fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    flex: 1,
+    marginHorizontal: 8,
+  },
+  cardOuter: {
+    width: '100%',
+    marginTop: 6,
+  },
+  collapseBottomBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    marginTop: 8,
+    borderTopWidth: 1,
+  },
+  collapseBottomText: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
   },
 });

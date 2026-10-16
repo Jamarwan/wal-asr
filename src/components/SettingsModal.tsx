@@ -911,6 +911,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
+  const [isVocationExpanded, setIsVocationExpanded] = useState(false);
+  const [isEnginesExpanded, setIsEnginesExpanded] = useState(false);
+
+  const toggleVocationExpand = () => {
+    try {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    } catch {}
+    setIsVocationExpanded((prev) => !prev);
+  };
+
+  const toggleEnginesExpand = () => {
+    try {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    } catch {}
+    setIsEnginesExpanded((prev) => !prev);
+  };
+
   const syncWidgetsWithSettings = React.useCallback(async (newSettings: AppSettings) => {
     try {
       const now = new Date();
@@ -5051,477 +5068,533 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClose={() => setAsrShareModalVisible(false)}
                 />
 
-                {/* Vocation sacrée & Convergence Universelle */}
+                {/* ── CTA BOUTON GOLD BORDER : VOCATION & CONVERGENCE UNIVERSELLE ── */}
                 <GoldBorderCard
                   borderWidth={1.5}
-                  borderRadius={18}
-                  angle="diagonal"
-                  innerBackgroundColor={colors.card}
-                  contentStyle={styles.aboutSectionCard}
+                  borderRadius={12}
+                  angle="horizontal"
+                  innerBackgroundColor={isDark ? colors.card : colors.cardAlt}
                 >
-                  <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
-                    <Ionicons name="sparkles" size={14} color={colors.gold} />
-                    <Text style={styles.aboutSectionHeader}>
+                  <TouchableOpacity
+                    style={[styles.aboutCtaBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
+                    onPress={toggleVocationExpand}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="sparkles" size={16} color={colors.gold} />
+                    <Text
+                      style={[
+                        styles.aboutCtaBtnText,
+                        {
+                          color: isDark ? '#F2E7D2' : colors.textPrimary,
+                          textAlign: isRTL ? 'right' : 'left',
+                        },
+                      ]}
+                      numberOfLines={1}
+                    >
                       {lang === 'en'
                         ? 'CALLING & UNIVERSAL CONVERGENCE'
                         : lang === 'ar'
                           ? 'الرسالة والتقاء الأمة'
                           : 'VOCATION & CONVERGENCE UNIVERSELLE'}
                     </Text>
-                  </View>
+                    <Ionicons
+                      name={isVocationExpanded ? 'chevron-up' : 'chevron-down'}
+                      size={16}
+                      color={colors.gold}
+                    />
+                  </TouchableOpacity>
+                </GoldBorderCard>
 
-                  {/* Bismillah & Verset complet 3:103 en arabe avec calligraphie KFGQPCHafs */}
-                  <View style={{ paddingVertical: 4, alignItems: 'center' }}>
-                    <Text
-                      style={{
-                        fontFamily: 'KFGQPCHafs',
-                        fontSize: 16,
-                        color: colors.gold,
-                        lineHeight: 26,
-                        textAlign: 'center',
-                        writingDirection: 'rtl',
-                        marginBottom: 6,
-                      }}
-                    >
-                      {'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'}
-                    </Text>
-                    <Text
-                      style={{
-                        fontFamily: 'KFGQPCHafs',
-                        fontSize: 16.5,
-                        color: colors.gold,
-                        lineHeight: 28,
-                        textAlign: 'center',
-                        writingDirection: 'rtl',
-                      }}
-                    >
-                      {'وَٱعْتَصِمُوا۟ بِحَبْلِ ٱللَّهِ جَمِيعًۭا وَلَا تَفَرَّقُوا۟ ۚ وَٱذْكُرُوا۟ نِعْمَتَ ٱللَّهِ عَلَيْكُمْ إِذْ كُنتُمْ أَعْدَآءًۭ فَأَلَّفَ بَيْنَ قُلُوبِكُمْ فَأَصْبَحْتُم بِنِعْمَتِهِۦٓ إِخْوَٰنًۭا وَكُنتُمْ عَلَىٰ شَفَا حُفْرَةٍۢ مِّنَ ٱلنَّارِ فَأَنقَذَكُم مِّنْهَا ۗ كَذَٰلِكَ يُبَيِّنُ ٱللَّهُ لَكُمْ ءَايَٰتِهِۦ لَعَلَّكُمْ تَهْتَدُونَ ﴿١٠٣﴾'}
-                    </Text>
-                  </View>
-
-                  {/* Traduction intégrale (FR et EN) avec Bismillah */}
-                  {lang !== 'ar' && (
-                    <Text
-                      style={{
-                        fontFamily: 'Outfit_400Regular',
-                        fontSize: 12,
-                        fontStyle: 'italic',
-                        lineHeight: 18,
-                        color: colors.textSecondary,
-                        textAlign: 'center',
-                      }}
-                    >
-                      {lang === 'en'
-                        ? "« In the name of Allah, the Entirely Merciful, the Especially Merciful »\n« And hold firmly to the rope of Allah all together and do not become divided. And remember the favor of Allah upon you - when you were enemies and He brought your hearts together and you became, by His favor, brothers. And you were on the edge of a pit of the Fire, and He saved you from it. Thus does Allah make clear to you His verses that you may be guided. »"
-                        : "« Au nom d’Allah, le Tout Miséricordieux, le Très Miséricordieux »\n« Et cramponnez-vous tous ensemble au «Habl» (câble) d’Allah et ne soyez pas divisés ; et rappelez-vous le bienfait d’Allah sur vous : lorsque vous étiez ennemis, c’est Lui qui réconcilia vos cœurs. Puis, par Son bienfait, vous êtes devenus frères. Et alors que vous étiez au bord d’un abîme de Feu, c’est Lui qui vous en a sauvés. Ainsi Allah vous montre Ses signes afin que vous soyez bien guidés. »"}
-                    </Text>
-                  )}
-
-                  {/* Ligne de pied du verset : Référence & Actions (comme sur Sourate Al-Asr) */}
-                  <View
-                    style={{
-                      flexDirection: isRTL ? 'row-reverse' : 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      marginTop: 10,
-                      borderTopWidth: 1,
-                      borderTopColor: colors.line,
-                      paddingTop: 10,
-                      marginBottom: 10,
-                    }}
+                {/* Contenu Déployable : Vocation sacrée & Convergence Universelle */}
+                {isVocationExpanded && (
+                  <GoldBorderCard
+                    borderWidth={1.5}
+                    borderRadius={18}
+                    angle="diagonal"
+                    innerBackgroundColor={colors.card}
+                    style={{ width: '100%', marginTop: 6 }}
+                    contentStyle={styles.aboutSectionCard}
                   >
+                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
+                      <Ionicons name="sparkles" size={14} color={colors.gold} />
+                      <Text style={styles.aboutSectionHeader}>
+                        {lang === 'en'
+                          ? 'CALLING & UNIVERSAL CONVERGENCE'
+                          : lang === 'ar'
+                            ? 'الرسالة والتقاء الأمة'
+                            : 'VOCATION & CONVERGENCE UNIVERSELLE'}
+                      </Text>
+                    </View>
+
+                    {/* Bismillah & Verset complet 3:103 en arabe avec calligraphie KFGQPCHafs */}
+                    <View style={{ paddingVertical: 4, alignItems: 'center' }}>
+                      <Text
+                        style={{
+                          fontFamily: 'KFGQPCHafs',
+                          fontSize: 16,
+                          color: colors.gold,
+                          lineHeight: 26,
+                          textAlign: 'center',
+                          writingDirection: 'rtl',
+                          marginBottom: 6,
+                        }}
+                      >
+                        {'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'}
+                      </Text>
+                      <Text
+                        style={{
+                          fontFamily: 'KFGQPCHafs',
+                          fontSize: 16.5,
+                          color: colors.gold,
+                          lineHeight: 28,
+                          textAlign: 'center',
+                          writingDirection: 'rtl',
+                        }}
+                      >
+                        {'وَٱعْتَصِمُوا۟ بِحَبْلِ ٱللَّهِ جَمِيعًۭا وَلَا تَفَرَّقُوا۟ ۚ وَٱذْكُرُوا۟ نِعْمَتَ ٱللَّهِ عَلَيْكُمْ إِذْ كُنتُمْ أَعْدَآءًۭ فَأَلَّفَ بَيْنَ قُلُوبِكُمْ فَأَصْبَحْتُم بِنِعْمَتِهِۦٓ إِخْوَٰنًۭا وَكُنتُمْ عَلَىٰ شَفَا حُفْرَةٍۢ مِّنَ ٱلنَّارِ فَأَنقَذَكُم مِّنْهَا ۗ كَذَٰلِكَ يُبَيِّنُ ٱللَّهُ لَكُمْ ءَايَٰتِهِۦ لَعَلَّكُمْ تَهْتَدُونَ ﴿١٠٣﴾'}
+                      </Text>
+                    </View>
+
+                    {/* Traduction intégrale (FR et EN) avec Bismillah */}
+                    {lang !== 'ar' && (
+                      <Text
+                        style={{
+                          fontFamily: 'Outfit_400Regular',
+                          fontSize: 12,
+                          fontStyle: 'italic',
+                          lineHeight: 18,
+                          color: colors.textSecondary,
+                          textAlign: 'center',
+                        }}
+                      >
+                        {lang === 'en'
+                          ? "« In the name of Allah, the Entirely Merciful, the Especially Merciful »\n« And hold firmly to the rope of Allah all together and do not become divided. And remember the favor of Allah upon you - when you were enemies and He brought your hearts together and you became, by His favor, brothers. And you were on the edge of a pit of the Fire, and He saved you from it. Thus does Allah make clear to you His verses that you may be guided. »"
+                          : "« Au nom d’Allah, le Tout Miséricordieux, le Très Miséricordieux »\n« Et cramponnez-vous tous ensemble au «Habl» (câble) d’Allah et ne soyez pas divisés ; et rappelez-vous le bienfait d’Allah sur vous : lorsque vous étiez ennemis, c’est Lui qui réconcilia vos cœurs. Puis, par Son bienfait, vous êtes devenus frères. Et alors que vous étiez au bord d’un abîme de Feu, c’est Lui qui vous en a sauvés. Ainsi Allah vous montre Ses signes afin que vous soyez bien guidés. »"}
+                      </Text>
+                    )}
+
+                    {/* Ligne de pied du verset : Référence & Actions (comme sur Sourate Al-Asr) */}
                     <View
                       style={{
                         flexDirection: isRTL ? 'row-reverse' : 'row',
                         alignItems: 'center',
-                        gap: 4,
+                        justifyContent: 'space-between',
+                        marginTop: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.line,
+                        paddingTop: 10,
+                        marginBottom: 10,
                       }}
                     >
-                      <Text
+                      <View
                         style={{
-                          fontSize: 13,
-                          fontWeight: '700',
-                          fontFamily: 'Outfit_700Bold',
-                          color: colors.gold,
+                          flexDirection: isRTL ? 'row-reverse' : 'row',
+                          alignItems: 'center',
+                          gap: 4,
                         }}
                       >
-                        {lang === 'ar' ? 'سورة آل عمران' : "Sourate Āli 'Imrān"}
-                      </Text>
-                      <Text
+                        <Text
+                          style={{
+                            fontSize: 13,
+                            fontWeight: '700',
+                            fontFamily: 'Outfit_700Bold',
+                            color: colors.gold,
+                          }}
+                        >
+                          {lang === 'ar' ? 'سورة آل عمران' : "Sourate Āli 'Imrān"}
+                        </Text>
+                        <Text
+                          style={{
+                            fontFamily: 'Outfit_500Medium',
+                            fontSize: 12,
+                            color: colors.textMuted,
+                          }}
+                        >
+                          {lang === 'ar' ? '· ٣:١٠٣' : '· 3:103'}
+                        </Text>
+                      </View>
+
+                      <View
                         style={{
-                          fontFamily: 'Outfit_500Medium',
-                          fontSize: 12,
-                          color: colors.textMuted,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 8,
                         }}
                       >
-                        {lang === 'ar' ? '· ٣:١٠٣' : '· 3:103'}
-                      </Text>
+                        {/* Bouton 1 : Lecture audio Or Wal-Asr 7-stops (Sourate 3, Verset 103) */}
+                        <GoldBorderCard
+                          borderWidth={1}
+                          borderRadius={16}
+                          angle="diagonal"
+                          glow={isAliImranPlaying}
+                          innerGradient={true}
+                        >
+                          <TouchableOpacity
+                            style={{
+                              width: 32,
+                              height: 32,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            onPress={handleAliImranPlayToggle}
+                            activeOpacity={0.75}
+                            accessibilityLabel={isAliImranPlaying ? 'Pause' : "Écouter le verset 3:103"}
+                          >
+                            <Ionicons
+                              name={isAliImranLoading ? 'reload' : isAliImranPlaying ? 'pause' : 'play'}
+                              size={14}
+                              color="#081c15"
+                              style={!isAliImranPlaying && !isAliImranLoading ? { marginLeft: 1 } : undefined}
+                            />
+                          </TouchableOpacity>
+                        </GoldBorderCard>
+
+                        {/* Bouton 2 : Ouvrir dans le Saint Coran */}
+                        <GoldBorderCard
+                          borderWidth={1}
+                          borderRadius={16}
+                          angle="diagonal"
+                          innerBackgroundColor={colors.cardAlt || colors.badgeBg}
+                        >
+                          <TouchableOpacity
+                            style={{
+                              width: 32,
+                              height: 32,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            onPress={() => {
+                              if (onOpenQuranToAyah) {
+                                onOpenQuranToAyah(3, 103);
+                              }
+                            }}
+                            activeOpacity={0.75}
+                            accessibilityLabel="Lire dans le Saint Coran"
+                          >
+                            <Ionicons name="book-outline" size={14} color={colors.textPrimary} />
+                          </TouchableOpacity>
+                        </GoldBorderCard>
+
+                        {/* Bouton 3 : Partager le verset */}
+                        <GoldBorderCard
+                          borderWidth={1}
+                          borderRadius={16}
+                          angle="diagonal"
+                          innerBackgroundColor={colors.cardAlt || colors.badgeBg}
+                        >
+                          <TouchableOpacity
+                            style={{
+                              width: 32,
+                              height: 32,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            onPress={() => setAliImranShareModalVisible(true)}
+                            activeOpacity={0.75}
+                            accessibilityLabel="Partager le verset 3:103"
+                          >
+                            <Ionicons name="share-social-outline" size={14} color={colors.textPrimary} />
+                          </TouchableOpacity>
+                        </GoldBorderCard>
+                      </View>
                     </View>
 
+                    {/* Résonance symbolique forte */}
                     <View
                       style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 8,
+                        padding: 12,
+                        borderRadius: 14,
+                        backgroundColor: isDark ? 'rgba(207, 174, 104, 0.08)' : 'rgba(31, 95, 74, 0.06)',
+                        borderWidth: 1,
+                        borderColor: isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(31, 95, 74, 0.15)',
+                        gap: 5,
+                        marginTop: 2,
                       }}
                     >
-                      {/* Bouton 1 : Lecture audio Or Wal-Asr 7-stops (Sourate 3, Verset 103) */}
-                      <GoldBorderCard
-                        borderWidth={1}
-                        borderRadius={16}
-                        angle="diagonal"
-                        glow={isAliImranPlaying}
-                        innerGradient={true}
-                      >
-                        <TouchableOpacity
+                      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
+                        <Text style={{ fontSize: 13 }}>✨</Text>
+                        <Text
                           style={{
-                            width: 32,
-                            height: 32,
-                            alignItems: 'center',
-                            justifyContent: 'center',
+                            fontFamily: 'Outfit_700Bold',
+                            fontSize: 12.5,
+                            fontWeight: '700',
+                            color: colors.gold,
                           }}
-                          onPress={handleAliImranPlayToggle}
-                          activeOpacity={0.75}
-                          accessibilityLabel={isAliImranPlaying ? 'Pause' : "Écouter le verset 3:103"}
                         >
-                          <Ionicons
-                            name={isAliImranLoading ? 'reload' : isAliImranPlaying ? 'pause' : 'play'}
-                            size={14}
-                            color="#081c15"
-                            style={!isAliImranPlaying && !isAliImranLoading ? { marginLeft: 1 } : undefined}
-                          />
-                        </TouchableOpacity>
-                      </GoldBorderCard>
-
-                      {/* Bouton 2 : Ouvrir dans le Saint Coran */}
-                      <GoldBorderCard
-                        borderWidth={1}
-                        borderRadius={16}
-                        angle="diagonal"
-                        innerBackgroundColor={colors.cardAlt || colors.badgeBg}
-                      >
-                        <TouchableOpacity
-                          style={{
-                            width: 32,
-                            height: 32,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                          onPress={() => {
-                            if (onOpenQuranToAyah) {
-                              onOpenQuranToAyah(3, 103);
-                            }
-                          }}
-                          activeOpacity={0.75}
-                          accessibilityLabel="Lire dans le Saint Coran"
-                        >
-                          <Ionicons name="book-outline" size={14} color={colors.textPrimary} />
-                        </TouchableOpacity>
-                      </GoldBorderCard>
-
-                      {/* Bouton 3 : Partager le verset */}
-                      <GoldBorderCard
-                        borderWidth={1}
-                        borderRadius={16}
-                        angle="diagonal"
-                        innerBackgroundColor={colors.cardAlt || colors.badgeBg}
-                      >
-                        <TouchableOpacity
-                          style={{
-                            width: 32,
-                            height: 32,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                          onPress={() => setAliImranShareModalVisible(true)}
-                          activeOpacity={0.75}
-                          accessibilityLabel="Partager le verset 3:103"
-                        >
-                          <Ionicons name="share-social-outline" size={14} color={colors.textPrimary} />
-                        </TouchableOpacity>
-                      </GoldBorderCard>
-                    </View>
-                  </View>
-
-                  {/* Résonance symbolique forte */}
-                  <View
-                    style={{
-                      padding: 12,
-                      borderRadius: 14,
-                      backgroundColor: isDark ? 'rgba(207, 174, 104, 0.08)' : 'rgba(31, 95, 74, 0.06)',
-                      borderWidth: 1,
-                      borderColor: isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(31, 95, 74, 0.15)',
-                      gap: 5,
-                      marginTop: 2,
-                    }}
-                  >
-                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
-                      <Text style={{ fontSize: 13 }}>✨</Text>
+                          {lang === 'en'
+                            ? 'A Powerful Symbolic Resonance'
+                            : lang === 'ar'
+                              ? 'دلالة رمزية عميقة'
+                              : 'Une résonance symbolique forte'}
+                        </Text>
+                      </View>
                       <Text
                         style={{
-                          fontFamily: 'Outfit_700Bold',
-                          fontSize: 12.5,
-                          fontWeight: '700',
-                          color: colors.gold,
+                          fontFamily: 'Outfit_400Regular',
+                          fontSize: 12,
+                          lineHeight: 18,
+                          color: isDark ? 'rgba(242, 231, 210, 0.95)' : colors.textPrimary,
+                          textAlign: isRTL ? 'right' : 'left',
                         }}
                       >
                         {lang === 'en'
-                          ? 'A Powerful Symbolic Resonance'
+                          ? "This divine command for sacred unity bears verse number 103, echoing directly the number of Surah 103 (Al-Asr)!"
                           : lang === 'ar'
-                            ? 'دلالة رمزية عميقة'
-                            : 'Une résonance symbolique forte'}
+                            ? "يحمل هذا الأمر الإلهي بالاعتصام ونبذ التفرق الرقم ١٠٣، في تناغم بديع مع رقم سورة العصر (١٠٣)!"
+                            : "Ce commandement divin à l'union sacrée porte le numéro 103, faisant écho direct au numéro de la Sourate 103 (Al-Asr) !"}
                       </Text>
                     </View>
+
+                    {/* Vocation & Convergence temporelle unifiée */}
                     <Text
                       style={{
                         fontFamily: 'Outfit_400Regular',
-                        fontSize: 12,
-                        lineHeight: 18,
-                        color: isDark ? 'rgba(242, 231, 210, 0.95)' : colors.textPrimary,
+                        fontSize: 12.5,
+                        lineHeight: 19,
+                        color: isDark ? 'rgba(242, 231, 210, 0.92)' : colors.textPrimary,
                         textAlign: isRTL ? 'right' : 'left',
-                      }}
-                    >
-                      {lang === 'en'
-                        ? "This divine command for sacred unity bears verse number 103, echoing directly the number of Surah 103 (Al-Asr)!"
-                        : lang === 'ar'
-                          ? "يحمل هذا الأمر الإلهي بالاعتصام ونبذ التفرق الرقم ١٠٣، في تناغم بديع مع رقم سورة العصر (١٠٣)!"
-                          : "Ce commandement divin à l'union sacrée porte le numéro 103, faisant écho direct au numéro de la Sourate 103 (Al-Asr) !"}
-                    </Text>
-                  </View>
-
-                  {/* Vocation & Convergence temporelle unifiée */}
-                  <Text
-                    style={{
-                      fontFamily: 'Outfit_400Regular',
-                      fontSize: 12.5,
-                      lineHeight: 19,
-                      color: isDark ? 'rgba(242, 231, 210, 0.92)' : colors.textPrimary,
-                      textAlign: isRTL ? 'right' : 'left',
-                      marginTop: 4,
-                    }}
-                  >
-                    {lang === 'en'
-                      ? "This verse perfectly embodies the calling of Wal-Asr: gathering believers in unified worship by putting the highest scientific accuracy at the service of prayer punctuality and Holy Quran contemplation. While the Holy Kaaba already seals the spatial unity of the faithful through the Qibla, Wal-Asr strives for their temporal convergence: bridging discrepancies and overcoming divisions to harmonize the community under the aegis of a single Hijri lunar calendar, attuned to the Mother of Cities (Umm al-Qurā)."
-                      : lang === 'ar'
-                        ? 'يجسد هذا التوجيه القرآني رسالة «والعصر»: جمع شمل المؤمنين في وحدة العبادة بوضع أعلى معايير الدقة العلمية في خدمة مواقيت الصلاة وتدبر القرآن الكريم. وإذا كانت الكعبة المشرفة قد حسمت وحدة المكان للمسلمين عبر محور القبلة، فإن «والعصر» يسعى لتحقيق التقائهم في الزمان: تدارك أي تفاوت وتجاوز كل فرقة لتوحيد الأمة تحت ظلال تقويم هجري قمري واحد، متناغم مع أم القرى.'
-                        : "Ce verset illustre parfaitement la vocation de Wal-Asr : rassembler les croyants dans l'unité de l'adoration en mettant la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. Si la Sainte Kaaba scelle déjà l'unité spatiale des fidèles par la Qibla, Wal-Asr œuvre pour leur convergence temporelle : pallier tout décalage et surmonter toute division afin d'harmoniser la communauté sous l'égide d'un seul et même calendrier lunaire hégirien, au diapason de la Mère des Cités (Umm al-Qurā)."}
-                  </Text>
-
-                  {/* Séparateur élégant entre les deux enseignements coraniques */}
-                  <View
-                    style={{
-                      height: 1,
-                      backgroundColor: colors.line,
-                      marginVertical: 14,
-                      opacity: 0.6,
-                    }}
-                  />
-
-                  {/* Verset complet 10:35 (Yūnus) en arabe avec calligraphie KFGQPCHafs */}
-                  <View style={{ paddingVertical: 4, alignItems: 'center' }}>
-                    <Text
-                      style={{
-                        fontFamily: 'KFGQPCHafs',
-                        fontSize: 16.5,
-                        color: colors.gold,
-                        lineHeight: 28,
-                        textAlign: 'center',
-                        writingDirection: 'rtl',
-                      }}
-                    >
-                      {YUNUS_35_ARABIC}
-                    </Text>
-                  </View>
-
-                  {/* Traduction intégrale strictement issue du Coran embarqué (FR et EN) */}
-                  {lang !== 'ar' && (
-                    <Text
-                      style={{
-                        fontFamily: 'Outfit_400Regular',
-                        fontSize: 12,
-                        fontStyle: 'italic',
-                        lineHeight: 18,
-                        color: colors.textSecondary,
-                        textAlign: 'center',
                         marginTop: 4,
                       }}
                     >
-                      {lang === 'en' ? `« ${YUNUS_35_EN} »` : `« ${YUNUS_35_FR} »`}
+                      {lang === 'en'
+                        ? "This verse perfectly embodies the calling of Wal-Asr: gathering believers in unified worship by putting the highest scientific accuracy at the service of prayer punctuality and Holy Quran contemplation. While the Holy Kaaba already seals the spatial unity of the faithful through the Qibla, Wal-Asr strives for their temporal convergence: bridging discrepancies and overcoming divisions to harmonize the community under the aegis of a single Hijri lunar calendar, attuned to the Mother of Cities (Umm al-Qurā)."
+                        : lang === 'ar'
+                          ? 'يجسد هذا التوجيه القرآني رسالة «والعصر»: جمع شمل المؤمنين في وحدة العبادة بوضع أعلى معايير الدقة العلمية في خدمة مواقيت الصلاة وتدبر القرآن الكريم. وإذا كانت الكعبة المشرفة قد حسمت وحدة المكان للمسلمين عبر محور القبلة، فإن «والعصر» يسعى لتحقيق التقائهم في الزمان: تدارك أي تفاوت وتجاوز كل فرقة لتوحيد الأمة تحت ظلال تقويم هجري قمري واحد، متناغم مع أم القرى.'
+                          : "Ce verset illustre parfaitement la vocation de Wal-Asr : rassembler les croyants dans l'unité de l'adoration en mettant la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. Si la Sainte Kaaba scelle déjà l'unité spatiale des fidèles par la Qibla, Wal-Asr œuvre pour leur convergence temporelle : pallier tout décalage et surmonter toute division afin d'harmoniser la communauté sous l'égide d'un seul et même calendrier lunaire hégirien, au diapason de la Mère des Cités (Umm al-Qurā)."}
                     </Text>
-                  )}
 
-                  {/* Ligne de pied du verset : Référence & Actions (comme pour Sourate Āli 'Imrān) */}
-                  <View
-                    style={{
-                      flexDirection: isRTL ? 'row-reverse' : 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      marginTop: 10,
-                      borderTopWidth: 1,
-                      borderTopColor: colors.line,
-                      paddingTop: 10,
-                      marginBottom: 10,
-                    }}
-                  >
+                    {/* Séparateur élégant entre les deux enseignements coraniques */}
+                    <View
+                      style={{
+                        height: 1,
+                        backgroundColor: colors.line,
+                        marginVertical: 14,
+                        opacity: 0.6,
+                      }}
+                    />
+
+                    {/* Verset complet 10:35 (Yūnus) en arabe avec calligraphie KFGQPCHafs */}
+                    <View style={{ paddingVertical: 4, alignItems: 'center' }}>
+                      <Text
+                        style={{
+                          fontFamily: 'KFGQPCHafs',
+                          fontSize: 16.5,
+                          color: colors.gold,
+                          lineHeight: 28,
+                          textAlign: 'center',
+                          writingDirection: 'rtl',
+                        }}
+                      >
+                        {YUNUS_35_ARABIC}
+                      </Text>
+                    </View>
+
+                    {/* Traduction intégrale strictement issue du Coran embarqué (FR et EN) */}
+                    {lang !== 'ar' && (
+                      <Text
+                        style={{
+                          fontFamily: 'Outfit_400Regular',
+                          fontSize: 12,
+                          fontStyle: 'italic',
+                          lineHeight: 18,
+                          color: colors.textSecondary,
+                          textAlign: 'center',
+                          marginTop: 4,
+                        }}
+                      >
+                        {lang === 'en' ? `« ${YUNUS_35_EN} »` : `« ${YUNUS_35_FR} »`}
+                      </Text>
+                    )}
+
+                    {/* Ligne de pied du verset : Référence & Actions (comme pour Sourate Āli 'Imrān) */}
                     <View
                       style={{
                         flexDirection: isRTL ? 'row-reverse' : 'row',
                         alignItems: 'center',
-                        gap: 4,
+                        justifyContent: 'space-between',
+                        marginTop: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.line,
+                        paddingTop: 10,
+                        marginBottom: 10,
                       }}
                     >
-                      <Text
+                      <View
                         style={{
-                          fontSize: 13,
-                          fontWeight: '700',
-                          fontFamily: 'Outfit_700Bold',
-                          color: colors.gold,
+                          flexDirection: isRTL ? 'row-reverse' : 'row',
+                          alignItems: 'center',
+                          gap: 4,
                         }}
                       >
-                        {lang === 'ar' ? 'سورة يونس' : 'Sourate Yunus'}
-                      </Text>
-                      <Text
+                        <Text
+                          style={{
+                            fontSize: 13,
+                            fontWeight: '700',
+                            fontFamily: 'Outfit_700Bold',
+                            color: colors.gold,
+                          }}
+                        >
+                          {lang === 'ar' ? 'سورة يونس' : 'Sourate Yunus'}
+                        </Text>
+                        <Text
+                          style={{
+                            fontFamily: 'Outfit_500Medium',
+                            fontSize: 12,
+                            color: colors.textMuted,
+                          }}
+                        >
+                          {lang === 'ar' ? '· ١٠:٣٥' : '· 10:35'}
+                        </Text>
+                      </View>
+
+                      <View
                         style={{
-                          fontFamily: 'Outfit_500Medium',
-                          fontSize: 12,
-                          color: colors.textMuted,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 8,
                         }}
                       >
-                        {lang === 'ar' ? '· ١٠:٣٥' : '· 10:35'}
-                      </Text>
+                        {/* Bouton 1 : Lecture audio Or Wal-Asr 7-stops (Sourate 10, Verset 35) */}
+                        <GoldBorderCard
+                          borderWidth={1}
+                          borderRadius={16}
+                          angle="diagonal"
+                          glow={isYunusPlaying}
+                          innerGradient={true}
+                        >
+                          <TouchableOpacity
+                            style={{
+                              width: 32,
+                              height: 32,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            onPress={handleYunusPlayToggle}
+                            activeOpacity={0.75}
+                            accessibilityLabel={isYunusPlaying ? 'Pause' : 'Écouter le verset 10:35'}
+                          >
+                            <Ionicons
+                              name={isYunusLoading ? 'reload' : isYunusPlaying ? 'pause' : 'play'}
+                              size={14}
+                              color="#081c15"
+                              style={!isYunusPlaying && !isYunusLoading ? { marginLeft: 1 } : undefined}
+                            />
+                          </TouchableOpacity>
+                        </GoldBorderCard>
+
+                        {/* Bouton 2 : Ouvrir dans le Saint Coran */}
+                        <GoldBorderCard
+                          borderWidth={1}
+                          borderRadius={16}
+                          angle="diagonal"
+                          innerBackgroundColor={colors.cardAlt || colors.badgeBg}
+                        >
+                          <TouchableOpacity
+                            style={{
+                              width: 32,
+                              height: 32,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            onPress={() => {
+                              if (onOpenQuranToAyah) {
+                                onOpenQuranToAyah(10, 35);
+                              }
+                            }}
+                            activeOpacity={0.75}
+                            accessibilityLabel="Lire dans le Saint Coran"
+                          >
+                            <Ionicons name="book-outline" size={14} color={colors.textPrimary} />
+                          </TouchableOpacity>
+                        </GoldBorderCard>
+
+                        {/* Bouton 3 : Partager le verset */}
+                        <GoldBorderCard
+                          borderWidth={1}
+                          borderRadius={16}
+                          angle="diagonal"
+                          innerBackgroundColor={colors.cardAlt || colors.badgeBg}
+                        >
+                          <TouchableOpacity
+                            style={{
+                              width: 32,
+                              height: 32,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            onPress={() => setYunusShareModalVisible(true)}
+                            activeOpacity={0.75}
+                            accessibilityLabel="Partager le verset 10:35"
+                          >
+                            <Ionicons name="share-social-outline" size={14} color={colors.textPrimary} />
+                          </TouchableOpacity>
+                        </GoldBorderCard>
+                      </View>
                     </View>
 
+                    {/* Contexte & Portée du Verset */}
                     <View
                       style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 8,
+                        padding: 12,
+                        borderRadius: 14,
+                        backgroundColor: isDark ? 'rgba(207, 174, 104, 0.08)' : 'rgba(31, 95, 74, 0.06)',
+                        borderWidth: 1,
+                        borderColor: isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(31, 95, 74, 0.15)',
+                        gap: 5,
+                        marginTop: 2,
                       }}
                     >
-                      {/* Bouton 1 : Lecture audio Or Wal-Asr 7-stops (Sourate 10, Verset 35) */}
-                      <GoldBorderCard
-                        borderWidth={1}
-                        borderRadius={16}
-                        angle="diagonal"
-                        glow={isYunusPlaying}
-                        innerGradient={true}
-                      >
-                        <TouchableOpacity
+                      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
+                        <Text style={{ fontSize: 13 }}>💡</Text>
+                        <Text
                           style={{
-                            width: 32,
-                            height: 32,
-                            alignItems: 'center',
-                            justifyContent: 'center',
+                            fontFamily: 'Outfit_700Bold',
+                            fontSize: 12.5,
+                            fontWeight: '700',
+                            color: colors.gold,
                           }}
-                          onPress={handleYunusPlayToggle}
-                          activeOpacity={0.75}
-                          accessibilityLabel={isYunusPlaying ? 'Pause' : 'Écouter le verset 10:35'}
                         >
-                          <Ionicons
-                            name={isYunusLoading ? 'reload' : isYunusPlaying ? 'pause' : 'play'}
-                            size={14}
-                            color="#081c15"
-                            style={!isYunusPlaying && !isYunusLoading ? { marginLeft: 1 } : undefined}
-                          />
-                        </TouchableOpacity>
-                      </GoldBorderCard>
-
-                      {/* Bouton 2 : Ouvrir dans le Saint Coran */}
-                      <GoldBorderCard
-                        borderWidth={1}
-                        borderRadius={16}
-                        angle="diagonal"
-                        innerBackgroundColor={colors.cardAlt || colors.badgeBg}
-                      >
-                        <TouchableOpacity
-                          style={{
-                            width: 32,
-                            height: 32,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                          onPress={() => {
-                            if (onOpenQuranToAyah) {
-                              onOpenQuranToAyah(10, 35);
-                            }
-                          }}
-                          activeOpacity={0.75}
-                          accessibilityLabel="Lire dans le Saint Coran"
-                        >
-                          <Ionicons name="book-outline" size={14} color={colors.textPrimary} />
-                        </TouchableOpacity>
-                      </GoldBorderCard>
-
-                      {/* Bouton 3 : Partager le verset */}
-                      <GoldBorderCard
-                        borderWidth={1}
-                        borderRadius={16}
-                        angle="diagonal"
-                        innerBackgroundColor={colors.cardAlt || colors.badgeBg}
-                      >
-                        <TouchableOpacity
-                          style={{
-                            width: 32,
-                            height: 32,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                          onPress={() => setYunusShareModalVisible(true)}
-                          activeOpacity={0.75}
-                          accessibilityLabel="Partager le verset 10:35"
-                        >
-                          <Ionicons name="share-social-outline" size={14} color={colors.textPrimary} />
-                        </TouchableOpacity>
-                      </GoldBorderCard>
-                    </View>
-                  </View>
-
-                  {/* Contexte & Portée du Verset */}
-                  <View
-                    style={{
-                      padding: 12,
-                      borderRadius: 14,
-                      backgroundColor: isDark ? 'rgba(207, 174, 104, 0.08)' : 'rgba(31, 95, 74, 0.06)',
-                      borderWidth: 1,
-                      borderColor: isDark ? 'rgba(207, 174, 104, 0.22)' : 'rgba(31, 95, 74, 0.15)',
-                      gap: 5,
-                      marginTop: 2,
-                    }}
-                  >
-                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
-                      <Text style={{ fontSize: 13 }}>💡</Text>
+                          {lang === 'en'
+                            ? 'Context & Scope of the Verse'
+                            : lang === 'ar'
+                              ? 'سياق الآية ودلالتها العقدية'
+                              : 'Contexte & Portée du Verset'}
+                        </Text>
+                      </View>
                       <Text
                         style={{
-                          fontFamily: 'Outfit_700Bold',
-                          fontSize: 12.5,
-                          fontWeight: '700',
-                          color: colors.gold,
+                          fontFamily: 'Outfit_400Regular',
+                          fontSize: 12,
+                          lineHeight: 18,
+                          color: isDark ? 'rgba(242, 231, 210, 0.95)' : colors.textPrimary,
+                          textAlign: isRTL ? 'right' : 'left',
                         }}
                       >
                         {lang === 'en'
-                          ? 'Context & Scope of the Verse'
+                          ? "This passage poses a universal rhetorical and logical question:\n• The One who possesses the truth and guides others (Allah) has absolute priority to be followed and obeyed.\n• As opposed to any creature, idol, or strayed guide who is itself in need of guidance and incapable of finding its path without external help."
                           : lang === 'ar'
-                            ? 'سياق الآية ودلالتها العقدية'
-                            : 'Contexte & Portée du Verset'}
+                            ? "يطرح هذا المقطع القرآني برهاناً عقلياً ومنطقياً قاطعاً:\n• فالذي يملك الحق ويهدي إليه سبحانه هو الأحق بالاتباع والطاعة المطلقة.\n• بخلاف المخلوقات والشركاء الذين لا يملكون لأنفسهم نفعاً ولا ضراً، بل هم مفتقرون إلى من يهديهم ولا يهتدون إلا بإرشاد غيرهم."
+                            : "Ce passage pose une question rhétorique et logique universelle :\n• Celui qui possède la vérité et guide autrui (Allah) a la priorité absolue pour être suivi et obéi.\n• Par opposition à toute créature, idole ou guide égaré qui est lui-même dans le besoin d'être guidé et incapable de trouver sa voie sans aide extérieure."}
                       </Text>
                     </View>
-                    <Text
-                      style={{
-                        fontFamily: 'Outfit_400Regular',
-                        fontSize: 12,
-                        lineHeight: 18,
-                        color: isDark ? 'rgba(242, 231, 210, 0.95)' : colors.textPrimary,
-                        textAlign: isRTL ? 'right' : 'left',
-                      }}
+
+                    {/* Bouton pour replier */}
+                    <TouchableOpacity
+                      onPress={toggleVocationExpand}
+                      style={styles.aboutCollapseBottomBtn}
+                      activeOpacity={0.7}
                     >
-                      {lang === 'en'
-                        ? "This passage poses a universal rhetorical and logical question:\n• The One who possesses the truth and guides others (Allah) has absolute priority to be followed and obeyed.\n• As opposed to any creature, idol, or strayed guide who is itself in need of guidance and incapable of finding its path without external help."
-                        : lang === 'ar'
-                          ? "يطرح هذا المقطع القرآني برهاناً عقلياً ومنطقياً قاطعاً:\n• فالذي يملك الحق ويهدي إليه سبحانه هو الأحق بالاتباع والطاعة المطلقة.\n• بخلاف المخلوقات والشركاء الذين لا يملكون لأنفسهم نفعاً ولا ضراً، بل هم مفتقرون إلى من يهديهم ولا يهتدون إلا بإرشاد غيرهم."
-                          : "Ce passage pose une question rhétorique et logique universelle :\n• Celui qui possède la vérité et guide autrui (Allah) a la priorité absolue pour être suivi et obéi.\n• Par opposition à toute créature, idole ou guide égaré qui est lui-même dans le besoin d'être guidé et incapable de trouver sa voie sans aide extérieure."}
-                    </Text>
-                  </View>
-                </GoldBorderCard>
+                      <Text style={[styles.aboutCollapseBottomText, { color: isDark ? colors.gold : colors.emerald }]}>
+                        {lang === 'ar'
+                          ? '▲ طي الرسالة والتقاء الأمة'
+                          : lang === 'en'
+                            ? '▲ Collapse Universal Calling'
+                            : '▲ Réduire la vocation universelle'}
+                      </Text>
+                    </TouchableOpacity>
+                  </GoldBorderCard>
+                )}
+
 
                 {/* Modal de Partage du Verset 3:103 (Āli 'Imrān) */}
                 <VerseShareModal
@@ -5545,90 +5618,147 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClose={() => setYunusShareModalVisible(false)}
                 />
 
-                {/* Section 1: Moteurs de calcul scientifiques avec bordure Thème Gold Wal-Asr */}
+                {/* ── CTA BOUTON GOLD BORDER : MOTEURS SCIENTIFIQUES & GÉODÉSIE ── */}
                 <GoldBorderCard
                   borderWidth={1.5}
-                  borderRadius={18}
-                  angle="diagonal"
-                  innerBackgroundColor={colors.card}
-                  contentStyle={styles.aboutSectionCard}
+                  borderRadius={12}
+                  angle="horizontal"
+                  innerBackgroundColor={isDark ? colors.card : colors.cardAlt}
+                  style={{ marginTop: 10 }}
                 >
-                  <Text style={styles.aboutSectionHeader}>
-                    {lang === 'en' ? 'SCIENTIFIC ENGINES & GEODESY' : lang === 'ar' ? 'المحركات العلمية والفلكية' : 'MOTEURS SCIENTIFIQUES & GÉODÉSIE'}
-                  </Text>
-
-                  <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <View style={styles.aboutFeatureIcon}>
-                      <Ionicons name="planet-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
-                    </View>
-                    <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
-                      <Text style={styles.aboutFeatureTitle}>
-                        {lang === 'en' ? 'Local Astronomical Ephemeris' : lang === 'ar' ? 'التقويم الفلكي المحلي' : 'Éphémérides Astronomiques Locales'}
-                      </Text>
-                      <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
-                        {lang === 'en'
-                          ? 'Real-time orbit calculations: azimuth, elevation, lunar phase & terminator, and civil/nautical/astronomical twilights.'
-                          : lang === 'ar'
-                            ? 'حسابات المدارات اللحظية: السمت، الارتفاع، أطوار القمر والشفق المدني والبحري والفلكي.'
-                            : "Calculs d'orbites en temps réel : azimut, élévation, terminateur et phases de la Lune, ainsi que les crépuscules civils, nautiques et astronomiques."}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <View style={styles.aboutFeatureIcon}>
-                      <Ionicons name="time-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
-                    </View>
-                    <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
-                      <Text style={styles.aboutFeatureTitle}>
-                        {lang === 'en' ? 'Certified Islamic Timetable' : lang === 'ar' ? 'مواقيت شرعية موثقة' : 'Horaires Islamiques Certifiés'}
-                      </Text>
-                      <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
-                        {lang === 'en'
-                          ? 'Certified calculations for all 5 daily prayers, Fajr dawn, Sunrise (Shuruk), Midnight, and the Last Third for Tahajjud.'
-                          : lang === 'ar'
-                            ? 'حساب شرعي دقيق للصلوات الخمس، الشروق، منتصف الليل والثلث الأخير لقيام الليل.'
-                            : "Calcul certifié des 5 prières quotidiennes, de l'aube (Fajr), du lever du soleil (Shuruk), du milieu de la nuit et du dernier tiers pour Tahajjud."}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <View style={styles.aboutFeatureIcon}>
-                      <Ionicons name="moon-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
-                    </View>
-                    <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
-                      <Text style={styles.aboutFeatureTitle}>
-                        {lang === 'en' ? 'Umm Al-Qura Lunar Calendar (KACST)' : lang === 'ar' ? 'تقويم أم القرى الفلكي المعتمد' : "Calendrier Lunaire Umm Al-Qura (KACST)"}
-                      </Text>
-                      <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
-                        {lang === 'en'
-                          ? "Official Kingdom of Saudi Arabia astronomical engine (KACST) in direct alignment with the Holy Kaaba in Mecca, featuring dynamic verification and 12-month lunar cycle tracking."
-                          : lang === 'ar'
-                            ? 'الحساب الفلكي والجيوديسي المعتمد بالمملكة العربية السعودية (مدينة الملك عبدالعزيز KACST) والمرتبط بإحداثيات مكة المكرمة مع التحقق والمطابقة اللحظية.'
-                            : "Algorithme officiel du Royaume d'Arabie Saoudite (Cité du Roi Abdulaziz KACST) en droite ligne avec la Sainte Kaaba à La Mecque, avec vérification dynamique et suivi des 12 cycles lunaires."}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                    <View style={styles.aboutFeatureIcon}>
-                      <Ionicons name="navigate-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
-                    </View>
-                    <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
-                      <Text style={styles.aboutFeatureTitle}>
-                        {lang === 'en' ? 'Sensor-Motor WGS 84 Qibla' : lang === 'ar' ? 'قبلة بمستشعرات WGS ٨٤' : 'Qibla Sensori-motrice WGS 84'}
-                      </Text>
-                      <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
-                        {lang === 'en'
-                          ? 'Great-circle bearing towards the Holy Kaaba fused with magnetometer and accelerometer sensors for haptic feedback.'
-                          : lang === 'ar'
-                            ? 'حساب اتجاه الكعبة المشرفة بدائرة عظمى مدمجة مع مستشعرات الهاتف وتنبيه اهتزازي.'
-                            : "Cap grand-cercle vers la Sainte Kaaba fusionné avec les capteurs magnétiques et accélérométriques pour un guidage tactile avec retour haptique."}
-                      </Text>
-                    </View>
-                  </View>
+                  <TouchableOpacity
+                    style={[styles.aboutCtaBtnContent, isRTL && { flexDirection: 'row-reverse' }]}
+                    onPress={toggleEnginesExpand}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="hardware-chip-outline" size={16} color={colors.gold} />
+                    <Text
+                      style={[
+                        styles.aboutCtaBtnText,
+                        {
+                          color: isDark ? '#F2E7D2' : colors.textPrimary,
+                          textAlign: isRTL ? 'right' : 'left',
+                        },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {lang === 'en'
+                        ? 'SCIENTIFIC ENGINES & GEODESY'
+                        : lang === 'ar'
+                          ? 'المحركات العلمية والفلكية'
+                          : 'MOTEURS SCIENTIFIQUES & GÉODÉSIE'}
+                    </Text>
+                    <Ionicons
+                      name={isEnginesExpanded ? 'chevron-up' : 'chevron-down'}
+                      size={16}
+                      color={colors.gold}
+                    />
+                  </TouchableOpacity>
                 </GoldBorderCard>
+
+                {/* Contenu Déployable : Moteurs de calcul scientifiques avec bordure Thème Gold Wal-Asr */}
+                {isEnginesExpanded && (
+                  <GoldBorderCard
+                    borderWidth={1.5}
+                    borderRadius={18}
+                    angle="diagonal"
+                    innerBackgroundColor={colors.card}
+                    style={{ width: '100%', marginTop: 6 }}
+                    contentStyle={styles.aboutSectionCard}
+                  >
+                    <Text style={styles.aboutSectionHeader}>
+                      {lang === 'en' ? 'SCIENTIFIC ENGINES & GEODESY' : lang === 'ar' ? 'المحركات العلمية والفلكية' : 'MOTEURS SCIENTIFIQUES & GÉODÉSIE'}
+                    </Text>
+
+                    <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={styles.aboutFeatureIcon}>
+                        <Ionicons name="planet-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
+                      </View>
+                      <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
+                        <Text style={styles.aboutFeatureTitle}>
+                          {lang === 'en' ? 'Local Astronomical Ephemeris' : lang === 'ar' ? 'التقويم الفلكي المحلي' : 'Éphémérides Astronomiques Locales'}
+                        </Text>
+                        <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
+                          {lang === 'en'
+                            ? 'Real-time orbit calculations: azimuth, elevation, lunar phase & terminator, and civil/nautical/astronomical twilights.'
+                            : lang === 'ar'
+                              ? 'حسابات المدارات اللحظية: السمت، الارتفاع، أطوار القمر والشفق المدني والبحري والفلكي.'
+                              : "Calculs d'orbites en temps réel : azimut, élévation, terminateur et phases de la Lune, ainsi que les crépuscules civils, nautiques et astronomiques."}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={styles.aboutFeatureIcon}>
+                        <Ionicons name="time-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
+                      </View>
+                      <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
+                        <Text style={styles.aboutFeatureTitle}>
+                          {lang === 'en' ? 'Certified Islamic Timetable' : lang === 'ar' ? 'مواقيت شرعية موثقة' : 'Horaires Islamiques Certifiés'}
+                        </Text>
+                        <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
+                          {lang === 'en'
+                            ? 'Certified calculations for all 5 daily prayers, Fajr dawn, Sunrise (Shuruk), Midnight, and the Last Third for Tahajjud.'
+                            : lang === 'ar'
+                              ? 'حساب شرعي دقيق للصلوات الخمس، الشروق، منتصف الليل والثلث الأخير لقيام الليل.'
+                              : "Calcul certifié des 5 prières quotidiennes, de l'aube (Fajr), du lever du soleil (Shuruk), du milieu de la nuit et du dernier tiers pour Tahajjud."}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={styles.aboutFeatureIcon}>
+                        <Ionicons name="moon-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
+                      </View>
+                      <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
+                        <Text style={styles.aboutFeatureTitle}>
+                          {lang === 'en' ? 'Umm Al-Qura Lunar Calendar (KACST)' : lang === 'ar' ? 'تقويم أم القرى الفلكي المعتمد' : "Calendrier Lunaire Umm Al-Qura (KACST)"}
+                        </Text>
+                        <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
+                          {lang === 'en'
+                            ? "Official Kingdom of Saudi Arabia astronomical engine (KACST) in direct alignment with the Holy Kaaba in Mecca, featuring dynamic verification and 12-month lunar cycle tracking."
+                            : lang === 'ar'
+                              ? 'الحساب الفلكي والجيوديسي المعتمد بالمملكة العربية السعودية (مدينة الملك عبدالعزيز KACST) والمرتبط بإحداثيات مكة المكرمة مع التحقق والمطابقة اللحظية.'
+                              : "Algorithme officiel du Royaume d'Arabie Saoudite (Cité du Roi Abdulaziz KACST) en droite ligne avec la Sainte Kaaba à La Mecque, avec vérification dynamique et suivi des 12 cycles lunaires."}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.aboutFeatureRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                      <View style={styles.aboutFeatureIcon}>
+                        <Ionicons name="navigate-outline" size={18} color={isDark ? '#CFAE68' : colors.emerald} />
+                      </View>
+                      <View style={[styles.aboutFeatureContent, isRTL && { alignItems: 'flex-end' }]}>
+                        <Text style={styles.aboutFeatureTitle}>
+                          {lang === 'en' ? 'Sensor-Motor WGS 84 Qibla' : lang === 'ar' ? 'قبلة بمستشعرات WGS ٨٤' : 'Qibla Sensori-motrice WGS 84'}
+                        </Text>
+                        <Text style={[styles.aboutFeatureDesc, isRTL && { textAlign: 'right' }]}>
+                          {lang === 'en'
+                            ? 'Great-circle bearing towards the Holy Kaaba fused with magnetometer and accelerometer sensors for haptic feedback.'
+                            : lang === 'ar'
+                              ? 'حساب اتجاه الكعبة المشرفة بدائرة عظمى مدمجة مع مستشعرات الهاتف وتنبيه اهتزازي.'
+                              : "Cap grand-cercle vers la Sainte Kaaba fusionné avec les capteurs magnétiques et accélérométriques pour un guidage tactile avec retour haptique."}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Bouton pour replier */}
+                    <TouchableOpacity
+                      onPress={toggleEnginesExpand}
+                      style={styles.aboutCollapseBottomBtn}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={[styles.aboutCollapseBottomText, { color: isDark ? colors.gold : colors.emerald }]}>
+                        {lang === 'ar'
+                          ? '▲ طي المحركات العلمية'
+                          : lang === 'en'
+                            ? '▲ Collapse Scientific Engines'
+                            : '▲ Réduire les moteurs scientifiques'}
+                      </Text>
+                    </TouchableOpacity>
+                  </GoldBorderCard>
+                )}
+
 
                 {/* Section Corrélation Coranique : La Direction de la Qibla (l'Espace) et le Temps */}
                 <QuranSpaceTimeCorrelationCard language={lang} />
@@ -6359,6 +6489,33 @@ const getStyles = (colors: ThemeColors, isDark: boolean, isRTL: boolean = false)
     fontWeight: '500',
     color: isDark ? 'rgba(242, 231, 210, 0.75)' : '#475569',
     lineHeight: 17,
+  },
+  aboutCtaBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  aboutCtaBtnText: {
+    fontSize: 12,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    flex: 1,
+    marginHorizontal: 8,
+  },
+  aboutCollapseBottomBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    marginTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  aboutCollapseBottomText: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
   },
   aboutFooter: {
     alignItems: 'center',
