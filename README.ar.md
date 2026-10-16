@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Jamarwan/wal-asr/releases"><img src="assets/badges/github.png" height="42" alt="GitHub Releases" /></a>&nbsp;
+  <a href="https://github.com/Jamarwan/wal-asr/releases/latest/download/walasr.apk"><img src="assets/badges/github.png" height="42" alt="GitHub Releases" /></a>&nbsp;
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.walasr.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FJamarwan%2Fwal-asr%22%2C%22author%22%3A%22Jamarwan%22%2C%22name%22%3A%22Wal-Asr%22%7D"><img src="assets/badges/obtainium.png" height="42" alt="Obtainium" /></a>&nbsp;
   <a href="https://github.com/Jamarwan/wal-asr/releases"><img src="assets/badges/fdroid.png" height="42" alt="F-Droid" /></a>&nbsp;
   <a href="https://github.com/Jamarwan/wal-asr/releases"><img src="assets/badges/googleplay.png" height="42" alt="Google Play" /></a>&nbsp;
@@ -386,7 +386,7 @@ npm run verify:quran
 
 | المنصة والمصدر | قناة التوزيع | الحالة ورابط التثبيت |
 | :--- | :--- | :--- |
-| <img src="assets/badges/github.png" height="38" alt="GitHub Releases" /> | **إصدارات GitHub الرسمية** *(موصى به)* | [![Direct APK](https://img.shields.io/badge/تحميل-walasr.apk-0F4D44?style=flat-square&logo=android)](https://github.com/Jamarwan/wal-asr/releases) |
+| <img src="assets/badges/github.png" height="38" alt="GitHub Releases" /> | **إصدارات GitHub الرسمية** *(موصى به)* | [![Direct APK](https://img.shields.io/badge/تحميل-walasr.apk-0F4D44?style=flat-square&logo=android)](https://github.com/Jamarwan/wal-asr/releases/latest/download/walasr.apk) |
 | <img src="assets/badges/obtainium.png" height="38" alt="Obtainium" /> | **Obtainium** *(تحديثات تلقائية مباشرة)* | [![Obtainium Install](https://img.shields.io/badge/تثبيت_عبر-Obtainium-00798E?style=flat-square)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.walasr.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FJamarwan%2Fwal-asr%22%2C%22author%22%3A%22Jamarwan%22%2C%22name%22%3A%22Wal-Asr%22%7D) |
 | <img src="assets/badges/fdroid.png" height="38" alt="F-Droid" /> | **F-Droid** *(مستودع البرمجيات الحرة والمفتوحة)* | [![F-Droid](https://img.shields.io/badge/F--Droid-قيد_المراجعة-D8B168?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases) |
 | <img src="assets/badges/googleplay.png" height="38" alt="Google Play" /> | **متجر Google Play** | [![Google Play](https://img.shields.io/badge/Google_Play-قريباً-gray?style=flat-square&logo=googleplay)](https://github.com/Jamarwan/wal-asr/releases) |
