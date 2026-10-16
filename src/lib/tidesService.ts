@@ -108,8 +108,8 @@ function formatCountdown(msDiff: number, lang: SupportedLanguage): string {
     if (hours === 0) return `in ${mins}m`;
     return `in ${hours}h ${mins}m`;
   }
-  if (hours === 0) return `dans ${mins} min`;
-  return `dans ${hours}h ${mins.toString().padStart(2, '0')}m`;
+  if (hours === 0) return `dans ${mins} mn`;
+  return `dans ${hours}h ${mins.toString().padStart(2, '0')}mn`;
 }
 
 function formatNextSpringDate(date: Date, lang: SupportedLanguage): string {

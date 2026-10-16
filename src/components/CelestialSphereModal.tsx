@@ -72,10 +72,18 @@ export const CelestialSphereModal: React.FC<Props> = ({
   const [settingsModalVisible, setSettingsModalVisible] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [cameraMode, setCameraMode] = useState<'external' | 'observer'>(initialCameraMode || 'external');
-  const [selectedBodyTarget, setSelectedBodyTarget] = useState<'sun' | 'moon' | null>(null);
+  const [selectedBodyTarget, setSelectedBodyTarget] = useState<'sun' | 'moon' | null>(
+    activeEventTarget === 'both' ? 'sun' : (activeEventTarget ?? null)
+  );
   const [liveCompassActive, setLiveCompassActive] = useState<boolean>(false);
 
-  const effectiveEventTarget = activeEventTarget || selectedBodyTarget;
+  useEffect(() => {
+    if (activeEventTarget) {
+      setSelectedBodyTarget(activeEventTarget === 'both' ? 'sun' : activeEventTarget);
+    }
+  }, [activeEventTarget]);
+
+  const effectiveEventTarget = selectedBodyTarget;
 
   const effectiveLat = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
   const effectiveLon = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
@@ -769,12 +777,19 @@ export const CelestialSphereModal: React.FC<Props> = ({
           <TouchableOpacity
             style={[
               styles.telemRow,
-              isRTL && { flexDirection: 'row-reverse' },
-              effectiveEventTarget === 'moon' && {
-                backgroundColor: 'rgba(56, 189, 248, 0.15)',
-                borderRadius: 8,
+              {
+                backgroundColor:
+                  effectiveEventTarget === 'moon'
+                    ? 'rgba(56, 189, 248, 0.16)'
+                    : 'rgba(255, 255, 255, 0.02)',
+                borderColor:
+                  effectiveEventTarget === 'moon'
+                    ? 'rgba(56, 189, 248, 0.5)'
+                    : 'rgba(255, 255, 255, 0.05)',
               },
+              isRTL && { flexDirection: 'row-reverse' },
             ]}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
               const nextTarget = effectiveEventTarget === 'moon' ? null : 'moon';
@@ -807,19 +822,23 @@ export const CelestialSphereModal: React.FC<Props> = ({
             </View>
           </TouchableOpacity>
 
-          {/* Séparateur fin */}
-          <View style={styles.telemDivider} />
-
           {/* Ligne Soleil */}
           <TouchableOpacity
             style={[
               styles.telemRow,
-              isRTL && { flexDirection: 'row-reverse' },
-              effectiveEventTarget === 'sun' && {
-                backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                borderRadius: 8,
+              {
+                backgroundColor:
+                  effectiveEventTarget === 'sun'
+                    ? 'rgba(245, 158, 11, 0.16)'
+                    : 'rgba(255, 255, 255, 0.02)',
+                borderColor:
+                  effectiveEventTarget === 'sun'
+                    ? 'rgba(245, 158, 11, 0.5)'
+                    : 'rgba(255, 255, 255, 0.05)',
               },
+              isRTL && { flexDirection: 'row-reverse' },
             ]}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
               const nextTarget = effectiveEventTarget === 'sun' ? null : 'sun';
@@ -1188,8 +1207,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 14,
     marginTop: 4,
     marginBottom: 10,
-    borderRadius: 10,
-    padding: 10,
+    borderRadius: 12,
+    padding: 6,
+    gap: 6,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.05)',
   },
@@ -1197,12 +1217,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 2,
-  },
-  telemDivider: {
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    marginVertical: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1,
   },
   telemNameCol: {
     width: 55,

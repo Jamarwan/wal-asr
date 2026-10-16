@@ -181,9 +181,9 @@ export function AlwaysOnDisplayModal({
       return `in ${m}m ${String(s).padStart(2, '0')}s`;
     }
     if (h > 0) {
-      return `dans ${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+      return `dans ${h}h ${String(m).padStart(2, '0')}mn ${String(s).padStart(2, '0')}s`;
     }
-    return `dans ${m}m ${String(s).padStart(2, '0')}s`;
+    return `dans ${m}mn ${String(s).padStart(2, '0')}s`;
   }, [targetPrayerDate, now, language, isRTL, prayer?.timeRemainingStr]);
 
   // Dates

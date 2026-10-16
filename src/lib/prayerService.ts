@@ -182,7 +182,7 @@ export function formatTimeRemaining(ms: number, lang: PrayerLanguage = 'fr'): st
 
   if (lang === 'en') return h > 0 ? `in ${h}h ${mm}m` : `in ${m} min`;
   if (lang === 'ar') return h > 0 ? `بعد ${h}س ${mm}د` : `بعد ${m} د`;
-  return h > 0 ? `dans ${h}h ${mm}m` : `dans ${m} min`;
+  return h > 0 ? `dans ${h}h ${mm}mn` : `dans ${m} mn`;
 }
 
 export function getCalculationParameters(

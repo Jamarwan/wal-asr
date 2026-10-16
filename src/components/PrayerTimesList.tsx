@@ -255,8 +255,8 @@ export function PrayerTimesList({
       if (hours > 0) return `in ${hours}h ${String(mins).padStart(2, '0')}m`;
       return `in ${mins} min`;
     }
-    if (hours > 0) return `dans ${hours}h ${String(mins).padStart(2, '0')}m`;
-    return `dans ${mins} min`;
+    if (hours > 0) return `dans ${hours}h ${String(mins).padStart(2, '0')}mn`;
+    return `dans ${mins} mn`;
   };
 
   const formattedRemaining = useMemo(() => {
@@ -276,7 +276,10 @@ export function PrayerTimesList({
       }
       return `in ${mins} min`;
     }
-    return prayerSummary.timeRemainingStr;
+    if (hours > 0) {
+      return `dans ${hours}h ${String(mins).padStart(2, '0')}mn`;
+    }
+    return `dans ${mins} mn`;
   }, [prayerSummary, lang]);
 
   // Helper to compute prayers for any given date

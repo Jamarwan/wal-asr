@@ -39,7 +39,10 @@ export function PrayerHeroCard({
       }
       return `in ${mins} min`;
     }
-    return prayer.timeRemainingStr;
+    if (hours > 0) {
+      return `dans ${hours}h ${String(mins).padStart(2, '0')}mn`;
+    }
+    return `dans ${mins} mn`;
   }, [prayer.timeRemainingMs, prayer.timeRemainingStr, language]);
 
   const nextTime = prayer.nextPrayerTime || prayer.prayers?.find((p) => p.isNext)?.time || '';

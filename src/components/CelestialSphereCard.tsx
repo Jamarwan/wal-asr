@@ -67,9 +67,17 @@ export const CelestialSphereCard: React.FC<Props> = ({
   const [fullscreenVisible, setFullscreenVisible] = useState<boolean>(false);
   const [cameraMode, setCameraMode] = useState<'external' | 'observer'>('external');
   const [liveCompassActive, setLiveCompassActive] = useState<boolean>(false);
-  const [selectedBodyTarget, setSelectedBodyTarget] = useState<'sun' | 'moon' | null>(null);
+  const [selectedBodyTarget, setSelectedBodyTarget] = useState<'sun' | 'moon' | null>(
+    activeEventTarget === 'both' ? 'sun' : (activeEventTarget ?? null)
+  );
 
-  const effectiveEventTarget = activeEventTarget || selectedBodyTarget;
+  useEffect(() => {
+    if (activeEventTarget) {
+      setSelectedBodyTarget(activeEventTarget === 'both' ? 'sun' : activeEventTarget);
+    }
+  }, [activeEventTarget]);
+
+  const effectiveEventTarget = selectedBodyTarget;
 
   const effectiveLat = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
   const effectiveLon = fixedKaaba || viewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
@@ -860,7 +868,6 @@ export const CelestialSphereCard: React.FC<Props> = ({
             {
               backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.05)',
               borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)',
-              borderWidth: 1,
             },
           ]}
         >
@@ -868,12 +875,19 @@ export const CelestialSphereCard: React.FC<Props> = ({
           <TouchableOpacity
             style={[
               styles.telemetryRow,
-              isRTL && { flexDirection: 'row-reverse' },
-              effectiveEventTarget === 'moon' && {
-                backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(2, 132, 199, 0.12)',
-                borderRadius: 8,
+              {
+                backgroundColor:
+                  effectiveEventTarget === 'moon'
+                    ? (isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.12)')
+                    : (isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.02)'),
+                borderColor:
+                  effectiveEventTarget === 'moon'
+                    ? (isDark ? 'rgba(56, 189, 248, 0.5)' : 'rgba(2, 132, 199, 0.4)')
+                    : (isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)'),
               },
+              isRTL && { flexDirection: 'row-reverse' },
             ]}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
               const nextTarget = effectiveEventTarget === 'moon' ? null : 'moon';
@@ -915,12 +929,19 @@ export const CelestialSphereCard: React.FC<Props> = ({
           <TouchableOpacity
             style={[
               styles.telemetryRow,
-              isRTL && { flexDirection: 'row-reverse' },
-              effectiveEventTarget === 'sun' && {
-                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(217, 119, 6, 0.12)',
-                borderRadius: 8,
+              {
+                backgroundColor:
+                  effectiveEventTarget === 'sun'
+                    ? (isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(217, 119, 6, 0.12)')
+                    : (isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.02)'),
+                borderColor:
+                  effectiveEventTarget === 'sun'
+                    ? (isDark ? 'rgba(245, 158, 11, 0.5)' : 'rgba(217, 119, 6, 0.4)')
+                    : (isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)'),
               },
+              isRTL && { flexDirection: 'row-reverse' },
             ]}
+            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
               const nextTarget = effectiveEventTarget === 'sun' ? null : 'sun';
@@ -1341,16 +1362,19 @@ const styles = StyleSheet.create({
   },
   telemetryBox: {
     marginTop: 2,
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    gap: 4,
+    borderRadius: 12,
+    padding: 6,
+    gap: 6,
+    borderWidth: 1,
   },
   telemetryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1,
   },
   astroName: {
     fontSize: 11,
