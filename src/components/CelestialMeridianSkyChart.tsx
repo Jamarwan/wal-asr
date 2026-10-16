@@ -170,6 +170,20 @@ function formatCountdown(totalSec: number, language: string = 'fr'): string {
   return `${m}m ${s.toString().padStart(2, '0')}s`;
 }
 
+// Paramètres géométriques SVG (Largeur 340, Hauteur 540)
+// X : 170 = Sud (180°), 92 = Est (90°), 248 = Ouest (270°)
+// Facteur d'échelle Azimut : 78 px pour 90° = 0.866 px/degré
+const X_CENTER = 170;
+const PX_PER_AZ_DEG = 78 / 90;
+const Y_HORIZON = 510;
+const PX_PER_ALT_DEG = 475 / 90;
+
+// Échantillonnage ultra-fin continu pour un dôme fluide et parfaitement arrondi au sommet
+const TIME_OFFSETS: number[] = [];
+for (let t = -7.5; t < -1.5; t += 0.1) TIME_OFFSETS.push(t);
+for (let t = -1.5; t <= 1.5; t += 0.02) TIME_OFFSETS.push(t);
+for (let t = 1.52; t <= 7.5; t += 0.1) TIME_OFFSETS.push(t);
+
 export interface CelestialMeridianSkyChartProps {
   lat: number;
   lon: number;
@@ -206,17 +220,113 @@ export function CelestialMeridianSkyChart({
     return () => clearInterval(timer);
   }, []);
 
-  // Calcul astronomique en direct pour chaque astre
+  // Époque à la minute pour découpler les calculs lourds (tracés diurnes, recherche de transits) du timer à la seconde
+  const minuteEpoch = Math.floor(now.getTime() / 60000);
+
+  // 1. Tracés de trajectoires diurnes et transit supérieur (calculés seulement à la minute ou sur bascule de mode)
+  const { trajectoryPathD, sunTrajectoryPathD, transitTarget } = useMemo(() => {
+    const obs = new Astronomy.Observer(effectiveLat, effectiveLon, viewMode === 'kaaba' ? (KAABA_COORDINATES.elevation ?? 277) : 0);
+    const minuteTime = new Date(minuteEpoch * 60000);
+
+    // Recherche du prochain transit supérieur (exécuté 1 fois par minute au lieu de chaque seconde)
+    let nearest: { name: string; targetDate: Date } | null = null;
+    for (const b of BODIES) {
+      if (b.key === 'sun') continue;
+      try {
+        const t = Astronomy.SearchHourAngle(b.body, obs, 0, minuteTime);
+        const diffSec = Math.round((t.time.date.getTime() - minuteTime.getTime()) / 1000);
+        if (diffSec >= 0 && diffSec <= 86400) {
+          if (!nearest || t.time.date.getTime() < nearest.targetDate.getTime()) {
+            nearest = {
+              name: b.name[language] || b.name.fr,
+              targetDate: t.time.date,
+            };
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (!showPath) {
+      return { trajectoryPathD: '', sunTrajectoryPathD: '', transitTarget: nearest };
+    }
+
+    // ── Calcul rigoureux de la Trajectoire Réelle de la Lune (anti-saut au zénith nord |Δx| > 100) ──
+    const pathDPoints: string[] = [];
+    try {
+      const searchStart = new Date(minuteTime.getTime() - 12 * 3600000);
+      const t1 = Astronomy.SearchHourAngle(Astronomy.Body.Moon, obs, 0, searchStart);
+      let transitTime = t1.time.date;
+      if (minuteTime.getTime() - transitTime.getTime() > 12 * 3600000) {
+        const t2 = Astronomy.SearchHourAngle(Astronomy.Body.Moon, obs, 0, new Date(transitTime.getTime() + 3600000));
+        transitTime = t2.time.date;
+      }
+
+      let prevMoonX: number | null = null;
+      for (const tOffset of TIME_OFFSETS) {
+        const sampleTime = new Date(transitTime.getTime() + tOffset * 3600000);
+        const eq = Astronomy.Equator(Astronomy.Body.Moon, sampleTime, obs, true, true);
+        const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
+
+        if (h.altitude >= -0.5) {
+          const alt = Math.max(0, h.altitude);
+          const dAz = ((h.azimuth - 180 + 540) % 360) - 180;
+          const x = X_CENTER + dAz * PX_PER_AZ_DEG;
+          const y = Y_HORIZON - alt * PX_PER_ALT_DEG;
+          const isJump = prevMoonX !== null && Math.abs(x - prevMoonX) > 100;
+          pathDPoints.push(`${pathDPoints.length === 0 || isJump ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+          prevMoonX = x;
+        } else {
+          prevMoonX = null;
+        }
+      }
+    } catch (e) {}
+
+    // ── Calcul rigoureux de la Trajectoire Réelle du Soleil (anti-saut au zénith nord |Δx| > 100) ──
+    const sunPathDPoints: string[] = [];
+    try {
+      const searchStart = new Date(minuteTime.getTime() - 12 * 3600000);
+      const s1 = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, searchStart);
+      let sunTransitTime = s1.time.date;
+      if (minuteTime.getTime() - sunTransitTime.getTime() > 12 * 3600000) {
+        const s2 = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, new Date(sunTransitTime.getTime() + 3600000));
+        sunTransitTime = s2.time.date;
+      }
+
+      let prevSunX: number | null = null;
+      for (const tOffset of TIME_OFFSETS) {
+        const sampleTime = new Date(sunTransitTime.getTime() + tOffset * 3600000);
+        const eq = Astronomy.Equator(Astronomy.Body.Sun, sampleTime, obs, true, true);
+        const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
+
+        if (h.altitude >= -0.5) {
+          const alt = Math.max(0, h.altitude);
+          const dAz = ((h.azimuth - 180 + 540) % 360) - 180;
+          const x = X_CENTER + dAz * PX_PER_AZ_DEG;
+          const y = Y_HORIZON - alt * PX_PER_ALT_DEG;
+          const isJump = prevSunX !== null && Math.abs(x - prevSunX) > 100;
+          sunPathDPoints.push(`${sunPathDPoints.length === 0 || isJump ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+          prevSunX = x;
+        } else {
+          prevSunX = null;
+        }
+      }
+    } catch (e) {}
+
+    return {
+      trajectoryPathD: pathDPoints.join(' '),
+      sunTrajectoryPathD: sunPathDPoints.join(' '),
+      transitTarget: nearest,
+    };
+  }, [effectiveLat, effectiveLon, viewMode, minuteEpoch, showPath, language]);
+
+  // 2. Calcul astronomique dynamique temps réel pour chaque astre
   const {
     visibleBodies,
     visibleStars = [],
     allBodiesList,
     nextTransit,
-    trajectoryPathD,
-    sunTrajectoryPathD,
     currentMoonPhoto,
     moonRotationDeg = 0,
-    moonParallacticAngle = 0,
     moonItem,
     sunAltitude,
   } = useMemo(() => {
@@ -242,15 +352,17 @@ export function CelestialMeridianSkyChart({
       labelPlacement: 'top' | 'bottom';
     }> = [];
 
-    // Paramètres géométriques SVG (Largeur 340, Hauteur 540 - étendu pour un dôme fluide sans cassure)
-    // X : 170 = Sud (180°), 92 = Est (90°), 248 = Ouest (270°)
-    // Facteur d'échelle Azimut : 78 px pour 90° = 0.866 px/degré
-    const X_CENTER = 170;
-    const PX_PER_AZ_DEG = 78 / 90;
-    const Y_HORIZON = 510;
-    const PX_PER_ALT_DEG = 475 / 90;
-
-    let nearestTransit: { name: string; seconds: number } | null = null;
+    // Décompte temps réel du transit sans réévaluer SearchHourAngle
+    let nextTransitObj: { name: string; seconds: number } | null = null;
+    if (transitTarget) {
+      const transitSeconds = Math.round((transitTarget.targetDate.getTime() - now.getTime()) / 1000);
+      if (transitSeconds >= 0 && transitSeconds <= 86400) {
+        nextTransitObj = {
+          name: transitTarget.name,
+          seconds: transitSeconds,
+        };
+      }
+    }
 
     for (const b of BODIES) {
       try {
@@ -278,20 +390,6 @@ export function CelestialMeridianSkyChart({
             ? `${toArabicDigits(eq0.dist.toFixed(2))} و.ف`
             : `${eq0.dist.toFixed(2)} UA`;
         }
-
-        try {
-          const t = Astronomy.SearchHourAngle(b.body, obs, 0, now);
-          const transitSeconds = Math.round((t.time.date.getTime() - now.getTime()) / 1000);
-
-          if (b.key !== 'sun' && transitSeconds >= 0 && transitSeconds <= 86400) {
-            if (!nearestTransit || transitSeconds < nearestTransit.seconds) {
-              nearestTransit = {
-                name: b.name[language] || b.name.fr,
-                seconds: transitSeconds,
-              };
-            }
-          }
-        } catch (e) {}
 
         let deltaAz = ((h0.azimuth - 180 + 540) % 360) - 180;
         const x = X_CENTER + deltaAz * PX_PER_AZ_DEG;
@@ -485,70 +583,6 @@ export function CelestialMeridianSkyChart({
       }
     }
 
-    // ── Calcul rigoureux de la Trajectoire Réelle de la Lune (Diurnal Path) ──
-    // Ce tracé passe mathématiquement par la position exacte de la Lune et montre son orbite journalière
-    const pathDPoints: string[] = [];
-    try {
-      const searchStart = new Date(now.getTime() - 12 * 3600000);
-      const t1 = Astronomy.SearchHourAngle(Astronomy.Body.Moon, obs, 0, searchStart);
-      let transitTime = t1.time.date;
-      if (now.getTime() - transitTime.getTime() > 12 * 3600000) {
-        const t2 = Astronomy.SearchHourAngle(Astronomy.Body.Moon, obs, 0, new Date(transitTime.getTime() + 3600000));
-        transitTime = t2.time.date;
-      }
-
-      // Échantillonnage ultra-fin continu pour un dôme fluide et parfaitement arrondi au sommet
-      const timeOffsets: number[] = [];
-      for (let t = -7.5; t < -1.5; t += 0.1) timeOffsets.push(t);
-      for (let t = -1.5; t <= 1.5; t += 0.02) timeOffsets.push(t);
-      for (let t = 1.52; t <= 7.5; t += 0.1) timeOffsets.push(t);
-
-      for (const tOffset of timeOffsets) {
-        const sampleTime = new Date(transitTime.getTime() + tOffset * 3600000);
-        const eq = Astronomy.Equator(Astronomy.Body.Moon, sampleTime, obs, true, true);
-        const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
-
-        if (h.altitude >= -0.5) {
-          const alt = Math.max(0, h.altitude);
-          const dAz = ((h.azimuth - 180 + 540) % 360) - 180;
-          const x = X_CENTER + dAz * PX_PER_AZ_DEG;
-          const y = Y_HORIZON - alt * PX_PER_ALT_DEG;
-          pathDPoints.push(`${pathDPoints.length === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
-        }
-      }
-    } catch (e) {}
-
-    // ── Calcul rigoureux de la Trajectoire Réelle du Soleil (Arc Solaire Diurne) ──
-    const sunPathDPoints: string[] = [];
-    try {
-      const searchStart = new Date(now.getTime() - 12 * 3600000);
-      const s1 = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, searchStart);
-      let sunTransitTime = s1.time.date;
-      if (now.getTime() - sunTransitTime.getTime() > 12 * 3600000) {
-        const s2 = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, new Date(sunTransitTime.getTime() + 3600000));
-        sunTransitTime = s2.time.date;
-      }
-
-      const sunTimeOffsets: number[] = [];
-      for (let t = -7.5; t < -1.5; t += 0.1) sunTimeOffsets.push(t);
-      for (let t = -1.5; t <= 1.5; t += 0.02) sunTimeOffsets.push(t);
-      for (let t = 1.52; t <= 7.5; t += 0.1) sunTimeOffsets.push(t);
-
-      for (const tOffset of sunTimeOffsets) {
-        const sampleTime = new Date(sunTransitTime.getTime() + tOffset * 3600000);
-        const eq = Astronomy.Equator(Astronomy.Body.Sun, sampleTime, obs, true, true);
-        const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
-
-        if (h.altitude >= -0.5) {
-          const alt = Math.max(0, h.altitude);
-          const dAz = ((h.azimuth - 180 + 540) % 360) - 180;
-          const x = X_CENTER + dAz * PX_PER_AZ_DEG;
-          const y = Y_HORIZON - alt * PX_PER_ALT_DEG;
-          sunPathDPoints.push(`${sunPathDPoints.length === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
-        }
-      }
-    } catch (e) {}
-
     const moonVisibleItem = visible.find((item) => item.key === 'moon');
 
     // Cliché NASA de la phase lunaire temps réel et orientation physique étalonnée (moonDisplay.ts)
@@ -560,16 +594,13 @@ export function CelestialMeridianSkyChart({
       visibleBodies: visible,
       visibleStars: starList,
       allBodiesList: list,
-      nextTransit: nearestTransit,
-      trajectoryPathD: pathDPoints.join(' '),
-      sunTrajectoryPathD: sunPathDPoints.join(' '),
+      nextTransit: nextTransitObj,
       currentMoonPhoto,
       moonRotationDeg: moonRotationDeg ?? 0,
-      moonParallacticAngle: moonRotationDeg ?? 0,
       moonItem: moonVisibleItem,
       sunAltitude,
     };
-  }, [effectiveLat, effectiveLon, now, language]);
+  }, [effectiveLat, effectiveLon, viewMode, now, language, transitTarget]);
 
   // Seules les métriques du Soleil et de la Lune sont affichées (exactement comme l'application de référence)
   const telemetryBodies = useMemo(() => {

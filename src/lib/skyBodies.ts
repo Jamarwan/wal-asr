@@ -364,14 +364,16 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
         const sunOp = (0.85 * sunArcVis).toFixed(2);
         out += `<path d="${sunD}" fill="none" stroke="#FDE047" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="6 7" opacity="${sunOp}"/>`;
     }
+    const moonArcVis = smoothstep(-6, 0, b.moon.alt);
     const moonD = arcPath(b.moonArc);
-    if (moonD) {
+    if (moonD && moonArcVis > 0.02) {
         const nightness = 1 - smoothstep(-8, 2, opt.sunAlt);
-        // Masquer la trajectoire lunaire de jour uniquement si la Lune est sous l'horizon
-        const moonArcOp = (opt.sunAlt > 2 && b.moon.alt < -2) ? 0 : (0.35 + 0.20 * nightness);
-        if (moonArcOp > 0.01) {
+        // S'efface progressivement dès que la Lune se couche (altitude <= 0° vers -6°), exactement comme le Soleil
+        const baseOp = 0.35 + 0.20 * nightness;
+        const moonOp = (baseOp * moonArcVis).toFixed(2);
+        if (parseFloat(moonOp) > 0.01) {
             // Trajectoire lunaire : Blanc nacré argenté céleste, perles fines
-            out += `<path d="${moonD}" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 7" opacity="${moonArcOp.toFixed(2)}"/>`;
+            out += `<path d="${moonD}" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 7" opacity="${moonOp}"/>`;
         }
     }
 

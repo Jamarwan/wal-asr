@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import Svg, {
   Circle,
@@ -56,13 +56,25 @@ export interface VisibleCelestialBodiesCardProps {
 export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProps> = ({
   lat,
   lon,
-  date = new Date(),
+  date: propDate,
   cityName,
   language = 'fr',
 }) => {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
   const isRTL = language === 'ar';
+
+  const [internalDate, setInternalDate] = useState<Date>(() => new Date());
+
+  useEffect(() => {
+    if (propDate) return;
+    const timer = setInterval(() => {
+      setInternalDate(new Date());
+    }, 60000);
+    return () => clearInterval(timer);
+  }, [propDate]);
+
+  const effectiveDate = propDate ?? internalDate;
 
   const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
   const [activeFilter, setActiveFilter] = useState<'all' | 'planetsMoon' | 'stars'>('all');
@@ -75,8 +87,8 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
 
   // Calcul astronomique conforme et partagé entre la carte et la liste
   const celestialData = useMemo(() => {
-    return computeCelestialSky(effectiveLat, effectiveLon, date, language, effectiveElevation);
-  }, [effectiveLat, effectiveLon, date, language, effectiveElevation]);
+    return computeCelestialSky(effectiveLat, effectiveLon, effectiveDate, language, effectiveElevation);
+  }, [effectiveLat, effectiveLon, effectiveDate, language, effectiveElevation]);
 
   const filteredItems = useMemo(() => {
     let list: VisibleBodyItem[] = [];
@@ -119,7 +131,7 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
   // Helper pour l'icône photographique spatiale réelle de chaque astre
   const renderBodyIcon = (item: VisibleBodyItem) => {
     if (item.type === 'moon') {
-      const v = getMoonView(date, effectiveLat, effectiveLon);
+      const v = getMoonView(effectiveDate, effectiveLat, effectiveLon);
       const moonPhoto = MOON_FRAMES[v.frameNumber];
       return (
         <View style={styles.iconBox}>
@@ -418,20 +430,14 @@ export const VisibleCelestialBodiesCard: React.FC<VisibleCelestialBodiesCardProp
           {celestialData.moon && (
             <G>
               <Circle cx={celestialData.moon.x} cy={celestialData.moon.y} r={14} fill="url(#moon_glow)" />
+              {/* Marqueur uni sans fausse phase (la phase réelle orientée est visualisée dans la liste détaillée) */}
               <Circle
                 cx={celestialData.moon.x}
                 cy={celestialData.moon.y}
                 r={6.5}
-                fill="#3a3f52"
-                stroke="#e8e6d8"
-                strokeWidth={0.8}
-              />
-              {/* Portion éclairée */}
-              <Circle
-                cx={celestialData.moon.x}
-                cy={celestialData.moon.y}
-                r={6.5 * Math.max(0.1, (celestialData.moon.illum ?? 100) / 100)}
-                fill="#f2e6c1"
+                fill="#F2E6C1"
+                stroke="#FFFFFF"
+                strokeWidth={1}
               />
               <SvgText
                 x={celestialData.moon.labelX}
