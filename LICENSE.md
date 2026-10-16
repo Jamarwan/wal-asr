@@ -1,45 +1,53 @@
-Wal-Asr — Application de prières, d'astronomie céleste et de spiritualité
-Copyright (C) 2026 Jamarwan & Wal-Asr Contributors
+<div align="center">
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
+<img src="assets/01_walasr.png" width="160" height="160" alt="Wal-Asr Icon" style="border-radius: 36px;" />
+<br><br>
+<img src="assets/walasr-logo-gold-header.png" width="340" alt="Wal-Asr Logo" />
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
+# وَالْعَصْرِ
 
-==============================================================================
-RÉSERVE DE MARQUE ET D'IDENTITÉ VISUELLE / TRADEMARK AND BRANDING RESERVATION
-==============================================================================
+# Licence Logicielle & Conditions d'Utilisation
+### Software License & Terms of Use
 
-Le nom « Wal-Asr » (العَصْر), le logo officiel, l'icône de l'application, la
-charte graphique ainsi que l'ensemble des créations artistiques vectorielles
-et assets de branding (notamment les fichiers contenus dans les répertoires
-`assets/walasr_branding/`, `src/assets/`, les bannières célestes et les
-motifs graphiques associés) sont la propriété intellectuelle exclusive
-de leur auteur.
+[![License: GPL v3](https://img.shields.io/badge/License-GNU_GPLv3-0F4D44?style=for-the-badge&logo=gnu&logoColor=D8B168)](https://www.gnu.org/licenses/gpl-3.0)
+[![Copyright](https://img.shields.io/badge/Copyright_%C2%A9_2026-Jamarwan_%26_Contributors-00798E?style=for-the-badge)](https://github.com/Jamarwan/wal-asr)
+[![Open Source](https://img.shields.io/badge/Open_Source-100%25-D8B168?style=for-the-badge&logoColor=black)](https://github.com/Jamarwan/wal-asr)
 
-Ces éléments sont expressément EXCLUS de la présente licence GNU GPLv3.
-Aucun droit n'est accordé pour utiliser, réutiliser, modifier, redistribuer
-ou afficher le nom « Wal-Asr », le logo ou les icônes de marque dans des
-distributions dérivées ou commerciales sans autorisation écrite préalable.
+<p>
+  <b>Application de prières, d'astronomie céleste, d'observation du croissant et de spiritualité islamique.</b><br>
+  <i>Prayer times, celestial astronomy, crescent observation, and Islamic spirituality.</i>
+</p>
 
-The name "Wal-Asr" (العَصْر), the official logos, application icons, graphic
-identity, and all vector artistic creations and branding assets (including,
-without limitation, assets in `assets/walasr_branding/`, `src/assets/`,
-celestial banners, and related designs) are the exclusive intellectual
-property of their respective author(s).
+</div>
 
-These branding and visual identity assets are explicitly EXCLUDED from this
-GNU General Public License. No license is granted to use, modify, redistribute,
-or display the "Wal-Asr" name, logo, or icon in any derivative or commercial
-distribution without prior explicit written permission.
-==============================================================================
+---
 
-                    GNU GENERAL PUBLIC LICENSE
+## Synthèse des Droits et Restrictions / Rights Summary
+
+| Composant | Licence / Régime juridique | Droits accordés | Restrictions majeures |
+| :--- | :--- | :--- | :--- |
+| **Code Source**<br>*(TypeScript, React Native, Rust/C, Algorithmes, Scripts)* | **GNU General Public License v3.0**<br>`(GPL-3.0-or-later)` | • Audit et étude libre<br>• Modification<br>• Redistribution libre<br>• Utilisation privée & commerciale | • **Réciprocité Copyleft** : Tout travail dérivé doit être sous licence GNU GPLv3<br>• Conservation des mentions de copyright et du texte de la licence |
+| **Identité Visuelle & Marque**<br>*(Nom « Wal-Asr », Logo, Icône, Bannières célestes, Motifs vectoriels)* | **Propriété intellectuelle exclusive**<br>`(Tous droits réservés)` | • Utilisation au sein de l'application officielle Wal-Asr | • **Exclus de la licence GPLv3**<br>• Interdiction de réutiliser le nom, le logo ou les assets graphiques dans des distributions tierces ou commerciales sans accord écrit |
+
+---
+
+> [!IMPORTANT]
+> ### Réserve de Marque & d'Identité Visuelle / Trademark and Branding Reservation
+>
+> **Français :**  
+> Le nom **« Wal-Asr » (العَصْر)**, le logo officiel, l'icône de l'application, la charte graphique ainsi que l'ensemble des créations artistiques vectorielles et assets de branding (notamment les fichiers contenus dans les répertoires `assets/walasr_branding/`, `src/assets/`, les bannières célestes et les motifs graphiques associés) sont la propriété intellectuelle exclusive de leur auteur.  
+> **Ces éléments sont expressément EXCLUS de la présente licence GNU GPLv3.** Aucun droit n'est accordé pour utiliser, réutiliser, modifier, redistribuer ou afficher le nom « Wal-Asr », le logo ou les icônes de marque dans des distributions dérivées ou commerciales sans autorisation écrite préalable.
+>
+> **English:**  
+> The name **"Wal-Asr" (العَصْر)**, the official logos, application icons, graphic identity, and all vector artistic creations and branding assets (including, without limitation, assets in `assets/walasr_branding/`, `src/assets/`, celestial banners, and related designs) are the exclusive intellectual property of their respective author(s).  
+> **These branding and visual identity assets are explicitly EXCLUDED from this GNU General Public License.** No license is granted to use, modify, redistribute, or display the "Wal-Asr" name, logo, or icon in any derivative or commercial distribution without prior explicit written permission.
+
+---
+
+## GNU General Public License (Version 3)
+
+```text
+GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 
  Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
@@ -660,3 +668,4 @@ Program, unless a warranty or assumption of liability accompanies a
 copy of the Program in return for a fee.
 
                      END OF TERMS AND CONDITIONS
+```

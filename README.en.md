@@ -10,10 +10,18 @@
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactnative.dev/)
 [![Expo](https://img.shields.io/badge/Expo_SDK-55-000020?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![License](https://img.shields.io/badge/License-GNU_GPLv3-0F4D44.svg?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/License-GNU_GPLv3-0F4D44.svg?style=for-the-badge)](LICENSE.md)
 
 <p>
   <b>Celestial observatory, Hilal detection & real-time observation reports, high-precision Islamic prayer times, Holy Quran with audio recitation, 8 Android Widgets, Quranic cosmology, Fiqh & Astronomy concordance, and solar Qibla alignment (<i>Ta'āmud</i>).</b>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Jamarwan/wal-asr/releases"><img src="assets/badges/github.png" height="42" alt="GitHub Releases" /></a>&nbsp;
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.walasr.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FJamarwan%2Fwal-asr%22%2C%22author%22%3A%22Jamarwan%22%2C%22name%22%3A%22Wal-Asr%22%7D"><img src="assets/badges/obtainium.png" height="42" alt="Obtainium" /></a>&nbsp;
+  <a href="https://github.com/Jamarwan/wal-asr/releases"><img src="assets/badges/fdroid.png" height="42" alt="F-Droid" /></a>&nbsp;
+  <a href="https://github.com/Jamarwan/wal-asr/releases"><img src="assets/badges/googleplay.png" height="42" alt="Google Play" /></a>&nbsp;
+  <a href="https://github.com/Jamarwan/wal-asr/releases"><img src="assets/badges/appstore.png" height="42" alt="App Store" /></a>
 </p>
 
 <p>
@@ -53,6 +61,7 @@
 - [**Project Architecture**](#architecture)
 - [**Technical Stack**](#stack)
 - [**Automated Scripts & Tools**](#scripts)
+- [**Downloads & Store Availability**](#downloads)
 - [**Installation & Getting Started**](#installation)
 - [**Code of Conduct**](#code-of-conduct)
 - [**License**](#license)
@@ -487,6 +496,28 @@ npm run verify:quran
 
 ---
 
+<a id="downloads"></a>
+## Downloads & Store Availability
+
+**Wal-Asr** is available for direct APK download and is currently being deployed to official app repositories:
+
+<div align="center">
+
+| Platform | Channel | Status & Installation |
+| :--- | :--- | :--- |
+| <img src="assets/badges/github.png" height="38" alt="GitHub Releases" /> | **GitHub Releases** *(Recommended)* | [![Direct APK](https://img.shields.io/badge/Download-walasr.apk-0F4D44?style=flat-square&logo=android)](https://github.com/Jamarwan/wal-asr/releases) |
+| <img src="assets/badges/obtainium.png" height="38" alt="Obtainium" /> | **Obtainium** *(Direct auto-updates)* | [![Obtainium Install](https://img.shields.io/badge/Install_via-Obtainium-00798E?style=flat-square)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.walasr.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FJamarwan%2Fwal-asr%22%2C%22author%22%3A%22Jamarwan%22%2C%22name%22%3A%22Wal-Asr%22%7D) |
+| <img src="assets/badges/fdroid.png" height="38" alt="F-Droid" /> | **F-Droid** *(Ethical open-source store)* | [![F-Droid](https://img.shields.io/badge/F--Droid-Submission_in_progress-D8B168?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases) |
+| <img src="assets/badges/googleplay.png" height="38" alt="Google Play" /> | **Google Play Store** | [![Google Play](https://img.shields.io/badge/Google_Play-Coming_soon-gray?style=flat-square&logo=googleplay)](https://github.com/Jamarwan/wal-asr/releases) |
+| <img src="assets/badges/appstore.png" height="38" alt="App Store" /> | **Apple App Store** | [![App Store](https://img.shields.io/badge/App_Store-Coming_soon-gray?style=flat-square&logo=apple)](https://github.com/Jamarwan/wal-asr/releases) |
+
+</div>
+
+> [!TIP]
+> **Automatic updates on Android without Google Play:** Use **[Obtainium](https://github.com/ImranR98/Obtainium)**! It monitors the official GitHub repository and delivers seamless update notifications upon release.
+
+---
+
 <a id="installation"></a>
 ## Installation & Getting Started
 
@@ -519,7 +550,7 @@ npm run verify:quran
 <a id="code-of-conduct"></a>
 ## Code of Conduct
 
-The Wal-Asr project upholds an ethical and scientific charter inspired by Surah Al-Asr (103) and open-source standards. All contributors are invited to review and honor our [**Code of Conduct**](CODE_OF_CONDUCT.en.md) ([Français](CODE_OF_CONDUCT.md) • [العربية](CODE_OF_CONDUCT.ar.md)).
+The Wal-Asr project upholds an ethical and scientific charter inspired by Surah Al-Asr (103) and open-source standards. All contributors are invited to review and honor our [**Code of Conduct**](docs/community/CODE_OF_CONDUCT.en.md) ([Français](CODE_OF_CONDUCT.md) • [العربية](docs/community/CODE_OF_CONDUCT.ar.md)).
 
 ---
 
@@ -532,5 +563,5 @@ The source code of **Wal-Asr** is distributed under the **GNU General Public Lic
 ### Trademarks and Visual Identity (All Rights Reserved)
 The name **"Wal-Asr" (العَصْر)**, the official logo, the application icon, graphic identity, and all vector artistic creations and branding assets (including files in `assets/walasr_branding/`, `src/assets/`, celestial banners, and liturgical vector designs) are the exclusive intellectual property of their author(s). **They are explicitly excluded from the GPL-3.0 license.** Any use, redistribution, or modification of the brand name, icon, or logo without prior written authorization is strictly prohibited.
 
-For more details, see the [LICENSE](file:///c:/Users/AI_SSE/wal-asr/LICENSE) file.
+For more details, see the [LICENSE.md](LICENSE.md) file.
 

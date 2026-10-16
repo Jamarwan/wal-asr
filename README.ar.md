@@ -12,10 +12,18 @@
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactnative.dev/)
 [![Expo](https://img.shields.io/badge/Expo_SDK-55-000020?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![License](https://img.shields.io/badge/License-GNU_GPLv3-0F4D44.svg?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/License-GNU_GPLv3-0F4D44.svg?style=for-the-badge)](LICENSE.md)
 
 <p>
   <b>مرصد فلكي إسلامي، تحري الهلال والتقارير الرصدية اللحظية، مواقيت صلاة فائقة الدقة، القرآن الكريم كاملاً مع التلاوة الصوتية، 8 ودجات أندرويد أصلية، الكونيات القرآنية، التوافق بين الفقه والفلك، وتعامد الشمس على الكعبة المشرفة.</b>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Jamarwan/wal-asr/releases"><img src="assets/badges/github.png" height="42" alt="GitHub Releases" /></a>&nbsp;
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.walasr.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FJamarwan%2Fwal-asr%22%2C%22author%22%3A%22Jamarwan%22%2C%22name%22%3A%22Wal-Asr%22%7D"><img src="assets/badges/obtainium.png" height="42" alt="Obtainium" /></a>&nbsp;
+  <a href="https://github.com/Jamarwan/wal-asr/releases"><img src="assets/badges/fdroid.png" height="42" alt="F-Droid" /></a>&nbsp;
+  <a href="https://github.com/Jamarwan/wal-asr/releases"><img src="assets/badges/googleplay.png" height="42" alt="Google Play" /></a>&nbsp;
+  <a href="https://github.com/Jamarwan/wal-asr/releases"><img src="assets/badges/appstore.png" height="42" alt="App Store" /></a>
 </p>
 
 <p>
@@ -55,6 +63,7 @@
 - [هيكلية المشروع البرمجي](#architecture)
 - [المنظومة التقنية والمكتبات](#stack)
 - [الأدوات والسكربتات المؤتمتة](#scripts)
+- [التحميل والمتاجر الرسمية](#downloads)
 - [التثبيت والتشغيل السريع](#installation)
 - [ميثاق السلوك وقواعد المجتمع](#code-of-conduct)
 - [الترخيص](#license)
@@ -368,6 +377,28 @@ npm run verify:quran
 
 ---
 
+<a id="downloads"></a>
+## التحميل والمتاجر الرسمية
+
+تطبيق **والعصر (Wal-Asr)** متاح للتحميل المباشر بصيغة APK ويجري نشره تدريجياً على منصات ومتاجر التطبيقات المعتمدة:
+
+<div align="center">
+
+| المنصة والمصدر | قناة التوزيع | الحالة ورابط التثبيت |
+| :--- | :--- | :--- |
+| <img src="assets/badges/github.png" height="38" alt="GitHub Releases" /> | **إصدارات GitHub الرسمية** *(موصى به)* | [![Direct APK](https://img.shields.io/badge/تحميل-walasr.apk-0F4D44?style=flat-square&logo=android)](https://github.com/Jamarwan/wal-asr/releases) |
+| <img src="assets/badges/obtainium.png" height="38" alt="Obtainium" /> | **Obtainium** *(تحديثات تلقائية مباشرة)* | [![Obtainium Install](https://img.shields.io/badge/تثبيت_عبر-Obtainium-00798E?style=flat-square)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.walasr.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FJamarwan%2Fwal-asr%22%2C%22author%22%3A%22Jamarwan%22%2C%22name%22%3A%22Wal-Asr%22%7D) |
+| <img src="assets/badges/fdroid.png" height="38" alt="F-Droid" /> | **F-Droid** *(مستودع البرمجيات الحرة والمفتوحة)* | [![F-Droid](https://img.shields.io/badge/F--Droid-قيد_المراجعة-D8B168?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases) |
+| <img src="assets/badges/googleplay.png" height="38" alt="Google Play" /> | **متجر Google Play** | [![Google Play](https://img.shields.io/badge/Google_Play-قريباً-gray?style=flat-square&logo=googleplay)](https://github.com/Jamarwan/wal-asr/releases) |
+| <img src="assets/badges/appstore.png" height="38" alt="App Store" /> | **متجر Apple App Store** | [![App Store](https://img.shields.io/badge/App_Store-قريباً-gray?style=flat-square&logo=apple)](https://github.com/Jamarwan/wal-asr/releases) |
+
+</div>
+
+> [!TIP]
+> **تحديثات فورية ومباشرة دون الحاجة إلى متجر:** ننصح باستخدام **[Obtainium](https://github.com/ImranR98/Obtainium)** على أندرويد لتلقي أحدث التحديثات والنسخ الرسمية بمجرد صدورها على GitHub مباشرة وبكل أمان.
+
+---
+
 <a id="installation"></a>
 ## التثبيت والتشغيل السريع
 
@@ -400,7 +431,7 @@ npm run verify:quran
 <a id="code-of-conduct"></a>
 ## ميثاق السلوك وقواعد المجتمع
 
-يلتزم مشروع « والعصر » بميثاق أخلاقي وعلمي رفيع مستمد من سورة العصر ومبادئ المصادر المفتوحة. ندعو جميع المساهمين للاطلاع على [**ميثاق السلوك**](CODE_OF_CONDUCT.ar.md) والالتزام به ([Français](CODE_OF_CONDUCT.md) • [English](CODE_OF_CONDUCT.en.md)).
+يلتزم مشروع « والعصر » بميثاق أخلاقي وعلمي رفيع مستمد من سورة العصر ومبادئ المصادر المفتوحة. ندعو جميع المساهمين للاطلاع على [**ميثاق السلوك**](docs/community/CODE_OF_CONDUCT.ar.md) والالتزام به ([Français](CODE_OF_CONDUCT.md) • [English](docs/community/CODE_OF_CONDUCT.en.md)).
 
 ---
 
@@ -413,6 +444,6 @@ npm run verify:quran
 ### العلامة التجارية والهوية البصرية (حقوق محفوظة حصرياً)
 اسم **«والعصر» (Wal-Asr)** والشعار الرسمي والأيقونة والهوية البصرية وكافة الرسوم الشعاعية التراثية والبانرات الفلكية (خاصة محتويات المجلدات `assets/walasr_branding/` و `src/assets/`) هي ملكية فكرية حصرية لمؤلفها، **وهي مستثناة تماماً من رخصة GPL-3.0**. يُمنع استخدامها أو توزيعها تجارياً دون إذن خطي مسبق.
 
-لمزيد من التفاصيل، راجع ملف [LICENSE](file:///c:/Users/AI_SSE/wal-asr/LICENSE).
+لمزيد من التفاصيل، راجع ملف [LICENSE.md](LICENSE.md).
 
 </div>

@@ -10,7 +10,7 @@
 
 <p>
   <b>Langues / Languages / اللغات :</b><br>
-  <b>Français</b> • <a href="CODE_OF_CONDUCT.en.md">English</a> • <a href="CODE_OF_CONDUCT.ar.md">العربية</a>
+  <b>Français</b> • <a href="docs/community/CODE_OF_CONDUCT.en.md">English</a> • <a href="docs/community/CODE_OF_CONDUCT.ar.md">العربية</a>
 </p>
 
 </div>

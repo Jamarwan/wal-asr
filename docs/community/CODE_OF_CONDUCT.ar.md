@@ -2,9 +2,9 @@
 
 <div align="center">
 
-<img src="assets/01_walasr.png" width="160" height="160" alt="Wal-Asr Icon" style="border-radius: 36px;" />
+<img src="../../assets/01_walasr.png" width="160" height="160" alt="Wal-Asr Icon" style="border-radius: 36px;" />
 <br><br>
-<img src="assets/walasr-logo-gold-header.png" width="340" alt="Wal-Asr Logo" />
+<img src="../../assets/walasr-logo-gold-header.png" width="340" alt="Wal-Asr Logo" />
 
 # وَالْعَصْرِ
 
@@ -12,7 +12,7 @@
 
 <p>
   <b>اللغات / Langues / Languages :</b><br>
-  <a href="CODE_OF_CONDUCT.md">Français</a> • <a href="CODE_OF_CONDUCT.en.md">English</a> • <b>العربية</b>
+  <a href="../../CODE_OF_CONDUCT.md">Français</a> • <a href="CODE_OF_CONDUCT.en.md">English</a> • <b>العربية</b>
 </p>
 
 </div>
