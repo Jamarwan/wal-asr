@@ -954,8 +954,9 @@ export const MoonDetailView: React.FC<Props> = ({
               styles.observerFloatingBtn,
               isRTL ? { left: 14 } : { right: 14 },
               {
-                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.85)' : 'rgba(0, 121, 142, 0.85)',
-                borderColor: isDark ? 'rgba(229, 196, 120, 0.45)' : 'rgba(207, 174, 104, 0.5)',
+                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.85)' : theme.badgeBg,
+                borderColor: theme.borderGold,
+                borderWidth: 1.5,
               },
             ]}
             onPress={() => {

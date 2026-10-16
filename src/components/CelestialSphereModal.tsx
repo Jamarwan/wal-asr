@@ -424,9 +424,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
             style={[
               styles.iconBtn,
               {
-                backgroundColor: isDark ? '#0F4D44' : '#00798E',
-                borderColor: isDark ? '#E5C478' : '#CFAE68',
-                borderWidth: 1,
+                backgroundColor: isDark ? '#0F4D44' : theme.badgeBg,
+                borderColor: theme.borderGold,
+                borderWidth: 1.5,
               },
             ]}
             onPress={() => {
@@ -448,9 +448,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
                 style={[
                   styles.modalViewModeBtn,
                   {
-                    backgroundColor: isDark ? '#0F4D44' : '#00798E',
-                    borderColor: isDark ? '#E5C478' : '#CFAE68',
-                    borderWidth: 1,
+                    backgroundColor: isDark ? '#0F4D44' : theme.badgeBg,
+                    borderColor: theme.borderGold,
+                    borderWidth: 1.5,
                     paddingHorizontal: 10,
                     paddingVertical: 2.5,
                     marginTop: 4,
@@ -468,8 +468,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
                 style={[
                   styles.modalViewModeSelector,
                   {
-                    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-                    borderColor: isDark ? 'rgba(229, 196, 120, 0.35)' : 'rgba(207, 174, 104, 0.35)',
+                    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.45)' : theme.emeraldTint,
+                    borderColor: theme.borderGold,
+                    borderWidth: 1.5,
                   },
                   isRTL && { flexDirection: 'row-reverse' },
                 ]}
@@ -478,9 +479,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
                   style={[
                     styles.modalViewModeBtn,
                     currentViewMode === 'local' && {
-                      backgroundColor: isDark ? '#0F4D44' : '#00798E',
-                      borderColor: isDark ? '#E5C478' : '#CFAE68',
-                      borderWidth: 1,
+                      backgroundColor: isDark ? '#0F4D44' : theme.badgeBg,
+                      borderColor: theme.borderGold,
+                      borderWidth: 1.5,
                     },
                   ]}
                   onPress={() => switchMode('local')}
@@ -502,9 +503,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
                   style={[
                     styles.modalViewModeBtn,
                     currentViewMode === 'kaaba' && {
-                      backgroundColor: isDark ? '#0F4D44' : '#00798E',
-                      borderColor: isDark ? '#E5C478' : '#CFAE68',
-                      borderWidth: 1,
+                      backgroundColor: isDark ? '#0F4D44' : theme.badgeBg,
+                      borderColor: theme.borderGold,
+                      borderWidth: 1.5,
                     },
                   ]}
                   onPress={() => switchMode('kaaba')}
@@ -530,17 +531,15 @@ export const CelestialSphereModal: React.FC<Props> = ({
               styles.iconBtn,
               {
                 backgroundColor: isLive
-                  ? (isDark ? '#0F4D44' : '#00798E')
-                  : (isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)'),
-                borderColor: isLive
-                  ? (isDark ? '#E5C478' : '#CFAE68')
-                  : (isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)'),
-                borderWidth: 1,
+                  ? (isDark ? '#0F4D44' : theme.badgeBg)
+                  : (isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint),
+                borderColor: theme.borderGold,
+                borderWidth: 1.5,
               },
             ]}
             onPress={resetToNow}
           >
-            <Ionicons name="refresh" size={18} color={isLive ? (isDark ? '#E5C478' : '#F2E7D2') : '#F2E7D2'} />
+            <Ionicons name="refresh" size={18} color="#F2E7D2" />
           </TouchableOpacity>
         </View>
 
@@ -549,11 +548,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
           style={[
             styles.dualDateRow,
             {
-              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.2)',
-              borderColor: activeEventTitle
-                ? (isDark ? '#E5C478' : '#CFAE68')
-                : (isDark ? 'rgba(229, 196, 120, 0.35)' : 'rgba(207, 174, 104, 0.35)'),
-              borderWidth: activeEventTitle ? 1.5 : 1,
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : theme.emeraldTint,
+              borderColor: theme.borderGold,
+              borderWidth: 1,
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
@@ -562,9 +559,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
             {gregorianDateStr}
           </Text>
 
-          <Text style={[styles.dateDividerDot, { color: isDark ? '#E5C478' : '#CFAE68' }]}>·</Text>
+          <Text style={[styles.dateDividerDot, { color: theme.borderGold }]}>·</Text>
 
-          <Text style={[styles.dateBadgeText, { color: isDark ? '#E5C478' : '#CFAE68', fontFamily: 'Outfit_700Bold' }]}>
+          <Text style={[styles.dateBadgeText, { color: isDark ? theme.borderGold : theme.gold, fontFamily: 'Outfit_700Bold' }]}>
             {hijriDateStr}
           </Text>
         </View>
@@ -574,8 +571,8 @@ export const CelestialSphereModal: React.FC<Props> = ({
           style={[
             styles.timeStepper,
             {
-              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(0, 121, 142, 0.2)',
-              borderColor: isDark ? 'rgba(229, 196, 120, 0.35)' : 'rgba(207, 174, 104, 0.35)',
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : theme.emeraldTint,
+              borderColor: theme.borderGold,
               borderWidth: 1,
             },
             isRTL && { flexDirection: 'row-reverse' },
@@ -590,36 +587,37 @@ export const CelestialSphereModal: React.FC<Props> = ({
               style={[
                 styles.stepBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
-                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint,
+                  borderColor: theme.borderGold,
+                  borderWidth: 1.5,
                 },
               ]}
               onPress={() => addTime(-24)}
             >
-              <Text style={styles.stepBtnText}>◀◀</Text>
+              <Text style={[styles.stepBtnText, { color: isDark ? '#F2E7D2' : theme.emerald }]}>◀◀</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.stepBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
-                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint,
+                  borderColor: theme.borderGold,
+                  borderWidth: 1.5,
                 },
               ]}
               onPress={() => addTime(-1)}
             >
-              <Text style={styles.stepBtnText}>◀</Text>
+              <Text style={[styles.stepBtnText, { color: isDark ? '#F2E7D2' : theme.emerald }]}>◀</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.stepBtn,
                 {
                   backgroundColor: isLive
-                    ? (isDark ? '#0F4D44' : '#00798E')
-                    : (isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)'),
-                  borderColor: isLive
-                    ? (isDark ? '#E5C478' : '#CFAE68')
-                    : (isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)'),
+                    ? (isDark ? '#0F4D44' : theme.badgeBg)
+                    : (isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint),
+                  borderColor: theme.borderGold,
+                  borderWidth: 1.5,
                 },
               ]}
               onPress={() => {
@@ -631,7 +629,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
               <Text
                 style={[
                   styles.stepBtnText,
-                  { color: isLive ? (isDark ? '#E5C478' : '#F2E7D2') : '#F2E7D2' },
+                  { color: isLive ? '#F2E7D2' : (isDark ? '#F2E7D2' : theme.emerald) },
                 ]}
               >
                 {isLive ? '⏸' : '▶'}
@@ -641,25 +639,27 @@ export const CelestialSphereModal: React.FC<Props> = ({
               style={[
                 styles.stepBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
-                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint,
+                  borderColor: theme.borderGold,
+                  borderWidth: 1.5,
                 },
               ]}
               onPress={() => addTime(1)}
             >
-              <Text style={styles.stepBtnText}>▶</Text>
+              <Text style={[styles.stepBtnText, { color: isDark ? '#F2E7D2' : theme.emerald }]}>▶</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.stepBtn,
                 {
-                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : 'rgba(0, 121, 142, 0.3)',
-                  borderColor: isDark ? 'rgba(229, 196, 120, 0.3)' : 'rgba(207, 174, 104, 0.3)',
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.35)' : theme.emeraldTint,
+                  borderColor: theme.borderGold,
+                  borderWidth: 1.5,
                 },
               ]}
               onPress={() => addTime(24)}
             >
-              <Text style={styles.stepBtnText}>▶▶</Text>
+              <Text style={[styles.stepBtnText, { color: isDark ? '#F2E7D2' : theme.emerald }]}>▶▶</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -741,11 +741,10 @@ export const CelestialSphereModal: React.FC<Props> = ({
               styles.floatBtnTopLeft,
               {
                 backgroundColor: liveCompassActive
-                  ? (isDark ? '#0F4D44' : '#00798E')
-                  : (isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)'),
-                borderColor: liveCompassActive
-                  ? (isDark ? '#E5C478' : '#CFAE68')
-                  : (isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)'),
+                  ? (isDark ? '#0F4D44' : theme.badgeBg)
+                  : (isDark ? 'rgba(15, 77, 68, 0.85)' : theme.badgeBg),
+                borderColor: liveCompassActive ? theme.goldLight : theme.borderGold,
+                borderWidth: 1.5,
               },
             ]}
             onPress={handleCompassPress}
@@ -754,7 +753,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
             <Ionicons
               name={liveCompassActive ? 'compass' : 'compass-outline'}
               size={20}
-              color={liveCompassActive ? (isDark ? '#E5C478' : '#F2E7D2') : '#F2E7D2'}
+              color={liveCompassActive ? (isDark ? theme.goldLight : '#F2E7D2') : '#F2E7D2'}
             />
           </TouchableOpacity>
 
@@ -764,10 +763,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
               style={[
                 styles.floatBtnLocate,
                 {
-                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)',
-                  borderColor: currentViewMode === 'kaaba'
-                    ? (isDark ? '#E5C478' : '#CFAE68')
-                    : (isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)'),
+                  backgroundColor: isDark ? 'rgba(15, 77, 68, 0.85)' : theme.badgeBg,
+                  borderColor: currentViewMode === 'kaaba' ? theme.goldLight : theme.borderGold,
+                  borderWidth: 1.5,
                 },
               ]}
               onPress={handleResetToCurrentLocation}
@@ -776,7 +774,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
               <Ionicons
                 name="locate"
                 size={20}
-                color={currentViewMode === 'kaaba' ? (isDark ? '#E5C478' : '#CFAE68') : '#F2E7D2'}
+                color={currentViewMode === 'kaaba' ? (isDark ? theme.goldLight : '#F2E7D2') : '#F2E7D2'}
               />
             </TouchableOpacity>
           )}
@@ -787,11 +785,10 @@ export const CelestialSphereModal: React.FC<Props> = ({
               styles.floatBtnRight,
               {
                 backgroundColor: cameraMode === 'observer'
-                  ? (isDark ? '#0F4D44' : '#00798E')
-                  : (isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)'),
-                borderColor: cameraMode === 'observer'
-                  ? (isDark ? '#E5C478' : '#CFAE68')
-                  : (isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)'),
+                  ? (isDark ? '#0F4D44' : theme.badgeBg)
+                  : (isDark ? 'rgba(15, 77, 68, 0.85)' : theme.badgeBg),
+                borderColor: cameraMode === 'observer' ? theme.goldLight : theme.borderGold,
+                borderWidth: 1.5,
               },
             ]}
             onPress={toggleCameraMode}
@@ -800,7 +797,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
             <Ionicons
               name={cameraMode === 'observer' ? 'globe-outline' : 'body-outline'}
               size={20}
-              color={cameraMode === 'observer' ? (isDark ? '#E5C478' : '#F2E7D2') : '#F2E7D2'}
+              color={cameraMode === 'observer' ? (isDark ? theme.goldLight : '#F2E7D2') : '#F2E7D2'}
             />
           </TouchableOpacity>
 
@@ -809,8 +806,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
             style={[
               styles.floatBtnZoomOut,
               {
-                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)',
-                borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.85)' : theme.badgeBg,
+                borderColor: theme.borderGold,
+                borderWidth: 1.5,
               },
             ]}
             onPress={() => handleZoom(-1)}
@@ -823,8 +821,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
             style={[
               styles.floatBtnZoomIn,
               {
-                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)',
-                borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+                backgroundColor: isDark ? 'rgba(15, 77, 68, 0.85)' : theme.badgeBg,
+                borderColor: theme.borderGold,
+                borderWidth: 1.5,
               },
             ]}
             onPress={() => handleZoom(1)}
@@ -835,7 +834,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
 
           {loading && (
             <View style={styles.loaderWrap}>
-              <ActivityIndicator size="large" color={isDark ? '#E5C478' : '#CFAE68'} />
+              <ActivityIndicator size="large" color={isDark ? theme.borderGold : theme.gold} />
               <Text style={styles.loaderText}>
                 {language === 'ar'
                   ? 'جاري تحميل القبة السماوية 3D...'
@@ -852,8 +851,8 @@ export const CelestialSphereModal: React.FC<Props> = ({
           style={[
             styles.quickBar,
             {
-              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.2)' : 'rgba(0, 121, 142, 0.15)',
-              borderColor: isDark ? 'rgba(229, 196, 120, 0.25)' : 'rgba(207, 174, 104, 0.25)',
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.2)' : theme.emeraldTint,
+              borderColor: theme.borderGold,
             },
             isRTL && styles.quickBarRTL,
           ]}
@@ -868,16 +867,17 @@ export const CelestialSphereModal: React.FC<Props> = ({
               style={[
                 styles.sqCheck,
                 {
-                  borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+                  borderColor: isDark ? '#94A3B8' : theme.textMuted,
                 },
                 settings.showPlanets && {
-                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
-                  borderColor: isDark ? '#E5C478' : '#CFAE68',
+                  backgroundColor: isDark ? '#0F4D44' : theme.badgeBg,
+                  borderColor: theme.borderGold,
+                  borderWidth: 1.5,
                 },
               ]}
             >
               {settings.showPlanets && (
-                <Ionicons name="checkmark" size={13} color={isDark ? '#E5C478' : '#F2E7D2'} />
+                <Ionicons name="checkmark" size={13} color="#F2E7D2" />
               )}
             </View>
             <Text style={[styles.checkText, { color: '#F2E7D2' }]}>
@@ -895,16 +895,17 @@ export const CelestialSphereModal: React.FC<Props> = ({
               style={[
                 styles.sqCheck,
                 {
-                  borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+                  borderColor: isDark ? '#94A3B8' : theme.textMuted,
                 },
                 settings.showStars && {
-                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
-                  borderColor: isDark ? '#E5C478' : '#CFAE68',
+                  backgroundColor: isDark ? '#0F4D44' : theme.badgeBg,
+                  borderColor: theme.borderGold,
+                  borderWidth: 1.5,
                 },
               ]}
             >
               {settings.showStars && (
-                <Ionicons name="checkmark" size={13} color={isDark ? '#E5C478' : '#F2E7D2'} />
+                <Ionicons name="checkmark" size={13} color="#F2E7D2" />
               )}
             </View>
             <Text style={[styles.checkText, { color: '#F2E7D2' }]}>
@@ -922,16 +923,17 @@ export const CelestialSphereModal: React.FC<Props> = ({
               style={[
                 styles.sqCheck,
                 {
-                  borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+                  borderColor: isDark ? '#94A3B8' : theme.textMuted,
                 },
                 settings.showGrid && {
-                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
-                  borderColor: isDark ? '#E5C478' : '#CFAE68',
+                  backgroundColor: isDark ? '#0F4D44' : theme.badgeBg,
+                  borderColor: theme.borderGold,
+                  borderWidth: 1.5,
                 },
               ]}
             >
               {settings.showGrid && (
-                <Ionicons name="checkmark" size={13} color={isDark ? '#E5C478' : '#F2E7D2'} />
+                <Ionicons name="checkmark" size={13} color="#F2E7D2" />
               )}
             </View>
             <MaterialCommunityIcons name="grid" size={14} color="#F2E7D2" style={{ marginLeft: 2 }} />
@@ -948,8 +950,8 @@ export const CelestialSphereModal: React.FC<Props> = ({
             }}
             activeOpacity={0.7}
           >
-            <Ionicons name="chevron-down" size={14} color={isDark ? '#E5C478' : '#CFAE68'} />
-            <Text style={[styles.moreBtnText, { color: isDark ? '#E5C478' : '#CFAE68' }]}>
+            <Ionicons name="chevron-down" size={14} color={isDark ? theme.borderGold : theme.emerald} />
+            <Text style={[styles.moreBtnText, { color: isDark ? theme.borderGold : theme.emerald }]}>
               {language === 'ar' ? 'المزيد...' : language === 'en' ? 'More...' : 'Plus...'}
             </Text>
           </TouchableOpacity>
@@ -957,9 +959,9 @@ export const CelestialSphereModal: React.FC<Props> = ({
 
         {/* Indication d'interaction : centrage caméra (garantie sur 1 seule ligne) */}
         <View style={[styles.telemetryHintRow, isRTL && { flexDirection: 'row-reverse' }]}>
-          <Ionicons name="locate-outline" size={11} color={isDark ? '#E5C478' : '#CFAE68'} />
+          <Ionicons name="locate-outline" size={11} color={isDark ? theme.borderGold : theme.gold} />
           <Text
-            style={[styles.telemetryHintText, { color: isDark ? '#E5C478' : '#CFAE68' }]}
+            style={[styles.telemetryHintText, { color: isDark ? theme.borderGold : theme.gold }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
@@ -978,8 +980,8 @@ export const CelestialSphereModal: React.FC<Props> = ({
           style={[
             styles.telemetryBox,
             {
-              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.2)' : 'rgba(0, 121, 142, 0.15)',
-              borderColor: isDark ? 'rgba(229, 196, 120, 0.25)' : 'rgba(207, 174, 104, 0.25)',
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.2)' : theme.emeraldTint,
+              borderColor: theme.borderGold,
             },
           ]}
         >
@@ -990,12 +992,13 @@ export const CelestialSphereModal: React.FC<Props> = ({
               {
                 backgroundColor:
                   effectiveEventTarget === 'moon'
-                    ? (isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)')
-                    : (isDark ? 'rgba(15, 77, 68, 0.18)' : 'rgba(0, 121, 142, 0.12)'),
+                    ? (isDark ? 'rgba(15, 77, 68, 0.65)' : theme.emeraldMuted)
+                    : (isDark ? 'rgba(15, 77, 68, 0.18)' : 'rgba(0, 0, 0, 0.35)'),
                 borderColor:
                   effectiveEventTarget === 'moon'
-                    ? (isDark ? '#E5C478' : '#CFAE68')
-                    : (isDark ? 'rgba(229, 196, 120, 0.25)' : 'rgba(207, 174, 104, 0.25)'),
+                    ? theme.borderGold
+                    : (isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(207, 174, 104, 0.35)'),
+                borderWidth: effectiveEventTarget === 'moon' ? 1.5 : 1,
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
@@ -1027,7 +1030,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
               <Text
                 style={[
                   styles.telemStatusText,
-                  { color: payload.moon.isVisible ? (isDark ? '#E5C478' : '#CFAE68') : '#94A3B8' },
+                  { color: payload.moon.isVisible ? (isDark ? theme.borderGold : theme.emerald) : '#94A3B8' },
                 ]}
               >
                 {payload.moon.isVisible
@@ -1044,12 +1047,13 @@ export const CelestialSphereModal: React.FC<Props> = ({
               {
                 backgroundColor:
                   effectiveEventTarget === 'sun'
-                    ? (isDark ? 'rgba(15, 77, 68, 0.65)' : 'rgba(0, 121, 142, 0.6)')
-                    : (isDark ? 'rgba(15, 77, 68, 0.18)' : 'rgba(0, 121, 142, 0.12)'),
+                    ? (isDark ? 'rgba(15, 77, 68, 0.65)' : theme.emeraldMuted)
+                    : (isDark ? 'rgba(15, 77, 68, 0.18)' : 'rgba(0, 0, 0, 0.35)'),
                 borderColor:
                   effectiveEventTarget === 'sun'
-                    ? (isDark ? '#E5C478' : '#CFAE68')
-                    : (isDark ? 'rgba(229, 196, 120, 0.25)' : 'rgba(207, 174, 104, 0.25)'),
+                    ? theme.borderGold
+                    : (isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(207, 174, 104, 0.35)'),
+                borderWidth: effectiveEventTarget === 'sun' ? 1.5 : 1,
               },
               isRTL && { flexDirection: 'row-reverse' },
             ]}
@@ -1067,7 +1071,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
             activeOpacity={0.7}
           >
             <View style={styles.telemNameCol}>
-              <Text style={[styles.telemBodyName, { color: isDark ? '#E5C478' : '#CFAE68' }]}>{payload.sun.name}</Text>
+              <Text style={[styles.telemBodyName, { color: isDark ? theme.borderGold : theme.gold }]}>{payload.sun.name}</Text>
             </View>
             <View style={styles.telemValCol}>
               <Text style={[styles.telemValLabel, { color: isDark ? 'rgba(229, 196, 120, 0.6)' : 'rgba(207, 174, 104, 0.6)' }]}>Alt:</Text>
@@ -1081,7 +1085,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
               <Text
                 style={[
                   styles.telemStatusText,
-                  { color: payload.sun.isVisible ? (isDark ? '#E5C478' : '#CFAE68') : '#94A3B8' },
+                  { color: payload.sun.isVisible ? (isDark ? theme.borderGold : theme.emerald) : '#94A3B8' },
                 ]}
               >
                 {payload.sun.isVisible
@@ -1097,18 +1101,19 @@ export const CelestialSphereModal: React.FC<Props> = ({
           style={[
             styles.eventBadge,
             {
-              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.3)' : 'rgba(0, 121, 142, 0.25)',
-              borderColor: isDark ? 'rgba(229, 196, 120, 0.4)' : 'rgba(207, 174, 104, 0.4)',
+              backgroundColor: isDark ? 'rgba(15, 77, 68, 0.3)' : theme.emeraldTint,
+              borderColor: theme.borderGold,
+              borderWidth: 1,
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
           <View style={[styles.eventBadgeLeft, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Ionicons name="notifications-outline" size={14} color={isDark ? '#E5C478' : '#CFAE68'} />
+            <Ionicons name="notifications-outline" size={14} color={isDark ? theme.borderGold : theme.gold} />
             <Text style={[styles.eventText, { color: '#F2E7D2' }]} numberOfLines={1}>{payload.nextEventLabel}</Text>
           </View>
           {!!payload.nextEventTimeRange && (
-            <Text style={[styles.eventTimeRangeText, { color: isDark ? '#E5C478' : '#CFAE68' }]}>{payload.nextEventTimeRange}</Text>
+            <Text style={[styles.eventTimeRangeText, { color: isDark ? theme.borderGold : theme.gold }]}>{payload.nextEventTimeRange}</Text>
           )}
         </View>
       </View>
