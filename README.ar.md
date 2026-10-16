@@ -5,7 +5,8 @@
 <img src="assets/01_walasr.png" width="160" height="160" alt="Wal-Asr Icon" style="border-radius: 36px;" />
 <br><br>
 <img src="assets/walasr-logo-petrol-header.png" width="340" alt="Wal-Asr Logo" />
-<br><br>
+
+# وَالْعَصْرِ
 
 ![Wal-Asr Badge](https://img.shields.io/badge/Wal--Asr-%D9%88%D9%8E%D8%A7%D9%84%D8%B9%D9%8E%D8%B5%D9%92%D8%B1%D9%90-0F4D44?style=for-the-badge)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactnative.dev/)
