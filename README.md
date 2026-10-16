@@ -678,5 +678,11 @@ Le projet Wal-Asr applique une charte d'excellence éthique et scientifique insp
 <a id="license"></a>
 ## Licence
 
-Ce projet est distribué sous la **licence MIT**. Vous êtes libre de l'utiliser, de le modifier et de contribuer à son amélioration.
+### Code source
+Le code source de l'application **Wal-Asr** est distribué sous licence libre **GNU General Public License v3.0 (GPL-3.0)** (Copyleft fort). Vous êtes libre d'étudier, d'auditer, d'exécuter et d'améliorer le code, à la condition stricte que tout travail dérivé ou redistribué demeure sous la même licence libre GPL-3.0.
+
+### Marques et Identité Visuelle (Droits Réservés)
+Le nom **« Wal-Asr » (العَصْر)**, le logo officiel, l'icône de l'application, la charte graphique et l'ensemble des créations artistiques vectorielles (notamment les dossiers `assets/walasr_branding/`, `src/assets/`, les bannières célestes et designs liturgiques) sont la propriété intellectuelle exclusive de leur(s) auteur(s). **Ils sont expressément exclus de la licence libre GPL-3.0.** Toute utilisation, redistribution ou modification de la marque, du nom, de l'icône ou du logo sans autorisation écrite préalable est formellement interdite.
+
+Pour plus de détails, consultez le fichier [LICENSE](file:///c:/Users/AI_SSE/wal-asr/LICENSE).
 

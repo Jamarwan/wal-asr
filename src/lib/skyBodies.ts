@@ -16,12 +16,12 @@ import { STAR_SPECTRA } from '../components/StarAstroIcon';
 
 const DEG2RAD = Math.PI / 180;
 
-/** Repère de la bannière (viewBox 1470 × 500). yHorizon est choisi pour des collines d'échelle 0,45. */
+/** Repère de la bannière (viewBox 1470 × 500). yHorizon aligné au ras du sol (y=375.15). */
 export const BANNER_SKY = {
     width: 1470,
-    xMin: 90,
-    xMax: 1380,
-    yHorizon: 300, // centre de l'astre à 0° de hauteur (collines : sommets entre y≈220 et y≈323)
+    xMin: 60,
+    xMax: 1410,
+    yHorizon: 375, // centre de l'astre à 0° de hauteur (aligné au ras du sol)
     yTop: 45,      // centre de l'astre au zénith
     pxPerDegBelow: 16,
 };
@@ -86,7 +86,7 @@ export interface SkyBodies {
     stars: SkyStar[];
 }
 
-const FOV_AZ = 220; // 220° de panorama azimutal (de l'Est à l'Ouest)
+const FOV_AZ = 360; // Panorama azimutal 360° unrollé (comme la voûte céleste de l'Observatoire)
 
 export function getAzCenter(lat: number): number {
     return lat < 0 ? 0 : 180;
@@ -103,7 +103,7 @@ export function azAltToX(az: number, lat: number): number {
 
 export function altitudeToY(alt: number): number {
     const { yHorizon, yTop, pxPerDegBelow } = BANNER_SKY;
-    if (alt >= 0) return yHorizon - (yHorizon - yTop) * Math.pow(Math.min(alt, 90) / 90, 0.75);
+    if (alt >= 0) return yHorizon - (yHorizon - yTop) * Math.pow(Math.min(alt, 90) / 90, 0.85);
     return yHorizon - alt * pxPerDegBelow;
 }
 
@@ -212,8 +212,8 @@ export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodie
                 const x = azAltToX(h0.azimuth, lat);
                 const y = altitudeToY(h0.altitude);
 
-                // Cadre visible de la bannière
-                if (x >= 30 && x <= BANNER_SKY.width - 30) {
+                // Cadre visible de la bannière (panorama 360°)
+                if (x >= 20 && x <= BANNER_SKY.width - 20) {
                     const spec = STAR_SPECTRA[s.key] || {
                         core: '#FFFFFF',
                         glow: '#E2E8F0',

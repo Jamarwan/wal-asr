@@ -365,9 +365,10 @@ export function AlwaysOnDisplayModal({
                   moonRotationDeg={ephemeris.moonRotationDeg}
                   phaseAngle={ephemeris.phaseAngle}
                   moonFraction={ephemeris.moonFraction}
-                  size={18}
+                  size={38}
                   isDark={true}
                   circle={true}
+                  showHalo={true}
                 />
                 <Text style={styles.moonPhaseText}>
                   {ephemeris.moonPhase} • {isRTL ? `${toArabicDigits(Math.round(ephemeris.moonFraction || 0))}٪` : `${Math.round(ephemeris.moonFraction || 0)}%`}
@@ -559,14 +560,14 @@ const styles = StyleSheet.create({
   moonTelemetryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 10,
     marginTop: 18,
-    opacity: 0.85,
+    opacity: 0.95,
   },
   moonPhaseText: {
-    color: 'rgba(242, 231, 210, 0.65)',
+    color: 'rgba(242, 231, 210, 0.85)',
     fontFamily: 'Outfit_500Medium',
-    fontSize: 12,
+    fontSize: 13.5,
   },
   bottomHint: {
     position: 'absolute',

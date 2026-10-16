@@ -527,7 +527,7 @@ function recolor(
         `<defs><linearGradient id="wa-sky" x1="0" y1="0" x2="0" y2="1">` +
         `<stop offset="0" stop-color="${sky.top}"/>` +
         `<stop offset="0.5" stop-color="${sky.mid}"/>` +
-        `<stop offset="0.78" stop-color="${sky.bot}"/>` +
+        `<stop offset="0.75" stop-color="${sky.bot}"/>` +
         `<stop offset="1" stop-color="${sky.bot}"/>` +
         `</linearGradient></defs>` +
         `<rect x="0" y="0" width="1470" height="500" fill="url(#wa-sky)"/>` +
