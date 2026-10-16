@@ -271,3 +271,65 @@ export function computeTaamudData(
     qiblaBearing: Number(qibla.toFixed(1)),
   };
 }
+
+/**
+ * Retourne le texte dynamique explicatif du phénomène de Ta'āmud en fonction de la date actuelle :
+ * - Si les événements de l'année en cours sont passés, affiche les dates à venir de l'année prochaine.
+ * - Si le premier est passé et le second à venir, adapte la formulation (le prochain aura lieu le... après celui du...).
+ * - Si les événements sont encore à venir cette année, affiche les dates de l'année en cours.
+ */
+export function getDynamicTaamudExplanation(
+  referenceDate: Date = new Date(),
+  language: SupportedLanguage = 'fr'
+): string {
+  const curYear = referenceDate.getFullYear();
+  const curData = computeTaamudData(referenceDate, KAABA_LAT, KAABA_LNG, language, curYear);
+  const curMay = curData.events[0];
+  const curJuly = curData.events[1];
+
+  const formatTime = (t: string) => {
+    if (language === 'fr') return t.replace(':', 'h');
+    if (language === 'ar') return toArabicDigits(t);
+    return t;
+  };
+
+  const formatDate = (dateStr: string) => {
+    if (language === 'fr') return dateStr.toLowerCase();
+    return dateStr;
+  };
+
+  // 1. Les deux événements de l'année en cours sont passés : on affiche les dates à venir de l'année prochaine
+  if (curMay.isPassed && curJuly.isPassed) {
+    const nextData = computeTaamudData(referenceDate, KAABA_LAT, KAABA_LNG, language, curYear + 1);
+    const nMay = nextData.events[0];
+    const nJuly = nextData.events[1];
+    if (language === 'ar') {
+      return `مرتين كل عام (التعامد القادم سيكون في ${formatDate(nMay.formattedDateStr)} الساعة ${formatTime(nMay.makkahTimeStr)} و${formatDate(nJuly.formattedDateStr)} الساعة ${formatTime(nJuly.makkahTimeStr)} بتوقيت مكة المكرمة)، تمر الشمس رأسياً فوق الكعبة المشرفة. في تلك اللحظة بالذات، في كامل نصف الأرض المضاء بالشمس، يكون ظل أي شاخص موازياً تماماً للاتجاه المعاكس للقبلة. فالزمان هنا يحدد القبلة مباشرة.`;
+    }
+    if (language === 'en') {
+      return `Twice a year (the next occurrences will take place on ${formatDate(nMay.formattedDateStr)} at ${formatTime(nMay.makkahTimeStr)} and ${formatDate(nJuly.formattedDateStr)} at ${formatTime(nJuly.makkahTimeStr)} Mecca time), the Sun passes exactly at the zenith over the Holy Kaaba. At that precise instant in time, across the sunlit half of the Earth, the shadow of any vertical rod points exactly opposite to the Qibla. Time directly gives the Qibla.`;
+    }
+    return `Deux fois par an (les prochains auront lieu le ${formatDate(nMay.formattedDateStr)} à ${formatTime(nMay.makkahTimeStr)} et le ${formatDate(nJuly.formattedDateStr)} à ${formatTime(nJuly.makkahTimeStr)} heure de La Mecque), le soleil passe pile au zénith au-dessus de la Kaaba. À cet instant précis dans le temps, dans toute la moitié de la Terre éclairée par le soleil, l’ombre de n’importe quel objet est exactement alignée avec la direction opposée de la Qibla. Le temps donne ici directement la Qibla.`;
+  }
+
+  // 2. Le premier est passé, le second est encore à venir cette année
+  if (curMay.isPassed && !curJuly.isPassed) {
+    if (language === 'ar') {
+      return `مرتين كل عام (التعامد القادم سيكون في ${formatDate(curJuly.formattedDateStr)} الساعة ${formatTime(curJuly.makkahTimeStr)} بتوقيت مكة المكرمة، بعد حدوث تعامد ${formatDate(curMay.formattedDateStr)})، تمر الشمس رأسياً فوق الكعبة المشرفة. في تلك اللحظة بالذات، في كامل نصف الأرض المضاء بالشمس، يكون ظل أي شاخص موازياً تماماً للاتجاه المعاكس للقبلة. فالزمان هنا يحدد القبلة مباشرة.`;
+    }
+    if (language === 'en') {
+      return `Twice a year (the next occurrence will take place on ${formatDate(curJuly.formattedDateStr)} at ${formatTime(curJuly.makkahTimeStr)} Mecca time, following the one on ${formatDate(curMay.formattedDateStr)}), the Sun passes exactly at the zenith over the Holy Kaaba. At that precise instant in time, across the sunlit half of the Earth, the shadow of any vertical rod points exactly opposite to the Qibla. Time directly gives the Qibla.`;
+    }
+    return `Deux fois par an (le prochain aura lieu le ${formatDate(curJuly.formattedDateStr)} à ${formatTime(curJuly.makkahTimeStr)} heure de La Mecque, après celui du ${formatDate(curMay.formattedDateStr)}), le soleil passe pile au zénith au-dessus de la Kaaba. À cet instant précis dans le temps, dans toute la moitié de la Terre éclairée par le soleil, l’ombre de n’importe quel objet est exactement alignée avec la direction opposée de la Qibla. Le temps donne ici directement la Qibla.`;
+  }
+
+  // 3. Les deux sont encore à venir cette année
+  if (language === 'ar') {
+    return `مرتين كل عام (هذا العام في ${formatDate(curMay.formattedDateStr)} الساعة ${formatTime(curMay.makkahTimeStr)} و${formatDate(curJuly.formattedDateStr)} الساعة ${formatTime(curJuly.makkahTimeStr)} بتوقيت مكة المكرمة)، تمر الشمس رأسياً فوق الكعبة المشرفة. في تلك اللحظة بالذات، في كامل نصف الأرض المضاء بالشمس، يكون ظل أي شاخص موازياً تماماً للاتجاه المعاكس للقبلة. فالزمان هنا يحدد القبلة مباشرة.`;
+  }
+  if (language === 'en') {
+    return `Twice a year (this year on ${formatDate(curMay.formattedDateStr)} at ${formatTime(curMay.makkahTimeStr)} and ${formatDate(curJuly.formattedDateStr)} at ${formatTime(curJuly.makkahTimeStr)} Mecca time), the Sun passes exactly at the zenith over the Holy Kaaba. At that precise instant in time, across the sunlit half of the Earth, the shadow of any vertical rod points exactly opposite to the Qibla. Time directly gives the Qibla.`;
+  }
+  return `Deux fois par an (cette année le ${formatDate(curMay.formattedDateStr)} à ${formatTime(curMay.makkahTimeStr)} et le ${formatDate(curJuly.formattedDateStr)} à ${formatTime(curJuly.makkahTimeStr)} heure de La Mecque), le soleil passe pile au zénith au-dessus de la Kaaba. À cet instant précis dans le temps, dans toute la moitié de la Terre éclairée par le soleil, l’ombre de n’importe quel objet est exactement alignée avec la direction opposée de la Qibla. Le temps donne ici directement la Qibla.`;
+}
+

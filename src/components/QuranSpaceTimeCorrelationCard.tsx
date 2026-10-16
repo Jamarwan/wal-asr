@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GoldBorderCard } from './GoldBorderCard';
 import { useTheme } from '../theme/ThemeContext';
+import { getDynamicTaamudExplanation } from '../lib/taamudService';
 
 interface QuranSpaceTimeCorrelationCardProps {
   language?: 'fr' | 'en' | 'ar';
@@ -22,6 +23,11 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
   const titleColor = theme.textPrimary;
   const bodyColor = theme.textSecondary;
   const goldAccent = theme.gold;
+
+  const dynamicTaamudDesc = useMemo(
+    () => getDynamicTaamudExplanation(new Date(), language),
+    [language]
+  );
 
   return (
     <GoldBorderCard
@@ -143,11 +149,7 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
                   ? 'Astronomical Qibla Phenomenon (Ta’āmud): '
                   : 'Le phénomène astronomique de la Qibla (Ta’āmud) : '}
               </Text>
-              {language === 'ar'
-                ? 'مرتين كل عام (٢٨ مايو الساعة ١٢:١٨ و١٦ يوليو الساعة ١٢:٢٧ بتوقيت مكة المكرمة)، تمر الشمس رأسياً فوق الكعبة المشرفة. في تلك اللحظة بالذات، في كامل نصف الأرض المضاء بالشمس، يكون ظل أي شاخص موازياً تماماً للاتجاه المعاكس للقبلة. فالزمان هنا يحدد القبلة مباشرة.'
-                : language === 'en'
-                ? 'Twice a year (May 28 at 12:18 and July 16 at 12:27 Mecca time), the Sun passes exactly at the zenith over the Holy Kaaba. At that precise instant in time, across the sunlit half of the Earth, the shadow of any vertical rod points exactly opposite to the Qibla. Time directly gives the Qibla.'
-                : 'Deux fois par an (le 28 mai à 12h18 et le 16 juillet à 12h27 heure de La Mecque), le soleil passe pile au zénith au-dessus de la Kaaba. À cet instant précis dans le temps, dans toute la moitié de la Terre éclairée par le soleil, l’ombre de n’importe quel objet est exactement alignée avec la direction opposée de la Qibla. Le temps donne ici directement la Qibla.'}
+              {dynamicTaamudDesc}
             </Text>
           </View>
         </View>
