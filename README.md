@@ -38,6 +38,7 @@
 
 <br>
 
+- [**Aperçus de l'Application**](#apercus)
 - [**À propos & Vocation**](#a-propos)
   - [Une résonance symbolique forte (Verset 3:103 et Sourate 103)](#a-propos-vocation)
 - [**Fonctionnalités Majeures**](#features)
@@ -67,6 +68,27 @@
 - [**Licence**](#license)
 
 </details>
+
+---
+
+<a id="apercus"></a>
+## 📱 Aperçus de l'Application
+
+<div align="center">
+
+| Tableau de Bord | Heures de Prière | Calendrier Hégirien | Station Météo |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/screenshots/sc_1.png" width="220" alt="Accueil Wal-Asr" /> | <img src="assets/screenshots/sc_2.png" width="220" alt="Horaires de Prière" /> | <img src="assets/screenshots/sc_3.png" width="220" alt="Calendrier Hégirien" /> | <img src="assets/screenshots/sc_4.png" width="220" alt="Station Météo" /> |
+| **Accueil & Ciel Diurne**<br><sub>Bandeau dynamique, Joumou'a & météo</sub> | **Prières Canoniques**<br><sub>Grille temps réel & Adhans choisis</sub> | **Concordance des Calendriers**<br><sub>Grégorien, Umm al-Qura & semaine</sub> | **Prévisions Météorologiques**<br><sub>24h / 7j, point de rosée & sol</sub> |
+
+<br>
+
+| Saint Coran | Thème Rubis Impérial | Thème Terre d'Ocre | Mode Nuit Étoilée |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/screenshots/sc_5.png" width="220" alt="Saint Coran" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="Thème Rubis Impérial" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="Thème Terre d'Ocre" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="Mode Nuit Étoilée" /> |
+| **Saint Coran & Récitation**<br><sub>Verset par verset & calligraphie Hafs</sub> | **Thème Rubis Impérial**<br><sub>Mode clair aux accents grenat noble</sub> | **Thème Terre d'Ocre**<br><sub>Nuances chaudes café & havane</sub> | **Nuit & Ciel Étoilé**<br><sub>Émeraude Nuit & étoiles temps réel</sub> |
+
+</div>
 
 ---
 
