@@ -76,17 +76,15 @@
 
 <div align="center">
 
-| Tableau de Bord | Heures de Prière | Calendrier Hégirien | Station Météo |
+| Tableau de Bord | Heures de Prière | Calendrier Hégirien | Météo |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_1.png" width="220" alt="Accueil Wal-Asr" /> | <img src="assets/screenshots/sc_2.png" width="220" alt="Horaires de Prière" /> | <img src="assets/screenshots/sc_3.png" width="220" alt="Calendrier Hégirien" /> | <img src="assets/screenshots/sc_4.png" width="220" alt="Station Météo" /> |
-| **Accueil & Ciel Diurne**<br><sub>Bandeau dynamique, Joumou'a & météo</sub> | **Prières Canoniques**<br><sub>Grille temps réel & Adhans choisis</sub> | **Concordance des Calendriers**<br><sub>Grégorien, Umm al-Qura & semaine</sub> | **Prévisions Météorologiques**<br><sub>24h / 7j, point de rosée & sol</sub> |
+| <img src="assets/screenshots/sc_1.png" width="220" alt="Tableau de Bord" /> | <img src="assets/screenshots/sc_2.png" width="220" alt="Heures de Prière" /> | <img src="assets/screenshots/sc_3.png" width="220" alt="Calendrier Hégirien" /> | <img src="assets/screenshots/sc_4.png" width="220" alt="Météo" /> |
 
 <br>
 
-| Saint Coran | Thème Rubis Impérial | Thème Terre d'Ocre | Mode Nuit Étoilée |
+| Saint Coran | Bordeaux Impérial | Café Précieux | Mode Sombre |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_5.png" width="220" alt="Saint Coran" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="Thème Rubis Impérial" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="Thème Terre d'Ocre" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="Mode Nuit Étoilée" /> |
-| **Saint Coran & Récitation**<br><sub>Verset par verset & calligraphie Hafs</sub> | **Thème Rubis Impérial**<br><sub>Mode clair aux accents grenat noble</sub> | **Thème Terre d'Ocre**<br><sub>Nuances chaudes café & havane</sub> | **Nuit & Ciel Étoilé**<br><sub>Émeraude Nuit & étoiles temps réel</sub> |
+| <img src="assets/screenshots/sc_5.png" width="220" alt="Saint Coran" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="Bordeaux Impérial" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="Café Précieux" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="Mode Sombre" /> |
 
 </div>
 

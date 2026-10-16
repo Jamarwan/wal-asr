@@ -76,17 +76,15 @@
 
 <div align="center">
 
-| Main Dashboard | Prayer Times | Hijri Calendar | Weather Station |
+| Dashboard | Prayer Times | Hijri Calendar | Weather |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_1.png" width="220" alt="Wal-Asr Home" /> | <img src="assets/screenshots/sc_2.png" width="220" alt="Prayer Times" /> | <img src="assets/screenshots/sc_3.png" width="220" alt="Hijri Calendar" /> | <img src="assets/screenshots/sc_4.png" width="220" alt="Weather Station" /> |
-| **Home & Daytime Sky**<br><sub>Dynamic banner, Jumu'ah & weather</sub> | **Canonical Prayers**<br><sub>Real-time grid & selected Adhans</sub> | **Calendar Concordance**<br><sub>Gregorian, Umm al-Qura & week</sub> | **Weather Forecasts**<br><sub>24h / 7-day, dew point & soil temp</sub> |
+| <img src="assets/screenshots/sc_1.png" width="220" alt="Dashboard" /> | <img src="assets/screenshots/sc_2.png" width="220" alt="Prayer Times" /> | <img src="assets/screenshots/sc_3.png" width="220" alt="Hijri Calendar" /> | <img src="assets/screenshots/sc_4.png" width="220" alt="Weather" /> |
 
 <br>
 
-| Holy Quran | Imperial Ruby Theme | Ochre & Coffee Theme | Starry Night Mode |
+| Holy Quran | Imperial Bordeaux | Precious Coffee | Dark Mode |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_5.png" width="220" alt="Holy Quran" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="Imperial Ruby Theme" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="Ochre Theme" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="Starry Night Mode" /> |
-| **Holy Quran & Recitation**<br><sub>Verse by verse & Hafs calligraphy</sub> | **Imperial Ruby Theme**<br><sub>Light mode with noble garnet accents</sub> | **Ochre & Coffee Theme**<br><sub>Warm precious coffee & Havana tones</sub> | **Night & Starry Sky**<br><sub>Emerald Night & real-time stars</sub> |
+| <img src="assets/screenshots/sc_5.png" width="220" alt="Holy Quran" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="Imperial Bordeaux" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="Precious Coffee" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="Dark Mode" /> |
 
 </div>
 

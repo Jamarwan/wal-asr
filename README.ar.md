@@ -78,17 +78,15 @@
 
 <div align="center">
 
-| لوحة المتابعة الرئيسية | مواقيت الصلاة | التقويم الهجري | المرصد الجوي والطقس |
+| لوحة المتابعة | مواقيت الصلاة | التقويم الهجري | الطقس |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_1.png" width="220" alt="الواجهة الرئيسية" /> | <img src="assets/screenshots/sc_2.png" width="220" alt="مواقيت الصلاة" /> | <img src="assets/screenshots/sc_3.png" width="220" alt="التقويم الهجري" /> | <img src="assets/screenshots/sc_4.png" width="220" alt="المرصد الجوي" /> |
-| **الرئيسية والسماء النهارية**<br><sub>الشريط السماوي، الجمعة والطقس</sub> | **الصلوات المفروضة**<br><sub>مواقيت دقيقة وأصوات الأذان</sub> | **مزامنة التقاويم**<br><sub>الشمسي، تقويم أم القرى والأسبوع</sub> | **التوقعات الجوية**<br><sub>24 ساعة و7 أيام، الندى وحرارة الأرض</sub> |
+| <img src="assets/screenshots/sc_1.png" width="220" alt="لوحة المتابعة" /> | <img src="assets/screenshots/sc_2.png" width="220" alt="مواقيت الصلاة" /> | <img src="assets/screenshots/sc_3.png" width="220" alt="التقويم الهجري" /> | <img src="assets/screenshots/sc_4.png" width="220" alt="الطقس" /> |
 
 <br>
 
-| القرآن الكريم | مظهر الياقوت الإمبراطوري | مظهر تراب الذهب والقهوة | النمط الليلي المرصع |
+| القرآن الكريم | عنابي ملكي | قهوة ملكية | الوضع الليلي |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_5.png" width="220" alt="القرآن الكريم" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="مظهر الياقوت الإمبراطوري" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="مظهر تراب الذهب" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="النمط الليلي" /> |
-| **القرآن الكريم وتلاوته**<br><sub>آية بآية وخط حفص العثماني</sub> | **الياقوت الإمبراطوري**<br><sub>النمط الفاتح بلمسات عنابية وإطار ذهبي</sub> | **تراب الذهب والقهوة**<br><sub>تناسق ألوان القهوة والتبغ الدافئة</sub> | **زمرد الليل والنجوم**<br><sub>محاكاة القبة السماوية وأرصاد الليل</sub> |
+| <img src="assets/screenshots/sc_5.png" width="220" alt="القرآن الكريم" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="عنابي ملكي" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="قهوة ملكية" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="الوضع الليلي" /> |
 
 </div>
 
