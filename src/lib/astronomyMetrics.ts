@@ -523,7 +523,7 @@ export function getMoonAstronomicalData(
     riseSub: getDayRelativeLabel(riseDate, date, utcOffsetMinutes),
     transitSub: getDayRelativeLabel(transitDate, date, utcOffsetMinutes),
     setSub: getDayRelativeLabel(setDate, date, utcOffsetMinutes),
-    ageStr: `${ageDays}j ${ageHours}h ${ageMins}m ${ageSecs}s`,
+    ageStr: `${ageDays}j ${ageHours}h ${ageMins}mn ${ageSecs}s`,
     fractionPct: (illum.phase_fraction * 100).toFixed(1).replace('.', ',') + '%',
     phaseName,
     phaseCode,

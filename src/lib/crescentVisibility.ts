@@ -456,8 +456,8 @@ Wal-Asr Celestial Observatory
 
   // Version Française (par défaut)
   const ageDesc = result.isBornBeforeSunset
-    ? `Lune née ${Math.floor(result.ageHours)}h ${Math.round((result.ageHours % 1) * 60)}m avant le coucher du Soleil`
-    : `Lune pas encore née (conjonction ${Math.round(Math.abs(result.ageHours) * 60)} min après le coucher du Soleil)`;
+    ? `Lune née ${Math.floor(result.ageHours)}h ${Math.round((result.ageHours % 1) * 60)}mn avant le coucher du Soleil`
+    : `Lune pas encore née (conjonction ${Math.round(Math.abs(result.ageHours) * 60)} mn après le coucher du Soleil)`;
 
   const verdictCanonique = result.criterionKey === 'not_new_crescent'
     ? 'Impossibilité astronomique et canonique absolue : la conjonction n’a pas eu lieu avant le coucher du Soleil. Le mois comptera 30 jours conformément à la règle d’Oumm al-Qura.'

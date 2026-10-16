@@ -218,10 +218,11 @@ function formatCountdown(totalSec: number, language: string = 'fr'): string {
   const h = Math.floor(totalSec / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
+  const mUnit = language === 'fr' ? 'mn' : 'm';
   if (h > 0) {
-    return `${h}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
+    return `${h}h ${m.toString().padStart(2, '0')}${mUnit} ${s.toString().padStart(2, '0')}s`;
   }
-  return `${m}m ${s.toString().padStart(2, '0')}s`;
+  return `${m}${mUnit} ${s.toString().padStart(2, '0')}s`;
 }
 
 interface BodyEntry {
