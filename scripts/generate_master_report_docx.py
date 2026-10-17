@@ -585,7 +585,7 @@ def generate_master_report():
     r_sigt.font.color.rgb = OR_METAL
 
     r_sigb = p_sig.add_run(
-        "Ce rapport d'expertise gnomonique et de proposition canonique a été établi sous la direction des chercheurs et développeurs du projet Wal-Asr. L'intégralité des calculs d'orbites et de coordonnées horizontales repose sur la théorie planétaire séculaire VSOP87, la réfraction atmosphérique Kasten-Young 1989 et l'ellipsoïde de référence géodésique WGS84.\n\n"
+        "Ce rapport d'expertise gnomonique et de proposition canonique a été établi par Marwan John ABED, développeur du projet Wal-Asr. L'intégralité des calculs d'orbites et de coordonnées horizontales repose sur la théorie planétaire séculaire VSOP87, la réfraction atmosphérique Kasten-Young 1989 et l'ellipsoïde de référence géodésique WGS84.\n\n"
         "Fait le 17 Octobre 2026.\n\n"
     )
     r_sigb.font.size = Pt(9.0)
