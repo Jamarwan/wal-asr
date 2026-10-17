@@ -14,6 +14,7 @@ export interface EphemerisSummaryCardProps {
   ephem: EphemerisData;
   lat?: number;
   lon?: number;
+  date?: Date;
   cityName?: string;
   onPressSun?: () => void;
   onPressMoon?: () => void;
@@ -27,6 +28,7 @@ export function EphemerisSummaryCard({
   ephem,
   lat = 14.7,
   lon = -17.4,
+  date,
   cityName,
   onPressSun,
   onPressMoon,
@@ -141,16 +143,28 @@ export function EphemerisSummaryCard({
           >
             <View style={[styles.tileHeader, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={[styles.tileTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
-                <View style={[styles.iconCircle, { backgroundColor: '#050D0A', overflow: 'hidden' }]}>
+                <View
+                  style={[
+                    styles.iconCircle,
+                    {
+                      backgroundColor: '#050D0A',
+                      overflow: 'hidden',
+                      borderWidth: 1,
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.12)',
+                    },
+                  ]}
+                >
                   <MoonNasaImage
-                    code={ephem.moonPhaseCode}
+                    lat={lat}
+                    lon={lon}
+                    date={date}
                     moonAgeDays={ephem.moonAgeDays}
                     parallacticAngle={ephem.parallacticAngle}
                     zenithLimbAngle={ephem.zenithLimbAngle}
                     moonRotationDeg={ephem.moonRotationDeg}
                     phaseAngle={ephem.phaseAngle}
                     moonFraction={ephem.moonFraction}
-                    size={20}
+                    size={24}
                     isDark={isDark}
                   />
                 </View>

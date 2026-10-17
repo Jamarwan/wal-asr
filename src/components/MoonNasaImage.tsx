@@ -97,20 +97,21 @@ export function MoonNasaImage({
     frameNumber = view.frameNumber;
     effectiveRotation = view.rotationDeg;
   } else {
-    // ── Mode compatible : mêmes props qu'avant ──
+    // ── Mode compatible : priorité absolue aux grandeurs continues réelles (phaseAngle, moonAgeDays, moonFraction) ──
+    // `code` ('WAXING_CRESCENT', etc.) n'est qu'un repli symbolique (8 étapes) si aucune donnée continue n'est fournie.
     let derivedPhaseAngle: number | null = null;
     let isWaxing = true;
 
-    if (code && code in PHASE_CODE_TO_ANGLE) {
-      derivedPhaseAngle = PHASE_CODE_TO_ANGLE[code] ?? 0;
-      isWaxing = derivedPhaseAngle <= 180;
-    } else if (phaseAngle != null && Number.isFinite(phaseAngle)) {
+    if (phaseAngle != null && Number.isFinite(phaseAngle)) {
       derivedPhaseAngle = wrap360(phaseAngle);
       isWaxing = derivedPhaseAngle <= 180;
     } else if (moonAgeDays != null && Number.isFinite(moonAgeDays)) {
       const normalizedAge = ((moonAgeDays % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH;
       derivedPhaseAngle = (normalizedAge / SYNODIC_MONTH) * 360;
       isWaxing = normalizedAge <= SYNODIC_MONTH / 2;
+    } else if (code && code in PHASE_CODE_TO_ANGLE) {
+      derivedPhaseAngle = PHASE_CODE_TO_ANGLE[code] ?? 0;
+      isWaxing = derivedPhaseAngle <= 180;
     }
 
     if (derivedPhaseAngle != null) {

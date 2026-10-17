@@ -358,7 +358,6 @@ export function AlwaysOnDisplayModal({
             {!!ephemeris?.moonPhase && (
               <View style={[styles.moonTelemetryRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <MoonNasaImage
-                  code={ephemeris.moonPhaseCode}
                   moonAgeDays={ephemeris.moonAgeDays}
                   parallacticAngle={ephemeris.parallacticAngle}
                   zenithLimbAngle={ephemeris.zenithLimbAngle}

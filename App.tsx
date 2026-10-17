@@ -1121,6 +1121,7 @@ function MainScreen({
                 ephem={ephem}
                 lat={activeLat}
                 lon={activeLon}
+                date={now}
                 cityName={activeCityName}
                 onPressSun={() => handleSelectTab('prayers')}
                 onPressMoon={() => handleSelectTab('moon')}
