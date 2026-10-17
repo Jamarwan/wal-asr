@@ -99,7 +99,7 @@ import { getPrayerTimesForLocation } from '../lib/prayerService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
-const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.0.4';
+const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.0.5';
 
 // react-native-svg ne supporte pas xlink:href sur les dégradés : on recopie les stops
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);

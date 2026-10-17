@@ -130,7 +130,7 @@ const TEXTS = {
     annualTableHide: 'Masquer le tableau annuel',
     tableColMonth: 'Mois',
     tableColDays: 'Durée',
-    tableColLag: 'المكث',
+    tableColLag: 'Séjour',
     tableColDates: 'Période grégorienne',
     tableColStatus: 'Statut officiel',
     selectMonthHint: 'Touchez un mois ci-dessus pour inspecter ses résultats astronomiques et son audit légal',

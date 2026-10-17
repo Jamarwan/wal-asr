@@ -228,10 +228,10 @@ export const CrescentReportModal: React.FC<CrescentReportModalProps> = ({
                   </Text>
                 </View>
 
-                {/* 3. Retard / Lag */}
+                {/* 3. Séjour / Lag */}
                 <View style={[styles.gridTile, { backgroundColor: isDark ? '#141518' : '#EAE5DE', borderColor: theme.cardBorder }]}>
                   <Text style={[styles.tileLabel, { color: theme.textSecondary }]}>
-                    {isRTL ? 'المكث' : language === 'en' ? 'Lag' : 'Retard'}
+                    {isRTL ? 'المكث' : language === 'en' ? 'Lag' : 'Séjour'}
                   </Text>
                   <Text style={[styles.tileValue, { color: theme.textPrimary }]}>
                     {isRTL ? `${toArabicDigits(crescent.lagMinutes)} د` : `${crescent.lagMinutes} min`}

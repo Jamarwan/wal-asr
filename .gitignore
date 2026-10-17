@@ -22,3 +22,6 @@ audit-*.txt
 daff_apk/
 docs/*
 !docs/community/
+
+# Scripts et données de l'étude gnomonique & Asr
+scripts/etude/
