@@ -10,9 +10,9 @@ import { GoldBorderCard } from './GoldBorderCard';
 import { SupportedLanguage, toArabicDigits, getTranslation, getWeatherConditionDesc } from '../lib/i18n/translations';
 import { getDewPointComfortText } from './WeatherCard';
 
-// Codes pour lesquels la nuit est dégagée : on affiche la vraie phase de la Lune
-// (800 ciel dégagé, 801 « Nuit dégagée »). Les nuits nuageuses gardent l'icône animée.
-const CLEAR_NIGHT_CODES = [800, 801];
+// Code pour lequel la nuit est 100% dégagée : on affiche la vraie phase de la Lune (800).
+// Les nuits peu nuageuses (801) ou couvertes (802+) affichent l'animation Lottie correspondante.
+const CLEAR_NIGHT_CODES = [800];
 
 export interface WeatherSummaryCardProps {
   weather: CurrentWeather;

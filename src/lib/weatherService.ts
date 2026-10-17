@@ -69,7 +69,7 @@ function wmoToOwm(wmo: number, isDay: boolean, cloudCover?: number): { code: num
   if (wmo === 1) {
     // Éclaircies : si cloud_cover > 40 % on bascule vers partiellement nuageux
     if (cc > 40) return { code: 802, desc: 'Partiellement nuageux' };
-    return { code: 801, desc: isDay ? 'Éclaircies' : 'Nuit dégagée' };
+    return { code: 801, desc: isDay ? 'Éclaircies' : 'Peu nuageux' };
   }
   if (wmo === 2) {
     // Partiellement nuageux : 25–69 %. Au-delà on affine.

@@ -1408,7 +1408,7 @@ export function getWeatherConditionDesc(
   if (typeof descOrCode === 'number' || /^\d+$/.test(str)) {
     const code = Number(descOrCode);
     if (code === 800) return isDay ? (lang === 'ar' ? 'مشمس' : lang === 'en' ? 'Sunny' : 'Ensoleillé') : (lang === 'ar' ? 'سماء صافية' : lang === 'en' ? 'Clear night' : 'Nuit claire');
-    if (code === 801) return isDay ? (lang === 'ar' ? 'صحو جزئي' : lang === 'en' ? 'Few clouds' : 'Éclaircies') : (lang === 'ar' ? 'ليل صافٍ' : lang === 'en' ? 'Clear night' : 'Nuit dégagée');
+    if (code === 801) return isDay ? (lang === 'ar' ? 'صحو جزئي' : lang === 'en' ? 'Few clouds' : 'Éclaircies') : (lang === 'ar' ? 'قليل الغيوم' : lang === 'en' ? 'Few clouds' : 'Peu nuageux');
     if (code === 802) return lang === 'ar' ? 'غائم جزئياً' : lang === 'en' ? 'Partly cloudy' : 'Partiellement nuageux';
     if (code >= 803) return lang === 'ar' ? 'غائم كلياً' : lang === 'en' ? 'Overcast' : 'Couvert';
     if (code >= 700 && code < 800) return lang === 'ar' ? 'ضباب' : lang === 'en' ? 'Fog' : 'Brouillard';
@@ -1420,7 +1420,7 @@ export function getWeatherConditionDesc(
   if (lang === 'ar') {
     if (str.includes('ensoleillé') || str.includes('soleil') || str.includes('sunny')) return 'مشمس';
     if (str.includes('dégagé') || str.includes('claire') || str.includes('clear')) return isDay ? 'سماء صافية' : 'ليل صافٍ';
-    if (str.includes('éclaircies')) return 'صحو جزئي';
+    if (str.includes('éclaircies') || str.includes('peu nuageux')) return isDay ? 'صحو جزئي' : 'قليل الغيوم';
     if (str.includes('partiellement') || str.includes('partly')) return 'غائم جزئياً';
     if (str.includes('couvert') || str.includes('overcast') || str.includes('nuageux')) return 'غائم كلياً';
     if (str.includes('brouillard') || str.includes('fog')) return 'ضباب';
@@ -1434,7 +1434,7 @@ export function getWeatherConditionDesc(
   if (lang === 'en') {
     if (str.includes('ensoleillé')) return 'Sunny';
     if (str.includes('dégagé') || str.includes('claire')) return isDay ? 'Clear sky' : 'Clear night';
-    if (str.includes('éclaircies')) return 'Partly sunny';
+    if (str.includes('éclaircies') || str.includes('peu nuageux')) return isDay ? 'Partly sunny' : 'Few clouds';
     if (str.includes('partiellement nuageux')) return 'Partly cloudy';
     if (str.includes('couvert')) return 'Overcast';
     if (str.includes('brouillard')) return 'Fog';

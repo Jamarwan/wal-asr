@@ -30,7 +30,12 @@ import { GoldBorderCard } from './GoldBorderCard';
 import { SaudiUmmAlQuraCard } from './SaudiUmmAlQuraCard';
 import { KaabaUniversalCalendarCard } from './KaabaUniversalCalendarCard';
 import { QiblaVerseCard } from './QiblaVerseCard';
-import { KAABA_COORDINATES } from './KaabaObservatoryCard';
+import {
+  KAABA_LAT,
+  KAABA_LNG,
+  KAABA_COORDINATES,
+  KAABA_ELEVATION,
+} from '../lib/compass/qiblaMath';
 import { CrescentReportModal } from './CrescentReportModal';
 import { CelestialSphereModal } from './CelestialSphereModal';
 import * as Haptics from 'expo-haptics';
@@ -1359,18 +1364,20 @@ export const MoonDetailView: React.FC<Props> = ({
       />
 
       {/* Modale de la Sphère Céleste 3D en Vue Observateur direct pointée sur la Lune */}
-      <CelestialSphereModal
-        visible={showSphereModal}
-        onClose={() => setShowSphereModal(false)}
-        lat={lat}
-        lon={lon}
-        language={language}
-        initialCameraMode="observer"
-        activeEventTarget="moon"
-        initialIsLive={true}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-      />
+      {showSphereModal && (
+        <CelestialSphereModal
+          visible={showSphereModal}
+          onClose={() => setShowSphereModal(false)}
+          lat={lat}
+          lon={lon}
+          language={language}
+          initialCameraMode="observer"
+          activeEventTarget="moon"
+          initialIsLive={true}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+        />
+      )}
     </View>
   );
 };

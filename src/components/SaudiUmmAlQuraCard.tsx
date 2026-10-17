@@ -951,6 +951,9 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
         activeEventSubtitle={activeEventData?.subtitle ?? null}
         activeEventTarget={activeEventData?.target ?? null}
         onResetToLive={() => setSelectedAstroEvent(null)}
+        day29Criterion={criterion}
+        selectedAstroEvent={selectedAstroEvent}
+        onSelectAstroEvent={handleToggleEvent}
       />
 
       {/* ── 6. Les 2 Conditions d'Oumm al-Qura ── */}

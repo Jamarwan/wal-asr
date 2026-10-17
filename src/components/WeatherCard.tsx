@@ -8,8 +8,8 @@ import { CurrentWeather, HourlyWeather, DailyWeather, getActive24hForecast, pars
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import MoonPhaseIcon from './MoonPhaseIcon';
 
-// Nuit dégagée : on affiche la vraie phase lunaire à la place de l'animation Lottie
-const CLEAR_NIGHT_CODES = [800, 801];
+// Nuit 100% dégagée : on affiche la vraie phase lunaire à la place de l'animation Lottie
+const CLEAR_NIGHT_CODES = [800];
 import { formatCoordinates } from '../lib/astronomyMetrics';
 import { calculateTides } from '../lib/tidesService';
 import { XEphemEarthTerminatorCard } from './XEphemEarthTerminatorCard';

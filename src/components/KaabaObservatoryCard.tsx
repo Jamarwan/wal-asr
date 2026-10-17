@@ -18,14 +18,15 @@ import {
   KAABA_LAT,
   KAABA_LNG,
   KAABA_COORDINATES,
+  KAABA_ELEVATION,
 } from '../lib/compass/qiblaMath';
 
-// Alias local et re-export pour MoonDetailView
+// Alias local et re-export pour rétrocompatibilité
 export { KAABA_COORDINATES };
 const KAABA_LON = KAABA_LNG;
 
-// Nuit dégagée → vraie phase lunaire
-const CLEAR_NIGHT_CODES = [800, 801];
+// Nuit 100% dégagée → vraie phase lunaire (code 800)
+const CLEAR_NIGHT_CODES = [800];
 import { GoldBorderCard } from './GoldBorderCard';
 import { XEPHEM_WORLD_MAP_D } from '../assets/xephemWorldMapPath';
 import {

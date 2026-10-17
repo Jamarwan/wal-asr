@@ -25,6 +25,7 @@ import { CelestialSphereModal } from './CelestialSphereModal';
 import { CelestialSphereSettingsModal } from './CelestialSphereSettingsModal';
 import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
 import { useCompassSensor } from '../lib/compass/useCompassSensor';
+import { UmmAlQuraCriterionResult } from '../lib/hijriUmmAlQura';
 
 interface Props {
   lat: number;
@@ -40,6 +41,9 @@ interface Props {
   activeEventTarget?: 'sun' | 'moon' | 'both' | null;
   onResetToLive?: () => void;
   showExegesis?: boolean;
+  day29Criterion?: UmmAlQuraCriterionResult | null;
+  selectedAstroEvent?: 'conjunction' | 'sunset' | 'moonset' | 'lag' | null;
+  onSelectAstroEvent?: (event: 'conjunction' | 'sunset' | 'moonset' | 'lag') => void;
 }
 
 export const CelestialSphereCard: React.FC<Props> = ({
@@ -56,6 +60,9 @@ export const CelestialSphereCard: React.FC<Props> = ({
   activeEventTarget = null,
   onResetToLive,
   showExegesis = false,
+  day29Criterion = null,
+  selectedAstroEvent = null,
+  onSelectAstroEvent,
 }) => {
   const { theme, isDark } = useTheme();
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
@@ -71,11 +78,38 @@ export const CelestialSphereCard: React.FC<Props> = ({
     activeEventTarget === 'both' ? 'sun' : (activeEventTarget ?? null)
   );
 
-  useEffect(() => {
+  const externalTime = externalDate ? externalDate.getTime() : null;
+
+  // Synchronisation synchrone lors de la sélection ou bascule d'un événement astronomique externe
+  const [prevEventKey, setPrevEventKey] = useState<string | null>(null);
+  const [prevExternalTime, setPrevExternalTime] = useState<number | null>(null);
+
+  if (selectedAstroEvent !== prevEventKey || externalTime !== prevExternalTime) {
+    setPrevEventKey(selectedAstroEvent ?? null);
+    setPrevExternalTime(externalTime);
+    if (selectedAstroEvent && externalTime !== null) {
+      setIsLive(false);
+      setCurrentDate(new Date(externalTime));
+      if (activeEventTarget) {
+        setSelectedBodyTarget(activeEventTarget === 'both' ? 'sun' : activeEventTarget);
+      }
+    } else if (!selectedAstroEvent && prevEventKey !== null) {
+      setIsLive(true);
+      setCurrentDate(new Date());
+      setSelectedBodyTarget(null);
+    }
+  }
+
+  // Synchronisation synchrone de la cible lors du changement d'activeEventTarget
+  const [prevActiveTarget, setPrevActiveTarget] = useState<'sun' | 'moon' | 'both' | null>(
+    activeEventTarget === 'both' ? 'sun' : (activeEventTarget ?? null)
+  );
+  if (activeEventTarget !== prevActiveTarget) {
+    setPrevActiveTarget(activeEventTarget ?? null);
     if (activeEventTarget) {
       setSelectedBodyTarget(activeEventTarget === 'both' ? 'sun' : activeEventTarget);
     }
-  }, [activeEventTarget]);
+  }
 
   const effectiveEventTarget = selectedBodyTarget;
 
@@ -232,43 +266,29 @@ export const CelestialSphereCard: React.FC<Props> = ({
     `);
   };
 
-  // Synchronisation avec externalDate lorsqu'un événement astronomique est cliqué
-  const externalTime = externalDate ? externalDate.getTime() : null;
-  const prevExternalTimeRef = useRef<number | null>(null);
-  useEffect(() => {
-    if (externalTime !== null) {
-      if (externalTime !== prevExternalTimeRef.current) {
-        prevExternalTimeRef.current = externalTime;
-        setIsLive(false);
-        setCurrentDate(new Date(externalTime));
-      }
-    } else {
-      if (prevExternalTimeRef.current !== null) {
-        prevExternalTimeRef.current = null;
-        setIsLive(true);
-        setCurrentDate(new Date());
-      }
-    }
-  }, [externalTime]);
-
   // Réorientation automatique de la sphère lors d'un changement d'événement astronomique
-  const prevEventTargetRef = useRef<string | null>(null);
+  const prevOrientEventRef = useRef<string | null>(null);
   useEffect(() => {
     if (loading) return;
-    if (activeEventTarget && activeEventTarget !== prevEventTargetRef.current) {
-      prevEventTargetRef.current = activeEventTarget;
+    const currentOrientKey = selectedAstroEvent
+      ? `${selectedAstroEvent}_${activeEventTarget}_${externalTime}`
+      : null;
+
+    if (currentOrientKey && currentOrientKey !== prevOrientEventRef.current) {
+      prevOrientEventRef.current = currentOrientKey;
       webViewRef.current?.injectJavaScript(`
         if (window.lookAtAzimuth) window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
         true;
       `);
-    } else if (!activeEventTarget && prevEventTargetRef.current !== null) {
-      prevEventTargetRef.current = null;
+    } else if (!selectedAstroEvent && prevOrientEventRef.current !== null) {
+      prevOrientEventRef.current = null;
       webViewRef.current?.injectJavaScript(`
         if (window.clearTarget) window.clearTarget();
+        if (window.lookAtAzimuth) window.lookAtAzimuth(${targetAstroCoords.az}, ${targetAstroCoords.alt});
         true;
       `);
     }
-  }, [loading, activeEventTarget, targetAstroCoords]);
+  }, [loading, selectedAstroEvent, activeEventTarget, externalTime, targetAstroCoords]);
 
   // Réorientation automatique lors du basculement Kaaba <-> Local
   const prevViewModeRef = useRef<string>(viewMode);
@@ -354,6 +374,8 @@ export const CelestialSphereCard: React.FC<Props> = ({
       true;
     `);
   };
+
+  const hasActiveEvent = (!isLive && !!activeEventTitle) || !!selectedAstroEvent;
 
   const cardBody = (
     <>
@@ -463,45 +485,45 @@ export const CelestialSphereCard: React.FC<Props> = ({
 
 
       {/* Double date Grégorienne & Hégirienne (Oumm al-Qura) synchronisée avec le lecteur temporel */}
-        <View
-          style={[
-            styles.dualDateRow,
-            {
-              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.04)',
-              borderColor: activeEventTitle ? theme.gold : (isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.2)'),
-              borderWidth: activeEventTitle ? 1.5 : 1,
-            },
-            isRTL && { flexDirection: 'row-reverse' },
-          ]}
-        >
-          <Text style={[styles.dateBadgeText, { color: activeEventTitle ? theme.textPrimary : theme.textSecondary, fontFamily: activeEventTitle ? 'Outfit_600SemiBold' : 'Outfit_500Medium' }]}>
-            {gregorianDateStr}
-          </Text>
+      <View
+        style={[
+          styles.dualDateRow,
+          {
+            backgroundColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.04)',
+            borderColor: hasActiveEvent ? theme.gold : (isDark ? 'rgba(207, 174, 104, 0.25)' : 'rgba(177, 131, 54, 0.2)'),
+            borderWidth: hasActiveEvent ? 1.5 : 1,
+          },
+          isRTL && { flexDirection: 'row-reverse' },
+        ]}
+      >
+        <Text style={[styles.dateBadgeText, { color: hasActiveEvent ? theme.textPrimary : theme.textSecondary, fontFamily: hasActiveEvent ? 'Outfit_600SemiBold' : 'Outfit_500Medium' }]}>
+          {gregorianDateStr}
+        </Text>
 
-          <Text style={[styles.dateDividerDot, { color: theme.gold }]}>·</Text>
+        <Text style={[styles.dateDividerDot, { color: theme.gold }]}>·</Text>
 
-          <Text style={[styles.dateBadgeText, { color: theme.gold, fontFamily: 'Outfit_700Bold' }]}>
-            {hijriDateStr}
-          </Text>
+        <Text style={[styles.dateBadgeText, { color: theme.gold, fontFamily: 'Outfit_700Bold' }]}>
+          {hijriDateStr}
+        </Text>
+      </View>
+
+      {/* Stepper Temporel compact */}
+      <View
+        style={[
+          styles.timeRow,
+          {
+            backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.05)',
+            borderColor: hasActiveEvent ? (isDark ? 'rgba(207, 174, 104, 0.5)' : 'rgba(177, 131, 54, 0.45)') : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)'),
+            borderWidth: 1,
+          },
+          isRTL && { flexDirection: 'row-reverse' },
+        ]}
+      >
+        <View style={[styles.timeInfoBox, isRTL && { flexDirection: 'row-reverse' }]}>
+          <Text style={[styles.timeText, { color: hasActiveEvent ? theme.gold : theme.textPrimary }]}>{payload.timeStr}</Text>
         </View>
 
-        {/* Stepper Temporel compact */}
-        <View
-          style={[
-            styles.timeRow,
-            {
-              backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(0, 0, 0, 0.05)',
-              borderColor: activeEventTitle ? (isDark ? 'rgba(207, 174, 104, 0.5)' : 'rgba(177, 131, 54, 0.45)') : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)'),
-              borderWidth: 1,
-            },
-            isRTL && { flexDirection: 'row-reverse' },
-          ]}
-        >
-          <View style={[styles.timeInfoBox, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.timeText, { color: activeEventTitle ? theme.gold : theme.textPrimary }]}>{payload.timeStr}</Text>
-          </View>
-
-          <View style={[styles.btnGroup, isRTL && { flexDirection: 'row-reverse' }]}>
+        <View style={[styles.btnGroup, isRTL && { flexDirection: 'row-reverse' }]}>
             <TouchableOpacity
               style={[
                 styles.miniBtn,
@@ -729,6 +751,44 @@ export const CelestialSphereCard: React.FC<Props> = ({
             />
           </TouchableOpacity>
 
+          {/* Bouton flottant bas-droite 2 : Activer / Désactiver la grille céleste */}
+          <TouchableOpacity
+            style={[
+              styles.floatBtnGrid,
+              {
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
+                borderColor: settings.showGrid ? (isDark ? '#38BDF8' : theme.emerald) : (isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)'),
+              },
+              settings.showGrid && styles.floatBtnActive,
+            ]}
+            onPress={() => toggleToolbarOption('showGrid')}
+            activeOpacity={0.7}
+          >
+            <MaterialCommunityIcons
+              name="grid"
+              size={18}
+              color={settings.showGrid ? '#38BDF8' : isDark ? '#CBD5E1' : theme.textPrimary}
+            />
+          </TouchableOpacity>
+
+          {/* Bouton flottant bas-droite 3 : Paramètres complets (+) */}
+          <TouchableOpacity
+            style={[
+              styles.floatBtnMore,
+              {
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.8)' : 'rgba(243, 239, 234, 0.9)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+              },
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              setSettingsModalVisible(true);
+            }}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="add" size={20} color={isDark ? '#CBD5E1' : theme.textPrimary} />
+          </TouchableOpacity>
+
           {loading && (
             <View style={styles.loaderOverlay}>
               <ActivityIndicator size="large" color={theme.gold} />
@@ -741,106 +801,6 @@ export const CelestialSphereCard: React.FC<Props> = ({
               </Text>
             </View>
           )}
-        </View>
-
-        {/* Barre d'options à cocher rapide */}
-        <View
-          style={[
-            styles.quickBar,
-            {
-              borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
-            },
-            isRTL && styles.quickBarRTL,
-          ]}
-        >
-          {/* Case Planètes */}
-          <TouchableOpacity
-            style={styles.checkItem}
-            onPress={() => toggleToolbarOption('showPlanets')}
-            activeOpacity={0.7}
-          >
-            <View
-              style={[
-                styles.sqCheck,
-                { borderColor: isDark ? '#94A3B8' : theme.textMuted },
-                settings.showPlanets && {
-                  borderColor: isDark ? theme.emerald : '#00798E',
-                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
-                },
-              ]}
-            >
-              {settings.showPlanets && <Ionicons name="checkmark" size={13} color="#F2E7D2" />}
-            </View>
-            <Text style={[styles.checkText, { color: theme.textPrimary }]}>
-              {language === 'ar' ? 'الكواكب' : language === 'en' ? 'Planets' : 'Planètes'}
-            </Text>
-          </TouchableOpacity>
-
-          {/* Case Étoiles */}
-          <TouchableOpacity
-            style={styles.checkItem}
-            onPress={() => toggleToolbarOption('showStars')}
-            activeOpacity={0.7}
-          >
-            <View
-              style={[
-                styles.sqCheck,
-                { borderColor: isDark ? '#94A3B8' : theme.textMuted },
-                settings.showStars && {
-                  borderColor: isDark ? theme.emerald : '#00798E',
-                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
-                },
-              ]}
-            >
-              {settings.showStars && <Ionicons name="checkmark" size={13} color="#F2E7D2" />}
-            </View>
-            <Text style={[styles.checkText, { color: theme.textPrimary }]}>
-              {language === 'ar' ? 'النجوم' : language === 'en' ? 'Stars' : 'Étoiles'}
-            </Text>
-          </TouchableOpacity>
-
-          {/* Case Grille */}
-          <TouchableOpacity
-            style={styles.checkItem}
-            onPress={() => toggleToolbarOption('showGrid')}
-            activeOpacity={0.7}
-          >
-            <View
-              style={[
-                styles.sqCheck,
-                { borderColor: isDark ? '#94A3B8' : theme.textMuted },
-                settings.showGrid && {
-                  borderColor: isDark ? theme.emerald : '#00798E',
-                  backgroundColor: isDark ? '#0F4D44' : '#00798E',
-                },
-              ]}
-            >
-              {settings.showGrid && <Ionicons name="checkmark" size={13} color="#F2E7D2" />}
-            </View>
-            <MaterialCommunityIcons
-              name="grid"
-              size={14}
-              color={settings.showGrid ? (isDark ? theme.emerald : '#00798E') : theme.textMuted}
-              style={{ marginLeft: 2 }}
-            />
-          </TouchableOpacity>
-
-          <View style={{ flex: 1 }} />
-
-          {/* Bouton Plus... (ouvre la modale des paramètres de la sphère céleste) */}
-          <TouchableOpacity
-            style={styles.moreBtn}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-              setSettingsModalVisible(true);
-            }}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="chevron-down" size={14} color={theme.textMuted} />
-            <Text style={[styles.moreBtnText, { color: theme.textSecondary }]}>
-              {language === 'ar' ? 'المزيد...' : language === 'en' ? 'More...' : 'Plus...'}
-            </Text>
-          </TouchableOpacity>
         </View>
 
         {/* Indication d'interaction : centrage caméra (garantie sur 1 seule ligne) */}
@@ -1057,28 +1017,34 @@ export const CelestialSphereCard: React.FC<Props> = ({
       />
 
       {/* Modale Plein Écran */}
-      <CelestialSphereModal
-        visible={fullscreenVisible}
-        onClose={() => setFullscreenVisible(false)}
-        lat={effectiveLat}
-        lon={effectiveLon}
-        language={language}
-        initialSettings={settings}
-        onSettingsChange={applySettings}
-        viewMode={viewMode}
-        onViewModeChange={fixedKaaba ? undefined : setViewMode}
-        fixedKaaba={fixedKaaba}
-        initialDate={currentDate}
-        initialIsLive={isLive}
-        initialCameraMode={cameraMode}
-        activeEventTarget={activeEventTarget}
-        activeEventTitle={activeEventTitle}
-        onDateChange={(d, live) => {
-          setCurrentDate(d);
-          setIsLive(live);
-        }}
-        onCameraModeChange={(m) => setCameraMode(m)}
-      />
+      {fullscreenVisible && (
+        <CelestialSphereModal
+          visible={fullscreenVisible}
+          onClose={() => setFullscreenVisible(false)}
+          lat={effectiveLat}
+          lon={effectiveLon}
+          language={language}
+          initialSettings={settings}
+          onSettingsChange={applySettings}
+          viewMode={viewMode}
+          onViewModeChange={fixedKaaba ? undefined : setViewMode}
+          fixedKaaba={fixedKaaba}
+          initialDate={currentDate}
+          initialIsLive={isLive}
+          initialCameraMode={cameraMode}
+          activeEventTarget={activeEventTarget}
+          activeEventTitle={activeEventTitle}
+          day29Criterion={day29Criterion}
+          selectedAstroEvent={selectedAstroEvent}
+          onSelectAstroEvent={onSelectAstroEvent}
+          onResetToLive={onResetToLive}
+          onDateChange={(d, live) => {
+            setCurrentDate(d);
+            setIsLive(live);
+          }}
+          onCameraModeChange={(m) => setCameraMode(m)}
+        />
+      )}
     </>
   );
 };
@@ -1260,6 +1226,30 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 20,
   },
+  floatBtnGrid: {
+    position: 'absolute',
+    bottom: 50,
+    right: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  floatBtnMore: {
+    position: 'absolute',
+    bottom: 90,
+    right: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
   floatBtnZoomOut: {
     position: 'absolute',
     bottom: 50,
@@ -1298,54 +1288,6 @@ const styles = StyleSheet.create({
   loaderText: {
     fontSize: 10,
     fontFamily: 'Outfit_500Medium',
-  },
-  quickBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
-    gap: 16,
-  },
-  quickBarRTL: {
-    flexDirection: 'row-reverse',
-  },
-  checkItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  sqCheck: {
-    width: 17,
-    height: 17,
-    borderRadius: 3,
-    borderWidth: 1.5,
-    borderColor: '#94A3B8',
-    backgroundColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sqCheckActive: {
-    borderColor: '#38BDF8',
-    backgroundColor: '#0F2936',
-  },
-  checkText: {
-    fontSize: 11,
-    fontFamily: 'Outfit_600SemiBold',
-    color: '#E2E8F0',
-  },
-  moreBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingVertical: 2,
-    paddingHorizontal: 6,
-  },
-  moreBtnText: {
-    fontSize: 11,
-    fontFamily: 'Outfit_600SemiBold',
-    color: '#E2E8F0',
   },
   telemetryHintRow: {
     flexDirection: 'row',

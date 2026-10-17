@@ -64,6 +64,42 @@ export const CelestialSphereSettingsModal: React.FC<Props> = ({
 
   const options: { key: keyof CelestialSphereSettings; label: string }[] = [
     {
+      key: 'showPlanets',
+      label:
+        language === 'ar'
+          ? "الكواكب"
+          : language === 'en'
+          ? "Planets"
+          : "Planètes",
+    },
+    {
+      key: 'showStars',
+      label:
+        language === 'ar'
+          ? "النجوم اللامعة"
+          : language === 'en'
+          ? "Bright stars"
+          : "Étoiles",
+    },
+    {
+      key: 'showGrid',
+      label:
+        language === 'ar'
+          ? "الشبكة السماوية"
+          : language === 'en'
+          ? "Celestial grid"
+          : "Grille céleste",
+    },
+    {
+      key: 'showConstellations',
+      label:
+        language === 'ar'
+          ? "المجموعات النجمية والبروج"
+          : language === 'en'
+          ? "Constellations & figures"
+          : "Tracé des constellations",
+    },
+    {
       key: 'showEquator',
       label:
         language === 'ar'
@@ -98,24 +134,6 @@ export const CelestialSphereSettingsModal: React.FC<Props> = ({
           : language === 'en'
           ? "The red arrow points south"
           : "La flèche rouge pointe vers le sud",
-    },
-    {
-      key: 'showConstellations',
-      label:
-        language === 'ar'
-          ? "المجموعات النجمية والبروج"
-          : language === 'en'
-          ? "Constellations & figures"
-          : "Tracé des constellations",
-    },
-    {
-      key: 'showStars',
-      label:
-        language === 'ar'
-          ? "النجوم اللامعة"
-          : language === 'en'
-          ? "Bright stars"
-          : "Étoiles visibles",
     },
     {
       key: 'showPaths',

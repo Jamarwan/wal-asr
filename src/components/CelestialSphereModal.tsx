@@ -9,7 +9,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
@@ -23,8 +23,40 @@ import {
 } from '../lib/celestialSphereService';
 import { buildCelestialSphereHtml } from '../lib/celestialSphereHtml';
 import { CelestialSphereSettingsModal } from './CelestialSphereSettingsModal';
-import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
+import {
+  KAABA_LAT,
+  KAABA_LNG,
+  KAABA_COORDINATES,
+  KAABA_ELEVATION,
+} from '../lib/compass/qiblaMath';
 import { useCompassSensor } from '../lib/compass/useCompassSensor';
+import {
+  UmmAlQuraCriterionResult,
+  getHijriYearOverview,
+} from '../lib/hijriUmmAlQura';
+
+function formatMakkahClock(date: Date | null, lang: SupportedLanguage): string {
+  if (!date) return '--:--';
+  const makkahDate = new Date(date.getTime() + 3 * 3600000);
+  const hh = String(makkahDate.getUTCHours()).padStart(2, '0');
+  const mm = String(makkahDate.getUTCMinutes()).padStart(2, '0');
+  const str = `${hh}:${mm}`;
+  return lang === 'ar' ? toArabicDigits(str) : str;
+}
+
+function formatMakkahDateStr(date: Date | null, lang: SupportedLanguage): string {
+  if (!date) return '---';
+  const makkahDate = new Date(date.getTime() + 3 * 3600000);
+  const locale = lang === 'ar' ? 'ar-SA' : lang === 'en' ? 'en-US' : 'fr-FR';
+  const s = makkahDate.toLocaleDateString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return lang === 'ar' ? toArabicDigits(s) : s;
+}
 
 interface Props {
   visible: boolean;
@@ -42,6 +74,10 @@ interface Props {
   initialCameraMode?: 'external' | 'observer';
   activeEventTarget?: 'sun' | 'moon' | 'both' | null;
   activeEventTitle?: string | null;
+  day29Criterion?: UmmAlQuraCriterionResult | null;
+  selectedAstroEvent?: 'conjunction' | 'sunset' | 'moonset' | 'lag' | null;
+  onSelectAstroEvent?: (event: 'conjunction' | 'sunset' | 'moonset' | 'lag') => void;
+  onResetToLive?: () => void;
   onDateChange?: (date: Date, isLive: boolean) => void;
   onCameraModeChange?: (mode: 'external' | 'observer') => void;
 }
@@ -62,6 +98,10 @@ export const CelestialSphereModal: React.FC<Props> = ({
   initialCameraMode,
   activeEventTarget = null,
   activeEventTitle = null,
+  day29Criterion = null,
+  selectedAstroEvent = null,
+  onSelectAstroEvent,
+  onResetToLive,
   onDateChange,
   onCameraModeChange,
 }) => {
@@ -76,6 +116,13 @@ export const CelestialSphereModal: React.FC<Props> = ({
     activeEventTarget === 'both' ? 'sun' : (activeEventTarget ?? null)
   );
   const [liveCompassActive, setLiveCompassActive] = useState<boolean>(false);
+  const [localSelectedEvent, setLocalSelectedEvent] = useState<'conjunction' | 'sunset' | 'moonset' | 'lag' | null>(
+    selectedAstroEvent ?? null
+  );
+
+  useEffect(() => {
+    setLocalSelectedEvent(selectedAstroEvent ?? null);
+  }, [selectedAstroEvent]);
 
   useEffect(() => {
     if (activeEventTarget) {
@@ -85,8 +132,8 @@ export const CelestialSphereModal: React.FC<Props> = ({
 
   const effectiveEventTarget = selectedBodyTarget;
 
-  const effectiveLat = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
-  const effectiveLon = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
+  const effectiveLat = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_LAT : lat;
+  const effectiveLon = fixedKaaba || currentViewMode === 'kaaba' ? KAABA_LNG : lon;
 
   const compassReading = useCompassSensor(liveCompassActive && visible, lat, lon);
 
@@ -376,9 +423,142 @@ export const CelestialSphereModal: React.FC<Props> = ({
     onDateChange?.(nextDate, false);
   };
 
+  const effectiveCriterion: UmmAlQuraCriterionResult | null = useMemo(() => {
+    if (day29Criterion) return day29Criterion;
+    if (!fixedKaaba) return null;
+    try {
+      const overview = getHijriYearOverview(currentDate);
+      const m = overview.months.find((x) => x.monthIndex === overview.currentMonthIndex) || overview.months[0];
+      return m ? m.criterion : null;
+    } catch {
+      return null;
+    }
+  }, [day29Criterion, fixedKaaba, currentDate]);
+
+  const cardTexts = {
+    fr: {
+      conjunction: 'Conjonction géocentrique',
+      sunset: 'Coucher du soleil',
+      moonset: 'Coucher de la lune',
+      lag: 'Durée de présence (المكث)',
+      minUnit: 'min',
+      kaabaBadge: 'Sainte Kaaba · Examen du 29ᵉ jour',
+    },
+    ar: {
+      conjunction: 'الاقتران المركزي',
+      sunset: 'غروب الشمس',
+      moonset: 'غروب القمر',
+      lag: 'مدة المكث',
+      minUnit: 'د',
+      kaabaBadge: 'الكعبة المشرفة · فحص ليلة ٢٩',
+    },
+    en: {
+      conjunction: 'Geocentric Conjunction',
+      sunset: 'Sunset in Makkah',
+      moonset: 'Moonset in Makkah',
+      lag: 'Moon Lag Time',
+      minUnit: 'min',
+      kaabaBadge: 'Holy Kaaba · 29th Day Exam',
+    },
+  };
+  const curTexts = cardTexts[language] || cardTexts.fr;
+
+  const lagMinutes = effectiveCriterion?.lagMinutes ?? 0;
+  const isLagPositive = lagMinutes > 0;
+  const lagAbs = Math.abs(lagMinutes);
+  const lagAbsFormatted = language === 'ar' ? toArabicDigits(lagAbs.toFixed(1)) : lagAbs.toFixed(1);
+  const lagFormatted = `${isLagPositive ? '+' : '-'}${lagAbsFormatted} ${curTexts.minUnit}`;
+
+  const hasActiveEvent = !isLive && !!localSelectedEvent;
+
+  const eventDisplayTitle = useMemo(() => {
+    if (isLive || !localSelectedEvent || !effectiveCriterion) return null;
+    const dateFormatted = formatMakkahDateStr(effectiveCriterion.sunsetMecca, language);
+    switch (localSelectedEvent) {
+      case 'conjunction':
+        return language === 'ar'
+          ? `الاقتران المركزي · ${formatMakkahClock(effectiveCriterion.conjunctionDate, language)} (${dateFormatted})`
+          : language === 'en'
+          ? `Geocentric Conjunction · ${formatMakkahClock(effectiveCriterion.conjunctionDate, language)} (${dateFormatted})`
+          : `Conjonction géocentrique · ${formatMakkahClock(effectiveCriterion.conjunctionDate, language)} (${dateFormatted})`;
+      case 'sunset':
+        return language === 'ar'
+          ? `غروب الشمس بمكة · ${formatMakkahClock(effectiveCriterion.sunsetMecca, language)} (${dateFormatted})`
+          : language === 'en'
+          ? `Sunset in Makkah · ${formatMakkahClock(effectiveCriterion.sunsetMecca, language)} (${dateFormatted})`
+          : `Coucher du soleil à La Mecque · ${formatMakkahClock(effectiveCriterion.sunsetMecca, language)} (${dateFormatted})`;
+      case 'moonset':
+        return language === 'ar'
+          ? `غروب القمر بمكة · ${formatMakkahClock(effectiveCriterion.moonsetMecca, language)} (${dateFormatted})`
+          : language === 'en'
+          ? `Moonset in Makkah · ${formatMakkahClock(effectiveCriterion.moonsetMecca, language)} (${dateFormatted})`
+          : `Coucher de la lune à La Mecque · ${formatMakkahClock(effectiveCriterion.moonsetMecca, language)} (${dateFormatted})`;
+      case 'lag':
+        return language === 'ar'
+          ? `مدة المكث · ${lagFormatted} (${dateFormatted})`
+          : language === 'en'
+          ? `Moon Lag Time · ${lagFormatted} (${dateFormatted})`
+          : `Durée de présence (المكث) · ${lagFormatted} (${dateFormatted})`;
+      default:
+        return null;
+    }
+  }, [isLive, localSelectedEvent, effectiveCriterion, language, lagFormatted]);
+
+  const handleCardPress = (eventKey: 'conjunction' | 'sunset' | 'moonset' | 'lag') => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+
+    if (localSelectedEvent === eventKey && !isLive) {
+      resetToNow();
+      return;
+    }
+
+    setLocalSelectedEvent(eventKey);
+    onSelectAstroEvent?.(eventKey);
+    if (!effectiveCriterion) return;
+
+    setIsLive(false);
+
+    let targetDate: Date | null = null;
+    let targetType: 'sun' | 'moon' | 'both' = 'sun';
+
+    switch (eventKey) {
+      case 'conjunction':
+        targetDate = effectiveCriterion.conjunctionDate;
+        targetType = 'both';
+        break;
+      case 'sunset':
+        targetDate = effectiveCriterion.sunsetMecca;
+        targetType = 'sun';
+        break;
+      case 'moonset':
+        targetDate = effectiveCriterion.moonsetMecca;
+        targetType = 'moon';
+        break;
+      case 'lag':
+        targetDate = effectiveCriterion.sunsetMecca;
+        targetType = 'moon';
+        break;
+    }
+
+    if (targetDate) {
+      const newD = new Date(targetDate.getTime());
+      setCurrentDate(newD);
+      onDateChange?.(newD, false);
+      setSelectedBodyTarget(targetType === 'both' ? 'sun' : targetType);
+      const az = targetType === 'moon' ? payload.moon.azimuth : payload.sun.azimuth;
+      const alt = targetType === 'moon' ? payload.moon.altitude : payload.sun.altitude;
+      webViewRef.current?.injectJavaScript(`
+        if (window.lookAtAzimuth) window.lookAtAzimuth(${az}, ${alt});
+        true;
+      `);
+    }
+  };
+
   const resetToNow = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => { });
     setIsLive(true);
+    setLocalSelectedEvent(null);
+    onResetToLive?.();
     const now = new Date();
     setCurrentDate(now);
     onDateChange?.(now, true);
@@ -408,39 +588,180 @@ export const CelestialSphereModal: React.FC<Props> = ({
       >
         <StatusBar barStyle="light-content" backgroundColor="#000000" translucent />
 
-        {/* En-tête */}
-        <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
-          <TouchableOpacity
-            style={styles.iconBtn}
-            onPress={() => {
-              Haptics.selectionAsync().catch(() => { });
-              onClose();
-            }}
-            accessibilityLabel={language === 'ar' ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
-          >
-            <Ionicons name="close" size={24} color="#F2E7D2" />
-          </TouchableOpacity>
-
-          <View style={styles.headerTitleBox}>
-            <Text style={styles.titleText}>
-              {isRTL ? 'القبة السماوية 3D' : language === 'en' ? '3D Celestial Sphere' : 'Sphère Céleste 3D'}
-            </Text>
-            {/* Sélecteur Vue Locale vs Sainte Kaaba ou Badge Kaaba fixe */}
-            {fixedKaaba ? (
-              <View
-                style={[
-                  styles.modalViewModeBtn,
-                  styles.modalViewModeBtnActive,
-                  { paddingHorizontal: 10, paddingVertical: 2.5, marginTop: 4 },
-                  isRTL && { flexDirection: 'row-reverse' },
-                ]}
+        {/* En-tête : si fixedKaaba (Kaaba exclusive), continuité de l'examen du 29e jour sans le titre "Sphère Céleste 3D", sinon en-tête standard */}
+        {fixedKaaba ? (
+          <View style={styles.kaabaHeaderContainer}>
+            {/* Barre supérieure compacte : [X], Badge Kaaba / Examen du 29e jour, [↻] */}
+            <View style={[styles.kaabaTopBar, isRTL && { flexDirection: 'row-reverse' }]}>
+              <TouchableOpacity
+                style={styles.iconBtn}
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => { });
+                  onClose();
+                }}
+                accessibilityLabel={language === 'ar' ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
               >
-                <Text style={{ fontSize: 9 }}>🕋</Text>
-                <Text style={[styles.modalViewModeText, styles.modalViewModeTextActive, { marginStart: 4 }]}>
-                  {isRTL ? 'الكعبة' : 'Kaaba'}
+                <Ionicons name="close" size={22} color="#F2E7D2" />
+              </TouchableOpacity>
+
+              <View style={[styles.kaabaExamBadge, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Text style={{ fontSize: 11 }}>🕋</Text>
+                <Text style={styles.kaabaExamBadgeText}>
+                  {curTexts.kaabaBadge}
                 </Text>
               </View>
-            ) : (
+
+              <TouchableOpacity style={styles.iconBtn} onPress={resetToNow}>
+                <Ionicons name="refresh" size={18} color={isLive ? '#4ADE80' : '#F2E7D2'} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Grille 2x2 des 4 petites cartes interactives de l'examen astronomique */}
+            <View style={[styles.modalMetricsGrid, isRTL && { flexDirection: 'row-reverse' }]}>
+              {/* 1. Conjonction géocentrique */}
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => handleCardPress('conjunction')}
+                style={[
+                  styles.modalMetricCell,
+                  hasActiveEvent && localSelectedEvent === 'conjunction' && styles.modalMetricCellActiveGold,
+                ]}
+              >
+                <View style={[styles.modalMetricCellTop, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="sparkles" size={11} color="#CFAE68" />
+                  <Text
+                    style={[
+                      styles.modalMetricCellLabel,
+                      hasActiveEvent && localSelectedEvent === 'conjunction' && { color: '#CFAE68' },
+                      { textAlign: isRTL ? 'right' : 'left' },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {curTexts.conjunction}
+                  </Text>
+                  {hasActiveEvent && localSelectedEvent === 'conjunction' && (
+                    <Ionicons name="eye" size={11} color="#CFAE68" style={{ marginStart: 'auto' }} />
+                  )}
+                </View>
+                <Text style={[styles.modalMetricCellValue, { textAlign: isRTL ? 'right' : 'left' }]}>
+                  {formatMakkahClock(effectiveCriterion?.conjunctionDate ?? null, language)}
+                </Text>
+              </TouchableOpacity>
+
+              {/* 2. Coucher du soleil */}
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => handleCardPress('sunset')}
+                style={[
+                  styles.modalMetricCell,
+                  hasActiveEvent && localSelectedEvent === 'sunset' && styles.modalMetricCellActiveGold,
+                ]}
+              >
+                <View style={[styles.modalMetricCellTop, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Feather name="sunset" size={11} color="#CFAE68" />
+                  <Text
+                    style={[
+                      styles.modalMetricCellLabel,
+                      hasActiveEvent && localSelectedEvent === 'sunset' && { color: '#CFAE68' },
+                      { textAlign: isRTL ? 'right' : 'left' },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {curTexts.sunset}
+                  </Text>
+                  {hasActiveEvent && localSelectedEvent === 'sunset' && (
+                    <Ionicons name="eye" size={11} color="#CFAE68" style={{ marginStart: 'auto' }} />
+                  )}
+                </View>
+                <Text style={[styles.modalMetricCellValue, { textAlign: isRTL ? 'right' : 'left' }]}>
+                  {formatMakkahClock(effectiveCriterion?.sunsetMecca ?? null, language)}
+                </Text>
+              </TouchableOpacity>
+
+              {/* 3. Coucher de la lune */}
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => handleCardPress('moonset')}
+                style={[
+                  styles.modalMetricCell,
+                  hasActiveEvent && localSelectedEvent === 'moonset' && styles.modalMetricCellActiveCyan,
+                ]}
+              >
+                <View style={[styles.modalMetricCellTop, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Feather name="moon" size={11} color="#38BDF8" />
+                  <Text
+                    style={[
+                      styles.modalMetricCellLabel,
+                      hasActiveEvent && localSelectedEvent === 'moonset' && { color: '#38BDF8' },
+                      { textAlign: isRTL ? 'right' : 'left' },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {curTexts.moonset}
+                  </Text>
+                  {hasActiveEvent && localSelectedEvent === 'moonset' && (
+                    <Ionicons name="eye" size={11} color="#38BDF8" style={{ marginStart: 'auto' }} />
+                  )}
+                </View>
+                <Text style={[styles.modalMetricCellValue, { textAlign: isRTL ? 'right' : 'left' }]}>
+                  {formatMakkahClock(effectiveCriterion?.moonsetMecca ?? null, language)}
+                </Text>
+              </TouchableOpacity>
+
+              {/* 4. Durée de présence (المكث) */}
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => handleCardPress('lag')}
+                style={[
+                  styles.modalMetricCell,
+                  hasActiveEvent && localSelectedEvent === 'lag' && (isLagPositive ? styles.modalMetricCellActiveEmerald : styles.modalMetricCellActiveRed),
+                ]}
+              >
+                <View style={[styles.modalMetricCellTop, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Feather name="clock" size={11} color={isLagPositive ? '#10B981' : '#EF4444'} />
+                  <Text
+                    style={[
+                      styles.modalMetricCellLabel,
+                      hasActiveEvent && localSelectedEvent === 'lag' && { color: isLagPositive ? '#10B981' : '#EF4444' },
+                      { textAlign: isRTL ? 'right' : 'left' },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {curTexts.lag}
+                  </Text>
+                  {hasActiveEvent && localSelectedEvent === 'lag' && (
+                    <Ionicons name="eye" size={11} color={isLagPositive ? '#10B981' : '#EF4444'} style={{ marginStart: 'auto' }} />
+                  )}
+                </View>
+                <Text
+                  style={[
+                    styles.modalMetricCellValue,
+                    { color: isLagPositive ? '#10B981' : '#EF4444', textAlign: isRTL ? 'right' : 'left' },
+                  ]}
+                >
+                  {lagFormatted}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : (
+          <View style={[styles.header, isRTL && { flexDirection: 'row-reverse' }]}>
+            <TouchableOpacity
+              style={styles.iconBtn}
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => { });
+                onClose();
+              }}
+              accessibilityLabel={language === 'ar' ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
+            >
+              <Ionicons name="close" size={24} color="#F2E7D2" />
+            </TouchableOpacity>
+
+            <View style={styles.headerTitleBox}>
+              <Text style={styles.titleText}>
+                {isRTL ? 'القبة السماوية 3D' : language === 'en' ? '3D Celestial Sphere' : 'Sphère Céleste 3D'}
+              </Text>
+              {/* Sélecteur Vue Locale vs Sainte Kaaba pour les sphères non exclusives */}
               <View style={[styles.modalViewModeSelector, isRTL && { flexDirection: 'row-reverse' }]}>
                 <TouchableOpacity
                   style={[styles.modalViewModeBtn, currentViewMode === 'local' && styles.modalViewModeBtnActive]}
@@ -464,48 +785,57 @@ export const CelestialSphereModal: React.FC<Props> = ({
                   </Text>
                 </TouchableOpacity>
               </View>
-            )}
-          </View>
+            </View>
 
-          <TouchableOpacity style={styles.iconBtn} onPress={resetToNow}>
-            <Ionicons name="refresh" size={20} color={isLive ? '#4ADE80' : '#F2E7D2'} />
-          </TouchableOpacity>
-        </View>
+            <TouchableOpacity style={styles.iconBtn} onPress={resetToNow}>
+              <Ionicons name="refresh" size={20} color={isLive ? '#4ADE80' : '#F2E7D2'} />
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Double date Grégorienne & Hégirienne (Oumm al-Qura) synchronisée avec le lecteur temporel */}
         <View
           style={[
             styles.dualDateRow,
-            activeEventTitle && {
+            hasActiveEvent && {
               borderColor: '#CFAE68',
               borderWidth: 1.5,
+              backgroundColor: 'rgba(207, 174, 104, 0.12)',
             },
             isRTL && { flexDirection: 'row-reverse' },
           ]}
         >
-          <Text style={[styles.dateBadgeText, { color: activeEventTitle ? '#F2E7D2' : '#94A3B8', fontFamily: activeEventTitle ? 'Outfit_600SemiBold' : 'Outfit_500Medium' }]}>
-            {gregorianDateStr}
-          </Text>
+          {eventDisplayTitle ? (
+            <Text style={[styles.dateBadgeText, { color: '#CFAE68', fontFamily: 'Outfit_700Bold' }]}>
+              {eventDisplayTitle}
+            </Text>
+          ) : (
+            <>
+              <Text style={[styles.dateBadgeText, hasActiveEvent ? { color: '#F2E7D2', fontFamily: 'Outfit_600SemiBold' } : null]}>
+                {gregorianDateStr}
+              </Text>
 
-          <Text style={[styles.dateDividerDot, activeEventTitle && { color: '#CFAE68' }]}>·</Text>
+              <Text style={[styles.dateDividerDot, hasActiveEvent && { color: '#CFAE68' }]}>·</Text>
 
-          <Text style={[styles.dateBadgeText, { color: '#CFAE68', fontFamily: activeEventTitle ? 'Outfit_700Bold' : 'Outfit_600SemiBold' }]}>
-            {hijriDateStr}
-          </Text>
+              <Text style={[styles.dateBadgeText, { color: '#CFAE68', fontFamily: hasActiveEvent ? 'Outfit_700Bold' : 'Outfit_600SemiBold' }]}>
+                {hijriDateStr}
+              </Text>
+            </>
+          )}
         </View>
 
         {/* Stepper Temporel interactif */}
         <View
           style={[
             styles.timeStepper,
-            activeEventTitle && {
+            hasActiveEvent && {
               borderColor: 'rgba(207, 174, 104, 0.5)',
               borderWidth: 1,
             },
           ]}
         >
           <View style={[styles.timeDisplay, isRTL && { flexDirection: 'row-reverse' }]}>
-            <Text style={[styles.timeValue, activeEventTitle && { color: '#CFAE68' }]}>{payload.timeStr}</Text>
+            <Text style={[styles.timeValue, hasActiveEvent && { color: '#CFAE68' }]}>{payload.timeStr}</Text>
           </View>
 
           <View style={[styles.stepperBtns, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -518,9 +848,12 @@ export const CelestialSphereModal: React.FC<Props> = ({
             <TouchableOpacity
               style={[styles.stepBtn, isLive && styles.stepBtnActive]}
               onPress={() => {
-                const nextLive = !isLive;
-                setIsLive(nextLive);
-                onDateChange?.(currentDate, nextLive);
+                if (!isLive) {
+                  resetToNow();
+                } else {
+                  setIsLive(false);
+                  onDateChange?.(currentDate, false);
+                }
               }}
             >
               <Text style={[styles.stepBtnText, isLive && { color: '#4ADE80' }]}>
@@ -568,7 +901,17 @@ export const CelestialSphereModal: React.FC<Props> = ({
                 observerLon: payload.observerLon,
                 lstHours: payload.lstHours,
                 sun: { alt: payload.sun.altitude, az: payload.sun.azimuth },
-                moon: { alt: payload.moon.altitude, az: payload.moon.azimuth },
+                moon: {
+                  alt: payload.moon.altitude,
+                  az: payload.moon.azimuth,
+                  phaseFraction: payload.moon.phaseFraction,
+                  phaseAngle: payload.moon.phaseAngle,
+                  brightLimbAngleDeg: payload.moon.brightLimbAngleDeg,
+                  zenithLimbAngleDeg: payload.moon.zenithLimbAngleDeg,
+                  parallacticAngleDeg: payload.moon.parallacticAngleDeg,
+                  frameNumber: payload.moon.frameNumber,
+                  rotationDeg: payload.moon.rotationDeg,
+                },
                 sunTrajectory: payload.sunTrajectory,
                 moonTrajectory: payload.moonTrajectory,
                 equatorTrajectory: payload.equatorTrajectory,
@@ -646,7 +989,8 @@ export const CelestialSphereModal: React.FC<Props> = ({
             </TouchableOpacity>
           )}
 
-          {/* Bouton flottant bas-droite : Bascule vue Observateur / Externe (icône bonhomme / globe) */}
+          {/* Boutons flottants bas-droite */}
+          {/* 1. Bascule vue Observateur / Externe (icône bonhomme / globe) */}
           <TouchableOpacity
             style={[
               styles.floatBtnRight,
@@ -660,6 +1004,34 @@ export const CelestialSphereModal: React.FC<Props> = ({
               size={20}
               color={cameraMode === 'observer' ? '#38BDF8' : '#CBD5E1'}
             />
+          </TouchableOpacity>
+
+          {/* 2. Activer / Désactiver la grille céleste */}
+          <TouchableOpacity
+            style={[
+              styles.floatBtnGrid,
+              settings.showGrid && styles.floatBtnActive,
+            ]}
+            onPress={() => toggleToolbarOption('showGrid')}
+            activeOpacity={0.7}
+          >
+            <MaterialCommunityIcons
+              name="grid"
+              size={20}
+              color={settings.showGrid ? '#38BDF8' : '#CBD5E1'}
+            />
+          </TouchableOpacity>
+
+          {/* 3. Paramètres complets (+) */}
+          <TouchableOpacity
+            style={styles.floatBtnMore}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              setSettingsModalVisible(true);
+            }}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="add" size={22} color="#CBD5E1" />
           </TouchableOpacity>
 
           {/* Boutons flottants bas-gauche : Zoom (-) en haut, Zoom (+) en bas */}
@@ -691,66 +1063,6 @@ export const CelestialSphereModal: React.FC<Props> = ({
               </Text>
             </View>
           )}
-        </View>
-
-        {/* Barre d'options à cocher rapide */}
-        <View style={[styles.quickBar, isRTL && styles.quickBarRTL]}>
-          {/* Case Planètes */}
-          <TouchableOpacity
-            style={styles.checkItem}
-            onPress={() => toggleToolbarOption('showPlanets')}
-            activeOpacity={0.7}
-          >
-            <View style={[styles.sqCheck, settings.showPlanets && styles.sqCheckActive]}>
-              {settings.showPlanets && <Ionicons name="checkmark" size={13} color="#38BDF8" />}
-            </View>
-            <Text style={styles.checkText}>
-              {language === 'ar' ? 'الكواكب' : language === 'en' ? 'Planets' : 'Planètes'}
-            </Text>
-          </TouchableOpacity>
-
-          {/* Case Étoiles */}
-          <TouchableOpacity
-            style={styles.checkItem}
-            onPress={() => toggleToolbarOption('showStars')}
-            activeOpacity={0.7}
-          >
-            <View style={[styles.sqCheck, settings.showStars && styles.sqCheckActive]}>
-              {settings.showStars && <Ionicons name="checkmark" size={13} color="#38BDF8" />}
-            </View>
-            <Text style={styles.checkText}>
-              {language === 'ar' ? 'النجوم' : language === 'en' ? 'Stars' : 'Étoiles'}
-            </Text>
-          </TouchableOpacity>
-
-          {/* Case Grille */}
-          <TouchableOpacity
-            style={styles.checkItem}
-            onPress={() => toggleToolbarOption('showGrid')}
-            activeOpacity={0.7}
-          >
-            <View style={[styles.sqCheck, settings.showGrid && styles.sqCheckActive]}>
-              {settings.showGrid && <Ionicons name="checkmark" size={13} color="#38BDF8" />}
-            </View>
-            <MaterialCommunityIcons name="grid" size={14} color="#CBD5E1" style={{ marginLeft: 2 }} />
-          </TouchableOpacity>
-
-          <View style={{ flex: 1 }} />
-
-          {/* Bouton Plus... */}
-          <TouchableOpacity
-            style={styles.moreBtn}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
-              setSettingsModalVisible(true);
-            }}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="chevron-down" size={14} color="#CBD5E1" />
-            <Text style={styles.moreBtnText}>
-              {language === 'ar' ? 'المزيد...' : language === 'en' ? 'More...' : 'Plus...'}
-            </Text>
-          </TouchableOpacity>
         </View>
 
         {/* Indication d'interaction : centrage caméra (garantie sur 1 seule ligne) */}
@@ -900,6 +1212,92 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#03080A',
+  },
+  kaabaHeaderContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  kaabaTopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  kaabaExamBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(207, 174, 104, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(207, 174, 104, 0.4)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 14,
+  },
+  kaabaExamBadgeText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+    color: '#F2E7D2',
+    letterSpacing: 0.2,
+  },
+  modalMetricsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 6,
+    marginBottom: 4,
+  },
+  modalMetricCell: {
+    width: '48.8%',
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.09)',
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    gap: 2,
+  },
+  modalMetricCellActiveGold: {
+    backgroundColor: 'rgba(207, 174, 104, 0.22)',
+    borderColor: '#CFAE68',
+    borderWidth: 1.5,
+  },
+  modalMetricCellActiveCyan: {
+    backgroundColor: 'rgba(56, 189, 248, 0.20)',
+    borderColor: '#38BDF8',
+    borderWidth: 1.5,
+  },
+  modalMetricCellActiveEmerald: {
+    backgroundColor: 'rgba(16, 185, 129, 0.20)',
+    borderColor: '#10B981',
+    borderWidth: 1.5,
+  },
+  modalMetricCellActiveRed: {
+    backgroundColor: 'rgba(239, 68, 68, 0.20)',
+    borderColor: '#EF4444',
+    borderWidth: 1.5,
+  },
+  modalMetricCellTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  modalMetricCellLabel: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+    color: '#94A3B8',
+    flex: 1,
+  },
+  modalMetricCellValue: {
+    fontSize: 13,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    color: '#F2E7D2',
+    fontVariant: ['tabular-nums'],
   },
   header: {
     flexDirection: 'row',
@@ -1094,6 +1492,34 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 20,
   },
+  floatBtnGrid: {
+    position: 'absolute',
+    bottom: 56,
+    right: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  floatBtnMore: {
+    position: 'absolute',
+    bottom: 98,
+    right: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
   floatBtnZoomOut: {
     position: 'absolute',
     bottom: 56,
@@ -1137,56 +1563,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Outfit_500Medium',
     color: '#94A3B8',
-  },
-  quickBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-    gap: 18,
-  },
-  quickBarRTL: {
-    flexDirection: 'row-reverse',
-  },
-  checkItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  sqCheck: {
-    width: 18,
-    height: 18,
-    borderRadius: 3,
-    borderWidth: 1.6,
-    borderColor: '#94A3B8',
-    backgroundColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sqCheckActive: {
-    borderColor: '#38BDF8',
-    backgroundColor: '#0F2936',
-  },
-  checkText: {
-    fontSize: 12,
-    fontFamily: 'Outfit_600SemiBold',
-    color: '#E2E8F0',
-  },
-  moreBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 2,
-    paddingHorizontal: 6,
-  },
-  moreBtnText: {
-    fontSize: 12,
-    fontFamily: 'Outfit_600SemiBold',
-    color: '#E2E8F0',
   },
   telemetryHintRow: {
     flexDirection: 'row',
