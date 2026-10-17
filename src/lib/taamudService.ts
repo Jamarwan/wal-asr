@@ -1,6 +1,15 @@
 import * as Astronomy from 'astronomy-engine';
 import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION, qiblaBearingFrom } from './compass/qiblaMath';
 import { SupportedLanguage, toArabicDigits } from './i18n/translations';
+import {
+  greatCircle,
+  greatCircleToKaaba,
+  angularDifferenceDeg,
+  shadowLengthRatio,
+  shadowMmPerMeter,
+} from './taamudGeometry';
+
+export * from './taamudGeometry';
 
 export interface TaamudEvent {
   id: 'may' | 'july';
@@ -28,6 +37,10 @@ export interface TaamudEvent {
   userQiblaBearing: number; // geodesic bearing to Kaaba
   bearingDifference: number; // discrepancy |azimuth - qibla|
   userShadowBearing: number; // (userSunAzimuth + 180) % 360
+  userDistanceKaabaKm?: number; // Geodesic distance to Kaaba (km)
+  userDistanceKaabaDeg?: number; // Angular distance to Kaaba (0..180°)
+  userShadowLengthRatio?: number; // Shadow length ratio (m per m)
+  userShadowMmPerMeter?: number; // Physical shadow length in mm per 1m gnomon
   isSunUpAtUserLocation: boolean;
   countdownDays: number;
   isPassed: boolean;
@@ -204,9 +217,11 @@ export function computeTaamudData(
       userAlt = 45;
     }
 
-    const diff = Math.abs(userAz - qibla);
-    const bearingDifference = diff > 180 ? 360 - diff : diff;
+    const gc = greatCircleToKaaba(userLat, userLon);
+    const bearingDifference = angularDifferenceDeg(userAz, qibla);
     const shadowBearing = (userAz + 180) % 360;
+    const shadowRatio = shadowLengthRatio(userAlt);
+    const shadowMm = shadowMmPerMeter(Math.max(0, 90 - userAlt));
 
     const diffMs = zenith.date.getTime() - referenceDate.getTime();
     const countdownDays = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
@@ -247,6 +262,10 @@ export function computeTaamudData(
       userQiblaBearing: Number(qibla.toFixed(1)),
       bearingDifference: Number(bearingDifference.toFixed(2)),
       userShadowBearing: Number(shadowBearing.toFixed(1)),
+      userDistanceKaabaKm: Number(gc.distanceKm.toFixed(1)),
+      userDistanceKaabaDeg: Number(gc.angularDeg.toFixed(2)),
+      userShadowLengthRatio: Number(shadowRatio.toFixed(2)),
+      userShadowMmPerMeter: Number(shadowMm.toFixed(1)),
       isSunUpAtUserLocation: userAlt > 0,
       countdownDays,
       isPassed,

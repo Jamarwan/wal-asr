@@ -31,7 +31,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
 import { useQuranAudio } from '../quran/useQuranAudio';
 import { VerseShareModal } from './quran/VerseShareModal';
-import { computeTaamudData } from '../lib/taamudService';
+import { computeTaamudData, shadowLengthRatio, shadowMmPerMeter } from '../lib/taamudService';
 import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION } from '../lib/compass/qiblaMath';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { TaamudEphemerisHistoryCard } from './TaamudEphemerisHistoryCard';
@@ -292,7 +292,8 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
     const shadowLength = Math.max(18, Math.min(60, calculatedShadowLen));
     const shadowDirection = sunX < X_CENTER ? 1 : -1; // Soleil à l'Est -> Ombre vers l'Ouest
     const shadowEndX = X_CENTER + shadowDirection * shadowLength;
-    const shadowRatio = hor.altitude > 0 ? 1 / Math.tan(hor.altitude * (Math.PI / 180)) : 0;
+    const shadowRatio = shadowLengthRatio(hor.altitude);
+    const shadowMm = shadowMmPerMeter(Math.max(0, 90 - hor.altitude));
 
     // 5. Position de la Sainte Kaaba (Makkah) et du repère Qibla (Local)
     const kaabaX = X_CENTER;
@@ -317,6 +318,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
       gnomonTopY,
       shadowEndX,
       shadowRatio,
+      shadowMm,
     };
   }, [perspective, selectedEvent, lat, lon]);
 
@@ -1253,8 +1255,12 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 {perspective === 'makkah'
                   ? (isRTL ? '~ ١٫٢ مم / م (شبه منعدم)' : '~ 1.2 mm / m (Quasi-nulle)')
                   : (isRTL
-                      ? `${toArabicDigits(chartData.shadowRatio.toFixed(2))} م/م (${toArabicDigits(chartData.shadowRatio.toFixed(2))}×) · ${toArabicDigits(selectedEvent.userShadowBearing)}°`
-                      : `${chartData.shadowRatio.toFixed(2)} m/m (${chartData.shadowRatio.toFixed(2)}×) · ${selectedEvent.userShadowBearing}°`)}
+                      ? (isFinite(chartData.shadowRatio)
+                          ? `${toArabicDigits(Math.round(chartData.shadowMm))} مم/م (${toArabicDigits(chartData.shadowRatio.toFixed(2))}×) · ${toArabicDigits(selectedEvent.userShadowBearing)}°`
+                          : 'الشمس تحت الأفق')
+                      : (isFinite(chartData.shadowRatio)
+                          ? `${Math.round(chartData.shadowMm)} mm/m (${chartData.shadowRatio.toFixed(2)}×) · ${selectedEvent.userShadowBearing}°`
+                          : 'Nuit (Soleil couché)'))}
               </Text>
             </View>
             <View style={[styles.telemetryColRight, isRTL && { alignItems: 'flex-start' }]}>
