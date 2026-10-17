@@ -135,6 +135,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
   const eventJuly = taamudData.events[1];
 
   const isRTL = language === 'ar';
+  const isEn = language === 'en';
 
   // Coordonnées fixes sacrées officielles de la Kaaba
   const kaabaCoordsStr = isRTL ? '٢١°٢٥\'ش، ٣٩°٤٩\'ق' : '21°25\'N, 39°49\'E';
@@ -728,15 +729,15 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
             {/* ── REPÈRES CARDINAUX : EST (LEVER), ZÉNITH, OUEST (COUCHER) ── */}
             <G fontSize="9.5" fontWeight="700" fill="#FFFFFF" textAnchor="middle">
               <SvgText x="30" y="242">
-                {isRTL ? 'الشرق' : 'E (Lever)'}
+                {isRTL ? 'الشرق' : isEn ? 'E (Rise)' : 'E (Lever)'}
               </SvgText>
-              <SvgText x="170" y="22" fill={theme.gold} fontWeight="800">
-                {perspective === 'makkah'
-                  ? (isRTL ? `السمت ${selectedEvent.kaabaSunAltitudeDms}` : `ZÉNITH ${selectedEvent.kaabaSunAltitudeDms}`)
-                  : (isRTL ? 'الزوال الشمسي' : 'CULMINATION')}
-              </SvgText>
+              {perspective === 'local' && (
+                <SvgText x="170" y="22" fill={theme.gold} fontWeight="800">
+                  {isRTL ? 'الزوال الشمسي' : isEn ? 'CULMINATION' : 'CULMINATION (ZÉNITH)'}
+                </SvgText>
+              )}
               <SvgText x="310" y="242">
-                {isRTL ? 'الغرب' : 'O (Coucher)'}
+                {isRTL ? 'الغرب' : isEn ? 'W (Set)' : 'O (Coucher)'}
               </SvgText>
             </G>
 
@@ -807,7 +808,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               />
               <SvgText
                 x={chartData.sunX}
-                y={chartData.sunY - 16}
+                y={chartData.sunY <= 45 ? 18 : chartData.sunY - 16}
                 fontSize="10"
                 fontWeight="800"
                 fill="#050C16"
@@ -817,15 +818,19 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               >
                 {perspective === 'makkah'
                   ? (isRTL
-                      ? `الشمس (${selectedEvent.kaabaSunAltitudeDms})`
-                      : `Soleil (${selectedEvent.kaabaSunAltitudeDms})`)
+                      ? `الشمس في السمت (${selectedEvent.kaabaSunAltitudeDms})`
+                      : isEn
+                      ? `Sun at Zenith (${selectedEvent.kaabaSunAltitudeDms})`
+                      : `Soleil au Zénith (${selectedEvent.kaabaSunAltitudeDms})`)
                   : (isRTL
                       ? `الشمس (${toArabicDigits(chartData.sunAlt.toFixed(1))}\u00B0)`
+                      : isEn
+                      ? `Sun (${chartData.sunAlt.toFixed(1)}\u00B0)`
                       : `Soleil (${chartData.sunAlt.toFixed(1)}\u00B0)`)}
               </SvgText>
               <SvgText
                 x={chartData.sunX}
-                y={chartData.sunY - 16}
+                y={chartData.sunY <= 45 ? 18 : chartData.sunY - 16}
                 fontSize="10"
                 fontWeight="800"
                 fill={theme.gold}
@@ -833,10 +838,14 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               >
                 {perspective === 'makkah'
                   ? (isRTL
-                      ? `الشمس (${selectedEvent.kaabaSunAltitudeDms})`
-                      : `Soleil (${selectedEvent.kaabaSunAltitudeDms})`)
+                      ? `الشمس في السمت (${selectedEvent.kaabaSunAltitudeDms})`
+                      : isEn
+                      ? `Sun at Zenith (${selectedEvent.kaabaSunAltitudeDms})`
+                      : `Soleil au Zénith (${selectedEvent.kaabaSunAltitudeDms})`)
                   : (isRTL
                       ? `الشمس (${toArabicDigits(chartData.sunAlt.toFixed(1))}\u00B0)`
+                      : isEn
+                      ? `Sun (${chartData.sunAlt.toFixed(1)}\u00B0)`
                       : `Soleil (${chartData.sunAlt.toFixed(1)}\u00B0)`)}
               </SvgText>
             </G>
