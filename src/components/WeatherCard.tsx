@@ -460,7 +460,7 @@ export function WeatherCard({
           <View style={styles.heroIconContainer}>
             {!weather.isDay && CLEAR_NIGHT_CODES.includes(weather.conditionCode) ? (
               <MoonPhaseIcon
-                size={84}
+                size={76}
                 lat={lat ?? weather.lat}
                 lon={lon ?? weather.lon}
                 moonFraction={ephem?.moonFraction}
@@ -475,7 +475,7 @@ export function WeatherCard({
               <WeatherLottieIcon
                 conditionCode={weather.conditionCode}
                 isDay={weather.isDay}
-                size={116}
+                size={108}
                 loop={true}
                 autoPlay={true}
               />
@@ -1750,7 +1750,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   heroIconContainer: {
-    width: 116,
+    width: 108,
     height: 74,
     alignItems: 'center',
     justifyContent: 'center',

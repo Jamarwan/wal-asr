@@ -14,6 +14,8 @@ import Svg, {
   G,
   Rect,
   Circle,
+  Ellipse,
+  Polygon,
   Line,
   Path,
   Defs,
@@ -57,6 +59,26 @@ const TRANSLATION_EN =
 // Assets officiels Wal-Asr
 const KAABA_CREAM_IMG = require('../../assets/icones-menus/kaaba_cream.png');
 const SUN_IMG = require('../assets/celestial/sun.png');
+
+// Constellation d'étoiles célestes avec aigrettes de diffraction
+const CELESTIAL_STARS = [
+  { cx: 42, cy: 45, r: 0.9, op: 0.7, spike: false },
+  { cx: 78, cy: 80, r: 1.2, op: 0.85, spike: false },
+  { cx: 105, cy: 52, r: 0.7, op: 0.5, spike: false },
+  { cx: 135, cy: 95, r: 1.0, op: 0.75, spike: false },
+  { cx: 205, cy: 60, r: 0.8, op: 0.6, spike: false },
+  { cx: 235, cy: 90, r: 1.3, op: 0.9, spike: true },
+  { cx: 268, cy: 55, r: 0.8, op: 0.65, spike: false },
+  { cx: 295, cy: 75, r: 1.1, op: 0.8, spike: false },
+  { cx: 58, cy: 130, r: 0.8, op: 0.55, spike: false },
+  { cx: 85, cy: 165, r: 1.0, op: 0.7, spike: false },
+  { cx: 125, cy: 145, r: 0.7, op: 0.45, spike: false },
+  { cx: 215, cy: 140, r: 0.9, op: 0.65, spike: false },
+  { cx: 255, cy: 155, r: 1.2, op: 0.85, spike: true },
+  { cx: 285, cy: 135, r: 0.8, op: 0.5, spike: false },
+  { cx: 48, cy: 195, r: 0.7, op: 0.4, spike: false },
+  { cx: 298, cy: 190, r: 0.7, op: 0.4, spike: false },
+];
 
 interface Props {
   lat: number;
@@ -190,7 +212,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
     setPerspective(p);
   };
 
-  // ── MOTEUR ASTRONOMIQUE RÉEL : VOÛTE CÉLESTE NATURELLE HARMONIEUSE (EST -> ZÉNITH -> OUEST) ──
+  // ── MOTEUR ASTRONOMIQUE : VOÛTE CÉLESTE HARMONIQUE DOUCE (DÔME NATUREL EST -> ZÉNITH -> OUEST) ──
   // Paramètres géométriques SVG : Largeur 340, Hauteur 260
   // X : 30 = Horizon Est (Lever), 170 = Méridien / Zénith, 310 = Horizon Ouest (Coucher)
   // Y : 225 = Horizon (0°), 35 = Zénith (90°) -> Portée Alt = 190 px
@@ -198,9 +220,9 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
     const X_CENTER = 170;
     const X_EAST = 30;
     const X_WEST = 310;
-    const Y_HORIZON = 225;
-    const Y_ZENITH = 35;
-    const ALT_SPAN = Y_HORIZON - Y_ZENITH; // 190 px pour 90°
+    const Y_HORIZON = 205; // Base de l'horizon, offrant 75px d'espace aéré pour le sol et les badges
+    const Y_ZENITH = 38;  // Zénith (90°)
+    const ALT_SPAN = Y_HORIZON - Y_ZENITH; // 167 px pour 90°
 
     const obs =
       perspective === 'makkah'
@@ -209,60 +231,92 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
 
     const transitDate = selectedEvent.utcDate;
 
-    // 1. Position exacte du Soleil au transit (culmination)
+    // 1. Éphéméride du Soleil au moment exact du Ta'amud
     const eq = Astronomy.Equator(Astronomy.Body.Sun, transitDate, obs, true, true);
     const hor = Astronomy.Horizon(transitDate, obs, eq.ra, eq.dec, 'normal');
-    const sunCulmAlt = Math.max(0, hor.altitude);
-    const sunX = X_CENTER;
-    const sunY = Y_HORIZON - (sunCulmAlt / 90) * ALT_SPAN;
 
-    // 2. Trajectoire diurne continue et fluide de l'Est à l'Ouest (Voûte céleste naturelle)
-    let halfDayHours = 6.2; // Valeur diurne fin mai / mi-juillet
-    try {
-      const riseSearch = Astronomy.SearchRiseSet(
-        Astronomy.Body.Sun,
-        obs,
-        -1,
-        new Date(transitDate.getTime() - 12 * 3600000),
-        1
-      );
-      if (riseSearch) {
-        halfDayHours = Math.abs(transitDate.getTime() - riseSearch.date.getTime()) / 3600000;
-      }
-    } catch {}
+    // Déclinaison solaire et culmination maximale de la journée
+    const dec = eq.dec;
+    const obsLat = perspective === 'makkah' ? KAABA_LAT : lat;
+    const maxAltOfDay =
+      perspective === 'makkah'
+        ? Math.max(89.5, hor.altitude)
+        : Math.max(12, Math.min(90, 90 - Math.abs(obsLat - dec)));
 
+    // 2. Voûte Céleste Harmonique & Majestueuse (Dôme céleste stable et strictement identique dans les deux vues)
+    // Utilise une arche harmonique continue sin(θ)^0.70 pour une courbure sphérique douce et naturelle
+    const numSteps = 70;
     const pathDPoints: string[] = [];
-    const numSteps = 50;
     for (let i = 0; i <= numSteps; i++) {
       const frac = i / numSteps; // 0 (lever) -> 0.5 (culmination) -> 1 (coucher)
-      const tHour = (frac - 0.5) * 2 * halfDayHours;
-      const sampleTime = new Date(transitDate.getTime() + tHour * 3600000);
-      const sEq = Astronomy.Equator(Astronomy.Body.Sun, sampleTime, obs, true, true);
-      const sHor = Astronomy.Horizon(sampleTime, obs, sEq.ra, sEq.dec, 'normal');
-      const alt = Math.max(0, sHor.altitude);
-
+      const theta = frac * Math.PI;
       const pxX = X_EAST + frac * (X_WEST - X_EAST);
-      const pxY = Y_HORIZON - (alt / 90) * ALT_SPAN;
+      const archFactor = Math.pow(Math.sin(theta), 0.7);
+      const pxY = Y_HORIZON - archFactor * ALT_SPAN;
       pathDPoints.push(`${i === 0 ? 'M' : 'L'} ${pxX.toFixed(1)} ${pxY.toFixed(1)}`);
     }
 
-    // 3. Position de la Sainte Kaaba sur la carte
-    let kaabaX = X_CENTER;
-    let kaabaY = Y_HORIZON - 14;
-    if (perspective === 'local') {
-      const qiblaDelta = ((selectedEvent.userQiblaBearing - 180 + 540) % 360) - 180;
-      kaabaX = Math.max(50, Math.min(290, X_CENTER + (qiblaDelta / 90) * 55));
-      kaabaY = Y_HORIZON - 14;
+    const trajectoryPathD = pathDPoints.join(' ');
+    const trajectoryFillD = `${trajectoryPathD} L ${X_WEST} ${Y_HORIZON} L ${X_EAST} ${Y_HORIZON} Z`;
+
+    // 3. Position physique exacte du Soleil sur la voûte céleste
+    let sunX = X_CENTER;
+    let sunY = Y_HORIZON - (Math.max(0, hor.altitude) / 90) * ALT_SPAN;
+    const isDaylight = hor.altitude > 0;
+
+    if (perspective === 'makkah') {
+      sunX = X_CENTER;
+      sunY = Y_HORIZON - (Math.max(0, hor.altitude) / 90) * ALT_SPAN; // ~38 px (zénith)
+    } else {
+      // En vue locale : le Soleil est positionné rigoureusement sur la même voûte céleste
+      const clampedAlt = Math.max(0, Math.min(90, hor.altitude));
+      const altFraction = clampedAlt / 90;
+      const thetaBase = Math.asin(Math.min(1, Math.max(0, Math.pow(altFraction, 1 / 0.7))));
+      const isMorning = hor.azimuth < 180;
+      const theta = isMorning ? thetaBase : Math.PI - thetaBase;
+      const sunFrac = theta / Math.PI;
+      sunX = X_EAST + sunFrac * (X_WEST - X_EAST);
+      sunY = Y_HORIZON - altFraction * ALT_SPAN;
     }
+
+    // 4. Géométrie du Gnomon et ombre portée (En vue locale)
+    const gnomonBaseX = X_CENTER;
+    const gnomonBaseY = Y_HORIZON; // 205
+    const gnomonHeight = 35;
+    const gnomonTopX = X_CENTER;
+    const gnomonTopY = Y_HORIZON - gnomonHeight; // 170
+
+    // Ombre au sol projetée à l'opposé de la direction solaire
+    const sunAltRad = Math.max(15, hor.altitude) * (Math.PI / 180);
+    const calculatedShadowLen = gnomonHeight / Math.tan(sunAltRad);
+    const shadowLength = Math.max(18, Math.min(60, calculatedShadowLen));
+    const shadowDirection = sunX < X_CENTER ? 1 : -1; // Soleil à l'Est -> Ombre vers l'Ouest
+    const shadowEndX = X_CENTER + shadowDirection * shadowLength;
+    const shadowRatio = hor.altitude > 0 ? 1 / Math.tan(hor.altitude * (Math.PI / 180)) : 0;
+
+    // 5. Position de la Sainte Kaaba (Makkah) et du repère Qibla (Local)
+    const kaabaX = X_CENTER;
+    const kaabaY = 186; // Posée majestueusement sur l'horizon à La Mecque (Zénith 90°)
+    const qiblaX = sunX < X_CENTER ? Math.min(130, Math.max(50, sunX)) : Math.max(210, Math.min(290, sunX));
 
     return {
       sunX,
       sunY,
       sunAlt: hor.altitude,
       sunAz: hor.azimuth,
-      trajectoryPathD: pathDPoints.join(' '),
+      maxAltOfDay,
+      isDaylight,
+      trajectoryPathD,
+      trajectoryFillD,
       kaabaX,
       kaabaY,
+      qiblaX,
+      gnomonBaseX,
+      gnomonBaseY,
+      gnomonTopX,
+      gnomonTopY,
+      shadowEndX,
+      shadowRatio,
     };
   }, [perspective, selectedEvent, lat, lon]);
 
@@ -644,160 +698,438 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
         </View>
 
         {/* ── CARTE CÉLESTE HARMONIEUSE (DÔME NATUREL EST -> ZÉNITH -> OUEST) ── */}
-        <View style={[styles.canvasBox, { borderColor: theme.line, backgroundColor: isDark ? '#050C16' : '#0B1A2C' }]}>
-          <Svg width="100%" height={240} viewBox="0 0 340 260" preserveAspectRatio="none">
+        <View style={[styles.canvasBox, { borderColor: theme.line, backgroundColor: isDark ? '#020712' : '#07162C' }]}>
+          <Svg width="100%" height={280} viewBox="0 0 340 280" preserveAspectRatio="none">
             <Defs>
               <SvgLinearGradient id="meridianSkyBg" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0%" stopColor={isDark ? '#050C16' : '#0B1A2C'} />
-                <Stop offset="50%" stopColor={isDark ? '#0B1A2C' : '#12273D'} />
-                <Stop offset="85%" stopColor={isDark ? '#12273D' : '#1C3852'} />
-                <Stop offset="100%" stopColor={isDark ? '#1C3852' : '#23496B'} />
+                <Stop offset="0%" stopColor={isDark ? '#020712' : '#07162C'} />
+                <Stop offset="45%" stopColor={isDark ? '#061324' : '#0D2545'} />
+                <Stop offset="75%" stopColor={isDark ? '#0C1F38' : '#143765'} />
+                <Stop offset="100%" stopColor={isDark ? '#122B4D' : '#1B477D'} />
               </SvgLinearGradient>
 
-              <SvgRadialGradient id="sunGlowFilter" cx="50%" cy="50%" r="50%">
-                <Stop offset="0%" stopColor="#FFFBEB" stopOpacity="0.9" />
-                <Stop offset="35%" stopColor={theme.goldLight} stopOpacity="0.5" />
-                <Stop offset="70%" stopColor={theme.gold} stopOpacity="0.2" />
+              {/* Remplissage volumétrique atmosphérique lumineux sous l'arche diurne */}
+              <SvgLinearGradient id="celestialArcFill" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0%" stopColor={theme.goldLight} stopOpacity="0.22" />
+                <Stop offset="30%" stopColor={theme.gold} stopOpacity="0.12" />
+                <Stop offset="75%" stopColor={theme.gold} stopOpacity="0.04" />
+                <Stop offset="100%" stopColor={theme.gold} stopOpacity="0" />
+              </SvgLinearGradient>
+
+              {/* Faisceau zénithal sacré (Ta'āmud à La Mecque) */}
+              <SvgLinearGradient id="zenithBeamGrad" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
+                <Stop offset="25%" stopColor={theme.goldLight} stopOpacity="0.28" />
+                <Stop offset="70%" stopColor={theme.gold} stopOpacity="0.12" />
+                <Stop offset="100%" stopColor={theme.gold} stopOpacity="0.02" />
+              </SvgLinearGradient>
+
+              {/* Plateforme / étagère d'horizon */}
+              <SvgLinearGradient id="groundShelfGrad" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0%" stopColor={isDark ? '#081320' : '#0D2138'} stopOpacity="0.95" />
+                <Stop offset="100%" stopColor={isDark ? '#02060C' : '#06101C'} stopOpacity="1" />
+              </SvgLinearGradient>
+
+              {/* Couronne solaire multi-couches */}
+              <SvgRadialGradient id="sunOuterCorona" cx="50%" cy="50%" r="50%">
+                <Stop offset="0%" stopColor="#FFF9E6" stopOpacity="0.45" />
+                <Stop offset="50%" stopColor={theme.goldLight} stopOpacity="0.18" />
+                <Stop offset="100%" stopColor={theme.gold} stopOpacity="0" />
+              </SvgRadialGradient>
+              <SvgRadialGradient id="sunInnerCorona" cx="50%" cy="50%" r="50%">
+                <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
+                <Stop offset="40%" stopColor="#FFE082" stopOpacity="0.65" />
+                <Stop offset="80%" stopColor={theme.gold} stopOpacity="0.25" />
+                <Stop offset="100%" stopColor={theme.gold} stopOpacity="0" />
+              </SvgRadialGradient>
+
+              {/* Gnomon métallique or précieux */}
+              <SvgLinearGradient id="gnomonGrad" x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0%" stopColor="#B38728" />
+                <Stop offset="50%" stopColor="#FBF5B7" />
+                <Stop offset="100%" stopColor="#AA771C" />
+              </SvgLinearGradient>
+
+              {/* Cour d'honneur du Mataf autour de la Kaaba */}
+              <SvgRadialGradient id="matafGrad" cx="50%" cy="50%" r="50%">
+                <Stop offset="0%" stopColor={theme.goldLight} stopOpacity="0.28" />
+                <Stop offset="70%" stopColor={theme.gold} stopOpacity="0.08" />
                 <Stop offset="100%" stopColor={theme.gold} stopOpacity="0" />
               </SvgRadialGradient>
             </Defs>
 
-            {/* FOND DU CIEL (Remplit 100% de canvasBox sans bordure interne) */}
-            <Rect x="0" y="0" width="340" height="260" fill="url(#meridianSkyBg)" />
+            {/* FOND DU CIEL CÉLESTE */}
+            <Rect x="0" y="0" width="340" height="280" fill="url(#meridianSkyBg)" />
 
-            {/* ÉTOILES DU FOND CÉLESTE */}
-            <G opacity="0.65">
-              <Circle cx="45" cy="50" r="0.8" fill="#FFFFFF" />
-              <Circle cx="110" cy="70" r="1.1" fill="#FFFFFF" />
-              <Circle cx="290" cy="55" r="0.9" fill="#FFFFFF" />
-              <Circle cx="70" cy="120" r="0.8" fill="#FFFFFF" />
-              <Circle cx="270" cy="110" r="0.8" fill="#FFFFFF" />
-              <Circle cx="220" cy="65" r="1.0" fill="#FFFFFF" />
-              <Circle cx="90" cy="180" r="0.8" fill="#FFFFFF" />
-              <Circle cx="250" cy="175" r="0.8" fill="#FFFFFF" />
+            {/* ÉTOILES CÉLESTES SCINTILLANTES AVEC AIGRETTES DE DIFFRACTION */}
+            <G>
+              {CELESTIAL_STARS.map((s, idx) => (
+                <G key={`star-${idx}`} opacity={s.op}>
+                  <Circle cx={s.cx} cy={s.cy} r={s.r} fill="#FFFFFF" />
+                  {s.spike && (
+                    <>
+                      <Line x1={s.cx - 3.5} y1={s.cy} x2={s.cx + 3.5} y2={s.cy} stroke="#FFFFFF" strokeWidth="0.6" opacity="0.8" />
+                      <Line x1={s.cx} y1={s.cy - 3.5} x2={s.cx} y2={s.cy + 3.5} stroke="#FFFFFF" strokeWidth="0.6" opacity="0.8" />
+                    </>
+                  )}
+                </G>
+              ))}
             </G>
 
-            {/* ── GRADUATIONS D'ALTITUDE Y (0°, 30°, 60°, 90°) ── */}
-            {[90, 60, 30, 0].map((deg) => {
-              const y = 225 - (deg / 90) * 190;
+            {/* REMPLISSAGE VOLUMÉTRIQUE ATMOSPHÉRIQUE SOUS L'ARCHE */}
+            {chartData.trajectoryFillD ? (
+              <Path d={chartData.trajectoryFillD} fill="url(#celestialArcFill)" />
+            ) : null}
+
+            {/* TRAJECTOIRE CÉLESTE DIURNE HARMONIQUE & SOUPLE (DOUBLE CONTOUR OR) */}
+            {chartData.trajectoryPathD ? (
+              <>
+                <Path
+                  d={chartData.trajectoryPathD}
+                  stroke={theme.goldLight}
+                  strokeWidth="3.6"
+                  fill="none"
+                  strokeOpacity="0.22"
+                />
+                <Path
+                  d={chartData.trajectoryPathD}
+                  stroke={theme.gold}
+                  strokeWidth="1.8"
+                  fill="none"
+                  strokeOpacity="0.95"
+                />
+              </>
+            ) : null}
+
+            {/* GRADUATIONS D'ALTITUDE Y (30°, 60°, 90°) AVEC MICRO-BADGES */}
+            {[90, 60, 30].map((deg) => {
+              const y = 205 - (deg / 90) * 167;
               const isNinety = deg === 90;
               return (
                 <G key={`alt-${deg}`}>
+                  <Rect
+                    x="5"
+                    y={y - 7}
+                    width="22"
+                    height="14"
+                    rx="4"
+                    fill="rgba(4, 10, 20, 0.75)"
+                    stroke={isNinety ? theme.gold : 'rgba(255, 255, 255, 0.22)'}
+                    strokeWidth="0.6"
+                  />
                   <SvgText
-                    x="22"
+                    x="16"
                     y={y + 3.5}
-                    fontSize="9.5"
+                    fontSize="8.5"
                     fontWeight="700"
-                    fill={isNinety ? theme.gold : '#FFFFFF'}
-                    textAnchor="end"
+                    fill={isNinety ? theme.gold : '#E2E8F0'}
+                    textAnchor="middle"
                   >
                     {isRTL ? `${toArabicDigits(deg)}\u00B0` : `${deg}\u00B0`}
                   </SvgText>
 
+                  {/* Ligne pointillée d'altitude */}
                   <Line
-                    x1="26"
+                    x1="29"
                     y1={y}
-                    x2="32"
+                    x2="311"
                     y2={y}
-                    stroke={isNinety ? theme.gold : '#FFFFFF'}
-                    strokeWidth="1"
-                    opacity="0.8"
-                  />
-                  <Line
-                    x1="308"
-                    y1={y}
-                    x2="314"
-                    y2={y}
-                    stroke={isNinety ? theme.gold : '#FFFFFF'}
-                    strokeWidth="1"
-                    opacity="0.8"
-                  />
-                  <Line
-                    x1="32"
-                    y1={y}
-                    x2="308"
-                    y2={y}
-                    stroke={isNinety ? theme.gold : '#FFFFFF'}
-                    strokeDasharray="2,4"
-                    strokeWidth="0.6"
-                    opacity={isNinety ? 0.6 : 0.3}
+                    stroke={isNinety ? theme.gold : 'rgba(255, 255, 255, 0.22)'}
+                    strokeDasharray={isNinety ? '3,3' : '2,4'}
+                    strokeWidth={isNinety ? '0.9' : '0.5'}
+                    opacity={isNinety ? 0.8 : 0.4}
                   />
                 </G>
               );
             })}
 
-            {/* ── REPÈRES CARDINAUX : EST (LEVER), ZÉNITH, OUEST (COUCHER) ── */}
-            <G fontSize="9.5" fontWeight="700" fill="#FFFFFF" textAnchor="middle">
-              <SvgText x="30" y="242">
-                {isRTL ? 'الشرق' : isEn ? 'E (Rise)' : 'E (Lever)'}
-              </SvgText>
-              {perspective === 'local' && (
-                <SvgText x="170" y="22" fill={theme.gold} fontWeight="800">
-                  {isRTL ? 'الزوال الشمسي' : isEn ? 'CULMINATION' : 'CULMINATION (ZÉNITH)'}
-                </SvgText>
-              )}
-              <SvgText x="310" y="242">
-                {isRTL ? 'الغرب' : isEn ? 'W (Set)' : 'O (Coucher)'}
-              </SvgText>
-            </G>
-
             {/* AXE MÉRIDIEN VERTICAL CENTRAL */}
             <Line
               x1="170"
-              y1="26"
+              y1="28"
               x2="170"
-              y2="225"
+              y2="205"
               stroke={theme.gold}
-              strokeDasharray="3,3"
+              strokeDasharray="3,4"
               strokeWidth="0.8"
-              opacity="0.6"
+              opacity="0.38"
             />
 
-            {/* ── TRAJECTOIRE CÉLESTE DIURNE COMPLÈTE & HARMONIEUSE ── */}
-            {chartData.trajectoryPathD ? (
-              <Path
-                d={chartData.trajectoryPathD}
-                stroke={theme.goldLight}
-                strokeWidth="1.8"
-                fill="none"
-                strokeOpacity="0.9"
-              />
-            ) : null}
+            {/* BANDEAU SUPÉRIEUR (ZÉNITH / MÉRIDIEN) */}
+            {perspective === 'makkah' ? (
+              <G>
+                <Rect
+                  x="80"
+                  y="7"
+                  width="180"
+                  height="18"
+                  rx="9"
+                  fill="rgba(4, 10, 20, 0.88)"
+                  stroke={theme.gold}
+                  strokeWidth="0.8"
+                />
+                <SvgText x="170" y="19.5" fill={theme.gold} fontSize="9" fontWeight="800" textAnchor="middle">
+                  {isRTL ? '✦ السمت الشمسي التام • ٩٠°' : isEn ? '✦ SOLAR ZENITH CULMINATION • 90°' : '✦ ZÉNITH SOLAIRE • CULMINATION 90°'}
+                </SvgText>
+              </G>
+            ) : (
+              <G>
+                <Rect
+                  x="90"
+                  y="7"
+                  width="160"
+                  height="18"
+                  rx="9"
+                  fill="rgba(4, 10, 20, 0.88)"
+                  stroke="rgba(230, 198, 135, 0.5)"
+                  strokeWidth="0.8"
+                />
+                <SvgText x="170" y="19.5" fill={theme.goldLight} fontSize="9" fontWeight="700" textAnchor="middle">
+                  {isRTL
+                    ? `الميريديان المحلي (أوج ${toArabicDigits(chartData.maxAltOfDay.toFixed(1))}\u00B0)`
+                    : isEn
+                    ? `LOCAL MERIDIAN (Peak ${chartData.maxAltOfDay.toFixed(1)}°)`
+                    : `MÉRIDIEN LOCAL (Zénith ${chartData.maxAltOfDay.toFixed(1)}°)`}
+                </SvgText>
+              </G>
+            )}
 
-            {/* LIGNE D'HORIZON (ALT = 0°) */}
-            <Line x1="26" y1="225" x2="314" y2="225" stroke="#FFFFFF" strokeWidth="1.2" opacity="0.8" />
+            {/* SOCLE D'HORIZON SPACIEUX (Y = 205 À 280) */}
+            <Rect x="0" y="205" width="340" height="75" fill="url(#groundShelfGrad)" />
+            <Line x1="0" y1="205" x2="340" y2="205" stroke={theme.gold} strokeWidth="1.2" opacity="0.8" />
 
-            {/* RAYON DE LUMIÈRE VERTICAL (ZÉNITH KAABA EN MODE MAKKAH) */}
+            {/* REPÈRES CARDINAUX : EST (LEVER), OUEST (COUCHER) CLAIREMENT DÉGAGÉS */}
+            <G fontSize="9" fontWeight="700" fill="#E2E8F0" textAnchor="middle">
+              <SvgText x="32" y="224">
+                {isRTL ? 'الشرق (شروق)' : isEn ? 'E (Rise)' : 'E (Lever)'}
+              </SvgText>
+              <SvgText x="308" y="224">
+                {isRTL ? 'الغرب (غروب)' : isEn ? 'W (Set)' : 'O (Coucher)'}
+              </SvgText>
+            </G>
+
+            {/* ── RENDU EN MODE MAKKAH (ZÉNITH ET KAABA) ── */}
             {perspective === 'makkah' && (
+              <G>
+                {/* 1. FAISCEAU ZÉNITHAL SACRÉ DU TA'ĀMUD */}
+                <Polygon points="166,48 174,48 186,176 154,176" fill="url(#zenithBeamGrad)" />
+                <Line
+                  x1="170"
+                  y1="48"
+                  x2="170"
+                  y2="176"
+                  stroke={theme.gold}
+                  strokeDasharray="3,3"
+                  strokeWidth="1.2"
+                  opacity="0.8"
+                />
+
+                {/* 2. COUR DU MATAF AUTOUR DE LA KAABA */}
+                <Ellipse cx="170" cy="204" rx="26" ry="6" fill="url(#matafGrad)" stroke={theme.gold} strokeWidth="0.8" strokeDasharray="3,2" />
+
+                {/* 3. SAINTE KAABA SUR L'HORIZON */}
+                <Circle cx="170" cy="186" r="18" stroke={theme.goldLight} strokeWidth="0.8" strokeDasharray="3,3" opacity="0.6" />
+                <SvgImage
+                  href={KAABA_CREAM_IMG}
+                  x={170 - 14}
+                  y={186 - 14}
+                  width="28"
+                  height="28"
+                  preserveAspectRatio="xMidYMid meet"
+                />
+
+                {/* 4. BADGE OFFICIEL OMBRE NULLE AU SOL PARFAITEMENT DÉGAGÉ */}
+                <Rect
+                  x="65"
+                  y="244"
+                  width="210"
+                  height="24"
+                  rx="12"
+                  fill="rgba(3, 8, 16, 0.94)"
+                  stroke={theme.gold}
+                  strokeWidth="1"
+                />
+                <SvgText x="170" y="260" fill={theme.gold} fontSize="9.5" fontWeight="800" textAnchor="middle">
+                  {isRTL ? '✦ ظل الشاخص = ٠ مم (سمت ٩٠°)' : '✦ Ombre au sol = 0 mm (Zénith 90°)'}
+                </SvgText>
+              </G>
+            )}
+
+            {/* ── RENDU EN MODE LOCAL (GNOMON, OMBRE & ALIGNEMENT QIBLA) ── */}
+            {perspective === 'local' && (
+              <G>
+                {/* 1. LE GNOMON PHYSIQUE EN OR MÉTALLIQUE */}
+                {/* Socle du gnomon */}
+                <Rect x="163" y="203" width="14" height="4" rx="2" fill={theme.gold} />
+                {/* Fût vertical du gnomon */}
+                <Line
+                  x1={chartData.gnomonBaseX}
+                  y1={chartData.gnomonBaseY}
+                  x2={chartData.gnomonTopX}
+                  y2={chartData.gnomonTopY}
+                  stroke="url(#gnomonGrad)"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+                {/* Sphère sommitale */}
+                <Circle cx={chartData.gnomonTopX} cy={chartData.gnomonTopY} r="3" fill={theme.gold} />
+                <SvgText x={chartData.gnomonTopX} y={chartData.gnomonTopY - 6} fill={theme.gold} fontSize="8.5" fontWeight="700" textAnchor="middle">
+                  {isRTL ? 'شاخص' : 'Gnomon'}
+                </SvgText>
+
+                {/* 2. RAYON SOLAIRE DIRECT DEPUIS LE SOLEIL VERS LE SOMMET DU GNOMON */}
+                <Line
+                  x1={chartData.sunX}
+                  y1={chartData.sunY}
+                  x2={chartData.gnomonTopX}
+                  y2={chartData.gnomonTopY}
+                  stroke="#FFE599"
+                  strokeDasharray="3,3"
+                  strokeWidth="1"
+                  opacity="0.8"
+                />
+
+                {/* 3. OMBRE PHYSIQUE PROJETÉE SUR LE SOL (OPPOSÉE AU SOLEIL) */}
+                <Line
+                  x1={chartData.gnomonBaseX}
+                  y1="205"
+                  x2={chartData.shadowEndX}
+                  y2="205"
+                  stroke="#000000"
+                  strokeWidth="4.5"
+                  opacity="0.75"
+                  strokeLinecap="round"
+                />
+                <Line
+                  x1={chartData.gnomonBaseX}
+                  y1="205"
+                  x2={chartData.shadowEndX}
+                  y2="205"
+                  stroke={theme.gold}
+                  strokeWidth="1.2"
+                  strokeDasharray="2,2"
+                  opacity="0.85"
+                />
+                <SvgText
+                  x={(chartData.gnomonBaseX + chartData.shadowEndX) / 2}
+                  y="219"
+                  fill={theme.textMuted}
+                  fontSize="8"
+                  fontWeight="600"
+                  textAnchor="middle"
+                >
+                  {isRTL
+                    ? `الظل (${toArabicDigits(chartData.shadowRatio.toFixed(2))}×)`
+                    : `Ombre (${chartData.shadowRatio.toFixed(2)}×)`}
+                </SvgText>
+
+                {/* 4. ALIGNEMENT TERRESTRE DE LA QIBLA (AU SOL, STRICTEMENT OPPOSÉ À L'OMBRE) */}
+                {/* Ligne sacrée de la Qibla tracée au sol depuis le gnomon vers l'azimut de La Mecque */}
+                <Line
+                  x1={chartData.gnomonBaseX}
+                  y1="205"
+                  x2={chartData.qiblaX}
+                  y2="205"
+                  stroke={theme.emerald}
+                  strokeWidth="2.5"
+                  strokeDasharray="4,2"
+                />
+                <SvgText
+                  x={(chartData.gnomonBaseX + chartData.qiblaX) / 2}
+                  y="219"
+                  fill={theme.emerald}
+                  fontSize="8"
+                  fontWeight="700"
+                  textAnchor="middle"
+                >
+                  {isRTL ? 'اتجاه القبلة' : 'Axe Qibla'}
+                </SvgText>
+
+                {/* Marqueur directionnel Qibla sur l'horizon */}
+                <G>
+                  <Circle
+                    cx={chartData.qiblaX}
+                    cy="205"
+                    r="10"
+                    fill="rgba(4, 10, 20, 0.92)"
+                    stroke={theme.emerald}
+                    strokeWidth="1.2"
+                  />
+                  {/* Flèche directionnelle vers la Qibla */}
+                  <Polygon
+                    points={chartData.qiblaX < chartData.gnomonBaseX
+                      ? `${chartData.qiblaX - 5},205 ${chartData.qiblaX + 3},200 ${chartData.qiblaX + 3},210`
+                      : `${chartData.qiblaX + 5},205 ${chartData.qiblaX - 3},200 ${chartData.qiblaX - 3},210`}
+                    fill={theme.emerald}
+                  />
+                  <SvgText
+                    x={chartData.qiblaX}
+                    y="191"
+                    fontSize="8.5"
+                    fontWeight="800"
+                    fill={theme.emerald}
+                    textAnchor="middle"
+                  >
+                    {isRTL ? 'القبلة' : 'Qibla'}
+                  </SvgText>
+                </G>
+
+                {/* 5. BADGE D'ALIGNEMENT QIBLA AU BAS DE LA CARTE PARFAITEMENT DÉGAGÉ */}
+                <Rect
+                  x="45"
+                  y="244"
+                  width="250"
+                  height="24"
+                  rx="12"
+                  fill="rgba(3, 8, 16, 0.94)"
+                  stroke={theme.emerald}
+                  strokeWidth="1"
+                />
+                <SvgText x="170" y="260" fill={theme.emerald} fontSize="9" fontWeight="700" textAnchor="middle">
+                  {isRTL
+                    ? `✦ اتجاه القبلة = اتجاه الشمس (${toArabicDigits(selectedEvent.userQiblaBearing.toFixed(1))}\u00B0)`
+                    : `✦ Direction Qibla = Direction du Soleil (${selectedEvent.userQiblaBearing}°)`}
+                </SvgText>
+              </G>
+            )}
+
+            {/* ── LE SOLEIL RAYONNANT MULTI-COUCHES AVEC BADGE CARTOUCHE ── */}
+            <G>
+              {/* Couronne externe */}
+              <Circle
+                cx={chartData.sunX}
+                cy={chartData.sunY}
+                r={perspective === 'makkah' ? 28 : 22}
+                fill="url(#sunOuterCorona)"
+              />
+              {/* Halo interne éclatant */}
+              <Circle
+                cx={chartData.sunX}
+                cy={chartData.sunY}
+                r={perspective === 'makkah' ? 18 : 14}
+                fill="url(#sunInnerCorona)"
+              />
+              {/* Fines aigrettes solaires */}
+              <Line
+                x1={chartData.sunX - 18}
+                y1={chartData.sunY}
+                x2={chartData.sunX + 18}
+                y2={chartData.sunY}
+                stroke={theme.goldLight}
+                strokeWidth="0.8"
+                opacity="0.5"
+              />
               <Line
                 x1={chartData.sunX}
-                y1={chartData.sunY + 12}
-                x2={chartData.kaabaX}
-                y2={chartData.kaabaY - 14}
-                stroke={theme.gold}
-                strokeDasharray="3,2"
-                strokeWidth="1.2"
-                opacity="0.75"
-              />
-            )}
-
-            {/* ALIGNEMENT OPTIQUE QIBLA EN MODE LOCAL */}
-            {perspective === 'local' && (
-              <Line
-                x1={chartData.kaabaX}
-                y1={chartData.kaabaY}
+                y1={chartData.sunY - 18}
                 x2={chartData.sunX}
-                y2={chartData.sunY}
-                stroke={theme.gold}
-                strokeDasharray="4,3"
-                strokeWidth="1.4"
-                opacity="0.8"
+                y2={chartData.sunY + 18}
+                stroke={theme.goldLight}
+                strokeWidth="0.8"
+                opacity="0.5"
               />
-            )}
 
-            {/* ── SOLEIL (ICÔNE OFFICIELLE) ── */}
-            <G>
-              <Circle cx={chartData.sunX} cy={chartData.sunY} r="18" fill="url(#sunGlowFilter)" />
+              {/* Icône officielle du Soleil */}
               <SvgImage
                 href={SUN_IMG}
                 x={chartData.sunX - 12}
@@ -806,82 +1138,63 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 height="24"
                 preserveAspectRatio="xMidYMid meet"
               />
-              <SvgText
-                x={chartData.sunX}
-                y={chartData.sunY <= 45 ? 18 : chartData.sunY - 16}
-                fontSize="10"
-                fontWeight="800"
-                fill="#050C16"
-                stroke="#050C16"
-                strokeWidth="2.5"
-                textAnchor="middle"
-              >
-                {perspective === 'makkah'
-                  ? (isRTL
-                      ? `الشمس في السمت (${selectedEvent.kaabaSunAltitudeDms})`
-                      : isEn
-                      ? `Sun at Zenith (${selectedEvent.kaabaSunAltitudeDms})`
-                      : `Soleil au Zénith (${selectedEvent.kaabaSunAltitudeDms})`)
-                  : (isRTL
-                      ? `الشمس (${toArabicDigits(chartData.sunAlt.toFixed(1))}\u00B0)`
-                      : isEn
-                      ? `Sun (${chartData.sunAlt.toFixed(1)}\u00B0)`
-                      : `Soleil (${chartData.sunAlt.toFixed(1)}\u00B0)`)}
-              </SvgText>
-              <SvgText
-                x={chartData.sunX}
-                y={chartData.sunY <= 45 ? 18 : chartData.sunY - 16}
-                fontSize="10"
-                fontWeight="800"
-                fill={theme.gold}
-                textAnchor="middle"
-              >
-                {perspective === 'makkah'
-                  ? (isRTL
-                      ? `الشمس في السمت (${selectedEvent.kaabaSunAltitudeDms})`
-                      : isEn
-                      ? `Sun at Zenith (${selectedEvent.kaabaSunAltitudeDms})`
-                      : `Soleil au Zénith (${selectedEvent.kaabaSunAltitudeDms})`)
-                  : (isRTL
-                      ? `الشمس (${toArabicDigits(chartData.sunAlt.toFixed(1))}\u00B0)`
-                      : isEn
-                      ? `Sun (${chartData.sunAlt.toFixed(1)}\u00B0)`
-                      : `Soleil (${chartData.sunAlt.toFixed(1)}\u00B0)`)}
-              </SvgText>
-            </G>
 
-            {/* ── SAINTE KAABA (ICÔNE OFFICIELLE KAABA_CREAM.PNG) ── */}
-            <G>
-              <SvgImage
-                href={KAABA_CREAM_IMG}
-                x={chartData.kaabaX - 15}
-                y={chartData.kaabaY - 15}
-                width="30"
-                height="30"
-                preserveAspectRatio="xMidYMid meet"
-              />
-              <SvgText
-                x={chartData.kaabaX}
-                y={chartData.kaabaY + 22}
-                fontSize="9.5"
-                fontWeight="800"
-                fill="#050C16"
-                stroke="#050C16"
-                strokeWidth="2.5"
-                textAnchor="middle"
-              >
-                {isRTL ? 'الكعبة المشرفة' : 'Sainte Kaaba'}
-              </SvgText>
-              <SvgText
-                x={chartData.kaabaX}
-                y={chartData.kaabaY + 22}
-                fontSize="9.5"
-                fontWeight="800"
-                fill={theme.textPrimary}
-                textAnchor="middle"
-              >
-                {isRTL ? 'الكعبة المشرفة' : 'Sainte Kaaba'}
-              </SvgText>
+              {/* Badge cartouche flottant pour le Soleil */}
+              {perspective === 'makkah' ? (
+                <G>
+                  <Rect
+                    x={chartData.sunX - 60}
+                    y={chartData.sunY + 16}
+                    width="120"
+                    height="17"
+                    rx="8.5"
+                    fill="rgba(4, 10, 20, 0.88)"
+                    stroke={theme.gold}
+                    strokeWidth="0.8"
+                  />
+                  <SvgText
+                    x={chartData.sunX}
+                    y={chartData.sunY + 28}
+                    fontSize="9"
+                    fontWeight="800"
+                    fill={theme.gold}
+                    textAnchor="middle"
+                  >
+                    {isRTL
+                      ? `الشمس في السمت (${selectedEvent.kaabaSunAltitudeDms})`
+                      : isEn
+                      ? `Zenith Sun (${selectedEvent.kaabaSunAltitudeDms})`
+                      : `Soleil au Zénith (${selectedEvent.kaabaSunAltitudeDms})`}
+                  </SvgText>
+                </G>
+              ) : (
+                <G>
+                  <Rect
+                    x={chartData.sunX - 42}
+                    y={chartData.sunY - 24}
+                    width="84"
+                    height="16"
+                    rx="8"
+                    fill="rgba(4, 10, 20, 0.88)"
+                    stroke={theme.gold}
+                    strokeWidth="0.8"
+                  />
+                  <SvgText
+                    x={chartData.sunX}
+                    y={chartData.sunY - 12.5}
+                    fontSize="9"
+                    fontWeight="800"
+                    fill={theme.gold}
+                    textAnchor="middle"
+                  >
+                    {isRTL
+                      ? `الشمس (${toArabicDigits(chartData.sunAlt.toFixed(1))}\u00B0)`
+                      : isEn
+                      ? `Sun (${chartData.sunAlt.toFixed(1)}°)`
+                      : `Soleil (${chartData.sunAlt.toFixed(1)}°)`}
+                  </SvgText>
+                </G>
+              )}
             </G>
           </Svg>
         </View>
@@ -939,7 +1252,9 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               <Text style={[styles.telemetryValueSub, { color: theme.gold }]}>
                 {perspective === 'makkah'
                   ? (isRTL ? '~ ١٫٢ مم / م (شبه منعدم)' : '~ 1.2 mm / m (Quasi-nulle)')
-                  : `Ombre à ${selectedEvent.userShadowBearing}°`}
+                  : (isRTL
+                      ? `${toArabicDigits(chartData.shadowRatio.toFixed(2))} م/م (${toArabicDigits(chartData.shadowRatio.toFixed(2))}×) · ${toArabicDigits(selectedEvent.userShadowBearing)}°`
+                      : `${chartData.shadowRatio.toFixed(2)} m/m (${chartData.shadowRatio.toFixed(2)}×) · ${selectedEvent.userShadowBearing}°`)}
               </Text>
             </View>
             <View style={[styles.telemetryColRight, isRTL && { alignItems: 'flex-start' }]}>
