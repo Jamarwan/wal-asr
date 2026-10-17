@@ -1408,8 +1408,8 @@ export function getWeatherConditionDesc(
   if (typeof descOrCode === 'number' || /^\d+$/.test(str)) {
     const code = Number(descOrCode);
     if (code === 800) return isDay ? (lang === 'ar' ? 'مشمس' : lang === 'en' ? 'Sunny' : 'Ensoleillé') : (lang === 'ar' ? 'سماء صافية' : lang === 'en' ? 'Clear night' : 'Nuit claire');
-    if (code === 801) return isDay ? (lang === 'ar' ? 'صحو جزئي' : lang === 'en' ? 'Few clouds' : 'Éclaircies') : (lang === 'ar' ? 'قليل الغيوم' : lang === 'en' ? 'Few clouds' : 'Peu nuageux');
-    if (code === 802) return lang === 'ar' ? 'غائم جزئياً' : lang === 'en' ? 'Partly cloudy' : 'Partiellement nuageux';
+    if (code === 801) return lang === 'ar' ? (isDay ? 'صحو جزئي' : 'قليل الغيوم') : lang === 'en' ? 'Few clouds' : 'Peu nuageux';
+    if (code === 802) return isDay ? (lang === 'ar' ? 'غائم جزئياً' : lang === 'en' ? 'Partly sunny' : 'Éclaircies') : (lang === 'ar' ? 'غائم جزئياً' : lang === 'en' ? 'Partly cloudy' : 'Partiellement nuageux');
     if (code >= 803) return lang === 'ar' ? 'غائم كلياً' : lang === 'en' ? 'Overcast' : 'Couvert';
     if (code >= 700 && code < 800) return lang === 'ar' ? 'ضباب' : lang === 'en' ? 'Fog' : 'Brouillard';
     if (code >= 300 && code < 400) return lang === 'ar' ? 'رذاذ' : lang === 'en' ? 'Drizzle' : 'Bruine';

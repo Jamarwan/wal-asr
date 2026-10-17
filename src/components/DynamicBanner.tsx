@@ -375,41 +375,184 @@ function buildAtmosphericSvgLayers(
     let elements = "";
 
     // Teintes jour / crépuscule / nuit, interpolées en continu
-    const cloudHighlight = mixByWeights(W, "#ffffff", "#fed7aa", "#334155");
+    const cloudHighlight = mixByWeights(W, "#ffffff", "#fed7aa", "#475569");
+    const cloudSunRim = mixByWeights(W, "#ffffff", "#fef08a", "#64748b");
+    const cloudMid = mixByWeights(W, "#f1f5f9", "#fdba74", "#334155");
     const cloudBase = mixByWeights(W, "#cbd5e1", "#9a3412", "#0f172a");
     const deckColor = mixByWeights(W, "#e2e8f0", "#c2410c", "#1e293b");
     const deckShade = mixByWeights(W, "#94a3b8", "#7c2d12", "#090d16");
 
-    // 1. Cirrus fins d'altitude (haut du ciel : y = 15 à 60)
-    if (high > 15 || effectiveCloud >= 20) {
-        const opHigh = Math.min(0.55, Math.max(0.18, (Math.max(high, effectiveCloud * 0.6) / 100) * 0.55)).toFixed(2);
+    // 1. Cirrus fins soyeux d'altitude (haute troposphère : y = 15 à 55)
+    if (high > 15 || (effectiveCloud >= 12 && effectiveCloud < 55)) {
+        const opHigh = Math.min(0.35, Math.max(0.08, ((Math.max(high, effectiveCloud * 0.6) - 8) / 100) * 0.40)).toFixed(2);
         const cirrusColor = mixByWeights(W, "#ffffff", "#fca5a5", "#64748b");
 
         elements +=
             `<g opacity="${opHigh}">` +
-            `<path d="M-50,30 Q300,18 680,28 T1520,22 L1520,52 Q1100,58 720,44 T-50,46 Z" fill="${cirrusColor}"/>` +
-            `<path d="M80,55 Q500,42 900,56 T1550,48 L1550,72 Q1150,80 750,68 T80,70 Z" fill="${cirrusColor}" opacity="0.65"/>` +
+            `<path d="M-50,28 C180,18 420,32 680,24 C940,16 1220,30 1520,20 L1520,44 C1200,52 920,38 680,42 C440,46 180,36 -50,44 Z" fill="${cirrusColor}"/>` +
+            `<path d="M120,48 C380,38 680,50 940,44 C1200,38 1380,52 1550,42 L1550,62 C1350,68 1120,58 920,62 C680,66 380,56 120,64 Z" fill="${cirrusColor}" opacity="0.6"/>` +
             `</g>`;
     }
 
-    // 2. Formations de Cumulus volumétriques (zone visible du ciel : y = 25 à 125)
-    if (effectiveCloud >= 18) {
-        const cumulusOp = Math.min(0.92, 0.45 + (effectiveCloud / 100) * 0.47).toFixed(2);
-        const shadowOp = (Number(cumulusOp) * 0.72).toFixed(2);
+    // 2. Formations de Cumulus volumétriques à morphologie réaliste & étagement paysager
+    // - Flanc Ouest (Cluster 1 + satellites fractus) : dès 8%, cumulus humilis asymétrique multicellulaire
+    // - Horizon Est (petit cumulus lointain à l'horizon) : dès 15%, profondeur panoramique sans encombrer le ciel
+    // - Flanc Est majeur (Cluster 2 au-dessus des dunes/minaret) : dès 28% (Éclaircies / SCT)
+    // - Centre / Axe Solaire : uniquement à partir de 52% (BKN / OVC, libère totalement le Soleil à 19% !)
+    if (effectiveCloud >= 8) {
+        let cumulusElements = "";
 
-        // Cluster 1 (Ciel gauche : x = 90 à 460)
-        const c1Base = `<path d="M 120,95 Q 120,68 155,62 Q 180,38 220,38 Q 255,22 300,25 Q 345,18 385,42 Q 430,48 435,78 Q 445,95 410,98 L 140,98 Q 115,98 120,95 Z" fill="${cloudBase}" opacity="${shadowOp}" transform="translate(0, 6)"/>`;
-        const c1Top = `<path d="M 120,95 Q 120,68 155,62 Q 180,38 220,38 Q 255,22 300,25 Q 345,18 385,42 Q 430,48 435,78 Q 445,95 410,98 L 140,98 Q 115,98 120,95 Z" fill="${cloudHighlight}" opacity="${cumulusOp}"/>`;
+        // Dégradés volumétriques pour le relief, l'éclairage zénithal et la translucidité atmosphérique
+        elements +=
+            `<defs>` +
+            `<linearGradient id="wa-cumulus-body" x1="0" y1="0" x2="0" y2="1">` +
+            `<stop offset="0%" stop-color="${cloudHighlight}" stop-opacity="0.95"/>` +
+            `<stop offset="30%" stop-color="${cloudHighlight}" stop-opacity="0.88"/>` +
+            `<stop offset="65%" stop-color="${cloudMid}" stop-opacity="0.65"/>` +
+            `<stop offset="90%" stop-color="${cloudBase}" stop-opacity="0.35"/>` +
+            `<stop offset="100%" stop-color="${cloudBase}" stop-opacity="0.10"/>` +
+            `</linearGradient>` +
+            `<linearGradient id="wa-cumulus-crest" x1="0" y1="0" x2="0" y2="1">` +
+            `<stop offset="0%" stop-color="${cloudSunRim}" stop-opacity="0.90"/>` +
+            `<stop offset="45%" stop-color="${cloudHighlight}" stop-opacity="0.45"/>` +
+            `<stop offset="100%" stop-color="${cloudHighlight}" stop-opacity="0.0"/>` +
+            `</linearGradient>` +
+            `<linearGradient id="wa-cumulus-wisp" x1="0" y1="0" x2="0" y2="1">` +
+            `<stop offset="0%" stop-color="${cloudHighlight}" stop-opacity="0.75"/>` +
+            `<stop offset="70%" stop-color="${cloudMid}" stop-opacity="0.35"/>` +
+            `<stop offset="100%" stop-color="${cloudBase}" stop-opacity="0.08"/>` +
+            `</linearGradient>` +
+            `</defs>`;
 
-        // Cluster 2 (Ciel centre-gauche : x = 510 à 880)
-        const c2Base = `<path d="M 540,90 Q 535,65 570,58 Q 595,35 635,32 Q 675,18 720,20 Q 765,14 805,38 Q 850,45 855,72 Q 865,90 830,92 L 560,92 Q 535,92 540,90 Z" fill="${cloudBase}" opacity="${shadowOp}" transform="translate(0, 5)"/>`;
-        const c2Top = `<path d="M 540,90 Q 535,65 570,58 Q 595,35 635,32 Q 675,18 720,20 Q 765,14 805,38 Q 850,45 855,72 Q 865,90 830,92 L 560,92 Q 535,92 540,90 Z" fill="${cloudHighlight}" opacity="${cumulusOp}"/>`;
+        // --- GROUPE OUEST (Flanc gauche, x ≈ 150 à 420) ---
+        // Cumulus Humilis / Mediocris sculpté en Bézier cubiques avec base ondulée et crêtes 3D
+        const wFactor = smoothstep(8, 60, effectiveCloud);
+        const wOp = (0.12 + wFactor * 0.76).toFixed(2);
 
-        // Cluster 3 (Ciel droit / au-dessus du minaret : x = 950 à 1380)
-        const c3Base = `<path d="M 970,95 Q 965,72 1000,64 Q 1025,42 1065,38 Q 1105,25 1150,28 Q 1195,22 1235,45 Q 1280,52 1285,78 Q 1295,95 1260,98 L 990,98 Q 965,98 970,95 Z" fill="${cloudBase}" opacity="${shadowOp}" transform="translate(0, 5)"/>`;
-        const c3Top = `<path d="M 970,95 Q 965,72 1000,64 Q 1025,42 1065,38 Q 1105,25 1150,28 Q 1195,22 1235,45 Q 1280,52 1285,78 Q 1295,95 1260,98 L 990,98 Q 965,98 970,95 Z" fill="${cloudHighlight}" opacity="${cumulusOp}"/>`;
+        // Sous-couche d'ombrage propre diffus
+        const cWestShadow =
+            `<path d="M 165,102 C 150,96 142,88 158,80 C 168,70 185,68 198,64 C 215,48 238,42 262,40 C 285,32 315,34 335,46 C 355,42 378,50 390,62 C 408,70 415,84 402,96 C 390,104 365,100 340,98 C 305,96 270,104 235,100 C 205,98 185,104 165,102 Z" ` +
+            `fill="${cloudBase}" opacity="${(Number(wOp) * 0.28).toFixed(2)}" transform="translate(2, 4)"/>`;
 
-        elements += `<g id="wa-cumulus">${c1Base}${c1Top}${c2Base}${c2Top}${c3Base}${c3Top}</g>`;
+        // Corps volumétrique multicellulaire (dômes ascendants étagés et base convective ondulée)
+        const cWestBody =
+            `<path d="M 165,100 ` +
+            `C 148,94 142,84 158,76 ` +
+            `C 168,66 182,64 196,60 ` +
+            `C 210,44 234,36 260,34 ` +
+            `C 285,30 312,32 332,44 ` +
+            `C 352,40 374,48 386,60 ` +
+            `C 404,68 412,82 400,94 ` +
+            `C 388,102 364,98 338,96 ` +
+            `C 305,94 270,102 235,98 ` +
+            `C 205,96 185,102 165,100 Z" ` +
+            `fill="url(#wa-cumulus-body)" opacity="${wOp}"/>`;
+
+        // Crêtes ensoleillées supérieures (rehauts de lumière directe sur les dômes)
+        const cWestCrest1 =
+            `<path d="M 205,55 C 220,40 242,34 265,34 C 288,34 308,42 320,52 C 298,46 272,44 248,46 C 228,48 214,52 205,55 Z" ` +
+            `fill="url(#wa-cumulus-crest)" opacity="${(Number(wOp) * 0.85).toFixed(2)}"/>`;
+
+        const cWestCrest2 =
+            `<path d="M 315,48 C 330,38 350,42 368,50 C 382,58 392,68 390,75 C 382,66 368,58 350,54 C 335,52 322,50 315,48 Z" ` +
+            `fill="url(#wa-cumulus-crest)" opacity="${(Number(wOp) * 0.75).toFixed(2)}"/>`;
+
+        cumulusElements += `<g id="wa-cumulus-west">${cWestShadow}${cWestBody}${cWestCrest1}${cWestCrest2}</g>`;
+
+        // Satellites fractus ouest (lambeaux vaporeux naturels pour la profondeur)
+        if (effectiveCloud >= 14) {
+            const f1Op = (0.08 + smoothstep(14, 65, effectiveCloud) * 0.52).toFixed(2);
+            cumulusElements +=
+                `<path d="M 420,108 C 412,102 422,96 438,94 C 454,92 470,96 476,104 C 468,110 452,108 438,107 C 428,109 422,110 420,108 Z" ` +
+                `fill="url(#wa-cumulus-wisp)" opacity="${f1Op}"/>`;
+        }
+        if (effectiveCloud >= 18) {
+            const f2Op = (0.06 + smoothstep(18, 70, effectiveCloud) * 0.45).toFixed(2);
+            cumulusElements +=
+                `<path d="M 125,86 C 118,80 128,74 140,73 C 152,72 162,77 165,83 C 156,88 145,86 135,86 C 128,88 126,88 125,86 Z" ` +
+                `fill="url(#wa-cumulus-wisp)" opacity="${f2Op}"/>`;
+        }
+
+        // --- HORIZON EST (Flanc droit, x ≈ 1080 à 1220, au ras de l'horizon y ≈ 118-132) ---
+        // Petit cumulus humilis lointain pour l'équilibre panoramique
+        if (effectiveCloud >= 15) {
+            const eastHozOp = (0.08 + smoothstep(15, 70, effectiveCloud) * 0.50).toFixed(2);
+            cumulusElements +=
+                `<g id="wa-cumulus-east-horizon">` +
+                `<path d="M 1090,126 C 1082,120 1095,114 1115,112 C 1135,108 1160,110 1180,116 C 1198,122 1205,128 1196,134 C 1175,137 1145,133 1125,134 C 1105,135 1095,130 1090,126 Z" ` +
+                `fill="url(#wa-cumulus-wisp)" opacity="${eastHozOp}"/>` +
+                `</g>`;
+        }
+
+        // --- CLUSTER EST MAJEUR (Au-dessus du minaret, x ≈ 980 à 1260) ---
+        // Apparaît uniquement à partir de 28% (Éclaircies / SCT)
+        if (effectiveCloud >= 28) {
+            const eFactor = smoothstep(28, 75, effectiveCloud);
+            const eOp = (0.14 + eFactor * 0.68).toFixed(2);
+
+            const cEastShadow =
+                `<path d="M 995,98 C 980,90 975,80 992,72 C 1005,62 1022,60 1040,54 C 1060,40 1088,36 1115,38 C 1142,34 1170,40 1190,52 C 1210,50 1230,60 1238,74 C 1250,86 1242,98 1222,102 C 1190,105 1155,98 1120,100 C 1080,102 1040,104 995,98 Z" ` +
+                `fill="${cloudBase}" opacity="${(Number(eOp) * 0.28).toFixed(2)}" transform="translate(2, 4)"/>`;
+
+            const cEastBody =
+                `<path d="M 995,96 ` +
+                `C 980,88 975,78 992,70 ` +
+                `C 1005,60 1022,58 1040,52 ` +
+                `C 1060,38 1088,34 1115,36 ` +
+                `C 1142,32 1170,38 1190,50 ` +
+                `C 1210,48 1230,58 1238,72 ` +
+                `C 1250,84 1242,96 1222,100 ` +
+                `C 1190,103 1155,96 1120,98 ` +
+                `C 1080,100 1040,102 995,96 Z" ` +
+                `fill="url(#wa-cumulus-body)" opacity="${eOp}"/>`;
+
+            const cEastCrest =
+                `<path d="M 1065,50 C 1085,38 1110,36 1135,38 C 1158,40 1178,48 1188,56 C 1168,48 1140,46 1115,48 C 1092,50 1076,52 1065,50 Z" ` +
+                `fill="url(#wa-cumulus-crest)" opacity="${(Number(eOp) * 0.80).toFixed(2)}"/>`;
+
+            cumulusElements += `<g id="wa-cumulus-east">${cEastShadow}${cEastBody}${cEastCrest}</g>`;
+        }
+
+        // --- CLUSTER MID-GROUND (Centre-droit bas, x ≈ 470 à 640) ---
+        // Apparaît dès 38% pour densifier le ciel en transition vers BKN
+        if (effectiveCloud >= 38) {
+            const mFactor = smoothstep(38, 80, effectiveCloud);
+            const mOp = (0.12 + mFactor * 0.65).toFixed(2);
+            cumulusElements +=
+                `<path d="M 480,118 C 470,110 482,102 498,98 C 515,92 535,88 555,90 C 575,88 595,94 608,102 C 622,110 618,120 605,124 C 585,127 560,123 535,124 C 510,125 490,124 480,118 Z" ` +
+                `fill="url(#wa-cumulus-body)" opacity="${mOp}"/>`;
+        }
+
+        // --- CLUSTER CENTRAL / DEVANT LE SOLEIL (x ≈ 620 à 880) ---
+        // Actif UNIQUEMENT à partir de 52% (Ciel très nuageux / Broken)
+        // À 19% (FEW), ce bloc n'existe PAS : le Soleil au zénith est 100% rayonnant !
+        if (effectiveCloud >= 52) {
+            const cFactor = smoothstep(52, 85, effectiveCloud);
+            const cOp = (0.18 + cFactor * 0.65).toFixed(2);
+
+            const cCenterShadow =
+                `<path d="M 630,95 C 615,86 612,74 632,64 C 648,52 670,48 695,44 C 720,30 755,28 785,32 C 815,30 842,40 858,54 C 875,62 882,78 868,90 C 850,98 815,94 775,96 C 735,98 685,100 630,95 Z" ` +
+                `fill="${cloudBase}" opacity="${(Number(cOp) * 0.28).toFixed(2)}" transform="translate(2, 4)"/>`;
+
+            const cCenterBody =
+                `<path d="M 630,93 ` +
+                `C 615,84 612,72 632,62 ` +
+                `C 648,50 670,46 695,42 ` +
+                `C 720,28 755,26 785,30 ` +
+                `C 815,28 842,38 858,52 ` +
+                `C 875,60 882,76 868,88 ` +
+                `C 850,96 815,92 775,94 ` +
+                `C 735,96 685,98 630,93 Z" ` +
+                `fill="url(#wa-cumulus-body)" opacity="${cOp}"/>`;
+
+            const cCenterCrest =
+                `<path d="M 725,40 C 745,28 775,28 805,32 C 825,36 845,44 855,52 C 835,44 805,42 775,44 C 750,46 735,46 725,40 Z" ` +
+                `fill="url(#wa-cumulus-crest)" opacity="${(Number(cOp) * 0.85).toFixed(2)}"/>`;
+
+            cumulusElements += `<g id="wa-cumulus-center">${cCenterShadow}${cCenterBody}${cCenterCrest}</g>`;
+        }
+
+        elements += `<g id="wa-cumulus">${cumulusElements}</g>`;
     }
 
     // 3. Couverture stratocumulus continue (effectiveCloud >= 50)
@@ -420,8 +563,8 @@ function buildAtmosphericSvgLayers(
 
         elements +=
             `<g id="wa-overcast-deck">` +
-            `<path d="M-50,65 Q 220,38 480,58 T 1020,48 T 1520,60 L 1520,118 Q 1200,132 850,112 T -50,122 Z" fill="${deckColor}" opacity="${deckOp1}"/>` +
-            `<path d="M-50,110 Q 280,88 620,112 T 1180,102 T 1520,115 L 1520,165 Q 1120,180 720,160 T -50,170 Z" fill="${deckShade}" opacity="${deckOp2}"/>` +
+            `<path d="M-50,65 C 220,38 480,58 750,48 C 1020,38 1280,54 1520,48 L 1520,118 C 1200,132 850,112 550,120 C 280,126 80,116 -50,122 Z" fill="${deckColor}" opacity="${deckOp1}"/>` +
+            `<path d="M-50,110 C 280,88 620,112 900,98 C 1180,86 1380,108 1520,102 L 1520,165 C 1120,180 720,160 420,172 C 180,180 50,165 -50,170 Z" fill="${deckShade}" opacity="${deckOp2}"/>` +
             `</g>`;
     }
 

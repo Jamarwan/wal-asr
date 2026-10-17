@@ -65,17 +65,24 @@ export interface CurrentWeather {
 
 function wmoToOwm(wmo: number, isDay: boolean, cloudCover?: number): { code: number; desc: string } {
   const cc = cloudCover ?? -1; // -1 = inconnu, pas d'arbitrage
-  if (wmo === 0) return { code: 800, desc: isDay ? 'Ensoleillé' : 'Ciel dégagé' };
+  if (wmo === 0) {
+    // Si la nébulosité réelle mesurée est de 12 à 28% (1-2 octas, FEW clouds), le modèle WMO a sous-estimé
+    if (cc >= 12 && cc <= 28) return { code: 801, desc: 'Peu nuageux' };
+    if (cc > 28 && cc <= 50) return { code: 802, desc: isDay ? 'Éclaircies' : 'Partiellement nuageux' };
+    if (cc > 50) return { code: 803, desc: 'Très nuageux' };
+    return { code: 800, desc: isDay ? 'Ensoleillé' : 'Ciel dégagé' };
+  }
   if (wmo === 1) {
-    // Éclaircies : si cloud_cover > 40 % on bascule vers partiellement nuageux
-    if (cc > 40) return { code: 802, desc: 'Partiellement nuageux' };
-    return { code: 801, desc: isDay ? 'Éclaircies' : 'Peu nuageux' };
+    // WMO 1 = Mainly clear / Few clouds (1 à 2 octas)
+    if (cc > 50) return { code: 803, desc: 'Très nuageux' };
+    if (cc > 28) return { code: 802, desc: isDay ? 'Éclaircies' : 'Partiellement nuageux' };
+    return { code: 801, desc: 'Peu nuageux' };
   }
   if (wmo === 2) {
-    // Partiellement nuageux : 25–69 %. Au-delà on affine.
+    // Partiellement nuageux / Éclaircies : 25–69 %. Au-delà on affine.
     if (cc > 85) return { code: 804, desc: 'Couvert' };
     if (cc > 70) return { code: 803, desc: 'Très nuageux' };
-    return { code: 802, desc: 'Partiellement nuageux' };
+    return { code: 802, desc: isDay ? 'Éclaircies' : 'Partiellement nuageux' };
   }
   if (wmo === 3) {
     // Couvert : théoriquement ≥87 %. Si cloud_cover connu et nettement inférieur (< 75 %),
