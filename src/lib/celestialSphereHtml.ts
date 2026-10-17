@@ -684,13 +684,24 @@ window.onerror = function(msg, url, line, col, err) {
   var _vp1 = new THREE.Vector3();
   function updateMoonLitDirection() {
     if (!hasMoonSunPositions || !moonObserverMesh.visible) return;
-    // Direction du Soleil vue de la Lune ≈ direction du Soleil vue de l'observateur (distance >> Terre-Lune)
-    _vm.copy(moonPosLocal).normalize();
-    _vs.copy(sunPosLocal).normalize();
-    // Tangente à la sphère céleste au point de la Lune, orientée vers le Soleil
-    _vt.copy(_vs).addScaledVector(_vm, -_vs.dot(_vm));
-    if (_vt.lengthSq() < 1e-10) return; // Soleil et Lune alignés : on garde l'angle précédent
-    _vt.normalize();
+    if (currentCameraMode === 'observer') {
+      // Vue observateur (caméra au centre de la sphère céleste) :
+      // La direction du Soleil dans le ciel suit le grand cercle de la voûte céleste.
+      // C'est la tangente à la sphère céleste au point de la Lune, orientée vers le Soleil.
+      _vm.copy(moonPosLocal).normalize();
+      _vs.copy(sunPosLocal).normalize();
+      _vt.copy(_vs).addScaledVector(_vm, -_vs.dot(_vm));
+      if (_vt.lengthSq() < 1e-10) return;
+      _vt.normalize();
+    } else {
+      // Vue extérieure (globe 3D vu de l'extérieur) :
+      // La caméra observe l'ensemble en perspective 3D.
+      // La lumière solaire arrive en ligne droite 3D dans l'espace du Soleil vers la Lune.
+      // (La tangente sphérique vue de l'extérieur s'incurverait selon la perspective du globe).
+      _vt.copy(sunPosLocal).sub(moonPosLocal);
+      if (_vt.lengthSq() < 1e-10) return;
+      _vt.normalize();
+    }
     scene.updateMatrixWorld(true);
     camera.updateMatrixWorld(true);
     _vp0.copy(moonPosLocal);

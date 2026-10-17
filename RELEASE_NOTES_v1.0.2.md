@@ -5,6 +5,7 @@ Mise à jour majeure consolidant la réactivité de l'Observatoire Céleste 3D, 
 ---
 
 ### 🌌 Observatoire Céleste 3D & Critères d'Oumm al-Qura (La Mecque)
+- **Orientation rigoureuse du limbe éclairé de la Lune vers le Soleil** : Correction mathématique de la direction d'illumination de la Lune. En position locale observateur (`observer`), le limbe suit fidèlement la tangente au grand cercle céleste ; en vue extérieure (`external`), la projection utilise la ligne droite 3D directe Soleil–Lune, éliminant tout artefact d'inversion dû à la perspective et à la courbure du globe au Nadir.
 - **Réactivité instantanée au premier clic** : Élimination complète de la latence de synchronisation d'état (`1-frame useEffect lag`) lors de la sélection des 4 critères astronomiques officiels de La Mecque (*Conjonction géocentrique*, *Coucher du soleil à La Mecque*, *Coucher de la lune*, *Durée de présence / Al-Makth*).
 - **Synchronisation synchrone de la double date** : Bascule immédiate dès le premier toucher de la date grégorienne et de la date hégirienne d'Oumm al-Qura, de l'horloge du stepper temporel ainsi que de l'illumination du halo doré actif.
 - **Réorientation 3D déterministe (`lookAtAzimuth`)** : Pointage instantané et fluide de la caméra de la voûte céleste vers l'astre cible (alignement Terre-Lune-Soleil ou horizon de La Mecque) calculé sur les coordonnées exactes de l'instant astronomique sélectionné.

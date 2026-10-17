@@ -39,7 +39,7 @@ export const CelestialSphereSettingsModal: React.FC<Props> = ({
   }, [visible, settings]);
 
   const toggleOption = (key: keyof CelestialSphereSettings) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setDraft((prev) => ({
       ...prev,
       [key]: !prev[key],
@@ -47,7 +47,7 @@ export const CelestialSphereSettingsModal: React.FC<Props> = ({
   };
 
   const handleSave = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     onSave(draft);
     onClose();
   };
