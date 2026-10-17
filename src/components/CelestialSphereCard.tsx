@@ -342,6 +342,15 @@ export const CelestialSphereCard: React.FC<Props> = ({
     webViewRef.current?.injectJavaScript(`window.zoomCelestial && window.zoomCelestial(${delta}); true;`);
   };
 
+  const handleLookAtHorizon = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setCameraMode('observer');
+    webViewRef.current?.injectJavaScript(`
+      if (window.lookAtHorizon) window.lookAtHorizon();
+      true;
+    `);
+  };
+
   const handleCardinal = (dir: 'N' | 'O' | 'E' | 'S') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     webViewRef.current?.injectJavaScript(`window.lookAtCardinal && window.lookAtCardinal('${dir}'); true;`);
@@ -655,6 +664,26 @@ export const CelestialSphereCard: React.FC<Props> = ({
             activeOpacity={0.7}
           >
             <Ionicons name="expand-outline" size={18} color={isDark ? '#CBD5E1' : theme.textPrimary} />
+          </TouchableOpacity>
+
+          {/* Bouton flottant haut-droite 2 : Vue Horizon instantanée (ajuste la caméra observateur au niveau de l'horizon) */}
+          <TouchableOpacity
+            style={[
+              styles.floatBtnHorizon,
+              {
+                backgroundColor: isDark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(243, 239, 234, 0.92)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.25)',
+              },
+            ]}
+            onPress={handleLookAtHorizon}
+            activeOpacity={0.7}
+            accessibilityLabel={language === 'ar' ? 'أفق الرؤية' : language === 'en' ? 'Horizon View' : 'Vue Horizon'}
+          >
+            <MaterialCommunityIcons
+              name="panorama-horizontal-outline"
+              size={18}
+              color={isDark ? '#CBD5E1' : theme.textPrimary}
+            />
           </TouchableOpacity>
 
           {/* Bouton flottant haut-gauche : Boussole réaligner vers le Nord */}
@@ -1205,6 +1234,18 @@ const styles = StyleSheet.create({
   floatBtnTopRight: {
     position: 'absolute',
     top: 10,
+    right: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  floatBtnHorizon: {
+    position: 'absolute',
+    top: 52,
     right: 10,
     width: 36,
     height: 36,

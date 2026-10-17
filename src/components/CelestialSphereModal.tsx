@@ -415,6 +415,16 @@ export const CelestialSphereModal: React.FC<Props> = ({
     `);
   };
 
+  const handleLookAtHorizon = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => { });
+    setCameraMode('observer');
+    onCameraModeChange?.('observer');
+    webViewRef.current?.injectJavaScript(`
+      if (window.lookAtHorizon) window.lookAtHorizon();
+      true;
+    `);
+  };
+
   const addTime = (hours: number) => {
     setIsLive(false);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
@@ -989,6 +999,20 @@ export const CelestialSphereModal: React.FC<Props> = ({
             </TouchableOpacity>
           )}
 
+          {/* Bouton flottant haut-droite : Vue Horizon instantanée (ajuste automatiquement la caméra observateur au niveau de l'horizon) */}
+          <TouchableOpacity
+            style={styles.floatBtnTopRight}
+            onPress={handleLookAtHorizon}
+            activeOpacity={0.7}
+            accessibilityLabel={language === 'ar' ? 'أفق الرؤية' : language === 'en' ? 'Horizon View' : 'Vue Horizon'}
+          >
+            <MaterialCommunityIcons
+              name="panorama-horizontal-outline"
+              size={20}
+              color="#CBD5E1"
+            />
+          </TouchableOpacity>
+
           {/* Boutons flottants bas-droite */}
           {/* 1. Bascule vue Observateur / Externe (icône bonhomme / globe) */}
           <TouchableOpacity
@@ -1460,6 +1484,20 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.75)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 20,
+  },
+  floatBtnTopRight: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 20,

@@ -767,6 +767,38 @@ export const MoonDetailView: React.FC<Props> = ({
                 </View>
               </View>
             </View>
+
+            {/* Bouton de repli au bas de la carte d'explication */}
+            <TouchableOpacity
+              style={[
+                styles.perspectiveCollapseBtn,
+                {
+                  backgroundColor: isDark ? 'rgba(212, 182, 114, 0.12)' : 'rgba(177, 131, 54, 0.10)',
+                  borderColor: isDark ? 'rgba(212, 182, 114, 0.35)' : 'rgba(177, 131, 54, 0.30)',
+                },
+                isRTL && { flexDirection: 'row-reverse' },
+              ]}
+              onPress={togglePerspectiveInfo}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={
+                language === 'ar'
+                  ? 'طي المنظور والسطح'
+                  : language === 'en'
+                  ? 'Collapse Perspective & Surface'
+                  : 'Replier Perspective & Surface'
+              }
+            >
+              <Ionicons name="chevron-up" size={13} color={theme.gold} />
+              <Text style={[styles.perspectiveCollapseText, { color: theme.gold }]}>
+                {language === 'ar'
+                  ? 'طي المنظور والسطح'
+                  : language === 'en'
+                  ? 'Collapse Perspective & Surface'
+                  : 'Replier Perspective & Surface'}
+              </Text>
+              <Ionicons name="chevron-up" size={13} color={theme.gold} />
+            </TouchableOpacity>
           </View>
         )}
 
@@ -1649,6 +1681,23 @@ const styles = StyleSheet.create({
     height: 1,
     width: '100%',
     marginVertical: 10,
+  },
+  perspectiveCollapseBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginTop: 12,
+    alignSelf: 'center',
+  },
+  perspectiveCollapseText: {
+    fontSize: 11,
+    fontFamily: 'Outfit_600SemiBold',
+    letterSpacing: 0.2,
   },
   moonSpaceCard: {
     width: '100%',

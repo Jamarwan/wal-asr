@@ -1210,16 +1210,17 @@ window.onerror = function(msg, url, line, col, err) {
   // Initialisation immédiate et déterministe de la caméra
   setCameraMode(currentCameraMode, currentTargetAz, currentTargetAlt);
 
-  // Zoom unifié (+1 = zoom avant, -1 = zoom arrière)
+  // Zoom unifié (+1 = zoom avant, -1 = zoom arrière) — Plage étendue puissante (Zoom In & Out)
   window.zoomCelestial = function(delta) {
     isUserZoomed = true;
     if (currentCameraMode === 'observer') {
-      var nextFov = camera.fov - delta * 8;
-      camera.fov = Math.max(20, Math.min(115, nextFov)); // Zoom arrière étendu jusqu'à 115° pour vue d'ensemble complète
+      var factor = delta > 0 ? 0.70 : 1.40;
+      var nextFov = camera.fov * factor;
+      camera.fov = Math.max(2.0, Math.min(150.0, nextFov)); // Zoom téléobjectif puissant (2°) jusqu'à ultra grand-angle panoramique (150°)
       camera.updateProjectionMatrix();
     } else {
-      var factor = delta > 0 ? 0.85 : 1.18;
-      extDist = Math.max(targetDist * 0.45, Math.min(targetDist * 2.2, extDist * factor));
+      var factor = delta > 0 ? 0.70 : 1.40;
+      extDist = Math.max(targetDist * 0.05, Math.min(targetDist * 6.0, extDist * factor)); // Vue rapprochée macro (0.05x) à vue cosmique profonde (6.0x)
     }
   };
 
@@ -1227,6 +1228,32 @@ window.onerror = function(msg, url, line, col, err) {
   var targetObsPitch = null;
   var targetWorldRotY = null;
   var targetWorldRotX = null;
+
+  // Calage instantané de la caméra au niveau de l'horizon en vue observateur avec grand angle
+  window.lookAtHorizon = function() {
+    velX = 0;
+    velY = 0;
+    targetWorldRotX = 0;
+
+    if (currentCameraMode !== 'observer') {
+      setCameraMode('observer');
+    }
+
+    // Vue panoramique naturelle sur l'horizon
+    camera.fov = Math.max(camera.fov, 85);
+    camera.updateProjectionMatrix();
+
+    // Altitude 0.0 : regard parfaitement horizontal vers la ligne d'horizon
+    targetObsPitch = 0.0;
+    obsPitch = 0.0;
+    targetObsYaw = null;
+
+    camera.lookAt(
+      Math.sin(obsYaw) * Math.cos(obsPitch),
+      Math.sin(obsPitch),
+      -Math.cos(obsYaw) * Math.cos(obsPitch)
+    );
+  };
 
   window.lookAtCardinal = function(dir) {
     var d = (dir || 'N').toUpperCase();
@@ -1367,10 +1394,10 @@ window.onerror = function(msg, url, line, col, err) {
         isUserZoomed = true;
         var factor = pinchDist / d;
         if (currentCameraMode === 'observer') {
-          camera.fov = Math.max(20, Math.min(115, camera.fov * factor));
+          camera.fov = Math.max(2.0, Math.min(150.0, camera.fov * factor));
           camera.updateProjectionMatrix();
         } else {
-          extDist = Math.max(targetDist * 0.45, Math.min(targetDist * 2.2, extDist * factor));
+          extDist = Math.max(targetDist * 0.05, Math.min(targetDist * 6.0, extDist * factor));
         }
       }
       pinchDist = d;
@@ -1491,7 +1518,7 @@ window.onerror = function(msg, url, line, col, err) {
     if (!isUserZoomed) {
       extDist = targetDist;
     } else {
-      extDist = Math.max(targetDist * 0.45, Math.min(targetDist * 2.2, extDist));
+      extDist = Math.max(targetDist * 0.05, Math.min(targetDist * 6.0, extDist));
     }
   }
   window.addEventListener('resize', handleResize);
