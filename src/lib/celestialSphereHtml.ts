@@ -1229,32 +1229,6 @@ window.onerror = function(msg, url, line, col, err) {
   var targetWorldRotY = null;
   var targetWorldRotX = null;
 
-  // Calage instantané de la caméra au niveau de l'horizon en vue observateur avec grand angle
-  window.lookAtHorizon = function() {
-    velX = 0;
-    velY = 0;
-    targetWorldRotX = 0;
-
-    if (currentCameraMode !== 'observer') {
-      setCameraMode('observer');
-    }
-
-    // Vue panoramique naturelle sur l'horizon
-    camera.fov = Math.max(camera.fov, 85);
-    camera.updateProjectionMatrix();
-
-    // Altitude 0.0 : regard parfaitement horizontal vers la ligne d'horizon
-    targetObsPitch = 0.0;
-    obsPitch = 0.0;
-    targetObsYaw = null;
-
-    camera.lookAt(
-      Math.sin(obsYaw) * Math.cos(obsPitch),
-      Math.sin(obsPitch),
-      -Math.cos(obsYaw) * Math.cos(obsPitch)
-    );
-  };
-
   window.lookAtCardinal = function(dir) {
     var d = (dir || 'N').toUpperCase();
     if (d === 'O') d = 'W';
