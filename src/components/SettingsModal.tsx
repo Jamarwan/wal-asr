@@ -21,13 +21,8 @@ import {
   LayoutAnimation,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-const SCREEN_HEIGHT = Dimensions.get('window').height;
-
 import Constants from 'expo-constants';
 import appJson from '../../app.json';
-
-const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.0.2';
 
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
@@ -103,7 +98,8 @@ import { syncPrayerWidget } from '../widget/syncPrayerWidget';
 import { getPrayerTimesForLocation } from '../lib/prayerService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 
-
+const SCREEN_HEIGHT = Dimensions.get('window').height;
+const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.0.2';
 
 // react-native-svg ne supporte pas xlink:href sur les dégradés : on recopie les stops
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
