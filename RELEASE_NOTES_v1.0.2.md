@@ -20,6 +20,7 @@ Mise à jour majeure consolidant la réactivité de l'Observatoire Céleste 3D, 
 ---
 
 ### 🛠️ Architecture, Typage & Stabilité
+- **Version dynamique dans les Paramètres (« À propos »)** : Remplacement de la version statique codée en dur par la version dynamique de l'application (`Version 1.0.2` et `الإصدار ١.٠.٢` en arabe), synchronisée automatiquement avec `app.json` et `package.json`.
 - **Validation TypeScript Stricte** : Élimination de toute ambiguïté de structure JSX et passage avec succès de `tsc --noEmit` à 0 erreur.
 - **Optimisation du moteur Three.js** : Fluidité 60 fps maintenue lors des rotations tactiles et des bascules de repères Kaaba / Vue locale.
 

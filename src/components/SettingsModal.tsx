@@ -24,6 +24,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
+import Constants from 'expo-constants';
+import appJson from '../../app.json';
+
+const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.0.2';
+
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
 
@@ -4885,7 +4890,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                   <View style={styles.aboutVersionBadge}>
                     <Text style={styles.aboutVersionText}>
-                      {lang === 'en' ? 'Version 1.0.0' : lang === 'ar' ? 'الإصدار ١.٠.٠' : 'Version 1.0.0'}
+                      {lang === 'ar' ? `الإصدار ${toArabicDigits(APP_VERSION)}` : `Version ${APP_VERSION}`}
                     </Text>
                   </View>
                   <Text style={styles.aboutAppTagline}>
