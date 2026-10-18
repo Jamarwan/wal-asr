@@ -199,13 +199,17 @@ export function computeTaamudData(
   ): TaamudEvent {
     // Heure de La Mecque (AST = UTC+3, sans heure d'été)
     const makkahDate = new Date(zenith.date.getTime() + 3 * 3600 * 1000);
-    const makkahTimeStr = `${formatTwoDigits(makkahDate.getUTCHours())}:${formatTwoDigits(makkahDate.getUTCMinutes())}`;
+    // Affichage arrondi à la minute la plus proche (12:17:56 → 12:18), et non tronqué
+    const roundedMs = Math.round(zenith.date.getTime() / 60000) * 60000;
+    const makkahRounded = new Date(roundedMs + 3 * 3600 * 1000);
+    const makkahTimeStr = `${formatTwoDigits(makkahRounded.getUTCHours())}:${formatTwoDigits(makkahRounded.getUTCMinutes())}`;
 
     // Heure locale du fuseau demandé (par défaut : appareil, à la date de l'événement)
     const localOffsetMinutes =
       utcOffsetMinutes !== undefined ? utcOffsetMinutes : -zenith.date.getTimezoneOffset();
     const localDate = new Date(zenith.date.getTime() + localOffsetMinutes * 60 * 1000);
-    const localTimeStr = `${formatTwoDigits(localDate.getUTCHours())}:${formatTwoDigits(localDate.getUTCMinutes())}`;
+    const localRounded = new Date(roundedMs + localOffsetMinutes * 60 * 1000);
+    const localTimeStr = `${formatTwoDigits(localRounded.getUTCHours())}:${formatTwoDigits(localRounded.getUTCMinutes())}`;
     const dayKey = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
     const localDayOffset = Math.round((dayKey(localDate) - dayKey(makkahDate)) / 86400000);
 

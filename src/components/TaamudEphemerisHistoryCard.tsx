@@ -64,7 +64,7 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
   const [expanded, setExpanded] = useState<boolean>(initialExpanded);
   const [tableScrollX, setTableScrollX] = useState<number>(0);
   const [tableContainerWidth, setTableContainerWidth] = useState<number>(0);
-  const [tableContentWidth, setTableContentWidth] = useState<number>(530);
+  const [tableContentWidth, setTableContentWidth] = useState<number>(478);
 
   const toggleExpand = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -272,22 +272,30 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
                   setTableContentWidth(w);
                 }}
               >
-                <View style={{ minWidth: 530 }}>
+                <View style={{ minWidth: 478 }}>
                   {/* Table Header */}
-                  <View style={[styles.tableHeaderRow, { backgroundColor: isDark ? 'rgba(0,121,142,0.18)' : 'rgba(15,77,68,0.12)', borderBottomColor: theme.line }]}>
-                    <Text style={[styles.colHeader, { width: 100, textAlign: 'center' }]}>
+                  <View
+                    style={[
+                      styles.tableHeaderRow,
+                      {
+                        backgroundColor: isDark ? 'rgba(0,121,142,0.22)' : 'rgba(15,77,68,0.10)',
+                        borderBottomColor: isDark ? 'rgba(207,174,104,0.30)' : 'rgba(15,77,68,0.20)',
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.colHeader, { width: 78, textAlign: 'center', color: isDark ? theme.gold : '#0F4D44' }]}>
                       {language === 'ar' ? 'السنة' : language === 'en' ? 'Year' : 'Année'}
                     </Text>
-                    <Text style={[styles.colHeader, { width: 140, textAlign: 'center' }]}>
-                      {language === 'ar' ? 'حدث مايو' : language === 'en' ? 'May Event' : 'Événement de Mai'}
+                    <Text style={[styles.colHeader, { width: 132, textAlign: 'center', color: isDark ? theme.gold : '#0F4D44' }]}>
+                      {language === 'ar' ? 'حدث مايو' : language === 'en' ? 'May Event' : 'Événement Mai'}
                     </Text>
-                    <Text style={[styles.colHeader, { width: 75, textAlign: 'center' }]}>
+                    <Text style={[styles.colHeader, { width: 68, textAlign: 'center', color: isDark ? theme.gold : '#0F4D44' }]}>
                       {language === 'ar' ? 'السمت' : language === 'en' ? 'Zenith' : 'Alt. Zénith'}
                     </Text>
-                    <Text style={[styles.colHeader, { width: 140, textAlign: 'center' }]}>
+                    <Text style={[styles.colHeader, { width: 132, textAlign: 'center', color: isDark ? theme.gold : '#0F4D44' }]}>
                       {language === 'ar' ? 'حدث يوليو' : language === 'en' ? 'July Event' : 'Événement Juillet'}
                     </Text>
-                    <Text style={[styles.colHeader, { width: 75, textAlign: 'center' }]}>
+                    <Text style={[styles.colHeader, { width: 68, textAlign: 'center', color: isDark ? theme.gold : '#0F4D44' }]}>
                       {language === 'ar' ? 'السمت' : language === 'en' ? 'Zenith' : 'Alt. Zénith'}
                     </Text>
                   </View>
@@ -311,13 +319,13 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
                         ]}
                       >
                         {/* Année & Badge bissextile */}
-                        <View style={[styles.cellCol, { width: 100, alignItems: 'center' }]}>
+                        <View style={[styles.cellCol, { width: 78, alignItems: 'center' }]}>
                           <Text style={[styles.cellTextYear, { color: theme.textPrimary }]}>
                             {num(row.year)}
                           </Text>
                           {row.isLeap && (
-                            <View style={[styles.leapBadge, { backgroundColor: isDark ? 'rgba(207,174,104,0.18)' : 'rgba(207,174,104,0.30)' }]}>
-                              <Text style={[styles.leapBadgeText, { color: theme.gold }]}>
+                            <View style={[styles.leapBadge, { backgroundColor: isDark ? 'rgba(207,174,104,0.18)' : 'rgba(177,131,54,0.16)' }]}>
+                              <Text style={[styles.leapBadgeText, { color: isDark ? theme.gold : '#8A5700' }]}>
                                 {language === 'ar' ? 'كبيسة' : language === 'en' ? 'leap' : 'bissextile'}
                               </Text>
                             </View>
@@ -325,28 +333,28 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
                         </View>
 
                         {/* Mai */}
-                        <View style={[styles.cellCol, { width: 140, alignItems: 'center' }]}>
+                        <View style={[styles.cellCol, { width: 132, alignItems: 'center' }]}>
                           <Text style={[styles.cellTextDate, { color: theme.emerald }]}>
                             {formatEventDate(row.mayDay, 'may', row.mayTime)}
                           </Text>
                         </View>
 
                         {/* Alt Mai */}
-                        <View style={[styles.cellCol, { width: 75, alignItems: 'center' }]}>
+                        <View style={[styles.cellCol, { width: 68, alignItems: 'center' }]}>
                           <Text style={[styles.cellTextAlt, { color: theme.textPrimary }]}>
                             {num(row.mayAlt.toFixed(2))}°
                           </Text>
                         </View>
 
                         {/* Juillet */}
-                        <View style={[styles.cellCol, { width: 140, alignItems: 'center' }]}>
+                        <View style={[styles.cellCol, { width: 132, alignItems: 'center' }]}>
                           <Text style={[styles.cellTextDate, { color: theme.emerald }]}>
                             {formatEventDate(row.julyDay, 'july', row.julyTime)}
                           </Text>
                         </View>
 
                         {/* Alt Juillet */}
-                        <View style={[styles.cellCol, { width: 75, alignItems: 'center' }]}>
+                        <View style={[styles.cellCol, { width: 68, alignItems: 'center' }]}>
                           <Text style={[styles.cellTextAlt, { color: theme.textPrimary }]}>
                             {num(row.julyAlt.toFixed(2))}°
                           </Text>
@@ -401,7 +409,7 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
                       ? 'Canonical convention & popular reference:'
                       : 'Convention canonique et vulgarisation :'}
                 </Text>
-                <Text style={[styles.bulletBody, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+                <Text style={[styles.bulletBody, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
                   {language === 'ar'
                     ? 'هذه هي المواعيد المرجعية المتوسطة التي تنشرها المراصد الفلكية رسمياً (لا سيما مدينة الملك عبدالعزيز للعلوم والتقنية KACST وجمعية الفلك بجدة).'
                     : language === 'en'
@@ -421,12 +429,12 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
                       ? 'Practical ground precision:'
                       : 'Précision pratique sur le terrain :'}
                 </Text>
-                <Text style={[styles.bulletBody, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+                <Text style={[styles.bulletBody, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
                   {language === 'ar'
-                    ? 'بالنسبة لراصد يقف على الأرض ويرصد ظل شاخص رأسي بالعين المجردة، فإن الفارق في اتجاه القبلة بين ٢٧ و٢٨ مايو (أو بهامش ± دقيقة أو دقيقتين) يقل عن ٠٫٠٥ درجة قوسية، وهو فارق لا يمكن للعين البشرية ملاحظته مطلقاً. وبالتالي فإن اتجاه الظل يحدد القبلة بدقة متناهية في كلا اليومين.'
+                    ? 'بالنسبة لراصد يقف على الأرض ويرصد ظل شاخص رأسي بالعين المجردة، فإن الفارق في اتجاه القبلة بين ٢٧ و٢٨ مايو (أو بين ١٥ و١٦ يوليو، وبفارق ± دقيقة أو دقيقتين) يقل عن ٠٫٠٥ درجة قوسية، وهو فارق لا يمكن للعين البشرية ملاحظته مطلقاً. وبالتالي فإن اتجاه الظل يحدد القبلة بدقة متناهية في كلا اليومين.'
                     : language === 'en'
-                      ? 'For an observer tracking the shadow of a vertical gnomon with the naked eye, the Qibla bearing discrepancy between May 27 and May 28 (or within ± 1–2 minutes) is less than 0.05° of arc, imperceptible to the naked eye. Shadow alignment remains completely valid and accurate on both days.'
-                      : 'Pour un observateur au sol traçant l’ombre d’un piquet vertical à l’œil nu, l’écart de direction de la Qibla entre le 27 et le 28 mai (ou à ± 1 ou 2 minutes près) est inférieur à 0,05° d’arc, ce qui est rigoureusement indécelable à l’œil nu. L’alignement de l’ombre reste donc parfaitement valable et précis les deux jours.'}
+                      ? 'For an observer tracking the shadow of a vertical gnomon with the naked eye, the Qibla bearing discrepancy between May 27–28 or July 15–16 (or within ± 1–2 minutes) is less than 0.05° of arc, imperceptible to the naked eye. Shadow alignment remains completely valid and accurate on both dates.'
+                      : 'Pour un observateur au sol traçant l’ombre d’un piquet vertical à l’œil nu, l’écart de direction de la Qibla entre le 27 et le 28 mai (ou entre le 15 et le 16 juillet, et à ± 1 ou 2 minutes près) est inférieur à 0,05° d’arc, ce qui est rigoureusement indécelable à l’œil nu. L’alignement de l’ombre reste donc parfaitement valable et précis les deux jours.'}
                 </Text>
               </View>
             </View>
@@ -579,7 +587,6 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
-    color: '#f2e7d2',
     letterSpacing: 0.3,
   },
   tableRow: {

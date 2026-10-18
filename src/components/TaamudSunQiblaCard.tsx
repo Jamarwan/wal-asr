@@ -9,6 +9,7 @@ import {
   LayoutAnimation,
   Platform,
   UIManager,
+  Image,
 } from 'react-native';
 import Svg, {
   G,
@@ -168,6 +169,15 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
 
   const isRTL = language === 'ar';
   const isEn = language === 'en';
+
+  // Ombre réelle à la Kaaba (mm par mètre de gnomon) : quasi nulle mais pas exactement 0
+  const kaabaShadowStr = (() => {
+    const mm = selectedEvent.shadowMmPerMeter;
+    const s = mm < 0.05 ? '0' : mm.toFixed(1);
+    if (isRTL) return `${toArabicDigits(s.replace('.', '٫'))} مم/م`;
+    return `${isEn ? s : s.replace('.', ',')} mm/m`;
+  })();
+  const kaabaZenithOffsetStr = selectedEvent.zenithOffsetDms.replace(/^0°/, '');
 
   // Coordonnées fixes sacrées officielles de la Kaaba
   const kaabaCoordsStr = isRTL ? '٢١°٢٥\'ش، ٣٩°٤٩\'ق' : '21°25\'N, 39°49\'E';
@@ -1042,7 +1052,11 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   strokeWidth="1.2"
                 />
                 <SvgText x="170" y="260.5" fill={theme.gold} fontSize="10" fontWeight="800" textAnchor="middle">
-                  {isRTL ? '✦ ظل الشاخص = ٠ مم (سمت ٩٠°)' : '✦ Ombre au sol = 0 mm (Zénith 90°)'}
+                  {isRTL
+                    ? `✦ ظل الشاخص ≈ ${kaabaShadowStr} (بُعد سمتي ${kaabaZenithOffsetStr})`
+                    : isEn
+                      ? `✦ Shadow ≈ ${kaabaShadowStr} (zenith offset ${kaabaZenithOffsetStr})`
+                      : `✦ Ombre ≈ ${kaabaShadowStr} (écart au zénith ${kaabaZenithOffsetStr})`}
                 </SvgText>
               </G>
             )}
@@ -1455,22 +1469,31 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
           {perspective === 'makkah' ? (
             <View style={[styles.kaabaFullWidthTile, { backgroundColor: theme.card, borderColor: theme.line }]}>
               <View style={[styles.kaabaFullRow, isRTL && { flexDirection: 'row-reverse' }]}>
-                <View style={[styles.gnomonIconWrap, { backgroundColor: theme.badgeBg }]}>
-                  <Ionicons name="cube-outline" size={18} color={theme.gold} />
+                <View
+                  style={[
+                    styles.gnomonIconWrap,
+                    {
+                      backgroundColor: isDark ? '#0f4d44' : '#00798e',
+                      borderWidth: 1.5,
+                      borderColor: isDark ? theme.gold : '#CFAE68',
+                    },
+                  ]}
+                >
+                  <Image source={KAABA_CREAM_IMG} style={{ width: 20, height: 20 }} resizeMode="contain" />
                 </View>
                 <View style={[styles.kaabaFullTextWrap, isRTL && { alignItems: 'flex-end' }]}>
                   <Text style={[styles.microLabel, { color: theme.gold }]}>
                     {isRTL ? 'المرجع الكوني للقبلة' : isEn ? 'UNIVERSAL QIBLA REFERENCE' : 'RÉFÉRENCE UNIVERSELLE DE LA QIBLA'}
                   </Text>
                   <Text style={[styles.gnomonValuePrimary, { color: theme.gold }]}>
-                    {isRTL ? 'ظل الشاخص = ٠ مم · في الموقع (الكعبة المشرفة)' : isEn ? 'Shadow = 0 mm · On site (Holy Kaaba)' : 'Ombre au sol = 0 mm · Sur place (Sainte Kaaba)'}
+                    {isRTL ? `ظل الشاخص ≈ ${kaabaShadowStr} · في الموقع (الكعبة المشرفة)` : isEn ? `Shadow ≈ ${kaabaShadowStr} · On site (Holy Kaaba)` : `Ombre ≈ ${kaabaShadowStr} · Sur place (Sainte Kaaba)`}
                   </Text>
                   <Text style={[styles.gnomonSubDescr, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                     {isRTL
-                      ? 'الشمس تتعامد فوق الكعبة المشرفة تماماً (سمت ٩٠°). ينعدم الظل وتتجه كافة محاريب الأرض نحو هذا المركز المقدس.'
+                      ? 'الشمس تتعامد فوق الكعبة المشرفة تماماً (سمت ٩٠°). ينعدم الظل.'
                       : isEn
-                      ? 'The Sun culminates directly over the Holy Kaaba (90° zenith). Shadow disappears, and all prayer directions worldwide point directly toward this sacred center.'
-                      : 'Le Soleil culmine à la verticale exacte de la Kaaba (90°). L’ombre s’annule : la Kaaba est le foyer mondial vers lequel convergent toutes les prières de la Terre.'}
+                      ? 'The Sun culminates directly over the Holy Kaaba (90° zenith). Shadow disappears.'
+                      : 'Le Soleil culmine à la verticale exacte de la Kaaba (90°). L’ombre s’annule.'}
                   </Text>
                 </View>
               </View>
@@ -1480,8 +1503,17 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               {/* Tuile 1 : Ombre physique du gnomon */}
               <View style={[styles.gnomonDetailCard, { borderColor: theme.line, backgroundColor: theme.card }]}>
                 <View style={[styles.gnomonCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                  <View style={[styles.miniBadgeCircle, { backgroundColor: theme.badgeBg }]}>
-                    <Ionicons name="flash-outline" size={13} color={theme.gold} />
+                  <View
+                    style={[
+                      styles.miniBadgeCircle,
+                      {
+                        backgroundColor: isDark ? 'rgba(207, 174, 104, 0.18)' : 'rgba(177, 131, 54, 0.14)',
+                        borderWidth: 1,
+                        borderColor: isDark ? 'rgba(207, 174, 104, 0.35)' : 'rgba(177, 131, 54, 0.30)',
+                      },
+                    ]}
+                  >
+                    <Ionicons name="sunny-outline" size={13} color={theme.gold} />
                   </View>
                   <Text style={[styles.microLabel, { color: theme.gold }]}>
                     {isRTL ? 'طول واتجاه الظل (شاخص ١ م)' : isEn ? 'PHYSICAL SHADOW (1 m GNOMON)' : 'OMBRE PHYSIQUE AU SOL (GNOMON 1 m)'}
