@@ -78,15 +78,21 @@
 
 <div align="center">
 
-| لوحة المتابعة | مواقيت الصلاة | التقويم الهجري | الطقس |
+| الطقس | التقويم الهجري | مواقيت الصلاة | لوحة المتابعة |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_1.png" width="220" alt="لوحة المتابعة" /> | <img src="assets/screenshots/sc_2.png" width="220" alt="مواقيت الصلاة" /> | <img src="assets/screenshots/sc_3.png" width="220" alt="التقويم الهجري" /> | <img src="assets/screenshots/sc_4.png" width="220" alt="الطقس" /> |
+| <img src="assets/screenshots/sc_4.png" width="220" alt="الطقس" /> | <img src="assets/screenshots/sc_3.png" width="220" alt="التقويم الهجري" /> | <img src="assets/screenshots/sc_2.png" width="220" alt="مواقيت الصلاة" /> | <img src="assets/screenshots/sc_1.png" width="220" alt="لوحة المتابعة" /> |
 
 <br>
 
-| القرآن الكريم | عنابي ملكي | قهوة ملكية | الوضع الليلي |
+| الوضع الليلي | قهوة ملكية | عنابي ملكي | القرآن الكريم |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_5.png" width="220" alt="القرآن الكريم" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="عنابي ملكي" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="قهوة ملكية" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="الوضع الليلي" /> |
+| <img src="assets/screenshots/sc_8.png" width="220" alt="الوضع الليلي" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="قهوة ملكية" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="عنابي ملكي" /> | <img src="assets/screenshots/sc_5.png" width="220" alt="القرآن الكريم" /> |
+
+<br>
+
+| ودجات: محطة الطقس 4×2 | ودجات: القبة الفلكية 4×4 | ودجات: باقة 5 في 1 | ودجات: لوحة المتابعة 4×4 |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/screenshots/widgets/sc_1_4.png" width="220" alt="ودجت الطقس والصلاة 4x2" /> | <img src="assets/screenshots/widgets/sc_1_3.png" width="220" alt="ودجت القبة السماوية 4x4" /> | <img src="assets/screenshots/widgets/sc_1_2.png" width="220" alt="باقة الودجات المتعددة" /> | <img src="assets/screenshots/widgets/sc_1_1.png" width="220" alt="ودجت لوحة المتابعة الشاملة 4x4" /> |
 
 </div>
 
@@ -256,18 +262,36 @@
 <a id="widgets"></a>
 ## الودجات الثمانية الأصلية لنظام أندرويد
 
-يوفر تطبيق والعصر **8 ودجات أصلية للشاشة الرئيسية**، تدعم الثيم الداكن والفاتح، بإطارات ذهبية سباعية وخط **Outfit** وخط المصحف الشريف **KFGQPC Hafs**:
+يوفر تطبيق والعصر **8 ودجات أصلية للشاشة الرئيسية** فائقة الدقة، قابلة للتخصيص الكامل وتتوافق مع الوضعين الليلي والنهاري. تتميز بإطار الذهب المعدني السباعي، والخط المعتمد **Outfit** وخط المصحف الشريف **KFGQPC Uthmanic Hafs**:
 
-| الودجت | الحجم | الوصف |
-| :--- | :---: | :--- |
-| **1. القياسي (Standard)** | `4×2` | العرض المرجعي: الصلاة القادمة بخط كبير، العد التنازلي، جدول الصلوات الخمس، والتاريخ الميلادي والهجري. |
-| **2. المدمج (Compact)** | `2×2` | تصميم مربع أنيق: الصلاة القادمة، العد التنازلي، والوقت الحالي بدقة. |
-| **3. الهجري (Hijri)** | `2×2` | التقويم القمري: التاريخ الهجري وفق أم القرى، اسم الشهر، والطور اللحظي للقمر. |
-| **4. الفلكي (Celestial)** | `4×2` | المعطيات الفلكية: السمت الشمسي، زاوية الارتفاع، أوقات الشفق، والإطار الذهبي. |
-| **5. لوحة القيادة (Dashboard)** | `4×3` | محطة استطلاع شاملة: مواقيت الصلاة، الطقس الحي بأيقونة لوتي، صورة القمر الحقيقية، والمد البحري القادم. |
-| **6. الشريط (Banner)** | `4×1` | شريط رفيع جداً لأعلى الشاشة يوضح الصلاة القادمة وعدها التنازلي بسطر واحد. |
-| **7. العمودي (Vertical)** | `2×3` | تخطيط عمودي يلائم الشاشات المرتبة في أعمدة. |
-| **8. المصغر (Minimal)** | `2×1` | كبسولة صغيرة جداً تلائم أي مساحة فارغة. |
+<div align="center">
+
+| باقة الودجات المتعددة (5 في 1) | لوحة المتابعة الشاملة (رؤية كاملة ومد بحري · 4×4) |
+| :---: | :---: |
+| <img src="assets/screenshots/widgets/sc_1_2.png" width="300" alt="باقة الودجات المتعددة 4x2, 4x1, 2x2" /> | <img src="assets/screenshots/widgets/sc_1_1.png" width="300" alt="لوحة المتابعة الشاملة 4x4" /> |
+
+<br>
+
+| محطة الطقس والصلوات (4×2) | لوحة القبة الفلكية والصلوات (4×4 / 4×3) |
+| :---: | :---: |
+| <img src="assets/screenshots/widgets/sc_1_4.png" width="300" alt="محطة الطقس والصلوات 4x2" /> | <img src="assets/screenshots/widgets/sc_1_3.png" width="300" alt="لوحة القبة الفلكية والصلوات 4x4" /> |
+
+</div>
+
+<br>
+
+### قائمة الودجات الثمانية
+
+| الوصف والمواصفات | الظهور باللقطة | المقاس | كلاس Kotlin Provider | اسم الودجت | # |
+| ---: | :-: | :-: | :--- | ---: | :-: |
+| محطة بانورامية متكاملة: ترويسة المدينة والتاريخ المزدوج (ميلادي/هجري)، شريط القبة الفلكية التفاعلي المباشر (شمس، كثبان، مئذنة)، 8 مؤشرات مناخية، بطاقة الصلاة القادمة مع شريط التقدم الزمني، جدول الصلوات الست (الفجر، الشروق، الظهر، العصر، المغرب، العشاء)، رصد أطوار القمر الأربعة مع نسبة الإضاءة، وتوقعات المد والجزر البحري (سهم الحركة، الوقت، العد التنازلي والمعامل). | [اللقطة 1](assets/screenshots/widgets/sc_1_1.png) | `4×4` | `PrayerWidgetDashboardProvider` | **لوحة المتابعة الشاملة (رؤية كاملة ومد بحري)** | **1** |
+| المرجع اليومي العملي: شارة المدينة والتاريخ، بطاقة بارزة للصلاة القادمة مع العد التنازلي، والجدول الأفقي للأعمدة الستة مع إبراز الصلاة الحالية بلون أزرق بترولي وذهب معدني. | [اللقطة 2](assets/screenshots/widgets/sc_1_2.png) *(أعلى)* | `4×2` | `PrayerWidgetProvider` | **جدول الصلوات الخمس (+ الشروق)** | **2** |
+| شريط فائق النحافة لأعلى الشاشة: أفق شمس الغروب، الاسم المزدوج للصلاة (*Maghrib / المغرب*)، كبسولة تفاعلية بالعد التنازلي المباشر (*خلال 1 س 38 د*)، ووقت الدخول الشرعي (*18:48*)، بتصميم هادئ خالٍ من أي عناصر تشتيت. | [اللقطة 2](assets/screenshots/widgets/sc_1_2.png) *(الصف 2)* | `4×1` | `PrayerWidgetHijriProvider` | **شريط الصلاة القادمة** | **3** |
+| محطة التدبر القرآني اليومي: شارة موضوع الآية (*معية الله / آية اليوم*)، خط المصحف الشريف KFGQPC Hafs مع فواصل الآيات المزخرفة، اسم السورة ورقمها ثنائي اللغة (*16:128 · سورة النحل*)، و4 أزرار تفاعلية (الترجمة، التلاوة الصوتية، فتح المصحف، والمشاركة). | [اللقطة 2](assets/screenshots/widgets/sc_1_2.png) *(الصف 3)* | `4×2` | `PrayerWidgetVerseProvider` | **آية اليوم الإيمانية** | **4** |
+| ودجت مربع أنيق: المدينة (*Dakar*)، اسم الصلاة المرتقبة، توقيت عريض وواضح (*18:48*)، كبسولة العد التنازلي التفاعلية (*خلال 1 س 38 د*)، والتاريخ الهجري وفق تقويم أم القرى. | [اللقطة 2](assets/screenshots/widgets/sc_1_2.png) *(أسفل يسار)* | `2×2` | `PrayerWidgetSmallProvider` | **الصلاة القادمة المدمجة** | **5** |
+| التقويم الهجري المربع: ترويسة ذهبية مع هلال الشهر (*تقويم قمري / هجري*)، رقم يوم الشهر بالذهب الخالص (*7*)، اسم اليوم بالعربية واللاتينية (*Al-Ahad*)، والشهر الهجري الحالي (*جمادى الأولى 1448*). | [اللقطة 2](assets/screenshots/widgets/sc_1_2.png) *(أسفل يمين)* | `2×2` | `PrayerWidgetHijriSquareProvider` | **التقويم الهجري المربع** | **6** |
+| قبة سماوية متحركة للنهار والشفق: مسار الشمس والقمر على القوس الجيوديسي، مئذنة وكثبان ذهبية، بيانات الطقس الحية عبر 8 مؤشرات، الصلاة القادمة مع شريط التقدم، وجدول الصلوات الست اليومية. | [اللقطة 3](assets/screenshots/widgets/sc_1_3.png) | `4×4` | `PrayerWidgetCelestialProvider` | **لوحة القبة الفلكية والصلوات** | **7** |
+| محطة طقس وصلوات أنيقة: التاريخ المزدوج، الحرارة والحالة الجوية الحية (*30° مشمس، إحساس 34°*)، رسوم Lottie المناخية المتحركة بدقة بصرية متوازنة، 8 مؤشرات جوية، وبطاقة الصلاة القادمة مع شريط زمني تفاعلي. | [اللقطة 4](assets/screenshots/widgets/sc_1_4.png) | `4×2` | `PrayerWidgetFullProvider` | **محطة الطقس والصلوات** | **8** |
 
 ---
 
@@ -277,12 +301,12 @@
 <a id="design-colors"></a>
 ### الألوان المعتمدة الأربعة
 
-| الاسم | الكود (HEX) | الدور الوظيفي |
-| :--- | :--- | :--- |
-| **بيج والعصر (Crème)** | `#F2E7D2` | **الخط العربي القرآني**، النصوص الرئيسية بالوضع الليلي، وأرقام الآيات. |
-| **زمردي الليل (Émeraude)** | `#0F4D44` | **هوية الوضع الداكن**: خلفيات الآيات المقروءة، الأزرار الأساسية، والشارات. |
-| **أزرق بترولي (Bleu Pétrole)**| `#00798E` | **هوية الوضع الفاتح**: خلفيات القراءة النهارية والأزرار. |
-| **ذهب معدني (Or Métallique)**| `WALASR_GOLD_PALETTE` | **التدرج الذهبي السباعي**: إطارات البطاقات الرئيسية (`GoldBorderCard`). |
+| الدور الوظيفي | الكود (HEX) | الاسم |
+| ---: | :-: | ---: |
+| **الخط العربي القرآني**، النصوص الرئيسية بالوضع الليلي، وأرقام الآيات. | `#F2E7D2` | **بيج والعصر (Crème)** |
+| **هوية الوضع الداكن**: خلفيات الآيات المقروءة، الأزرار الأساسية، والشارات. | `#0F4D44` | **زمردي الليل (Émeraude)** |
+| **هوية الوضع الفاتح**: خلفيات القراءة النهارية والأزرار. | `#00798E` | **أزرق بترولي (Bleu Pétrole)** |
+| **التدرج الذهبي السباعي**: إطارات البطاقات الرئيسية (`GoldBorderCard`). | `WALASR_GOLD_PALETTE` | **ذهب معدني (Or Métallique)** |
 
 <a id="design-gold"></a>
 ### التدرج الذهبي المعدني السباعي (`GoldBorderCard`)
@@ -347,19 +371,19 @@ wal-asr/
 <a id="stack"></a>
 ## المنظومة التقنية والمكتبات
 
-| المجال | التقنيات المستخدمة |
-| :--- | :--- |
-| **منصة التطوير** | [React Native 0.83](https://reactnative.dev/) مع [Expo SDK 55](https://expo.dev/) (البنية المعمارية الجديدة Fabric) |
-| **لغة البرمجة** | [TypeScript 5.3](https://www.typescriptlang.org/) (التحقق الصارم من الأنواع `noImplicitAny`) |
-| **المحركات الفلكية وثلاثية الأبعاد** | WebGL / CesiumJS (الأرض الفضائية 60fps)، Three.js (القبة السماوية)، `react-native-webview`، `adhan-js`، `astronomy-engine`، ناسا SVS 4310 و`geomagnetism` |
-| **صور الأقمار الصناعية** | **NASA GIBS** (VIIRS Suomi-NPP, NOAA-20, MODIS Terra, Blue Marble)، **NOAA / SSEC RealEarth™** (Meteosat, GOES, Himawari) |
-| **التنبؤات الجوية** | **Open-Meteo** (نماذج ECMWF IFS ~9 km، GFS NOAA ~13 km، DWD ICON) |
-| **الإشعارات** | [@notifee/react-native](https://notifee.app/) (أولوية قصوى وشريط تقدم تفاعلي) |
-| **الصوتيات** | `expo-audio` (التلاوات القرآنية عالية الدقة والأذان الكامل) |
-| **المستشعرات والشاشة** | `expo-sensors` (مستشعر 9 محاور)، `expo-location`، `expo-haptics`، `expo-keep-awake` |
-| **الرسوميات والطباعة** | `react-native-svg`، `lottie-react-native`، `expo-print` (توليد ملفات PDF الفقهية)، `expo-sharing` |
-| **الخطوط والطباعة** | `@expo-google-fonts/outfit` وخط المصحف الشريف `KFGQPC Uthmanic Hafs` |
-| **التخزين المحلي** | `@react-native-async-storage/async-storage` |
+| التقنيات المستخدمة | المجال |
+| :--- | ---: |
+| [React Native 0.83](https://reactnative.dev/) مع [Expo SDK 55](https://expo.dev/) (البنية المعمارية الجديدة Fabric) | **منصة التطوير** |
+| [TypeScript 5.3](https://www.typescriptlang.org/) (التحقق الصارم من الأنواع `noImplicitAny`) | **لغة البرمجة** |
+| WebGL / CesiumJS (الأرض الفضائية 60fps)، Three.js (القبة السماوية)، `react-native-webview`، `adhan-js`، `astronomy-engine`، ناسا SVS 4310 و`geomagnetism` | **المحركات الفلكية وثلاثية الأبعاد** |
+| **NASA GIBS** (VIIRS Suomi-NPP, NOAA-20, MODIS Terra, Blue Marble)، **NOAA / SSEC RealEarth™** (Meteosat, GOES, Himawari) | **صور الأقمار الصناعية** |
+| **Open-Meteo** (نماذج ECMWF IFS ~9 km، GFS NOAA ~13 km، DWD ICON) | **التنبؤات الجوية** |
+| [@notifee/react-native](https://notifee.app/) (أولوية قصوى وشريط تقدم تفاعلي) | **الإشعارات** |
+| `expo-audio` (التلاوات القرآنية عالية الدقة والأذان الكامل) | **الصوتيات** |
+| `expo-sensors` (مستشعر 9 محاور)، `expo-location`، `expo-haptics`، `expo-keep-awake` | **المستشعرات والشاشة** |
+| `react-native-svg`، `lottie-react-native`، `expo-print` (توليد ملفات PDF الفقهية)، `expo-sharing` | **الرسوميات والطباعة** |
+| `@expo-google-fonts/outfit` وخط المصحف الشريف `KFGQPC Uthmanic Hafs` | **الخطوط والطباعة** |
+| `@react-native-async-storage/async-storage` | **التخزين المحلي** |
 
 ---
 
@@ -407,13 +431,13 @@ npm run verify:quran
 
 <div align="center">
 
-| المنصة والمصدر | قناة التوزيع | الحالة ورابط التثبيت |
-| :--- | :--- | :--- |
-| <img src="assets/badges/github.png" height="38" alt="GitHub Releases" /> | **إصدارات GitHub الرسمية** *(موصى به)* | [![Direct APK](https://img.shields.io/badge/تحميل-walasr.apk-0F4D44?style=flat-square&logo=android)](https://github.com/Jamarwan/wal-asr/releases/latest/download/walasr.apk) |
-| <img src="assets/badges/obtainium.png" height="38" alt="Obtainium" /> | **Obtainium** *(تحديثات تلقائية مباشرة)* | [![Obtainium Install](https://img.shields.io/badge/تثبيت_عبر-Obtainium-00798E?style=flat-square)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.walasr.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FJamarwan%2Fwal-asr%22%2C%22author%22%3A%22Jamarwan%22%2C%22name%22%3A%22Wal-Asr%22%7D) |
-| <img src="assets/badges/fdroid.png" height="38" alt="F-Droid" /> | **F-Droid** *(مستودع البرمجيات الحرة والمفتوحة)* | [![F-Droid](https://img.shields.io/badge/F--Droid-قيد_المراجعة-D8B168?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases) |
-| <img src="assets/badges/googleplay.png" height="38" alt="Google Play" /> | **متجر Google Play** | [![Google Play](https://img.shields.io/badge/Google_Play-قريباً-gray?style=flat-square&logo=googleplay)](https://github.com/Jamarwan/wal-asr/releases) |
-| <img src="assets/badges/appstore.png" height="38" alt="App Store" /> | **متجر Apple App Store** | [![App Store](https://img.shields.io/badge/App_Store-قريباً-gray?style=flat-square&logo=apple)](https://github.com/Jamarwan/wal-asr/releases) |
+| الحالة ورابط التثبيت | قناة التوزيع | المنصة والمصدر |
+| :-: | ---: | :-: |
+| [![Direct APK](https://img.shields.io/badge/تحميل-walasr.apk-0F4D44?style=flat-square&logo=android)](https://github.com/Jamarwan/wal-asr/releases/latest/download/walasr.apk) | **إصدارات GitHub الرسمية** *(موصى به)* | <img src="assets/badges/github.png" height="38" alt="GitHub Releases" /> |
+| [![Obtainium Install](https://img.shields.io/badge/تثبيت_عبر-Obtainium-00798E?style=flat-square)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.walasr.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FJamarwan%2Fwal-asr%22%2C%22author%22%3A%22Jamarwan%22%2C%22name%22%3A%22Wal-Asr%22%7D) | **Obtainium** *(تحديثات تلقائية مباشرة)* | <img src="assets/badges/obtainium.png" height="38" alt="Obtainium" /> |
+| [![F-Droid](https://img.shields.io/badge/F--Droid-قيد_المراجعة-D8B168?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases) | **F-Droid** *(مستودع البرمجيات الحرة والمفتوحة)* | <img src="assets/badges/fdroid.png" height="38" alt="F-Droid" /> |
+| [![Google Play](https://img.shields.io/badge/Google_Play-قريباً-gray?style=flat-square&logo=googleplay)](https://github.com/Jamarwan/wal-asr/releases) | **متجر Google Play** | <img src="assets/badges/googleplay.png" height="38" alt="Google Play" /> |
+| [![App Store](https://img.shields.io/badge/App_Store-قريباً-gray?style=flat-square&logo=apple)](https://github.com/Jamarwan/wal-asr/releases) | **متجر Apple App Store** | <img src="assets/badges/appstore.png" height="38" alt="App Store" /> |
 
 </div>
 
