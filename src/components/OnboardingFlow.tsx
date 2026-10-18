@@ -155,12 +155,9 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
   const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(true);
 
   // Détection automatique du mode du téléphone dès l'ouverture
-  const [themeMode, setThemeMode] = useState<'auto' | 'dark' | 'light'>(() => {
-    if (initialSettings.themeMode === 'dark' || initialSettings.themeMode === 'light') {
-      return initialSettings.themeMode;
-    }
-    return systemScheme === 'dark' ? 'dark' : 'light';
-  });
+  const [themeMode, setThemeMode] = useState<'auto' | 'dark' | 'light'>(
+    () => initialSettings.themeMode || 'auto'
+  );
 
   const isDark = themeMode === 'auto' ? systemScheme === 'dark' : themeMode === 'dark';
   const BRAND = useMemo(() => getBrandColors(isDark), [isDark]);

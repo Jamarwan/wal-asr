@@ -4083,6 +4083,65 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     : "Personnalisez l'esthétique générale de l'application et de tous vos widgets Android. Chaque choix s'applique instantanément."}
                 </Text>
 
+                {/* Sélecteur de Mode Système / Manuel */}
+                <View style={[{ flexDirection: 'row', gap: 8, marginVertical: 12 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                  {[
+                    { key: 'auto', icon: 'settings-outline', label: lang === 'ar' ? 'تلقائي' : lang === 'en' ? 'Auto (System)' : 'Auto (Système)' },
+                    { key: 'dark', icon: 'moon-outline', label: lang === 'ar' ? 'داكن' : lang === 'en' ? 'Dark' : 'Sombre' },
+                    { key: 'light', icon: 'sunny-outline', label: lang === 'ar' ? 'فاتح' : lang === 'en' ? 'Light' : 'Clair' },
+                  ].map((opt) => {
+                    const isSel = (localSettings.themeMode || 'auto') === opt.key;
+                    return (
+                      <TouchableOpacity
+                        key={opt.key}
+                        activeOpacity={0.8}
+                        style={{ flex: 1 }}
+                        onPress={() => {
+                          const updated: AppSettings = {
+                            ...localSettings,
+                            themeMode: opt.key as ThemeModeKey,
+                          };
+                          setLocalSettings(updated);
+                          onSaveSettings(updated);
+                          syncWidgetsWithSettings(updated);
+                        }}
+                      >
+                        <GoldBorderCard
+                          borderWidth={isSel ? 1.8 : 1}
+                          borderRadius={12}
+                          angle="diagonal"
+                          glow={isSel}
+                          innerBackgroundColor={isSel ? colors.badgeBg : (isDark ? '#1C1E22' : '#F3EFEA')}
+                          contentStyle={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 5,
+                            paddingVertical: 10,
+                            paddingHorizontal: 2,
+                          }}
+                        >
+                          <Ionicons
+                            name={opt.icon as any}
+                            size={14}
+                            color={isSel ? '#F2E7D2' : (isDark ? colors.textMuted : '#64748B')}
+                          />
+                          <Text
+                            style={{
+                              fontFamily: isSel ? 'Outfit_700Bold' : 'Outfit_600SemiBold',
+                              fontSize: 11,
+                              color: isSel ? '#F2E7D2' : (isDark ? colors.textMuted : '#64748B'),
+                            }}
+                            numberOfLines={1}
+                          >
+                            {opt.label}
+                          </Text>
+                        </GoldBorderCard>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
                 {/* OPTION 1: OR 24K CÉLESTE */}
                 <TouchableOpacity
                   activeOpacity={0.88}

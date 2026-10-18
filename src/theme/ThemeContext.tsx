@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import React, { createContext, useContext, useMemo, useState, useEffect } from 'react';
+import { Appearance, AppState } from 'react-native';
 import { getThemeColors, ThemeColors } from './colors';
 import { ThemeModeKey, GoldThemeKey } from '../lib/settingsService';
 
@@ -22,7 +22,24 @@ export const ThemeProvider: React.FC<{
   goldTheme?: GoldThemeKey;
   children: React.ReactNode;
 }> = ({ themeMode, goldTheme = 'gold_24k', children }) => {
-  const systemScheme = useColorScheme();
+  const [systemScheme, setSystemScheme] = useState(() => Appearance.getColorScheme());
+
+  useEffect(() => {
+    const sub = Appearance.addChangeListener(({ colorScheme }) => {
+      setSystemScheme(colorScheme);
+    });
+
+    const appSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        setSystemScheme(Appearance.getColorScheme());
+      }
+    });
+
+    return () => {
+      sub.remove();
+      appSub.remove();
+    };
+  }, []);
 
   const isDark =
     themeMode === 'auto'

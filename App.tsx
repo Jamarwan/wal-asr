@@ -958,7 +958,8 @@ function MainScreen({
               style={{ width: '100%' }}
             >
               {(_isNight, bannerTheme) => {
-                const logoColor = bannerTheme?.textPrimary ?? '#F2E7D2';
+                const isDay = bannerTheme?.phase === 'day';
+                const logoColor = bannerTheme?.textPrimary ?? (isDay ? '#00798E' : '#F2E7D2');
                 // Le SVG logo a ses fills hardcodés (#f2e7d2) → on les remplace dynamiquement
                 const coloredLogoSvg = WALASR_LOGO_DARK_SVG.replace(/fill="#f2e7d2"/gi, `fill="${logoColor}"`);
                 return (
@@ -1037,16 +1038,24 @@ function MainScreen({
                           flexDirection: settings.language === 'ar' ? 'row-reverse' : 'row',
                           alignItems: 'center',
                           gap: 4,
-                          backgroundColor: 'rgba(207, 174, 104, 0.14)',
+                          backgroundColor: isDay
+                            ? 'rgba(0, 121, 142, 0.12)'
+                            : 'rgba(207, 174, 104, 0.14)',
                           paddingHorizontal: 7,
                           paddingVertical: 3.5,
                           borderRadius: 12,
                           borderWidth: 1,
-                          borderColor: 'rgba(207, 174, 104, 0.35)',
+                          borderColor: isDay
+                            ? 'rgba(0, 121, 142, 0.35)'
+                            : 'rgba(207, 174, 104, 0.35)',
                         }}
                       >
-                        <Ionicons name="moon" size={10.5} color="#CFAE68" />
-                        <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 9.5, color: '#F2E7D2', letterSpacing: 0.2 }}>
+                        <Ionicons
+                          name="moon"
+                          size={10.5}
+                          color={isDay ? '#00798E' : '#CFAE68'}
+                        />
+                        <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 9.5, color: logoColor, letterSpacing: 0.2 }}>
                           {settings.language === 'ar' ? 'ساعة ليلية' : settings.language === 'en' ? 'AOD' : 'Veilleuse'}
                         </Text>
                       </TouchableOpacity>

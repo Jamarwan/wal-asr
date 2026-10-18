@@ -1,5 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Dimensions, LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const DEFAULT_CONTAINER_RATIO = Math.max(300, SCREEN_WIDTH - 24) / 150;
 import { SvgXml } from "react-native-svg";
 import * as Astronomy from "astronomy-engine";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -10,7 +13,7 @@ import {
     calculateAtmosphericExtinction,
     smoothstep,
 } from "../lib/astronomyPhysics";
-import { computeSkyBodies, buildSkyBodiesSvg } from "../lib/skyBodies";
+import { computeSkyBodies, buildSkyBodiesSvg, skyTopForViewBox, mosqueLayout, MOSQUE_LOCAL } from "../lib/skyBodies";
 import { getMoonView } from "../lib/moonDisplay";
 
 export type BannerCyclePhase = "day" | "twilight" | "night";
@@ -183,7 +186,12 @@ function getSkyPalette(
     }
 
     if (weather) {
-        const cloudCover = weather.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct;
+        const cloudCover = Math.max(
+            weather.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
+            weather.cloudCoverLowPct ?? 0,
+            weather.cloudCoverMidPct ?? 0,
+            weather.cloudCoverHighPct ?? 0
+        );
         const code = weather.conditionCode ?? 800;
         const dust = weather.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
         const aod = weather.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
@@ -357,7 +365,8 @@ function getDarkMix(alt: number): number {
 // ───────────────────────── Générateur de couches nuageuses & météo SVG ─────────────────────────
 function buildAtmosphericSvgLayers(
     weather: CurrentWeather | null,
-    alt: number
+    alt: number,
+    viewBoxY: number = -80
 ): string {
     if (!weather) return "";
 
@@ -365,8 +374,9 @@ function buildAtmosphericSvgLayers(
 
     const cloudCover = weather.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct;
     const low = weather.cloudCoverLowPct ?? 0;
+    const mid = weather.cloudCoverMidPct ?? 0;
     const high = weather.cloudCoverHighPct ?? 0;
-    const effectiveCloud = Math.max(cloudCover, low, high);
+    const effectiveCloud = Math.max(cloudCover, low, mid, high);
     const aod = weather.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
     const dust = weather.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
     const precip = weather.precipitationMm ?? 0;
@@ -382,19 +392,38 @@ function buildAtmosphericSvgLayers(
     const deckColor = mixByWeights(W, "#e2e8f0", "#c2410c", "#1e293b");
     const deckShade = mixByWeights(W, "#94a3b8", "#7c2d12", "#090d16");
 
-    // 1. Cirrus fins soyeux d'altitude (haute troposphère : y = 15 à 55)
+    // 1. Cirrus fins soyeux d'altitude (haute troposphère 7-13 km, ancrés à la crête dynamique du ciel)
     if (high > 15 || (effectiveCloud >= 12 && effectiveCloud < 55)) {
         const opHigh = Math.min(0.35, Math.max(0.08, ((Math.max(high, effectiveCloud * 0.6) - 8) / 100) * 0.40)).toFixed(2);
         const cirrusColor = mixByWeights(W, "#ffffff", "#fca5a5", "#64748b");
+        const yC1 = Math.round(viewBoxY + 32);
+        const yC2 = Math.round(viewBoxY + 48);
 
         elements +=
             `<g opacity="${opHigh}">` +
-            `<path d="M-50,28 C180,18 420,32 680,24 C940,16 1220,30 1520,20 L1520,44 C1200,52 920,38 680,42 C440,46 180,36 -50,44 Z" fill="${cirrusColor}"/>` +
-            `<path d="M120,48 C380,38 680,50 940,44 C1200,38 1380,52 1550,42 L1550,62 C1350,68 1120,58 920,62 C680,66 380,56 120,64 Z" fill="${cirrusColor}" opacity="0.6"/>` +
+            `<path d="M-50,${yC1} C180,${yC1 - 8} 420,${yC1 + 4} 680,${yC1 - 4} C940,${yC1 - 10} 1220,${yC1 + 2} 1520,${yC1 - 6} L1520,${yC1 + 16} C1200,${yC1 + 24} 920,${yC1 + 10} 680,${yC1 + 14} C440,${yC1 + 18} 180,${yC1 + 8} -50,${yC1 + 16} Z" fill="${cirrusColor}"/>` +
+            `<path d="M120,${yC2} C380,${yC2 - 8} 680,${yC2 + 4} 940,${yC2 - 2} C1200,${yC2 - 8} 1380,${yC2 + 4} 1550,${yC2 - 4} L1550,${yC2 + 18} C1350,${yC2 + 24} 1120,${yC2 + 14} 920,${yC2 + 18} C680,${yC2 + 22} 380,${yC2 + 12} 120,${yC2 + 20} Z" fill="${cirrusColor}" opacity="0.6"/>` +
             `</g>`;
     }
 
-    // 2. Formations de Cumulus volumétriques à morphologie réaliste & étagement paysager
+    // 2. Altocumulus / Altostratus (étage moyen 2-7 km, tiers supérieur médian)
+    // Nappes ondulées de lamelles moutonnées semi-translucides (undulatus / stratiformis)
+    if (mid > 15 || (effectiveCloud >= 26 && mid >= 10)) {
+        const midFactor = smoothstep(10, 75, mid > 0 ? mid : effectiveCloud * 0.55);
+        const opMid = (0.08 + midFactor * 0.40).toFixed(2);
+        const altoColor = mixByWeights(W, "#f8fafc", "#fed7aa", "#475569");
+        const altoShade = mixByWeights(W, "#e2e8f0", "#ea580c", "#1e293b");
+        const yA1 = Math.round(Math.min(30, viewBoxY * 0.45 + 15));
+        const yA2 = yA1 + 22;
+
+        elements +=
+            `<g id="wa-altocumulus" opacity="${opMid}">` +
+            `<path d="M-50,${yA1} C160,${yA1 - 8} 380,${yA1 + 6} 620,${yA1 - 2} C860,${yA1 - 10} 1120,${yA1 + 4} 1360,${yA1 - 4} C1440,${yA1 - 6} 1480,${yA1 - 3} 1520,${yA1 - 4} L1520,${yA1 + 20} C1320,${yA1 + 26} 1080,${yA1 + 16} 840,${yA1 + 22} C600,${yA1 + 28} 360,${yA1 + 18} 140,${yA1 + 24} C40,${yA1 + 27} -20,${yA1 + 25} -50,${yA1 + 23} Z" fill="${altoColor}"/>` +
+            `<path d="M-50,${yA2} C180,${yA2 - 6} 420,${yA2 + 6} 680,${yA2 - 2} C940,${yA2 - 10} 1180,${yA2 + 4} 1420,${yA2 - 4} C1480,${yA2 - 6} 1500,${yA2 - 4} 1520,${yA2 - 5} L1520,${yA2 + 22} C1280,${yA2 + 28} 1020,${yA2 + 18} 780,${yA2 + 24} C520,${yA2 + 30} 260,${yA2 + 20} 60,${yA2 + 26} C10,${yA2 + 27} -30,${yA2 + 26} -50,${yA2 + 24} Z" fill="${altoShade}" opacity="0.65"/>` +
+            `</g>`;
+    }
+
+    // 3. Formations de Cumulus volumétriques à morphologie réaliste & étagement paysager
     // - Flanc Ouest (Cluster 1 + satellites fractus) : dès 8%, cumulus humilis asymétrique multicellulaire
     // - Horizon Est (petit cumulus lointain à l'horizon) : dès 15%, profondeur panoramique sans encombrer le ciel
     // - Flanc Est majeur (Cluster 2 au-dessus des dunes/minaret) : dès 28% (Éclaircies / SCT)
@@ -552,23 +581,68 @@ function buildAtmosphericSvgLayers(
             cumulusElements += `<g id="wa-cumulus-center">${cCenterShadow}${cCenterBody}${cCenterCrest}</g>`;
         }
 
+        // --- BANCS DE STRATOCUMULUS BAS EN PERSPECTIVE (Tranches Asr & Coucher, y ≈ 160 à 300) ---
+        // Profils aplatis par la perspective atmosphérique, s'activant dès 16% (SCT / BKN)
+        if (effectiveCloud >= 16 || low >= 12) {
+            const hFactor = smoothstep(12, 70, Math.max(low, effectiveCloud * 0.85));
+            const hOp = (0.10 + hFactor * 0.68).toFixed(2);
+            const hOpDistant = (0.08 + hFactor * 0.58).toFixed(2);
+
+            // 1. Banc Ouest d'après-midi / Asr (x ≈ 680 à 1080, y ≈ 165-205) : intersecte l'arc solaire descendant
+            cumulusElements +=
+                `<g id="wa-cumulus-asr-west">` +
+                `<path d="M 680,186 C 665,178 690,168 735,165 C 780,162 840,166 895,172 C 950,178 1010,174 1055,182 C 1085,188 1075,198 1040,202 C 980,206 910,200 850,202 C 790,204 720,202 680,186 Z" ` +
+                `fill="url(#wa-cumulus-body)" opacity="${hOp}"/>` +
+                `<path d="M 750,170 C 800,164 855,168 905,174 C 950,178 1000,176 1030,182 C 990,176 940,174 895,172 C 845,170 790,168 750,170 Z" ` +
+                `fill="url(#wa-cumulus-crest)" opacity="${(Number(hOp) * 0.75).toFixed(2)}"/>` +
+                `</g>`;
+
+            // 2. Banc lointain d'horizon pré-coucher (x ≈ 820 à 1320, y ≈ 225-275) : masque le Soleil couchant
+            if (effectiveCloud >= 24 || low >= 18) {
+                cumulusElements +=
+                    `<g id="wa-cumulus-sunset-horizon">` +
+                    `<path d="M 830,248 C 815,242 845,232 905,230 C 975,226 1065,232 1145,238 C 1225,244 1285,240 1315,248 C 1335,254 1315,264 1275,268 C 1195,272 1105,266 1025,268 C 945,270 870,266 830,248 Z" ` +
+                    `fill="url(#wa-cumulus-body)" opacity="${hOpDistant}"/>` +
+                    `<path d="M 920,234 C 985,230 1060,234 1130,240 C 1200,244 1260,242 1290,248 C 1250,242 1190,240 1120,238 C 1050,236 980,232 920,234 Z" ` +
+                    `fill="url(#wa-cumulus-crest)" opacity="${(Number(hOpDistant) * 0.70).toFixed(2)}"/>` +
+                    `</g>`;
+            }
+
+            // 3. Banc d'équilibre oriental bas (x ≈ 60 à 460, y ≈ 185-230) : profondeur à l'Est
+            cumulusElements +=
+                `<g id="wa-cumulus-east-low">` +
+                `<path d="M 70,208 C 55,202 85,194 135,190 C 195,186 265,192 335,198 C 405,204 445,202 460,210 C 470,216 450,224 415,228 C 345,232 275,226 205,228 C 135,230 85,226 70,208 Z" ` +
+                `fill="url(#wa-cumulus-body)" opacity="${(Number(hOp) * 0.82).toFixed(2)}"/>` +
+                `</g>`;
+        }
+
         elements += `<g id="wa-cumulus">${cumulusElements}</g>`;
     }
 
-    // 3. Couverture stratocumulus continue (effectiveCloud >= 50)
+    // 4. Couverture stratocumulus continue (effectiveCloud >= 50)
+    // S'étend désormais de façon continue du zénith jusqu'au ras des collines d'horizon (y = 48 à 318)
     if (effectiveCloud >= 50) {
         const deckFactor = Math.min(1.0, (effectiveCloud - 45) / 55);
         const deckOp1 = (0.35 + deckFactor * 0.40).toFixed(2);
         const deckOp2 = (0.25 + deckFactor * 0.35).toFixed(2);
+        const deckOp3 = (0.20 + deckFactor * 0.32).toFixed(2);
+        const deckOp4 = (0.15 + deckFactor * 0.28).toFixed(2);
+
+        const zenithDeck = viewBoxY < 48
+            ? `<path d="M-50,${viewBoxY - 20} L 1520,${viewBoxY - 20} L 1520,70 C 1280,54 1020,38 750,48 C 480,58 220,38 -50,65 Z" fill="${deckColor}" opacity="${deckOp1}"/>`
+            : "";
 
         elements +=
             `<g id="wa-overcast-deck">` +
+            zenithDeck +
             `<path d="M-50,65 C 220,38 480,58 750,48 C 1020,38 1280,54 1520,48 L 1520,118 C 1200,132 850,112 550,120 C 280,126 80,116 -50,122 Z" fill="${deckColor}" opacity="${deckOp1}"/>` +
             `<path d="M-50,110 C 280,88 620,112 900,98 C 1180,86 1380,108 1520,102 L 1520,165 C 1120,180 720,160 420,172 C 180,180 50,165 -50,170 Z" fill="${deckShade}" opacity="${deckOp2}"/>` +
+            `<path d="M-50,158 C 240,140 580,164 880,150 C 1160,138 1360,160 1520,152 L 1520,225 C 1160,238 780,218 460,230 C 200,238 60,225 -50,228 Z" fill="${deckColor}" opacity="${deckOp3}"/>` +
+            `<path d="M-50,215 C 260,198 620,220 920,208 C 1200,196 1380,218 1520,212 L 1520,310 C 1180,325 820,305 480,318 C 220,326 70,312 -50,316 Z" fill="${deckShade}" opacity="${deckOp4}"/>` +
             `</g>`;
     }
 
-    // 4. Voile d'aérosols sahariens / Harmattan à l'horizon
+    // 5. Voile d'aérosols sahariens / Harmattan à l'horizon
     if (dust > 25 || aod > 0.25) {
         // Nuit : brume très sombre et atténuée (un voile orange vif la nuit n'aurait aucun sens)
         const hazeColor = mixByWeights(W, "#fef3c7", "#fdba74", "#33261c");
@@ -655,16 +729,36 @@ const PATH_RE = /<path\b[^>]*\/>/g;
 const STAR_D_RE =
     /\bd="M-?[\d.]+,-?[\d.]+c(?:0,(?:\.52|1\.4|1\.16)|\.23-\.05|\.38-\.08)/;
 
+// Mosquée (bg1) : groupe « wa-mosque » dont la transformation d'origine est matrix(0.5, 0, 0, 0.5, 613, 225)
+const MOSQUE_GROUP_RE =
+    /(<g\b[^>]*\bid="wa-mosque"[^>]*\btransform="matrix\()([-\d.]+),\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)(\)")/;
+
+/**
+ * Place la mosquée selon le lieu : à gauche du coucher le plus méridional (Soleil et Lune),
+ * avec une échelle de perspective qui laisse passer le Soleil d'hiver au-dessus du minaret.
+ */
+function placeMosque(xml: string, lat: number, yTop: number): string {
+    return xml.replace(MOSQUE_GROUP_RE, (_m, pre, a, _b, _c, _d, e, _f, post) => {
+        const originalRight = parseFloat(a) * MOSQUE_LOCAL.right + parseFloat(e);
+        const L = mosqueLayout(lat, originalRight, yTop);
+        const sc = L.scale.toFixed(3);
+        return `${pre}${sc}, 0, 0, ${sc}, ${L.tx.toFixed(1)}, ${L.ty.toFixed(1)}${post}`;
+    });
+}
+
 function recolor(
     xml: string,
     sky: SkyPalette,
     darkMix: number,
     weather: CurrentWeather | null,
     alt: number,
-    bodiesSvg: string
+    bodiesSvg: string,
+    viewBoxY: number = -80,
+    viewBoxHeight: number = 580,
+    lat: number = 14.7167
 ): string {
     // 1. Fond de ciel : rectangle plein -> dégradé + couches atmosphériques dynamiques
-    const atmosphericSvg = buildAtmosphericSvgLayers(weather, alt);
+    const atmosphericSvg = buildAtmosphericSvgLayers(weather, alt, viewBoxY);
 
     const gradient =
         `<defs><linearGradient id="wa-sky" x1="0" y1="0" x2="0" y2="1">` +
@@ -673,11 +767,19 @@ function recolor(
         `<stop offset="0.75" stop-color="${sky.bot}"/>` +
         `<stop offset="1" stop-color="${sky.bot}"/>` +
         `</linearGradient></defs>` +
-        `<rect x="0" y="0" width="1470" height="500" fill="url(#wa-sky)"/>` +
+        `<rect x="0" y="${viewBoxY - 20}" width="1470" height="${viewBoxHeight + 40}" fill="url(#wa-sky)"/>` +
         bodiesSvg +      // Soleil / Lune / trajectoires : derrière les nuages et les collines
         atmosphericSvg;
 
     let out = xml.replace(SKY_RECT_RE, gradient);
+    out = out.replace(/viewBox="[^"]*"/, `viewBox="0 ${viewBoxY} 1470 ${viewBoxHeight}"`);
+
+    // Neutralisation absolue de tout clipPath interne qui tronquerait la voûte céleste (y < 0)
+    out = out.replace(/<clipPath\b[^>]*>[\s\S]*?<\/clipPath>/gi, '');
+    out = out.replace(/\s*clip-path="[^"]*"/gi, '');
+
+    // Mosquée placée selon la latitude (à gauche du coucher de Soleil d'hiver)
+    out = placeMosque(out, lat, skyTopForViewBox(viewBoxY));
 
     // Collines plus basses : plus de ciel visible pour le Soleil et la Lune
     for (const [orig, next] of HILLS_VARIANTS) {
@@ -728,7 +830,9 @@ export function computeDynamicBannerState(
     weather?: CurrentWeather | null,
     testAltitude?: number | null,
     sunrise?: Date | null,
-    sunset?: Date | null
+    sunset?: Date | null,
+    viewBoxY: number = -80,
+    viewBoxHeight: number = 580
 ) {
     let altitude: number;
     if (testAltitude !== null && testAltitude !== undefined) {
@@ -778,15 +882,15 @@ export function computeDynamicBannerState(
 
     if (altKey >= DAY_ALT) {
         phase = "day";
-        textPrimary = "#F2E7D2";
-        textSecondary = "#F8E8AC";
+        textPrimary = "#00798E"; // Bleu Pétrole officiel le jour (contraste parfait sur ciel diurne)
+        textSecondary = "#005C6E";
     } else if (altKey > NIGHT_ALT) {
         phase = "twilight";
-        textPrimary = "#FFF7ED";
+        textPrimary = "#FFF7ED"; // Blanc chaud / Crème lumineux au crépuscule
         textSecondary = "#F8E8AC";
     } else {
         phase = "night";
-        textPrimary = "#F2E7D2";
+        textPrimary = "#F2E7D2"; // Crème officiel Wal-Asr la nuit
         textSecondary = "#CFAE68";
     }
 
@@ -794,7 +898,7 @@ export function computeDynamicBannerState(
     const effLat = lat !== undefined ? lat : 14.7167; // Dakar par défaut si coordonnées en cours de chargement
     const effLon = lon !== undefined ? lon : -17.4677;
     try {
-        bodiesSvg = buildSkyBodiesSvg(computeSkyBodies(now, effLat, effLon), {
+        bodiesSvg = buildSkyBodiesSvg(computeSkyBodies(now, effLat, effLon, skyTopForViewBox(viewBoxY)), {
             sunAlt: altKey,
             cloudCoverPct: weather?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
             warmth: extinction.sunsetWarmthFactor,
@@ -802,7 +906,7 @@ export function computeDynamicBannerState(
     } catch { }
 
     return {
-        xml: recolor(lightXml, sky, darkMix, weather ?? null, altKey, bodiesSvg),
+        xml: recolor(lightXml, sky, darkMix, weather ?? null, altKey, bodiesSvg, viewBoxY, viewBoxHeight, effLat),
         isNight: night,
         skyTop: sky.top,
         cycleTheme: {
@@ -829,6 +933,15 @@ export default function DynamicBanner({
 }: Props) {
     const [now, setNow] = useState(() => new Date());
     const [cachedWeather, setCachedWeather] = useState<CurrentWeather | null>(null);
+    const [containerRatio, setContainerRatio] = useState<number>(DEFAULT_CONTAINER_RATIO);
+
+    const handleLayout = useCallback((e: LayoutChangeEvent) => {
+        const { width, height } = e.nativeEvent.layout;
+        if (width > 50 && height > 50) {
+            const r = width / height;
+            setContainerRatio((prev) => (Math.abs(prev - r) > 0.01 ? r : prev));
+        }
+    }, []);
 
     // Horloge temps réel (rafraîchissement chaque minute)
     useEffect(() => {
@@ -857,11 +970,14 @@ export default function DynamicBanner({
     const activeWeather = propWeather ?? cachedWeather;
 
     const { xml, isNight, skyTop, cycleTheme } = useMemo(() => {
-        return computeDynamicBannerState(lightXml, now, lat, lon, activeWeather, testAltitude, sunrise, sunset);
-    }, [lightXml, now, lat, lon, activeWeather, testAltitude, sunrise?.getTime(), sunset?.getTime()]);
+        const vh = Math.round(1470 / containerRatio);
+        const vy = 500 - vh;
+        return computeDynamicBannerState(lightXml, now, lat, lon, activeWeather, testAltitude, sunrise, sunset, vy, vh);
+    }, [lightXml, now, lat, lon, activeWeather, testAltitude, sunrise?.getTime(), sunset?.getTime(), containerRatio]);
 
     return (
         <View
+            onLayout={handleLayout}
             style={[
                 styles.container,
                 fit === "bottom" && { backgroundColor: skyTop },
@@ -873,7 +989,7 @@ export default function DynamicBanner({
                     xml={xml}
                     width="100%"
                     height="100%"
-                    preserveAspectRatio={fit === "bottom" ? "xMidYMax meet" : "xMidYMid slice"}
+                    preserveAspectRatio="xMidYMax meet"
                 />
             </View>
 

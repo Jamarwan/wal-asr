@@ -481,16 +481,25 @@ export async function syncPrayerWidget(params: {
   // Exact DynamicBanner vector SVG mirror
   let bannerSvgXml = '';
   let bannerIsNight = false;
+  let bannerSkyTop = '';
   try {
     const bannerState = computeDynamicBannerState(
       getHomeBannerXml(homeBanner),
       now,
       latitude,
       longitude,
-      weather
+      weather,
+      null,
+      null,
+      null,
+      // viewBox couvrant 100% de tous les formats de widgets (Dashboard vy ≈ -122, Céleste 4x4 vy ≈ -168, tablettes)
+      // sans aucun interstice ni bande sombre au zénith (couverture nuageuse continue)
+      -220,
+      720
     );
     bannerSvgXml = bannerState.xml;
     bannerIsNight = bannerState.isNight;
+    bannerSkyTop = bannerState.skyTop;
   } catch (e) {
     console.warn('[syncPrayerWidget] Banner SVG generation error:', e);
   }
@@ -532,6 +541,7 @@ export async function syncPrayerWidget(params: {
     prayerLabels,
     bannerSvgXml,
     bannerIsNight,
+    bannerSkyTop,
     astronomy: astronomyTelemetry,
     hijriDate: hijri.formatted,
     hijriDay: language === 'ar' ? toArabicDigits(hijri.day) : String(hijri.day),

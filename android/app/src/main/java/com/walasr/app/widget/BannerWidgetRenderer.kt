@@ -334,7 +334,9 @@ object BannerWidgetRenderer {
         }
 
         val (rawSvgToRender, skyTopHex) = if (!svgXmlFromPayload.isNullOrEmpty()) {
-            Pair(svgXmlFromPayload, getSkyPalette(sunAlt).first)
+            val payloadSkyTop = json?.optString("bannerSkyTop")
+            val resolvedSkyTop = if (!payloadSkyTop.isNullOrEmpty()) payloadSkyTop else getSkyPalette(sunAlt).first
+            Pair(svgXmlFromPayload, resolvedSkyTop)
         } else {
             val baseSvg = loadBaseSvg(context)
             if (baseSvg.isNotEmpty()) {
@@ -343,7 +345,26 @@ object BannerWidgetRenderer {
                 Pair("", "#0B131E")
             }
         }
-        val svgToRender = adjustSunRatioForWidget(rawSvgToRender, 1.105f)
+
+        // Alignement géométrique strict : ratio exact du conteneur widget
+        val widgetRatio = renderW.toFloat() / renderH.toFloat()
+        val vh = Math.round(1470f / widgetRatio)
+        val vy = 500 - vh
+
+        // Adapter dynamiquement le viewBox et le rectangle de ciel pour couvrir 100% de la surface du widget sans interstice
+        var processedSvg = adjustSunRatioForWidget(rawSvgToRender, 1.105f)
+        if (processedSvg.isNotEmpty()) {
+            processedSvg = processedSvg.replace(Regex("""viewBox="[^"]*""""), """viewBox="0 $vy 1470 $vh"""")
+            processedSvg = processedSvg.replace(Regex("""<rect\b(?=[^>]*\bfill="url\(#wa-sky\)"[^>]*)[^>]*\/>""")) {
+                """<rect x="0" y="${vy - 30}" width="1470" height="${vh + 60}" fill="url(#wa-sky)"/>"""
+            }
+            // Couvre l'espace zénithal supérieur du pont nuageux jusqu'au haut réel du widget sans interstice
+            processedSvg = processedSvg.replace(Regex("""M-50,-?\d+\s+L\s*1520,-?\d+""")) {
+                """M-50,${vy - 30} L 1520,${vy - 30}"""
+            }
+            processedSvg = processedSvg.replace(Regex("""<clipPath\b[^>]*>[\s\S]*?<\/clipPath>""", RegexOption.IGNORE_CASE), "")
+            processedSvg = processedSvg.replace(Regex("""\s*clip-path="[^"]*"""", RegexOption.IGNORE_CASE), "")
+        }
 
         val bitmap = Bitmap.createBitmap(renderW, renderH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -357,9 +378,9 @@ object BannerWidgetRenderer {
         }
 
         // 2. Rendu vectoriel du SVG via AndroidSVG (xMidYMax meet pour conserver le champ de vision panoramique complet de l'app)
-        if (svgToRender.isNotEmpty()) {
+        if (processedSvg.isNotEmpty()) {
             try {
-                val svg = SVG.getFromString(svgToRender)
+                val svg = SVG.getFromString(processedSvg)
                 val renderOptions = RenderOptions.create()
                     .viewPort(0f, 0f, renderW.toFloat(), renderH.toFloat())
                     .preserveAspectRatio(PreserveAspectRatio.of("xMidYMax meet"))

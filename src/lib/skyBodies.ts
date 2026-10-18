@@ -19,10 +19,10 @@ const DEG2RAD = Math.PI / 180;
 /** Repère de la bannière (viewBox 1470 × 500). yHorizon aligné au ras du sol (y=375.15). */
 export const BANNER_SKY = {
     width: 1470,
-    xMin: 60,
-    xMax: 1410,
+    xMin: 80,
+    xMax: 1390,
     yHorizon: 375, // centre de l'astre à 0° de hauteur (aligné au ras du sol)
-    yTop: 45,      // centre de l'astre au zénith
+    yTop: -55,     // centre de l'astre au zénith (haute voûte céleste étendue)
     pxPerDegBelow: 16,
 };
 
@@ -43,6 +43,41 @@ function lerpHex(a: string, b: string, t: number): string {
     return '#' + pa.map((v, i) => Math.round(lerp(v, pb[i], t)).toString(16).padStart(2, '0')).join('');
 }
 
+// ───────────────────────── Constantes astrophysiques réelles ─────────────────────────
+const AU_KM = 149597870.7;
+const R_SUN_KM = 696340;
+const R_MOON_KM = 1737.4;
+const R_REF = 36.0; // Rayon de référence au zénith pour la voûte céleste étendue (hauteur 360px)
+const THETA_SUN_REF = Math.asin(R_SUN_KM / AU_KM);
+
+/**
+ * Calcul du rayon apparent d'un astre sur l'écran selon sa distance topocentrique réelle
+ * et l'illusion cognitive de l'horizon (Ponzo / diffraction atmosphérique).
+ */
+export function calculateAstronomicalRadius(
+    body: 'Sun' | 'Moon',
+    distAu: number,
+    alt: number
+): { screenRadius: number; angularRadiusDeg: number; distKm: number } {
+    const distKm = distAu * AU_KM;
+    const bodyR = body === 'Sun' ? R_SUN_KM : R_MOON_KM;
+    const theta = Math.asin(bodyR / distKm);
+    const angularRadiusDeg = (theta * 180) / Math.PI;
+
+    // Rayon nominal strictement proportionnel au diamètre angulaire apparent réel
+    const rNominal = R_REF * (theta / THETA_SUN_REF);
+
+    // Effet d'agrandissement perceptif à l'horizon (Illusion lunaire / Ponzo atmosphérique)
+    // Facteur strictement identique pour le Soleil et la Lune (préserve inviolablement le ratio en toute altitude)
+    const horizonMag = 1.0 + 0.35 * (1.0 - smoothstep(0, 20, alt));
+
+    return {
+        screenRadius: rNominal * horizonMag,
+        angularRadiusDeg,
+        distKm,
+    };
+}
+
 // ───────────────────────── Calculs ─────────────────────────
 interface Arc {
     t0: number;
@@ -52,8 +87,27 @@ interface Arc {
 
 export interface SkyBodyState {
     alt: number;
+    az: number;
     x: number;
     y: number;
+    distAu: number;
+    distKm: number;
+    screenRadius: number;
+    angularRadiusDeg: number;
+}
+
+export interface SolarEclipseState {
+    kind: Astronomy.EclipseKind;
+    obscuration: number; // 0..1 (fraction de la surface masquée)
+    isTotality: boolean; // vrai si totalité active
+    isAnnular: boolean;  // vrai si annularité active
+}
+
+export interface LunarEclipseState {
+    kind: Astronomy.EclipseKind;
+    phase: 'total' | 'partial' | 'penumbral';
+    obscuration: number;
+    isTotality: boolean;
 }
 
 export interface SkyStar {
@@ -84,26 +138,159 @@ export interface SkyBodies {
     sunArc: Array<[number, number]>;
     moonArc: Array<[number, number]>;
     stars: SkyStar[];
+    solarEclipse?: SolarEclipseState | null;
+    lunarEclipse?: LunarEclipseState | null;
 }
 
-const FOV_AZ = 360; // Panorama azimutal 360° unrollé (comme la voûte céleste de l'Observatoire)
+// ───────────────────── Objectif panoramique (projection azimutale) ─────────────────────
+// Objectif à ÉCHELLE ANGULAIRE UNIFORME (px/° constant, aucune déformation), fixe par lieu :
+// le champ est calibré sur la latitude pour que les levers/couchers extrêmes de la LUNE
+// (déclinaison ±28.7°, lunistice majeur, englobe le Soleil ±23.44°) tiennent dans le cadre.
+// Azimut de lever/coucher compté depuis le méridien : cos(e) = −sin(δ)/cos(φ) ⇒ e ∈ [acos(k), acos(−k)].
+// Le paysage s'adapte au lieu (voir mosqueLayout) : aucun astre ne se couche derrière la mosquée.
+const X_CENTER = (BANNER_SKY.xMin + BANNER_SKY.xMax) / 2; // 735 : méridien (Sud au N, Nord au S)
+const OFF_SET_OUTER = 1420 - X_CENTER; // coucher le plus septentrional (Lune au lunistice)
+const MAX_DECL = 28.7;                 // déclinaison lunaire maximale (+ parallaxe topocentrique)
+const OBLIQUITY = 23.44;               // déclinaison solaire maximale
+
+interface Lens { s: number; e1: number; e2: number }
+const lensCache = new Map<number, Lens>();
+
+function getLens(lat: number): Lens {
+    const key = Math.round(lat * 10);
+    const cached = lensCache.get(key);
+    if (cached) return cached;
+    const cosLat = Math.max(0.05, Math.cos((key / 10) * DEG2RAD));
+    const k = Math.min(0.97, Math.sin(MAX_DECL * DEG2RAD) / cosLat);
+    // Réfraction + demi-diamètre au seuil −0.8° : décalage azimutal ≈ 0.83°/cos φ (+ marge de sûreté)
+    const margin = 0.5 + 1.5 / cosLat;
+    const e1 = Math.max(5, Math.acos(k) / DEG2RAD - margin);
+    const e2 = Math.min(178, Math.acos(-k) / DEG2RAD + margin);
+    const L = { s: OFF_SET_OUTER / e2, e1, e2 };
+    lensCache.set(key, L);
+    return L;
+}
 
 export function getAzCenter(lat: number): number {
     return lat < 0 ? 0 : 180;
 }
 
 export function azAltToX(az: number, lat: number): number {
-    const { xMin, xMax } = BANNER_SKY;
-    const pxPerAzDeg = (xMax - xMin) / FOV_AZ;
-    const xCenter = (xMin + xMax) / 2;
-    const azCenter = getAzCenter(lat);
-    const deltaAz = ((az - azCenter + 540) % 360) - 180;
-    return xCenter + (lat < 0 ? -deltaAz : deltaAz) * pxPerAzDeg;
+    const deltaAz = ((az - getAzCenter(lat) + 540) % 360) - 180;
+    // Hémisphère Sud : on regarde le Nord, l'Est reste à gauche
+    return X_CENTER + getLens(lat).s * (lat < 0 ? -deltaAz : deltaAz);
 }
 
-export function altitudeToY(alt: number): number {
-    const { yHorizon, yTop, pxPerDegBelow } = BANNER_SKY;
-    if (alt >= 0) return yHorizon - (yHorizon - yTop) * Math.pow(Math.min(alt, 90) / 90, 0.85);
+/** Échelle horizontale de l'objectif (px par degré d'azimut) pour la latitude. */
+export function azimuthScale(lat: number): number {
+    return getLens(lat).s;
+}
+
+/** Abscisse du coucher le plus méridional de l'année, Soleil et Lune confondus. */
+export function southernmostSetX(lat: number): number {
+    const L = getLens(lat);
+    return X_CENTER + L.s * L.e1;
+}
+
+// ── Géométrie de la mosquée (groupe « wa-mosque » de bg1, coordonnées locales du dessin) ──
+export const MOSQUE_LOCAL = { left: 1011.0, right: 1269.06, top: 46.0, base: 455.0 };
+const MOSQUE_REF_SCALE = 0.5;    // échelle d'origine dans l'illustration
+const MOSQUE_REF_BASE_Y = 452.5; // base d'origine (premier plan)
+const MOSQUE_MIN_SCALE = 0.3;    // au-delà, la mosquée deviendrait illisible
+const SET_CLEARANCE = 52;        // disque au ras de l'horizon (illusion ×1.35) + liseré
+
+/** Rayon apparent du Soleil selon sa hauteur (même loi que calculateAstronomicalRadius, périhélie). */
+function sunScreenRadius(alt: number): number {
+    return R_REF * 1.017 * (1.0 + 0.35 * (1.0 - smoothstep(0, 20, alt)));
+}
+
+export interface MosqueLayout { scale: number; right: number; baseY: number; tx: number; ty: number }
+const mosqueCache = new Map<string, MosqueLayout>();
+
+/**
+ * Placement réaliste de la mosquée pour le lieu :
+ *  1. bord droit à gauche du coucher le plus méridional (Soleil et Lune) ;
+ *  2. perspective de distance : plus elle est lointaine, plus elle est petite et proche de
+ *     l'horizon. L'échelle est la plus grande qui laisse passer la trajectoire du solstice
+ *     d'hiver (Soleil le plus bas de l'année) AU-DESSUS du minaret, disque compris.
+ */
+export function mosqueLayout(lat: number, originalRight: number, yTop: number = BANNER_SKY.yTop): MosqueLayout {
+    const cacheKey = `${Math.round(lat * 10)}|${Math.round(yTop)}|${Math.round(originalRight)}`;
+    const hit = mosqueCache.get(cacheKey);
+    if (hit) return hit;
+
+    const { yHorizon } = BANNER_SKY;
+
+    // Trajectoire du solstice d'hiver local (δ = −23.44° vu de |φ|), échantillonnée par angle horaire
+    const phi = Math.abs(lat) * DEG2RAD;
+    const dec = -OBLIQUITY * DEG2RAD;
+    const s = getLens(lat).s;
+    const path: Array<{ x: number; y: number; r: number }> = [];
+    for (let H = -180; H <= 180; H += 0.5) {
+        const h = H * DEG2RAD;
+        const sinAlt = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(h);
+        const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt))) / DEG2RAD;
+        if (alt < 0) continue;
+        // Azimut compté depuis le méridien (positif vers l'Ouest)
+        const e = Math.atan2(Math.sin(h), Math.cos(h) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)) / DEG2RAD;
+        path.push({ x: X_CENTER + s * e, y: altitudeToY(alt, yTop), r: sunScreenRadius(alt) });
+    }
+
+    const mosqueW = (sc: number) => sc * (MOSQUE_LOCAL.right - MOSQUE_LOCAL.left);
+    const baseAt = (sc: number) => yHorizon + (MOSQUE_REF_BASE_Y - yHorizon) * (sc / MOSQUE_REF_SCALE);
+    const topAt = (sc: number) => baseAt(sc) - sc * (MOSQUE_LOCAL.base - MOSQUE_LOCAL.top);
+    const blockedCount = (right: number, sc: number) => {
+        const left = right - mosqueW(sc), topY = topAt(sc);
+        let n = 0;
+        for (const p of path) if (p.x + p.r > left && p.x - p.r < right && p.y + p.r > topY) n++;
+        return n;
+    };
+
+    // Couloir autorisé : à gauche de tous les couchers, à droite de tous les levers (symétrie)
+    const rightMax = Math.min(originalRight, southernmostSetX(lat) - SET_CLEARANCE);
+    const leftMin = 2 * X_CENTER - rightMax;
+
+    let best = { right: rightMax, scale: MOSQUE_MIN_SCALE, blocked: Number.POSITIVE_INFINITY };
+    for (let right = rightMax; right - mosqueW(MOSQUE_MIN_SCALE) >= leftMin; right -= 8) {
+        let sc = MOSQUE_REF_SCALE;
+        while (sc > MOSQUE_MIN_SCALE && (right - mosqueW(sc) < leftMin || blockedCount(right, sc) > 0)) sc -= 0.005;
+        sc = Math.max(MOSQUE_MIN_SCALE, sc);
+        const blocked = right - mosqueW(sc) < leftMin ? Number.POSITIVE_INFINITY : blockedCount(right, sc);
+        // Priorité : aucun masquage, puis la plus grande échelle, puis le moins de masquage, puis la plus à droite
+        const better =
+            (blocked === 0 && best.blocked > 0) ||
+            (blocked === 0 && best.blocked === 0 && sc > best.scale + 1e-9) ||
+            (blocked > 0 && best.blocked > 0 && blocked < best.blocked);
+        if (better) best = { right, scale: sc, blocked };
+        if (blocked === 0 && sc >= MOSQUE_REF_SCALE - 1e-9) break; // optimum atteint
+    }
+
+    const { right, scale } = best;
+    const baseY = baseAt(scale);
+    const layout = {
+        scale,
+        right,
+        baseY,
+        tx: right - scale * MOSQUE_LOCAL.right,
+        ty: baseY - scale * MOSQUE_LOCAL.base,
+    };
+    mosqueCache.set(cacheKey, layout);
+    return layout;
+}
+
+/** Marge entre le haut du cadre et le centre d'un astre au zénith (rayon max ≈ 37 px + liseré). */
+export const ZENITH_MARGIN = 44;
+
+/** Zénith aligné sur le haut réel du ciel visible (viewBox dépendant du ratio du conteneur). */
+export function skyTopForViewBox(viewBoxY: number): number {
+    return viewBoxY + ZENITH_MARGIN;
+}
+
+export function altitudeToY(alt: number, yTop: number = BANNER_SKY.yTop): number {
+    const { yHorizon, pxPerDegBelow } = BANNER_SKY;
+    // Projection altimétrique de la voûte céleste : de l'horizon (y=375) au zénith (yTop,
+    // calé sur le haut réel du cadre). Puissance 0.65 : progression naturelle sur la journée.
+    if (alt >= 0) return yHorizon - (yHorizon - yTop) * Math.pow(Math.min(alt, 90) / 90, 0.65);
     return yHorizon - alt * pxPerDegBelow;
 }
 
@@ -117,7 +304,8 @@ function computeRealDiurnalArc(
     date: Date,
     lat: number,
     lon: number,
-    obs: Astronomy.Observer
+    obs: Astronomy.Observer,
+    yTop: number
 ): Array<[number, number]> {
     try {
         const searchStart = new Date(date.getTime() - 14 * 3600000);
@@ -129,8 +317,8 @@ function computeRealDiurnalArc(
         }
 
         const pts: Array<[number, number]> = [];
-        // Échantillonnage continu d'un horizon à l'autre (-8h à +8h autour du transit)
-        for (let t = -8.0; t <= 8.0; t += 0.15) {
+        // Échantillonnage continu d'un horizon à l'autre (±12 h : couvre les longs jours des hautes latitudes)
+        for (let t = -12.0; t <= 12.0; t += 0.15) {
             const sampleTime = new Date(transitTime.getTime() + t * 3600000);
             const eq = Astronomy.Equator(body, sampleTime, obs, true, true);
             const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
@@ -138,8 +326,8 @@ function computeRealDiurnalArc(
             if (h.altitude >= -0.8) {
                 const alt = Math.max(0, h.altitude);
                 const x = azAltToX(h.azimuth, lat);
-                const y = altitudeToY(alt);
-                if (x >= 20 && x <= BANNER_SKY.width - 20) {
+                const y = altitudeToY(alt, yTop);
+                if (x >= 45 && x <= BANNER_SKY.width - 45) {
                     pts.push([x, y]);
                 }
             }
@@ -157,11 +345,12 @@ function cachedRealArc(
     nowMs: number,
     lat: number,
     lon: number,
-    obs: Astronomy.Observer
+    obs: Astronomy.Observer,
+    yTop: number
 ): Array<[number, number]> {
-    const key = `${body}|${Math.floor(nowMs / 600000)}|${lat.toFixed(2)}|${lon.toFixed(2)}`;
+    const key = `${body}|${Math.floor(nowMs / 600000)}|${lat.toFixed(2)}|${lon.toFixed(2)}|${Math.round(yTop)}`;
     if (realArcCache.has(key)) return realArcCache.get(key)!;
-    const arc = computeRealDiurnalArc(body, new Date(nowMs), lat, lon, obs);
+    const arc = computeRealDiurnalArc(body, new Date(nowMs), lat, lon, obs, yTop);
     realArcCache.set(key, arc);
     if (realArcCache.size > 12) realArcCache.delete(realArcCache.keys().next().value as string);
     return arc;
@@ -172,16 +361,103 @@ function bodyState(
     date: Date,
     lat: number,
     lon: number,
-    obs: Astronomy.Observer
+    obs: Astronomy.Observer,
+    yTop: number
 ): { state: SkyBodyState; arc: Array<[number, number]> } {
     const nowMs = date.getTime();
     const eq = Astronomy.Equator(body, date, obs, true, true);
     const hor = Astronomy.Horizon(date, obs, eq.ra, eq.dec, 'normal');
     const x = azAltToX(hor.azimuth, lat);
-    const y = altitudeToY(hor.altitude);
-    const arcPts = cachedRealArc(body, nowMs, lat, lon, obs);
+    const y = altitudeToY(hor.altitude, yTop);
+    const arcPts = cachedRealArc(body, nowMs, lat, lon, obs, yTop);
 
-    return { state: { alt: hor.altitude, x, y }, arc: arcPts };
+    const astroRad = calculateAstronomicalRadius(
+        body === Astronomy.Body.Sun ? 'Sun' : 'Moon',
+        eq.dist,
+        hor.altitude
+    );
+
+    return {
+        state: {
+            alt: hor.altitude,
+            az: hor.azimuth,
+            x,
+            y,
+            distAu: eq.dist,
+            distKm: astroRad.distKm,
+            screenRadius: astroRad.screenRadius,
+            angularRadiusDeg: astroRad.angularRadiusDeg,
+        },
+        arc: arcPts,
+    };
+}
+
+let cachedEclipseKey = '';
+let cachedSolarEclipse: SolarEclipseState | null = null;
+let cachedLunarEclipse: LunarEclipseState | null = null;
+
+function computeEclipses(
+    date: Date,
+    obs: Astronomy.Observer
+): { solar: SolarEclipseState | null; lunar: LunarEclipseState | null } {
+    const key = `${Math.floor(date.getTime() / 600000)}|${obs.latitude.toFixed(2)}|${obs.longitude.toFixed(2)}`;
+    if (key === cachedEclipseKey) {
+        return { solar: cachedSolarEclipse, lunar: cachedLunarEclipse };
+    }
+
+    let solar: SolarEclipseState | null = null;
+    let lunar: LunarEclipseState | null = null;
+
+    try {
+        const sStart = new Date(date.getTime() - 6 * 3600000);
+        const sEcl = Astronomy.SearchLocalSolarEclipse(sStart, obs);
+        if (sEcl) {
+            const tBeg = sEcl.partial_begin.time.date.getTime();
+            const tEnd = sEcl.partial_end.time.date.getTime();
+            const now = date.getTime();
+            if (now >= tBeg && now <= tEnd) {
+                const peakMs = sEcl.peak.time.date.getTime();
+                const halfDur = Math.max(1, (tEnd - tBeg) / 2);
+                const frac = 1 - Math.min(1, Math.abs(now - peakMs) / halfDur);
+                const currentObscuration = sEcl.obscuration * Math.sin((frac * Math.PI) / 2);
+                const isTot = sEcl.kind === 'total' && Math.abs(now - peakMs) < 150000;
+                const isAnn = sEcl.kind === 'annular' && Math.abs(now - peakMs) < 180000;
+                solar = {
+                    kind: sEcl.kind,
+                    obscuration: Math.min(1, Math.max(0, currentObscuration)),
+                    isTotality: isTot,
+                    isAnnular: isAnn,
+                };
+            }
+        }
+    } catch { }
+
+    try {
+        const lStart = new Date(date.getTime() - 24 * 3600000);
+        const lEcl = Astronomy.SearchLunarEclipse(lStart);
+        if (lEcl) {
+            const peakMs = lEcl.peak.date.getTime();
+            const halfDurMs = (lEcl.sd_penum || 180) * 60000;
+            const dt = Math.abs(date.getTime() - peakMs);
+            if (dt <= halfDurMs) {
+                const dtMin = dt / 60000;
+                let phase: 'total' | 'partial' | 'penumbral' = 'penumbral';
+                if (lEcl.sd_total && dtMin <= lEcl.sd_total) phase = 'total';
+                else if (lEcl.sd_partial && dtMin <= lEcl.sd_partial) phase = 'partial';
+                lunar = {
+                    kind: lEcl.kind,
+                    phase,
+                    obscuration: lEcl.obscuration,
+                    isTotality: phase === 'total',
+                };
+            }
+        }
+    } catch { }
+
+    cachedEclipseKey = key;
+    cachedSolarEclipse = solar;
+    cachedLunarEclipse = lunar;
+    return { solar, lunar };
 }
 
 /** Phase de la Lune à une date et un lieu donnés (pour les icônes). */
@@ -196,11 +472,93 @@ export function getMoonPhaseInfo(date: Date, lat: number, lon: number) {
     };
 }
 
-export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodies {
+/** Aire de recouvrement de deux disques de rayons r1, r2 dont les centres sont à la distance d. */
+function diskOverlapArea(r1: number, r2: number, d: number): number {
+    if (d >= r1 + r2) return 0;
+    if (d <= Math.abs(r1 - r2)) return Math.PI * Math.min(r1, r2) ** 2;
+    const a = r1 * r1 * Math.acos(clamp((d * d + r1 * r1 - r2 * r2) / (2 * d * r1), -1, 1));
+    const b = r2 * r2 * Math.acos(clamp((d * d + r2 * r2 - r1 * r1) / (2 * d * r2), -1, 1));
+    const c = 0.5 * Math.sqrt(Math.max(0, (-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2)));
+    return a + b - c;
+}
+
+/** Au-delà du contact, distance angulaire (°) sur laquelle la direction rejoint la projection. */
+const ECLIPSE_BLEND_DEG = 20;
+/** Écart minimal ajouté au contact par degré de séparation réelle (raccord continu). */
+const SEPARATION_FLOOR_PX_PER_DEG = 3;
+
+/**
+ * Position à l'écran de la Lune au voisinage du Soleil.
+ * Les disques sont dessinés à ~135 px/° alors que l'objectif place les astres à ~6 px/° :
+ * sans correction, les disques se chevaucheraient dès ~13° de séparation (fausse éclipse à
+ * chaque nouvelle lune). Ici la géométrie locale est restituée À L'ÉCHELLE DES DISQUES :
+ *  - séparation ≤ contact : distance = K · séparation, direction = direction réelle (repère local)
+ *    ⇒ le recouvrement à l'écran est exactement celui du ciel (premier contact, totalité, anneau) ;
+ *  - au-delà : raccord continu et monotone vers la position projetée, atteinte à contact + 20°.
+ */
+function eclipseAwareMoonXY(sun: SkyBodyState, moon: SkyBodyState, sepDeg: number, lat: number): { x: number; y: number } {
+    const contact = sun.angularRadiusDeg + moon.angularRadiusDeg;
+    const rPx = sun.screenRadius + moon.screenRadius;
+    const px = moon.x - sun.x, py = moon.y - sun.y;
+    const dProj = Math.hypot(px, py);
+    // Plancher : les disques ne se touchent jamais à l'écran avant le contact réel
+    const floor = rPx + (sepDeg - contact) * SEPARATION_FLOOR_PX_PER_DEG;
+    if (sepDeg > contact && dProj >= floor && sepDeg >= contact + ECLIPSE_BLEND_DEG) {
+        return { x: moon.x, y: moon.y };
+    }
+
+    const K = rPx / contact; // px par degré à l'échelle des disques
+
+    // Direction projetée (objectif) et direction locale réelle (plan tangent, isotrope)
+    let dAz = ((moon.az - sun.az + 540) % 360) - 180;
+    if (lat < 0) dAz = -dAz;
+    const lx = dAz * Math.cos(sun.alt * DEG2RAD);
+    const ly = -(moon.alt - sun.alt);
+    const ln = Math.hypot(lx, ly) || 1;
+    const pn = dProj || 1;
+
+    const sig = smoothstep(contact, contact + ECLIPSE_BLEND_DEG, sepDeg);
+    let dx = lerp(lx / ln, px / pn, sig);
+    let dy = lerp(ly / ln, py / pn, sig);
+    const dn = Math.hypot(dx, dy) || 1;
+    dx /= dn; dy /= dn;
+
+    const D = sepDeg <= contact ? K * sepDeg : Math.max(dProj, floor);
+    return { x: sun.x + dx * D, y: sun.y + dy * D };
+}
+
+export function computeSkyBodies(
+    date: Date,
+    lat: number,
+    lon: number,
+    yTop: number = BANNER_SKY.yTop
+): SkyBodies {
     const obs = new Astronomy.Observer(lat, lon, 0);
-    const sun = bodyState(Astronomy.Body.Sun, date, lat, lon, obs);
-    const moon = bodyState(Astronomy.Body.Moon, date, lat, lon, obs);
+    const sun = bodyState(Astronomy.Body.Sun, date, lat, lon, obs, yTop);
+    const moon = bodyState(Astronomy.Body.Moon, date, lat, lon, obs, yTop);
     const moonView = getMoonView(date, lat, lon);
+    const { solar, lunar } = computeEclipses(date, obs);
+
+    // ── Géométrie Soleil–Lune réelle (topocentrique) : éclipses exactes ──
+    let solarState = solar;
+    let moonXY = { x: moon.state.x, y: moon.state.y };
+    try {
+        const sEq = Astronomy.Equator(Astronomy.Body.Sun, date, obs, true, true);
+        const mEq = Astronomy.Equator(Astronomy.Body.Moon, date, obs, true, true);
+        const sepDeg = Astronomy.AngleBetween(sEq.vec, mEq.vec);
+        const thS = sun.state.angularRadiusDeg;
+        const thM = moon.state.angularRadiusDeg;
+        moonXY = eclipseAwareMoonXY(sun.state, moon.state, sepDeg, lat);
+        if (solar) {
+            solarState = {
+                ...solar,
+                // Fraction réelle de la surface solaire masquée à cet instant
+                obscuration: clamp(diskOverlapArea(thS, thM, sepDeg) / (Math.PI * thS * thS), 0, 1),
+                isTotality: sepDeg <= thM - thS,
+                isAnnular: sepDeg <= thS - thM,
+            };
+        }
+    } catch { }
 
     // ── Étoiles authentiques au-dessus de l'horizon en temps réel ──
     const stars: SkyStar[] = [];
@@ -210,9 +568,9 @@ export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodie
             const h0 = Astronomy.Horizon(date, obs, s.ra, s.dec, 'normal');
             if (h0.altitude > 0) {
                 const x = azAltToX(h0.azimuth, lat);
-                const y = altitudeToY(h0.altitude);
+                const y = altitudeToY(h0.altitude, yTop);
 
-                // Cadre visible de la bannière (panorama 360°)
+                // Cadre visible de la bannière (panorama d'envergure)
                 if (x >= 20 && x <= BANNER_SKY.width - 20) {
                     const spec = STAR_SPECTRA[s.key] || {
                         core: '#FFFFFF',
@@ -221,19 +579,24 @@ export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodie
                         isSuperBright: false,
                     };
 
-                    // Règle Mix Proximité & Magnitude (Échelle 2.0x adaptée au viewBox 1470×500) :
-                    // 1. Proximité : Plus l'étoile est proche (ex: Sirius 8.6 al), plus le point central est grand
+                    // Extinction atmosphérique physique (masse d'air selon l'altitude réelle de l'étoile)
+                    const sinAlt = Math.sin((h0.altitude + 0.1) * (Math.PI / 180));
+                    const airmass = 1 / Math.max(0.04, sinAlt);
+                    const deltaMag = Math.min(3.5, 0.18 * airmass);
+                    const effMag = s.mag + deltaMag;
+
+                    // 1. Proximité : Plus l'étoile est proche (ex: Sirius 8.6 al), plus le cœur est défini
                     const logMin = Math.log(8.0);
                     const logMax = Math.log(3000.0);
                     const logD = Math.log(Math.max(8.0, s.distLy));
                     const proximityNorm = Math.max(0, Math.min(1, (logMax - logD) / (logMax - logMin)));
-                    const coreR = (1.6 + 2.2 * proximityNorm) * 2.0; // 3.2px à 7.6px
 
-                    // 2. Magnitude visuelle : Plus la magnitude est faible/négative, plus le halo rayonne
-                    const magWeight = Math.max(0, Math.min(1, (2.5 - s.mag) / 4.0));
-                    const glowR = (coreR / 2.0 + 1.8 + 4.5 * magWeight) * 2.0;
-                    const haloR = (coreR / 2.0 + 0.8 + 2.2 * magWeight) * 2.0;
-                    const isSuper = spec.isSuperBright || s.mag <= 0.6;
+                    // 2. Magnitude visuelle effective : calcul calibré pour le nouvel espace céleste étendu
+                    const magWeight = Math.max(0, Math.min(1, (2.8 - effMag) / 4.2));
+                    const coreR = 1.8 + 2.2 * proximityNorm + 1.6 * magWeight; // 2.5px à 5.6px
+                    const haloR = coreR * 0.65 + 1.2 + 2.4 * magWeight;
+                    const glowR = coreR * 1.1 + 2.5 + 4.8 * magWeight;
+                    const isSuper = spec.isSuperBright || effMag <= 0.6;
                     const spikeLen = isSuper ? glowR * 1.35 : 0;
 
                     stars.push({
@@ -242,7 +605,7 @@ export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodie
                         az: h0.azimuth,
                         x,
                         y,
-                        mag: s.mag,
+                        mag: effMag,
                         distLy: s.distLy,
                         coreR,
                         haloR,
@@ -262,6 +625,8 @@ export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodie
         sun: sun.state,
         moon: {
             ...moon.state,
+            x: moonXY.x,
+            y: moonXY.y,
             illuminatedFraction: moonView.fraction,
             rotationDeg: moonView.limbClockAngleDeg,
             frameNumber: moonView.frameNumber,
@@ -269,6 +634,8 @@ export function computeSkyBodies(date: Date, lat: number, lon: number): SkyBodie
         sunArc: sun.arc,
         moonArc: moon.arc,
         stars,
+        solarEclipse: solarState,
+        lunarEclipse: lunar,
     };
 }
 
@@ -310,24 +677,26 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     let out = '';
 
     // ── Étoiles réelles au-dessus de l'horizon (Harvard spectra, magnitude, distance) ──
-    if (b.stars && b.stars.length > 0 && opt.sunAlt < 0) {
+    const isSolarTotality = b.solarEclipse?.isTotality;
+    if (b.stars && b.stars.length > 0 && (opt.sunAlt < 0 || isSolarTotality)) {
         let starsGroup = '';
         for (const st of b.stars) {
-            // Réalisme optique absolu identique à CelestialMeridianSkyChart :
-            // 1. Plein jour (sunAlt >= 0°) : disparaissent totalement (opacité = 0).
-            // 2. Crépuscule (0° > sunAlt > -12°) : émergence graduelle selon la magnitude apparente.
-            // 3. Nuit noire (sunAlt <= -12°) : opacité et rayonnement à 100%.
             let starOpacity = 0;
-            const altStart = Math.min(-0.5, -1.0 - (st.mag + 1.5) * 1.5);
-            const altFull = -12.0;
-            if (opt.sunAlt <= altFull) {
-                starOpacity = 1.0;
-            } else if (opt.sunAlt < altStart) {
-                const t = (altStart - opt.sunAlt) / (altStart - altFull);
-                starOpacity = Math.min(1.0, Math.max(0, 0.5 - 0.5 * Math.cos(t * Math.PI)));
+            if (isSolarTotality) {
+                // En totalité d'éclipse solaire : les étoiles brillantes étincellent en plein jour
+                starOpacity = Math.max(0, Math.min(1.0, (2.0 - st.mag) / 3.0));
+            } else {
+                const altStart = Math.min(-0.5, -1.0 - (st.mag + 1.5) * 1.5);
+                const altFull = -12.0;
+                if (opt.sunAlt <= altFull) {
+                    starOpacity = 1.0;
+                } else if (opt.sunAlt < altStart) {
+                    const t = (altStart - opt.sunAlt) / (altStart - altFull);
+                    starOpacity = Math.min(1.0, Math.max(0, 0.5 - 0.5 * Math.cos(t * Math.PI)));
+                }
             }
 
-            // Extinction douce à l'horizon terrestre (masse d'air atmosphérique au ras de l'horizon)
+            // Extinction douce à l'horizon terrestre
             const horizonFade = smoothstep(0.5, 3.5, st.alt);
             const effectiveStarOp = starOpacity * horizonFade * cloudDim;
 
@@ -336,18 +705,14 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
             const opStr = effectiveStarOp.toFixed(2);
             starsGroup +=
                 `<g opacity="${opStr}">` +
-                // Halo externe diffus de la couleur spectrale Harvard
                 `<circle cx="${st.x.toFixed(1)}" cy="${st.y.toFixed(1)}" r="${st.glowR.toFixed(1)}" fill="${st.tintColor}"/>` +
-                // Halo interne concentré
                 `<circle cx="${st.x.toFixed(1)}" cy="${st.y.toFixed(1)}" r="${st.haloR.toFixed(1)}" fill="${st.glowColor}" opacity="0.65"/>` +
-                // Aigrettes de diffraction télescopique ✦ pour étoiles très brillantes
                 (st.spikeLen > 0
                     ? `<g stroke="${st.coreColor}" stroke-width="1.3" opacity="0.8" stroke-linecap="round">` +
                       `<line x1="${(st.x - st.spikeLen).toFixed(1)}" y1="${st.y.toFixed(1)}" x2="${(st.x + st.spikeLen).toFixed(1)}" y2="${st.y.toFixed(1)}"/>` +
                       `<line x1="${st.x.toFixed(1)}" y1="${(st.y - st.spikeLen).toFixed(1)}" x2="${st.x.toFixed(1)}" y2="${(st.y + st.spikeLen).toFixed(1)}"/>` +
                       `</g>`
                     : '') +
-                // Cœur lumineux intense dont la dimension est proportionnelle à la proximité réelle
                 `<circle cx="${st.x.toFixed(1)}" cy="${st.y.toFixed(1)}" r="${st.coreR.toFixed(1)}" fill="${st.coreColor}"/>` +
                 `</g>`;
         }
@@ -360,7 +725,6 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     const sunArcVis = smoothstep(-6, 0, opt.sunAlt);
     const sunD = arcPath(b.sunArc);
     if (sunD && sunArcVis > 0.02) {
-        // Trajectoire solaire : Or solaire éclatant (#FDE047), tirets longs et nets, haute visibilité
         const sunOp = (0.85 * sunArcVis).toFixed(2);
         out += `<path d="${sunD}" fill="none" stroke="#FDE047" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="6 7" opacity="${sunOp}"/>`;
     }
@@ -368,14 +732,21 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     const moonD = arcPath(b.moonArc);
     if (moonD && moonArcVis > 0.02) {
         const nightness = 1 - smoothstep(-8, 2, opt.sunAlt);
-        // S'efface progressivement dès que la Lune se couche (altitude <= 0° vers -6°), exactement comme le Soleil
         const baseOp = 0.35 + 0.20 * nightness;
         const moonOp = (baseOp * moonArcVis).toFixed(2);
         if (parseFloat(moonOp) > 0.01) {
-            // Trajectoire lunaire : Blanc nacré argenté céleste, perles fines
             out += `<path d="${moonD}" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 7" opacity="${moonOp}"/>`;
         }
     }
+
+    // Rayons dynamiques selon distances astronomiques réelles
+    const rSun = b.sun.screenRadius || 36;
+    const rMoon = b.moon.screenRadius || 35;
+
+    // Détection de conjonction / éclipse solaire à l'écran (géométrie à l'échelle des disques : exacte)
+    const distToSunPx = Math.hypot(b.moon.x - b.sun.x, b.moon.y - b.sun.y);
+    const isEclipsingSun = distToSunPx < (rSun + rMoon);
+    const isTotality = b.solarEclipse?.isTotality || (isEclipsingSun && distToSunPx <= rMoon - rSun);
 
     // Soleil
     const sunFade = smoothstep(-2, 0.5, b.sun.alt);
@@ -383,15 +754,40 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
         const warm = clamp(opt.warmth, 0, 1);
         const core = lerpHex('#fff6d5', '#ff9a3c', warm);
         const halo = lerpHex('#fff1b8', '#ff7a2a', warm);
-        const r = 36 + 16 * (1 - smoothstep(0, 20, b.sun.alt));
         const op = (sunFade * cloudDim).toFixed(2);
-        out +=
-            `<defs><radialGradient id="wa-sun-glow"><stop offset="0" stop-color="${halo}" stop-opacity="0.75"/>` +
-            `<stop offset="0.35" stop-color="${halo}" stop-opacity="0.28"/><stop offset="1" stop-color="${halo}" stop-opacity="0"/></radialGradient></defs>` +
-            `<g id="wa-sun" opacity="${op}">` +
-            `<circle cx="${b.sun.x.toFixed(1)}" cy="${b.sun.y.toFixed(1)}" r="${(r * 4.5).toFixed(1)}" fill="url(#wa-sun-glow)"/>` +
-            `<circle cx="${b.sun.x.toFixed(1)}" cy="${b.sun.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${core}"/>` +
-            `</g>`;
+
+        if (isTotality) {
+            // Couronne solaire majestueuse lors de la Totalité
+            out +=
+                `<defs>` +
+                `<radialGradient id="wa-corona-outer">` +
+                `<stop offset="0.25" stop-color="#ffffff" stop-opacity="0.85"/>` +
+                `<stop offset="0.55" stop-color="#e0e7ff" stop-opacity="0.50"/>` +
+                `<stop offset="0.80" stop-color="#818cf8" stop-opacity="0.22"/>` +
+                `<stop offset="1" stop-color="#6366f1" stop-opacity="0"/>` +
+                `</radialGradient>` +
+                `<radialGradient id="wa-corona-inner">` +
+                `<stop offset="0.55" stop-color="#ffffff" stop-opacity="1"/>` +
+                `<stop offset="0.85" stop-color="#f8fafc" stop-opacity="0.75"/>` +
+                `<stop offset="1" stop-color="#c7d2fe" stop-opacity="0"/>` +
+                `</radialGradient>` +
+                `</defs>` +
+                `<g id="wa-sun-corona" opacity="${op}">` +
+                `<circle cx="${b.sun.x.toFixed(1)}" cy="${b.sun.y.toFixed(1)}" r="${(rSun * 4.2).toFixed(1)}" fill="url(#wa-corona-outer)"/>` +
+                `<circle cx="${b.sun.x.toFixed(1)}" cy="${b.sun.y.toFixed(1)}" r="${(rSun * 2.2).toFixed(1)}" fill="url(#wa-corona-inner)"/>` +
+                // Protubérances chromosphériques roses/rubis aux bords du disque
+                `<circle cx="${(b.sun.x + rSun * 0.95).toFixed(1)}" cy="${(b.sun.y - rSun * 0.31).toFixed(1)}" r="2.8" fill="#fb7185"/>` +
+                `<circle cx="${(b.sun.x - rSun * 0.85).toFixed(1)}" cy="${(b.sun.y + rSun * 0.52).toFixed(1)}" r="2.4" fill="#fb7185"/>` +
+                `</g>`;
+        } else {
+            out +=
+                `<defs><radialGradient id="wa-sun-glow"><stop offset="0" stop-color="${halo}" stop-opacity="0.75"/>` +
+                `<stop offset="0.35" stop-color="${halo}" stop-opacity="0.28"/><stop offset="1" stop-color="${halo}" stop-opacity="0"/></radialGradient></defs>` +
+                `<g id="wa-sun" opacity="${op}">` +
+                `<circle cx="${b.sun.x.toFixed(1)}" cy="${b.sun.y.toFixed(1)}" r="${(rSun * 4.5).toFixed(1)}" fill="url(#wa-sun-glow)"/>` +
+                `<circle cx="${b.sun.x.toFixed(1)}" cy="${b.sun.y.toFixed(1)}" r="${rSun.toFixed(1)}" fill="${core}"/>` +
+                `</g>`;
+        }
     }
 
     // Lune
@@ -399,18 +795,49 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     if (moonFade > 0.01) {
         const nightness = 1 - smoothstep(-8, 4, opt.sunAlt);
         const moonOp = moonFade * cloudDim * lerp(0.55, 1, nightness);
-        const r = 30 + 8 * (1 - smoothstep(0, 20, b.moon.alt));
         const cx = b.moon.x;
         const cy = b.moon.y;
+        const r = rMoon;
         const lit = moonLitPath(cx, cy, r, b.moon.illuminatedFraction);
+
+        const isLunarTotality = b.lunarEclipse?.isTotality;
+        const isLunarPartial = b.lunarEclipse?.phase === 'partial';
+
+        let darkSideFill = '#2a3a52';
+        let darkSideOp = (0.50 * nightness).toFixed(2);
+        let glowColor = '#cfe0ff';
+        let glowOp = ((0.15 + 0.85 * nightness) * (0.20 + 0.80 * b.moon.illuminatedFraction) * nightness).toFixed(2);
+        let litFill = '#f2ecd6';
+
+        if (isEclipsingSun) {
+            // Éclipse solaire : la silhouette sombre de la Lune est opaque et masque le Soleil
+            darkSideFill = '#070b14';
+            darkSideOp = '1.0';
+            glowOp = '0';
+        } else if (isLunarTotality) {
+            // Éclipse de Lune (Lune de Sang / Blood Moon) : teinte rouge cuivre intense
+            darkSideFill = '#7f1d1d';
+            darkSideOp = '0.90';
+            glowColor = '#991b1b';
+            glowOp = '0.55';
+            litFill = '#ea580c';
+        } else if (isLunarPartial) {
+            darkSideFill = '#450a0a';
+            darkSideOp = '0.75';
+        }
+
         out +=
-            `<defs><radialGradient id="wa-moon-glow"><stop offset="0" stop-color="#cfe0ff" stop-opacity="0.45"/>` +
-            `<stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></radialGradient></defs>` +
-            `<g id="wa-moon" opacity="${moonOp.toFixed(2)}">` +
-            `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r * 3.4).toFixed(1)}" fill="url(#wa-moon-glow)" opacity="${(0.25 + 0.75 * b.moon.illuminatedFraction).toFixed(2)}"/>` +
-            `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#2a3a52" opacity="0.6"/>` +
-            (lit
-                ? `<g transform="rotate(${b.moon.rotationDeg.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"><path d="${lit}" fill="#f2ecd6"/></g>`
+            `<defs><radialGradient id="wa-moon-glow"><stop offset="0" stop-color="${glowColor}" stop-opacity="0.45"/>` +
+            `<stop offset="1" stop-color="${glowColor}" stop-opacity="0"/></radialGradient></defs>` +
+            `<g id="wa-moon" opacity="${isEclipsingSun ? '1.00' : moonOp.toFixed(2)}">` +
+            (parseFloat(glowOp) > 0.02
+                ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r * 3.4).toFixed(1)}" fill="url(#wa-moon-glow)" opacity="${glowOp}"/>`
+                : '') +
+            (parseFloat(darkSideOp) > 0.02
+                ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${darkSideFill}" opacity="${darkSideOp}"/>`
+                : '') +
+            (lit && !isEclipsingSun
+                ? `<g transform="rotate(${b.moon.rotationDeg.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"><path d="${lit}" fill="${litFill}"/></g>`
                 : '') +
             `</g>`;
     }
