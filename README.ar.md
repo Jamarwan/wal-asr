@@ -88,12 +88,6 @@
 | :---: | :---: | :---: | :---: |
 | <img src="assets/screenshots/sc_8.png" width="220" alt="الوضع الليلي" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="قهوة ملكية" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="عنابي ملكي" /> | <img src="assets/screenshots/sc_5.png" width="220" alt="القرآن الكريم" /> |
 
-<br>
-
-| ودجات: محطة الطقس 4×2 | ودجات: القبة الفلكية 4×4 | ودجات: باقة 5 في 1 | ودجات: لوحة المتابعة 4×4 |
-| :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/widgets/sc_1_4.png" width="220" alt="ودجت الطقس والصلاة 4x2" /> | <img src="assets/screenshots/widgets/sc_1_3.png" width="220" alt="ودجت القبة السماوية 4x4" /> | <img src="assets/screenshots/widgets/sc_1_2.png" width="220" alt="باقة الودجات المتعددة" /> | <img src="assets/screenshots/widgets/sc_1_1.png" width="220" alt="ودجت لوحة المتابعة الشاملة 4x4" /> |
-
 </div>
 
 ---
@@ -266,15 +260,9 @@
 
 <div align="center">
 
-| باقة الودجات المتعددة (5 في 1) | لوحة المتابعة الشاملة (رؤية كاملة ومد بحري · 4×4) |
-| :---: | :---: |
-| <img src="assets/screenshots/widgets/sc_1_2.png" width="300" alt="باقة الودجات المتعددة 4x2, 4x1, 2x2" /> | <img src="assets/screenshots/widgets/sc_1_1.png" width="300" alt="لوحة المتابعة الشاملة 4x4" /> |
-
-<br>
-
-| محطة الطقس والصلوات (4×2) | لوحة القبة الفلكية والصلوات (4×4 / 4×3) |
-| :---: | :---: |
-| <img src="assets/screenshots/widgets/sc_1_4.png" width="300" alt="محطة الطقس والصلوات 4x2" /> | <img src="assets/screenshots/widgets/sc_1_3.png" width="300" alt="لوحة القبة الفلكية والصلوات 4x4" /> |
+| محطة الطقس (4×2) | القبة الفلكية (4×4) | باقة 5 في 1 | لوحة المتابعة (4×4) |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/screenshots/widgets/sc_1_4.png" width="220" alt="محطة الطقس والصلوات 4x2" /> | <img src="assets/screenshots/widgets/sc_1_3.png" width="220" alt="لوحة القبة الفلكية والصلوات 4x4" /> | <img src="assets/screenshots/widgets/sc_1_2.png" width="220" alt="باقة الودجات المتعددة 4x2, 4x1, 2x2" /> | <img src="assets/screenshots/widgets/sc_1_1.png" width="220" alt="لوحة المتابعة الشاملة 4x4" /> |
 
 </div>
 

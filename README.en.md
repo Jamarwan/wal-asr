@@ -86,12 +86,6 @@
 | :---: | :---: | :---: | :---: |
 | <img src="assets/screenshots/sc_5.png" width="220" alt="Holy Quran" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="Imperial Bordeaux" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="Precious Coffee" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="Dark Mode" /> |
 
-<br>
-
-| Widgets: 4×4 Dashboard | Widgets: 5-in-1 Suite | Widgets: 4×4 Celestial | Widgets: 4×2 Weather |
-| :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/widgets/sc_1_1.png" width="220" alt="Full Dashboard Widget 4x4" /> | <img src="assets/screenshots/widgets/sc_1_2.png" width="220" alt="5-in-1 Suite Widgets" /> | <img src="assets/screenshots/widgets/sc_1_3.png" width="220" alt="Celestial Widget 4x4" /> | <img src="assets/screenshots/widgets/sc_1_4.png" width="220" alt="Weather Widget 4x2" /> |
-
 </div>
 
 ---
@@ -308,15 +302,9 @@ Wal-Asr provides **8 high-precision native home screen widgets**, fully customiz
 
 <div align="center">
 
-| Full Dashboard (Total View & Tides · 4×4) | Multi-Widget Suite (5-in-1 Showcase) |
-| :---: | :---: |
-| <img src="assets/screenshots/widgets/sc_1_1.png" width="300" alt="Full Dashboard 4x4" /> | <img src="assets/screenshots/widgets/sc_1_2.png" width="300" alt="Multi-Widget Suite 4x2, 4x1, 2x2" /> |
-
-<br>
-
-| Celestial & Prayers Dashboard (4×4 / 4×3) | Weather & Prayers Dashboard (4×2) |
-| :---: | :---: |
-| <img src="assets/screenshots/widgets/sc_1_3.png" width="300" alt="Celestial & Prayers Dashboard 4x4" /> | <img src="assets/screenshots/widgets/sc_1_4.png" width="300" alt="Weather & Prayers Dashboard 4x2" /> |
+| Full Dashboard (4×4) | Multi-Widget Suite (5-in-1) | Celestial Dashboard (4×4) | Weather Dashboard (4×2) |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/screenshots/widgets/sc_1_1.png" width="220" alt="Full Dashboard 4x4" /> | <img src="assets/screenshots/widgets/sc_1_2.png" width="220" alt="Multi-Widget Suite 4x2, 4x1, 2x2" /> | <img src="assets/screenshots/widgets/sc_1_3.png" width="220" alt="Celestial Dashboard 4x4" /> | <img src="assets/screenshots/widgets/sc_1_4.png" width="220" alt="Weather Dashboard 4x2" /> |
 
 </div>
 

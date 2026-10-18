@@ -86,12 +86,6 @@
 | :---: | :---: | :---: | :---: |
 | <img src="assets/screenshots/sc_5.png" width="220" alt="Saint Coran" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="Bordeaux Impérial" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="Café Précieux" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="Mode Sombre" /> |
 
-<br>
-
-| Widgets : Dashboard 4×4 | Widgets : Suite 5-en-1 | Widgets : Céleste 4×4 | Widgets : Météo 4×2 |
-| :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/widgets/sc_1_1.png" width="220" alt="Widget Dashboard Intégral 4x4" /> | <img src="assets/screenshots/widgets/sc_1_2.png" width="220" alt="Suite 5 Widgets" /> | <img src="assets/screenshots/widgets/sc_1_3.png" width="220" alt="Widget Céleste 4x4" /> | <img src="assets/screenshots/widgets/sc_1_4.png" width="220" alt="Widget Météo 4x2" /> |
-
 </div>
 
 ---
@@ -458,15 +452,9 @@ Wal-Asr intègre **8 widgets écran d'accueil natifs** haute précision, entièr
 
 <div align="center">
 
-| Dashboard Intégral (Vue Totale & Marées · 4×4) | Suite Multi-Widgets (5 en 1) |
-| :---: | :---: |
-| <img src="assets/screenshots/widgets/sc_1_1.png" width="300" alt="Dashboard Intégral 4x4" /> | <img src="assets/screenshots/widgets/sc_1_2.png" width="300" alt="Suite Multi-Widgets 4x2, 4x1, 2x2" /> |
-
-<br>
-
-| Dashboard Céleste & Prières (4×4 / 4×3) | Dashboard Météo & Prières (4×2) |
-| :---: | :---: |
-| <img src="assets/screenshots/widgets/sc_1_3.png" width="300" alt="Dashboard Céleste & Prières 4x4" /> | <img src="assets/screenshots/widgets/sc_1_4.png" width="300" alt="Dashboard Météo & Prières 4x2" /> |
+| Dashboard Intégral (4×4) | Suite Multi-Widgets (5 en 1) | Dashboard Céleste (4×4) | Dashboard Météo (4×2) |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/screenshots/widgets/sc_1_1.png" width="220" alt="Dashboard Intégral 4x4" /> | <img src="assets/screenshots/widgets/sc_1_2.png" width="220" alt="Suite Multi-Widgets 4x2, 4x1, 2x2" /> | <img src="assets/screenshots/widgets/sc_1_3.png" width="220" alt="Dashboard Céleste 4x4" /> | <img src="assets/screenshots/widgets/sc_1_4.png" width="220" alt="Dashboard Météo 4x2" /> |
 
 </div>
 
