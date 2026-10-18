@@ -958,15 +958,28 @@ function MainScreen({
               style={{ width: '100%' }}
             >
               {(_isNight, bannerTheme) => {
-                const isDay = bannerTheme?.phase === 'day';
-                const logoColor = bannerTheme?.textPrimary ?? (isDay ? '#00798E' : '#F2E7D2');
+                const logoColor = bannerTheme?.logoColor ?? bannerTheme?.textPrimary ?? '#F2E7D2';
                 // Le SVG logo a ses fills hardcodés (#f2e7d2) → on les remplace dynamiquement
                 const coloredLogoSvg = WALASR_LOGO_DARK_SVG.replace(/fill="#f2e7d2"/gi, `fill="${logoColor}"`);
                 return (
                   <View style={[styles.appHeader, { position: 'relative' }]}>
-                    <View style={{ position: 'absolute', top: 14, ...(settings.language === 'ar' ? { right: 14 } : { left: 14 }) }}>
+                    <View style={{
+                      position: 'absolute',
+                      top: 14,
+                      ...(settings.language === 'ar' ? { right: 14 } : { left: 14 }),
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 1 },
+                      shadowOpacity: 0.35,
+                      shadowRadius: 2.5,
+                      elevation: 2,
+                    }}>
                       {settings.language === 'ar' ? (
-                        <Text style={[styles.brandTitle, { color: logoColor }]}>
+                        <Text style={[styles.brandTitle, {
+                          color: logoColor,
+                          textShadowColor: 'rgba(0,0,0,0.4)',
+                          textShadowOffset: { width: 0, height: 1 },
+                          textShadowRadius: 3,
+                        }]}>
                           {'العَصْر'}
                         </Text>
                       ) : (
@@ -1037,25 +1050,34 @@ function MainScreen({
                         style={{
                           flexDirection: settings.language === 'ar' ? 'row-reverse' : 'row',
                           alignItems: 'center',
-                          gap: 4,
-                          backgroundColor: isDay
-                            ? 'rgba(0, 121, 142, 0.12)'
-                            : 'rgba(207, 174, 104, 0.14)',
-                          paddingHorizontal: 7,
-                          paddingVertical: 3.5,
+                          gap: 4.5,
+                          backgroundColor: bannerTheme?.badgeBg ?? 'rgba(255, 255, 255, 0.16)',
+                          paddingHorizontal: 8,
+                          paddingVertical: 4,
                           borderRadius: 12,
                           borderWidth: 1,
-                          borderColor: isDay
-                            ? 'rgba(0, 121, 142, 0.35)'
-                            : 'rgba(207, 174, 104, 0.35)',
+                          borderColor: bannerTheme?.badgeBorder ?? 'rgba(229, 196, 120, 0.45)',
+                          shadowColor: '#000',
+                          shadowOffset: { width: 0, height: 1 },
+                          shadowOpacity: 0.25,
+                          shadowRadius: 2,
+                          elevation: 2,
                         }}
                       >
                         <Ionicons
                           name="moon"
-                          size={10.5}
-                          color={isDay ? '#00798E' : '#CFAE68'}
+                          size={11}
+                          color={bannerTheme?.badgeIcon ?? '#E5C478'}
                         />
-                        <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 9.5, color: logoColor, letterSpacing: 0.2 }}>
+                        <Text style={{
+                          fontFamily: 'Outfit_600SemiBold',
+                          fontSize: 9.5,
+                          color: bannerTheme?.badgeText ?? '#F2E7D2',
+                          letterSpacing: 0.2,
+                          textShadowColor: 'rgba(0,0,0,0.3)',
+                          textShadowOffset: { width: 0, height: 1 },
+                          textShadowRadius: 2,
+                        }}>
                           {settings.language === 'ar' ? 'ساعة ليلية' : settings.language === 'en' ? 'AOD' : 'Veilleuse'}
                         </Text>
                       </TouchableOpacity>

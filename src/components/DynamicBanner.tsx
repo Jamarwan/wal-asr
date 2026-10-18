@@ -23,6 +23,29 @@ export interface BannerCycleTheme {
     textPrimary: string;
     textSecondary: string;
     isNight: boolean;
+    skyTop: string;
+    isSkyDark: boolean;
+    logoColor: string;
+    badgeBg: string;
+    badgeBorder: string;
+    badgeText: string;
+    badgeIcon: string;
+}
+
+export function getHexLuminance(hex: string): number {
+    try {
+        const clean = hex.replace("#", "").trim();
+        const r = parseInt(clean.substring(0, 2), 16) / 255;
+        const g = parseInt(clean.substring(2, 4), 16) / 255;
+        const b = parseInt(clean.substring(4, 6), 16) / 255;
+        if (isNaN(r) || isNaN(g) || isNaN(b)) return 0.1;
+        const R = r <= 0.03928 ? r / 12.92 : Math.pow((r + 0.055) / 1.055, 2.4);
+        const G = g <= 0.03928 ? g / 12.92 : Math.pow((g + 0.055) / 1.055, 2.4);
+        const B = b <= 0.03928 ? b / 12.92 : Math.pow((b + 0.055) / 1.055, 2.4);
+        return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+    } catch {
+        return 0.1;
+    }
 }
 
 type Props = {
@@ -876,22 +899,58 @@ export function computeDynamicBannerState(
         } catch { }
     }
 
+    const skyLuminance = getHexLuminance(sky.top);
+    const isSkyDark = skyLuminance < 0.45; // True pour ciel bleu azur (#0d47a1), crépuscule, nuit, pluie, etc.
+
     let phase: BannerCyclePhase;
     let textPrimary: string;
     let textSecondary: string;
+    let logoColor: string;
+    let badgeBg: string;
+    let badgeBorder: string;
+    let badgeText: string;
+    let badgeIcon: string;
 
     if (altKey >= DAY_ALT) {
         phase = "day";
-        textPrimary = "#00798E"; // Bleu Pétrole officiel le jour (contraste parfait sur ciel diurne)
-        textSecondary = "#005C6E";
+        if (isSkyDark) {
+            // Ciel de jour bleu azur / profond (ex. #0d47a1 / #1565c0) :
+            // Logo et textes illuminés en Crème Wal-Asr avec accents dorés pour un contraste royal (Grade AAA)
+            textPrimary = "#F2E7D2";
+            textSecondary = "#E5C478";
+            logoColor = "#F2E7D2";
+            badgeBg = "rgba(255, 255, 255, 0.16)";
+            badgeBorder = "rgba(229, 196, 120, 0.45)"; // Filet Or Wal-Asr 7-stops
+            badgeText = "#F2E7D2";
+            badgeIcon = "#E5C478"; // Croissant de lune or lumineux
+        } else {
+            // Ciel d'exception très clair (brume / forte diffusion blanche) :
+            textPrimary = "#004D5A"; // Bleu pétrole profond contrasté
+            textSecondary = "#00798E";
+            logoColor = "#004D5A";
+            badgeBg = "rgba(0, 77, 90, 0.12)";
+            badgeBorder = "rgba(0, 77, 90, 0.35)";
+            badgeText = "#004D5A";
+            badgeIcon = "#00798E";
+        }
     } else if (altKey > NIGHT_ALT) {
         phase = "twilight";
         textPrimary = "#FFF7ED"; // Blanc chaud / Crème lumineux au crépuscule
         textSecondary = "#F8E8AC";
+        logoColor = "#FFF7ED";
+        badgeBg = "rgba(255, 255, 255, 0.16)";
+        badgeBorder = "rgba(248, 232, 172, 0.50)";
+        badgeText = "#FFF7ED";
+        badgeIcon = "#F8E8AC";
     } else {
         phase = "night";
         textPrimary = "#F2E7D2"; // Crème officiel Wal-Asr la nuit
         textSecondary = "#CFAE68";
+        logoColor = "#F2E7D2";
+        badgeBg = "rgba(207, 174, 104, 0.15)";
+        badgeBorder = "rgba(207, 174, 104, 0.42)";
+        badgeText = "#F2E7D2";
+        badgeIcon = "#CFAE68";
     }
 
     let bodiesSvg = "";
@@ -914,6 +973,13 @@ export function computeDynamicBannerState(
             textPrimary,
             textSecondary,
             isNight: night,
+            skyTop: sky.top,
+            isSkyDark,
+            logoColor,
+            badgeBg,
+            badgeBorder,
+            badgeText,
+            badgeIcon,
         },
     };
 }

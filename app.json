@@ -3,7 +3,7 @@
     "name": "Wal-Asr",
     "slug": "wal-asr",
     "scheme": "walasr",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "splash": {
