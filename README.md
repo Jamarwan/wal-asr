@@ -46,7 +46,7 @@
   - [2. Observatoire Solaire, Terre Spatiale & Alignement Qibla (*Ta'āmud*)](#features-solar)
   - [3. Cosmologie Coranique · Espace & Temps (CTA Déployable)](#features-cosmology)
   - [4. Module Saint Coran Complet (Récitation audio & AyahPicker)](#features-quran)
-  - [5. Mode AOD (Always-On Display) / Veilleuse Céleste](#features-aod)
+  - [5. Mode AOD / OSD (Always-On Display) · Veilleuse Céleste](#features-aod)
   - [6. Boussole Qibla Gyroscopique WGS 84 & Capteurs 9-Axes](#features-compass)
   - [7. Éphémérides Célestes & Architecture de Rendu Lunaire NASA (SVS 4310)](#features-ephemeris)
   - [8. Observatoire du Nouveau Croissant (*Hilal*) & Rapports du 29ᵉ Soir](#features-hilal)
@@ -246,12 +246,24 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
   - Modale de lecture immersive (`QuranModal`) avec surlignage synchronisé du verset en cours d'écoute.
 
 <a id="features-aod"></a>
-### 5. Mode AOD (Always-On Display) / Veilleuse Céleste
-- Module natif AOD (`AlwaysOnDisplayModal`) transformant le smartphone en station de chevet céleste nocturne épurée.
-- **Météo animée Lottie en direct** : Intégration dynamique de `WeatherLottieIcon` affichant la condition météorologique courante et la température avec gestion du cycle jour/nuit.
-- **Phase lunaire en photographie réelle NASA** : Affichage photo-réaliste ultra-précis de la Lune via `MoonNasaImage` avec télémétrie en temps réel (âge lunaire et fraction illuminée).
-- **Protection anti-burn-in OLED** : Micro-déplacement imperceptible des pixels à intervalle régulier.
+### 5. Mode AOD / OSD (Always-On Display) · Veilleuse Céleste
+
+<table>
+<tr>
+<td width="260" align="center" valign="top">
+  <img src="assets/screenshots/OSD/osd_1.png" width="220" alt="Mode AOD / OSD · Veilleuse Céleste" style="border-radius: 16px;" />
+</td>
+<td valign="top">
+
+- **Module natif AOD / OSD (`AlwaysOnDisplayModal`)** : Transforme le smartphone en station de chevet céleste nocturne épurée, adaptée aux écrans AMOLED et OLED.
+- **Météo animée Lottie en direct** : Intégration dynamique affichant les conditions atmosphériques et la température avec gestion jour/nuit.
+- **Phase lunaire en photographie réelle NASA** : Affichage photo-réaliste de la Lune (`MoonNasaImage`) avec télémétrie en temps réel (âge lunaire et fraction illuminée).
+- **Protection anti-burn-in OLED** : Micro-déplacement imperceptible des pixels à intervalle régulier préservant les dalles d'écran.
 - **Gestion oculaire & énergie** : 3 modes de luminosité tactile (Normal, Nuit, Eco OLED), bascule d'affichage des secondes et maintien d'écran actif (`expo-keep-awake`).
+
+</td>
+</tr>
+</table>
 
 <a id="features-compass"></a>
 ### 6. Boussole Qibla Gyroscopique WGS 84 & Capteurs 9-Axes

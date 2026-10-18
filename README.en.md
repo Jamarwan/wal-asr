@@ -46,7 +46,7 @@
   - [2. Solar Observatory, Space Earth & Qibla Alignment (*Ta'āmud*)](#features-solar)
   - [3. Quranic Cosmology · Space & Time (Collapsible CTA)](#features-cosmology)
   - [4. Complete Holy Quran Module (Audio Recitation & AyahPicker)](#features-quran)
-  - [5. AOD Mode (Always-On Display) / Celestial Nightstand](#features-aod)
+  - [5. AOD / OSD Mode (Always-On Display) · Celestial Nightstand](#features-aod)
   - [6. WGS 84 Gyroscopic Qibla Compass & 9-Axis Sensors](#features-compass)
   - [7. Celestial Ephemerides & NASA Lunar Rendering Architecture (SVS 4310)](#features-ephemeris)
   - [8. New Crescent (*Hilal*) Observatory & 29th Evening Reports](#features-hilal)
@@ -215,12 +215,24 @@ Designed with complete autonomy and purity in mind, the application operates **1
   - Full immersive modal (`QuranModal`) with synchronized verse highlighting.
 
 <a id="features-aod"></a>
-### 5. AOD Mode (Always-On Display) / Celestial Nightstand
-- Native AOD module (`AlwaysOnDisplayModal`) transforming the smartphone into a clean bedside celestial station.
-- **Live Lottie Weather**: Dynamic `WeatherLottieIcon` displaying current conditions and temperature with day/night awareness.
-- **NASA Real Moon Photo**: Precise lunar display via `MoonNasaImage` with live age and illumination fraction.
-- **OLED Anti-Burn-In**: Imperceptible periodic pixel shift.
-- **Ocular Comfort & Energy**: 3 brightness modes (Normal, Night, Eco OLED), second toggle, and awake lock (`expo-keep-awake`).
+### 5. AOD / OSD Mode (Always-On Display) · Celestial Nightstand
+
+<table>
+<tr>
+<td width="260" align="center" valign="top">
+  <img src="assets/screenshots/OSD/osd_1.png" width="220" alt="AOD / OSD Mode · Celestial Nightstand" style="border-radius: 16px;" />
+</td>
+<td valign="top">
+
+- **Native AOD / OSD Module (`AlwaysOnDisplayModal`)**: Transforms the smartphone into a clean bedside celestial station, optimized for AMOLED and OLED screens.
+- **Live Animated Lottie Weather**: Dynamic atmospheric conditions and temperature display with day/night awareness.
+- **NASA Real Moon Photo**: Ultra-precise lunar rendering (`MoonNasaImage`) with real-time age and illumination fraction telemetry.
+- **OLED Anti-Burn-In**: Imperceptible periodic pixel shift protecting display hardware.
+- **Ocular Comfort & Energy**: 3 tactile brightness modes (Normal, Night, Eco OLED), second toggle, and awake lock (`expo-keep-awake`).
+
+</td>
+</tr>
+</table>
 
 <a id="features-compass"></a>
 ### 6. WGS 84 Gyroscopic Qibla Compass & 9-Axis Sensors
