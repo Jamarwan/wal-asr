@@ -10,6 +10,7 @@ import {
 } from './taamudGeometry';
 
 export * from './taamudGeometry';
+export * from './taamudChartData';
 
 export interface TaamudEvent {
   id: 'may' | 'july';
@@ -20,18 +21,27 @@ export interface TaamudEvent {
   seasonLabelEn: string;
   seasonLabelAr: string;
   targetYear: number;
+  /** Jour du mois À LA MECQUE (UTC+3), cohérent avec makkahTimeStr. */
   dayNum: number;
   monthName: string;
   dayAndMonthStr: string;
   utcDate: Date;
   makkahTimeStr: string; // e.g. "12:18"
-  localTimeStr: string; // e.g. "11:18"
-  formattedDateStr: string; // e.g. "28 Mai 2026"
-  kaabaSunAltitude: number; // e.g. 89.97° ~ 90°
-  kaabaSunAltitudeDms: string; // e.g. "89°58'16\""
+  localTimeStr: string; // heure murale du fuseau demandé (par défaut celui de l'appareil)
+  /** Décalage du jour local par rapport au jour de La Mecque : -1 = la veille, 0 = même jour, +1 = le lendemain. */
+  localDayOffset: number;
+  /** Décalage UTC (minutes) utilisé pour localTimeStr. */
+  localOffsetMinutes: number;
+  formattedDateStr: string; // e.g. "28 Mai 2026" (date de La Mecque)
+  kaabaSunAltitude: number; // e.g. 89.93° ~ 90°
+  kaabaSunAltitudeDms: string; // e.g. "89°55'57\""
+  /** Distance zénithale du Soleil à la Kaaba (°), non arrondie : 90° − hauteur. */
+  zenithDistanceDeg: number;
+  /** Longueur d'ombre, en millimètres par mètre de gnomon, à la Kaaba. */
+  shadowMmPerMeter: number;
   solarDeclinationDeg: number; // e.g. 21.45°
   solarDeclinationDms: string; // e.g. "+21°27'04\""
-  zenithOffsetDms: string; // e.g. "0°01'44\""
+  zenithOffsetDms: string; // e.g. "0°04'03\""
   userSunAltitude: number; // solar altitude from user's location
   userSunAzimuth: number; // solar azimuth from user's location
   userQiblaBearing: number; // geodesic bearing to Kaaba
@@ -55,17 +65,18 @@ export interface TaamudSummary {
 
 const kaabaObserver = new Astronomy.Observer(KAABA_LAT, KAABA_LNG, KAABA_ELEVATION);
 
+/** Degrés → « d°mm'ss" » avec report correct des 60" / 60' (59,6" ne devient plus « 60" »). */
 export function formatDegreesToDMS(
   deg: number,
   isArabic: boolean = false,
   showSign: boolean = false
 ): string {
-  const abs = Math.abs(deg);
-  const d = Math.floor(abs);
-  const remMinutes = (abs - d) * 60;
-  const m = Math.floor(remMinutes);
-  const s = Math.round((remMinutes - m) * 60);
-  const sign = deg < 0 ? '-' : showSign ? '+' : '';
+  const negative = deg < 0;
+  const totalSeconds = Math.round(Math.abs(deg) * 3600);
+  const d = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  const sign = negative && totalSeconds > 0 ? '-' : showSign ? '+' : '';
 
   const mStr = m < 10 ? `0${m}` : `${m}`;
   const sStr = s < 10 ? `0${s}` : `${s}`;
@@ -80,16 +91,25 @@ function formatTwoDigits(n: number): string {
   return n < 10 ? `0${n}` : `${n}`;
 }
 
+type ZenithTransit = { date: Date; alt: number; dec: number };
+
+// Le résultat ne dépend que de (année, mois, plage) : mis en cache pour les recalculs réactifs
+const zenithCache = new Map<string, ZenithTransit>();
+
 /**
- * Searches the exact day and second around the given target month where solar altitude
- * reaches its maximum at the meridian of the Holy Kaaba.
+ * Cherche le jour (et la seconde) où le Soleil culmine le plus près du zénith de la Sainte Kaaba.
+ * Le minimum de distance zénithale est atteint au passage au méridien : |déclinaison − latitude| ≈ 0,0–0,06°.
  */
 function findBestZenithTransit(
   year: number,
   monthIndex: number,
   startDay: number,
   endDay: number
-): { date: Date; alt: number; dec: number } {
+): ZenithTransit {
+  const cacheKey = `${year}-${monthIndex}-${startDay}-${endDay}`;
+  const cached = zenithCache.get(cacheKey);
+  if (cached) return cached;
+
   let best = { date: new Date(), alt: 0, dec: 0, diff: 999 };
 
   for (let d = startDay; d <= endDay; d++) {
@@ -119,7 +139,7 @@ function findBestZenithTransit(
         };
       }
     } catch {
-      // Fallback to default expected time if astronomical search fails
+      // Repli sur l'heure attendue si la recherche astronomique échoue (non mis en cache)
       const fallbackDate =
         monthIndex === 4
           ? new Date(Date.UTC(year, 4, 28, 9, 18, 0))
@@ -128,15 +148,28 @@ function findBestZenithTransit(
     }
   }
 
-  return { date: best.date, alt: best.alt, dec: best.dec };
+  const result = { date: best.date, alt: best.alt, dec: best.dec };
+  zenithCache.set(cacheKey, result);
+  return result;
 }
 
+/**
+ * Calcule l'ensemble des données géodésiques et astronomiques des deux Ta'āmud annuels.
+ *
+ * @param referenceDate    date de référence (aujourd'hui par défaut)
+ * @param userLat          latitude de l'observateur
+ * @param userLon          longitude de l'observateur
+ * @param language         langue d'affichage ('fr' | 'en' | 'ar')
+ * @param targetYear       année cible optionnelle (par défaut : année courante ou prochaine si dépassée)
+ * @param utcOffsetMinutes décalage UTC optionnel en minutes du fuseau d'affichage local
+ */
 export function computeTaamudData(
   referenceDate: Date = new Date(),
   userLat: number,
   userLon: number,
   language: SupportedLanguage = 'fr',
-  targetYear?: number
+  targetYear?: number,
+  utcOffsetMinutes?: number
 ): {
   events: [TaamudEvent, TaamudEvent];
   nextUpcomingId: 'may' | 'july';
@@ -146,8 +179,8 @@ export function computeTaamudData(
   const qibla = qiblaBearingFrom(userLat, userLon);
   const userObserver = new Astronomy.Observer(userLat, userLon, 100);
 
-  // If a specific targetYear is passed, calculate for that exact year.
-  // Otherwise default to current year, or next year if both Ta'amud of current year have passed.
+  // Si targetYear est fourni, on calcule cette année. Sinon : l'année en cours, ou la suivante
+  // si les deux Ta'āmud de l'année en cours sont passés.
   let displayYear = targetYear !== undefined ? targetYear : currentYear;
   if (targetYear === undefined) {
     const julyCandidate = findBestZenithTransit(currentYear, 6, 14, 17);
@@ -161,22 +194,23 @@ export function computeTaamudData(
 
   function buildEvent(
     id: 'may' | 'july',
-    zenith: { date: Date; alt: number; dec: number },
+    zenith: ZenithTransit,
     year: number
   ): TaamudEvent {
-    // Makkah Time (AST is UTC+3)
+    // Heure de La Mecque (AST = UTC+3, sans heure d'été)
     const makkahDate = new Date(zenith.date.getTime() + 3 * 3600 * 1000);
-    const makkahHours = formatTwoDigits(makkahDate.getUTCHours());
-    const makkahMinutes = formatTwoDigits(makkahDate.getUTCMinutes());
-    const makkahTimeStr = `${makkahHours}:${makkahMinutes}`;
+    const makkahTimeStr = `${formatTwoDigits(makkahDate.getUTCHours())}:${formatTwoDigits(makkahDate.getUTCMinutes())}`;
 
-    // User Local Time
-    const localHours = formatTwoDigits(zenith.date.getHours());
-    const localMinutes = formatTwoDigits(zenith.date.getMinutes());
-    const localTimeStr = `${localHours}:${localMinutes}`;
+    // Heure locale du fuseau demandé (par défaut : appareil, à la date de l'événement)
+    const localOffsetMinutes =
+      utcOffsetMinutes !== undefined ? utcOffsetMinutes : -zenith.date.getTimezoneOffset();
+    const localDate = new Date(zenith.date.getTime() + localOffsetMinutes * 60 * 1000);
+    const localTimeStr = `${formatTwoDigits(localDate.getUTCHours())}:${formatTwoDigits(localDate.getUTCMinutes())}`;
+    const dayKey = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const localDayOffset = Math.round((dayKey(localDate) - dayKey(makkahDate)) / 86400000);
 
-    // Formatted date string
-    const dayNum = zenith.date.getDate();
+    // Date À LA MECQUE (et non plus celle de l'appareil : à Hawaï, 09:18 UTC tombe la veille)
+    const dayNum = makkahDate.getUTCDate();
     const monthNameFr = id === 'may' ? 'Mai' : 'Juillet';
     const monthNameEn = id === 'may' ? 'May' : 'July';
     const monthNameAr = id === 'may' ? 'مايو' : 'يوليو';
@@ -192,7 +226,7 @@ export function computeTaamudData(
       dayAndMonthStr = `${toArabicDigits(dayNum)} ${monthNameAr}`;
     }
 
-    // Solar coordinates from user's standpoint at exact zenith second
+    // Coordonnées solaires vues de l'utilisateur à l'instant exact du passage au zénith de la Kaaba
     let userAlt = 0;
     let userAz = 0;
     try {
@@ -227,6 +261,9 @@ export function computeTaamudData(
     const countdownDays = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
     const isPassed = diffMs < 0;
 
+    const zenithDistanceDeg = Math.max(0, 90 - zenith.alt);
+    const kaabaShadowMm = shadowMmPerMeter(zenithDistanceDeg);
+
     return {
       id,
       titleFr: `${dayNum} ${monthNameFr} · ${id === 'may' ? 'Premier Ta’āmud' : 'Second Ta’āmud'}`,
@@ -251,12 +288,16 @@ export function computeTaamudData(
       utcDate: zenith.date,
       makkahTimeStr,
       localTimeStr,
+      localDayOffset,
+      localOffsetMinutes,
       formattedDateStr,
       kaabaSunAltitude: Math.min(90, Number(zenith.alt.toFixed(2))),
       kaabaSunAltitudeDms: formatDegreesToDMS(zenith.alt, language === 'ar'),
+      zenithDistanceDeg,
+      shadowMmPerMeter: Number(kaabaShadowMm.toFixed(2)),
       solarDeclinationDeg: Number(zenith.dec.toFixed(2)),
       solarDeclinationDms: formatDegreesToDMS(zenith.dec, language === 'ar', true),
-      zenithOffsetDms: formatDegreesToDMS(Math.abs(zenith.alt - 90), language === 'ar'),
+      zenithOffsetDms: formatDegreesToDMS(zenithDistanceDeg, language === 'ar'),
       userSunAltitude: Number(userAlt.toFixed(1)),
       userSunAzimuth: Number(userAz.toFixed(1)),
       userQiblaBearing: Number(qibla.toFixed(1)),
@@ -296,6 +337,7 @@ export function computeTaamudData(
  * - Si les événements de l'année en cours sont passés, affiche les dates à venir de l'année prochaine.
  * - Si le premier est passé et le second à venir, adapte la formulation (le prochain aura lieu le... après celui du...).
  * - Si les événements sont encore à venir cette année, affiche les dates de l'année en cours.
+ * Les dates et heures sont celles de La Mecque.
  */
 export function getDynamicTaamudExplanation(
   referenceDate: Date = new Date(),
@@ -351,4 +393,3 @@ export function getDynamicTaamudExplanation(
   }
   return `Deux fois par an (cette année le ${formatDate(curMay.formattedDateStr)} à ${formatTime(curMay.makkahTimeStr)} et le ${formatDate(curJuly.formattedDateStr)} à ${formatTime(curJuly.makkahTimeStr)} heure de La Mecque), le soleil passe pile au zénith au-dessus de la Kaaba. À cet instant précis dans le temps, dans toute la moitié de la Terre éclairée par le soleil, l’ombre de n’importe quel objet est exactement alignée avec la direction opposée de la Qibla. Le temps donne ici directement la Qibla.`;
 }
-

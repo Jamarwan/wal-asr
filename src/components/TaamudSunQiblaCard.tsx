@@ -27,11 +27,19 @@ import Svg, {
 } from 'react-native-svg';
 import * as Astronomy from 'astronomy-engine';
 import { Ionicons } from '@expo/vector-icons';
+import LottieView from 'lottie-react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
 import { useQuranAudio } from '../quran/useQuranAudio';
 import { VerseShareModal } from './quran/VerseShareModal';
-import { computeTaamudData, shadowLengthRatio, shadowMmPerMeter } from '../lib/taamudService';
+import {
+  computeTaamudData,
+  shadowLengthRatio,
+  shadowMmPerMeter,
+  computeAltitudeDay,
+  formatMinuteOfDay,
+  AltitudeDay,
+} from '../lib/taamudService';
 import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION } from '../lib/compass/qiblaMath';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { TaamudEphemerisHistoryCard } from './TaamudEphemerisHistoryCard';
@@ -59,6 +67,8 @@ const TRANSLATION_EN =
 // Assets officiels Wal-Asr
 const KAABA_CREAM_IMG = require('../../assets/icones-menus/kaaba_cream.png');
 const SUN_IMG = require('../assets/celestial/sun.png');
+const SUNRISE_LOTTIE = require('../../assets/weather-lottie/sunrise-dark.json');
+const SUNSET_LOTTIE = require('../../assets/weather-lottie/sunset-dark.json');
 
 // Constellation d'étoiles célestes avec aigrettes de diffraction
 const CELESTIAL_STARS = [
@@ -169,7 +179,8 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
     const min = Math.round((abs - deg) * 60);
     const dirFr = isLatitude ? (val >= 0 ? 'N' : 'S') : (val >= 0 ? 'E' : 'O');
     const dirAr = isLatitude ? (val >= 0 ? 'ش' : 'ج') : (val >= 0 ? 'ق' : 'غ');
-    const dir = isRTL ? dirAr : dirFr;
+    const dirEn = isLatitude ? (val >= 0 ? 'N' : 'S') : (val >= 0 ? 'E' : 'W');
+    const dir = isRTL ? dirAr : isEn ? dirEn : dirFr;
     const degStr = isRTL ? toArabicDigits(deg) : `${deg}`;
     const minStr = isRTL
       ? toArabicDigits(min < 10 ? '0' + min : min)
@@ -212,22 +223,22 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
     setPerspective(p);
   };
 
-  // ── MOTEUR ASTRONOMIQUE : VOÛTE CÉLESTE HARMONIQUE DOUCE (DÔME NATUREL EST -> ZÉNITH -> OUEST) ──
-  // Paramètres géométriques SVG : Largeur 340, Hauteur 260
+  // ── MOTEUR ASTRONOMIQUE : VOÛTE CÉLESTE HARMONIQUE (COMPUTE ALTITUDE DAY & ÉPHÉMÉRIDES TA'ĀMUD) ──
+  // Paramètres géométriques SVG : Largeur 340, Hauteur 280
   // X : 30 = Horizon Est (Lever), 170 = Méridien / Zénith, 310 = Horizon Ouest (Coucher)
-  // Y : 225 = Horizon (0°), 35 = Zénith (90°) -> Portée Alt = 190 px
+  // Y : 205 = Horizon (0°), 38 = Zénith (90°) -> Portée Alt = 167 px
   const chartData = useMemo(() => {
     const X_CENTER = 170;
     const X_EAST = 30;
     const X_WEST = 310;
     const Y_HORIZON = 205; // Base de l'horizon, offrant 75px d'espace aéré pour le sol et les badges
-    const Y_ZENITH = 38;  // Zénith (90°)
+    const Y_ZENITH = 38; // Zénith (90°)
     const ALT_SPAN = Y_HORIZON - Y_ZENITH; // 167 px pour 90°
 
-    const obs =
-      perspective === 'makkah'
-        ? new Astronomy.Observer(KAABA_LAT, KAABA_LNG, KAABA_ELEVATION)
-        : new Astronomy.Observer(lat, lon, 50);
+    const obsLat = perspective === 'makkah' ? KAABA_LAT : lat;
+    const obsLon = perspective === 'makkah' ? KAABA_LNG : lon;
+    const obsElev = perspective === 'makkah' ? KAABA_ELEVATION : 50;
+    const obs = new Astronomy.Observer(obsLat, obsLon, obsElev);
 
     const transitDate = selectedEvent.utcDate;
 
@@ -235,51 +246,112 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
     const eq = Astronomy.Equator(Astronomy.Body.Sun, transitDate, obs, true, true);
     const hor = Astronomy.Horizon(transitDate, obs, eq.ra, eq.dec, 'normal');
 
-    // Déclinaison solaire et culmination maximale de la journée
-    const dec = eq.dec;
-    const obsLat = perspective === 'makkah' ? KAABA_LAT : lat;
-    const maxAltOfDay =
+    // Décalage horaire local en minutes pour la journée étudiée
+    const localOffset =
       perspective === 'makkah'
-        ? Math.max(89.5, hor.altitude)
-        : Math.max(12, Math.min(90, 90 - Math.abs(obsLat - dec)));
+        ? 180
+        : typeof selectedEvent.localOffsetMinutes === 'number'
+        ? selectedEvent.localOffsetMinutes
+        : -new Date().getTimezoneOffset();
 
-    // 2. Voûte Céleste Harmonique & Majestueuse (Dôme céleste stable et strictement identique dans les deux vues)
-    // Utilise une arche harmonique continue sin(θ)^0.70 pour une courbure sphérique douce et naturelle
-    const numSteps = 70;
-    const pathDPoints: string[] = [];
-    for (let i = 0; i <= numSteps; i++) {
-      const frac = i / numSteps; // 0 (lever) -> 0.5 (culmination) -> 1 (coucher)
-      const theta = frac * Math.PI;
-      const pxX = X_EAST + frac * (X_WEST - X_EAST);
-      const archFactor = Math.pow(Math.sin(theta), 0.7);
-      const pxY = Y_HORIZON - archFactor * ALT_SPAN;
-      pathDPoints.push(`${i === 0 ? 'M' : 'L'} ${pxX.toFixed(1)} ${pxY.toFixed(1)}`);
+    // 2. Calcul astronomique haute fidélité de la courbe solaire sur 24h via computeAltitudeDay
+    const altDay: AltitudeDay = computeAltitudeDay(
+      transitDate,
+      obsLat,
+      obsLon,
+      obsElev,
+      localOffset,
+      10 // Échantillonnage toutes les 10 minutes (145 points)
+    );
+
+    const maxAltOfDay =
+      perspective === 'makkah' ? Math.max(89.5, hor.altitude) : Math.max(0, altDay.maxAlt);
+
+    const sunriseStr =
+      altDay.sunriseMinute !== null ? formatMinuteOfDay(altDay.sunriseMinute) : null;
+    const sunsetStr =
+      altDay.sunsetMinute !== null ? formatMinuteOfDay(altDay.sunsetMinute) : null;
+
+    // 3. Construction de la trajectoire diurne céleste réelle
+    let trajectoryPathD = '';
+    let trajectoryFillD = '';
+
+    if (
+      altDay.sunriseMinute !== null &&
+      altDay.sunsetMinute !== null &&
+      altDay.sunsetMinute > altDay.sunriseMinute
+    ) {
+      // Cas astronomique standard : Soleil se lève et se couche
+      const dayMinutes = altDay.sunsetMinute - altDay.sunriseMinute;
+      const daylightSamples = altDay.samples.filter(
+        (s) => s.minute >= altDay.sunriseMinute! && s.minute <= altDay.sunsetMinute!
+      );
+
+      const pathPoints: string[] = [];
+      // Point initial au lever (Horizon Est)
+      pathPoints.push(`M ${X_EAST.toFixed(1)} ${Y_HORIZON.toFixed(1)}`);
+
+      for (const sample of daylightSamples) {
+        const frac = (sample.minute - altDay.sunriseMinute) / dayMinutes;
+        const pxX = X_EAST + frac * (X_WEST - X_EAST);
+        const clampedAlt = Math.max(0, sample.alt);
+        const pxY = Y_HORIZON - (clampedAlt / 90) * ALT_SPAN;
+        pathPoints.push(`L ${pxX.toFixed(1)} ${pxY.toFixed(1)}`);
+      }
+
+      // Point final au coucher (Horizon Ouest)
+      pathPoints.push(`L ${X_WEST.toFixed(1)} ${Y_HORIZON.toFixed(1)}`);
+
+      trajectoryPathD = pathPoints.join(' ');
+      trajectoryFillD = `${trajectoryPathD} L ${X_WEST} ${Y_HORIZON} L ${X_EAST} ${Y_HORIZON} Z`;
+    } else {
+      // Secours harmonique (zones polaires ou transition sans lever/coucher)
+      const numSteps = 70;
+      const pathDPoints: string[] = [];
+      for (let i = 0; i <= numSteps; i++) {
+        const frac = i / numSteps;
+        const theta = frac * Math.PI;
+        const pxX = X_EAST + frac * (X_WEST - X_EAST);
+        const archFactor = Math.pow(Math.sin(theta), 0.7);
+        const pxY = Y_HORIZON - archFactor * ALT_SPAN;
+        pathDPoints.push(`${i === 0 ? 'M' : 'L'} ${pxX.toFixed(1)} ${pxY.toFixed(1)}`);
+      }
+      trajectoryPathD = pathDPoints.join(' ');
+      trajectoryFillD = `${trajectoryPathD} L ${X_WEST} ${Y_HORIZON} L ${X_EAST} ${Y_HORIZON} Z`;
     }
 
-    const trajectoryPathD = pathDPoints.join(' ');
-    const trajectoryFillD = `${trajectoryPathD} L ${X_WEST} ${Y_HORIZON} L ${X_EAST} ${Y_HORIZON} Z`;
-
-    // 3. Position physique exacte du Soleil sur la voûte céleste
+    // 4. Position physique exacte du Soleil sur la voûte céleste à l'instant du Ta'amud
     let sunX = X_CENTER;
     let sunY = Y_HORIZON - (Math.max(0, hor.altitude) / 90) * ALT_SPAN;
     const isDaylight = hor.altitude > 0;
 
     if (perspective === 'makkah') {
       sunX = X_CENTER;
-      sunY = Y_HORIZON - (Math.max(0, hor.altitude) / 90) * ALT_SPAN; // ~38 px (zénith)
+      sunY = Y_HORIZON - (Math.max(0, hor.altitude) / 90) * ALT_SPAN; // ~38 px (zénith 90°)
     } else {
-      // En vue locale : le Soleil est positionné rigoureusement sur la même voûte céleste
-      const clampedAlt = Math.max(0, Math.min(90, hor.altitude));
-      const altFraction = clampedAlt / 90;
-      const thetaBase = Math.asin(Math.min(1, Math.max(0, Math.pow(altFraction, 1 / 0.7))));
-      const isMorning = hor.azimuth < 180;
-      const theta = isMorning ? thetaBase : Math.PI - thetaBase;
-      const sunFrac = theta / Math.PI;
-      sunX = X_EAST + sunFrac * (X_WEST - X_EAST);
-      sunY = Y_HORIZON - altFraction * ALT_SPAN;
+      if (
+        altDay.sunriseMinute !== null &&
+        altDay.sunsetMinute !== null &&
+        altDay.sunsetMinute > altDay.sunriseMinute
+      ) {
+        const dayMinutes = altDay.sunsetMinute - altDay.sunriseMinute;
+        const frac = (altDay.eventMinute - altDay.sunriseMinute) / dayMinutes;
+        const clampedFrac = Math.max(0, Math.min(1, frac));
+        sunX = X_EAST + clampedFrac * (X_WEST - X_EAST);
+        sunY = Y_HORIZON - (Math.max(0, hor.altitude) / 90) * ALT_SPAN;
+      } else {
+        const clampedAlt = Math.max(0, Math.min(90, hor.altitude));
+        const altFraction = clampedAlt / 90;
+        const thetaBase = Math.asin(Math.min(1, Math.max(0, Math.pow(altFraction, 1 / 0.7))));
+        const isMorning = hor.azimuth < 180;
+        const theta = isMorning ? thetaBase : Math.PI - thetaBase;
+        const sunFrac = theta / Math.PI;
+        sunX = X_EAST + sunFrac * (X_WEST - X_EAST);
+        sunY = Y_HORIZON - altFraction * ALT_SPAN;
+      }
     }
 
-    // 4. Géométrie du Gnomon et ombre portée (En vue locale)
+    // 5. Géométrie du Gnomon et ombre portée (En vue locale)
     const gnomonBaseX = X_CENTER;
     const gnomonBaseY = Y_HORIZON; // 205
     const gnomonHeight = 35;
@@ -295,10 +367,13 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
     const shadowRatio = shadowLengthRatio(hor.altitude);
     const shadowMm = shadowMmPerMeter(Math.max(0, 90 - hor.altitude));
 
-    // 5. Position de la Sainte Kaaba (Makkah) et du repère Qibla (Local)
+    // 6. Position de la Sainte Kaaba (Makkah) et du repère Qibla (Local)
     const kaabaX = X_CENTER;
     const kaabaY = 186; // Posée majestueusement sur l'horizon à La Mecque (Zénith 90°)
-    const qiblaX = sunX < X_CENTER ? Math.min(130, Math.max(50, sunX)) : Math.max(210, Math.min(290, sunX));
+    const qiblaX =
+      sunX < X_CENTER
+        ? Math.min(130, Math.max(50, sunX))
+        : Math.max(210, Math.min(290, sunX));
 
     return {
       sunX,
@@ -319,6 +394,9 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
       shadowEndX,
       shadowRatio,
       shadowMm,
+      sunriseStr,
+      sunsetStr,
+      altDay,
     };
   }, [perspective, selectedEvent, lat, lon]);
 
@@ -452,11 +530,13 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
             </View>
             <View style={[styles.correlationRowContent, isRTL && { alignItems: 'flex-end' }]}>
               <Text style={[styles.correlationTitle, { color: theme.textPrimary }]}>
-                {isRTL ? 'الميقات (الوقت)' : 'Pour le Temps'}
+                {isRTL ? 'الميقات (الوقت)' : isEn ? 'Prayer Times' : 'Pour le Temps'}
               </Text>
               <Text style={[styles.correlationDesc, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                 {isRTL
                   ? 'طول الظل يحدد دخول وقت صلاتي الظهر والعصر بدقة تامة.'
+                  : isEn
+                  ? 'The shadow length determines the entry of Dhuhr (beginning of elongation) and ’Asr (shadow equal to object).'
                   : 'La longueur de l’ombre détermine l’entrée des prières de Dhuhr (début d’allongement) et de ’Asr (ombre égale à l’objet).'}
               </Text>
             </View>
@@ -469,11 +549,13 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
             </View>
             <View style={[styles.correlationRowContent, isRTL && { alignItems: 'flex-end' }]}>
               <Text style={[styles.correlationTitle, { color: theme.textPrimary }]}>
-                {isRTL ? 'القبلة (الاتجاه)' : 'Pour la Direction'}
+                {isRTL ? 'القبلة (الاتجاه)' : isEn ? 'Qibla Direction' : 'Pour la Direction'}
               </Text>
               <Text style={[styles.correlationDesc, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                 {isRTL
                   ? 'محور الظل لحظة الزوال الشمسي يحدد خط الشمال والجنوب الجغرافي الدقيق.'
+                  : isEn
+                  ? 'The shadow axis at solar noon indicates the exact geographic North-South axis.'
                   : 'L’axe de l’ombre à midi solaire indique l’axe Nord-Sud géographique exact.'}
               </Text>
             </View>
@@ -486,12 +568,12 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
             </View>
             <View style={[styles.correlationRowContent, isRTL && { alignItems: 'flex-end' }]}>
               <Text style={[styles.correlationTitle, { color: theme.textPrimary }]}>
-                {isRTL ? 'تعامد الشمس (القبلة بالظل)' : 'Le Phénomène Ta’āmud'}
+                {isRTL ? 'تعامد الشمس (القبلة بالظل)' : isEn ? 'The Ta’āmud Phenomenon' : 'Le Phénomène Ta’āmud'}
               </Text>
               <Text style={[styles.correlationDesc, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                 {isRTL
                   ? 'مرتان كل عام، يتعامد قرص الشمس تماماً فوق الكعبة المشرفة (٩٠°)، فيشير ظل أي شاخص حول العالم إلى عكس اتجاه القبلة مباشرة: الوقت يكشف الاتجاه.'
-                  : language === 'en'
+                  : isEn
                   ? 'Twice a year, the sun culminates at the absolute zenith of the Holy Kaaba (90°). At this precise moment, the shadow points exactly opposite to the Kaaba: time directly reveals the Qibla.'
                   : 'Deux fois par an, le soleil culmine au zénith absolu de la Sainte Kaaba (90°). À cet instant précis, l’ombre de tout objet vertical sur Terre pointe exactement à l’opposé de la Kaaba : le temps révèle directement la Qibla.'}
               </Text>
@@ -519,8 +601,8 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
             </Text>
             <Text style={[styles.yearSubLabel, { color: theme.textMuted }]}>
               {selectedYear === defaultYear
-                ? (isRTL ? 'الدورة الفلكية القادمة' : 'Prochain cycle astronomique')
-                : (isRTL ? 'حساب فلكي مباشر' : 'Éphéméride dynamique')}
+                ? (isRTL ? 'الدورة الفلكية القادمة' : isEn ? 'Upcoming astronomical cycle' : 'Prochain cycle astronomique')
+                : (isRTL ? 'حساب فلكي مباشر' : isEn ? 'Dynamic ephemeris' : 'Éphéméride dynamique')}
             </Text>
           </View>
 
@@ -547,15 +629,23 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
             onPress={() => switchEvent('may')}
             activeOpacity={0.8}
           >
-            <Text
-              style={[
-                styles.sleekSegmentText,
-                { color: selectedEventId === 'may' ? theme.sectionBadgeText : theme.textMuted },
-              ]}
-              numberOfLines={1}
-            >
-              ☀️ {eventMay.dayAndMonthStr} · {eventMay.makkahTimeStr} AST
-            </Text>
+            <View style={[styles.inlineLabelRow, { justifyContent: 'center' }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons
+                name="sunny"
+                size={12}
+                color={selectedEventId === 'may' ? theme.goldLight : theme.textMuted}
+                style={isRTL ? { marginLeft: 4 } : { marginRight: 4 }}
+              />
+              <Text
+                style={[
+                  styles.sleekSegmentText,
+                  { color: selectedEventId === 'may' ? theme.sectionBadgeText : theme.textMuted },
+                ]}
+                numberOfLines={1}
+              >
+                {eventMay.dayAndMonthStr} · {eventMay.makkahTimeStr} AST
+              </Text>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -566,15 +656,23 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
             onPress={() => switchEvent('july')}
             activeOpacity={0.8}
           >
-            <Text
-              style={[
-                styles.sleekSegmentText,
-                { color: selectedEventId === 'july' ? theme.sectionBadgeText : theme.textMuted },
-              ]}
-              numberOfLines={1}
-            >
-              ☀️ {eventJuly.dayAndMonthStr} · {eventJuly.makkahTimeStr} AST
-            </Text>
+            <View style={[styles.inlineLabelRow, { justifyContent: 'center' }, isRTL && { flexDirection: 'row-reverse' }]}>
+              <Ionicons
+                name="sunny"
+                size={12}
+                color={selectedEventId === 'july' ? theme.goldLight : theme.textMuted}
+                style={isRTL ? { marginLeft: 4 } : { marginRight: 4 }}
+              />
+              <Text
+                style={[
+                  styles.sleekSegmentText,
+                  { color: selectedEventId === 'july' ? theme.sectionBadgeText : theme.textMuted },
+                ]}
+                numberOfLines={1}
+              >
+                {eventJuly.dayAndMonthStr} · {eventJuly.makkahTimeStr} AST
+              </Text>
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -620,7 +718,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   ]}
                   numberOfLines={1}
                 >
-                  {isRTL ? '١. Sainte Kaaba' : '1. Sainte Kaaba'}
+                  {isRTL ? '١. الكعبة المشرفة' : isEn ? '1. Holy Kaaba' : '1. Sainte Kaaba'}
                 </Text>
               </View>
               <Text
@@ -679,7 +777,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   ]}
                   numberOfLines={1}
                 >
-                  {isRTL ? '٢. Position GPS' : '2. Position GPS'}
+                  {isRTL ? '٢. الموقع الجغرافي (GPS)' : isEn ? '2. GPS Location' : '2. Position GPS'}
                 </Text>
               </View>
               <Text
@@ -900,15 +998,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
             <Rect x="0" y="205" width="340" height="75" fill="url(#groundShelfGrad)" />
             <Line x1="0" y1="205" x2="340" y2="205" stroke={theme.gold} strokeWidth="1.2" opacity="0.8" />
 
-            {/* REPÈRES CARDINAUX : EST (LEVER), OUEST (COUCHER) CLAIREMENT DÉGAGÉS */}
-            <G fontSize="9" fontWeight="700" fill="#E2E8F0" textAnchor="middle">
-              <SvgText x="32" y="224">
-                {isRTL ? 'الشرق (شروق)' : isEn ? 'E (Rise)' : 'E (Lever)'}
-              </SvgText>
-              <SvgText x="308" y="224">
-                {isRTL ? 'الغرب (غروب)' : isEn ? 'W (Set)' : 'O (Coucher)'}
-              </SvgText>
-            </G>
+            {/* REPÈRES CARDINAUX : EST (LEVER), OUEST (COUCHER) DÉLÉGUÉS AUX CARTOUCHES LOTTIE ANIMÉS */}
 
             {/* ── RENDU EN MODE MAKKAH (ZÉNITH ET KAABA) ── */}
             {perspective === 'makkah' && (
@@ -942,16 +1032,16 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
 
                 {/* 4. BADGE OFFICIEL OMBRE NULLE AU SOL PARFAITEMENT DÉGAGÉ */}
                 <Rect
-                  x="65"
+                  x="55"
                   y="244"
-                  width="210"
-                  height="24"
-                  rx="12"
-                  fill="rgba(3, 8, 16, 0.94)"
+                  width="230"
+                  height="25"
+                  rx="12.5"
+                  fill="rgba(8, 14, 24, 0.96)"
                   stroke={theme.gold}
-                  strokeWidth="1"
+                  strokeWidth="1.2"
                 />
-                <SvgText x="170" y="260" fill={theme.gold} fontSize="9.5" fontWeight="800" textAnchor="middle">
+                <SvgText x="170" y="260.5" fill={theme.gold} fontSize="10" fontWeight="800" textAnchor="middle">
                   {isRTL ? '✦ ظل الشاخص = ٠ مم (سمت ٩٠°)' : '✦ Ombre au sol = 0 mm (Zénith 90°)'}
                 </SvgText>
               </G>
@@ -962,7 +1052,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               <G>
                 {/* 1. LE GNOMON PHYSIQUE EN OR MÉTALLIQUE */}
                 {/* Socle du gnomon */}
-                <Rect x="163" y="203" width="14" height="4" rx="2" fill={theme.gold} />
+                <Rect x="163" y="202" width="14" height="5" rx="2.5" fill={theme.gold} />
                 {/* Fût vertical du gnomon */}
                 <Line
                   x1={chartData.gnomonBaseX}
@@ -970,12 +1060,12 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   x2={chartData.gnomonTopX}
                   y2={chartData.gnomonTopY}
                   stroke="url(#gnomonGrad)"
-                  strokeWidth="3.2"
+                  strokeWidth="3.4"
                   strokeLinecap="round"
                 />
                 {/* Sphère sommitale */}
-                <Circle cx={chartData.gnomonTopX} cy={chartData.gnomonTopY} r="3" fill={theme.gold} />
-                <SvgText x={chartData.gnomonTopX} y={chartData.gnomonTopY - 6} fill={theme.gold} fontSize="8.5" fontWeight="700" textAnchor="middle">
+                <Circle cx={chartData.gnomonTopX} cy={chartData.gnomonTopY} r="3.2" fill={theme.gold} />
+                <SvgText x={chartData.gnomonTopX} y={chartData.gnomonTopY - 6} fill={theme.gold} fontSize="9" fontWeight="800" textAnchor="middle">
                   {isRTL ? 'شاخص' : 'Gnomon'}
                 </SvgText>
 
@@ -987,8 +1077,8 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   y2={chartData.gnomonTopY}
                   stroke="#FFE599"
                   strokeDasharray="3,3"
-                  strokeWidth="1"
-                  opacity="0.8"
+                  strokeWidth="1.2"
+                  opacity="0.85"
                 />
 
                 {/* 3. OMBRE PHYSIQUE PROJETÉE SUR LE SOL (OPPOSÉE AU SOLEIL) */}
@@ -998,8 +1088,8 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   x2={chartData.shadowEndX}
                   y2="205"
                   stroke="#000000"
-                  strokeWidth="4.5"
-                  opacity="0.75"
+                  strokeWidth="5"
+                  opacity="0.85"
                   strokeLinecap="round"
                 />
                 <Line
@@ -1007,69 +1097,100 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   y1="205"
                   x2={chartData.shadowEndX}
                   y2="205"
-                  stroke={theme.gold}
-                  strokeWidth="1.2"
-                  strokeDasharray="2,2"
-                  opacity="0.85"
+                  stroke="#F59E0B"
+                  strokeWidth="2.5"
+                  strokeDasharray="3,2"
+                />
+                {/* Cartouche Badge Ombre haute lisibilité */}
+                <Rect
+                  x="178"
+                  y="214"
+                  width="75"
+                  height="20"
+                  rx="6"
+                  fill="rgba(45, 26, 6, 0.95)"
+                  stroke="#F59E0B"
+                  strokeWidth="1"
                 />
                 <SvgText
-                  x={(chartData.gnomonBaseX + chartData.shadowEndX) / 2}
-                  y="219"
-                  fill={theme.textMuted}
-                  fontSize="8"
-                  fontWeight="600"
+                  x="215.5"
+                  y="228"
+                  fill="#FDE68A"
+                  fontSize="10"
+                  fontWeight="800"
                   textAnchor="middle"
                 >
                   {isRTL
-                    ? `الظل (${toArabicDigits(chartData.shadowRatio.toFixed(2))}×)`
-                    : `Ombre (${chartData.shadowRatio.toFixed(2)}×)`}
+                    ? `الظل ${toArabicDigits(chartData.shadowRatio.toFixed(2))}×`
+                    : `Ombre ${chartData.shadowRatio.toFixed(2)}×`}
                 </SvgText>
 
                 {/* 4. ALIGNEMENT TERRESTRE DE LA QIBLA (AU SOL, STRICTEMENT OPPOSÉ À L'OMBRE) */}
-                {/* Ligne sacrée de la Qibla tracée au sol depuis le gnomon vers l'azimut de La Mecque */}
                 <Line
                   x1={chartData.gnomonBaseX}
                   y1="205"
                   x2={chartData.qiblaX}
                   y2="205"
                   stroke={theme.emerald}
-                  strokeWidth="2.5"
-                  strokeDasharray="4,2"
+                  strokeWidth="3.2"
+                  strokeDasharray="5,2"
+                />
+                {/* Cartouche Badge Axe Qibla haute lisibilité */}
+                <Rect
+                  x="89"
+                  y="214"
+                  width="70"
+                  height="20"
+                  rx="6"
+                  fill="rgba(6, 40, 30, 0.95)"
+                  stroke={theme.emerald}
+                  strokeWidth="1"
                 />
                 <SvgText
-                  x={(chartData.gnomonBaseX + chartData.qiblaX) / 2}
-                  y="219"
-                  fill={theme.emerald}
-                  fontSize="8"
-                  fontWeight="700"
+                  x="124"
+                  y="228"
+                  fill="#34D399"
+                  fontSize="10"
+                  fontWeight="800"
                   textAnchor="middle"
                 >
-                  {isRTL ? 'اتجاه القبلة' : 'Axe Qibla'}
+                  {isRTL ? 'محور القبلة' : 'Axe Qibla'}
                 </SvgText>
 
-                {/* Marqueur directionnel Qibla sur l'horizon */}
+                {/* Marqueur directionnel Qibla sur l'horizon avec cartouche badge */}
                 <G>
                   <Circle
                     cx={chartData.qiblaX}
                     cy="205"
-                    r="10"
-                    fill="rgba(4, 10, 20, 0.92)"
+                    r="11"
+                    fill="rgba(4, 18, 12, 0.95)"
                     stroke={theme.emerald}
-                    strokeWidth="1.2"
+                    strokeWidth="1.5"
                   />
                   {/* Flèche directionnelle vers la Qibla */}
                   <Polygon
                     points={chartData.qiblaX < chartData.gnomonBaseX
-                      ? `${chartData.qiblaX - 5},205 ${chartData.qiblaX + 3},200 ${chartData.qiblaX + 3},210`
-                      : `${chartData.qiblaX + 5},205 ${chartData.qiblaX - 3},200 ${chartData.qiblaX - 3},210`}
-                    fill={theme.emerald}
+                      ? `${chartData.qiblaX - 6},205 ${chartData.qiblaX + 4},199 ${chartData.qiblaX + 4},211`
+                      : `${chartData.qiblaX + 6},205 ${chartData.qiblaX - 4},199 ${chartData.qiblaX - 4},211`}
+                    fill="#34D399"
+                  />
+                  {/* Cartouche badge Qibla */}
+                  <Rect
+                    x={chartData.qiblaX - 22}
+                    y="174"
+                    width="44"
+                    height="17"
+                    rx="5"
+                    fill="rgba(4, 20, 14, 0.95)"
+                    stroke={theme.emerald}
+                    strokeWidth="1"
                   />
                   <SvgText
                     x={chartData.qiblaX}
-                    y="191"
-                    fontSize="8.5"
+                    y="186.5"
+                    fontSize="9.5"
                     fontWeight="800"
-                    fill={theme.emerald}
+                    fill="#34D399"
                     textAnchor="middle"
                   >
                     {isRTL ? 'القبلة' : 'Qibla'}
@@ -1078,16 +1199,16 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
 
                 {/* 5. BADGE D'ALIGNEMENT QIBLA AU BAS DE LA CARTE PARFAITEMENT DÉGAGÉ */}
                 <Rect
-                  x="45"
+                  x="35"
                   y="244"
-                  width="250"
-                  height="24"
-                  rx="12"
-                  fill="rgba(3, 8, 16, 0.94)"
+                  width="270"
+                  height="25"
+                  rx="12.5"
+                  fill="rgba(3, 16, 12, 0.96)"
                   stroke={theme.emerald}
-                  strokeWidth="1"
+                  strokeWidth="1.2"
                 />
-                <SvgText x="170" y="260" fill={theme.emerald} fontSize="9" fontWeight="700" textAnchor="middle">
+                <SvgText x="170" y="260.5" fill="#34D399" fontSize="10" fontWeight="800" textAnchor="middle">
                   {isRTL
                     ? `✦ اتجاه القبلة = اتجاه الشمس (${toArabicDigits(selectedEvent.userQiblaBearing.toFixed(1))}\u00B0)`
                     : `✦ Direction Qibla = Direction du Soleil (${selectedEvent.userQiblaBearing}°)`}
@@ -1199,79 +1320,234 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               )}
             </G>
           </Svg>
+
+          {/* CARTOUCHES HORIZON AVEC LOTTIES OFFICIELLES (LEVER & COUCHER DU SOLEIL) */}
+          <View style={[styles.horizonLottieRow, isRTL && { flexDirection: 'row-reverse' }]} pointerEvents="box-none">
+            {/* Cartouche Lever de Soleil (Est) */}
+            <View style={[styles.horizonLottiePill, { backgroundColor: isDark ? 'rgba(6, 16, 28, 0.92)' : 'rgba(12, 30, 52, 0.92)', borderColor: theme.gold }]}>
+              <LottieView
+                source={SUNRISE_LOTTIE}
+                autoPlay
+                loop
+                colorFilters={[
+                  { keypath: 'Horizon', color: '#FFFFFF' },
+                  { keypath: 'Horizon/**', color: '#FFFFFF' },
+                ]}
+                style={styles.horizonLottieAnim}
+              />
+              <Text style={[styles.horizonLottieText, { color: theme.goldLight }]}>
+                {isRTL
+                  ? `شرق · ${chartData.sunriseStr ? toArabicDigits(chartData.sunriseStr) : 'شروق'}`
+                  : isEn
+                  ? `E · ${chartData.sunriseStr || 'Rise'}`
+                  : `E · ${chartData.sunriseStr || '06:12'}`}
+              </Text>
+            </View>
+
+            {/* Cartouche Coucher de Soleil (Ouest) */}
+            <View style={[styles.horizonLottiePill, { backgroundColor: isDark ? 'rgba(6, 16, 28, 0.92)' : 'rgba(12, 30, 52, 0.92)', borderColor: theme.gold }]}>
+              <LottieView
+                source={SUNSET_LOTTIE}
+                autoPlay
+                loop
+                colorFilters={[
+                  { keypath: 'Horizon', color: '#FFFFFF' },
+                  { keypath: 'Horizon/**', color: '#FFFFFF' },
+                ]}
+                style={styles.horizonLottieAnim}
+              />
+              <Text style={[styles.horizonLottieText, { color: theme.goldLight }]}>
+                {isRTL
+                  ? `غرب · ${chartData.sunsetStr ? toArabicDigits(chartData.sunsetStr) : 'غروب'}`
+                  : isEn
+                  ? `W · ${chartData.sunsetStr || 'Set'}`
+                  : `O · ${chartData.sunsetStr || '19:43'}`}
+              </Text>
+            </View>
+          </View>
         </View>
 
         {/* ── TÉLÉMÉTRIE & MÉTRIQUES SCIENTIFIQUES HAUTE LISIBILITÉ ── */}
         <View style={[styles.telemetryCard, { backgroundColor: theme.cardAlt, borderColor: theme.line }]}>
-          {/* Ligne 1 : Événement & Culmination */}
-          <View style={[styles.telemetryRow, { borderBottomColor: theme.line }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.telemetryColLeft, isRTL && { alignItems: 'flex-end' }]}>
-              <Text style={[styles.telemetryLabel, { color: theme.textMuted }]}>
-                {isRTL ? 'الزوال الشمسي (مكة)' : 'Culmination Solaire (Makkah)'}
+          {/* En-tête de section Télémétrie */}
+          <View style={[styles.telemetryHeader, { borderBottomColor: theme.line }, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Ionicons name="analytics-outline" size={14} color={theme.gold} style={isRTL ? { marginLeft: 6 } : { marginRight: 6 }} />
+            <Text style={[styles.telemetryHeaderTitle, { color: theme.gold }]}>
+              {isRTL
+                ? 'بيانات التعامد الشمسي المباشرة'
+                : isEn
+                ? 'LIVE TA’ĀMUD TELEMETRY'
+                : 'TÉLÉMÉTRIE DU TA’ĀMUD EN TEMPS RÉEL'}
+            </Text>
+          </View>
+
+          {/* 1. Bandeau Horaires Synchronisés (Duo-Clock Instrument) */}
+          <View style={[styles.duoClockRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.clockBox, { backgroundColor: theme.card, borderColor: theme.line }, isRTL && { alignItems: 'flex-end' }]}>
+              <View style={[styles.inlineLabelRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="sunny" size={12} color={theme.gold} style={isRTL ? { marginLeft: 4 } : { marginRight: 4 }} />
+                <Text style={[styles.microLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'الزوال الشمسي (مكة)' : isEn ? 'CULMINATION (MAKKAH)' : 'CULMINATION (LA MECQUE)'}
+                </Text>
+              </View>
+              <Text style={[styles.clockTimeMain, { color: theme.gold }]}>
+                {selectedEvent.makkahTimeStr} <Text style={[styles.clockTimeTz, { color: theme.textSecondary }]}>AST</Text>
               </Text>
-              <Text style={[styles.telemetryValueMain, { color: theme.gold }]}>
-                {selectedEvent.makkahTimeStr} <Text style={[styles.telemetryUnit, { color: theme.textSecondary }]}>AST</Text>
+              <Text style={[styles.clockSubNote, { color: theme.textSecondary }]}>
+                {isRTL ? 'الزوال فوق الكعبة المشرفة' : isEn ? 'Sacred zenith meridian' : 'Méridien zénithal sacré'}
               </Text>
             </View>
-            <View style={[styles.telemetryColRight, isRTL && { alignItems: 'flex-start' }]}>
-              <Text style={[styles.telemetryLabel, { color: theme.textMuted }]}>
-                {isRTL ? 'التوقيت المحلي (GPS)' : 'Heure Locale (GPS)'}
-              </Text>
-              <Text style={[styles.telemetryValueMain, { color: theme.textPrimary }]}>
+
+            <View style={[styles.clockBox, { backgroundColor: theme.card, borderColor: theme.line }, isRTL && { alignItems: 'flex-start' }]}>
+              <View style={[styles.inlineLabelRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="time-outline" size={12} color={theme.textSecondary} style={isRTL ? { marginLeft: 4 } : { marginRight: 4 }} />
+                <Text style={[styles.microLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'التوقيت المحلي (GPS)' : isEn ? 'LOCAL TIME (GPS)' : 'HEURE LOCALE (GPS)'}
+                </Text>
+              </View>
+              <Text style={[styles.clockTimeMain, { color: theme.textPrimary }]}>
                 {selectedEvent.localTimeStr}
               </Text>
+              <Text style={[styles.clockSubNote, { color: theme.textSecondary }]}>
+                {isRTL ? 'لحظة رصد الظل بالموقع' : isEn ? 'Ground shadow moment' : 'Instant de projection au sol'}
+              </Text>
             </View>
           </View>
 
-          {/* Ligne 2 : Hauteur & Déclinaison */}
-          <View style={[styles.telemetryRow, { borderBottomColor: theme.line }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.telemetryColLeft, isRTL && { alignItems: 'flex-end' }]}>
-              <Text style={[styles.telemetryLabel, { color: theme.textMuted }]}>
-                {isRTL ? 'الارتفاع الشمسي' : 'Hauteur du Soleil'}
-              </Text>
-              <Text style={[styles.telemetryValueSub, { color: theme.emerald }]}>
+          {/* 2. Grille des Coordonnées Célestes (Hauteur & Déclinaison) */}
+          <View style={[styles.metricsGridRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.metricTile, { backgroundColor: theme.card, borderColor: theme.line }, isRTL && { alignItems: 'flex-end' }]}>
+              <View style={[styles.inlineLabelRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="compass-outline" size={11} color={theme.emerald} style={isRTL ? { marginLeft: 4 } : { marginRight: 4 }} />
+                <Text style={[styles.microLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'ارتفاع قرص الشمس' : isEn ? 'SUN ALTITUDE' : 'HAUTEUR DU SOLEIL'}
+                </Text>
+              </View>
+              <Text style={[styles.metricValueLarge, { color: theme.emerald }]}>
                 {perspective === 'makkah'
-                  ? `${selectedEvent.kaabaSunAltitudeDms} (Zénith)`
+                  ? selectedEvent.kaabaSunAltitudeDms
                   : `${chartData.sunAlt.toFixed(2)}°`}
               </Text>
-            </View>
-            <View style={[styles.telemetryColRight, isRTL && { alignItems: 'flex-start' }]}>
-              <Text style={[styles.telemetryLabel, { color: theme.textMuted }]}>
-                {isRTL ? 'الميل الشمسي' : 'Déclinaison Solaire'}
+              <Text style={[styles.metricSubInfo, { color: theme.textSecondary }]}>
+                {perspective === 'makkah'
+                  ? (isRTL ? 'سمت رأسي (٩٠°)' : isEn ? 'Absolute zenith (90°)' : 'Zénith absolu (90°)')
+                  : (isRTL ? 'ظاهري مع الانكسار' : isEn ? 'Apparent with refraction' : 'Apparente avec réfraction')}
               </Text>
-              <Text style={[styles.telemetryValueSub, { color: theme.gold }]}>
-                {`${selectedEvent.solarDeclinationDms} (Lat. Kaaba)`}
+            </View>
+
+            <View style={[styles.metricTile, { backgroundColor: theme.card, borderColor: theme.line }, isRTL && { alignItems: 'flex-start' }]}>
+              <View style={[styles.inlineLabelRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="globe-outline" size={11} color={theme.gold} style={isRTL ? { marginLeft: 4 } : { marginRight: 4 }} />
+                <Text style={[styles.microLabel, { color: theme.textMuted }]}>
+                  {isRTL ? 'الميل الشمسي' : isEn ? 'SOLAR DECLINATION' : 'DÉCLINAISON SOLAIRE'}
+                </Text>
+              </View>
+              <Text style={[styles.metricValueLarge, { color: theme.gold }]}>
+                {selectedEvent.solarDeclinationDms}
+              </Text>
+              <Text style={[styles.metricSubInfo, { color: theme.textSecondary }]}>
+                {isRTL ? 'عرض الكعبة (٢١°٢٥\'ش)' : isEn ? 'Kaaba Lat. (21°25\'N)' : 'Lat. Kaaba (21°25\'N)'}
               </Text>
             </View>
           </View>
 
-          {/* Ligne 3 : Ombre portée / Alignement Qibla */}
-          <View style={[styles.telemetryRow, { borderBottomWidth: 0 }, isRTL && { flexDirection: 'row-reverse' }]}>
-            <View style={[styles.telemetryColLeft, isRTL && { alignItems: 'flex-end' }]}>
-              <Text style={[styles.telemetryLabel, { color: theme.textMuted }]}>
-                {isRTL ? 'طول الظل' : 'Ombre d’un Gnomon'}
-              </Text>
-              <Text style={[styles.telemetryValueSub, { color: theme.gold }]}>
-                {perspective === 'makkah'
-                  ? (isRTL ? '~ ١٫٢ مم / م (شبه منعدم)' : '~ 1.2 mm / m (Quasi-nulle)')
-                  : (isRTL
-                      ? (isFinite(chartData.shadowRatio)
-                          ? `${toArabicDigits(Math.round(chartData.shadowMm))} مم/م (${toArabicDigits(chartData.shadowRatio.toFixed(2))}×) · ${toArabicDigits(selectedEvent.userShadowBearing)}°`
-                          : 'الشمس تحت الأفق')
-                      : (isFinite(chartData.shadowRatio)
-                          ? `${Math.round(chartData.shadowMm)} mm/m (${chartData.shadowRatio.toFixed(2)}×) · ${selectedEvent.userShadowBearing}°`
-                          : 'Nuit (Soleil couché)'))}
-              </Text>
+          {/* 3. Section Gnomonique & Alignement Sacré de la Qibla */}
+          {perspective === 'makkah' ? (
+            <View style={[styles.kaabaFullWidthTile, { backgroundColor: theme.card, borderColor: theme.line }]}>
+              <View style={[styles.kaabaFullRow, isRTL && { flexDirection: 'row-reverse' }]}>
+                <View style={[styles.gnomonIconWrap, { backgroundColor: theme.badgeBg }]}>
+                  <Ionicons name="cube-outline" size={18} color={theme.gold} />
+                </View>
+                <View style={[styles.kaabaFullTextWrap, isRTL && { alignItems: 'flex-end' }]}>
+                  <Text style={[styles.microLabel, { color: theme.gold }]}>
+                    {isRTL ? 'المرجع الكوني للقبلة' : isEn ? 'UNIVERSAL QIBLA REFERENCE' : 'RÉFÉRENCE UNIVERSELLE DE LA QIBLA'}
+                  </Text>
+                  <Text style={[styles.gnomonValuePrimary, { color: theme.gold }]}>
+                    {isRTL ? 'ظل الشاخص = ٠ مم · في الموقع (الكعبة المشرفة)' : isEn ? 'Shadow = 0 mm · On site (Holy Kaaba)' : 'Ombre au sol = 0 mm · Sur place (Sainte Kaaba)'}
+                  </Text>
+                  <Text style={[styles.gnomonSubDescr, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                    {isRTL
+                      ? 'الشمس تتعامد فوق الكعبة المشرفة تماماً (سمت ٩٠°). ينعدم الظل وتتجه كافة محاريب الأرض نحو هذا المركز المقدس.'
+                      : isEn
+                      ? 'The Sun culminates directly over the Holy Kaaba (90° zenith). Shadow disappears, and all prayer directions worldwide point directly toward this sacred center.'
+                      : 'Le Soleil culmine à la verticale exacte de la Kaaba (90°). L’ombre s’annule : la Kaaba est le foyer mondial vers lequel convergent toutes les prières de la Terre.'}
+                  </Text>
+                </View>
+              </View>
             </View>
-            <View style={[styles.telemetryColRight, isRTL && { alignItems: 'flex-start' }]}>
-              <Text style={[styles.telemetryLabel, { color: theme.textMuted }]}>
-                {isRTL ? 'اتجاه القبلة' : 'Alignement Qibla'}
-              </Text>
-              <Text style={[styles.telemetryValueSub, { color: theme.emerald }]}>
-                {`Qibla : ${selectedEvent.userQiblaBearing}° (Opposé à 180°)`}
-              </Text>
+          ) : (
+            <View style={styles.localGnomonContainer}>
+              {/* Tuile 1 : Ombre physique du gnomon */}
+              <View style={[styles.gnomonDetailCard, { borderColor: theme.line, backgroundColor: theme.card }]}>
+                <View style={[styles.gnomonCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <View style={[styles.miniBadgeCircle, { backgroundColor: theme.badgeBg }]}>
+                    <Ionicons name="flash-outline" size={13} color={theme.gold} />
+                  </View>
+                  <Text style={[styles.microLabel, { color: theme.gold }]}>
+                    {isRTL ? 'طول واتجاه الظل (شاخص ١ م)' : isEn ? 'PHYSICAL SHADOW (1 m GNOMON)' : 'OMBRE PHYSIQUE AU SOL (GNOMON 1 m)'}
+                  </Text>
+                </View>
+                <View style={[styles.gnomonCardBody, isRTL && { alignItems: 'flex-end' }]}>
+                  <Text style={[styles.gnomonValuePrimary, { color: theme.gold }]}>
+                    {isFinite(chartData.shadowRatio)
+                      ? (isRTL
+                          ? `${toArabicDigits(Math.round(chartData.shadowMm))} مم / م  (${toArabicDigits(chartData.shadowRatio.toFixed(2))}×)`
+                          : `${Math.round(chartData.shadowMm)} mm / m  (${chartData.shadowRatio.toFixed(2)}×)`)
+                      : (isRTL ? 'الشمس تحت الأفق' : isEn ? 'Night (Sun below horizon)' : 'Nuit (Soleil couché)')}
+                  </Text>
+                  <Text style={[styles.gnomonSubDescr, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                    {isFinite(chartData.shadowRatio)
+                      ? (isRTL
+                          ? `اتجاه الظل على الأرض : سمت ${toArabicDigits(selectedEvent.userShadowBearing)}°`
+                          : isEn
+                          ? `Ground shadow direction: azimuth ${selectedEvent.userShadowBearing}°`
+                          : `Direction de l’ombre au sol : azimut ${selectedEvent.userShadowBearing}°`)
+                      : (isRTL ? 'لا يمكن قياس الظل ليلاً' : isEn ? 'No direct shadow at night' : 'Pas d’ombre directe durant la nuit')}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Tuile 2 : Alignement direct vers la Qibla */}
+              <View style={[styles.gnomonDetailCard, { borderColor: 'rgba(16, 185, 129, 0.35)', backgroundColor: theme.card }]}>
+                <View style={[styles.gnomonCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <View style={[styles.miniBadgeCircle, { backgroundColor: 'rgba(16, 185, 129, 0.15)' }]}>
+                    <Ionicons name="compass" size={13} color={theme.emerald} />
+                  </View>
+                  <Text style={[styles.microLabel, { color: theme.emerald }]}>
+                    {isRTL ? 'الاتجاه المقدس للقبلة' : isEn ? 'SACRED QIBLA ALIGNMENT' : 'ALIGNEMENT SACRÉ DE LA QIBLA'}
+                  </Text>
+                </View>
+                <View style={[styles.gnomonCardBody, isRTL && { alignItems: 'flex-end' }]}>
+                  <Text style={[styles.gnomonValuePrimary, { color: theme.emerald }]}>
+                    {isRTL
+                      ? `اتجاه الكعبة المشرفة : ${toArabicDigits(selectedEvent.userQiblaBearing)}°`
+                      : isEn
+                      ? `Kaaba Axis: ${selectedEvent.userQiblaBearing}°`
+                      : `Axe Kaaba : ${selectedEvent.userQiblaBearing}°`}
+                  </Text>
+                  <Text style={[styles.gnomonSubDescr, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                    {isRTL
+                      ? `عكس محور الظل تماماً (${toArabicDigits(selectedEvent.userShadowBearing)}° - ١٨٠° = ${toArabicDigits(selectedEvent.userQiblaBearing)}°)`
+                      : isEn
+                      ? `Strictly opposite to the shadow axis (${selectedEvent.userShadowBearing}° − 180° = ${selectedEvent.userQiblaBearing}°)`
+                      : `Strictement opposé à l’axe de l’ombre (${selectedEvent.userShadowBearing}° − 180° = ${selectedEvent.userQiblaBearing}°)`}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Tuile 3 : Règle pratique visuelle (Callout) */}
+              <View style={[styles.ruleCalloutBox, { backgroundColor: theme.badgeBg, borderColor: theme.borderGold }, isRTL && { flexDirection: 'row-reverse' }]}>
+                <Ionicons name="bulb-outline" size={16} color="#F2E7D2" />
+                <Text style={[styles.ruleCalloutText, { color: '#F2E7D2' }, isRTL && { textAlign: 'right' }]}>
+                  {isRTL
+                    ? 'القاعدة العملية: قف بحيث يكون ظلك خلفك تماماً (أو انظر في اتجاه قرص الشمس بحذر) لتستقبل الكعبة المشرفة مباشرة.'
+                    : isEn
+                    ? 'Golden Rule: Turn your back to the stick shadow (or cautiously face the Sun) to align precisely with the Holy Kaaba.'
+                    : 'Règle d’or : Tournez le dos à l’ombre de la tige (ou faites face au Soleil) pour être orienté exactement vers la Sainte Kaaba.'}
+                </Text>
+              </View>
             </View>
-          </View>
+          )}
         </View>
 
         {/* ── CARTE DÉPLIABLE : ÉPHÉMÉRIDES ET CALCULS DU TA'ĀMUD (2024-2035) ── */}
@@ -1511,47 +1787,191 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     overflow: 'hidden',
+    position: 'relative',
   },
-  telemetryCard: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  telemetryRow: {
+  horizonLottieRow: {
+    position: 'absolute',
+    top: 211,
+    left: 6,
+    right: 6,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 6,
-    borderBottomWidth: 1,
+    alignItems: 'center',
   },
-  telemetryColLeft: {
-    flex: 1,
+  horizonLottiePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 2.5,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 4,
   },
-  telemetryColRight: {
-    flex: 1,
-    alignItems: 'flex-end',
+  horizonLottieAnim: {
+    width: 20,
+    height: 20,
   },
-  telemetryLabel: {
-    fontSize: 10,
-    fontFamily: 'Outfit_500Medium',
-    fontWeight: '500',
-    marginBottom: 2,
-  },
-  telemetryValueMain: {
-    fontSize: 13.5,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  telemetryUnit: {
-    fontSize: 10.5,
-    fontFamily: 'Outfit_600SemiBold',
-    fontWeight: '600',
-  },
-  telemetryValueSub: {
-    fontSize: 12,
+  horizonLottieText: {
+    fontSize: 9,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+  },
+  telemetryCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 12,
+    gap: 10,
+  },
+  telemetryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+  },
+  telemetryHeaderTitle: {
+    fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  duoClockRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  clockBox: {
+    flex: 1,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  inlineLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 2,
+  },
+  microLabel: {
+    fontSize: 9,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  clockTimeMain: {
+    fontSize: 16,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    marginTop: 2,
+  },
+  clockTimeTz: {
+    fontSize: 10,
+    fontFamily: 'Outfit_600SemiBold',
+    fontWeight: '600',
+  },
+  clockSubNote: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  metricsGridRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  metricTile: {
+    flex: 1,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  metricValueLarge: {
+    fontSize: 15,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    marginTop: 2,
+    marginBottom: 1,
+  },
+  metricSubInfo: {
+    fontSize: 9.5,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
+  },
+  kaabaFullWidthTile: {
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 10,
+  },
+  kaabaFullRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  gnomonIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kaabaFullTextWrap: {
+    flex: 1,
+  },
+  localGnomonContainer: {
+    gap: 8,
+  },
+  gnomonDetailCard: {
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 10,
+  },
+  gnomonCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  miniBadgeCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gnomonCardBody: {
+    marginTop: 2,
+  },
+  gnomonValuePrimary: {
+    fontSize: 14.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    marginBottom: 2,
+  },
+  gnomonSubDescr: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
+    lineHeight: 14,
+  },
+  ruleCalloutBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  ruleCalloutText: {
+    flex: 1,
+    fontSize: 10.5,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
+    lineHeight: 14.5,
   },
 });
