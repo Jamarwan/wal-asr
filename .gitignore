@@ -25,3 +25,4 @@ docs/*
 
 # Scripts et données de l'étude gnomonique & Asr
 scripts/etude/
+test_*.docx

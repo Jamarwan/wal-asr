@@ -451,7 +451,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 {language === 'ar' ? 'سورة الفرقان' : 'Sourate Al-Furqān'}
               </Text>
               <Text style={[styles.refAyah, { color: theme.textMuted }]}>
-                · 25:45-46
+                · {isRTL ? toArabicDigits('25:45-46') : '25:45-46'}
               </Text>
             </View>
 
@@ -607,7 +607,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
 
           <View style={styles.yearCenterBadge}>
             <Text style={[styles.yearLabel, { color: theme.gold }]}>
-              {isRTL ? `دورة عام ${toArabicDigits(selectedYear)}` : `CYCLE CÉLESTE ${selectedYear}`}
+              {isRTL ? `دورة عام ${toArabicDigits(selectedYear)}` : isEn ? `CELESTIAL CYCLE ${selectedYear}` : `CYCLE CÉLESTE ${selectedYear}`}
             </Text>
             <Text style={[styles.yearSubLabel, { color: theme.textMuted }]}>
               {selectedYear === defaultYear
@@ -653,7 +653,9 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 ]}
                 numberOfLines={1}
               >
-                {eventMay.dayAndMonthStr} · {eventMay.makkahTimeStr} AST
+                {isRTL
+                  ? `${eventMay.dayAndMonthStr} · ${toArabicDigits(eventMay.makkahTimeStr)} (مكة)`
+                  : `${eventMay.dayAndMonthStr} · ${eventMay.makkahTimeStr} AST`}
               </Text>
             </View>
           </TouchableOpacity>
@@ -680,7 +682,9 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 ]}
                 numberOfLines={1}
               >
-                {eventJuly.dayAndMonthStr} · {eventJuly.makkahTimeStr} AST
+                {isRTL
+                  ? `${eventJuly.dayAndMonthStr} · ${toArabicDigits(eventJuly.makkahTimeStr)} (مكة)`
+                  : `${eventJuly.dayAndMonthStr} · ${eventJuly.makkahTimeStr} AST`}
               </Text>
             </View>
           </TouchableOpacity>
@@ -1136,7 +1140,9 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 >
                   {isRTL
                     ? `الظل ${toArabicDigits(chartData.shadowRatio.toFixed(2))}×`
-                    : `Ombre ${chartData.shadowRatio.toFixed(2)}×`}
+                    : isEn
+                      ? `Shadow ${chartData.shadowRatio.toFixed(2)}×`
+                      : `Ombre ${chartData.shadowRatio.toFixed(2)}×`}
                 </SvgText>
 
                 {/* 4. ALIGNEMENT TERRESTRE DE LA QIBLA (AU SOL, STRICTEMENT OPPOSÉ À L'OMBRE) */}
@@ -1168,7 +1174,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   fontWeight="800"
                   textAnchor="middle"
                 >
-                  {isRTL ? 'محور القبلة' : 'Axe Qibla'}
+                  {isRTL ? 'محور القبلة' : isEn ? 'Qibla Axis' : 'Axe Qibla'}
                 </SvgText>
 
                 {/* Marqueur directionnel Qibla sur l'horizon avec cartouche badge */}
@@ -1225,7 +1231,9 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 <SvgText x="170" y="260.5" fill="#34D399" fontSize="10" fontWeight="800" textAnchor="middle">
                   {isRTL
                     ? `✦ اتجاه القبلة = اتجاه الشمس (${toArabicDigits(selectedEvent.userQiblaBearing.toFixed(1))}\u00B0)`
-                    : `✦ Direction Qibla = Direction du Soleil (${selectedEvent.userQiblaBearing}°)`}
+                    : isEn
+                      ? `✦ Qibla Direction = Sun Direction (${selectedEvent.userQiblaBearing.toFixed(1)}°)`
+                      : `✦ Direction Qibla = Direction du Soleil (${selectedEvent.userQiblaBearing}°)`}
                 </SvgText>
               </G>
             )}
@@ -1405,14 +1413,17 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 </Text>
               </View>
               <Text style={[styles.clockTimeMain, { color: theme.gold }]}>
-                {selectedEvent.makkahTimeStr} <Text style={[styles.clockTimeTz, { color: theme.textSecondary }]}>AST</Text>
+                {isRTL ? toArabicDigits(selectedEvent.makkahTimeStr) : selectedEvent.makkahTimeStr}{' '}
+                <Text style={[styles.clockTimeTz, { color: theme.textSecondary }]}>
+                  {isRTL ? 'توقيت مكة' : 'AST'}
+                </Text>
               </Text>
               <Text style={[styles.clockSubNote, { color: theme.textSecondary }]}>
                 {isRTL ? 'الزوال فوق الكعبة المشرفة' : isEn ? 'Sacred zenith meridian' : 'Méridien zénithal sacré'}
               </Text>
             </View>
 
-            <View style={[styles.clockBox, { backgroundColor: theme.card, borderColor: theme.line }, isRTL && { alignItems: 'flex-start' }]}>
+            <View style={[styles.clockBox, { backgroundColor: theme.card, borderColor: theme.line }, isRTL && { alignItems: 'flex-end' }]}>
               <View style={[styles.inlineLabelRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Ionicons name="time-outline" size={12} color={theme.textSecondary} style={isRTL ? { marginLeft: 4 } : { marginRight: 4 }} />
                 <Text style={[styles.microLabel, { color: theme.textMuted }]}>
@@ -1420,7 +1431,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 </Text>
               </View>
               <Text style={[styles.clockTimeMain, { color: theme.textPrimary }]}>
-                {selectedEvent.localTimeStr}
+                {isRTL ? toArabicDigits(selectedEvent.localTimeStr) : selectedEvent.localTimeStr}
               </Text>
               <Text style={[styles.clockSubNote, { color: theme.textSecondary }]}>
                 {isRTL ? 'لحظة رصد الظل بالموقع' : isEn ? 'Ground shadow moment' : 'Instant de projection au sol'}
@@ -1440,7 +1451,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               <Text style={[styles.metricValueLarge, { color: theme.emerald }]}>
                 {perspective === 'makkah'
                   ? selectedEvent.kaabaSunAltitudeDms
-                  : `${chartData.sunAlt.toFixed(2)}°`}
+                  : (isRTL ? `${toArabicDigits(chartData.sunAlt.toFixed(2))}°` : `${chartData.sunAlt.toFixed(2)}°`)}
               </Text>
               <Text style={[styles.metricSubInfo, { color: theme.textSecondary }]}>
                 {perspective === 'makkah'
@@ -1449,7 +1460,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               </Text>
             </View>
 
-            <View style={[styles.metricTile, { backgroundColor: theme.card, borderColor: theme.line }, isRTL && { alignItems: 'flex-start' }]}>
+            <View style={[styles.metricTile, { backgroundColor: theme.card, borderColor: theme.line }, isRTL && { alignItems: 'flex-end' }]}>
               <View style={[styles.inlineLabelRow, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Ionicons name="globe-outline" size={11} color={theme.gold} style={isRTL ? { marginLeft: 4 } : { marginRight: 4 }} />
                 <Text style={[styles.microLabel, { color: theme.textMuted }]}>
