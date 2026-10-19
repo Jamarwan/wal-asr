@@ -13,7 +13,9 @@ Mise à jour majeure consacrée au déploiement du moteur de rendu typographique
   - Nettoyage et harmonisation des préfixes temporels (`خلال`, `in`, `dans`).
 
 ### 🌙 Veilleuse de Chevet & Mode AOD (Always-On Display)
-- **Bouton d'Accès Direct dans l'En-tête** : Nouvel icône-bouton vectoriel OLED dans la barre supérieure de l'application permettant d'activer la veilleuse de chevet d'un simple geste, avec retour visuel lumineux d'état.
+- **Bouton d'Accès Direct dans l'En-tête & Finition Or Wal-Asr 7 Couches** :
+  - Nouvel icône-bouton vectoriel OLED dans la barre supérieure de l'application permettant d'activer la veilleuse de chevet d'un simple geste.
+  - **Harmonisation Visuelle Précieuse** : Le bouton AOD et le sélecteur de thème partagent désormais la même finition luxueuse : bordure en dégradé d'or métallique officiel Wal-Asr 7 couches (`GoldBorderCard`), arrière-plan dynamique adapté au thème sélectionné (Bleu Pétrole `#00798E`, Café `#6F4E37`, Bordeaux `#7F1734`) et icône couleur crème sacrée Wal-Asr (`#F2E7D2`) inaltérable quel que soit le thème actif.
 - **Compatibilité Renforcée Android 13+ (API 33+)** : Enregistrement sécurisé du récepteur d'alimentation secteur (`ACTION_POWER_CONNECTED` / `DISCONNECTED`) avec le drapeau `Context.RECEIVER_EXPORTED` et double niveau de secours applicatif, prévenant toute interruption ou avertissement système.
 
 ### 📖 Expérience Coranique, Tafsir & Partage Multilingue

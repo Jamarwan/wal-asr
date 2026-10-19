@@ -1014,81 +1014,116 @@ function MainScreen({
                         gap: 7,
                       }}
                     >
-                      {/* Bouton sobre circulaire sélecteur de thème */}
-                      <TouchableOpacity
-                        activeOpacity={0.75}
-                        onPress={cycleLightTheme}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        accessibilityRole="button"
-                        accessibilityLabel={
+                      {/* Bouton sobre circulaire sélecteur de thème avec bordure or dégradé 7-stops */}
+                      <GoldBorderCard
+                        borderWidth={1.2}
+                        borderRadius={14}
+                        glow={false}
+                        innerBackgroundColor={
                           settings.goldTheme === 'cafe'
-                            ? (settings.language === 'ar' ? 'المظهر النهاري: قهوة ملكية' : settings.language === 'en' ? 'Light Theme: Precious Coffee' : 'Thème clair : Café Précieux')
+                            ? '#6F4E37'
                             : settings.goldTheme === 'bordeaux'
-                            ? (settings.language === 'ar' ? 'المظهر النهاري: عنابي ملكي' : settings.language === 'en' ? 'Light Theme: 24K Gold Bordeaux' : 'Thème clair : Bordeaux Impérial')
-                            : (settings.language === 'ar' ? 'المظهر النهاري: أزرق بترولي' : settings.language === 'en' ? 'Light Theme: Celestial Petrol Blue' : 'Thème clair : Bleu Pétrole')
+                            ? '#7F1734'
+                            : '#00798E'
                         }
                         style={{
                           width: 28,
                           height: 28,
-                          borderRadius: 14,
-                          borderWidth: 1.2,
+                          alignSelf: 'auto',
+                          shadowColor: '#000',
+                          shadowOffset: { width: 0, height: 1 },
+                          shadowOpacity: 0.25,
+                          shadowRadius: 2,
+                          elevation: 2,
+                        }}
+                        contentStyle={{
+                          width: '100%',
+                          height: '100%',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor:
+                        }}
+                      >
+                        <TouchableOpacity
+                          activeOpacity={0.75}
+                          onPress={cycleLightTheme}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          accessibilityRole="button"
+                          accessibilityLabel={
                             settings.goldTheme === 'cafe'
-                              ? '#6F4E37'
+                              ? (settings.language === 'ar' ? 'المظهر النهاري: قهوة ملكية' : settings.language === 'en' ? 'Light Theme: Precious Coffee' : 'Thème clair : Café Précieux')
                               : settings.goldTheme === 'bordeaux'
-                              ? '#7F1734'
-                              : '#00798E',
-                          borderColor: WALASR_GOLD_PALETTE.radiant,
-                          shadowColor: '#000',
-                          shadowOffset: { width: 0, height: 1 },
-                          shadowOpacity: 0.25,
-                          shadowRadius: 2,
-                          elevation: 2,
-                        }}
-                      >
-                        <Ionicons
-                          name="color-palette-outline"
-                          size={15}
-                          color="#F2E7D2"
-                        />
-                      </TouchableOpacity>
+                              ? (settings.language === 'ar' ? 'المظهر النهاري: عنابي ملكي' : settings.language === 'en' ? 'Light Theme: 24K Gold Bordeaux' : 'Thème clair : Bordeaux Impérial')
+                              : (settings.language === 'ar' ? 'المظهر النهاري: أزرق بترولي' : settings.language === 'en' ? 'Light Theme: Celestial Petrol Blue' : 'Thème clair : Bleu Pétrole')
+                          }
+                          style={{
+                            width: 25.6,
+                            height: 25.6,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Ionicons
+                            name="color-palette-outline"
+                            size={15}
+                            color="#F2E7D2"
+                          />
+                        </TouchableOpacity>
+                      </GoldBorderCard>
 
-                      {/* Bouton Veilleuse OLED / Always-On Display (icône seule) */}
-                      <TouchableOpacity
-                        activeOpacity={0.75}
-                        onPress={() => setAodVisible(true)}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          settings.language === 'ar'
-                            ? 'ساعة العرض الدائم (AOD)'
-                            : settings.language === 'en'
-                            ? 'Always-On Display'
-                            : 'Veilleuse OLED & Always-On'
+                      {/* Bouton Veilleuse OLED / Always-On Display avec bordure or dégradé 7-stops */}
+                      <GoldBorderCard
+                        borderWidth={1.2}
+                        borderRadius={14}
+                        glow={false}
+                        innerBackgroundColor={
+                          settings.goldTheme === 'cafe'
+                            ? '#6F4E37'
+                            : settings.goldTheme === 'bordeaux'
+                            ? '#7F1734'
+                            : '#00798E'
                         }
                         style={{
                           width: 28,
                           height: 28,
-                          borderRadius: 14,
-                          borderWidth: 1.2,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: bannerTheme?.badgeBg ?? 'rgba(0, 0, 0, 0.35)',
-                          borderColor: bannerTheme?.badgeBorder ?? WALASR_GOLD_PALETTE.radiant,
+                          alignSelf: 'auto',
                           shadowColor: '#000',
                           shadowOffset: { width: 0, height: 1 },
                           shadowOpacity: 0.25,
                           shadowRadius: 2,
                           elevation: 2,
                         }}
+                        contentStyle={{
+                          width: '100%',
+                          height: '100%',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
                       >
-                        <AodIcon
-                          size={15}
-                          color={bannerTheme?.badgeIcon ?? '#F2E7D2'}
-                        />
-                      </TouchableOpacity>
+                        <TouchableOpacity
+                          activeOpacity={0.75}
+                          onPress={() => setAodVisible(true)}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            settings.language === 'ar'
+                              ? 'ساعة العرض الدائم (AOD)'
+                              : settings.language === 'en'
+                              ? 'Always-On Display'
+                              : 'Veilleuse OLED & Always-On'
+                          }
+                          style={{
+                            width: 25.6,
+                            height: 25.6,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <AodIcon
+                            size={15}
+                            color="#F2E7D2"
+                          />
+                        </TouchableOpacity>
+                      </GoldBorderCard>
                     </View>
                   </View>
                 );
