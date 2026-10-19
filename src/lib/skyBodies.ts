@@ -288,16 +288,18 @@ export function skyTopForViewBox(viewBoxY: number): number {
 
 export function altitudeToY(alt: number, yTop: number = BANNER_SKY.yTop): number {
     const { yHorizon, pxPerDegBelow } = BANNER_SKY;
-    // Projection altimétrique de la voûte céleste : de l'horizon (y=375) au zénith (yTop,
-    // calé sur le haut réel du cadre). Puissance 0.65 : progression naturelle sur la journée.
-    if (alt >= 0) return yHorizon - (yHorizon - yTop) * Math.pow(Math.min(alt, 90) / 90, 0.65);
+    // Projection altimétrique de la voûte céleste : de l'horizon (y=375) au zénith (yTop).
+    // Puissance 0.52 : préserve la hauteur du disque au-dessus de l'eau près de l'horizon (alt > 0)
+    // tout en assurant une transition douce et majestueuse jusqu'au zénith.
+    if (alt >= 0) return yHorizon - (yHorizon - yTop) * Math.pow(Math.min(alt, 90) / 90, 0.52);
     return yHorizon - alt * pxPerDegBelow;
 }
 
 /**
  * Calcul rigoureux de la Trajectoire Réelle d'un astre (Diurnal Path).
  * Identique au calcul de la Voûte Céleste (CelestialMeridianSkyChart) : échantillonnage azimutal et altitudinal
- * d'un horizon à l'autre autour du transit méridien, reliant fidèlement les positions réelles de l'astre.
+ * d'un horizon à l'autre autour du transit méridien, reliant fidèlement les positions réelles de l'astre
+ * avec ancrage exact sur la ligne d'horizon (y = 375) au lever comme au coucher.
  */
 function computeRealDiurnalArc(
     body: Astronomy.Body,
@@ -317,20 +319,45 @@ function computeRealDiurnalArc(
         }
 
         const pts: Array<[number, number]> = [];
-        // Échantillonnage continu d'un horizon à l'autre (±12 h : couvre les longs jours des hautes latitudes)
-        for (let t = -12.0; t <= 12.0; t += 0.15) {
+        let prevSample: { t: number; alt: number; az: number } | null = null;
+
+        // Échantillonnage fin et continu (pas de 0.08h = 4.8 min) d'un horizon à l'autre
+        for (let t = -14.0; t <= 14.0; t += 0.08) {
             const sampleTime = new Date(transitTime.getTime() + t * 3600000);
             const eq = Astronomy.Equator(body, sampleTime, obs, true, true);
             const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
 
-            if (h.altitude >= -0.8) {
-                const alt = Math.max(0, h.altitude);
+            // 1. Intersection exacte au lever (alt franchit 0° de bas en haut)
+            if (prevSample && prevSample.alt < 0 && h.altitude >= 0) {
+                const frac = (0 - prevSample.alt) / (h.altitude - prevSample.alt);
+                const az0 = prevSample.az + frac * (h.azimuth - prevSample.az);
+                const x0 = azAltToX(az0, lat);
+                const y0 = BANNER_SKY.yHorizon; // Calé pile sur la ligne d'horizon
+                if (x0 >= 40 && x0 <= BANNER_SKY.width - 40) {
+                    pts.push([x0, y0]);
+                }
+            }
+
+            if (h.altitude >= 0) {
                 const x = azAltToX(h.azimuth, lat);
-                const y = altitudeToY(alt, yTop);
-                if (x >= 45 && x <= BANNER_SKY.width - 45) {
+                const y = altitudeToY(h.altitude, yTop);
+                if (x >= 40 && x <= BANNER_SKY.width - 40) {
                     pts.push([x, y]);
                 }
             }
+
+            // 2. Intersection exacte au coucher (alt franchit 0° de haut en bas)
+            if (prevSample && prevSample.alt >= 0 && h.altitude < 0) {
+                const frac = (0 - prevSample.alt) / (h.altitude - prevSample.alt);
+                const az0 = prevSample.az + frac * (h.azimuth - prevSample.az);
+                const x0 = azAltToX(az0, lat);
+                const y0 = BANNER_SKY.yHorizon; // Calé pile sur la ligne d'horizon
+                if (x0 >= 40 && x0 <= BANNER_SKY.width - 40) {
+                    pts.push([x0, y0]);
+                }
+            }
+
+            prevSample = { t, alt: h.altitude, az: h.azimuth };
         }
         pts.sort((a, b) => a[0] - b[0]);
         return pts;
@@ -833,7 +860,7 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
             (parseFloat(glowOp) > 0.02
                 ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r * 3.4).toFixed(1)}" fill="url(#wa-moon-glow)" opacity="${glowOp}"/>`
                 : '') +
-            (parseFloat(darkSideOp) > 0.02
+            (isEclipsingSun
                 ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${darkSideFill}" opacity="${darkSideOp}"/>`
                 : '') +
             (lit && !isEclipsingSun

@@ -241,7 +241,7 @@ interface BodyEntry {
   y: number;
   w: number;
   h: number;
-  labelPlacement: 'top' | 'bottom';
+  labelPlacement: 'top' | 'bottom' | 'left' | 'right';
 }
 
 interface StarEntry {
@@ -393,18 +393,31 @@ export function CelestialMeridianSkyChart({
 
     const visible = list.filter((item) => item.alt > 0 && item.x >= 14 && item.x <= 326 && item.y >= 15 && item.y <= 515);
 
-    // Ajustement anti-collision des labels verticaux pour Lune et Saturne
+    // Ajustement anti-collision des labels verticaux et latéraux (Lune, planètes)
     for (let i = 0; i < visible.length; i++) {
       for (let j = i + 1; j < visible.length; j++) {
         const a = visible[i];
         const b = visible[j];
         if (Math.abs(a.x - b.x) < 32 && Math.abs(a.y - b.y) < 28) {
-          if (a.y > b.y) {
-            a.labelPlacement = 'bottom';
-            b.labelPlacement = 'top';
+          const isAMoon = a.key === 'moon';
+          const isBMoon = b.key === 'moon';
+          if (isAMoon || isBMoon) {
+            const moon = isAMoon ? a : b;
+            const other = isAMoon ? b : a;
+            // La Lune reste en 'top' si proche de l'horizon pour ne pas descendre sous Y_HORIZON
+            if (moon.y + 20 > Y_HORIZON) {
+              moon.labelPlacement = 'top';
+            }
+            // L'autre astre en conjonction étroite est décalé latéralement pour ne pas barrer la Lune
+            other.labelPlacement = other.x <= moon.x ? 'left' : 'right';
           } else {
-            b.labelPlacement = 'bottom';
-            a.labelPlacement = 'top';
+            if (a.y > b.y) {
+              a.labelPlacement = 'bottom';
+              b.labelPlacement = 'top';
+            } else {
+              b.labelPlacement = 'bottom';
+              a.labelPlacement = 'top';
+            }
           }
         }
       }
@@ -907,13 +920,23 @@ export function CelestialMeridianSkyChart({
           })}
 
           {/* ── 4. Planètes & Corps célestes avec Libellés Lisibles dans le SVG (Alignement mathématique parfait) ── */}
-          {visibleBodies.map((item) => {
+          {[...visibleBodies].sort((a, b) => (a.key === 'moon' ? 1 : b.key === 'moon' ? -1 : 0)).map((item) => {
             const isMoon = item.key === 'moon';
             const photo = isMoon ? currentMoonPhoto : CELESTIAL_PHOTOS[item.key];
-            const textY =
-              item.labelPlacement === 'bottom'
-                ? item.y + item.h / 2 + 10
-                : item.y - item.h / 2 - 4;
+            let textX = item.x;
+            let textY = item.y - item.h / 2 - 4;
+            let textAnchor: 'middle' | 'start' | 'end' = 'middle';
+            if (item.labelPlacement === 'bottom') {
+              textY = item.y + item.h / 2 + 10;
+            } else if (item.labelPlacement === 'left') {
+              textX = item.x - item.w / 2 - 4;
+              textY = item.y + 3;
+              textAnchor = 'end';
+            } else if (item.labelPlacement === 'right') {
+              textX = item.x + item.w / 2 + 4;
+              textY = item.y + 3;
+              textAnchor = 'start';
+            }
             return (
               <G
                 key={item.key}
@@ -967,22 +990,22 @@ export function CelestialMeridianSkyChart({
                 )}
                 {showNames && (
                   <SvgText
-                    x={item.x} y={textY}
+                    x={textX} y={textY}
                     fontSize="10" fontWeight="700"
                     fill={skyGrad.labelStroke}
                     stroke={skyGrad.labelStroke}
                     strokeWidth="2.5"
-                    textAnchor="middle"
+                    textAnchor={textAnchor}
                   >
                     {item.name}
                   </SvgText>
                 )}
                 {showNames && (
                   <SvgText
-                    x={item.x} y={textY}
+                    x={textX} y={textY}
                     fontSize="10" fontWeight="700"
                     fill={skyGrad.labelFill}
-                    textAnchor="middle"
+                    textAnchor={textAnchor}
                   >
                     {item.name}
                   </SvgText>
