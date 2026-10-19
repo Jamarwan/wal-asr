@@ -174,9 +174,9 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     val colors = resolveThemeColors(isDark, isBordeaux, isCafe)
                     applyCardTheme(views, isDark, opacityVal, isBordeaux, isCafe)
 
-                    val cityName = json.optString("cityName", "Dakar")
-                    val widgetDates = json.optString("widgetDates", json.optString("hijriDate", "—"))
                     val language = json.optString("language", "fr").lowercase()
+                    val cityName = WidgetTypographyRenderer.localizeCity(json.optString("cityName", "Dakar"), language)
+                    val widgetDates = WidgetTypographyRenderer.formatDigitsForLang(json.optString("widgetDates", json.optString("hijriDate", "—")), language)
 
                     val creamWalAsr = Color.parseColor("#F2E7D2")
                     views.setImageViewBitmap(
@@ -223,7 +223,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     val weatherFeelsLike = json.optString("weatherFeelsLike", "")
                     val weatherMinMax = json.optString("weatherTodayMinMax", "")
 
-                    val displayTemp = if (weatherTemp.isNotEmpty()) weatherTemp else "—°"
+                    val displayTemp = WidgetTypographyRenderer.formatDigitsForLang(if (weatherTemp.isNotEmpty()) weatherTemp else "—°", language)
                     views.setImageViewBitmap(
                         R.id.widget_dashboard_temp,
                         WidgetTypographyRenderer.createTextBitmap(
@@ -236,7 +236,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         )
                     )
 
-                    val displayMinMax = if (weatherMinMax.isNotEmpty()) {
+                    val rawDisplayMinMax = if (weatherMinMax.isNotEmpty()) {
                         weatherMinMax
                     } else {
                         val minT = json.optInt("weatherMinTemp", 0)
@@ -248,12 +248,14 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                             ""
                         }
                     }
+                    val displayMinMax = WidgetTypographyRenderer.formatDigitsForLang(rawDisplayMinMax, language)
+                    val feelsLikeFormatted = WidgetTypographyRenderer.formatDigitsForLang(weatherFeelsLike, language)
 
                     // Rendu unifié des 3 lignes avec interlignes serrés parfaits (1.8dp)
                     val weatherBlockBmp = WidgetTypographyRenderer.createWeatherBlockBitmap(
                         context = context,
                         condition = weatherCondition,
-                        feelsLike = weatherFeelsLike,
+                        feelsLike = feelsLikeFormatted,
                         minMax = displayMinMax,
                         feelsLikeColor = colors.feelsLikeColor,
                         minMaxColor = colors.minMaxColor
@@ -282,15 +284,16 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     val soilTempStr = json.optString("weatherSoilTempStr", "🌡️ Sol 32°")
                     val cloudCoverStr = json.optString("weatherCloudCoverStr", "☁️ Nuages 43%")
 
+                    val isAr = (language == "ar")
                     val metricList = arrayOf(
-                        Pair(R.id.widget_dashboard_metric_humidity, "💧 $humidityVal%"),
-                        Pair(R.id.widget_dashboard_metric_wind, "💨 $windVal km/h"),
-                        Pair(R.id.widget_dashboard_metric_visibility, "👁 $visVal km"),
-                        Pair(R.id.widget_dashboard_metric_pressure, "⏱ $pressureVal hPa"),
-                        Pair(R.id.widget_dashboard_metric_rain, "☂ $rainVal%"),
-                        Pair(R.id.widget_dashboard_metric_dew_point, dewPointStr),
-                        Pair(R.id.widget_dashboard_metric_soil_temp, soilTempStr),
-                        Pair(R.id.widget_dashboard_metric_cloud_cover, cloudCoverStr)
+                        Pair(R.id.widget_dashboard_metric_humidity, if (isAr) "💧 ${WidgetTypographyRenderer.toArabicDigits(humidityVal.toString())}٪" else "💧 $humidityVal%"),
+                        Pair(R.id.widget_dashboard_metric_wind, if (isAr) "💨 ${WidgetTypographyRenderer.toArabicDigits(windVal.toString())} كم/س" else "💨 $windVal km/h"),
+                        Pair(R.id.widget_dashboard_metric_visibility, if (isAr) "👁 ${WidgetTypographyRenderer.toArabicDigits(visVal.toString())} كم" else "👁 $visVal km"),
+                        Pair(R.id.widget_dashboard_metric_pressure, if (isAr) "⏱ ${WidgetTypographyRenderer.toArabicDigits(pressureVal.toString())} هـ.با" else "⏱ $pressureVal hPa"),
+                        Pair(R.id.widget_dashboard_metric_rain, if (isAr) "☂ ${WidgetTypographyRenderer.toArabicDigits(rainVal.toString())}٪" else "☂ $rainVal%"),
+                        Pair(R.id.widget_dashboard_metric_dew_point, WidgetTypographyRenderer.formatDigitsForLang(dewPointStr, language)),
+                        Pair(R.id.widget_dashboard_metric_soil_temp, WidgetTypographyRenderer.formatDigitsForLang(soilTempStr, language)),
+                        Pair(R.id.widget_dashboard_metric_cloud_cover, WidgetTypographyRenderer.formatDigitsForLang(cloudCoverStr, language))
                     )
                     for ((id, text) in metricList) {
                         views.setImageViewBitmap(
@@ -342,7 +345,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         R.id.widget_dashboard_countdown,
                         WidgetTypographyRenderer.createTextBitmap(
                             context,
-                            dynamicState.countdownText,
+                            WidgetTypographyRenderer.formatDigitsForLang(dynamicState.countdownText, language),
                             11.5f,
                             colors.countdownColor,
                             WidgetTypographyRenderer.getOutfitMedium(context)
@@ -358,7 +361,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         R.id.widget_dashboard_progress_sub,
                         WidgetTypographyRenderer.createTextBitmap(
                             context,
-                            dynamicState.previousPrayerSummary,
+                            WidgetTypographyRenderer.formatDigitsForLang(dynamicState.previousPrayerSummary, language),
                             8.5f,
                             colors.subMutedColor,
                             WidgetTypographyRenderer.getOutfitMedium(context)
@@ -368,7 +371,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         R.id.widget_dashboard_progress_percent,
                         WidgetTypographyRenderer.createTextBitmap(
                             context,
-                            dynamicState.progressPercentText,
+                            WidgetTypographyRenderer.formatDigitsForLang(dynamicState.progressPercentText, language),
                             8.5f,
                             colors.subMutedColor,
                             WidgetTypographyRenderer.getOutfitSemiBold(context)
@@ -732,7 +735,8 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 } else {
                     labels?.optString(item.labelKey, item.defaultLabel) ?: item.defaultLabel
                 }
-                val timeStr = times?.optString(item.labelKey, "--:--") ?: "--:--"
+                val rawTimeStr = times?.optString(item.labelKey, "--:--") ?: "--:--"
+                val timeStr = WidgetTypographyRenderer.formatTimeForLang(rawTimeStr, language)
 
                 val nameColor = if (isActive) Color.WHITE else mutedColor
                 val timeColor = if (isActive) Color.WHITE else primaryColor
@@ -842,8 +846,10 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 )
             )
 
-            val currentPctStr = json?.optString("moonProgressCurrent", "—") ?: "—"
-            val targetPctStr = json?.optString("moonProgressTarget", "—") ?: "—"
+            val rawCurrentPctStr = json?.optString("moonProgressCurrent", "—") ?: "—"
+            val rawTargetPctStr = json?.optString("moonProgressTarget", "—") ?: "—"
+            val currentPctStr = WidgetTypographyRenderer.formatDigitsForLang(rawCurrentPctStr, language)
+            val targetPctStr = WidgetTypographyRenderer.formatDigitsForLang(rawTargetPctStr, language)
             val progressPct = json?.optInt("moonProgressPct", 0) ?: 0
 
             views.setImageViewBitmap(
@@ -922,8 +928,10 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     val item = upcomingPhases.getJSONObject(i)
                     frameIndex = item.optInt("frameIndex", defaultQuarters[i].first)
                     label = item.optString("label", defaultQuarters[i].second)
-                    dateStr = item.optString("dateStr", "")
-                    timeStr = item.optString("timeStr", "")
+                    val rawD = item.optString("dateStr", "")
+                    val rawT = item.optString("timeStr", "")
+                    dateStr = WidgetTypographyRenderer.formatDigitsForLang(rawD, language)
+                    timeStr = WidgetTypographyRenderer.formatTimeForLang(rawT, language)
                 } else {
                     frameIndex = defaultQuarters[i].first
                     label = defaultQuarters[i].second
@@ -995,12 +1003,14 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             val dayLabel = json?.optString("tideNextDay")?.takeIf { it.isNotEmpty() }
                 ?: tideJson?.optString("nextDayLabel", defaultDay) ?: defaultDay
 
-            val timeFormatted = json?.optString("tideNextTime")?.takeIf { it.isNotEmpty() }
+            val rawTimeFormatted = json?.optString("tideNextTime")?.takeIf { it.isNotEmpty() }
                 ?: tideJson?.optString("nextTimeFormatted", "04:21") ?: "04:21"
+            val timeFormatted = WidgetTypographyRenderer.formatTimeForLang(rawTimeFormatted, language)
 
             val defaultCountdown = if (language == "ar") "في — د" else if (language == "en") "in — min" else "dans 39 min"
-            val countdownText = json?.optString("tideNextCountdown")?.takeIf { it.isNotEmpty() }
+            val rawCountdownText = json?.optString("tideNextCountdown")?.takeIf { it.isNotEmpty() }
                 ?: tideJson?.optString("nextCountdownText", defaultCountdown) ?: defaultCountdown
+            val countdownText = WidgetTypographyRenderer.formatDigitsForLang(rawCountdownText, language)
 
             val coefficient = json?.optInt("tideCoefficient", tideJson?.optInt("coefficient", 63) ?: 63) ?: 63
 
@@ -1040,7 +1050,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
 
             // 4. Badge Coefficient
             val badgeText = if (language == "ar") {
-                "معامل $coefficient"
+                "معامل ${WidgetTypographyRenderer.toArabicDigits(coefficient.toString())}"
             } else {
                 "Coeff. $coefficient"
             }

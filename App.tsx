@@ -61,6 +61,7 @@ import { VerseOfTheDayCard } from './src/components/quran/VerseOfTheDayCard';
 import { CelestialVerseCard } from './src/components/CelestialVerseCard';
 import { WeatherVerseCard } from './src/components/WeatherVerseCard';
 import { AlwaysOnDisplayModal } from './src/components/AlwaysOnDisplayModal';
+import { AodIcon } from './src/components/AodIcon';
 import { aodEventEmitter } from './src/native/AodModule';
 import { useQuranAudio } from './src/quran/useQuranAudio';
 import { togglePlaySingleAyah, setCurrentAyah } from './src/quran/quranService';
@@ -963,6 +964,7 @@ function MainScreen({
                 const coloredLogoSvg = WALASR_LOGO_DARK_SVG.replace(/fill="#f2e7d2"/gi, `fill="${logoColor}"`);
                 return (
                   <View style={[styles.appHeader, { position: 'relative' }]}>
+                    {/* Logo Wal-Asr (à gauche en LTR, à droite en RTL) */}
                     <View style={{
                       position: 'absolute',
                       top: 14,
@@ -990,7 +992,8 @@ function MainScreen({
                         />
                       )}
                     </View>
-                    {/* Header Action Controls : Theme Selector + Veilleuse */}
+
+                    {/* Header Action Controls : Theme Selector + Veilleuse (à droite en LTR, à gauche en RTL) */}
                     <View
                       style={{
                         position: 'absolute',
@@ -1036,27 +1039,34 @@ function MainScreen({
                         }}
                       >
                         <Ionicons
-                          name="sunny"
-                          size={14}
+                          name="color-palette-outline"
+                          size={15}
                           color="#F2E7D2"
                         />
                       </TouchableOpacity>
 
-                      {/* Bouton Veilleuse OLED / Always-On Display compact */}
+                      {/* Bouton Veilleuse OLED / Always-On Display (icône seule) */}
                       <TouchableOpacity
-                        activeOpacity={0.8}
+                        activeOpacity={0.75}
                         onPress={() => setAodVisible(true)}
-                        accessibilityLabel="Always-On Display"
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          settings.language === 'ar'
+                            ? 'ساعة العرض الدائم (AOD)'
+                            : settings.language === 'en'
+                            ? 'Always-On Display'
+                            : 'Veilleuse OLED & Always-On'
+                        }
                         style={{
-                          flexDirection: settings.language === 'ar' ? 'row-reverse' : 'row',
+                          width: 28,
+                          height: 28,
+                          borderRadius: 14,
+                          borderWidth: 1.2,
                           alignItems: 'center',
-                          gap: 4.5,
-                          backgroundColor: bannerTheme?.badgeBg ?? 'rgba(255, 255, 255, 0.16)',
-                          paddingHorizontal: 8,
-                          paddingVertical: 4,
-                          borderRadius: 12,
-                          borderWidth: 1,
-                          borderColor: bannerTheme?.badgeBorder ?? 'rgba(229, 196, 120, 0.45)',
+                          justifyContent: 'center',
+                          backgroundColor: bannerTheme?.badgeBg ?? 'rgba(0, 0, 0, 0.35)',
+                          borderColor: bannerTheme?.badgeBorder ?? WALASR_GOLD_PALETTE.radiant,
                           shadowColor: '#000',
                           shadowOffset: { width: 0, height: 1 },
                           shadowOpacity: 0.25,
@@ -1064,22 +1074,10 @@ function MainScreen({
                           elevation: 2,
                         }}
                       >
-                        <Ionicons
-                          name="moon"
-                          size={11}
-                          color={bannerTheme?.badgeIcon ?? '#E5C478'}
+                        <AodIcon
+                          size={15}
+                          color={bannerTheme?.badgeIcon ?? '#F2E7D2'}
                         />
-                        <Text style={{
-                          fontFamily: 'Outfit_600SemiBold',
-                          fontSize: 9.5,
-                          color: bannerTheme?.badgeText ?? '#F2E7D2',
-                          letterSpacing: 0.2,
-                          textShadowColor: 'rgba(0,0,0,0.3)',
-                          textShadowOffset: { width: 0, height: 1 },
-                          textShadowRadius: 2,
-                        }}>
-                          {settings.language === 'ar' ? 'ساعة ليلية' : settings.language === 'en' ? 'AOD' : 'Veilleuse'}
-                        </Text>
                       </TouchableOpacity>
                     </View>
                   </View>

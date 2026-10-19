@@ -289,4 +289,112 @@ object WidgetTypographyRenderer {
         staticLayout.draw(canvas)
         return bitmap
     }
+
+    /**
+     * Convertit tous les chiffres ASCII 0-9 en chiffres arabo-orientaux ٠-٩ et % en ٪.
+     */
+    fun toArabicDigits(str: String?): String {
+        if (str == null) return ""
+        val sb = java.lang.StringBuilder(str.length)
+        for (ch in str) {
+            when (ch) {
+                '0' -> sb.append('٠')
+                '1' -> sb.append('١')
+                '2' -> sb.append('٢')
+                '3' -> sb.append('٣')
+                '4' -> sb.append('٤')
+                '5' -> sb.append('٥')
+                '6' -> sb.append('٦')
+                '7' -> sb.append('٧')
+                '8' -> sb.append('٨')
+                '9' -> sb.append('٩')
+                '%' -> sb.append('٪')
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    /**
+     * Convertit les chiffres arabo-orientaux ٠-٩ en chiffres ASCII 0-9.
+     * Indispensable avant tout parsing mathématique (parseTimeToMinutes, toIntOrNull).
+     */
+    fun toAsciiDigits(str: String?): String {
+        if (str == null) return ""
+        val sb = java.lang.StringBuilder(str.length)
+        for (ch in str) {
+            when (ch) {
+                '٠', '\u0660' -> sb.append('0')
+                '١', '\u0661' -> sb.append('1')
+                '٢', '\u0662' -> sb.append('2')
+                '٣', '\u0663' -> sb.append('3')
+                '٤', '\u0664' -> sb.append('4')
+                '٥', '\u0665' -> sb.append('5')
+                '٦', '\u0666' -> sb.append('6')
+                '٧', '\u0667' -> sb.append('7')
+                '٨', '\u0668' -> sb.append('8')
+                '٩', '\u0669' -> sb.append('9')
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    fun formatDigitsForLang(text: String?, lang: String?): String {
+        if (text == null) return ""
+        return if (lang?.lowercase() == "ar") toArabicDigits(text) else text
+    }
+
+    fun formatTimeForLang(time: String?, lang: String?): String {
+        if (time == null) return ""
+        return if (lang?.lowercase() == "ar") toArabicDigits(time) else time
+    }
+
+    /**
+     * Traduit et localise le nom de la ville en arabe si la langue active est 'ar'.
+     */
+    fun localizeCity(cityName: String?, lang: String?): String {
+        if (cityName.isNullOrBlank()) return if (lang?.lowercase() == "ar") "ولعصر" else "Wal-Asr"
+        if (lang?.lowercase() != "ar") return cityName
+        val lower = cityName.trim().lowercase()
+        return when (lower) {
+            "dakar" -> "داكار"
+            "touba" -> "طوبى"
+            "thiès", "thies" -> "تييس"
+            "saint-louis", "saint louis" -> "سان لويس"
+            "kaolack" -> "كاولاك"
+            "ziguinchor" -> "زيغينشور"
+            "mbour" -> "مبور"
+            "rufisque" -> "روفيسك"
+            "tambacounda" -> "تامباكوندا"
+            "kolda" -> "كولدا"
+            "louga" -> "لوغا"
+            "fatick" -> "فاتيك"
+            "kédougou", "kedougou" -> "كيدوغو"
+            "matam" -> "ماتام"
+            "sédhiou", "sedhiou" -> "سيدهيو"
+            "diourbel" -> "ديوربل"
+            "tivaouane" -> "تيفاوان"
+            "richard-toll", "richard toll" -> "ريشار تول"
+            "joal-fadiouth", "joal fadiouth" -> "جوال فاديوث"
+            "bambey" -> "بامبي"
+            "ponton", "grand yoff", "grandyoff" -> "غراند يوف"
+            "paris" -> "باريس"
+            "makkah", "mecca" -> "مكة المكرمة"
+            "madinah", "medina" -> "المدينة المنورة"
+            "al-quds", "jerusalem" -> "القدس الشريف"
+            "cairo" -> "القاهرة"
+            "casablanca" -> "الدار البيضاء"
+            "tunis" -> "تونس"
+            "algiers" -> "الجزائر"
+            "rabat" -> "الرباط"
+            "dubai" -> "دبي"
+            "riyadh" -> "الرياض"
+            "istanbul" -> "إسطنبول"
+            "london" -> "لندن"
+            "new york" -> "نيويورك"
+            "wal-asr", "walasr" -> "ولعصر"
+            else -> cityName
+        }
+    }
 }

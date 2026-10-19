@@ -23,6 +23,7 @@ interface VerseShareModalProps {
   arabicText: string;
   translationFr?: string;
   translationEn?: string;
+  language?: string;
   onClose: () => void;
 }
 
@@ -36,6 +37,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
   arabicText,
   translationFr,
   translationEn,
+  language = 'fr',
   onClose,
 }) => {
   const { theme, isDark } = useTheme();
@@ -83,18 +85,23 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
   const handleShareText = async () => {
     if (!surahMeta) return;
 
+    const effectiveTranslation = (language === 'en' ? translationEn : translationFr) || translationFr || translationEn || '';
+    const surahPrefix = language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate';
+    const surahTranslated = language === 'ar' ? (surahMeta?.arabic || '') : language === 'en' ? (surahMeta?.english || '') : (surahMeta?.french || '');
+    const watermarkShared = language === 'ar' ? '✦ مشارك عبر والعصر' : language === 'en' ? '✦ Shared from Wal-Asr' : '✦ Partagé depuis Wal-Asr';
+
     let message = `﷽\n\n`;
     message += `« ${arabicText} »\n\n`;
-    if (includeTranslation && translationFr) {
-      message += `"${translationFr}"\n\n`;
+    if (includeTranslation && effectiveTranslation) {
+      message += `"${effectiveTranslation}"\n\n`;
     }
-    message += `— Sourate ${surahMeta.french} (${surahMeta.romanized}) [${surahNumber}:${ayahNumber}]\n`;
-    message += `✦ Partagé depuis Wal-Asr`;
+    message += `— ${surahPrefix} ${surahTranslated} (${surahMeta?.romanized || ''}) [${surahNumber}:${ayahNumber}]\n`;
+    message += watermarkShared;
 
     try {
       await Share.share({
         message,
-        title: `Verset - ${surahMeta.romanized} (${surahNumber}:${ayahNumber})`,
+        title: `${surahPrefix} ${surahMeta?.romanized || ''} (${surahNumber}:${ayahNumber}) - Wal-Asr`,
       });
     } catch (err) {
       console.warn('[VerseShareModal] Erreur partage texte:', err);
@@ -113,17 +120,18 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
         result: 'tmpfile',
       });
 
+      const surahPrefix = language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate';
       const isAvailable = await Sharing.isAvailableAsync();
       if (isAvailable) {
         await Sharing.shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: `Sourate ${surahMeta?.romanized || ''} (${surahNumber}:${ayahNumber}) - Wal-Asr`,
+          dialogTitle: `${surahPrefix} ${surahMeta?.romanized || ''} (${surahNumber}:${ayahNumber}) - Wal-Asr`,
           UTI: 'public.png',
         });
       } else {
         await Share.share({
           url: uri,
-          message: `Sourate ${surahMeta?.romanized || ''} (${surahNumber}:${ayahNumber})\n✦ Partagé depuis Wal-Asr`,
+          message: `${surahPrefix} ${surahMeta?.romanized || ''} (${surahNumber}:${ayahNumber})\n${language === 'ar' ? '✦ مشارك عبر والعصر' : language === 'en' ? '✦ Shared from Wal-Asr' : '✦ Partagé depuis Wal-Asr'}`,
         });
       }
     } catch (error) {
@@ -312,7 +320,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                     </Text>
 
                     {/* French Translation */}
-                    {includeTranslation && translationFr ? (
+                    {includeTranslation && (language === 'en' ? translationEn : translationFr) ? (
                       <View style={[styles.translationDivider, { borderTopColor: 'rgba(207, 174, 104, 0.25)' }]}>
                         <Text
                           style={[
@@ -320,7 +328,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                             { color: themeColors.translationText },
                           ]}
                         >
-                          « {translationFr} »
+                          « {(language === 'en' ? translationEn : translationFr) || translationFr || translationEn} »
                         </Text>
                       </View>
                     ) : null}
@@ -337,7 +345,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                           style={[styles.surahTagText, { color: themeColors.badgeText }]}
                           numberOfLines={1}
                         >
-                          Sourate {surahMeta?.romanized || ''} · {surahNumber}:{ayahNumber}
+                          {language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate'} {surahMeta?.romanized || ''} · {surahNumber}:{ayahNumber}
                         </Text>
                       </View>
 
@@ -366,17 +374,17 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                   <Text style={[styles.textPreviewArabic, { color: theme.textPrimary }]}>
                     « {arabicText} »
                   </Text>
-                  {includeTranslation && translationFr ? (
+                  {includeTranslation && ((language === 'en' ? translationEn : translationFr) || translationFr || translationEn) ? (
                     <Text style={[styles.textPreviewTranslation, { color: theme.textSecondary }]}>
-                      "{translationFr}"
+                      "{(language === 'en' ? translationEn : translationFr) || translationFr || translationEn}"
                     </Text>
                   ) : null}
                   <View style={[styles.textPreviewDivider, { borderTopColor: theme.line }]} />
                   <Text style={[styles.textPreviewMeta, { color: theme.gold }]}>
-                    — Sourate {surahMeta?.french} ({surahMeta?.romanized}) [{surahNumber}:{ayahNumber}]
+                    — {language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate'} {language === 'en' ? (surahMeta?.english || '') : (surahMeta?.french || '')} ({surahMeta?.romanized}) [{surahNumber}:{ayahNumber}]
                   </Text>
                   <Text style={[styles.textPreviewWatermark, { color: theme.textMuted }]}>
-                    ✦ Partagé depuis Wal-Asr
+                    {language === 'ar' ? '✦ مشارك عبر والعصر' : language === 'en' ? '✦ Shared from Wal-Asr' : '✦ Partagé depuis Wal-Asr'}
                   </Text>
                 </GoldBorderCard>
               )}

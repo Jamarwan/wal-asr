@@ -164,9 +164,11 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                     val colors = resolveThemeColors(isDark, isBordeaux, isCafe)
                     applyCardTheme(views, isDark, opacityVal, isBordeaux, isCafe)
 
-                    val cityName = json.optString("cityName", "Dakar")
-                    val widgetDates = json.optString("widgetDates", json.optString("hijriDate", "—"))
                     val language = json.optString("language", "fr").lowercase()
+                    val rawCity = json.optString("cityName", "Dakar")
+                    val cityName = WidgetTypographyRenderer.localizeCity(rawCity, language)
+                    val rawDates = json.optString("widgetDates", json.optString("hijriDate", "—"))
+                    val widgetDates = WidgetTypographyRenderer.formatDigitsForLang(rawDates, language)
 
                     val creamWalAsr = Color.parseColor("#F2E7D2")
                     views.setImageViewBitmap(
@@ -213,7 +215,7 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                     val weatherFeelsLike = json.optString("weatherFeelsLike", "")
                     val weatherMinMax = json.optString("weatherTodayMinMax", "")
 
-                    val displayTemp = if (weatherTemp.isNotEmpty()) weatherTemp else "—°"
+                    val displayTemp = WidgetTypographyRenderer.formatDigitsForLang(if (weatherTemp.isNotEmpty()) weatherTemp else "—°", language)
                     views.setImageViewBitmap(
                         R.id.widget_celestial_temp,
                         WidgetTypographyRenderer.createTextBitmap(
@@ -227,13 +229,15 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                     )
 
                     val displayMinMax = if (weatherMinMax.isNotEmpty()) {
-                        weatherMinMax
+                        WidgetTypographyRenderer.formatDigitsForLang(weatherMinMax, language)
                     } else {
                         val minT = json.optInt("weatherMinTemp", 0)
                         val maxT = json.optInt("weatherMaxTemp", 0)
                         if (minT != 0 || maxT != 0) {
                             val prefix = if (language == "ar") "اليوم" else if (language == "en") "Today" else "Auj."
-                            "$prefix $minT° / $maxT°"
+                            val formattedMin = WidgetTypographyRenderer.formatDigitsForLang("$minT°", language)
+                            val formattedMax = WidgetTypographyRenderer.formatDigitsForLang("$maxT°", language)
+                            "$prefix $formattedMin / $formattedMax"
                         } else {
                             ""
                         }
@@ -272,16 +276,30 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                     val soilTempStr = json.optString("weatherSoilTempStr", "🌡️ Sol 32°")
                     val cloudCoverStr = json.optString("weatherCloudCoverStr", "☁️ Nuages 43%")
 
-                    val metricList = arrayOf(
-                        Pair(R.id.widget_celestial_metric_humidity, "💧 $humidityVal%"),
-                        Pair(R.id.widget_celestial_metric_wind, "💨 $windVal km/h"),
-                        Pair(R.id.widget_celestial_metric_visibility, "👁 $visVal km"),
-                        Pair(R.id.widget_celestial_metric_pressure, "⏱ $pressureVal hPa"),
-                        Pair(R.id.widget_celestial_metric_rain, "☂ $rainVal%"),
-                        Pair(R.id.widget_celestial_metric_dew_point, dewPointStr),
-                        Pair(R.id.widget_celestial_metric_soil_temp, soilTempStr),
-                        Pair(R.id.widget_celestial_metric_cloud_cover, cloudCoverStr)
-                    )
+                    val isAr = language == "ar"
+                    val metricList = if (isAr) {
+                        arrayOf(
+                            Pair(R.id.widget_celestial_metric_humidity, "💧 ${WidgetTypographyRenderer.toArabicDigits(humidityVal.toString())}٪"),
+                            Pair(R.id.widget_celestial_metric_wind, "💨 ${WidgetTypographyRenderer.toArabicDigits(windVal.toString())} كم/س"),
+                            Pair(R.id.widget_celestial_metric_visibility, "👁 ${WidgetTypographyRenderer.toArabicDigits(visVal.toString())} كم"),
+                            Pair(R.id.widget_celestial_metric_pressure, "⏱ ${WidgetTypographyRenderer.toArabicDigits(pressureVal.toString())} هـ.با"),
+                            Pair(R.id.widget_celestial_metric_rain, "☂ ${WidgetTypographyRenderer.toArabicDigits(rainVal.toString())}٪"),
+                            Pair(R.id.widget_celestial_metric_dew_point, WidgetTypographyRenderer.toArabicDigits(dewPointStr)),
+                            Pair(R.id.widget_celestial_metric_soil_temp, WidgetTypographyRenderer.toArabicDigits(soilTempStr)),
+                            Pair(R.id.widget_celestial_metric_cloud_cover, WidgetTypographyRenderer.toArabicDigits(cloudCoverStr))
+                        )
+                    } else {
+                        arrayOf(
+                            Pair(R.id.widget_celestial_metric_humidity, "💧 $humidityVal%"),
+                            Pair(R.id.widget_celestial_metric_wind, "💨 $windVal km/h"),
+                            Pair(R.id.widget_celestial_metric_visibility, "👁 $visVal km"),
+                            Pair(R.id.widget_celestial_metric_pressure, "⏱ $pressureVal hPa"),
+                            Pair(R.id.widget_celestial_metric_rain, "☂ $rainVal%"),
+                            Pair(R.id.widget_celestial_metric_dew_point, dewPointStr),
+                            Pair(R.id.widget_celestial_metric_soil_temp, soilTempStr),
+                            Pair(R.id.widget_celestial_metric_cloud_cover, cloudCoverStr)
+                        )
+                    }
                     for ((id, text) in metricList) {
                         views.setImageViewBitmap(
                             id,
@@ -657,7 +675,7 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                 } else {
                     labels?.optString(item.labelKey, item.defaultLabel) ?: item.defaultLabel
                 }
-                val timeStr = times?.optString(item.labelKey, "--:--") ?: "--:--"
+                val timeStr = WidgetTypographyRenderer.formatTimeForLang(times?.optString(item.labelKey, "--:--") ?: "--:--", language)
 
                 val nameColor = if (isActive) Color.WHITE else mutedColor
                 val timeColor = if (isActive) Color.WHITE else primaryColor

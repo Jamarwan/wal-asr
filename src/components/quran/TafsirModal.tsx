@@ -132,7 +132,11 @@ export const TafsirModal: React.FC<TafsirModalProps> = ({
                   ]}
                 >
                   <Text style={styles.tagText}>
-                    {surahMeta?.romanized || `Sourate ${surahNumber}`} : Verset {ayahNumber}
+                    {language === 'ar'
+                      ? `${surahMeta?.arabic || `سورة ${surahNumber}`} : الآية ${ayahNumber}`
+                      : language === 'en'
+                      ? `${surahMeta?.romanized || `Surah ${surahNumber}`} : Verse ${ayahNumber}`
+                      : `${surahMeta?.romanized || `Sourate ${surahNumber}`} : Verset ${ayahNumber}`}
                   </Text>
                 </View>
                 <Text style={[styles.surahArabicTitle, { color: theme.gold }]}>

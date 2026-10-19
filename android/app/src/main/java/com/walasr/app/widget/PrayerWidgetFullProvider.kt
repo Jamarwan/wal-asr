@@ -143,9 +143,10 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
                 applyTheme(views, isDark, opacityVal, isBordeaux, isCafe, context)
 
-                val cityName = json.optString("cityName", "Grand Yoff")
                 val language = json.optString("language", "fr").lowercase()
-                val widgetDates = json.optString("widgetDates", json.optString("hijriDate", ""))
+                val isAr = (language == "ar")
+                val cityName = WidgetTypographyRenderer.localizeCity(json.optString("cityName", "Grand Yoff"), language)
+                val widgetDates = WidgetTypographyRenderer.formatDigitsForLang(json.optString("widgetDates", json.optString("hijriDate", "")), language)
 
                 // Tokens de couleurs officiels Wal-Asr
                 val primaryTextColor = if (isDark) Color.parseColor("#F2E7D2") else Color.parseColor("#1A1814")
@@ -168,9 +169,11 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 views.setTextColor(R.id.widget_full_refresh_btn, pillTextColor)
 
                 // 2. Weather Section (Miroir exact de la carte météo de l'application)
-                val weatherTemp = json.optString("weatherTemp", "28°")
+                val rawWeatherTemp = json.optString("weatherTemp", "28°")
+                val weatherTemp = WidgetTypographyRenderer.formatDigitsForLang(rawWeatherTemp, language)
                 val weatherCondition = json.optString("weatherCondition", if (language == "ar") "صافٍ" else if (language == "en") "Clear" else "Ciel dégagé")
-                val weatherFeelsLike = json.optString("weatherFeelsLike", if (language == "ar") "المحسوسة 33°" else if (language == "en") "Feels like 33°" else "Ressenti 33°")
+                val rawWeatherFeelsLike = json.optString("weatherFeelsLike", if (language == "ar") "المحسوسة 33°" else if (language == "en") "Feels like 33°" else "Ressenti 33°")
+                val weatherFeelsLike = WidgetTypographyRenderer.formatDigitsForLang(rawWeatherFeelsLike, language)
 
                 val weatherCode = json.optInt("weatherCode", 800)
                 val isDay = json.optBoolean("isDay", false)
@@ -195,7 +198,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 )
 
                 val weatherMinMax = json.optString("weatherTodayMinMax", "")
-                val displayMinMax = if (weatherMinMax.isNotEmpty()) {
+                val rawDisplayMinMax = if (weatherMinMax.isNotEmpty()) {
                     weatherMinMax
                 } else {
                     val minT = json.optInt("weatherMinTemp", 0)
@@ -207,6 +210,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                         ""
                     }
                 }
+                val displayMinMax = WidgetTypographyRenderer.formatDigitsForLang(rawDisplayMinMax, language)
                 if (displayMinMax.isNotEmpty()) {
                     views.setImageViewBitmap(
                         R.id.widget_full_min_max,
@@ -224,31 +228,37 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 val pressureVal = json.optInt("weatherPressure", 1010)
                 val rainVal = json.optInt("weatherPrecip", 5)
 
+                val humidityStr = if (isAr) "💧 ${WidgetTypographyRenderer.toArabicDigits(humidityVal.toString())}٪" else "💧 $humidityVal%"
+                val windStr = if (isAr) "💨 ${WidgetTypographyRenderer.toArabicDigits(windVal.toString())} كم/س" else "💨 $windVal km/h"
+                val visStr = if (isAr) "👁 ${WidgetTypographyRenderer.toArabicDigits(visVal.toString())} كم" else "👁 $visVal km"
+                val pressureStr = if (isAr) "⏲ ${WidgetTypographyRenderer.toArabicDigits(pressureVal.toString())} هـ.با" else "⏲ $pressureVal hPa"
+                val rainStr = if (isAr) "☂ ${WidgetTypographyRenderer.toArabicDigits(rainVal.toString())}٪" else "☂ $rainVal%"
+
                 views.setImageViewBitmap(
                     R.id.widget_full_metric_humidity,
-                    WidgetTypographyRenderer.createTextBitmap(context, "💧 $humidityVal%", 9.5f, mutedTextColor, WidgetTypographyRenderer.getOutfitMedium(context), align = Paint.Align.CENTER)
+                    WidgetTypographyRenderer.createTextBitmap(context, humidityStr, 9.5f, mutedTextColor, WidgetTypographyRenderer.getOutfitMedium(context), align = Paint.Align.CENTER)
                 )
                 views.setImageViewBitmap(
                     R.id.widget_full_metric_wind,
-                    WidgetTypographyRenderer.createTextBitmap(context, "💨 $windVal km/h", 9.5f, mutedTextColor, WidgetTypographyRenderer.getOutfitMedium(context), align = Paint.Align.CENTER)
+                    WidgetTypographyRenderer.createTextBitmap(context, windStr, 9.5f, mutedTextColor, WidgetTypographyRenderer.getOutfitMedium(context), align = Paint.Align.CENTER)
                 )
                 views.setImageViewBitmap(
                     R.id.widget_full_metric_visibility,
-                    WidgetTypographyRenderer.createTextBitmap(context, "👁 $visVal km", 9.5f, mutedTextColor, WidgetTypographyRenderer.getOutfitMedium(context), align = Paint.Align.CENTER)
+                    WidgetTypographyRenderer.createTextBitmap(context, visStr, 9.5f, mutedTextColor, WidgetTypographyRenderer.getOutfitMedium(context), align = Paint.Align.CENTER)
                 )
                 views.setImageViewBitmap(
                     R.id.widget_full_metric_pressure,
-                    WidgetTypographyRenderer.createTextBitmap(context, "⏲ $pressureVal hPa", 9.5f, mutedTextColor, WidgetTypographyRenderer.getOutfitMedium(context), align = Paint.Align.CENTER)
+                    WidgetTypographyRenderer.createTextBitmap(context, pressureStr, 9.5f, mutedTextColor, WidgetTypographyRenderer.getOutfitMedium(context), align = Paint.Align.CENTER)
                 )
                 views.setImageViewBitmap(
                     R.id.widget_full_metric_rain,
-                    WidgetTypographyRenderer.createTextBitmap(context, "☂ $rainVal%", 9.5f, mutedTextColor, WidgetTypographyRenderer.getOutfitMedium(context), align = Paint.Align.CENTER)
+                    WidgetTypographyRenderer.createTextBitmap(context, rainStr, 9.5f, mutedTextColor, WidgetTypographyRenderer.getOutfitMedium(context), align = Paint.Align.CENTER)
                 )
 
                 // 3b. Pastilles Métriques Thermiques & Ciel (Point de rosée, Sol 0 cm, Couverture nuageuse)
-                val dewPointStr = json.optString("weatherDewPointStr", "💧 Rosée 24°")
-                val soilTempStr = json.optString("weatherSoilTempStr", "🌡️ Sol 26°")
-                val cloudCoverStr = json.optString("weatherCloudCoverStr", "☁️ Nuages 85%")
+                val dewPointStr = WidgetTypographyRenderer.formatDigitsForLang(json.optString("weatherDewPointStr", "💧 Rosée 24°"), language)
+                val soilTempStr = WidgetTypographyRenderer.formatDigitsForLang(json.optString("weatherSoilTempStr", "🌡️ Sol 26°"), language)
+                val cloudCoverStr = WidgetTypographyRenderer.formatDigitsForLang(json.optString("weatherCloudCoverStr", "☁️ Nuages 85%"), language)
 
                 views.setImageViewBitmap(
                     R.id.widget_full_metric_dew_point,
@@ -277,7 +287,7 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 }
                 views.setImageViewBitmap(
                     R.id.widget_full_countdown,
-                    WidgetTypographyRenderer.createTextBitmap(context, dynamicState.countdownText, 12.5f, goldColor, WidgetTypographyRenderer.getOutfitBold(context))
+                    WidgetTypographyRenderer.createTextBitmap(context, WidgetTypographyRenderer.formatDigitsForLang(dynamicState.countdownText, language), 12.5f, goldColor, WidgetTypographyRenderer.getOutfitBold(context))
                 )
 
                 val prayerNameFr = dynamicState.activeName
@@ -292,13 +302,18 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                     R.id.widget_full_next_name_fr,
                     WidgetTypographyRenderer.createTextBitmap(context, prayerNameFr, nameFrSize, primaryTextColor, WidgetTypographyRenderer.getOutfitBlack(context))
                 )
-                views.setImageViewBitmap(
-                    R.id.widget_full_next_name_ar,
-                    WidgetTypographyRenderer.createTextBitmap(context, prayerNameAr, nameArSize, emeraldColor, WidgetTypographyRenderer.getKfgqpc(context))
-                )
+                if (isAr) {
+                    views.setViewVisibility(R.id.widget_full_next_name_ar, View.GONE)
+                } else {
+                    views.setViewVisibility(R.id.widget_full_next_name_ar, View.VISIBLE)
+                    views.setImageViewBitmap(
+                        R.id.widget_full_next_name_ar,
+                        WidgetTypographyRenderer.createTextBitmap(context, prayerNameAr, nameArSize, emeraldColor, WidgetTypographyRenderer.getKfgqpc(context))
+                    )
+                }
                 views.setImageViewBitmap(
                     R.id.widget_full_next_time,
-                    WidgetTypographyRenderer.createTextBitmap(context, dynamicState.activeTime, timeSize, emeraldColor, WidgetTypographyRenderer.getOutfitBlack(context))
+                    WidgetTypographyRenderer.createTextBitmap(context, WidgetTypographyRenderer.formatTimeForLang(dynamicState.activeTime, language), timeSize, emeraldColor, WidgetTypographyRenderer.getOutfitBlack(context))
                 )
 
                 // Curseur de progression dynamique
@@ -309,11 +324,11 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
 
                 views.setImageViewBitmap(
                     R.id.widget_full_prev_prayer,
-                    WidgetTypographyRenderer.createTextBitmap(context, dynamicState.previousPrayerSummary, 11f, subMutedColor, WidgetTypographyRenderer.getOutfitMedium(context))
+                    WidgetTypographyRenderer.createTextBitmap(context, WidgetTypographyRenderer.formatDigitsForLang(dynamicState.previousPrayerSummary, language), 11f, subMutedColor, WidgetTypographyRenderer.getOutfitMedium(context))
                 )
                 views.setImageViewBitmap(
                     R.id.widget_full_progress_text,
-                    WidgetTypographyRenderer.createTextBitmap(context, dynamicState.progressPercentText, 11f, subMutedColor, WidgetTypographyRenderer.getOutfitMedium(context))
+                    WidgetTypographyRenderer.createTextBitmap(context, WidgetTypographyRenderer.formatDigitsForLang(dynamicState.progressPercentText, language), 11f, subMutedColor, WidgetTypographyRenderer.getOutfitMedium(context))
                 )
 
                 // Schedule next alarm

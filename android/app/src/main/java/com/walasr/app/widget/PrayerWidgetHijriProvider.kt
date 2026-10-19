@@ -121,12 +121,15 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                 val isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
                 val (brandEmerald, countdownTextColor) = applyTheme(views, isDark, opacityVal, isBordeaux, isCafe)
 
+                val language = json.optString("language", "fr").lowercase()
+                val isAr = (language == "ar")
+
                 // Dynamically compute current next prayer & countdown based on real time
                 val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
                 val activeName = dynamicState.activeName
                 val activeKey = dynamicState.activeKey
-                val countdownText = dynamicState.countdownText
-                val activeTime = dynamicState.activeTime.ifEmpty { "18:54" }
+                val countdownText = WidgetTypographyRenderer.formatDigitsForLang(dynamicState.countdownText, language)
+                val activeTime = WidgetTypographyRenderer.formatTimeForLang(dynamicState.activeTime.ifEmpty { "18:54" }, language)
 
                 val isFriday = json.optBoolean("isFriday", false) || Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
                 // Arabic name resolution
@@ -183,16 +186,21 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
                 )
 
                 // 3. Nom arabe sacré en KFGQPCHafs
-                views.setImageViewBitmap(
-                    R.id.widget_next_name_ar,
-                    WidgetTypographyRenderer.createTextBitmap(
-                        context,
-                        activeNameAr,
-                        nameArSize,
-                        brandEmerald,
-                        WidgetTypographyRenderer.getKfgqpc(context)
+                if (isAr) {
+                    views.setViewVisibility(R.id.widget_next_name_ar, android.view.View.GONE)
+                } else {
+                    views.setViewVisibility(R.id.widget_next_name_ar, android.view.View.VISIBLE)
+                    views.setImageViewBitmap(
+                        R.id.widget_next_name_ar,
+                        WidgetTypographyRenderer.createTextBitmap(
+                            context,
+                            activeNameAr,
+                            nameArSize,
+                            brandEmerald,
+                            WidgetTypographyRenderer.getKfgqpc(context)
+                        )
                     )
-                )
+                }
 
                 // 4. Compte à rebours en Outfit Bold
                 views.setImageViewBitmap(

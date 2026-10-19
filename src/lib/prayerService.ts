@@ -14,6 +14,7 @@ import type {
   PolarCircleResolutionKey,
   PrayerOffsets,
 } from './settingsService';
+import { toArabicDigits } from './i18n/translations';
 
 export type PrayerLanguage = 'fr' | 'en' | 'ar';
 
@@ -181,9 +182,10 @@ export function formatTimeRemaining(ms: number, lang: PrayerLanguage = 'fr'): st
   const mm = String(m).padStart(2, '0');
 
   if (lang === 'en') return h > 0 ? `in ${h}h ${mm}m` : `in ${m} min`;
-  if (lang === 'ar') return h > 0 ? `بعد ${h}س ${mm}د` : `بعد ${m} د`;
+  if (lang === 'ar') return h > 0 ? `خلال ${toArabicDigits(h)} س و ${toArabicDigits(m)} د` : `خلال ${toArabicDigits(m)} د`;
   return h > 0 ? `dans ${h}h ${mm}mn` : `dans ${m} mn`;
 }
+
 
 export function getCalculationParameters(
   methodKey: CalculationMethodKey = 'MuslimWorldLeague',

@@ -35,12 +35,14 @@ import { HOME_BANNERS, HomeBannerKey } from '../assets/bannersCatalog';
 
 import DynamicBanner from './DynamicBanner';
 import { GoldBorderCard, WALASR_GOLD_PALETTE } from './GoldBorderCard';
+import { AodIcon } from './AodIcon';
 import { QuranSpaceTimeCorrelationCard } from './QuranSpaceTimeCorrelationCard';
 import WalAsrLocationMap from './WalAsrLocationMap';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuranAudio } from '../quran/useQuranAudio';
 import { VerseShareModal } from './quran/VerseShareModal';
 import { SURAH_LOADERS } from '../quran/surahLoaders';
+import { QuranTranslationLang } from '../quran/types';
 
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
@@ -1307,9 +1309,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleSelectLanguage = (lang: AppSettings['language']) => {
+    const defaultQuranLang: QuranTranslationLang = lang === 'ar' ? 'ar_only' : lang === 'en' ? 'en' : 'fr';
     const updated: AppSettings = {
       ...localSettings,
       language: lang,
+      quranSettings: {
+        ...localSettings.quranSettings,
+        translationLang: defaultQuranLang,
+      },
     };
     setLocalSettings(updated);
     onSaveSettings(updated);
@@ -1846,7 +1853,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             ]}
           >
             <Ionicons
-              name="sunny"
+              name="color-palette-outline"
               size={17}
               color="#F2E7D2"
             />
@@ -3055,7 +3062,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     { key: 'fr', label: lang === 'ar' ? 'الفرنسية (حميد الله)' : lang === 'en' ? 'French (Hamidullah)' : 'Français (Hamidullah)' },
                     { key: 'en', label: lang === 'ar' ? 'الإنجليزية (صحيح إنترناشونال)' : lang === 'en' ? 'English (Saheeh Intl)' : 'Anglais (Saheeh Intl)' }
                   ].map((opt) => {
-                    const isSelected = (localSettings.quranSettings?.translationLang || (localSettings.language === 'ar' ? 'ar_only' : 'fr')) === opt.key;
+                    const defaultQuranLang = localSettings.language === 'ar' ? 'ar_only' : localSettings.language === 'en' ? 'en' : 'fr';
+                    const isSelected = (localSettings.quranSettings?.translationLang || defaultQuranLang) === opt.key;
                     return (
                       <TouchableOpacity
                         key={opt.key}
@@ -4743,7 +4751,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         borderWidth: 1,
                         borderColor: WALASR_GOLD_PALETTE.radiant,
                       }}>
-                        <Ionicons name="moon" size={22} color={WALASR_GOLD_PALETTE.radiant} />
+                        <AodIcon size={24} color={WALASR_GOLD_PALETTE.radiant} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 16, fontWeight: '700', color: colors.textPrimary }}>

@@ -821,6 +821,13 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
         quranSettings: {
           ...DEFAULT_SETTINGS.quranSettings,
           ...(parsed.quranSettings || {}),
+          translationLang: (
+            parsed.language === 'en' && (parsed.quranSettings?.translationLang === 'fr' || !parsed.quranSettings?.translationLang)
+              ? 'en'
+              : parsed.language === 'ar' && (parsed.quranSettings?.translationLang === 'fr' || !parsed.quranSettings?.translationLang)
+              ? 'ar_only'
+              : (parsed.quranSettings?.translationLang || DEFAULT_SETTINGS.quranSettings.translationLang)
+          ),
         },
         widgetSettings: {
           ...DEFAULT_SETTINGS.widgetSettings,

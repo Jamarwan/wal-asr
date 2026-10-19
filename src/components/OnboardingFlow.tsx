@@ -187,7 +187,9 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
     initialSettings.quranSettings?.reciterId || 'mishary'
   );
   const [quranTranslationLang, setQuranTranslationLang] = useState<'fr' | 'en' | 'ar_only'>(
-    initialSettings.quranSettings?.translationLang || (initialSettings.language === 'ar' ? 'ar_only' : (initialSettings.language === 'en' ? 'en' : 'fr'))
+    initialSettings.quranSettings?.translationLang && !(initialSettings.language === 'en' && initialSettings.quranSettings.translationLang === 'fr')
+      ? initialSettings.quranSettings.translationLang
+      : (initialSettings.language === 'ar' ? 'ar_only' : (initialSettings.language === 'en' ? 'en' : 'fr'))
   );
 
   useEffect(() => {
@@ -668,7 +670,11 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                       >
                         <TouchableOpacity
                           style={styles.choicePillSelected}
-                          onPress={() => setLang(item.code as SupportedLanguage)}
+                          onPress={() => {
+                            const newCode = item.code as SupportedLanguage;
+                            setLang(newCode);
+                            setQuranTranslationLang(newCode === 'ar' ? 'ar_only' : newCode === 'en' ? 'en' : 'fr');
+                          }}
                           activeOpacity={0.8}
                         >
                           <Text style={styles.choicePillTextSelected}>
@@ -680,7 +686,11 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                       <TouchableOpacity
                         key={item.code}
                         style={styles.choicePill}
-                        onPress={() => setLang(item.code as SupportedLanguage)}
+                        onPress={() => {
+                          const newCode = item.code as SupportedLanguage;
+                          setLang(newCode);
+                          setQuranTranslationLang(newCode === 'ar' ? 'ar_only' : newCode === 'en' ? 'en' : 'fr');
+                        }}
                         activeOpacity={0.8}
                       >
                         <Text style={styles.choicePillText}>
@@ -2354,7 +2364,9 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   key={code}
                   style={[styles.langOption, active && styles.langOptionActive]}
                   onPress={() => {
-                    setLang(code);
+                    const newCode = code as SupportedLanguage;
+                    setLang(newCode);
+                    setQuranTranslationLang(newCode === 'ar' ? 'ar_only' : newCode === 'en' ? 'en' : 'fr');
                     setLangModalVisible(false);
                   }}
                   activeOpacity={0.8}

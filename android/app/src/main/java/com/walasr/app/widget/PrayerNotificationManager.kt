@@ -61,24 +61,26 @@ object PrayerNotificationManager {
     fun updateOngoingNotification(context: Context, json: JSONObject) {
         ensureChannel(context)
 
-        val cityName = json.optString("cityName", "Wal-Asr")
-        val hijriDate = json.optString("hijriDate", "")
-        val gregorianDate = json.optString("gregorianDate", "")
+        val language = json.optString("language", "fr")
+        val rawCityName = json.optString("cityName", "Wal-Asr")
+        val cityName = WidgetTypographyRenderer.localizeCity(rawCityName, language)
+        val rawHijriDate = json.optString("hijriDate", "")
+        val hijriDate = WidgetTypographyRenderer.formatDigitsForLang(rawHijriDate, language)
+        val rawGregorianDate = json.optString("gregorianDate", "")
+        val gregorianDate = WidgetTypographyRenderer.formatDigitsForLang(rawGregorianDate, language)
         val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
         val nextKey = dynamicState.activeKey
         val nextName = dynamicState.activeName
-        val nextCountdown = dynamicState.countdownText
-        val nextTime = dynamicState.activeTime
+        val nextCountdown = WidgetTypographyRenderer.formatDigitsForLang(dynamicState.countdownText, language)
+        val nextTime = WidgetTypographyRenderer.formatTimeForLang(dynamicState.activeTime, language)
 
         val times = json.optJSONObject("times")
-        val fajr = times?.optString("fajr", "--:--") ?: "--:--"
-        val sunrise = times?.optString("sunrise", "--:--") ?: "--:--"
-        val dhuhr = times?.optString("dhuhr", "--:--") ?: "--:--"
-        val asr = times?.optString("asr", "--:--") ?: "--:--"
-        val maghrib = times?.optString("maghrib", "--:--") ?: "--:--"
-        val isha = times?.optString("isha", "--:--") ?: "--:--"
-
-        val language = json.optString("language", "fr")
+        val fajr = WidgetTypographyRenderer.formatTimeForLang(times?.optString("fajr", "--:--") ?: "--:--", language)
+        val sunrise = WidgetTypographyRenderer.formatTimeForLang(times?.optString("sunrise", "--:--") ?: "--:--", language)
+        val dhuhr = WidgetTypographyRenderer.formatTimeForLang(times?.optString("dhuhr", "--:--") ?: "--:--", language)
+        val asr = WidgetTypographyRenderer.formatTimeForLang(times?.optString("asr", "--:--") ?: "--:--", language)
+        val maghrib = WidgetTypographyRenderer.formatTimeForLang(times?.optString("maghrib", "--:--") ?: "--:--", language)
+        val isha = WidgetTypographyRenderer.formatTimeForLang(times?.optString("isha", "--:--") ?: "--:--", language)
         val isFriday = json.optBoolean("isFriday", false) || Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
         val defaultDhuhr = if (isFriday) {
             if (language == "ar") "الجمعة" else if (language == "en") "Jumu'ah" else "Joumou'a"
@@ -242,6 +244,7 @@ object PrayerNotificationManager {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(smallIconRes)
             .setColor(accentColor)
+            .setShowWhen(false)
         if (largeIcon != null) {
             builder.setLargeIcon(largeIcon)
         }

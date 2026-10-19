@@ -24,6 +24,8 @@ class AodModule(private val reactContext: ReactApplicationContext) :
     override fun getName(): String = "WalAsrAod"
 
     private fun registerPowerReceiver() {
+        if (powerReceiver != null) return
+
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
@@ -39,9 +41,21 @@ class AodModule(private val reactContext: ReactApplicationContext) :
         }
 
         try {
-            reactContext.registerReceiver(powerReceiver, filter)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                reactContext.registerReceiver(powerReceiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                reactContext.registerReceiver(powerReceiver, filter)
+            }
         } catch (e: Exception) {
-            e.printStackTrace()
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    reactContext.applicationContext.registerReceiver(powerReceiver, filter, Context.RECEIVER_EXPORTED)
+                } else {
+                    reactContext.applicationContext.registerReceiver(powerReceiver, filter)
+                }
+            } catch (e2: Exception) {
+                e2.printStackTrace()
+            }
         }
     }
 

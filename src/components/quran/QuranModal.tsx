@@ -213,7 +213,7 @@ const HizbCardRow = React.memo<HizbCardRowProps>(
         </View>
 
         <Text style={[styles.structureDesc, { color: theme.textSecondary }]}>
-          {item.surahName} — {translationLang === 'ar_only' ? `الآية ${item.start.ayah}` : `Verset ${item.start.ayah}`} · Juz {item.juzNumber}
+          {item.surahName} — {translationLang === 'ar_only' ? `الآية ${item.start.ayah}` : translationLang === 'en' ? `Verse ${item.start.ayah}` : `Verset ${item.start.ayah}`} · Juz {item.juzNumber}
         </Text>
 
         <View style={styles.structureFooter}>
@@ -324,9 +324,11 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
           </View>
 
           <Text style={[styles.structureDesc, { color: theme.textSecondary }]}>
-            {item.surahName} ({item.surahNameFr}) —{' '}
+            {item.surahName} ({translationLang === 'en' ? (getSurahMeta(item.surahNumber)?.english || item.surahName) : item.surahNameFr}) —{' '}
             {translationLang === 'ar_only'
               ? `الآية ${item.ayahNumber}`
+              : translationLang === 'en'
+              ? `Verse ${item.ayahNumber}`
               : `Verset ${item.ayahNumber}`}{' '}
             · Juz {item.juzNumber}
           </Text>
@@ -555,11 +557,25 @@ export const QuranModal: React.FC<Props> = ({
   const [windowStart, setWindowStart] = useState<number>(0);
 
   const appLang = language || 'fr';
-  // When app is configured in Arabic, translation defaults to 'ar_only' (Pure Arabic Quran without foreign subtitles)
-  const translationLang: QuranTranslationLang =
-    appLang === 'ar'
-      ? (quranSettings?.translationLang === 'en' ? 'en' : 'ar_only')
-      : (quranSettings?.translationLang || 'fr');
+  // Synchronisation intelligente de la traduction selon la langue de l'app
+  const translationLang: QuranTranslationLang = (() => {
+    const saved = quranSettings?.translationLang;
+    if (appLang === 'en') {
+      // Si l'app est en anglais, la traduction anglaise est affichée par défaut (ou arabe seul si sélectionné)
+      if (saved === 'ar_only') return 'ar_only';
+      return 'en';
+    }
+    if (appLang === 'ar') {
+      // Si l'app est en arabe, pas de sous-titres étrangers par défaut (ar_only) sauf choix explicite 'en' ou 'fr'
+      if (saved === 'en') return 'en';
+      if (saved === 'fr') return 'fr';
+      return 'ar_only';
+    }
+    // Si l'app est en français
+    if (saved === 'en') return 'en';
+    if (saved === 'ar_only') return 'ar_only';
+    return 'fr';
+  })();
 
   // Font sizing
   const arabicFontSize = quranSettings?.arabicFontSize || 24;
@@ -1120,11 +1136,13 @@ export const QuranModal: React.FC<Props> = ({
 
   const toggleTranslationLang = () => {
     if (onSaveSettings) {
-      let nextLang: QuranTranslationLang = 'fr';
-      if (translationLang === 'fr') {
-        nextLang = 'en';
-      } else if (translationLang === 'en') {
-        nextLang = 'ar_only';
+      let nextLang: QuranTranslationLang = 'en';
+      if (appLang === 'en') {
+        nextLang = translationLang === 'en' ? 'ar_only' : translationLang === 'ar_only' ? 'fr' : 'en';
+      } else if (appLang === 'ar') {
+        nextLang = translationLang === 'ar_only' ? 'en' : translationLang === 'en' ? 'fr' : 'ar_only';
+      } else {
+        nextLang = translationLang === 'fr' ? 'en' : translationLang === 'en' ? 'ar_only' : 'fr';
       }
       onSaveSettings({
         quranSettings: {
@@ -1751,6 +1769,8 @@ export const QuranModal: React.FC<Props> = ({
                                   <Text style={[styles.heroTypeBadgeText, { color: '#f2e7d2' }]}>
                                     {isRTL
                                       ? `سورة ${toArabicDigits(surahMeta.number)}`
+                                      : (translationLang === 'en' || appLang === 'en')
+                                      ? `Surah ${surahMeta.number}`
                                       : `Sourate ${surahMeta.number}`}
                                   </Text>
                                   <Ionicons name="chevron-down" size={11} color="#f2e7d2" />
@@ -2408,6 +2428,7 @@ export const QuranModal: React.FC<Props> = ({
           arabicText={shareTarget?.arabic || ''}
           translationFr={shareTarget?.translationFr}
           translationEn={shareTarget?.translationEn}
+          language={appLang}
           onClose={() => setShareTarget(null)}
         />
       </SafeAreaView>

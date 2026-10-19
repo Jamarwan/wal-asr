@@ -167,13 +167,23 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
 
                         if (showArabic) {
                             surahName = "سورة $sArabic"
-                            surahRef = " · $surahNum:$ayahNum"
+                            val numRef = if (language == "ar") {
+                                "${WidgetTypographyRenderer.toArabicDigits(surahNum.toString())}:${WidgetTypographyRenderer.toArabicDigits(ayahNum.toString())}"
+                            } else {
+                                "$surahNum:$ayahNum"
+                            }
+                            surahRef = " · $numRef"
                             themeLabel = "${vObj.optString("themeAr", "ذكر وشكر")} ‹"
                         } else {
-                            surahName = "Sourate $sRomanized"
-                            surahRef = " · $surahNum:$ayahNum"
+                            surahName = if (language == "en") "Surah $sRomanized" else "Sourate $sRomanized"
+                            val numRef = if (language == "ar") {
+                                "${WidgetTypographyRenderer.toArabicDigits(surahNum.toString())}:${WidgetTypographyRenderer.toArabicDigits(ayahNum.toString())}"
+                            } else {
+                                "$surahNum:$ayahNum"
+                            }
+                            surahRef = " · $numRef"
                             themeLabel = when (language) {
-                                "en" -> "${vObj.optString("themeFr", "Gratitude & Remembrance")} ›"
+                                "en" -> "${vObj.optString("themeEn", "Gratitude & Remembrance")} ›"
                                 else -> "${vObj.optString("themeFr", "Gratitude & Rappel")} ›"
                             }
                         }
@@ -205,16 +215,22 @@ class PrayerWidgetVerseProvider : AppWidgetProvider() {
             val density = context.resources.displayMetrics.density
             val contentWidth = (targetWidth - (36 * density).toInt()).coerceAtLeast(200)
 
+            val badgeText = when (appLang) {
+                "ar" -> "✨ آية اليوم"
+                "en" -> "✨ VERSE OF THE DAY"
+                else -> "✨ VERSET DU JOUR"
+            }
+
             // Injection des textes rendus en Bitmap (KFGQPCHafs & Outfit)
             views.setImageViewBitmap(
                 R.id.widget_verse_badge_text,
                 WidgetTypographyRenderer.createTextBitmap(
                     context,
-                    "✨ VERSET DU JOUR",
+                    badgeText,
                     9.5f,
                     badgeTextColor,
                     WidgetTypographyRenderer.getOutfitBold(context),
-                    letterSpacing = 0.04f
+                    letterSpacing = if (appLang == "ar") 0f else 0.04f
                 )
             )
 

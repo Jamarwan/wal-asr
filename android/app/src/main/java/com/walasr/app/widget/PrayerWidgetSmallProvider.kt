@@ -104,13 +104,14 @@ class PrayerWidgetSmallProvider : AppWidgetProvider() {
                     isCafe = goldTheme == "cafe"
                     isDark = PrayerWidgetProvider.resolveIsDark(context, themePref, json)
 
-                    cityName = json.optString("cityName", "Wal-Asr")
-                    hijriDate = json.optString("hijriDate", "")
+                    val language = json.optString("language", "fr")
+                    cityName = WidgetTypographyRenderer.localizeCity(json.optString("cityName", "Wal-Asr"), language)
+                    hijriDate = WidgetTypographyRenderer.formatDigitsForLang(json.optString("hijriDate", ""), language)
 
                     val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
                     nextName = dynamicState.activeName
-                    nextCountdown = dynamicState.countdownText
-                    scheduledTime = dynamicState.activeTime.ifEmpty { "13:43" }
+                    nextCountdown = WidgetTypographyRenderer.formatDigitsForLang(dynamicState.countdownText, language)
+                    scheduledTime = WidgetTypographyRenderer.formatTimeForLang(dynamicState.activeTime.ifEmpty { "13:43" }, language)
                     millisUntilNext = dynamicState.millisUntilNext
 
                     PrayerWidgetUpdater.scheduleNextAlarm(context, millisUntilNext)

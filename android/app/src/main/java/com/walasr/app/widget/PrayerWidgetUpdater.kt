@@ -26,7 +26,8 @@ object PrayerWidgetUpdater {
 
     fun parseTimeToMinutes(timeStr: String?): Int? {
         if (timeStr.isNullOrBlank()) return null
-        val parts = timeStr.trim().split(":")
+        val asciiStr = WidgetTypographyRenderer.toAsciiDigits(timeStr)
+        val parts = asciiStr.trim().split(":")
         if (parts.size >= 2) {
             val h = parts[0].toIntOrNull() ?: return null
             val m = parts[1].toIntOrNull() ?: return null
@@ -36,10 +37,7 @@ object PrayerWidgetUpdater {
     }
 
     private fun toArabicDigits(str: String): String {
-        val arabicZero = '\u0660'
-        return str.map { ch ->
-            if (ch in '0'..'9') (arabicZero + (ch - '0')) else ch
-        }.joinToString("")
+        return WidgetTypographyRenderer.toArabicDigits(str)
     }
 
     fun computeCurrentPrayerState(json: JSONObject): DynamicPrayerState {
@@ -289,20 +287,23 @@ object PrayerWidgetUpdater {
                 }
         }
         val prevTime = timesObj.optString(prevKey, "")
-        val computedPrevSummary = if (prevTime.isNotEmpty() && prevTime != "--:--") "$prevName · $prevTime" else prevName
+        val formattedPrevTime = if (language == "ar") WidgetTypographyRenderer.toArabicDigits(prevTime) else prevTime
+        val computedPrevSummary = if (prevTime.isNotEmpty() && prevTime != "--:--") "$prevName · $formattedPrevTime" else prevName
         val finalPrevSummary = computedPrevSummary.ifEmpty { json.optString("previousPrayerSummary") }
 
         val computedPercentText = when (language) {
-            "ar" -> "${toArabicDigits(dynamicProgressPercent.toString())}% منقضٍ"
+            "ar" -> "${toArabicDigits(dynamicProgressPercent.toString())}٪ منقضٍ"
             "en" -> "$dynamicProgressPercent% elapsed"
             else -> "$dynamicProgressPercent% écoulé"
         }
         val finalPercentText = computedPercentText.ifEmpty { json.optString("progressPercentText") }
 
+        val activePrayerTime = if (language == "ar") WidgetTypographyRenderer.toArabicDigits(prayerTime) else prayerTime
+
         return DynamicPrayerState(
             activeKey = nextKey,
             activeName = prayerName,
-            activeTime = prayerTime,
+            activeTime = activePrayerTime,
             countdownText = countdown,
             millisUntilNext = millisUntilNext,
             activeHeader = activeHeader,

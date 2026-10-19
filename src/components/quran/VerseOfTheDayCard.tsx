@@ -128,6 +128,8 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
               <Text style={[styles.refSurah, { color: theme.gold }]}>
                 {language === 'ar'
                   ? `سورة ${verse.surahArabic}`
+                  : language === 'en'
+                  ? `Surah ${verse.surahRomanized}`
                   : `Sourate ${verse.surahRomanized}`}
               </Text>
               <Text style={[styles.refAyah, { color: theme.textMuted }]}>

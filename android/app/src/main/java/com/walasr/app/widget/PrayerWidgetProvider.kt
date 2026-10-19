@@ -166,14 +166,17 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 val isDark = resolveIsDark(context, themePref, json)
                 applyTheme(views, isDark, opacityVal, isBordeaux, isCafe, context)
 
-                val cityName = json.optString("cityName", "Wal-Asr")
-                val widgetDates = json.optString("widgetDates", json.optString("hijriDate", ""))
+                val language = json.optString("language", "fr")
+                val rawCityName = json.optString("cityName", "Wal-Asr")
+                val cityName = WidgetTypographyRenderer.localizeCity(rawCityName, language)
+                val rawWidgetDates = json.optString("widgetDates", json.optString("hijriDate", ""))
+                val widgetDates = WidgetTypographyRenderer.formatDigitsForLang(rawWidgetDates, language)
 
                 // Dynamically compute current next prayer & countdown based on real time
                 val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
                 val nextName = dynamicState.activeName
                 val nextKey = dynamicState.activeKey
-                val nextCountdown = dynamicState.countdownText
+                val nextCountdown = WidgetTypographyRenderer.formatDigitsForLang(dynamicState.countdownText, language)
 
                 val pillTextColor = Color.parseColor("#F2E7D2")
                 val heroLabelColor = if (isDark) Color.parseColor("#62B89A") else if (isCafe) Color.parseColor("#6F4E37") else if (isBordeaux) Color.parseColor("#7F1734") else Color.parseColor("#00798E")
@@ -231,7 +234,6 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 )
 
                 val isFriday = json.optBoolean("isFriday", false) || Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
-                val language = json.optString("language", "fr")
                 val dhuhrLabel = if (isFriday) {
                     if (language == "ar") "الجمعة" else if (language == "en") "Jumu'ah" else "Joumou'a"
                 } else {
@@ -277,7 +279,8 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                     views.setInt(cellId, "setBackgroundResource", if (isActive) activeBg else inactiveBg)
 
                     val nStr = if (key == "dhuhr" && isFriday) dhuhrLabel else (labels?.optString(key, defaultLabels[key] ?: key) ?: (defaultLabels[key] ?: key))
-                    val tStr = times?.optString(key, "--:--") ?: "--:--"
+                    val rawTStr = times?.optString(key, "--:--") ?: "--:--"
+                    val tStr = WidgetTypographyRenderer.formatTimeForLang(rawTStr, language)
 
                     val nColor = if (isActive) Color.WHITE else inactiveNameColor
                     val tColor = if (isActive) Color.WHITE else inactiveTimeColor

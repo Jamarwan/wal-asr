@@ -171,7 +171,7 @@ export const AyahPickerModal: React.FC<Props> = ({
                     ? surahMeta.arabic
                     : surahMeta
                     ? surahMeta.romanized
-                    : 'Sourate'}
+                    : (language === 'en' ? 'Surah' : 'Sourate')}
                 </Text>
               </View>
               <Text style={[styles.subtitleText, { color: theme.gold }]}>
