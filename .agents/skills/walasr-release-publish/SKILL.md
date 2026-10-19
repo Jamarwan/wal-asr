@@ -16,7 +16,7 @@ Ce skill formalise et automatise l'ensemble de la chaîne de versioning, de qual
 
 - L'utilisateur demande de publier une nouvelle version, préparer une release, taguer ou commiter/pusher la version.
 - Incrément de version applicative (`versionName`, `versionCode`).
-- Rédaction et validation des Release Notes officielles (`RELEASE_NOTES_vX.Y.Z.md`).
+- Rédaction et validation des Release Notes officielles (`release-notes/RELEASE_NOTES_vX.Y.Z.md`).
 - Validation d'intégrité avant publication (TypeScript, assets, diff git).
 - Création de tag Git annoté (`vX.Y.Z`) et synchronisation sur `origin main --tags`.
 
@@ -50,9 +50,9 @@ Lors d'un saut de version, **les 4 fichiers suivants doivent être impérativeme
 
 ---
 
-## 📝 Structure Standardisée de `RELEASE_NOTES_vX.Y.Z.md`
+## 📝 Structure Standardisée de `release-notes/RELEASE_NOTES_vX.Y.Z.md`
 
-Chaque release doit s'accompagner d'un fichier de notes de version à la racine du projet nommé `RELEASE_NOTES_v<version>.md` suivant cette structure canonique :
+Chaque release doit s'accompagner d'un fichier de notes de version dans le dossier `release-notes/` nommé `release-notes/RELEASE_NOTES_v<version>.md` suivant cette structure canonique :
 
 ```markdown
 # 🌟 Wal-Asr vX.Y.Z · [Titre Évocateur de la Release]
@@ -121,7 +121,7 @@ Ne stager que les fichiers applicatifs, les composants modifiés, les assets et 
 
 ```powershell
 git add android/app/build.gradle app.json package.json src/components/SettingsModal.tsx
-git add src/ RELEASE_NOTES_vX.Y.Z.md
+git add src/ release-notes/RELEASE_NOTES_vX.Y.Z.md
 # Ajouter les skills ou scripts publics modifiés si applicable
 git add .agents/skills/
 ```
