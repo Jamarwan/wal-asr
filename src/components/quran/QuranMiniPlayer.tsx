@@ -520,7 +520,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             >
               <Ionicons name="speedometer-outline" size={12} color={theme.gold} />
               <Text style={[styles.ratePillText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>
-                {playbackRate || 1}x
+                {language === 'ar' ? `${toArabicDigits(playbackRate || 1)}×` : `${playbackRate || 1}x`}
               </Text>
             </TouchableOpacity>
           </GoldBorderCard>
@@ -545,7 +545,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               style={styles.sleepPillInner}
               onPress={() => setIsSleepModalVisible(true)}
               activeOpacity={0.7}
-              accessibilityLabel="Minuterie de sommeil"
+              accessibilityLabel={language === 'ar' ? 'مؤقت النوم' : language === 'en' ? 'Sleep timer' : 'Minuterie de sommeil'}
             >
               <Ionicons
                 name={sleepTimerMode ? 'moon' : 'moon-outline'}
@@ -561,10 +561,10 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                 ]}
               >
                 {sleepTimerRemainingSec !== null && sleepTimerRemainingSec !== undefined
-                  ? formatRemainingSec(sleepTimerRemainingSec)
+                  ? (language === 'ar' ? toArabicDigits(formatRemainingSec(sleepTimerRemainingSec)) : formatRemainingSec(sleepTimerRemainingSec))
                   : sleepTimerMode === 'end_of_surah'
-                  ? 'Fin sourate'
-                  : 'Minuteur'}
+                  ? (language === 'ar' ? 'نهاية السورة' : language === 'en' ? 'End of surah' : 'Fin sourate')
+                  : (language === 'ar' ? 'مؤقت' : language === 'en' ? 'Timer' : 'Minuteur')}
               </Text>
             </TouchableOpacity>
           </GoldBorderCard>
@@ -829,7 +829,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           </View>
 
           <Text style={[styles.volumeText, { color: isDark ? '#f2e7d2' : theme.textSecondary }]}>
-            {displayMuted ? (isRTL ? 'كتم' : 'Muet') : `${Math.round(displayVol * 100)}%`}
+            {displayMuted
+              ? (isRTL ? 'كتم' : language === 'en' ? 'Mute' : 'Muet')
+              : (language === 'ar' ? `${toArabicDigits(Math.round(displayVol * 100))}٪` : `${Math.round(displayVol * 100)}%`)}
           </Text>
         </View>
       )}
@@ -850,34 +852,38 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             style={styles.timerModalCard}
             contentStyle={styles.timerModalContent}
           >
-            <View style={styles.timerModalHeader}>
-              <View style={styles.timerHeaderTitleGroup}>
+            <View style={[styles.timerModalHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.timerHeaderTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Ionicons name="moon" size={16} color={theme.gold} />
                 <Text style={[styles.timerModalTitle, { color: theme.textPrimary }]}>
-                  Minuterie de sommeil
+                  {language === 'ar' ? 'مؤقت النوم' : language === 'en' ? 'Sleep Timer' : 'Minuterie de sommeil'}
                 </Text>
               </View>
               <TouchableOpacity
                 onPress={() => setIsSleepModalVisible(false)}
                 style={[styles.modalCloseBtn, { backgroundColor: isDark ? '#25282F' : '#EAE5DC' }]}
-                accessibilityLabel="Fermer"
+                accessibilityLabel={language === 'ar' ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
               >
                 <Ionicons name="close" size={18} color={theme.textPrimary} />
               </TouchableOpacity>
             </View>
 
-            <Text style={[styles.timerModalSub, { color: theme.textSecondary }]}>
-              L'audio s'arrêtera automatiquement au terme de la durée choisie.
+            <Text style={[styles.timerModalSub, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+              {language === 'ar'
+                ? 'سيتوقف الصوت تلقائياً بعد انقضاء المدة المحددة.'
+                : language === 'en'
+                ? 'Audio will stop automatically after the selected duration.'
+                : "L'audio s'arrêtera automatiquement au terme de la durée choisie."}
             </Text>
 
             <View style={styles.timerOptionsGrid}>
               {[
-                { label: '15 minutes', val: 15 },
-                { label: '30 minutes', val: 30 },
-                { label: '45 minutes', val: 45 },
-                { label: '60 minutes (1 heure)', val: 60 },
-                { label: 'Fin de la sourate', val: 'end_of_surah' },
-                { label: 'Désactiver le minuteur', val: null },
+                { label: language === 'ar' ? '١٥ دقيقة' : '15 minutes', val: 15 },
+                { label: language === 'ar' ? '٣٠ دقيقة' : '30 minutes', val: 30 },
+                { label: language === 'ar' ? '٤٥ دقيقة' : '45 minutes', val: 45 },
+                { label: language === 'ar' ? '٦٠ دقيقة (ساعة واحدة)' : language === 'en' ? '60 minutes (1 hour)' : '60 minutes (1 heure)', val: 60 },
+                { label: language === 'ar' ? 'نهاية السورة' : language === 'en' ? 'End of surah' : 'Fin de la sourate', val: 'end_of_surah' },
+                { label: language === 'ar' ? 'إيقاف المؤقت' : language === 'en' ? 'Turn off timer' : 'Désactiver le minuteur', val: null },
               ].map((opt) => {
                 const isActive = sleepTimerMode === opt.val;
                 return (
@@ -889,6 +895,7 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                     }}
                     style={[
                       styles.timerOptionItem,
+                      isRTL && { flexDirection: 'row-reverse' },
                       {
                         backgroundColor: isActive
                           ? theme.badgeBg

@@ -557,24 +557,19 @@ export const QuranModal: React.FC<Props> = ({
   const [windowStart, setWindowStart] = useState<number>(0);
 
   const appLang = language || 'fr';
+  const isRTL = appLang === 'ar';
+
   // Synchronisation intelligente de la traduction selon la langue de l'app
   const translationLang: QuranTranslationLang = (() => {
     const saved = quranSettings?.translationLang;
     if (appLang === 'en') {
-      // Si l'app est en anglais, la traduction anglaise est affichée par défaut (ou arabe seul si sélectionné)
-      if (saved === 'ar_only') return 'ar_only';
-      return 'en';
+      return (saved === 'fr' || saved === 'ar_only' || !saved) ? 'en' : saved;
     }
     if (appLang === 'ar') {
-      // Si l'app est en arabe, pas de sous-titres étrangers par défaut (ar_only) sauf choix explicite 'en' ou 'fr'
-      if (saved === 'en') return 'en';
-      if (saved === 'fr') return 'fr';
-      return 'ar_only';
+      return (saved === 'en' || saved === 'fr') ? saved : 'ar_only';
     }
-    // Si l'app est en français
-    if (saved === 'en') return 'en';
-    if (saved === 'ar_only') return 'ar_only';
-    return 'fr';
+    // appLang === 'fr'
+    return (saved === 'ar_only' || !saved) ? 'fr' : saved;
   })();
 
   // Font sizing
@@ -1152,8 +1147,6 @@ export const QuranModal: React.FC<Props> = ({
       });
     }
   };
-
-  const isRTL = appLang === 'ar' || translationLang === 'ar_only';
 
   const TABS: {
     key: QuranTabKey;
@@ -2346,8 +2339,8 @@ export const QuranModal: React.FC<Props> = ({
               sleepTimerMode={audio.sleepTimerMode}
               sleepTimerRemainingSec={audio.sleepTimerRemainingSec}
               onSetSleepTimer={audio.setSleepTimer}
-              language={translationLang === 'ar_only' ? 'ar' : translationLang}
-              isRTL={translationLang === 'ar_only'}
+              language={appLang}
+              isRTL={isRTL}
               minimized={isPlayerMinimized}
               onMinimizeChange={setIsPlayerMinimized}
               onPlayPause={() => {

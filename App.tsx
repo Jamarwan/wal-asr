@@ -89,6 +89,7 @@ import {
   saveSettings,
   loadSettingsFromStorage,
   getCityDisplayName,
+  localizeCityName,
 } from './src/lib/settingsService';
 import { WALASR_GOLD_PALETTE } from './src/theme/colors';
 import {
@@ -589,7 +590,7 @@ function MainScreen({
   const activeCityName: string =
     settings.locationMode === 'city'
       ? (getCityDisplayName(settings.selectedCity, settings.language) || fallbackLocationName)
-      : (gpsCoords?.cityName || getCityDisplayName(settings.selectedCity, settings.language) || fallbackLocationName);
+      : (localizeCityName(gpsCoords?.cityName || settings.selectedCity.name, settings.language) || fallbackLocationName);
 
   const [weather, setWeather] = useState<CurrentWeather>({
     tempC: 28,
@@ -882,8 +883,15 @@ function MainScreen({
         : settings.language === 'ar'
           ? 'en'
           : 'fr';
-    onSaveSettings({ language: nextLang });
-  }, [settings.language, onSaveSettings]);
+    const nextQuranLang = nextLang === 'ar' ? 'ar_only' : nextLang === 'en' ? 'en' : 'fr';
+    onSaveSettings({
+      language: nextLang,
+      quranSettings: {
+        ...settings.quranSettings,
+        translationLang: nextQuranLang,
+      },
+    });
+  }, [settings.language, settings.quranSettings, onSaveSettings]);
 
   // Switch exclusif entre les modes clairs (Bleu Pétrole -> Bordeaux Impérial -> Café Précieux)
   const cycleLightTheme = useCallback(() => {

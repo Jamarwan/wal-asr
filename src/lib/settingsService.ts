@@ -32,7 +32,7 @@ export function getCityDisplayName(city: CityConfig, lang: 'fr' | 'en' | 'ar' = 
   if (name && /^(Coordonnées manuelles|Custom Coordinates|إحداثيات مخصصة)\s*\(.*\)$/i.test(name.trim())) {
     return lang === 'ar' ? 'موقع مخصص' : lang === 'en' ? 'Custom Location' : 'Emplacement personnalisé';
   }
-  return name;
+  return localizeCityName(name, lang);
 }
 
 export function getCityDisplayCountry(city: CityConfig, lang: 'fr' | 'en' | 'ar' = 'fr'): string {
@@ -233,8 +233,48 @@ export const PREDEFINED_CITIES: CityConfig[] = [
   { id: 'montreal', name: 'Montréal', nameAr: 'مونتريال', nameEn: 'Montreal', country: 'Canada', countryAr: 'كندا', countryEn: 'Canada', flag: '🇨🇦', latitude: 45.5017, longitude: -73.5673, timezone: 'America/Toronto' },
   { id: 'newyork', name: 'New York', nameAr: 'نيويورك', nameEn: 'New York', country: 'États-Unis', countryAr: 'الولايات المتحدة', countryEn: 'United States', flag: '🇺🇸', latitude: 40.7128, longitude: -74.006, timezone: 'America/New_York' },
   { id: 'jakarta', name: 'Jakarta', nameAr: 'جاكرتا', nameEn: 'Jakarta', country: 'Indonésie', countryAr: 'إندونيسيا', countryEn: 'Indonesia', flag: '🇮🇩', latitude: -6.2088, longitude: 106.8456, timezone: 'Asia/Jakarta' },
-  { id: 'kualalumpur', name: 'Kuala Lumpur', nameAr: 'كوالالمبور', nameEn: 'Kuala Lumpur', country: 'Malaisie', countryAr: 'ماليزيا', countryEn: 'Malaysia', flag: '🇲🇾', latitude: 3.139, longitude: 101.6869, timezone: 'Asia/Kuala_Lumpur' },
 ];
+
+export function localizeCityName(name?: string | null, lang: 'fr' | 'en' | 'ar' = 'fr'): string {
+  if (!name) return lang === 'ar' ? 'الموقع الحالي' : lang === 'en' ? 'Current location' : 'Position actuelle';
+  
+  const trimmed = name.trim();
+  if (/^(Coordonnées manuelles|Custom Coordinates|إحداثيات مخصصة)\s*\(.*\)$/i.test(trimmed)) {
+    return lang === 'ar' ? 'موقع مخصص' : lang === 'en' ? 'Custom Location' : 'Emplacement personnalisé';
+  }
+
+  const clean = trimmed.toLowerCase();
+  
+  if (clean === 'dakar' || clean.includes('dakar')) {
+    return lang === 'ar' ? 'داكار' : 'Dakar';
+  }
+  if (clean === 'makkah' || clean === 'la mecque' || clean.includes('makkah') || clean.includes('mecque')) {
+    return lang === 'ar' ? 'مكة المكرمة' : lang === 'en' ? 'Makkah' : 'La Mecque';
+  }
+  if (clean === 'medine' || clean === 'médine' || clean === 'madinah' || clean.includes('madinah')) {
+    return lang === 'ar' ? 'المدينة المنورة' : lang === 'en' ? 'Madinah' : 'Médine';
+  }
+
+  const match = PREDEFINED_CITIES.find((c) => {
+    return (
+      c.id.toLowerCase() === clean ||
+      c.name.toLowerCase() === clean ||
+      (c.nameEn && c.nameEn.toLowerCase() === clean) ||
+      (c.nameAr && c.nameAr === trimmed) ||
+      clean.includes(c.id.toLowerCase()) ||
+      clean.includes(c.name.toLowerCase()) ||
+      (c.nameEn && clean.includes(c.nameEn.toLowerCase()))
+    );
+  });
+
+  if (match) {
+    if (lang === 'ar' && match.nameAr) return match.nameAr;
+    if (lang === 'en' && match.nameEn) return match.nameEn;
+    return match.name;
+  }
+
+  return name;
+}
 
 export interface CalculationMethodItem {
   key: CalculationMethodKey;
@@ -822,11 +862,11 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
           ...DEFAULT_SETTINGS.quranSettings,
           ...(parsed.quranSettings || {}),
           translationLang: (
-            parsed.language === 'en' && (parsed.quranSettings?.translationLang === 'fr' || !parsed.quranSettings?.translationLang)
-              ? 'en'
-              : parsed.language === 'ar' && (parsed.quranSettings?.translationLang === 'fr' || !parsed.quranSettings?.translationLang)
-              ? 'ar_only'
-              : (parsed.quranSettings?.translationLang || DEFAULT_SETTINGS.quranSettings.translationLang)
+            parsed.language === 'en'
+              ? (parsed.quranSettings?.translationLang === 'fr' || parsed.quranSettings?.translationLang === 'ar_only' ? 'en' : (parsed.quranSettings?.translationLang || 'en'))
+              : parsed.language === 'ar'
+              ? (parsed.quranSettings?.translationLang === 'fr' || parsed.quranSettings?.translationLang === 'en' ? 'ar_only' : (parsed.quranSettings?.translationLang || 'ar_only'))
+              : (parsed.quranSettings?.translationLang === 'ar_only' ? 'fr' : (parsed.quranSettings?.translationLang || 'fr'))
           ),
         },
         widgetSettings: {
@@ -845,6 +885,19 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
 }
 
 export function saveSettings(newSettings: Partial<AppSettings>): AppSettings {
+  const updatedQuranSettings = {
+    ...currentSettings.quranSettings,
+    ...(newSettings.quranSettings || {}),
+  };
+
+  // Synchronisation automatique de la traduction du Coran si la langue de l'application change
+  if (newSettings.language && newSettings.language !== currentSettings.language) {
+    if (!newSettings.quranSettings?.translationLang) {
+      updatedQuranSettings.translationLang =
+        newSettings.language === 'ar' ? 'ar_only' : newSettings.language === 'en' ? 'en' : 'fr';
+    }
+  }
+
   currentSettings = {
     ...currentSettings,
     ...newSettings,
@@ -866,10 +919,7 @@ export function saveSettings(newSettings: Partial<AppSettings>): AppSettings {
         ? newSettings.adhanAudio.deletedVoices
         : (currentSettings.adhanAudio.deletedVoices || []),
     },
-    quranSettings: {
-      ...currentSettings.quranSettings,
-      ...(newSettings.quranSettings || {}),
-    },
+    quranSettings: updatedQuranSettings,
     widgetSettings: {
       ...currentSettings.widgetSettings,
       ...(newSettings.widgetSettings || {}),

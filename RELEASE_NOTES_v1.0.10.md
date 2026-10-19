@@ -7,9 +7,9 @@ Mise à jour majeure consacrée au déploiement du moteur de rendu typographique
 ### 📱 Widgets Android & Typographie Native Haute Fidélité
 - **Nouveau Moteur Typographique Dédié (`WidgetTypographyRenderer`)** : Dessin vectoriel haute performance directement sur Bitmaps pour l'ensemble des 8 widgets officiels de l'écran d'accueil, garantissant l'utilisation inaltérable des typographies de référence (`Outfit` Medium, SemiBold, Bold et police sacrée `KFGQPC Uthmanic Hafs`).
 - **Indépendance Totale vis-à-vis des Surcouches Constructeurs** : Élimination définitive des substitutions arbitraires de polices imposées par certains fabricants (Samsung OneUI, Xiaomi HyperOS, Google Pixel, etc.).
-- **Localisation Arabe Intégrale des Données des Widgets** :
+- **Localisation Arabe Intégrale des Données des Widgets & de la Carte d'Accueil** :
   - Conversion rigoureuse de toutes les métriques en chiffres arabes orientaux : dates grégoriennes et hégiriennes, heures de lever/coucher du soleil, température météo, humidité (`٪`), vitesse du vent (`كم/س`), pourcentages d'avancement (`٪ منقضٍ`), heures et comptes à rebours des marées, et heure de la prière précédente.
-  - Traduction automatique du nom de la ville en arabe depuis le référentiel géographique.
+  - Traduction automatique du nom de la ville en arabe dans les widgets et sur la carte principale (`PrayerHeroCard`), ex. : « داكار » pour Dakar.
   - Nettoyage et harmonisation des préfixes temporels (`خلال`, `in`, `dans`).
 
 ### 🌙 Veilleuse de Chevet & Mode AOD (Always-On Display)
@@ -17,6 +17,17 @@ Mise à jour majeure consacrée au déploiement du moteur de rendu typographique
 - **Compatibilité Renforcée Android 13+ (API 33+)** : Enregistrement sécurisé du récepteur d'alimentation secteur (`ACTION_POWER_CONNECTED` / `DISCONNECTED`) avec le drapeau `Context.RECEIVER_EXPORTED` et double niveau de secours applicatif, prévenant toute interruption ou avertissement système.
 
 ### 📖 Expérience Coranique, Tafsir & Partage Multilingue
+- **Synchronisation Dynamique Trilingue (FR / EN / AR) du Lecteur Coranique** :
+  - Résolution de l'alignement de langue à l'ouverture du Saint Coran : lorsque l'application est en français ou en anglais, le modal s'ouvre fidèlement dans la langue sélectionnée sans forcer le mode arabe ni inverser l'orientation RTL.
+  - Bascule temps réel lors du changement de langue d'interface depuis la barre d'action supérieure.
+- **Localisation Arabe Intégrale du Mini-Lecteur Audio (`QuranMiniPlayer`)** :
+  - Traduction arabe canonique du sélecteur de vitesse de lecture avec chiffres arabes orientaux (`١×`, `١٫٢٥×`, etc.).
+  - Traduction des indicateurs de fin et du minuteur de veille (`نهاية السورة` / `مؤقت` / `مؤقت النوم`).
+  - Affichage du volume sonore en numération arabe orientale (`٦٧٪`).
+  - Modal de programmation du sommeil entièrement traduit et agencé en RTL.
+- **Révision Typographique & Orthographique des Traductions Françaises du Coran** :
+  - **Sourate 20 (Tâ-Hâ), verset 40** : Correction de la coquille « *vœilà* » en « *voilà* » et de « *afin que son oil se réjouisse* » en « *afin que son œil se réjouisse* ».
+  - **Sourate 2 (Al-Baqarah), verset 270** : Correction de « *vœus* » en « *vous* » et de « *le vou* » en « *le vœu* ».
 - **Partage Multilingue de Versets (`VerseShareModal`)** : Prise en charge native et intégrale des exports texte et image vectorielle en trois langues :
   - **Anglais** : `Surah [Nom] ([Romanisé]) [X:Y]`, traduction anglaise, et filigrane officiel `✦ Shared from Wal-Asr`.
   - **Arabe** : `سورة [الاسم] [X:Y]`, texte coranique sacré et filigrane officiel `✦ مشارك عبر والعصر`.

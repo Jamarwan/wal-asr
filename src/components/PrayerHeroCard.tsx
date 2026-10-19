@@ -4,6 +4,7 @@ import { Ionicons, Feather } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { PrayerSummary } from '../lib/prayerService';
 import { getTranslation, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { localizeCityName } from '../lib/settingsService';
 import { GoldBorderCard } from './GoldBorderCard';
 
 export function PrayerHeroCard({
@@ -47,7 +48,7 @@ export function PrayerHeroCard({
 
   const nextTime = prayer.nextPrayerTime || prayer.prayers?.find((p) => p.isNext)?.time || '';
 
-  const displayCity = cityName || (language === 'ar' ? 'الموقع الحالي' : language === 'en' ? 'Current location' : 'Position actuelle');
+  const displayCity = localizeCityName(cityName, language);
 
   return (
     <GoldBorderCard
