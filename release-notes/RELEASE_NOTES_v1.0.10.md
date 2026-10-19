@@ -46,7 +46,16 @@ Mise à jour majeure consacrée au déploiement du moteur de rendu typographique
 - **Alignement Automatique de la Langue du Coran** : Dans l'onboarding et les paramètres, la langue des traductions coraniques s'harmonise automatiquement avec la langue de l'interface (`en` pour anglais, `ar_only` pour arabe, `fr` pour français), évitant l'affichage involontaire des sous-titres français lors d'une sélection en langue étrangère.
 - **Navigation & Repères Liturgiques** : Libellés bilingues et arabes adaptés pour les cartes de Hizb, de Juz, de prosternations (Sajda) et pour le verset du jour.
 
-### 🕋 Télémétrie du Ta'āmud & Internationalisation RTL
+### ☀️ Visualisations Vectorielles Interactives du Ta'āmud & Géodésie Céleste
+- **Nouveau Module Vectoriel Dédié (`TaamudCharts`) & Barre d'Onglets à 5 Modes** :
+  - Intégration d'un sélecteur interactif permettant de basculer instantanément avec animation native entre 5 visualisations astronomiques et géométriques de haute précision :
+    1. **Dôme Céleste** : Voûte céleste d'horizon naturelle avec l'arche diurne Est-Zénith-Ouest et les cartouches de lever et coucher de soleil animés par Lottie.
+    2. **Courbe Solaire 24h (`TaamudAltitudeChart`)** : Trajectoire diurne continue minute par minute (00h à 24h), seuil crépusculaire civil (-6°), aire diurne ensoleillée, heures réelles de lever/coucher et point culminant zénithal à **89°58'** (La Mecque) ou local avec halo doré rayonnant, recalculée dynamiquement pour les coordonnées GPS exactes ou la Sainte Kaaba.
+    3. **Boussole de l'Ombre (`TaamudShadowCompass`)** : Cadran azimutal 360° gnomonique matérialisant en direct l'ombre portée en bleu cyan ($Az_{\text{ombre}} = Az_{\text{soleil}} + 180^\circ$) et la flèche d'or de la Qibla, apportant la démonstration physique absolue de l'alignement sacré vers La Mecque.
+    4. **Zénith Kaaba (`TaamudZenithGnomon`)** : Perspective en coupe latérale à La Mecque modélisant les rayons verticaux à $90^\circ$ descendant sur le gnomon et la Sainte Kaaba, illustrant la disparition quasi-totale de l'ombre au sol ($\approx 0{,}5\text{ mm}$ par mètre).
+    5. **Carte de Visibilité Mondiale (`TaamudVisibilityMap`)** : Projection cartographique azimutale équidistante (Postel) centrée sur la Kaaba modélisant le disque diurne terrestre ($90{,}8^\circ$), le terminateur jour/nuit et la position géodésique du fidèle avec le tracé du grand-cercle direct et le badge dynamique d'observabilité locale.
+- **Contrastes Élevés & Haute Visibilité Céleste** :
+  - Harmonisation des contrastes typographiques au sein des instruments célestes avec du blanc pur éclatant (`#FFFFFF`), de l'or solaire rayonnant (`#FDE047`) et de l'ardoise claire (`#CBD5E1`), garantissant une lisibilité parfaite des axes, légendes et graduations quel que soit le thème actif (Clair ou Sombre).
 - **Numération Arabe Orientale Exhaustive** : Rendu des données numériques et angulaires en chiffres arabes orientaux en interface arabe : citation coranique (`٢٥:٤٥-٤٦`), cycle céleste (`دورة عام ٢٠٢٧`), horodatages (`١٢:١٧` بتوقيت مكة), rapport métrique de l'ombre (`الظل ٠٫٥٠×`) et altitude solaire (`٥٦٫٣٠°`).
 - **Traductions Anglaises du Schéma Vectoriel Interactif** : Intégration complète des libellés du gnomon (`Shadow`, `Qibla Axis`, `Qibla Direction = Sun Direction`).
 - **Alignements RTL Structurés** : Ancrage à droite (`flex-end`) des cartouches d'horodatage et des tuiles d'observation gnomonique.
@@ -59,8 +68,8 @@ Mise à jour majeure consacrée au déploiement du moteur de rendu typographique
 ---
 
 ### 🛠️ Architecture, Versioning & Déploiement
-- **Montée de version applicative** : Passage officiel à la version `1.0.10` (Code `11`).
-- **Synchronisation dynamique intégrale** : Alignement strict dans `app.json`, `package.json`, `android/app/build.gradle` et `SettingsModal.tsx`.
+- **Maintien de la Version Officielle** : Version `1.0.10` (Code `11`).
+- **Centralisation Canonique des Release Notes** : Rassemblement de l'ensemble des notes de version dans le répertoire dédié `release-notes/` à la racine du projet et adaptation du pipeline CI/CD GitHub Actions (`.github/workflows/release.yml`).
 - **Validation TypeScript Stricte** : `tsc --noEmit` validé à 0 erreur.
 - **Distribution** : Prise en charge native d'Obtainium et des Releases GitHub avec compilation CI/CD automatique.
 
