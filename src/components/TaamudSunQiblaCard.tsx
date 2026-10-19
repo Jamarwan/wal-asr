@@ -10,6 +10,7 @@ import {
   Platform,
   UIManager,
   Image,
+  ScrollView,
 } from 'react-native';
 import Svg, {
   G,
@@ -42,8 +43,16 @@ import {
   AltitudeDay,
 } from '../lib/taamudService';
 import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION } from '../lib/compass/qiblaMath';
+import { greatCircle } from '../lib/taamudGeometry';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { TaamudEphemerisHistoryCard } from './TaamudEphemerisHistoryCard';
+import {
+  TaamudAltitudeChart,
+  TaamudShadowCompass,
+  TaamudZenithGnomon,
+  TaamudVisibilityMap,
+  ChartPalette,
+} from './TaamudCharts';
 
 if (
   Platform.OS === 'android' &&
@@ -102,6 +111,7 @@ interface Props {
 }
 
 type PerspectiveMode = 'makkah' | 'local';
+type VisualMode = 'dome' | 'altitude' | 'shadow' | 'zenith' | 'map';
 
 export const TaamudSunQiblaCard: React.FC<Props> = ({
   lat,
@@ -117,6 +127,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
   const [shareModalVisible, setShareModalVisible] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<'may' | 'july'>('may');
   const [perspective, setPerspective] = useState<PerspectiveMode>('makkah');
+  const [visualMode, setVisualMode] = useState<VisualMode>('dome');
 
   // Animation douce de pulsation solaire
   const pulseAnim = useRef(new Animated.Value(0.85)).current;
@@ -231,6 +242,13 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     } catch {}
     setPerspective(p);
+  };
+
+  const switchVisualMode = (mode: VisualMode) => {
+    try {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    } catch {}
+    setVisualMode(mode);
   };
 
   // ── MOTEUR ASTRONOMIQUE : VOÛTE CÉLESTE HARMONIQUE (COMPUTE ALTITUDE DAY & ÉPHÉMÉRIDES TA'ĀMUD) ──
@@ -407,8 +425,34 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
       sunriseStr,
       sunsetStr,
       altDay,
+      localOffset,
     };
   }, [perspective, selectedEvent, lat, lon]);
+
+  const gcKaabaUser = useMemo(() => {
+    return greatCircle(KAABA_LAT, KAABA_LNG, lat, lon);
+  }, [lat, lon]);
+
+  const chartPalette = useMemo<ChartPalette>(
+    () => ({
+      gold: '#F59E0B',
+      goldLight: '#FDE047',
+      textPrimary: '#FFFFFF',
+      textMuted: '#CBD5E1',
+      line: 'rgba(255, 255, 255, 0.18)',
+      emerald: '#34D399',
+      panelTop: isDark ? '#020712' : '#07162C',
+      panelMid: isDark ? '#061324' : '#0D2545',
+      panelBottom: isDark ? '#0C1F38' : '#143765',
+    }),
+    [isDark]
+  );
+
+  const chartCardinals = useMemo(() => {
+    if (isRTL) return { N: 'ش', E: 'ق', S: 'ج', W: 'غ' };
+    if (isEn) return { N: 'N', E: 'E', S: 'S', W: 'W' };
+    return { N: 'N', E: 'E', S: 'S', W: 'O' };
+  }, [isRTL, isEn]);
 
   return (
     <View style={styles.container}>
@@ -811,9 +855,150 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
           </TouchableOpacity>
         </View>
 
-        {/* ── CARTE CÉLESTE HARMONIEUSE (DÔME NATUREL EST -> ZÉNITH -> OUEST) ── */}
+        {/* ── SÉLECTEUR DE MODE DE VISUALISATION (DÔME, COURBE 24H, OMBRE, ZÉNITH, CARTE) ── */}
+        <View style={styles.visualModeContainer}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[styles.visualModeScroll, isRTL && { flexDirection: 'row-reverse' }]}
+          >
+            {/* 1. Dôme Céleste */}
+            <TouchableOpacity
+              style={[
+                styles.visualModePill,
+                visualMode === 'dome'
+                  ? [styles.visualModePillActive, { backgroundColor: theme.badgeBg, borderColor: theme.borderGold }]
+                  : { backgroundColor: theme.cardAlt, borderColor: theme.line },
+              ]}
+              onPress={() => switchVisualMode('dome')}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="planet-outline"
+                size={13}
+                color={visualMode === 'dome' ? theme.goldLight : theme.textMuted}
+              />
+              <Text
+                style={[
+                  styles.visualModePillText,
+                  { color: visualMode === 'dome' ? theme.sectionBadgeText : theme.textPrimary },
+                ]}
+              >
+                {isRTL ? 'القبة السماوية' : isEn ? 'Celestial Dome' : 'Dôme céleste'}
+              </Text>
+            </TouchableOpacity>
+
+            {/* 2. Courbe 24h */}
+            <TouchableOpacity
+              style={[
+                styles.visualModePill,
+                visualMode === 'altitude'
+                  ? [styles.visualModePillActive, { backgroundColor: theme.badgeBg, borderColor: theme.borderGold }]
+                  : { backgroundColor: theme.cardAlt, borderColor: theme.line },
+              ]}
+              onPress={() => switchVisualMode('altitude')}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="trending-up-outline"
+                size={13}
+                color={visualMode === 'altitude' ? theme.goldLight : theme.textMuted}
+              />
+              <Text
+                style={[
+                  styles.visualModePillText,
+                  { color: visualMode === 'altitude' ? theme.sectionBadgeText : theme.textPrimary },
+                ]}
+              >
+                {isRTL ? 'منحنى الارتفاع (٢٤س)' : isEn ? '24h Sun Curve' : 'Courbe 24h'}
+              </Text>
+            </TouchableOpacity>
+
+            {/* 3. Boussole d'Ombre */}
+            <TouchableOpacity
+              style={[
+                styles.visualModePill,
+                visualMode === 'shadow'
+                  ? [styles.visualModePillActive, { backgroundColor: theme.badgeBg, borderColor: theme.borderGold }]
+                  : { backgroundColor: theme.cardAlt, borderColor: theme.line },
+              ]}
+              onPress={() => switchVisualMode('shadow')}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="compass-outline"
+                size={13}
+                color={visualMode === 'shadow' ? theme.goldLight : theme.textMuted}
+              />
+              <Text
+                style={[
+                  styles.visualModePillText,
+                  { color: visualMode === 'shadow' ? theme.sectionBadgeText : theme.textPrimary },
+                ]}
+              >
+                {isRTL ? 'بوصلة الظل' : isEn ? 'Shadow Compass' : "Boussole d'ombre"}
+              </Text>
+            </TouchableOpacity>
+
+            {/* 4. Zénith Kaaba */}
+            <TouchableOpacity
+              style={[
+                styles.visualModePill,
+                visualMode === 'zenith'
+                  ? [styles.visualModePillActive, { backgroundColor: theme.badgeBg, borderColor: theme.borderGold }]
+                  : { backgroundColor: theme.cardAlt, borderColor: theme.line },
+              ]}
+              onPress={() => switchVisualMode('zenith')}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="cube-outline"
+                size={13}
+                color={visualMode === 'zenith' ? theme.goldLight : theme.textMuted}
+              />
+              <Text
+                style={[
+                  styles.visualModePillText,
+                  { color: visualMode === 'zenith' ? theme.sectionBadgeText : theme.textPrimary },
+                ]}
+              >
+                {isRTL ? 'سمت الكعبة' : isEn ? 'Kaaba Zenith' : 'Zénith Kaaba'}
+              </Text>
+            </TouchableOpacity>
+
+            {/* 5. Carte Visibilité */}
+            <TouchableOpacity
+              style={[
+                styles.visualModePill,
+                visualMode === 'map'
+                  ? [styles.visualModePillActive, { backgroundColor: theme.badgeBg, borderColor: theme.borderGold }]
+                  : { backgroundColor: theme.cardAlt, borderColor: theme.line },
+              ]}
+              onPress={() => switchVisualMode('map')}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="globe-outline"
+                size={13}
+                color={visualMode === 'map' ? theme.goldLight : theme.textMuted}
+              />
+              <Text
+                style={[
+                  styles.visualModePillText,
+                  { color: visualMode === 'map' ? theme.sectionBadgeText : theme.textPrimary },
+                ]}
+              >
+                {isRTL ? 'خريطة الرؤية' : isEn ? 'Visibility Map' : 'Carte visibilité'}
+              </Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+
+        {/* ── CANEVAS GRAPHIQUE PRINCIPAL HARMONIEUX ── */}
         <View style={[styles.canvasBox, { borderColor: theme.line, backgroundColor: isDark ? '#020712' : '#07162C' }]}>
-          <Svg width="100%" height={280} viewBox="0 0 340 280" preserveAspectRatio="none">
+          {visualMode === 'dome' && (
+            <>
+              <Svg width="100%" height={280} viewBox="0 0 340 280" preserveAspectRatio="none">
             <Defs>
               <SvgLinearGradient id="meridianSkyBg" x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0%" stopColor={isDark ? '#020712' : '#07162C'} />
@@ -1387,7 +1572,112 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               </Text>
             </View>
           </View>
-        </View>
+        </>
+      )}
+
+      {visualMode === 'altitude' && (
+        <TaamudAltitudeChart
+          data={chartData.altDay}
+          title={
+            perspective === 'makkah'
+              ? (isRTL ? 'ارتفاع الشمس في مكة المكرمة (٢٤ ساعة)' : isEn ? 'SUN ALTITUDE IN MAKKAH (24H)' : 'HAUTEUR DU SOLEIL À LA MECQUE (24H)')
+              : (isRTL ? `ارتفاع الشمس (${cityName || 'الموقع'})` : isEn ? `SUN ALTITUDE (${cityName?.toUpperCase() || 'LOCAL'})` : `HAUTEUR DU SOLEIL (${cityName?.toUpperCase() || 'POSITION LOCALE'})`)
+          }
+          timeZoneLabel={perspective === 'makkah' ? 'AST · UTC+3' : (isRTL ? `توقيت محلي (UTC${chartData.localOffset >= 0 ? '+' : ''}${Math.round(chartData.localOffset / 60)})` : `LOCAL · UTC${chartData.localOffset >= 0 ? '+' : ''}${Math.round(chartData.localOffset / 60)}`)}
+          eventLabel={
+            perspective === 'makkah'
+              ? `${isRTL ? toArabicDigits(selectedEvent.makkahTimeStr) : selectedEvent.makkahTimeStr} · ${selectedEvent.kaabaSunAltitudeDms}`
+              : `${isRTL ? toArabicDigits(selectedEvent.localTimeStr) : selectedEvent.localTimeStr} · ${isRTL ? toArabicDigits(selectedEvent.userSunAltitude.toFixed(1)) : selectedEvent.userSunAltitude.toFixed(1)}°`
+          }
+          sunriseLabel={isRTL ? 'شروق' : isEn ? 'Rise' : 'Lever'}
+          sunsetLabel={isRTL ? 'غروب' : isEn ? 'Set' : 'Coucher'}
+          zenithLabel={isRTL ? 'السمت ٩٠°' : isEn ? 'Zenith 90°' : 'Zénith 90°'}
+          showZenithLine={perspective === 'makkah'}
+          palette={chartPalette}
+        />
+      )}
+
+      {visualMode === 'shadow' && (
+        <TaamudShadowCompass
+          sunAzimuth={selectedEvent.userSunAzimuth}
+          sunAltitude={selectedEvent.userSunAltitude}
+          qiblaBearing={selectedEvent.userQiblaBearing}
+          isSunUp={selectedEvent.isSunUpAtUserLocation}
+          cardinals={chartCardinals}
+          legendSun={
+            isRTL
+              ? `الشمس: سمت ${toArabicDigits(selectedEvent.userSunAzimuth.toFixed(1))}° · ارتفاع ${toArabicDigits(selectedEvent.userSunAltitude.toFixed(1))}°`
+              : isEn
+              ? `Sun: az ${selectedEvent.userSunAzimuth.toFixed(1)}° · alt ${selectedEvent.userSunAltitude.toFixed(1)}°`
+              : `Soleil : az ${selectedEvent.userSunAzimuth.toFixed(1)}° · alt ${selectedEvent.userSunAltitude.toFixed(1)}°`
+          }
+          legendShadow={
+            isRTL
+              ? `الظل: ${toArabicDigits(selectedEvent.userShadowBearing.toFixed(1))}° ➔ القبلة: ${toArabicDigits(selectedEvent.userQiblaBearing.toFixed(1))}°`
+              : isEn
+              ? `Shadow: ${selectedEvent.userShadowBearing.toFixed(1)}° ➔ Qibla: ${selectedEvent.userQiblaBearing.toFixed(1)}°`
+              : `Ombre : ${selectedEvent.userShadowBearing.toFixed(1)}° ➔ Qibla : ${selectedEvent.userQiblaBearing.toFixed(1)}°`
+          }
+          belowHorizonText={
+            isRTL
+              ? 'الشمس تحت الأفق\nالظاهرة غير مرئية محلياً'
+              : isEn
+              ? 'Sun below horizon\nAlignment not locally visible'
+              : "Soleil sous l'horizon\nAlignement non observable localement"
+          }
+          sunImage={SUN_IMG}
+          palette={chartPalette}
+        />
+      )}
+
+      {visualMode === 'zenith' && (
+        <TaamudZenithGnomon
+          shadowLabel={
+            isRTL
+              ? `الظل ≈ ${toArabicDigits((selectedEvent.shadowMmPerMeter < 0.05 ? '0' : selectedEvent.shadowMmPerMeter.toFixed(1)).replace('.', '٫'))} مم/م`
+              : isEn
+              ? `Shadow ≈ ${selectedEvent.shadowMmPerMeter < 0.05 ? '0' : selectedEvent.shadowMmPerMeter.toFixed(1)} mm/m`
+              : `Ombre ≈ ${selectedEvent.shadowMmPerMeter < 0.05 ? '0' : selectedEvent.shadowMmPerMeter.toFixed(1)} mm par mètre de gnomon`
+          }
+          zenithLabel={
+            isRTL
+              ? `الشمس على بعد ${kaabaZenithOffsetStr} من السمت التام (٩٠°)`
+              : isEn
+              ? `Sun at ${kaabaZenithOffsetStr} from perfect zenith (90°)`
+              : `Soleil à ${kaabaZenithOffsetStr} du zénith parfait (90°)`
+          }
+          sunImage={SUN_IMG}
+          kaabaImage={KAABA_CREAM_IMG}
+          palette={chartPalette}
+        />
+      )}
+
+      {visualMode === 'map' && (
+        <TaamudVisibilityMap
+          angularDistanceDeg={gcKaabaUser.angularDeg}
+          bearingFromKaabaDeg={gcKaabaUser.bearingDeg}
+          userLabel={
+            isRTL
+              ? `${cityName || 'الموقع'} · ${toArabicDigits(Math.round(gcKaabaUser.distanceKm))} كم`
+              : isEn
+              ? `${cityName || 'GPS Location'} · ${Math.round(gcKaabaUser.distanceKm).toLocaleString('en-US')} km`
+              : `${cityName || 'Position GPS'} · ${Math.round(gcKaabaUser.distanceKm).toLocaleString('fr-FR')} km`
+          }
+          isSunUp={selectedEvent.isSunUpAtUserLocation}
+          cardinals={chartCardinals}
+          dayLabel={isRTL ? 'نهار (الشمس طالعة)' : isEn ? 'Day (Sun up)' : 'Jour (Soleil levé)'}
+          nightLabel={isRTL ? 'ليل (الشمس غاربة)' : isEn ? 'Night (Sun down)' : 'Nuit (Soleil couché)'}
+          terminatorLabel={isRTL ? 'خط الغلس (٩٠٫٨°)' : isEn ? 'Terminator (90.8°)' : 'Terminateur (90,8°)'}
+          statusText={
+            selectedEvent.isSunUpAtUserLocation
+              ? (isRTL ? '✓ الظاهرة قابلة للرصد من موقعكم' : isEn ? '✓ Observable from your location' : '✓ Phénomène observable depuis votre position')
+              : (isRTL ? '✕ الظاهرة غير قابلة للرصد (ليل محلي)' : isEn ? '✕ Not observable (local night)' : '✕ Phénomène non observable (nuit locale)')
+          }
+          kaabaImage={KAABA_CREAM_IMG}
+          palette={chartPalette}
+        />
+      )}
+    </View>
 
         {/* ── TÉLÉMÉTRIE & MÉTRIQUES SCIENTIFIQUES HAUTE LISIBILITÉ ── */}
         <View style={[styles.telemetryCard, { backgroundColor: theme.cardAlt, borderColor: theme.line }]}>
@@ -1825,6 +2115,33 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+  },
+  visualModeContainer: {
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  visualModeScroll: {
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 2,
+    paddingVertical: 2,
+  },
+  visualModePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 5,
+  },
+  visualModePillActive: {
+    borderWidth: 1.5,
+  },
+  visualModePillText: {
+    fontSize: 10.5,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
   },
   canvasBox: {
     borderRadius: 12,
