@@ -78,13 +78,13 @@
 
 | Tableau de Bord | Heures de Prière | Calendrier Hégirien | Météo |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_1.png" width="220" alt="Tableau de Bord" /> | <img src="assets/screenshots/sc_2.png" width="220" alt="Heures de Prière" /> | <img src="assets/screenshots/sc_3.png" width="220" alt="Calendrier Hégirien" /> | <img src="assets/screenshots/sc_4.png" width="220" alt="Météo" /> |
+| <img src="assets/screenshots/sc_fr/sc_1.png" width="220" alt="Tableau de Bord" /> | <img src="assets/screenshots/sc_fr/sc_2.png" width="220" alt="Heures de Prière" /> | <img src="assets/screenshots/sc_fr/sc_3.png" width="220" alt="Calendrier Hégirien" /> | <img src="assets/screenshots/sc_fr/sc_4.png" width="220" alt="Météo" /> |
 
 <br>
 
 | Saint Coran | Bordeaux Impérial | Café Précieux | Mode Sombre |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_5.png" width="220" alt="Saint Coran" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="Bordeaux Impérial" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="Café Précieux" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="Mode Sombre" /> |
+| <img src="assets/screenshots/sc_fr/sc_5.png" width="220" alt="Saint Coran" /> | <img src="assets/screenshots/sc_fr/sc_6.png" width="220" alt="Bordeaux Impérial" /> | <img src="assets/screenshots/sc_fr/sc_7.png" width="220" alt="Café Précieux" /> | <img src="assets/screenshots/sc_fr/sc_8.png" width="220" alt="Mode Sombre" /> |
 
 </div>
 
@@ -251,7 +251,7 @@ Conçue dans un esprit d'autonomie et de pureté, l'application fonctionne de ma
 <table>
 <tr>
 <td width="260" align="center" valign="top">
-  <img src="assets/screenshots/OSD/osd_1.png" width="220" alt="Mode AOD / OSD · Veilleuse Céleste" style="border-radius: 16px;" />
+  <img src="assets/screenshots/AOD/aod_1.png" width="220" alt="Mode AOD / OSD · Veilleuse Céleste" style="border-radius: 16px;" />
 </td>
 <td valign="top">
 
@@ -466,7 +466,7 @@ Wal-Asr intègre **8 widgets écran d'accueil natifs** haute précision, entièr
 
 | Dashboard Intégral (4×4) | Suite Multi-Widgets (5 en 1) | Dashboard Céleste (4×4) | Dashboard Météo (4×2) |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/widgets/sc_1_1.png" width="220" alt="Dashboard Intégral 4x4" /> | <img src="assets/screenshots/widgets/sc_1_2.png" width="220" alt="Suite Multi-Widgets 4x2, 4x1, 2x2" /> | <img src="assets/screenshots/widgets/sc_1_3.png" width="220" alt="Dashboard Céleste 4x4" /> | <img src="assets/screenshots/widgets/sc_1_4.png" width="220" alt="Dashboard Météo 4x2" /> |
+| <img src="assets/screenshots/widgets/w_fr/sc_1_1.png" width="220" alt="Dashboard Intégral 4x4" /> | <img src="assets/screenshots/widgets/w_fr/sc_1_2.png" width="220" alt="Suite Multi-Widgets 4x2, 4x1, 2x2" /> | <img src="assets/screenshots/widgets/w_fr/sc_1_3.png" width="220" alt="Dashboard Céleste 4x4" /> | <img src="assets/screenshots/widgets/w_fr/sc_1_4.png" width="220" alt="Dashboard Météo 4x2" /> |
 
 </div>
 
@@ -476,14 +476,14 @@ Wal-Asr intègre **8 widgets écran d'accueil natifs** haute précision, entièr
 
 | # | Nom du Widget | Classe Provider Kotlin | Format | Présence sur Capture | Description & Spécificités |
 | :-: | :--- | :--- | :---: | :---: | :--- |
-| **1** | **Dashboard Intégral (Vue Totale & Marées)** | `PrayerWidgetDashboardProvider` | `4×4` | [Capture 1](assets/screenshots/widgets/sc_1_1.png) | Station panoramique complète : En-tête Ville & double date (grégorienne/hégirienne), bannière céleste animée en direct (soleil, dunes, minaret), 8 pastilles atmosphériques, prochaine prière avec barre de progression dynamique, grille complète des 6 prières (Fajr, Chourouq, Dhouhr, Asr, Maghrib, Icha), éphéméride des 4 phases lunaires (Premier quartier, Pleine lune, Dernier quartier, Nouvelle lune) avec illumination %, et prédiction des marées océaniques (flèche flux/reflux, heure, compte à rebours et coefficient). |
-| **2** | **Grille des 5 Prières (+ Chourouq)** | `PrayerWidgetProvider` | `4×2` | [Capture 2](assets/screenshots/widgets/sc_1_2.png) *(Haut)* | Référence ergonomique quotidienne : Badges Ville et Date, capsule héro de la prochaine prière avec compte à rebours, et tableau horizontal des 6 colonnes de prière avec mise en avant Bleu Pétrole / Or de la prière active. |
-| **3** | **Bandeau Prochaine Prière** | `PrayerWidgetHijriProvider` | `4×1` | [Capture 2](assets/screenshots/widgets/sc_1_2.png) *(2ᵉ rang)* | Bandeau ultra-fin pour tête d'écran : Astre solaire couchant, nom bilingue de la prière (*Maghrib / المغرب*), pilule interactive centrale avec compte à rebours (*dans 1 h 38 min*), et heure canonique d'entrée (*18:48*), sans cloche invasive. |
-| **4** | **Verset du Jour Spirituel** | `PrayerWidgetVerseProvider` | `4×2` | [Capture 2](assets/screenshots/widgets/sc_1_2.png) *(3ᵉ rang)* | Méditation coranique quotidienne : Badge d'en-tête thématique (*معية الله / Verset du jour*), calligraphie sacrée KFGQPC Hafs avec numérotation ornée, référence de sourate bilingue (*16:128 · سورة النحل*), et 4 boutons d'action (traduction FR, lecture audio, Mushaf, partage). |
-| **5** | **Prochaine Prière Compacte** | `PrayerWidgetSmallProvider` | `2×2` | [Capture 2](assets/screenshots/widgets/sc_1_2.png) *(Bas gauche)* | Tuile carrée épurée : Ville (*Dakar*), nom de la prière imminente, heure géante Outfit bold (*18:48*), capsule dynamique de compte à rebours (*dans 1 h 38 min*), et date hégirienne Umm Al-Qura. |
-| **6** | **Éphéméride Lunaire Carrée** | `PrayerWidgetHijriSquareProvider` | `2×2` | [Capture 2](assets/screenshots/widgets/sc_1_2.png) *(Bas droite)* | Calendrier lunaire et hégirien islamique : En-tête or avec croissant de lune (*LUNAIRE / HÉGIRIEN*), grand chiffre doré du jour islamique (*7*), nom du jour en arabe translittéré (*Al-Ahad*), et mois hégirien (*Joumada al-Oula 1448*). |
-| **7** | **Dashboard Céleste & Prières** | `PrayerWidgetCelestialProvider` | `4×4` | [Capture 3](assets/screenshots/widgets/sc_1_3.png) | Voûte céleste dynamique de plein jour ou crépuscule : Course du Soleil et de la Lune sur arc géodésique, minaret et dunes d'or, météo en direct avec 8 pastilles atmosphériques, prochaine prière avec barre de progression temporelle, et grille complète des 6 prières quotidiennes. |
-| **8** | **Dashboard Météo & Prières** | `PrayerWidgetFullProvider` | `4×2` | [Capture 4](assets/screenshots/widgets/sc_1_4.png) | Station météo épurée et prières : Double date, température et condition en direct (*30° Ensoleillé, ressenti 34°*), météo Lottie étalonnée avec compensation optique, 8 pastilles atmosphériques, et carte épurée de la prochaine prière avec barre de progression. |
+| **1** | **Dashboard Intégral (Vue Totale & Marées)** | `PrayerWidgetDashboardProvider` | `4×4` | [Capture 1](assets/screenshots/widgets/w_fr/sc_1_1.png) | Station panoramique complète : En-tête Ville & double date (grégorienne/hégirienne), bannière céleste animée en direct (soleil, dunes, minaret), 8 pastilles atmosphériques, prochaine prière avec barre de progression dynamique, grille complète des 6 prières (Fajr, Chourouq, Dhouhr, Asr, Maghrib, Icha), éphéméride des 4 phases lunaires (Premier quartier, Pleine lune, Dernier quartier, Nouvelle lune) avec illumination %, et prédiction des marées océaniques (flèche flux/reflux, heure, compte à rebours et coefficient). |
+| **2** | **Grille des 5 Prières (+ Chourouq)** | `PrayerWidgetProvider` | `4×2` | [Capture 2](assets/screenshots/widgets/w_fr/sc_1_2.png) *(Haut)* | Référence ergonomique quotidienne : Badges Ville et Date, capsule héro de la prochaine prière avec compte à rebours, et tableau horizontal des 6 colonnes de prière avec mise en avant Bleu Pétrole / Or de la prière active. |
+| **3** | **Bandeau Prochaine Prière** | `PrayerWidgetHijriProvider` | `4×1` | [Capture 2](assets/screenshots/widgets/w_fr/sc_1_2.png) *(2ᵉ rang)* | Bandeau ultra-fin pour tête d'écran : Astre solaire couchant, nom bilingue de la prière (*Maghrib / المغرب*), pilule interactive centrale avec compte à rebours (*dans 1 h 38 min*), et heure canonique d'entrée (*18:48*), sans cloche invasive. |
+| **4** | **Verset du Jour Spirituel** | `PrayerWidgetVerseProvider` | `4×2` | [Capture 2](assets/screenshots/widgets/w_fr/sc_1_2.png) *(3ᵉ rang)* | Méditation coranique quotidienne : Badge d'en-tête thématique (*معية الله / Verset du jour*), calligraphie sacrée KFGQPC Hafs avec numérotation ornée, référence de sourate bilingue (*16:128 · سورة النحل*), et 4 boutons d'action (traduction FR, lecture audio, Mushaf, partage). |
+| **5** | **Prochaine Prière Compacte** | `PrayerWidgetSmallProvider` | `2×2` | [Capture 2](assets/screenshots/widgets/w_fr/sc_1_2.png) *(Bas gauche)* | Tuile carrée épurée : Ville (*Dakar*), nom de la prière imminente, heure géante Outfit bold (*18:48*), capsule dynamique de compte à rebours (*dans 1 h 38 min*), et date hégirienne Umm Al-Qura. |
+| **6** | **Éphéméride Lunaire Carrée** | `PrayerWidgetHijriSquareProvider` | `2×2` | [Capture 2](assets/screenshots/widgets/w_fr/sc_1_2.png) *(Bas droite)* | Calendrier lunaire et hégirien islamique : En-tête or avec croissant de lune (*LUNAIRE / HÉGIRIEN*), grand chiffre doré du jour islamique (*7*), nom du jour en arabe translittéré (*Al-Ahad*), et mois hégirien (*Joumada al-Oula 1448*). |
+| **7** | **Dashboard Céleste & Prières** | `PrayerWidgetCelestialProvider` | `4×4` | [Capture 3](assets/screenshots/widgets/w_fr/sc_1_3.png) | Voûte céleste dynamique de plein jour ou crépuscule : Course du Soleil et de la Lune sur arc géodésique, minaret et dunes d'or, météo en direct avec 8 pastilles atmosphériques, prochaine prière avec barre de progression temporelle, et grille complète des 6 prières quotidiennes. |
+| **8** | **Dashboard Météo & Prières** | `PrayerWidgetFullProvider` | `4×2` | [Capture 4](assets/screenshots/widgets/w_fr/sc_1_4.png) | Station météo épurée et prières : Double date, température et condition en direct (*30° Ensoleillé, ressenti 34°*), météo Lottie étalonnée avec compensation optique, 8 pastilles atmosphériques, et carte épurée de la prochaine prière avec barre de progression. |
 
 ---
 

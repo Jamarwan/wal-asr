@@ -78,13 +78,13 @@
 
 | Dashboard | Prayer Times | Hijri Calendar | Weather |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_1.png" width="220" alt="Dashboard" /> | <img src="assets/screenshots/sc_2.png" width="220" alt="Prayer Times" /> | <img src="assets/screenshots/sc_3.png" width="220" alt="Hijri Calendar" /> | <img src="assets/screenshots/sc_4.png" width="220" alt="Weather" /> |
+| <img src="assets/screenshots/sc_en/sc_1.png" width="220" alt="Dashboard" /> | <img src="assets/screenshots/sc_en/sc_2.png" width="220" alt="Prayer Times" /> | <img src="assets/screenshots/sc_en/sc_3.png" width="220" alt="Hijri Calendar" /> | <img src="assets/screenshots/sc_en/sc_4.png" width="220" alt="Weather" /> |
 
 <br>
 
 | Holy Quran | Imperial Bordeaux | Precious Coffee | Dark Mode |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_5.png" width="220" alt="Holy Quran" /> | <img src="assets/screenshots/sc_6.png" width="220" alt="Imperial Bordeaux" /> | <img src="assets/screenshots/sc_7.png" width="220" alt="Precious Coffee" /> | <img src="assets/screenshots/sc_8.png" width="220" alt="Dark Mode" /> |
+| <img src="assets/screenshots/sc_en/sc_5.png" width="220" alt="Holy Quran" /> | <img src="assets/screenshots/sc_en/sc_6.png" width="220" alt="Imperial Bordeaux" /> | <img src="assets/screenshots/sc_en/sc_7.png" width="220" alt="Precious Coffee" /> | <img src="assets/screenshots/sc_en/sc_8.png" width="220" alt="Dark Mode" /> |
 
 </div>
 
@@ -220,7 +220,7 @@ Designed with complete autonomy and purity in mind, the application operates **1
 <table>
 <tr>
 <td width="260" align="center" valign="top">
-  <img src="assets/screenshots/OSD/osd_1.png" width="220" alt="AOD / OSD Mode · Celestial Nightstand" style="border-radius: 16px;" />
+  <img src="assets/screenshots/AOD/aod_1_en.png" width="220" alt="AOD / OSD Mode · Celestial Nightstand" style="border-radius: 16px;" />
 </td>
 <td valign="top">
 
@@ -316,7 +316,7 @@ Wal-Asr provides **8 high-precision native home screen widgets**, fully customiz
 
 | Full Dashboard (4×4) | Multi-Widget Suite (5-in-1) | Celestial Dashboard (4×4) | Weather Dashboard (4×2) |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/widgets/sc_1_1.png" width="220" alt="Full Dashboard 4x4" /> | <img src="assets/screenshots/widgets/sc_1_2.png" width="220" alt="Multi-Widget Suite 4x2, 4x1, 2x2" /> | <img src="assets/screenshots/widgets/sc_1_3.png" width="220" alt="Celestial Dashboard 4x4" /> | <img src="assets/screenshots/widgets/sc_1_4.png" width="220" alt="Weather Dashboard 4x2" /> |
+| <img src="assets/screenshots/widgets/w_en/sc_1_1.png" width="220" alt="Full Dashboard 4x4" /> | <img src="assets/screenshots/widgets/w_en/sc_1_2.png" width="220" alt="Multi-Widget Suite 4x2, 4x1, 2x2" /> | <img src="assets/screenshots/widgets/w_en/sc_1_3.png" width="220" alt="Celestial Dashboard 4x4" /> | <img src="assets/screenshots/widgets/w_en/sc_1_4.png" width="220" alt="Weather Dashboard 4x2" /> |
 
 </div>
 
@@ -326,14 +326,14 @@ Wal-Asr provides **8 high-precision native home screen widgets**, fully customiz
 
 | # | Widget Name | Kotlin Provider Class | Format | Shown in Screenshot | Description & Key Features |
 | :-: | :--- | :--- | :---: | :---: | :--- |
-| **1** | **Full Dashboard (Total View & Tides)** | `PrayerWidgetDashboardProvider` | `4×4` | [Screenshot 1](assets/screenshots/widgets/sc_1_1.png) | Comprehensive station: Location & dual Gregorian/Hijri dates, live animated celestial banner (Sun, dunes, minaret), 8 atmospheric chips, upcoming prayer hero with dynamic progress bar, full 6-prayer grid (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha), 4-phase lunar calendar with % illumination, and oceanic tides prediction (flood/ebb arrow, time, countdown, and coefficient). |
-| **2** | **5 Prayers (+ Sunrise) Grid** | `PrayerWidgetProvider` | `4×2` | [Screenshot 2](assets/screenshots/widgets/sc_1_2.png) *(Top)* | Daily ergonomic reference: City & Date badges, upcoming prayer hero capsule with countdown, and horizontal 6-column prayer table with Petrol Blue / Gold highlight for the active prayer. |
-| **3** | **Next Prayer Banner** | `PrayerWidgetHijriProvider` | `4×1` | [Screenshot 2](assets/screenshots/widgets/sc_1_2.png) *(2nd row)* | Ultra-slim single-line header: Sunset solar indicator, bilingual prayer name (*Maghrib / المغرب*), central interactive pill with live countdown (*in 1 h 38 min*), and canonical entry time (*18:48*), without intrusive bell. |
-| **4** | **Spiritual Verse of the Day** | `PrayerWidgetVerseProvider` | `4×2` | [Screenshot 2](assets/screenshots/widgets/sc_1_2.png) *(3rd row)* | Daily Quranic reflection: Thematic header badge (*معية الله / Verse of the Day*), sacred KFGQPC Hafs calligraphy with ornamental ayah markers, bilingual surah citation (*16:128 · سورة النحل*), and 4 interactive buttons (FR translation, audio recitation, Mushaf reader, share). |
-| **5** | **Compact Next Prayer** | `PrayerWidgetSmallProvider` | `2×2` | [Screenshot 2](assets/screenshots/widgets/sc_1_2.png) *(Bottom-left)* | Sleek square tile: City (*Dakar*), upcoming prayer name, giant Outfit bold time (*18:48*), dynamic countdown capsule (*in 1 h 38 min*), and Umm Al-Qura Hijri date. |
-| **6** | **Square Hijri Ephemeris** | `PrayerWidgetHijriSquareProvider` | `2×2` | [Screenshot 2](assets/screenshots/widgets/sc_1_2.png) *(Bottom-right)* | Islamic lunar calendar: Gold crescent header (*LUNAIRE / HÉGIRIEN*), giant gold day numeral (*7*), transliterated day name (*Al-Ahad*), and current Hijri month (*Joumada al-Oula 1448*). |
-| **7** | **Celestial & Prayers Dashboard** | `PrayerWidgetCelestialProvider` | `4×4` | [Screenshot 3](assets/screenshots/widgets/sc_1_3.png) | Dynamic daylight or twilight celestial vault: Continuous Sun and Moon path along geodesic arc, golden dunes and minaret silhouette, live weather with 8 atmospheric chips, upcoming prayer with progress bar, and full 6-prayer daily grid. |
-| **8** | **Weather & Prayers Dashboard** | `PrayerWidgetFullProvider` | `4×2` | [Screenshot 4](assets/screenshots/widgets/sc_1_4.png) | Streamlined weather and prayer station: Dual dates, live temperature and condition (*30° Sunny, feels like 34°*), calibrated Lottie weather animation with optical scaling, 8 atmospheric chips, and sleek upcoming prayer card with timeline progress bar. |
+| **1** | **Full Dashboard (Total View & Tides)** | `PrayerWidgetDashboardProvider` | `4×4` | [Screenshot 1](assets/screenshots/widgets/w_en/sc_1_1.png) | Comprehensive station: Location & dual Gregorian/Hijri dates, live animated celestial banner (Sun, dunes, minaret), 8 atmospheric chips, upcoming prayer hero with dynamic progress bar, full 6-prayer grid (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha), 4-phase lunar calendar with % illumination, and oceanic tides prediction (flood/ebb arrow, time, countdown, and coefficient). |
+| **2** | **5 Prayers (+ Sunrise) Grid** | `PrayerWidgetProvider` | `4×2` | [Screenshot 2](assets/screenshots/widgets/w_en/sc_1_2.png) *(Top)* | Daily ergonomic reference: City & Date badges, upcoming prayer hero capsule with countdown, and horizontal 6-column prayer table with Petrol Blue / Gold highlight for the active prayer. |
+| **3** | **Next Prayer Banner** | `PrayerWidgetHijriProvider` | `4×1` | [Screenshot 2](assets/screenshots/widgets/w_en/sc_1_2.png) *(2nd row)* | Ultra-slim single-line header: Sunset solar indicator, bilingual prayer name (*Maghrib / المغرب*), central interactive pill with live countdown (*in 1 h 38 min*), and canonical entry time (*18:48*), without intrusive bell. |
+| **4** | **Spiritual Verse of the Day** | `PrayerWidgetVerseProvider` | `4×2` | [Screenshot 2](assets/screenshots/widgets/w_en/sc_1_2.png) *(3rd row)* | Daily Quranic reflection: Thematic header badge (*معية الله / Verse of the Day*), sacred KFGQPC Hafs calligraphy with ornamental ayah markers, bilingual surah citation (*16:128 · سورة النحل*), and 4 interactive buttons (FR translation, audio recitation, Mushaf reader, share). |
+| **5** | **Compact Next Prayer** | `PrayerWidgetSmallProvider` | `2×2` | [Screenshot 2](assets/screenshots/widgets/w_en/sc_1_2.png) *(Bottom-left)* | Sleek square tile: City (*Dakar*), upcoming prayer name, giant Outfit bold time (*18:48*), dynamic countdown capsule (*in 1 h 38 min*), and Umm Al-Qura Hijri date. |
+| **6** | **Square Hijri Ephemeris** | `PrayerWidgetHijriSquareProvider` | `2×2` | [Screenshot 2](assets/screenshots/widgets/w_en/sc_1_2.png) *(Bottom-right)* | Islamic lunar calendar: Gold crescent header (*LUNAIRE / HÉGIRIEN*), giant gold day numeral (*7*), transliterated day name (*Al-Ahad*), and current Hijri month (*Joumada al-Oula 1448*). |
+| **7** | **Celestial & Prayers Dashboard** | `PrayerWidgetCelestialProvider` | `4×4` | [Screenshot 3](assets/screenshots/widgets/w_en/sc_1_3.png) | Dynamic daylight or twilight celestial vault: Continuous Sun and Moon path along geodesic arc, golden dunes and minaret silhouette, live weather with 8 atmospheric chips, upcoming prayer with progress bar, and full 6-prayer daily grid. |
+| **8** | **Weather & Prayers Dashboard** | `PrayerWidgetFullProvider` | `4×2` | [Screenshot 4](assets/screenshots/widgets/w_en/sc_1_4.png) | Streamlined weather and prayer station: Dual dates, live temperature and condition (*30° Sunny, feels like 34°*), calibrated Lottie weather animation with optical scaling, 8 atmospheric chips, and sleek upcoming prayer card with timeline progress bar. |
 
 ---
 
