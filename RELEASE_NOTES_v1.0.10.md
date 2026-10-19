@@ -29,6 +29,8 @@ Mise à jour majeure consacrée au déploiement du moteur de rendu typographique
   - Chaque verset qui débute se positionne désormais immédiatement en dessous de la barre d'en-tête supérieure sans aucun vide résiduel (`viewPosition: 0, viewOffset: 8`), avec marge supérieure optimisée (`paddingTop: 8`) pendant la récitation pour une ergonomie de lecture parfaite.
 - **Accès Rapide au Sélecteur de Sourates** :
   - Un simple clic sur le badge/onglet « *Sourates (114)* » dans la barre d'onglets supérieure ouvre directement la modale de sélection complète des sourates (`SurahPickerModal`).
+- **Harmonisation Visuelle des Badges de Favoris** :
+  - Les badges de versets de l'onglet Favoris arborent désormais le fond plein officiel du thème (`theme.badgeBg` : Bleu Pétrole `#00798E` en mode clair, Émeraude Nuit `#0F4D44` en mode sombre) avec typographie en crème sacrée Wal-Asr (`#F2E7D2`) et contour or métallique, garantissant une lisibilité et un éclat luxueux.
 - **Localisation Arabe Intégrale du Mini-Lecteur Audio (`QuranMiniPlayer`)** :
   - Traduction arabe canonique du sélecteur de vitesse de lecture avec chiffres arabes orientaux (`١×`, `١٫٢٥×`, etc.).
   - Traduction des indicateurs de fin et du minuteur de veille (`نهاية السورة` / `مؤقت` / `مؤقت النوم`).

@@ -467,10 +467,10 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
-            innerBackgroundColor={theme.isDark ? theme.emeraldTint : theme.emeraldMuted}
+            innerBackgroundColor={theme.badgeBg}
           >
             <View style={styles.structureBadgeInner}>
-              <Text style={[styles.structureBadgeText, { color: theme.isDark ? theme.emeraldLight : theme.emerald }]}>
+              <Text style={[styles.structureBadgeText, { color: '#F2E7D2' }]}>
                 {item.surahName} {item.ayahNumber}
               </Text>
             </View>
