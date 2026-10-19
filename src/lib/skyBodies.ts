@@ -23,7 +23,7 @@ export const BANNER_SKY = {
     xMax: 1390,
     yHorizon: 375, // centre de l'astre à 0° de hauteur (aligné au ras du sol)
     yTop: -55,     // centre de l'astre au zénith (haute voûte céleste étendue)
-    pxPerDegBelow: 16,
+    pxPerDegBelow: 225, // Immersion complète du disque (r≈48.5px) dès le coucher franc (alt ≈ -0.22°)
 };
 
 const SAMPLE_MIN = 12;
@@ -289,10 +289,10 @@ export function skyTopForViewBox(viewBoxY: number): number {
 export function altitudeToY(alt: number, yTop: number = BANNER_SKY.yTop): number {
     const { yHorizon, pxPerDegBelow } = BANNER_SKY;
     // Projection altimétrique de la voûte céleste : de l'horizon (y=375) au zénith (yTop).
-    // Puissance 0.52 : préserve la hauteur du disque au-dessus de l'eau près de l'horizon (alt > 0)
+    // Puissance 0.55 : contact exact avec l'horizon au coucher et cohérence avec le graphique méridien
     // tout en assurant une transition douce et majestueuse jusqu'au zénith.
-    if (alt >= 0) return yHorizon - (yHorizon - yTop) * Math.pow(Math.min(alt, 90) / 90, 0.52);
-    return yHorizon - alt * pxPerDegBelow;
+    if (alt >= 0) return yHorizon - (yHorizon - yTop) * Math.pow(Math.min(alt, 90) / 90, 0.55);
+    return yHorizon - Math.max(-5, alt) * pxPerDegBelow;
 }
 
 /**
@@ -775,9 +775,9 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     const isEclipsingSun = distToSunPx < (rSun + rMoon);
     const isTotality = b.solarEclipse?.isTotality || (isEclipsingSun && distToSunPx <= rMoon - rSun);
 
-    // Soleil
-    const sunFade = smoothstep(-2, 0.5, b.sun.alt);
-    if (sunFade > 0.01) {
+    // Soleil : extinction complète dès le coucher effectif / Maghrib (alt ≈ -0.22°)
+    const sunFade = smoothstep(-0.22, 0.4, b.sun.alt);
+    if (sunFade > 0.005) {
         const warm = clamp(opt.warmth, 0, 1);
         const core = lerpHex('#fff6d5', '#ff9a3c', warm);
         const halo = lerpHex('#fff1b8', '#ff7a2a', warm);
@@ -817,9 +817,9 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
         }
     }
 
-    // Lune
-    const moonFade = smoothstep(-2, 0.5, b.moon.alt);
-    if (moonFade > 0.01) {
+    // Lune : extinction complète dès le coucher effectif / Moonset (alt ≈ -0.22°)
+    const moonFade = smoothstep(-0.22, 0.4, b.moon.alt);
+    if (moonFade > 0.005) {
         const nightness = 1 - smoothstep(-8, 4, opt.sunAlt);
         const moonOp = moonFade * cloudDim * lerp(0.55, 1, nightness);
         const cx = b.moon.x;

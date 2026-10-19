@@ -65,7 +65,13 @@ Mise à jour majeure consacrée au déploiement du moteur de rendu typographique
 - **Clarté du Compte à Rebours** : Masquage du timestamp système natif au profit de l'affichage net du compte à rebours précis et du nom de la prière dans la notification permanente et les rappels.
 - **Formulation Arabe Canonique** : Formatage soigné du temps restant en arabe (`خلال X س و Y د`).
 
+### 🌅 Dynamique Céleste de la Bannière & Synchronisation de l'Horizon
+- **Immersion et Disparition Exacte au Maghrib** : Calibrage rigoureux de la vitesse d'immersion sous l'horizon (`pxPerDegBelow: 225`) et du fondu d'extinction (`smoothstep(-0.22, 0.4, alt)`), garantissant que le disque solaire et son éclat disparaissent complètement sous le sol désertique à l'instant précis du Maghrib ($Alt \le -0.22^\circ$), en parfaite cohérence avec le décompte de la prière et la carte céleste.
+- **Harmonisation d'Approche avec la Carte Céleste** : Ajustement de la projection altimétrique diurne (`p = 0.55`) pour que le premier contact du Soleil avec l'horizon (~$1{,}7^\circ$) concorde fidèlement avec la ligne d'horizon du graphique céleste méridien.
+- **Généralisation Lunaire** : Application des mêmes lois physiques au coucher de la Lune pour une immersion et une extinction impeccables.
+
 ---
+
 
 ### 🛠️ Architecture, Versioning & Déploiement
 - **Maintien de la Version Officielle** : Version `1.0.10` (Code `11`).
