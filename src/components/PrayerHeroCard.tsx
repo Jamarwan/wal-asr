@@ -26,6 +26,18 @@ export function PrayerHeroCard({
 
   // Format remaining time nicely according to language
   const formattedRemaining = React.useMemo(() => {
+    if (prayer.timeRemainingMs <= 0) {
+      return language === 'en' ? 'now' : language === 'ar' ? 'الآن' : 'maintenant';
+    }
+    // Dernière minute : décompte précis en secondes
+    if (prayer.timeRemainingMs < 60000) {
+      const s = Math.ceil(prayer.timeRemainingMs / 1000);
+      if (s <= 0) return language === 'en' ? 'now' : language === 'ar' ? 'الآن' : 'maintenant';
+      if (language === 'ar') return `خلال ${toArabicDigits(s)} ث`;
+      if (language === 'en') return `in ${s}s`;
+      return `dans ${s} s`;
+    }
+
     const hours = Math.floor(prayer.timeRemainingMs / 3600000);
     const mins = Math.floor((prayer.timeRemainingMs % 3600000) / 60000);
     if (language === 'ar') {

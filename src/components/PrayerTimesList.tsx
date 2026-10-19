@@ -245,6 +245,14 @@ export function PrayerTimesList({
 
   const getRemainingForPrayer = (pDate: Date) => {
     const ms = Math.max(0, pDate.getTime() - Date.now());
+    if (ms <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
+    if (ms < 60000) {
+      const s = Math.ceil(ms / 1000);
+      if (s <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
+      if (lang === 'ar') return `خلال ${toArabicDigits(s)} ث`;
+      if (lang === 'en') return `in ${s}s`;
+      return `dans ${s} s`;
+    }
     const hours = Math.floor(ms / 3600000);
     const mins = Math.floor((ms % 3600000) / 60000);
     if (lang === 'ar') {
@@ -262,6 +270,14 @@ export function PrayerTimesList({
   const formattedRemaining = useMemo(() => {
     if (!prayerSummary) return null;
     const ms = prayerSummary.timeRemainingMs;
+    if (ms <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
+    if (ms < 60000) {
+      const s = Math.ceil(ms / 1000);
+      if (s <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
+      if (lang === 'ar') return `خلال ${toArabicDigits(s)} ث`;
+      if (lang === 'en') return `in ${s}s`;
+      return `dans ${s} s`;
+    }
     const hours = Math.floor(ms / 3600000);
     const mins = Math.floor((ms % 3600000) / 60000);
     if (lang === 'ar') {

@@ -679,14 +679,6 @@ function MainScreen({
     return () => clearInterval(interval);
   }, [activeLat, activeLon, activeCityName, loadWeather]);
 
-  // Live clock tick
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setNow(new Date());
-    }, 10000);
-    return () => clearInterval(interval);
-  }, []);
-
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     setNow(new Date());
@@ -710,6 +702,16 @@ function MainScreen({
     undefined,
     { language: settings.language, jumuahOnFriday: true }
   );
+
+  // Live clock tick : 1s dans la dernière minute pour décompte précis en secondes, 10s le reste du temps
+  const isLastMinute = prayer.timeRemainingMs > 0 && prayer.timeRemainingMs <= 60000;
+  useEffect(() => {
+    const intervalTime = isLastMinute ? 1000 : 10000;
+    const interval = setInterval(() => {
+      setNow(new Date());
+    }, intervalTime);
+    return () => clearInterval(interval);
+  }, [isLastMinute]);
 
   const ephem = calculateEphemeris(activeLat, activeLon, now, {
     pressureHpa: weather.surfacePressureHpa,

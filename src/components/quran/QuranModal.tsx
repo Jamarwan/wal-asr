@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   FlatList,
+  GestureResponderEvent,
   Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -17,6 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useTheme } from '../../theme/ThemeContext';
 import { GoldBorderCard } from '../GoldBorderCard';
@@ -613,6 +616,143 @@ export const QuranModal: React.FC<Props> = ({
   const topTabsScrollRef = useRef<ScrollView>(null);
   const { width: modalWidth } = useWindowDimensions();
 
+  // Floating header auto-hide during recitation (Approche B : masquage auto + rappel camembert / tap)
+  const [isHeaderTemporarilyVisible, setIsHeaderTemporarilyVisible] = useState<boolean>(false);
+  const headerAnim = useRef(new Animated.Value(0)).current; // 0 = visible, 1 = masqué
+  const camembertAnim = useRef(new Animated.Value(0)).current; // 0 = invisible, 1 = visible
+  const hideTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const isSearchFocusedRef = useRef<boolean>(false);
+  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+
+  const resetHideTimer = useCallback(() => {
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    if (audio.isPlaying && readingMode === 'translation') {
+      hideTimerRef.current = setTimeout(() => {
+        if (!isSearchFocusedRef.current) {
+          setIsHeaderTemporarilyVisible(false);
+          Animated.spring(headerAnim, {
+            toValue: 1,
+            friction: 8,
+            tension: 40,
+            useNativeDriver: true,
+          }).start();
+        }
+      }, 5000);
+    }
+  }, [audio.isPlaying, readingMode, headerAnim]);
+
+  const toggleHeaderTemporarily = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (!audio.isPlaying || readingMode !== 'translation') return;
+
+    if (isHeaderTemporarilyVisible) {
+      if (hideTimerRef.current) {
+        clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
+      }
+      setIsHeaderTemporarilyVisible(false);
+      Animated.spring(headerAnim, {
+        toValue: 1,
+        friction: 8,
+        tension: 40,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      setIsHeaderTemporarilyVisible(true);
+      Animated.spring(headerAnim, {
+        toValue: 0,
+        friction: 8,
+        tension: 40,
+        useNativeDriver: true,
+      }).start();
+      resetHideTimer();
+    }
+  }, [audio.isPlaying, readingMode, isHeaderTemporarilyVisible, headerAnim, resetHideTimer]);
+
+  useEffect(() => {
+    if (audio.isPlaying && readingMode === 'translation') {
+      if (!isHeaderTemporarilyVisible) {
+        Animated.parallel([
+          Animated.spring(headerAnim, {
+            toValue: 1,
+            friction: 8,
+            tension: 40,
+            useNativeDriver: true,
+          }),
+          Animated.spring(camembertAnim, {
+            toValue: 1,
+            friction: 8,
+            tension: 40,
+            useNativeDriver: true,
+          }),
+        ]).start();
+      }
+    } else {
+      if (hideTimerRef.current) {
+        clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
+      }
+      setIsHeaderTemporarilyVisible(false);
+      Animated.parallel([
+        Animated.spring(headerAnim, {
+          toValue: 0,
+          friction: 8,
+          tension: 40,
+          useNativeDriver: true,
+        }),
+        Animated.spring(camembertAnim, {
+          toValue: 0,
+          friction: 8,
+          tension: 40,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+
+    return () => {
+      if (hideTimerRef.current) {
+        clearTimeout(hideTimerRef.current);
+      }
+    };
+  }, [audio.isPlaying, readingMode, isHeaderTemporarilyVisible, headerAnim, camembertAnim]);
+
+  const handleScreenTouchStart = (e: GestureResponderEvent) => {
+    touchStartRef.current = {
+      x: e.nativeEvent.pageX,
+      y: e.nativeEvent.pageY,
+      time: Date.now(),
+    };
+  };
+
+  const handleScreenTouchEnd = (e: GestureResponderEvent) => {
+    if (!touchStartRef.current) return;
+    const dx = Math.abs(e.nativeEvent.pageX - touchStartRef.current.x);
+    const dy = Math.abs(e.nativeEvent.pageY - touchStartRef.current.y);
+    const dt = Date.now() - touchStartRef.current.time;
+    touchStartRef.current = null;
+
+    if (dx < 12 && dy < 12 && dt < 280) {
+      if (audio.isPlaying && readingMode === 'translation') {
+        toggleHeaderTemporarily();
+      }
+    }
+  };
+
+  const headerTranslateY = headerAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -floatingHeaderHeight - 35],
+  });
+
+  const headerOpacity = headerAnim.interpolate({
+    inputRange: [0, 0.7, 1],
+    outputRange: [1, 0.3, 0],
+  });
+
+  const isHeaderInteractable = !audio.isPlaying || isHeaderTemporarilyVisible;
+
   // Keep screen awake according to settings
   useEffect(() => {
     const shouldKeepAwake =
@@ -811,6 +951,7 @@ export const QuranModal: React.FC<Props> = ({
   const currentTabQuery = searchQueries[activeTab] || '';
 
   const handleSearchChange = (text: string) => {
+    resetHideTimer();
     setSearchQueries((prev) => ({
       ...prev,
       [activeTab]: text,
@@ -818,6 +959,7 @@ export const QuranModal: React.FC<Props> = ({
   };
 
   const handleClearSearch = () => {
+    resetHideTimer();
     setSearchQueries((prev) => ({
       ...prev,
       [activeTab]: '',
@@ -1071,6 +1213,7 @@ export const QuranModal: React.FC<Props> = ({
   );
 
   const handleTabPress = useCallback((tabKey: QuranTabKey) => {
+    resetHideTimer();
     setActiveTab(tabKey);
     setVisitedTabs((prev) => {
       if (prev.has(tabKey)) return prev;
@@ -1083,7 +1226,7 @@ export const QuranModal: React.FC<Props> = ({
       quranPagerRef.current?.scrollTo({ x: idx * modalWidth, animated: true });
       topTabsScrollRef.current?.scrollTo({ x: Math.max(0, idx * 80 - 40), animated: true });
     }
-  }, [modalWidth]);
+  }, [modalWidth, resetHideTimer]);
 
   const handleJumpToAyah = useCallback((surahNumber: number, ayahNumber: number) => {
     setSearchQueries((prev) => ({ ...prev, surah: '' }));
@@ -1106,6 +1249,7 @@ export const QuranModal: React.FC<Props> = ({
   };
 
   const increaseFontSize = () => {
+    resetHideTimer();
     if (onSaveSettings) {
       onSaveSettings({
         quranSettings: {
@@ -1118,6 +1262,7 @@ export const QuranModal: React.FC<Props> = ({
   };
 
   const decreaseFontSize = () => {
+    resetHideTimer();
     if (onSaveSettings) {
       onSaveSettings({
         quranSettings: {
@@ -1130,6 +1275,7 @@ export const QuranModal: React.FC<Props> = ({
   };
 
   const toggleTranslationLang = () => {
+    resetHideTimer();
     if (onSaveSettings) {
       let nextLang: QuranTranslationLang = 'en';
       if (appLang === 'en') {
@@ -1628,7 +1774,11 @@ export const QuranModal: React.FC<Props> = ({
             />
           </View>
         ) : (
-          <View style={{ flex: 1 }}>
+          <View
+            style={{ flex: 1 }}
+            onTouchStart={handleScreenTouchStart}
+            onTouchEnd={handleScreenTouchEnd}
+          >
             <ScrollView
               ref={quranPagerRef}
               horizontal
@@ -2109,11 +2259,15 @@ export const QuranModal: React.FC<Props> = ({
         </ScrollView>
 
         {/* Îlot Flottant Fixe des Menus (Onglets + Barre de recherche / Lang / Taille) */}
-        <View
-          pointerEvents="box-none"
+        <Animated.View
+          pointerEvents={isHeaderInteractable ? 'box-none' : 'none'}
           style={[
             styles.floatingHeaderContainer,
             isRTL && { direction: 'rtl' },
+            {
+              transform: [{ translateY: headerTranslateY }],
+              opacity: headerOpacity,
+            },
           ]}
           onLayout={(e) => {
             const h = e.nativeEvent.layout.height;
@@ -2206,6 +2360,19 @@ export const QuranModal: React.FC<Props> = ({
                     ]}
                     value={currentTabQuery}
                     onChangeText={handleSearchChange}
+                    onFocus={() => {
+                      isSearchFocusedRef.current = true;
+                      if (hideTimerRef.current) {
+                        clearTimeout(hideTimerRef.current);
+                        hideTimerRef.current = null;
+                      }
+                    }}
+                    onBlur={() => {
+                      isSearchFocusedRef.current = false;
+                      if (audio.isPlaying && isHeaderTemporarilyVisible) {
+                        resetHideTimer();
+                      }
+                    }}
                     placeholder={getSearchPlaceholder(activeTab)}
                     placeholderTextColor={theme.textSecondary}
                     returnKeyType="search"
@@ -2313,7 +2480,7 @@ export const QuranModal: React.FC<Props> = ({
               </View>
             )}
           </GoldBorderCard>
-        </View>
+        </Animated.View>
       </View>
     )}
 
@@ -2373,6 +2540,56 @@ export const QuranModal: React.FC<Props> = ({
               onToggleMute={audio.toggleAudioMute}
             />
           </View>
+        )}
+
+        {/* Bouton doré camembert pour rappeler l'îlot masqué pendant la récitation */}
+        {readingMode !== 'mushaf' && (
+          <Animated.View
+            pointerEvents={audio.isPlaying ? 'auto' : 'none'}
+            style={[
+              styles.camembertFloatingBtnContainer,
+              isRTL ? { left: 16 } : { right: 16 },
+              {
+                bottom: isPlayerMinimized
+                  ? Math.max(insets.bottom, 16) + 12 + 58
+                  : Math.max(insets.bottom, 16) + 12 + 152,
+                opacity: camembertAnim,
+                transform: [
+                  {
+                    scale: camembertAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.5, 1],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            <TouchableOpacity
+              onPress={toggleHeaderTemporarily}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isRTL
+                  ? 'إظهار / إخفاء قائمة السور والبحث'
+                  : appLang === 'en'
+                  ? 'Show / hide navigation and search menu'
+                  : 'Afficher / masquer le menu de navigation et de recherche'
+              }
+            >
+              <GoldBorderCard
+                borderWidth={1.5}
+                borderRadius={24}
+                glow={true}
+                innerGradient={true}
+                style={styles.camembertGoldCard}
+              >
+                <View style={styles.camembertBtnInner}>
+                  <Ionicons name="pie-chart" size={21} color="#081c15" />
+                </View>
+              </GoldBorderCard>
+            </TouchableOpacity>
+          </Animated.View>
         )}
 
         {/* Sub Modals */}
@@ -3094,5 +3311,22 @@ const styles = StyleSheet.create({
   khatmahHeaderText: {
     fontSize: 12,
     fontFamily: 'Outfit_700Bold',
+  },
+  camembertFloatingBtnContainer: {
+    position: 'absolute',
+    zIndex: 110,
+  },
+  camembertGoldCard: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  camembertBtnInner: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

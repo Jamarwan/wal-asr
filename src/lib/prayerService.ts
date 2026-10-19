@@ -174,9 +174,18 @@ function weekdayAtLocation(d: Date, utcOffsetMinutes?: number): number {
  * (et non plus « dans 0 min »), puis la prière suivante prend le relais.
  */
 export function formatTimeRemaining(ms: number, lang: PrayerLanguage = 'fr'): string {
-  const totalMin = Math.ceil(Math.max(0, ms) / 60000);
-  if (totalMin <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
+  if (ms <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
 
+  // Moins de 60 secondes : décompte précis en secondes
+  if (ms < 60000) {
+    const s = Math.ceil(ms / 1000);
+    if (s <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
+    if (lang === 'ar') return `خلال ${toArabicDigits(s)} ث`;
+    if (lang === 'en') return `in ${s}s`;
+    return `dans ${s} s`;
+  }
+
+  const totalMin = Math.ceil(Math.max(0, ms) / 60000);
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   const mm = String(m).padStart(2, '0');
