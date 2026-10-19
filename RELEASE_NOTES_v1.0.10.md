@@ -1,0 +1,53 @@
+# 🌟 Wal-Asr v1.0.10 · Typographie Native des Widgets, Veilleuse AOD & Perfection Multilingue
+
+Mise à jour majeure consacrée au déploiement du moteur de rendu typographique natif des 8 widgets Android (polices de référence Outfit et KFGQPC Uthmanic Hafs), à l'accès direct à la veilleuse de chevet OLED / AOD depuis l'en-tête, à l'internationalisation intégrale du partage de versets coraniques, ainsi qu'aux perfectionnements bilingues et à la numération arabe orientale de la télémétrie du Ta'āmud et des widgets.
+
+---
+
+### 📱 Widgets Android & Typographie Native Haute Fidélité
+- **Nouveau Moteur Typographique Dédié (`WidgetTypographyRenderer`)** : Dessin vectoriel haute performance directement sur Bitmaps pour l'ensemble des 8 widgets officiels de l'écran d'accueil, garantissant l'utilisation inaltérable des typographies de référence (`Outfit` Medium, SemiBold, Bold et police sacrée `KFGQPC Uthmanic Hafs`).
+- **Indépendance Totale vis-à-vis des Surcouches Constructeurs** : Élimination définitive des substitutions arbitraires de polices imposées par certains fabricants (Samsung OneUI, Xiaomi HyperOS, Google Pixel, etc.).
+- **Localisation Arabe Intégrale des Données des Widgets** :
+  - Conversion rigoureuse de toutes les métriques en chiffres arabes orientaux : dates grégoriennes et hégiriennes, heures de lever/coucher du soleil, température météo, humidité (`٪`), vitesse du vent (`كم/س`), pourcentages d'avancement (`٪ منقضٍ`), heures et comptes à rebours des marées, et heure de la prière précédente.
+  - Traduction automatique du nom de la ville en arabe depuis le référentiel géographique.
+  - Nettoyage et harmonisation des préfixes temporels (`خلال`, `in`, `dans`).
+
+### 🌙 Veilleuse de Chevet & Mode AOD (Always-On Display)
+- **Bouton d'Accès Direct dans l'En-tête** : Nouvel icône-bouton vectoriel OLED dans la barre supérieure de l'application permettant d'activer la veilleuse de chevet d'un simple geste, avec retour visuel lumineux d'état.
+- **Compatibilité Renforcée Android 13+ (API 33+)** : Enregistrement sécurisé du récepteur d'alimentation secteur (`ACTION_POWER_CONNECTED` / `DISCONNECTED`) avec le drapeau `Context.RECEIVER_EXPORTED` et double niveau de secours applicatif, prévenant toute interruption ou avertissement système.
+
+### 📖 Expérience Coranique, Tafsir & Partage Multilingue
+- **Partage Multilingue de Versets (`VerseShareModal`)** : Prise en charge native et intégrale des exports texte et image vectorielle en trois langues :
+  - **Anglais** : `Surah [Nom] ([Romanisé]) [X:Y]`, traduction anglaise, et filigrane officiel `✦ Shared from Wal-Asr`.
+  - **Arabe** : `سورة [الاسم] [X:Y]`, texte coranique sacré et filigrane officiel `✦ مشارك عبر والعصر`.
+  - **Français** : `Sourate [Nom] ([Romanisé]) [X:Y]`, traduction française, et filigrane officiel `✦ Partagé depuis Wal-Asr`.
+- **Alignement Automatique de la Langue du Coran** : Dans l'onboarding et les paramètres, la langue des traductions coraniques s'harmonise automatiquement avec la langue de l'interface (`en` pour anglais, `ar_only` pour arabe, `fr` pour français), évitant l'affichage involontaire des sous-titres français lors d'une sélection en langue étrangère.
+- **Navigation & Repères Liturgiques** : Libellés bilingues et arabes adaptés pour les cartes de Hizb, de Juz, de prosternations (Sajda) et pour le verset du jour.
+
+### 🕋 Télémétrie du Ta'āmud & Internationalisation RTL
+- **Numération Arabe Orientale Exhaustive** : Rendu des données numériques et angulaires en chiffres arabes orientaux en interface arabe : citation coranique (`٢٥:٤٥-٤٦`), cycle céleste (`دورة عام ٢٠٢٧`), horodatages (`١٢:١٧` بتوقيت مكة), rapport métrique de l'ombre (`الظل ٠٫٥٠×`) et altitude solaire (`٥٦٫٣٠°`).
+- **Traductions Anglaises du Schéma Vectoriel Interactif** : Intégration complète des libellés du gnomon (`Shadow`, `Qibla Axis`, `Qibla Direction = Sun Direction`).
+- **Alignements RTL Structurés** : Ancrage à droite (`flex-end`) des cartouches d'horodatage et des tuiles d'observation gnomonique.
+
+### 🔔 Notifications de Prière & Écoute de l'Adhan
+- **Clarté du Compte à Rebours** : Masquage du timestamp système natif au profit de l'affichage net du compte à rebours précis et du nom de la prière dans la notification permanente et les rappels.
+- **Formulation Arabe Canonique** : Formatage soigné du temps restant en arabe (`خلال X س و Y د`).
+
+---
+
+### 🛠️ Architecture, Versioning & Déploiement
+- **Montée de version applicative** : Passage officiel à la version `1.0.10` (Code `11`).
+- **Synchronisation dynamique intégrale** : Alignement strict dans `app.json`, `package.json`, `android/app/build.gradle` et `SettingsModal.tsx`.
+- **Validation TypeScript Stricte** : `tsc --noEmit` validé à 0 erreur.
+- **Distribution** : Prise en charge native d'Obtainium et des Releases GitHub avec compilation CI/CD automatique.
+
+---
+
+### 📦 Informations sur l'exécutable
+| Propriété | Valeur |
+| :--- | :--- |
+| **Fichier** | `walasr.apk` |
+| **Version** | `1.0.10` (Code `11`) |
+| **Système requis** | Android 7.0+ (Nougat) à Android 15/16 (API 24 à 36) |
+| **Architecture** | `arm64-v8a` |
+| **Licence** | GNU GPLv3 — 100% Autonome, sans publicité, sans traçage |
