@@ -617,12 +617,32 @@ export const QuranModal: React.FC<Props> = ({
   const { width: modalWidth } = useWindowDimensions();
 
   // Floating header auto-hide during recitation (Approche B : masquage auto + rappel camembert / tap)
+  const isHeaderTemporarilyVisibleRef = useRef<boolean>(false);
   const [isHeaderTemporarilyVisible, setIsHeaderTemporarilyVisible] = useState<boolean>(false);
   const headerAnim = useRef(new Animated.Value(0)).current; // 0 = visible, 1 = masqué
   const camembertAnim = useRef(new Animated.Value(0)).current; // 0 = invisible, 1 = visible
   const hideTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isSearchFocusedRef = useRef<boolean>(false);
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+
+  const setHeaderVisibleState = useCallback((visible: boolean) => {
+    isHeaderTemporarilyVisibleRef.current = visible;
+    setIsHeaderTemporarilyVisible(visible);
+  }, []);
+
+  const hideHeaderNow = useCallback(() => {
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    setHeaderVisibleState(false);
+    Animated.spring(headerAnim, {
+      toValue: 1,
+      friction: 8,
+      tension: 40,
+      useNativeDriver: true,
+    }).start();
+  }, [headerAnim, setHeaderVisibleState]);
 
   const resetHideTimer = useCallback(() => {
     if (hideTimerRef.current) {
@@ -632,70 +652,58 @@ export const QuranModal: React.FC<Props> = ({
     if (audio.isPlaying && readingMode === 'translation') {
       hideTimerRef.current = setTimeout(() => {
         if (!isSearchFocusedRef.current) {
-          setIsHeaderTemporarilyVisible(false);
-          Animated.spring(headerAnim, {
-            toValue: 1,
-            friction: 8,
-            tension: 40,
-            useNativeDriver: true,
-          }).start();
+          hideHeaderNow();
         }
       }, 5000);
     }
-  }, [audio.isPlaying, readingMode, headerAnim]);
+  }, [audio.isPlaying, readingMode, hideHeaderNow]);
+
+  const showHeaderTemporarily = useCallback(() => {
+    setHeaderVisibleState(true);
+    Animated.spring(headerAnim, {
+      toValue: 0,
+      friction: 8,
+      tension: 40,
+      useNativeDriver: true,
+    }).start();
+    resetHideTimer();
+  }, [headerAnim, setHeaderVisibleState, resetHideTimer]);
 
   const toggleHeaderTemporarily = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (!audio.isPlaying || readingMode !== 'translation') return;
 
-    if (isHeaderTemporarilyVisible) {
-      if (hideTimerRef.current) {
-        clearTimeout(hideTimerRef.current);
-        hideTimerRef.current = null;
-      }
-      setIsHeaderTemporarilyVisible(false);
-      Animated.spring(headerAnim, {
-        toValue: 1,
-        friction: 8,
-        tension: 40,
-        useNativeDriver: true,
-      }).start();
+    if (isHeaderTemporarilyVisibleRef.current) {
+      hideHeaderNow();
     } else {
-      setIsHeaderTemporarilyVisible(true);
-      Animated.spring(headerAnim, {
-        toValue: 0,
-        friction: 8,
-        tension: 40,
-        useNativeDriver: true,
-      }).start();
-      resetHideTimer();
+      showHeaderTemporarily();
     }
-  }, [audio.isPlaying, readingMode, isHeaderTemporarilyVisible, headerAnim, resetHideTimer]);
+  }, [audio.isPlaying, readingMode, hideHeaderNow, showHeaderTemporarily]);
 
+  // Transition play/pause de la récitation audio
   useEffect(() => {
     if (audio.isPlaying && readingMode === 'translation') {
-      if (!isHeaderTemporarilyVisible) {
-        Animated.parallel([
-          Animated.spring(headerAnim, {
-            toValue: 1,
-            friction: 8,
-            tension: 40,
-            useNativeDriver: true,
-          }),
-          Animated.spring(camembertAnim, {
-            toValue: 1,
-            friction: 8,
-            tension: 40,
-            useNativeDriver: true,
-          }),
-        ]).start();
-      }
-    } else {
+      setHeaderVisibleState(false);
+      Animated.parallel([
+        Animated.spring(headerAnim, {
+          toValue: 1,
+          friction: 8,
+          tension: 40,
+          useNativeDriver: true,
+        }),
+        Animated.spring(camembertAnim, {
+          toValue: 1,
+          friction: 8,
+          tension: 40,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else if (!audio.isPlaying) {
       if (hideTimerRef.current) {
         clearTimeout(hideTimerRef.current);
         hideTimerRef.current = null;
       }
-      setIsHeaderTemporarilyVisible(false);
+      setHeaderVisibleState(false);
       Animated.parallel([
         Animated.spring(headerAnim, {
           toValue: 0,
@@ -711,15 +719,24 @@ export const QuranModal: React.FC<Props> = ({
         }),
       ]).start();
     }
+  }, [audio.isPlaying, readingMode, headerAnim, camembertAnim, setHeaderVisibleState]);
 
+  // Nettoyage sécurisé du timer à l'unmount
+  useEffect(() => {
     return () => {
       if (hideTimerRef.current) {
         clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
       }
     };
-  }, [audio.isPlaying, readingMode, isHeaderTemporarilyVisible, headerAnim, camembertAnim]);
+  }, []);
 
   const handleScreenTouchStart = (e: GestureResponderEvent) => {
+    // Si l'utilisateur touche la zone supérieure de l'îlot flottant, ignorer complètement pour laisser interagir les menus et la recherche
+    if (e.nativeEvent.pageY < floatingHeaderHeight + 60) {
+      touchStartRef.current = null;
+      return;
+    }
     touchStartRef.current = {
       x: e.nativeEvent.pageX,
       y: e.nativeEvent.pageY,
@@ -729,12 +746,17 @@ export const QuranModal: React.FC<Props> = ({
 
   const handleScreenTouchEnd = (e: GestureResponderEvent) => {
     if (!touchStartRef.current) return;
+    if (e.nativeEvent.pageY < floatingHeaderHeight + 60) {
+      touchStartRef.current = null;
+      return;
+    }
     const dx = Math.abs(e.nativeEvent.pageX - touchStartRef.current.x);
     const dy = Math.abs(e.nativeEvent.pageY - touchStartRef.current.y);
     const dt = Date.now() - touchStartRef.current.time;
     touchStartRef.current = null;
 
     if (dx < 12 && dy < 12 && dt < 280) {
+      if (isSearchFocusedRef.current) return;
       if (audio.isPlaying && readingMode === 'translation') {
         toggleHeaderTemporarily();
       }
@@ -916,7 +938,8 @@ export const QuranModal: React.FC<Props> = ({
             flatListRef.current?.scrollToIndex({
               index: relativeIndex,
               animated: true,
-              viewPosition: 0.25,
+              viewPosition: 0,
+              viewOffset: 8,
             });
           } catch {
             setWindowStart(targetIndex);
@@ -951,7 +974,9 @@ export const QuranModal: React.FC<Props> = ({
   const currentTabQuery = searchQueries[activeTab] || '';
 
   const handleSearchChange = (text: string) => {
-    resetHideTimer();
+    if (!isSearchFocusedRef.current) {
+      resetHideTimer();
+    }
     setSearchQueries((prev) => ({
       ...prev,
       [activeTab]: text,
@@ -1225,6 +1250,10 @@ export const QuranModal: React.FC<Props> = ({
     if (idx !== -1) {
       quranPagerRef.current?.scrollTo({ x: idx * modalWidth, animated: true });
       topTabsScrollRef.current?.scrollTo({ x: Math.max(0, idx * 80 - 40), animated: true });
+    }
+    if (tabKey === 'surah') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      setIsSurahPickerVisible(true);
     }
   }, [modalWidth, resetHideTimer]);
 
@@ -1820,7 +1849,12 @@ export const QuranModal: React.FC<Props> = ({
                 keyExtractor={keyExtractorAyah}
                 contentContainerStyle={[
                   styles.listContent,
-                  { paddingTop: floatingHeaderHeight + 14 },
+                  {
+                    paddingTop:
+                      audio.isPlaying && readingMode === 'translation'
+                        ? 8
+                        : floatingHeaderHeight + 14,
+                  },
                   audio.surahNumber !== null && !isPlayerMinimized && { paddingBottom: 220 },
                 ]}
                 removeClippedSubviews={Platform.OS === 'android'}
@@ -2366,10 +2400,17 @@ export const QuranModal: React.FC<Props> = ({
                         clearTimeout(hideTimerRef.current);
                         hideTimerRef.current = null;
                       }
+                      setHeaderVisibleState(true);
+                      Animated.spring(headerAnim, {
+                        toValue: 0,
+                        friction: 8,
+                        tension: 40,
+                        useNativeDriver: true,
+                      }).start();
                     }}
                     onBlur={() => {
                       isSearchFocusedRef.current = false;
-                      if (audio.isPlaying && isHeaderTemporarilyVisible) {
+                      if (audio.isPlaying && readingMode === 'translation') {
                         resetHideTimer();
                       }
                     }}

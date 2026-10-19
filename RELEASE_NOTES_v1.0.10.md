@@ -22,7 +22,11 @@ Mise à jour majeure consacrée au déploiement du moteur de rendu typographique
   - Bascule temps réel lors du changement de langue d'interface depuis la barre d'action supérieure.
 - **Masquage Dynamique & Rappel Intelligent de l'Îlot Flottant** :
   - Durant la récitation audio, l'îlot supérieur (onglets de navigation, barre de recherche, sélecteur de langue et de taille) s'escamote automatiquement avec une animation native fluide pour offrir une lecture plein écran 100% immersive.
-  - **Bouton Doré Camembert & Rappel par Toucher** : Présence d'un bouton flottant doré circulaire assorti au lecteur avec icône camembert (`pie-chart`) placé au-dessus du lecteur, ainsi que la détection d'un simple appui sur le texte coranique, permettant de faire redescendre temporairement l'îlot pendant 5 secondes (délai automatiquement rafraîchi lors de la saisie ou de l'ajustement de police).
+  - **Bouton Doré Camembert & Rappel par Toucher** : Présence d'un bouton flottant doré circulaire assorti au lecteur avec icône camembert (`pie-chart`) placé au-dessus du lecteur, ainsi que la détection d'un simple appui sur le texte coranique, permettant de faire redescendre temporairement l'îlot pendant 5 secondes (délai automatiquement rafraîchi lors des interactions, avec maintien de visibilité garanti pendant la saisie dans la barre de recherche).
+- **Positionnement Idéal du Verset en Récitation** :
+  - Chaque verset qui débute se positionne désormais immédiatement en dessous de la barre d'en-tête supérieure sans aucun vide résiduel (`viewPosition: 0, viewOffset: 8`), avec marge supérieure optimisée (`paddingTop: 8`) pendant la récitation pour une ergonomie de lecture parfaite.
+- **Accès Rapide au Sélecteur de Sourates** :
+  - Un simple clic sur le badge/onglet « *Sourates (114)* » dans la barre d'onglets supérieure ouvre directement la modale de sélection complète des sourates (`SurahPickerModal`).
 - **Localisation Arabe Intégrale du Mini-Lecteur Audio (`QuranMiniPlayer`)** :
   - Traduction arabe canonique du sélecteur de vitesse de lecture avec chiffres arabes orientaux (`١×`, `١٫٢٥×`, etc.).
   - Traduction des indicateurs de fin et du minuteur de veille (`نهاية السورة` / `مؤقت` / `مؤقت النوم`).
