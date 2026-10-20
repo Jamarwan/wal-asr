@@ -48,6 +48,8 @@ import { useQuranAudio } from '../quran/useQuranAudio';
 import { VerseShareModal } from './quran/VerseShareModal';
 import { SURAH_LOADERS } from '../quran/surahLoaders';
 import { QuranTranslationLang } from '../quran/types';
+import { RECITERS_CATALOG, normalizeReciterId } from '../quran/recitersCatalog';
+import { setReciter } from '../quran/quranService';
 
 import { useTheme } from '../theme/ThemeContext';
 import { formatHighPrecisionCoordinates } from '../lib/astronomyMetrics';
@@ -835,6 +837,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const styles = useMemo(() => getStyles(colors, isDark, isRTL), [colors, isDark, isRTL]);
   const [activeTab, setActiveTab] = useState<TabType>('location');
   const tabsScrollRef = React.useRef<ScrollView>(null);
+  const mainBodyScrollRef = React.useRef<ScrollView>(null);
   const slideAnim = React.useRef(new Animated.Value(0)).current;
   const [shouldRender, setShouldRender] = useState(visible);
 
@@ -856,6 +859,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleTabPress = (tabKey: TabType, index: number) => {
     setActiveTab(tabKey);
+    mainBodyScrollRef.current?.scrollTo({ y: 0, animated: false });
     const layout = tabLayoutsRef.current[index];
     const viewportW = tabsViewportWidthRef.current;
     const targetX = layout && viewportW > 0
@@ -982,12 +986,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     return getAutomatedPrayerProfile(localSettings.selectedCity.country, undefined, localSettings.selectedCity.latitude, localSettings.selectedCity.longitude);
   }, [localSettings.locationMode, localSettings.selectedCity, gpsDetails]);
 
-  // Only reset active tab when the modal transitions from closed to open
+  // Only reset active tab and scroll to top when the modal transitions from closed to open
   const prevVisibleRef = React.useRef(visible);
   React.useEffect(() => {
     if (!prevVisibleRef.current && visible) {
       setActiveTab('location');
-      tabsScrollRef.current?.scrollTo({ x: 0, animated: false });
+      setTimeout(() => {
+        tabsScrollRef.current?.scrollTo({ x: 0, animated: false });
+        mainBodyScrollRef.current?.scrollTo({ y: 0, animated: false });
+      }, 60);
     }
     prevVisibleRef.current = visible;
   }, [visible]);
@@ -1940,7 +1947,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </View>
 
           {/* Content Body */}
-          <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: scrollBottomPadding }} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            ref={mainBodyScrollRef}
+            style={styles.body}
+            contentContainerStyle={{ paddingBottom: scrollBottomPadding }}
+            showsVerticalScrollIndicator={false}
+          >
             {/* TAB 1: LOCATION */}
             {activeTab === 'location' && (
               <View style={styles.tabContent}>
@@ -3157,33 +3169,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <View style={styles.methodsContainer}>
                   {(() => {
                     const rawReciterId = localSettings.quranSettings?.reciterId;
-                    const normalizedReciterId =
-                      rawReciterId === '7' ? 'mishary' :
-                      rawReciterId === '2' ? 'abdul_basit' :
-                      rawReciterId === '9' ? 'husary' :
-                      rawReciterId === '3' ? 'shuraim' :
-                      rawReciterId || 'mishary';
+                    const normalizedReciterId = normalizeReciterId(rawReciterId);
 
-                    return [
-                      { key: 'mishary', label: lang === 'ar' ? 'مشاري بن راشد العفاسي' : 'Mishary Rashid Alafasy' },
-                      { key: 'abdul_basit', label: lang === 'ar' ? 'عبد الباسط عبد الصمد' : 'AbdulBaset AbdulSamad' },
-                      { key: 'husary', label: lang === 'ar' ? 'محمود خليل الحصري' : 'Mahmoud Khalil Al-Husary' },
-                      { key: 'minshawi', label: lang === 'ar' ? 'محمد صديق المنشاوي' : 'Mohamed Siddiq El-Minshawi' },
-                      { key: 'ghamdi', label: lang === 'ar' ? 'سعد الغامدي' : 'Saad Al-Ghamdi' },
-                      { key: 'muaiqly', label: lang === 'ar' ? 'ماهر المعيقلي' : 'Maher Al-Muaiqly' },
-                      { key: 'shuraim', label: lang === 'ar' ? 'سعود الشريم' : 'Saud Al-Shuraim' },
-                    ].map((opt) => {
-                      const isSelected = normalizedReciterId === opt.key;
+                    return RECITERS_CATALOG.map((reciter) => {
+                      const isSelected = normalizedReciterId === reciter.id;
+                      const label = lang === 'ar' ? reciter.arabicName : reciter.name;
                       return (
                         <TouchableOpacity
-                          key={opt.key}
+                          key={reciter.id}
                           onPress={() => {
                             const updated = {
                               ...localSettings,
-                              quranSettings: { ...localSettings.quranSettings, reciterId: opt.key as any }
+                              quranSettings: { ...localSettings.quranSettings, reciterId: reciter.id as any }
                             };
                             setLocalSettings(updated);
                             onSaveSettings(updated);
+                            setReciter(reciter.id);
                           }}
                           activeOpacity={0.8}
                         >
@@ -3200,7 +3201,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             contentStyle={styles.goldCardInnerPadding}
                           >
                             <View style={[styles.methodHeader, isRTL && { flexDirection: 'row-reverse' }]}>
-                              <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{opt.label}</Text>
+                              <View style={{ flex: 1, marginRight: isRTL ? 0 : 8, marginLeft: isRTL ? 8 : 0 }}>
+                                <View style={[{ flexDirection: 'row', alignItems: 'center' }, isRTL && { flexDirection: 'row-reverse' }]}>
+                                  <Text style={[styles.methodLabel, { color: isSelected ? '#F2E7D2' : colors.textPrimary }]}>{label}</Text>
+                                  {reciter.riwayah === 'warsh' && (
+                                    <View style={{ backgroundColor: 'rgba(207, 174, 104, 0.2)', borderWidth: 1, borderColor: '#CFAE68', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1, marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 }}>
+                                      <Text style={{ fontSize: 10, color: '#CFAE68', fontWeight: 'bold' }}>{isRTL ? 'ورش' : 'Warsh'}</Text>
+                                    </View>
+                                  )}
+                                </View>
+                                {reciter.sub ? (
+                                  <Text style={[{ fontSize: 11, color: isSelected ? 'rgba(242,231,210,0.75)' : colors.textSecondary, marginTop: 2 }, isRTL && { textAlign: 'right' }]}>
+                                    {reciter.sub}
+                                  </Text>
+                                ) : null}
+                              </View>
                               {isSelected && <Ionicons name="radio-button-on" size={18} color="#CFAE68" />}
                             </View>
                           </GoldBorderCard>

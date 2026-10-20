@@ -28,6 +28,7 @@ import { MushafReader, MushafReaderRef } from './mushaf/MushafReader';
 import { findPageForAyah, getPageMeta } from '../../quran/mushafPagesCatalog';
 import { QuranMiniPlayer } from './QuranMiniPlayer';
 import { ReciterPickerModal } from './ReciterPickerModal';
+import { normalizeReciterId } from '../../quran/recitersCatalog';
 import { SurahPickerModal } from './SurahPickerModal';
 import { TafsirModal } from './TafsirModal';
 import { VerseShareModal } from './VerseShareModal';
@@ -557,7 +558,6 @@ export const QuranModal: React.FC<Props> = ({
   const [surahDetail, setSurahDetail] = useState<SurahDetail | null>(null);
   const [isLoadingSurah, setIsLoadingSurah] = useState<boolean>(true);
   const [targetScrollAyah, setTargetScrollAyah] = useState<number | null>(null);
-  const [windowStart, setWindowStart] = useState<number>(0);
 
   const appLang = language || 'fr';
   const isRTL = appLang === 'ar';
@@ -610,6 +610,14 @@ export const QuranModal: React.FC<Props> = ({
 
   // Audio hook
   const audio = useQuranAudio();
+
+  // Synchronise le récitateur de l'audio dès l'ouverture ou modification des réglages
+  useEffect(() => {
+    if (quranSettings?.reciterId) {
+      audio.setReciter(normalizeReciterId(quranSettings.reciterId));
+    }
+  }, [quranSettings?.reciterId]);
+
   const flatListRef = useRef<FlatList<AyahData>>(null);
   
   const quranPagerRef = useRef<ScrollView>(null);
@@ -828,10 +836,7 @@ export const QuranModal: React.FC<Props> = ({
           setCurrentSurahNumber(targetSurah);
         }
         if (audio.ayahNumber) {
-          const targetIdx = Math.max(0, audio.ayahNumber - 1);
-          setWindowStart(targetIdx);
           setTargetScrollAyah(audio.ayahNumber);
-          hasScrolled.current = false;
         }
       } else {
         loadLastQuranPosition().then((pos) => {
@@ -887,36 +892,32 @@ export const QuranModal: React.FC<Props> = ({
     };
   }, [currentSurahNumber]);
 
-  // Scroll to target ayah by windowing the list (slicing the data array), so the target ayah is natively at index 0.
-  const lastInitializedSurah = useRef<number | null>(null);
-
+  // Jump to target ayah if requested
   useEffect(() => {
     if (isLoadingSurah || !surahDetail?.ayahs?.length) return;
     if (surahDetail.meta.number !== currentSurahNumber) return;
 
     if (targetScrollAyah) {
-      // It's a jump request!
       const idx = targetScrollAyah - 1;
       if (idx >= 0 && idx < surahDetail.ayahs.length) {
-        setWindowStart(idx);
-        hasScrolled.current = false; // Reset scroll lock
+        setTimeout(() => {
+          try {
+            flatListRef.current?.scrollToIndex({
+              index: idx,
+              animated: true,
+              viewPosition: 0.1,
+            });
+          } catch {
+            flatListRef.current?.scrollToOffset({
+              offset: Math.max(0, idx * 180),
+              animated: true,
+            });
+          }
+        }, 100);
       }
-      setTargetScrollAyah(null); // This triggers a re-render
-      lastInitializedSurah.current = currentSurahNumber;
-    } else {
-      // No jump pending. Did we just load this surah normally?
-      if (lastInitializedSurah.current !== currentSurahNumber) {
-        // If audio is currently reciting this surah, initialize directly at playing ayah!
-        if (audio.surahNumber === currentSurahNumber && audio.ayahNumber) {
-          const startIdx = Math.max(0, audio.ayahNumber - 1);
-          setWindowStart(startIdx);
-        } else {
-          setWindowStart(0);
-        }
-        lastInitializedSurah.current = currentSurahNumber;
-      }
+      setTargetScrollAyah(null);
     }
-  }, [targetScrollAyah, surahDetail, isLoadingSurah, currentSurahNumber, audio.surahNumber, audio.ayahNumber]);
+  }, [targetScrollAyah, surahDetail, isLoadingSurah, currentSurahNumber]);
 
   // Auto-scroll to currently playing or stepped ayah
   useEffect(() => {
@@ -926,42 +927,17 @@ export const QuranModal: React.FC<Props> = ({
       surahDetail?.ayahs?.length
     ) {
       const targetIndex = audio.ayahNumber - 1;
-      
-      // If the audio target is OUTSIDE our currently rendered window (either before or beyond 12 ayahs)
-      if (targetIndex < windowStart || targetIndex > windowStart + 12) {
-        setWindowStart(targetIndex);
-      } else {
-        // Find the index relative to our sliced array
-        const relativeIndex = targetIndex - windowStart;
-        if (relativeIndex >= 0 && relativeIndex < (surahDetail.ayahs.length - windowStart)) {
-          try {
-            flatListRef.current?.scrollToIndex({
-              index: relativeIndex,
-              animated: true,
-              viewPosition: 0,
-              viewOffset: 8,
-            });
-          } catch {
-            setWindowStart(targetIndex);
-          }
-        }
+      if (targetIndex >= 0 && targetIndex < surahDetail.ayahs.length) {
+        try {
+          flatListRef.current?.scrollToIndex({
+            index: targetIndex,
+            animated: true,
+            viewPosition: 0.2,
+          });
+        } catch {}
       }
     }
-  }, [audio.ayahNumber, audio.surahNumber, currentSurahNumber, surahDetail, windowStart]);
-
-  const isPrepending = useRef(false);
-  const hasScrolled = useRef(false); // Only allow loading previous ayahs if user actually scrolled
-
-  const readEarlier = useCallback(() => {
-    if (windowStart > 0 && !isPrepending.current && hasScrolled.current) {
-      console.log(`[READ EARLIER] Triggered! windowStart: ${windowStart}`);
-      isPrepending.current = true;
-      setWindowStart((prev) => Math.max(0, prev - 20));
-      setTimeout(() => {
-        isPrepending.current = false;
-      }, 500);
-    }
-  }, [windowStart]);
+  }, [audio.ayahNumber, audio.surahNumber, currentSurahNumber, surahDetail]);
   // Dynamic Search State for each tab
   const [searchQueries, setSearchQueries] = useState<Record<QuranTabKey, string>>({
     surah: '',
@@ -1009,13 +985,7 @@ export const QuranModal: React.FC<Props> = ({
     });
   }, [surahDetail?.ayahs, searchQueries.surah]);
 
-  // Slice the filtered ayahs so the target ayah is always natively at index 0.
-  const windowedAyahs = useMemo(() => {
-    // If the user is searching within the surah, we do NOT slice. 
-    // They want to see all search results.
-    if (searchQueries.surah.trim().length > 0) return filteredAyahs;
-    return filteredAyahs.slice(windowStart);
-  }, [filteredAyahs, windowStart, searchQueries.surah]);
+
 
 
   // Cross-surah suggestion chips when searching by name or number in Surah tab
@@ -1227,14 +1197,15 @@ export const QuranModal: React.FC<Props> = ({
 
       // When audio player is active (either playing or docked in stop/pause mode)
       if (audio.surahNumber !== null) {
+        const activeReciter = normalizeReciterId(quranSettings?.reciterId || audio.reciterId);
         if (audio.isPlaying) {
-          audio.playAyah(meta.number, 1, quranSettings?.reciterId || '7');
+          audio.playAyah(meta.number, 1, activeReciter);
         } else {
-          audio.setCurrentAyah(meta.number, 1, quranSettings?.reciterId || '7');
+          audio.setCurrentAyah(meta.number, 1, activeReciter);
         }
       }
     },
-    [audio.surahNumber, audio.isPlaying, audio.playAyah, audio.setCurrentAyah, quranSettings?.reciterId]
+    [audio.surahNumber, audio.isPlaying, audio.playAyah, audio.setCurrentAyah, audio.reciterId, quranSettings?.reciterId]
   );
 
   const handleTabPress = useCallback((tabKey: QuranTabKey) => {
@@ -1273,7 +1244,8 @@ export const QuranModal: React.FC<Props> = ({
     } else if (!audio.isPlaying && audio.surahNumber === currentSurahNumber && audio.ayahNumber && audio.ayahNumber > 1) {
       await audio.resumeQuranAudio();
     } else {
-      await audio.playAyah(currentSurahNumber, 1, quranSettings?.reciterId || '7');
+      const activeReciter = normalizeReciterId(quranSettings?.reciterId || audio.reciterId);
+      await audio.playAyah(currentSurahNumber, 1, activeReciter);
     }
   };
 
@@ -1375,9 +1347,10 @@ export const QuranModal: React.FC<Props> = ({
 
   const handlePlayAyah = useCallback(
     (surahNum: number, ayahNum: number) => {
-      audio.togglePlayAyah(surahNum, ayahNum, audio.reciterId);
+      const activeReciterId = normalizeReciterId(quranSettings?.reciterId || audio.reciterId);
+      audio.togglePlayAyah(surahNum, ayahNum, activeReciterId);
     },
-    [audio.togglePlayAyah, audio.reciterId]
+    [audio.togglePlayAyah, audio.reciterId, quranSettings?.reciterId]
   );
 
   const renderAyahItem = useCallback(
@@ -1845,7 +1818,7 @@ export const QuranModal: React.FC<Props> = ({
             ) : (
               <FlatList
                 ref={flatListRef}
-                data={windowedAyahs}
+                data={filteredAyahs}
                 keyExtractor={keyExtractorAyah}
                 contentContainerStyle={[
                   styles.listContent,
@@ -1863,7 +1836,19 @@ export const QuranModal: React.FC<Props> = ({
                 updateCellsBatchingPeriod={50}
                 windowSize={5}
                 onScrollToIndexFailed={(info) => {
-                  setWindowStart((prev) => Math.max(0, prev + info.index));
+                  flatListRef.current?.scrollToOffset({
+                    offset: info.averageItemLength > 0 ? info.averageItemLength * info.index : info.index * 200,
+                    animated: false,
+                  });
+                  setTimeout(() => {
+                    try {
+                      flatListRef.current?.scrollToIndex({
+                        index: info.index,
+                        animated: true,
+                        viewPosition: 0.1,
+                      });
+                    } catch {}
+                  }, 100);
                 }}
                 ListEmptyComponent={
                   currentTabQuery.trim().length > 0 ? (
@@ -1896,7 +1881,7 @@ export const QuranModal: React.FC<Props> = ({
                   ) : null
                 }
                 ListHeaderComponent={
-                  currentTabQuery.trim().length === 0 && windowStart === 0 ? (
+                  currentTabQuery.trim().length === 0 ? (
                     <View style={styles.surahHeroContainer}>
                       <GoldBorderCard
                         borderRadius={22}
@@ -2062,13 +2047,6 @@ export const QuranModal: React.FC<Props> = ({
                   ) : null
                 }
                 renderItem={renderAyahItem}
-                // When scrolling up, load the previous ayahs and maintain position seamlessly
-                onScrollBeginDrag={() => { hasScrolled.current = true; }}
-                {...({
-                  maintainVisibleContentPosition: { minIndexForVisible: 1 },
-                  onStartReached: readEarlier,
-                  onStartReachedThreshold: 0.1,
-                } as any)}
               />
             )}
           </View>
@@ -2537,7 +2515,7 @@ export const QuranModal: React.FC<Props> = ({
             <QuranMiniPlayer
               surahNumber={audio.surahNumber}
               ayahNumber={audio.ayahNumber}
-              reciterId={audio.reciterId}
+              reciterId={normalizeReciterId(quranSettings?.reciterId || audio.reciterId)}
               isPlaying={audio.isPlaying}
               isLoading={audio.isLoading}
               volume={audio.volume}
@@ -2568,7 +2546,8 @@ export const QuranModal: React.FC<Props> = ({
               }}
               onSelectAyah={(selectedAyah) => {
                 const targetSurah = audio.surahNumber || currentSurahNumber;
-                audio.playAyah(targetSurah, selectedAyah, quranSettings?.reciterId || audio.reciterId);
+                const activeReciter = normalizeReciterId(quranSettings?.reciterId || audio.reciterId);
+                audio.playAyah(targetSurah, selectedAyah, activeReciter);
                 handleJumpToAyah(targetSurah, selectedAyah);
               }}
               onNextSurah={audio.playNextSurah}
@@ -2644,8 +2623,18 @@ export const QuranModal: React.FC<Props> = ({
 
         <ReciterPickerModal
           visible={isReciterPickerVisible}
-          selectedReciterId={audio.reciterId}
-          onSelect={(reciter) => audio.setReciter(reciter.id)}
+          selectedReciterId={normalizeReciterId(quranSettings?.reciterId || audio.reciterId)}
+          onSelect={(reciter) => {
+            audio.setReciter(reciter.id);
+            if (onSaveSettings) {
+              onSaveSettings({
+                quranSettings: {
+                  ...(quranSettings as any),
+                  reciterId: reciter.id,
+                },
+              });
+            }
+          }}
           onClose={() => setIsReciterPickerVisible(false)}
           language={appLang}
         />

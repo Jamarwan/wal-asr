@@ -68,7 +68,8 @@ import { AlwaysOnDisplayModal } from './src/components/AlwaysOnDisplayModal';
 import { AodIcon } from './src/components/AodIcon';
 import { aodEventEmitter } from './src/native/AodModule';
 import { useQuranAudio } from './src/quran/useQuranAudio';
-import { togglePlaySingleAyah, setCurrentAyah } from './src/quran/quranService';
+import { togglePlaySingleAyah, setCurrentAyah, setReciter } from './src/quran/quranService';
+import { normalizeReciterId } from './src/quran/recitersCatalog';
 import { syncPrayerWidget } from './src/widget/syncPrayerWidget';
 import {
   schedulePrayerNotifications,
@@ -344,6 +345,14 @@ function MainScreen({
   const [floatingDismissed, setFloatingDismissed] = useState(false);
   const [isFloatingPlayerMinimized, setIsFloatingPlayerMinimized] = useState(false);
   const lastActiveSurahAyah = useRef<string | null>(null);
+
+  // Synchronise le récitateur actif de quranService avec les réglages
+  useEffect(() => {
+    const rId = settings.quranSettings?.reciterId;
+    if (rId) {
+      setReciter(normalizeReciterId(rId), false);
+    }
+  }, [settings.quranSettings?.reciterId]);
 
   // Détection du branchement chargeur pour déclenchement automatique de la Veilleuse OLED (AOD)
   useEffect(() => {
@@ -1462,7 +1471,8 @@ function MainScreen({
         selectedSurahNumber={quranAudio.surahNumber || 1}
         onSelectSurah={(surah) => {
           setSurahPickerVisible(false);
-          quranAudio.playAyah(surah.number, 1);
+          const activeReciter = normalizeReciterId(settings.quranSettings?.reciterId || quranAudio.reciterId);
+          quranAudio.playAyah(surah.number, 1, activeReciter);
         }}
         onClose={() => setSurahPickerVisible(false)}
         language={settings.language}
@@ -1674,7 +1684,8 @@ function MainScreen({
             }}
             onSelectAyah={(selectedAyah) => {
               if (quranAudio.surahNumber) {
-                quranAudio.playAyah(quranAudio.surahNumber, selectedAyah);
+                const activeReciter = normalizeReciterId(settings.quranSettings?.reciterId || quranAudio.reciterId);
+                quranAudio.playAyah(quranAudio.surahNumber, selectedAyah, activeReciter);
               }
             }}
             onNextSurah={quranAudio.playNextSurah}

@@ -42,11 +42,27 @@ export const RECITERS_CATALOG: Reciter[] = [
     riwayah: 'hafs',
   },
   {
+    id: 'dossari',
+    name: 'Yasser Al-Dossari',
+    arabicName: 'ياسر الدوسري',
+    sub: 'Imam de la Grande Mosquée de La Mecque',
+    folder: 'Yasser_Ad-Dussary_128kbps',
+    riwayah: 'hafs',
+  },
+  {
     id: 'muaiqly',
     name: 'Maher Al-Muaiqly',
     arabicName: 'ماهر المعيقلي',
     sub: 'Imam de la Grande Mosquée de La Mecque',
     folder: 'Maher_AlMuaiqly_64kbps',
+    riwayah: 'hafs',
+  },
+  {
+    id: 'jaber',
+    name: 'Abdullah Ali Jaber',
+    arabicName: 'عبد الله علي جابر',
+    sub: 'Imam historique de la Mosquée Sacrée',
+    folder: 'Ali_Jaber_64kbps',
     riwayah: 'hafs',
   },
   {
@@ -70,7 +86,7 @@ export const RECITERS_CATALOG: Reciter[] = [
     name: 'Ali Al-Hudhaify',
     arabicName: 'علي بن عبد الرحمن الحذيفي',
     sub: 'Grand Imam de la Mosquée du Prophète',
-    folder: 'Hudaify_128kbps',
+    folder: 'Hudhaify_128kbps',
     riwayah: 'hafs',
   },
   {
@@ -85,9 +101,27 @@ export const RECITERS_CATALOG: Reciter[] = [
 
 export const DEFAULT_RECITER_ID = 'mishary';
 
+export function normalizeReciterId(id?: string): string {
+  if (!id) return DEFAULT_RECITER_ID;
+  const trimmed = String(id).trim();
+  // Legacy numeric IDs mapping
+  if (trimmed === '7') return 'mishary';
+  if (trimmed === '2') return 'abdul_basit';
+  if (trimmed === '9') return 'husary';
+  if (trimmed === '3') return 'shuraim';
+  if (trimmed === '1') return 'ghamdi';
+  if (trimmed === '5') return 'hudhaify';
+  if (trimmed === '6') return 'minshawi';
+
+  const found = RECITERS_CATALOG.find((r) => r.id === trimmed);
+  if (found) return found.id;
+  return DEFAULT_RECITER_ID;
+}
+
 export function getReciter(id?: string): Reciter {
+  const normId = normalizeReciterId(id);
   return (
-    RECITERS_CATALOG.find((r) => r.id === id) ||
+    RECITERS_CATALOG.find((r) => r.id === normId) ||
     RECITERS_CATALOG.find((r) => r.id === DEFAULT_RECITER_ID) ||
     RECITERS_CATALOG[0]
   );

@@ -1,5 +1,6 @@
 // Settings service for Wal-asr
 import { KAABA_LAT, KAABA_LNG } from './compass/qiblaMath';
+import { normalizeReciterId } from '../quran/recitersCatalog';
 export interface CityConfig {
   id: string;
   name: string;
@@ -794,7 +795,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     translationLang: 'fr',
     arabicFontSize: 24,
     translationFontSize: 14,
-    reciterId: '7', // Mishary Rashid Alafasy default
+    reciterId: 'mishary', // Mishary Rashid Alafasy default
   },
   ongoingNotification: true,
   widgetSettings: {
@@ -861,6 +862,7 @@ export async function loadSettingsFromStorage(): Promise<AppSettings> {
         quranSettings: {
           ...DEFAULT_SETTINGS.quranSettings,
           ...(parsed.quranSettings || {}),
+          reciterId: normalizeReciterId(parsed.quranSettings?.reciterId),
           translationLang: (
             parsed.language === 'en'
               ? (parsed.quranSettings?.translationLang === 'fr' || parsed.quranSettings?.translationLang === 'ar_only' ? 'en' : (parsed.quranSettings?.translationLang || 'en'))
@@ -888,6 +890,7 @@ export function saveSettings(newSettings: Partial<AppSettings>): AppSettings {
   const updatedQuranSettings = {
     ...currentSettings.quranSettings,
     ...(newSettings.quranSettings || {}),
+    reciterId: normalizeReciterId(newSettings.quranSettings?.reciterId || currentSettings.quranSettings?.reciterId),
   };
 
   // Synchronisation automatique de la traduction du Coran si la langue de l'application change

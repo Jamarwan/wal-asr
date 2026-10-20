@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SURAH_LOADERS } from './surahLoaders';
 import { SURAHS_CATALOG, getSurahMeta } from './surahsCatalog';
 import { AyahData, QuranAudioStatus, Reciter, SurahDetail, SurahMeta } from './types';
-import { DEFAULT_RECITER_ID, getAyahAudioUrl, getReciter } from './recitersCatalog';
+import { DEFAULT_RECITER_ID, getAyahAudioUrl, getReciter, normalizeReciterId } from './recitersCatalog';
+import { getSettings } from '../lib/settingsService';
 import { getJuzForAyah } from './juzCatalog';
 import { isSajdaAyah } from './sajdaCatalog';
 import { findPageForAyah } from './mushafPagesCatalog';
@@ -183,7 +184,7 @@ async function ensureAudioModeConfigured() {
 }
 
 let activePlayer: any = null;
-let currentReciterId = DEFAULT_RECITER_ID;
+let currentReciterId = normalizeReciterId(getSettings()?.quranSettings?.reciterId);
 let currentSurahNumber: number | null = null;
 let currentAyahNumber: number | null = null;
 let isAudioPlaying = false;
@@ -384,9 +385,28 @@ export function setAudioMuted(muted: boolean) {
   notifyAudioListeners();
 }
 
-export function setReciter(reciterId: string) {
-  currentReciterId = reciterId;
-  notifyAudioListeners();
+export async function setReciter(reciterId: string, reloadIfPlaying: boolean = true) {
+  const norm = normalizeReciterId(reciterId);
+  const changed = currentReciterId !== norm;
+  currentReciterId = norm;
+
+  if (changed) {
+    if (activePlayer) {
+      try {
+        activePlayer.pause();
+        activePlayer.remove();
+      } catch { }
+      activePlayer = null;
+    }
+
+    if (reloadIfPlaying && currentSurahNumber && currentAyahNumber && isAudioPlaying) {
+      await playAyah(currentSurahNumber, currentAyahNumber, currentReciterId);
+    } else {
+      notifyAudioListeners();
+    }
+  } else {
+    notifyAudioListeners();
+  }
 }
 
 export function setContinuousPlayback(enabled: boolean) {
@@ -447,10 +467,12 @@ export async function togglePlayAyah(
   ayahNumber: number,
   reciterId?: string
 ) {
+  const effectiveReciter = normalizeReciterId(reciterId || currentReciterId);
   if (
     currentSurahNumber === surahNumber &&
     currentAyahNumber === ayahNumber &&
-    (!reciterId || reciterId === currentReciterId)
+    effectiveReciter === currentReciterId &&
+    activePlayer
   ) {
     if (isAudioPlaying) {
       await pauseQuranAudio();
@@ -460,7 +482,7 @@ export async function togglePlayAyah(
     return;
   }
 
-  await playAyah(surahNumber, ayahNumber, reciterId);
+  await playAyah(surahNumber, ayahNumber, effectiveReciter);
 }
 
 /**
@@ -471,7 +493,8 @@ export async function playSingleAyah(
   ayahNumber: number,
   reciterId?: string
 ) {
-  await playAyah(surahNumber, ayahNumber, reciterId, { standalone: true });
+  const effectiveReciter = normalizeReciterId(reciterId || currentReciterId);
+  await playAyah(surahNumber, ayahNumber, effectiveReciter, { standalone: true });
 }
 
 /**
@@ -483,16 +506,18 @@ export async function togglePlaySingleAyah(
   ayahNumber: number,
   reciterId?: string
 ) {
+  const effectiveReciter = normalizeReciterId(reciterId || currentReciterId);
   if (
     currentSurahNumber === surahNumber &&
     currentAyahNumber === ayahNumber &&
+    effectiveReciter === currentReciterId &&
     isAudioPlaying
   ) {
     await stopQuranAudio();
     return;
   }
 
-  await playSingleAyah(surahNumber, ayahNumber, reciterId);
+  await playSingleAyah(surahNumber, ayahNumber, effectiveReciter);
 }
 
 /**
@@ -522,7 +547,9 @@ export async function playAyah(
   }
 
   if (reciterId) {
-    currentReciterId = reciterId;
+    currentReciterId = normalizeReciterId(reciterId);
+  } else {
+    currentReciterId = normalizeReciterId(currentReciterId);
   }
 
   currentSurahNumber = surahNumber;
@@ -646,7 +673,9 @@ export function setCurrentAyah(surahNumber: number, ayahNumber: number, reciterI
     activePlayer = null;
   }
   if (reciterId) {
-    currentReciterId = reciterId;
+    currentReciterId = normalizeReciterId(reciterId);
+  } else {
+    currentReciterId = normalizeReciterId(currentReciterId);
   }
   currentSurahNumber = surahNumber;
   currentAyahNumber = ayahNumber;
