@@ -900,7 +900,14 @@ export function computeDynamicBannerState(
     }
 
     const skyLuminance = getHexLuminance(sky.top);
-    const isSkyDark = skyLuminance < 0.45; // True pour ciel bleu azur (#0d47a1), crépuscule, nuit, pluie, etc.
+    // Prise en compte de la nébulosité diurne : par temps couvert/laiteux (cloudCover >= 35% ou brume d'aérosol/poussière),
+    // les nuages blancs/gris clair devant le ciel augmentent la luminance effective perçue,
+    // ce qui active le contraste Grade AAA Bleu Pétrole (#004D5A) au lieu du Crème (#F2E7D2).
+    const cloudCover = weather?.cloudCoverPct ?? 0;
+    const isStorm = (weather?.conditionCode ?? 800) >= 200 && (weather?.conditionCode ?? 800) < 300;
+    const isOvercastOrMilky = !isStorm && (cloudCover >= 35 || (weather?.dustUgM3 ?? 0) > 60 || (weather?.aerosolOpticalDepth ?? 0) > 0.45);
+    const effectiveSkyLuminance = isOvercastOrMilky ? Math.max(skyLuminance, 0.55) : skyLuminance;
+    const isSkyDark = effectiveSkyLuminance < 0.45; // True pour ciel bleu azur (#0d47a1), crépuscule, nuit, pluie, etc.
 
     let phase: BannerCyclePhase;
     let textPrimary: string;

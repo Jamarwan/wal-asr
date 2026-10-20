@@ -264,14 +264,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.widget_dashboard_feels_like, android.view.View.GONE)
                     views.setViewVisibility(R.id.widget_dashboard_min_max, android.view.View.GONE)
 
-                    val weatherCode = json.optInt("weatherCode", 800)
-                    val isDayWeather = json.optBoolean("isDay", !isNight)
-                    val lottieWeatherName = LottieWidgetHelper.resolveWeatherLottieName(weatherCode, isDayWeather)
-                    val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieWeatherName, 240)
-                        ?: LottieWidgetHelper.renderLottieBitmap(context, if (isDayWeather) "clear-day" else "clear-night", 240)
-                    if (weatherBmp != null) {
-                        views.setImageViewBitmap(R.id.widget_dashboard_weather_icon, weatherBmp)
-                    }
+                    // Note: L'icône météo a été retirée de la bannière céleste (le ciel dynamique illustre déjà le temps en temps réel)
 
                     // 5. Pastilles Métriques Atmosphériques (Outfit Medium centré)
                     val humidityVal = json.optInt("weatherHumidity", 75)
@@ -445,10 +438,6 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                             WidgetTypographyRenderer.getOutfitBlack(context)
                         )
                     )
-                    val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, "clear-day", 180)
-                    if (weatherBmp != null) {
-                        views.setImageViewBitmap(R.id.widget_dashboard_weather_icon, weatherBmp)
-                    }
 
                     renderPrayerCards(
                         views = views,

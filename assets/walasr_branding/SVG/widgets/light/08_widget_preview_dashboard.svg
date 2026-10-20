@@ -105,14 +105,11 @@
     <path d="M40,260 Q260,230 500,270 T760,250 L760,350 L40,350 Z" fill="#EEBE8B"/>
     <path d="M40,300 Q320,285 560,315 T760,300 L760,350 L40,350 Z" fill="#FBD7B2"/>
 
-    <g transform="translate(60, 260)">
-      <circle cx="22" cy="22" r="15" fill="#FBBF24"/>
-      <path d="M20,32 A13,13 0 0,1 42,26 A11,11 0 0,1 54,35 A9,9 0 0,1 46,45 L16,45 A11,11 0 0,1 20,32 Z" fill="#FFFFFF" opacity="0.95"/>
-    </g>
-    <text x="135" y="318" font-family="'Outfit', sans-serif" font-weight="900" font-size="58" fill="#FFFFFF">30°</text>
-    <text x="256" y="284" font-family="'Outfit', sans-serif" font-weight="700" font-size="19" fill="#FFFFFF">Ensoleillé</text>
-    <text x="256" y="306" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#F1F5F9">Ressenti 35°</text>
-    <text x="256" y="328" font-family="'Outfit', sans-serif" font-weight="500" font-size="15" fill="#E2E8F0">Auj. 25° / 31°</text>
+    <!-- Bloc Météo horizontal au sol : Degré 30° à gauche, Bloc textuel à droite -->
+    <text x="60" y="328" font-family="'Outfit', sans-serif" font-weight="900" font-size="48" fill="#FFFFFF">30°</text>
+    <text x="150" y="298" font-family="'Outfit', sans-serif" font-weight="700" font-size="17" fill="#FFFFFF">Ensoleillé</text>
+    <text x="150" y="318" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="#F1F5F9">Ressenti 35°</text>
+    <text x="150" y="338" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="#E2E8F0">Auj. 25° / 31°</text>
   </g>
 
   <!-- Métriques Atmosphériques : Ligne 1 -->
