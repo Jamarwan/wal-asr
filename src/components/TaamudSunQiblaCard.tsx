@@ -628,8 +628,8 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 {isRTL
                   ? 'مرتان كل عام، يتعامد قرص الشمس تماماً فوق الكعبة المشرفة (٩٠°)، فيشير ظل أي شاخص حول العالم إلى عكس اتجاه القبلة مباشرة: الوقت يكشف الاتجاه.'
                   : isEn
-                  ? 'Twice a year, the sun culminates at the absolute zenith of the Holy Kaaba (90°). At this precise moment, the shadow points exactly opposite to the Kaaba: time directly reveals the Qibla.'
-                  : 'Deux fois par an, le soleil culmine au zénith absolu de la Sainte Kaaba (90°). À cet instant précis, l’ombre de tout objet vertical sur Terre pointe exactement à l’opposé de la Kaaba : le temps révèle directement la Qibla.'}
+                  ? 'Twice a year, the sun culminates at the absolute zenith of the Holy Kaaba (90°). At this precise moment, the shadow points exactly opposite to the Holy Kaaba: time directly reveals the Qibla.'
+                  : 'Deux fois par an, le soleil culmine au zénith absolu de la St Kaaba (90°). À cet instant précis, l’ombre de tout objet vertical sur Terre pointe exactement à l’opposé de la St Kaaba : le temps révèle directement la Qibla.'}
               </Text>
             </View>
           </View>
@@ -775,8 +775,10 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                     },
                   ]}
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                 >
-                  {isRTL ? '١. الكعبة المشرفة' : isEn ? '1. Holy Kaaba' : '1. Sainte Kaaba'}
+                  {isRTL ? '١. الكعبة المشرفة' : isEn ? '1. Holy Kaaba' : '1. St Kaaba'}
                 </Text>
               </View>
               <Text
@@ -962,7 +964,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   { color: visualMode === 'zenith' ? theme.sectionBadgeText : theme.textPrimary },
                 ]}
               >
-                {isRTL ? 'سمت الكعبة' : isEn ? 'Kaaba Zenith' : 'Zénith Kaaba'}
+                {isRTL ? 'سمت الكعبة المشرفة' : isEn ? 'Holy Kaaba Zenith' : 'Zénith St Kaaba'}
               </Text>
             </TouchableOpacity>
 
@@ -1761,7 +1763,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 {selectedEvent.solarDeclinationDms}
               </Text>
               <Text style={[styles.metricSubInfo, { color: theme.textSecondary }]}>
-                {isRTL ? 'عرض الكعبة (٢١°٢٥\'ش)' : isEn ? 'Kaaba Lat. (21°25\'N)' : 'Lat. Kaaba (21°25\'N)'}
+                {isRTL ? 'عرض الكعبة المشرفة (٢١°٢٥\'ش)' : isEn ? 'Holy Kaaba Lat. (21°25\'N)' : 'Lat. St Kaaba (21°25\'N)'}
               </Text>
             </View>
           </View>
@@ -1787,14 +1789,14 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                     {isRTL ? 'المرجع الكوني للقبلة' : isEn ? 'UNIVERSAL QIBLA REFERENCE' : 'RÉFÉRENCE UNIVERSELLE DE LA QIBLA'}
                   </Text>
                   <Text style={[styles.gnomonValuePrimary, { color: theme.gold }]}>
-                    {isRTL ? `ظل الشاخص ≈ ${kaabaShadowStr} · في الموقع (الكعبة المشرفة)` : isEn ? `Shadow ≈ ${kaabaShadowStr} · On site (Holy Kaaba)` : `Ombre ≈ ${kaabaShadowStr} · Sur place (Sainte Kaaba)`}
+                    {isRTL ? `ظل الشاخص ≈ ${kaabaShadowStr} · في الموقع (الكعبة المشرفة)` : isEn ? `Shadow ≈ ${kaabaShadowStr} · On site (Holy Kaaba)` : `Ombre ≈ ${kaabaShadowStr} · Sur place (St Kaaba)`}
                   </Text>
                   <Text style={[styles.gnomonSubDescr, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                     {isRTL
                       ? 'الشمس تتعامد فوق الكعبة المشرفة تماماً (سمت ٩٠°). ينعدم الظل.'
                       : isEn
                       ? 'The Sun culminates directly over the Holy Kaaba (90° zenith). Shadow disappears.'
-                      : 'Le Soleil culmine à la verticale exacte de la Kaaba (90°). L’ombre s’annule.'}
+                      : 'Le Soleil culmine à la verticale exacte de la St Kaaba (90°). L’ombre s’annule.'}
                   </Text>
                 </View>
               </View>
@@ -1855,8 +1857,8 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                     {isRTL
                       ? `اتجاه الكعبة المشرفة : ${toArabicDigits(selectedEvent.userQiblaBearing)}°`
                       : isEn
-                      ? `Kaaba Axis: ${selectedEvent.userQiblaBearing}°`
-                      : `Axe Kaaba : ${selectedEvent.userQiblaBearing}°`}
+                      ? `Holy Kaaba Axis: ${selectedEvent.userQiblaBearing}°`
+                      : `Axe St Kaaba : ${selectedEvent.userQiblaBearing}°`}
                   </Text>
                   <Text style={[styles.gnomonSubDescr, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                     {isRTL
@@ -1876,7 +1878,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                     ? 'القاعدة العملية: قف بحيث يكون ظلك خلفك تماماً (أو انظر في اتجاه قرص الشمس بحذر) لتستقبل الكعبة المشرفة مباشرة.'
                     : isEn
                     ? 'Golden Rule: Turn your back to the stick shadow (or cautiously face the Sun) to align precisely with the Holy Kaaba.'
-                    : 'Règle d’or : Tournez le dos à l’ombre de la tige (ou faites face au Soleil) pour être orienté exactement vers la Sainte Kaaba.'}
+                    : 'Règle d’or : Tournez le dos à l’ombre de la tige (ou faites face au Soleil) pour être orienté exactement vers la St Kaaba.'}
                 </Text>
               </View>
             </View>

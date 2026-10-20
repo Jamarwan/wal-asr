@@ -230,7 +230,7 @@ export function KaabaObservatoryCard({
       ? 'الكعبة المشرفة'
       : language === 'en'
         ? 'Holy Kaaba'
-        : 'Sainte Kaaba';
+        : 'St Kaaba';
 
   return (
     <View style={styles.container}>

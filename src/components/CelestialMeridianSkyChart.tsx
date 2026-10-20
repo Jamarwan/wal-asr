@@ -662,6 +662,8 @@ export function CelestialMeridianSkyChart({
                 viewMode === 'local' && styles.viewModeTextActive,
               ]}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
             >
               {localButtonLabel}
             </Text>
@@ -690,8 +692,10 @@ export function CelestialMeridianSkyChart({
                 viewMode === 'kaaba' && styles.viewModeTextActive,
               ]}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
             >
-              {isRTL ? 'الكعبة' : 'Kaaba'}
+              {isRTL ? 'الكعبة المشرفة' : language === 'en' ? 'Holy Kaaba' : 'St Kaaba'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1202,11 +1206,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 1,
   },
   headerDate: {
     fontSize: 11.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
+    flexShrink: 1,
   },
   headerSeparator: {
     fontFamily: 'Outfit_400Regular',
@@ -1226,6 +1232,7 @@ const styles = StyleSheet.create({
     padding: 2,
     borderWidth: 1,
     gap: 2,
+    flexShrink: 0,
   },
   viewModeBtn: {
     flexDirection: 'row',

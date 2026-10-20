@@ -168,6 +168,9 @@ export const CesiumGlobeCard: React.FC<Props> = ({
                   { color: viewMode === 'local' ? theme.gold : theme.textMuted },
                   viewMode === 'local' && styles.viewModeTextActive,
                 ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
               >
                 {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
               </Text>
@@ -192,8 +195,11 @@ export const CesiumGlobeCard: React.FC<Props> = ({
                   { color: viewMode === 'kaaba' ? theme.gold : theme.textMuted },
                   viewMode === 'kaaba' && styles.viewModeTextActive,
                 ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
               >
-                {isRTL ? 'الكعبة' : 'Kaaba'}
+                {isRTL ? 'الكعبة المشرفة' : language === 'en' ? 'Holy Kaaba' : 'St Kaaba'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -438,6 +444,7 @@ const styles = StyleSheet.create({
     padding: 2,
     borderWidth: 1,
     borderColor: 'rgba(207, 174, 104, 0.35)',
+    flexShrink: 0,
   },
   viewModeBtn: {
     flexDirection: 'row',

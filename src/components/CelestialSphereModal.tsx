@@ -442,7 +442,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
       moonset: 'Coucher de la lune',
       lag: 'Durée de présence (المكث)',
       minUnit: 'min',
-      kaabaBadge: 'Sainte Kaaba · Examen du 29ᵉ jour',
+      kaabaBadge: 'St Kaaba · Examen du 29ᵉ jour',
     },
     ar: {
       conjunction: 'الاقتران المركزي',
@@ -606,7 +606,12 @@ export const CelestialSphereModal: React.FC<Props> = ({
 
               <View style={[styles.kaabaExamBadge, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Text style={{ fontSize: 11 }}>🕋</Text>
-                <Text style={styles.kaabaExamBadgeText}>
+                <Text
+                  style={styles.kaabaExamBadgeText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
                   {curTexts.kaabaBadge}
                 </Text>
               </View>
@@ -769,7 +774,12 @@ export const CelestialSphereModal: React.FC<Props> = ({
                   activeOpacity={0.8}
                 >
                   <Ionicons name="location-sharp" size={10} color={currentViewMode === 'local' ? '#F2E7D2' : '#94A3B8'} />
-                  <Text style={[styles.modalViewModeText, currentViewMode === 'local' && styles.modalViewModeTextActive]}>
+                  <Text
+                    style={[styles.modalViewModeText, currentViewMode === 'local' && styles.modalViewModeTextActive]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                  >
                     {isRTL ? 'محلي' : language === 'en' ? 'Local' : 'Locale'}
                   </Text>
                 </TouchableOpacity>
@@ -780,8 +790,13 @@ export const CelestialSphereModal: React.FC<Props> = ({
                   activeOpacity={0.8}
                 >
                   <Text style={{ fontSize: 9 }}>🕋</Text>
-                  <Text style={[styles.modalViewModeText, currentViewMode === 'kaaba' && styles.modalViewModeTextActive]}>
-                    {isRTL ? 'الكعبة' : 'Kaaba'}
+                  <Text
+                    style={[styles.modalViewModeText, currentViewMode === 'kaaba' && styles.modalViewModeTextActive]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                  >
+                    {isRTL ? 'الكعبة المشرفة' : language === 'en' ? 'Holy Kaaba' : 'St Kaaba'}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1341,6 +1356,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(207, 174, 104, 0.35)',
     marginTop: 5,
     alignSelf: 'center',
+    flexShrink: 0,
   },
   modalViewModeBtn: {
     flexDirection: 'row',

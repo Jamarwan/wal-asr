@@ -58,7 +58,7 @@ const TEXTS = {
     annualSub: 'Passés, en cours et à venir',
     totalDaysLabel: 'Durée totale',
     daysUnit: 'jours',
-    meccaDatum: 'Réf : Sainte Kaaba, La Mecque',
+    meccaDatum: 'Réf : St Kaaba, La Mecque',
     meccaCoords: '21°25\'21" N, 39°49\'34" E · Alt. 277 m',
     activeHijriLabel: 'Date hégirienne active calculée',
     monthExamTitle: 'Examen astronomique du 29ᵉ jour',
@@ -85,7 +85,7 @@ const TEXTS = {
     explanationParagraph1:
       'Le calendrier d’Oumm al-Qura (تقويم أم القرى) est le calendrier officiel du Royaume d’Arabie Saoudite, élaboré et calculé en pure mécanique céleste par la Cité du Roi Abdelaziz pour les Sciences et les Technologies (KACST) à Riyad.',
     explanationParagraph2:
-      'Depuis l’an 1423 H (2002), la règle officielle se base exclusivement sur les coordonnées de la Sainte Kaaba à La Mecque. Pour qu’un nouveau mois commence après le 29ᵉ jour, deux conditions astronomiques cumulatives doivent être vérifiées au soir du 29ᵉ jour :',
+      'Depuis l’an 1423 H (2002), la règle officielle se base exclusivement sur les coordonnées de la St Kaaba à La Mecque. Pour qu’un nouveau mois commence après le 29ᵉ jour, deux conditions astronomiques cumulatives doivent être vérifiées au soir du 29ᵉ jour :',
     explanationRule1:
       '1. Conjonction géocentrique : La nouvelle lune astronomique doit naître strictement avant le coucher du soleil à La Mecque.',
     explanationRule2:
@@ -593,7 +593,12 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
           <SvgXml xml={MASDJID_SVG} width={70} height={70} />
         </View>
         <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
-          <Text style={[styles.meccaDatumTitle, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+          <Text
+            style={[styles.meccaDatumTitle, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+          >
             {t.meccaDatum}
           </Text>
           <Text style={[styles.meccaCoordsText, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>

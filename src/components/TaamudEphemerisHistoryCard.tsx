@@ -148,7 +148,7 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
           <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <Text style={[styles.title, { color: theme.textSecondary }]}>
               {language === 'ar'
-                ? 'الحسابات الفلكية الدقيقة لتعامد الشمس على الكعبة (٢٠٢٤–٢٠٣٥)'
+                ? 'الحسابات الفلكية الدقيقة لتعامد الشمس على الكعبة المشرفة (٢٠٢٤–٢٠٣٥)'
                 : language === 'en'
                   ? 'EXACT ASTRONOMICAL TA’ĀMUD EPHEMERIS (2024–2035)'
                   : 'ÉPHÉMÉRIDES ASTRONOMIQUES DU TA’ĀMUD (2024–2035)'}
@@ -181,8 +181,8 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
               {language === 'ar'
                 ? 'يحدث تعامد الشمس على الكعبة المشرفة عندما يتقاطع الميل الشمسي (δ) تماماً مع خط العرض الجغرافي للكعبة (+٢١° ٢٥\' ٢١" شمالاً) في لحظة الزوال الشمسي الحقيقي (العبور الزوالي بمكة).'
                 : language === 'en'
-                  ? 'The phenomenon of Ta’āmud occurs when the Sun’s declination (δ) precisely crosses the geographical latitude of the Kaaba (+21° 25\' 21" N) at the exact moment of true solar noon (meridian transit).'
-                  : 'Le phénomène du Ta’āmud (تعامد الشمس على الكعبة) se produit quand la déclinaison du Soleil (δ☉) croise exactement la latitude géographique de la Kaaba (+21° 25\' 21" N) au moment précis de son midi solaire vrai (transit méridien).'}
+                  ? 'The phenomenon of Ta’āmud occurs when the Sun’s declination (δ) precisely crosses the geographical latitude of the Holy Kaaba (+21° 25\' 21" N) at the exact moment of true solar noon (meridian transit).'
+                  : 'Le phénomène du Ta’āmud (تعامد الشمس على الكعبة المشرفة) se produit quand la déclinaison du Soleil (δ☉) croise exactement la latitude géographique de la St Kaaba (+21° 25\' 21" N) au moment précis de son midi solaire vrai (transit méridien).'}
             </Text>
 
             <Text style={[styles.subHeading, { color: theme.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
@@ -251,7 +251,7 @@ export const TaamudEphemerisHistoryCard: React.FC<TaamudEphemerisHistoryCardProp
                 ? 'الحسابات الفعلية للنقطة الأعلى فوق الكعبة المشرفة (توقيت مكة المكرمة AST):'
                 : language === 'en'
                   ? 'Actual culmination calculations above the Holy Kaaba (Makkah Time AST):'
-                  : 'Voici les calculs réels du point culminant au-dessus de la Sainte Kaaba (Heure de La Mecque AST) :'}
+                  : 'Voici les calculs réels du point culminant au-dessus de la St Kaaba (Heure de La Mecque AST) :'}
             </Text>
 
             {/* Tableau Scrollable Horizontal */}

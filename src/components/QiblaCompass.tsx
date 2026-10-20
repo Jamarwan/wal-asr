@@ -188,7 +188,7 @@ export function QiblaCompass({
       {/* Footer Info: Live Heading, Dynamic Distance & Signal Quality */}
       <View style={[styles.footerRow, { borderTopColor: theme.cardBorder }, isRTL && { flexDirection: 'row-reverse' }]}>
         <View style={styles.footerItem}>
-          <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2}>
+          <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
             {t.phoneHeading}
           </Text>
           <Text style={[styles.footerVal, { color: isDark ? theme.textPrimary : theme.emerald }]} numberOfLines={1}>
@@ -199,7 +199,7 @@ export function QiblaCompass({
         <View style={[styles.footerDivider, { backgroundColor: theme.cardBorder }]} />
 
         <View style={styles.footerItem}>
-          <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2}>
+          <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
             {t.kaabaDistance}
           </Text>
           <Text
@@ -220,7 +220,7 @@ export function QiblaCompass({
         <View style={[styles.footerDivider, { backgroundColor: theme.cardBorder }]} />
 
         <View style={styles.footerItem}>
-          <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2}>
+          <Text style={[styles.footerLabel, { color: theme.textMuted }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
             {t.hardwareAccuracy}
           </Text>
           <View style={[styles.signalBadge, isRTL && { flexDirection: 'row-reverse' }]}>

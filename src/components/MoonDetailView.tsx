@@ -332,13 +332,14 @@ export const MoonDetailView: React.FC<Props> = ({
   const kaabaBadgeLabel = useMemo(() => {
     if (isRTL) {
       return viewMode === 'kaaba'
-        ? `مكة ${toArabicDigits(kaabaClock.time)} (UTC+3)`
-        : `مكة ${toArabicDigits(kaabaClock.time)}`;
+        ? `الكعبة المشرفة ${toArabicDigits(kaabaClock.time)} (UTC+3)`
+        : `الكعبة المشرفة ${toArabicDigits(kaabaClock.time)}`;
     }
+    const prefix = language === 'en' ? 'Holy Kaaba' : 'St Kaaba';
     return viewMode === 'kaaba'
-      ? `Kaaba ${kaabaClock.time} UTC+3`
-      : `Kaaba ${kaabaClock.time}`;
-  }, [isRTL, viewMode, kaabaClock]);
+      ? `${prefix} ${kaabaClock.time} UTC+3`
+      : `${prefix} ${kaabaClock.time}`;
+  }, [isRTL, language, viewMode, kaabaClock]);
 
   // Clés temporelles pour éviter de recalculer inutilement des fonctions astronomiques lourdes chaque seconde
   const minuteKey = Math.floor(now.getTime() / 60000);
@@ -422,7 +423,7 @@ export const MoonDetailView: React.FC<Props> = ({
         ? 'مكة المكرمة (الكعبة المشرفة)'
         : language === 'en'
         ? 'Holy Kaaba (Makkah al-Mukarramah)'
-        : 'Sainte Kaaba (La Mecque)';
+        : 'St Kaaba (La Mecque)';
     }
     return cityName || (isRTL ? 'الموقع الحالي' : language === 'en' ? 'Current Location' : 'Position locale');
   }, [viewMode, isRTL, language, cityName]);
@@ -543,6 +544,8 @@ export const MoonDetailView: React.FC<Props> = ({
                   },
                 ]}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
               >
                 {localBadgeLabel}
               </Text>
@@ -580,6 +583,8 @@ export const MoonDetailView: React.FC<Props> = ({
                   },
                 ]}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
               >
                 {kaabaBadgeLabel}
               </Text>
@@ -657,7 +662,7 @@ export const MoonDetailView: React.FC<Props> = ({
                     ? '٢. ما الذي يختلف حسب موقع الراصد (الموقع المحلي مقابل الكعبة المشرفة) :'
                     : language === 'en'
                     ? '2. What varies between observatories (Local vs Holy Kaaba):'
-                    : '2. Ce qui varie selon l’observatoire (Local vs Sainte Kaaba) :'}
+                    : '2. Ce qui varie selon l’observatoire (Local vs St Kaaba) :'}
                 </Text>
               </View>
 

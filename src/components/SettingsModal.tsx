@@ -5428,7 +5428,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         ? "This verse perfectly embodies the calling of Wal-Asr: gathering believers in unified worship by putting the highest scientific accuracy at the service of prayer punctuality and Holy Quran contemplation. While the Holy Kaaba already seals the spatial unity of the faithful through the Qibla, Wal-Asr strives for their temporal convergence: bridging discrepancies and overcoming divisions to harmonize the community under the aegis of a single Hijri lunar calendar, attuned to the Mother of Cities (Umm al-Qurā)."
                         : lang === 'ar'
                           ? 'يجسد هذا التوجيه القرآني رسالة «والعصر»: جمع شمل المؤمنين في وحدة العبادة بوضع أعلى معايير الدقة العلمية في خدمة مواقيت الصلاة وتدبر القرآن الكريم. وإذا كانت الكعبة المشرفة قد حسمت وحدة المكان للمسلمين عبر محور القبلة، فإن «والعصر» يسعى لتحقيق التقائهم في الزمان: تدارك أي تفاوت وتجاوز كل فرقة لتوحيد الأمة تحت ظلال تقويم هجري قمري واحد، متناغم مع أم القرى.'
-                          : "Ce verset illustre parfaitement la vocation de Wal-Asr : rassembler les croyants dans l'unité de l'adoration en mettant la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. Si la Sainte Kaaba scelle déjà l'unité spatiale des fidèles par la Qibla, Wal-Asr œuvre pour leur convergence temporelle : pallier tout décalage et surmonter toute division afin d'harmoniser la communauté sous l'égide d'un seul et même calendrier lunaire hégirien, au diapason de la Mère des Cités (Umm al-Qurā)."}
+                          : "Ce verset illustre parfaitement la vocation de Wal-Asr : rassembler les croyants dans l'unité de l'adoration en mettant la plus haute exactitude scientifique au service de la ponctualité des prières et de la méditation du Saint Coran. Si la St Kaaba scelle déjà l'unité spatiale des fidèles par la Qibla, Wal-Asr œuvre pour leur convergence temporelle : pallier tout décalage et surmonter toute division afin d'harmoniser la communauté sous l'égide d'un seul et même calendrier lunaire hégirien, au diapason de la Mère des Cités (Umm al-Qurā)."}
                     </Text>
 
                     {/* Séparateur élégant entre les deux enseignements coraniques */}
@@ -5787,7 +5787,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             ? "Official Kingdom of Saudi Arabia astronomical engine (KACST) in direct alignment with the Holy Kaaba in Mecca, featuring dynamic verification and 12-month lunar cycle tracking."
                             : lang === 'ar'
                               ? 'الحساب الفلكي والجيوديسي المعتمد بالمملكة العربية السعودية (مدينة الملك عبدالعزيز KACST) والمرتبط بإحداثيات مكة المكرمة مع التحقق والمطابقة اللحظية.'
-                              : "Algorithme officiel du Royaume d'Arabie Saoudite (Cité du Roi Abdulaziz KACST) en droite ligne avec la Sainte Kaaba à La Mecque, avec vérification dynamique et suivi des 12 cycles lunaires."}
+                              : "Algorithme officiel du Royaume d'Arabie Saoudite (Cité du Roi Abdulaziz KACST) en droite ligne avec la St Kaaba à La Mecque, avec vérification dynamique et suivi des 12 cycles lunaires."}
                         </Text>
                       </View>
                     </View>
@@ -5805,7 +5805,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             ? 'Great-circle bearing towards the Holy Kaaba fused with magnetometer and accelerometer sensors for haptic feedback.'
                             : lang === 'ar'
                               ? 'حساب اتجاه الكعبة المشرفة بدائرة عظمى مدمجة مع مستشعرات الهاتف وتنبيه اهتزازي.'
-                              : "Cap grand-cercle vers la Sainte Kaaba fusionné avec les capteurs magnétiques et accélérométriques pour un guidage tactile avec retour haptique."}
+                              : "Cap grand-cercle vers la St Kaaba fusionné avec les capteurs magnétiques et accélérométriques pour un guidage tactile avec retour haptique."}
                         </Text>
                       </View>
                     </View>

@@ -374,7 +374,7 @@ export function getDynamicTaamudExplanation(
     if (language === 'en') {
       return `Twice a year (the next occurrences will take place on ${formatDate(nMay.formattedDateStr)} at ${formatTime(nMay.makkahTimeStr)} and ${formatDate(nJuly.formattedDateStr)} at ${formatTime(nJuly.makkahTimeStr)} Mecca time), the Sun passes exactly at the zenith over the Holy Kaaba. At that precise instant in time, across the sunlit half of the Earth, the shadow of any vertical rod points exactly opposite to the Qibla. Time directly gives the Qibla.`;
     }
-    return `Deux fois par an (les prochains auront lieu le ${formatDate(nMay.formattedDateStr)} à ${formatTime(nMay.makkahTimeStr)} et le ${formatDate(nJuly.formattedDateStr)} à ${formatTime(nJuly.makkahTimeStr)} heure de La Mecque), le soleil passe pile au zénith au-dessus de la Kaaba. À cet instant précis dans le temps, dans toute la moitié de la Terre éclairée par le soleil, l’ombre de n’importe quel objet est exactement alignée avec la direction opposée de la Qibla. Le temps donne ici directement la Qibla.`;
+    return `Deux fois par an (les prochains auront lieu le ${formatDate(nMay.formattedDateStr)} à ${formatTime(nMay.makkahTimeStr)} et le ${formatDate(nJuly.formattedDateStr)} à ${formatTime(nJuly.makkahTimeStr)} heure de La Mecque), le soleil passe pile au zénith au-dessus de la St Kaaba. À cet instant précis dans le temps, dans toute la moitié de la Terre éclairée par le soleil, l’ombre de n’importe quel objet est exactement alignée avec la direction opposée de la Qibla. Le temps donne ici directement la Qibla.`;
   }
 
   // 2. Le premier est passé, le second est encore à venir cette année
@@ -385,7 +385,7 @@ export function getDynamicTaamudExplanation(
     if (language === 'en') {
       return `Twice a year (the next occurrence will take place on ${formatDate(curJuly.formattedDateStr)} at ${formatTime(curJuly.makkahTimeStr)} Mecca time, following the one on ${formatDate(curMay.formattedDateStr)}), the Sun passes exactly at the zenith over the Holy Kaaba. At that precise instant in time, across the sunlit half of the Earth, the shadow of any vertical rod points exactly opposite to the Qibla. Time directly gives the Qibla.`;
     }
-    return `Deux fois par an (le prochain aura lieu le ${formatDate(curJuly.formattedDateStr)} à ${formatTime(curJuly.makkahTimeStr)} heure de La Mecque, après celui du ${formatDate(curMay.formattedDateStr)}), le soleil passe pile au zénith au-dessus de la Kaaba. À cet instant précis dans le temps, dans toute la moitié de la Terre éclairée par le soleil, l’ombre de n’importe quel objet est exactement alignée avec la direction opposée de la Qibla. Le temps donne ici directement la Qibla.`;
+    return `Deux fois par an (le prochain aura lieu le ${formatDate(curJuly.formattedDateStr)} à ${formatTime(curJuly.makkahTimeStr)} heure de La Mecque, après celui du ${formatDate(curMay.formattedDateStr)}), le soleil passe pile au zénith au-dessus de la St Kaaba. À cet instant précis dans le temps, dans toute la moitié de la Terre éclairée par le soleil, l’ombre de n’importe quel objet est exactement alignée avec la direction opposée de la Qibla. Le temps donne ici directement la Qibla.`;
   }
 
   // 3. Les deux sont encore à venir cette année
@@ -395,5 +395,5 @@ export function getDynamicTaamudExplanation(
   if (language === 'en') {
     return `Twice a year (this year on ${formatDate(curMay.formattedDateStr)} at ${formatTime(curMay.makkahTimeStr)} and ${formatDate(curJuly.formattedDateStr)} at ${formatTime(curJuly.makkahTimeStr)} Mecca time), the Sun passes exactly at the zenith over the Holy Kaaba. At that precise instant in time, across the sunlit half of the Earth, the shadow of any vertical rod points exactly opposite to the Qibla. Time directly gives the Qibla.`;
   }
-  return `Deux fois par an (cette année le ${formatDate(curMay.formattedDateStr)} à ${formatTime(curMay.makkahTimeStr)} et le ${formatDate(curJuly.formattedDateStr)} à ${formatTime(curJuly.makkahTimeStr)} heure de La Mecque), le soleil passe pile au zénith au-dessus de la Kaaba. À cet instant précis dans le temps, dans toute la moitié de la Terre éclairée par le soleil, l’ombre de n’importe quel objet est exactement alignée avec la direction opposée de la Qibla. Le temps donne ici directement la Qibla.`;
+  return `Deux fois par an (cette année le ${formatDate(curMay.formattedDateStr)} à ${formatTime(curMay.makkahTimeStr)} et le ${formatDate(curJuly.formattedDateStr)} à ${formatTime(curJuly.makkahTimeStr)} heure de La Mecque), le soleil passe pile au zénith au-dessus de la St Kaaba. À cet instant précis dans le temps, dans toute la moitié de la Terre éclairée par le soleil, l’ombre de n’importe quel objet est exactement alignée avec la direction opposée de la Qibla. Le temps donne ici directement la Qibla.`;
 }

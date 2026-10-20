@@ -43,7 +43,7 @@ export function buildCelestialSphereHtml({
   const labelNadir = language === 'ar' ? 'النظير' : 'Nadir';
   const hudBadgeText =
     viewMode === 'kaaba'
-      ? (language === 'ar' ? 'سماء الكعبة 3D' : language === 'en' ? '3D SPHERE • KAABA' : 'SPHÈRE 3D • KAABA')
+      ? (language === 'ar' ? 'سماء الكعبة المشرفة 3D' : language === 'en' ? '3D SPHERE • HOLY KAABA' : 'SPHÈRE 3D • ST KAABA')
       : (language === 'ar' ? 'القبة المحلية 3D' : language === 'en' ? '3D LOCAL SPHERE' : 'SPHÈRE LOCALE 3D');
 
   const initialPayloadJson = JSON.stringify({
