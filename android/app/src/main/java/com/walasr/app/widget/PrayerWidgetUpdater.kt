@@ -19,7 +19,8 @@ data class DynamicPrayerState(
     val activeNameAr: String = "",
     val dynamicProgressPercent: Int = 50,
     val previousPrayerSummary: String = "",
-    val progressPercentText: String = ""
+    val progressPercentText: String = "",
+    val deltaCountdownText: String = ""
 )
 
 object PrayerWidgetUpdater {
@@ -298,6 +299,36 @@ object PrayerWidgetUpdater {
         }
         val finalPercentText = computedPercentText.ifEmpty { json.optString("progressPercentText") }
 
+        val deltaCountdown = when {
+            diffMinutes <= 0 -> {
+                when (language) {
+                    "ar" -> "الآن"
+                    "en" -> "Now"
+                    else -> "Maintenant"
+                }
+            }
+            diffMinutes < 60 -> {
+                when (language) {
+                    "ar" -> "- ${toArabicDigits(diffMinutes.toString())} د"
+                    "en" -> "- ${diffMinutes} min"
+                    else -> "- $diffMinutes min"
+                }
+            }
+            else -> {
+                val h = diffMinutes / 60
+                val m = diffMinutes % 60
+                val mStr = if (m < 10) "0$m" else "$m"
+                when (language) {
+                    "ar" -> {
+                        val arMStr = if (m < 10) "٠${toArabicDigits(m.toString())}" else toArabicDigits(m.toString())
+                        if (m == 0) "- ${toArabicDigits(h.toString())} س" else "- ${toArabicDigits(h.toString())} س و $arMStr د"
+                    }
+                    "en" -> if (m == 0) "- ${h} h" else "- ${h} h $mStr min"
+                    else -> if (m == 0) "- ${h} h" else "- ${h} h $mStr min"
+                }
+            }
+        }
+
         val activePrayerTime = if (language == "ar") WidgetTypographyRenderer.toArabicDigits(prayerTime) else prayerTime
 
         return DynamicPrayerState(
@@ -311,7 +342,8 @@ object PrayerWidgetUpdater {
             activeNameAr = arName,
             dynamicProgressPercent = dynamicProgressPercent,
             previousPrayerSummary = finalPrevSummary,
-            progressPercentText = finalPercentText
+            progressPercentText = finalPercentText,
+            deltaCountdownText = deltaCountdown
         )
     }
 

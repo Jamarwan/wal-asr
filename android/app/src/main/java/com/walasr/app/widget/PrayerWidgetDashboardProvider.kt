@@ -189,16 +189,6 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                             WidgetTypographyRenderer.getOutfitBold(context)
                         )
                     )
-                    views.setImageViewBitmap(
-                        R.id.widget_dashboard_dates,
-                        WidgetTypographyRenderer.createTextBitmap(
-                            context,
-                            widgetDates,
-                            9.5f,
-                            creamWalAsr,
-                            WidgetTypographyRenderer.getOutfitBold(context)
-                        )
-                    )
 
                     // 3. Bannière Céleste Dynamique (Capture 1)
                     val astronomyJson = json.optJSONObject("astronomy")
@@ -306,42 +296,16 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
                     nextAlarmDelay = dynamicState.millisUntilNext
 
-                    if (dynamicState.activeHeader.isEmpty()) {
-                        views.setViewVisibility(R.id.widget_dashboard_next_label, View.GONE)
-                        views.setViewVisibility(R.id.widget_dashboard_next_dot, View.GONE)
-                    } else {
-                        views.setViewVisibility(R.id.widget_dashboard_next_label, View.VISIBLE)
-                        views.setViewVisibility(R.id.widget_dashboard_next_dot, View.VISIBLE)
-                        views.setImageViewBitmap(
-                            R.id.widget_dashboard_next_label,
-                            WidgetTypographyRenderer.createTextBitmap(
-                                context,
-                                dynamicState.activeHeader,
-                                8.0f,
-                                colors.nextLabelColor,
-                                WidgetTypographyRenderer.getOutfitBold(context),
-                                letterSpacing = 0.03f
-                            )
-                        )
-                    }
+                    // Rendu centré des dates (Grégorienne & Hégirienne) dans le bandeau
                     views.setImageViewBitmap(
-                        R.id.widget_dashboard_next_name,
+                        R.id.widget_dashboard_dates,
                         WidgetTypographyRenderer.createTextBitmap(
                             context,
-                            dynamicState.activeName,
-                            11.5f,
+                            widgetDates,
+                            10.0f,
                             colors.nextNameColor,
-                            WidgetTypographyRenderer.getOutfitBold(context)
-                        )
-                    )
-                    views.setImageViewBitmap(
-                        R.id.widget_dashboard_countdown,
-                        WidgetTypographyRenderer.createTextBitmap(
-                            context,
-                            WidgetTypographyRenderer.formatDigitsForLang(dynamicState.countdownText, language),
-                            11.5f,
-                            colors.countdownColor,
-                            WidgetTypographyRenderer.getOutfitMedium(context)
+                            WidgetTypographyRenderer.getOutfitBold(context),
+                            align = Paint.Align.CENTER
                         )
                     )
 
@@ -364,7 +328,10 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         R.id.widget_dashboard_progress_percent,
                         WidgetTypographyRenderer.createTextBitmap(
                             context,
-                            WidgetTypographyRenderer.formatDigitsForLang(dynamicState.progressPercentText, language),
+                            WidgetTypographyRenderer.formatDigitsForLang(
+                                dynamicState.deltaCountdownText.ifEmpty { dynamicState.progressPercentText },
+                                language
+                            ),
                             8.5f,
                             colors.subMutedColor,
                             WidgetTypographyRenderer.getOutfitSemiBold(context)
@@ -548,7 +515,6 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 if (isDark) R.drawable.widget_pill_gold_dark else R.drawable.widget_pill_gold_light
             }
             views.setInt(R.id.widget_dashboard_location_pill, "setBackgroundResource", pillRes)
-            views.setInt(R.id.widget_dashboard_dates_pill, "setBackgroundResource", pillRes)
 
             val nextStripRes = if (isDark) {
                 R.drawable.widget_badge_emerald_dark

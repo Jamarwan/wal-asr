@@ -41,7 +41,7 @@
                 android:contentDescription="@null"
                 android:importantForAccessibility="no" />
 
-            <!-- 1. BADGES DU HAUT : LOCALISATION (GAUCHE) & DATES (DROITE) superposés sur le ciel -->
+            <!-- 1. BADGE DU HAUT : LOCALISATION superposé sur le ciel -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -78,29 +78,6 @@
                         android:paddingStart="4dp"
                         android:paddingEnd="2dp"
                         android:gravity="center" />
-                </LinearLayout>
-
-                <FrameLayout
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
-
-                <!-- Pill droite : Date grégorienne & hégirienne -->
-                <LinearLayout
-                    android:id="@+id/widget_dashboard_dates_pill"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:background="@drawable/widget_pill_gold_dark"
-                    android:paddingHorizontal="7dp"
-                    android:paddingVertical="2.5dp">
-
-                    <ImageView
-                        android:id="@+id/widget_dashboard_dates"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:contentDescription="@null" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -274,53 +251,23 @@
         </LinearLayout>
 
         <!-- ============================================================ -->
-        <!-- 3. BANDEAU : PROCHAINE PRIÈRE & PROGRESSION (Capture 1)      -->
+        <!-- 3. BANDEAU : DATE GREGORIENNE & HEGIRIENNE                      -->
+        <!-- Remplace la prochaine prière (déjà signalée par cartes/curseur) -->
         <!-- ============================================================ -->
         <LinearLayout
             android:id="@+id/widget_dashboard_next_strip"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_vertical"
+            android:gravity="center"
             android:background="@drawable/widget_badge_emerald_dark"
             android:paddingVertical="5dp"
             android:paddingHorizontal="9dp"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="5dp"
             android:layout_marginBottom="4dp">
 
             <ImageView
-                android:id="@+id/widget_dashboard_next_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="@null" />
-
-            <TextView
-                android:id="@+id/widget_dashboard_next_dot"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text=" · "
-                android:textColor="#A7F3D0"
-                android:textSize="9.5sp" />
-
-            <ImageView
-                android:id="@+id/widget_dashboard_next_name"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="@null" />
-
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:id="@+id/widget_dashboard_next_time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:visibility="gone" />
-
-            <ImageView
-                android:id="@+id/widget_dashboard_countdown"
+                android:id="@+id/widget_dashboard_dates"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="@null" />

@@ -24,15 +24,15 @@ Les logos sont stockés sous forme vectorielle pure dans [`assets/walasr_brandin
 
 | Fichier SVG | Nom officiel | Teinte dominante | Usage privilégié |
 | :--- | :--- | :--- | :--- |
-| **`01_walasr-logo-cream.svg`** | Logo Crème | "#F2E7D2" | Textes sur fonds sombres, bannières nocturnes, splash screen |
+| **`01_walasr-logo-cream.svg`** | Logo Crème | "#F2E7D2" | Bannière céleste de l'application (jour, pluie, nuit), fonds sombres, splash screen |
 | **`02_walasr-logo-emrauld.svg`** | Logo Émeraude | "#0F4D44" | Documents institutionnels, fond clair émeraude |
 | **`03_walasr-logo-gold.svg`** | Logo Or Métallique | Dégradé 7 stops | **Référence absolue du doré Wal-Asr**, bannières premium, icônes d'app |
-| **`04_walasr-logo-petrol.svg`** | Logo Bleu Pétrole | "#00798E" | En-tête jour (bannière diurne), documents officiels jour |
+| **`04_walasr-logo-petrol.svg`** | Logo Bleu Pétrole | "#00798E" | Interfaces et cartes sur fond clair (Onboarding, À Propos mode clair, documents officiels jour) |
 
 ### Typographie Arabe du Titre :
 * **Texte :** `العَصْر` (Al-Asr)
 * **Graisse :** `Outfit_900Black` / Calligraphie sacrée
-* **Couleur Jour :** "#00798E" (Pétrole) | **Couleur Nuit :** "#F2E7D2" (Crème doré)
+* **Bannière Céleste (tous temps) :** "#F2E7D2" (Crème) | **Fonds clairs applicatifs :** "#00798E" (Bleu Pétrole)
 
 ---
 

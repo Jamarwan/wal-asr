@@ -560,10 +560,6 @@ function generateCelestialSvg(mode = 'light') {
     <rect width="160" height="36" rx="18" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
     <text x="80" y="24" font-family="'Outfit', sans-serif" font-weight="700" font-size="16" fill="#F2E7D2" text-anchor="middle">Dakar  ↻</text>
   </g>
-  <g transform="translate(378, 38)">
-    <rect width="380" height="36" rx="18" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
-    <text x="190" y="24" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#F2E7D2" text-anchor="middle">jeu. 8 oct. • 27 Rabia ath-Thani 1448</text>
-  </g>
 
   <!-- Bannière Céleste Dynamique -->
   <g clip-path="url(#celestialBannerClip)">
@@ -606,20 +602,17 @@ function generateCelestialSvg(mode = 'light') {
     <g transform="translate(482, 0)"><rect width="234" height="32" rx="9" fill="${weatherPillBg}"/><text x="117" y="21" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">☁ Nuages 100%</text></g>
   </g>
 
-  <!-- Prochaine Prière Strip (amincie) -->
+  <!-- Bandeau Dates Grégorienne & Hégirienne (Remplace la prochaine prière) -->
   <g transform="translate(42, 404)">
     <rect width="716" height="44" rx="13" fill="${heroStripBg}" stroke="${heroStripBorder}" stroke-width="1.2"/>
-    <text x="24" y="28" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#E0F2FE" letter-spacing="0.8">PROCHAINE PRIÈRE</text>
-    <text x="182" y="28" font-family="'Outfit', sans-serif" font-size="15" fill="#E0F2FE"> · </text>
-    <text x="202" y="29" font-family="'Outfit', sans-serif" font-weight="900" font-size="21" fill="#F2E7D2">Asr</text>
-    <text x="692" y="29" font-family="'Outfit', sans-serif" font-weight="500" font-size="18" fill="#F2E7D2" text-anchor="end">dans 42 min</text>
+    <text x="358" y="28" font-family="'Outfit', sans-serif" font-weight="700" font-size="16" fill="#F2E7D2" text-anchor="middle">jeu. 8 oct. • 27 Rabia ath-Thani 1448</text>
   </g>
 
   <!-- Barre de progression -->
   <text x="44" y="468" font-family="'Outfit', sans-serif" font-weight="500" font-size="13.5" fill="${textNameInactive}">Dhouhr · 12:58</text>
   <rect x="170" y="461" width="460" height="6" rx="3" fill="${inactiveCellBg}"/>
   <rect x="170" y="461" width="360" height="6" rx="3" fill="${isLight ? 'url(#petroleGrad)' : 'url(#emeraldGrad)'}"/>
-  <text x="758" y="468" font-family="'Outfit', sans-serif" font-weight="500" font-size="13.5" fill="${textNameInactive}" text-anchor="end">79% écoulé</text>
+  <text x="758" y="468" font-family="'Outfit', sans-serif" font-weight="600" font-size="13.5" fill="${textNameInactive}" text-anchor="end">- 42 min</text>
 
   <!-- 6 Horaires de prières -->
   <g transform="translate(42, 484)">
@@ -685,10 +678,6 @@ function generateDashboardSvg(mode = 'light') {
     <rect width="160" height="38" rx="19" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
     <text x="80" y="25" font-family="'Outfit', sans-serif" font-weight="700" font-size="16" fill="#F2E7D2" text-anchor="middle">Dakar  ↻</text>
   </g>
-  <g transform="translate(378, 40)">
-    <rect width="380" height="38" rx="19" fill="${pillBg}" stroke="url(#goldPillGrad)" stroke-width="1.2"/>
-    <text x="190" y="25" font-family="'Outfit', sans-serif" font-weight="700" font-size="14.5" fill="#F2E7D2" text-anchor="middle">jeu. 8 oct. • 27 Rabia ath-Thani 1448</text>
-  </g>
 
   <g clip-path="url(#dashBannerClip)">
     <rect x="40" y="90" width="720" height="260" fill="url(#${skyGradId})"/>
@@ -728,20 +717,17 @@ function generateDashboardSvg(mode = 'light') {
     <g transform="translate(482, 0)"><rect width="234" height="34" rx="9" fill="${weatherPillBg}"/><text x="117" y="22" font-family="'Outfit', sans-serif" font-weight="500" font-size="14" fill="${textMetric}" text-anchor="middle">☁ Nuages 100%</text></g>
   </g>
 
-  <!-- Prochaine Prière Strip -->
+  <!-- Bandeau Dates Grégorienne & Hégirienne (Remplace la prochaine prière) -->
   <g transform="translate(42, 448)">
-    <rect width="716" height="48" rx="14" fill="${heroStripBg}" stroke="#006375" stroke-width="1.2"/>
-    <text x="24" y="31" font-family="'Outfit', sans-serif" font-weight="700" font-size="14" fill="#E0F2FE">PROCHAINE PRIÈRE</text>
-    <text x="180" y="31" font-family="'Outfit', sans-serif" font-size="15" fill="#E0F2FE"> · </text>
-    <text x="200" y="32" font-family="'Outfit', sans-serif" font-weight="900" font-size="21" fill="#F2E7D2">Asr</text>
-    <text x="692" y="31" font-family="'Outfit', sans-serif" font-weight="500" font-size="17" fill="#F2E7D2" text-anchor="end">dans 42 min</text>
+    <rect width="716" height="48" rx="14" fill="${heroStripBg}" stroke="${isLight ? '#006375' : 'rgba(229,196,120,0.3)'}" stroke-width="1.2"/>
+    <text x="358" y="31" font-family="'Outfit', sans-serif" font-weight="700" font-size="17" fill="#F2E7D2" text-anchor="middle">jeu. 8 oct. • 27 Rabia ath-Thani 1448</text>
   </g>
 
   <!-- Barre de progression -->
   <text x="44" y="516" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="${textNameInactive}">Dhouhr · 12:58</text>
   <rect x="165" y="509" width="465" height="6" rx="3" fill="${inactiveCellBg}"/>
   <rect x="165" y="509" width="365" height="6" rx="3" fill="${isLight ? 'url(#petroleGrad)' : 'url(#emeraldGrad)'}"/>
-  <text x="758" y="516" font-family="'Outfit', sans-serif" font-weight="500" font-size="13" fill="${textNameInactive}" text-anchor="end">79% écoulé</text>
+  <text x="758" y="516" font-family="'Outfit', sans-serif" font-weight="600" font-size="13" fill="${textNameInactive}" text-anchor="end">- 42 min</text>
 
   <!-- 6 Horaires de prières -->
   <g transform="translate(42, 532)">

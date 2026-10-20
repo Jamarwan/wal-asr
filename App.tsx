@@ -968,13 +968,14 @@ function MainScreen({
               weather={weather}
               style={{ width: '100%' }}
             >
-              {(_isNight, bannerTheme) => {
-                const logoColor = bannerTheme?.logoColor ?? bannerTheme?.textPrimary ?? '#F2E7D2';
-                // Le SVG logo a ses fills hardcodés (#f2e7d2) → on les remplace dynamiquement
-                const coloredLogoSvg = WALASR_LOGO_DARK_SVG.replace(/fill="#f2e7d2"/gi, `fill="${logoColor}"`);
+              {() => {
                 return (
                   <View style={[styles.appHeader, { position: 'relative' }]}>
-                    {/* Logo Wal-Asr (à gauche en LTR, à droite en RTL) */}
+                    {/* Logo Wal-Asr officiel sur la bannière céleste (Choix 1 : Pureté Visuelle) :
+                        Le ciel étant physiquement sombre (bleu azur, pluie, crépuscule ou nuit),
+                        le Logo Crème officiel #F2E7D2 (01_walasr-logo-cream.svg) est appliqué en permanence.
+                        Le Logo Bleu Pétrole #00798E (04_walasr-logo-petrol.svg) est dédié aux fonds clairs.
+                    */}
                     <View style={{
                       position: 'absolute',
                       top: 14,
@@ -987,7 +988,7 @@ function MainScreen({
                     }}>
                       {settings.language === 'ar' ? (
                         <Text style={[styles.brandTitle, {
-                          color: logoColor,
+                          color: '#F2E7D2',
                           textShadowColor: 'rgba(0,0,0,0.4)',
                           textShadowOffset: { width: 0, height: 1 },
                           textShadowRadius: 3,
@@ -996,7 +997,7 @@ function MainScreen({
                         </Text>
                       ) : (
                         <SvgXml
-                          xml={coloredLogoSvg}
+                          xml={WALASR_LOGO_DARK_SVG}
                           width={110}
                           height={22}
                         />

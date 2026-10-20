@@ -900,14 +900,7 @@ export function computeDynamicBannerState(
     }
 
     const skyLuminance = getHexLuminance(sky.top);
-    // Prise en compte de la nébulosité diurne : par temps couvert/laiteux (cloudCover >= 35% ou brume d'aérosol/poussière),
-    // les nuages blancs/gris clair devant le ciel augmentent la luminance effective perçue,
-    // ce qui active le contraste Grade AAA Bleu Pétrole (#004D5A) au lieu du Crème (#F2E7D2).
-    const cloudCover = weather?.cloudCoverPct ?? 0;
-    const isStorm = (weather?.conditionCode ?? 800) >= 200 && (weather?.conditionCode ?? 800) < 300;
-    const isOvercastOrMilky = !isStorm && (cloudCover >= 35 || (weather?.dustUgM3 ?? 0) > 60 || (weather?.aerosolOpticalDepth ?? 0) > 0.45);
-    const effectiveSkyLuminance = isOvercastOrMilky ? Math.max(skyLuminance, 0.55) : skyLuminance;
-    const isSkyDark = effectiveSkyLuminance < 0.45; // True pour ciel bleu azur (#0d47a1), crépuscule, nuit, pluie, etc.
+    const isSkyDark = skyLuminance < 0.45; // True pour ciel bleu azur (#0d47a1), crépuscule, nuit, pluie, etc.
 
     let phase: BannerCyclePhase;
     let textPrimary: string;
@@ -920,26 +913,15 @@ export function computeDynamicBannerState(
 
     if (altKey >= DAY_ALT) {
         phase = "day";
-        if (isSkyDark) {
-            // Ciel de jour bleu azur / profond (ex. #0d47a1 / #1565c0) :
-            // Logo et textes illuminés en Crème Wal-Asr avec accents dorés pour un contraste royal (Grade AAA)
-            textPrimary = "#F2E7D2";
-            textSecondary = "#E5C478";
-            logoColor = "#F2E7D2";
-            badgeBg = "rgba(255, 255, 255, 0.16)";
-            badgeBorder = "rgba(229, 196, 120, 0.45)"; // Filet Or Wal-Asr 7-stops
-            badgeText = "#F2E7D2";
-            badgeIcon = "#E5C478"; // Croissant de lune or lumineux
-        } else {
-            // Ciel d'exception très clair (brume / forte diffusion blanche) :
-            textPrimary = "#004D5A"; // Bleu pétrole profond contrasté
-            textSecondary = "#00798E";
-            logoColor = "#004D5A";
-            badgeBg = "rgba(0, 77, 90, 0.12)";
-            badgeBorder = "rgba(0, 77, 90, 0.35)";
-            badgeText = "#004D5A";
-            badgeIcon = "#00798E";
-        }
+        // Ciel diurne (azur, pluie, brume, nuages) : respect strict des couleurs officielles de la charte Wal-Asr
+        // Logo et textes illuminés en Crème officiel (#F2E7D2, 01_walasr-logo-cream.svg) avec accents dorés
+        textPrimary = "#F2E7D2";
+        textSecondary = "#E5C478";
+        logoColor = "#F2E7D2";
+        badgeBg = "rgba(255, 255, 255, 0.16)";
+        badgeBorder = "rgba(229, 196, 120, 0.45)"; // Filet Or Wal-Asr 7-stops
+        badgeText = "#F2E7D2";
+        badgeIcon = "#E5C478"; // Croissant de lune or lumineux
     } else if (altKey > NIGHT_ALT) {
         phase = "twilight";
         textPrimary = "#FFF7ED"; // Blanc chaud / Crème lumineux au crépuscule
