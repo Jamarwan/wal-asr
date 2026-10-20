@@ -588,10 +588,10 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               </Text>
               <Text style={[styles.correlationDesc, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                 {isRTL
-                  ? 'طول الظل يحدد دخول وقت صلاتي الظهر والعصر بدقة تامة.'
+                  ? 'طول الظل يحدد دخول وقت الظهر (بداية الزيادة بعد الزوال) والعصر حسب المذهب الفقهي: مِثْل طول الشاخص عند الجمهور (الشافعي والمالكي والحنبلي) أو مِثْلَيْه عند الحنفية، مضافاً لفيء الزوال.'
                   : isEn
-                  ? 'The shadow length determines the entry of Dhuhr (beginning of elongation) and ’Asr (shadow equal to object).'
-                  : 'La longueur de l’ombre détermine l’entrée des prières de Dhuhr (début d’allongement) et de ’Asr (ombre égale à l’objet).'}
+                  ? 'The shadow length determines the entry of Dhuhr (beginning of elongation) and ’Asr according to calculation method: 1× object length in Standard method (Shafi\'i, Maliki, Hanbali) or 2× in Hanafi school, added to the noon shadow.'
+                  : 'La longueur de l’ombre détermine l’entrée des prières de Dhuhr (début d’allongement) et de ’Asr selon la méthode de calcul : 1 fois la taille de l’objet en méthode standard (Chaféite, Mâlikite, Hanbalite) ou 2 fois pour l’école Hanafite, ajoutée à l’ombre du midi.'}
               </Text>
             </View>
           </View>
@@ -626,10 +626,10 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               </Text>
               <Text style={[styles.correlationDesc, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                 {isRTL
-                  ? 'مرتان كل عام، يتعامد قرص الشمس تماماً فوق الكعبة المشرفة (٩٠°)، فيشير ظل أي شاخص حول العالم إلى عكس اتجاه القبلة مباشرة: الوقت يكشف الاتجاه.'
+                  ? 'مرتان كل عام، يتعامد قرص الشمس تماماً فوق الكعبة المشرفة (٩٠°)، فيشير ظل أي شاخص في كامل نصف الأرض المضاء إلى عكس اتجاه القبلة مباشرة: الوقت يكشف الاتجاه.'
                   : isEn
-                  ? 'Twice a year, the sun culminates at the absolute zenith of the Holy Kaaba (90°). At this precise moment, the shadow points exactly opposite to the Holy Kaaba: time directly reveals the Qibla.'
-                  : 'Deux fois par an, le soleil culmine au zénith absolu de la St Kaaba (90°). À cet instant précis, l’ombre de tout objet vertical sur Terre pointe exactement à l’opposé de la St Kaaba : le temps révèle directement la Qibla.'}
+                  ? 'Twice a year, the sun culminates at the absolute zenith of the Holy Kaaba (90°). At this precise moment, across the sunlit half of the Earth, the shadow of any vertical object points exactly opposite to the Holy Kaaba: time directly reveals the Qibla.'
+                  : 'Deux fois par an, le soleil culmine au zénith absolu de la St Kaaba (90°). À cet instant précis, dans toute la partie éclairée du monde, l’ombre de tout objet vertical pointe exactement à l’opposé de la St Kaaba : le temps révèle directement la Qibla.'}
               </Text>
             </View>
           </View>

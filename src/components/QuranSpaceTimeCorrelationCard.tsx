@@ -175,10 +175,10 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
                 {language === 'ar' ? 'بالنسبة للوقت : ' : language === 'en' ? 'For time: ' : 'Pour le temps : '}
               </Text>
               {language === 'ar'
-                ? 'طول الظل يحدد دخول صلاة الظهر (عند بدء زيادة الظل بعد الزوال) والعصر (عندما يصبح ظل الشيء مثله).'
+                ? 'طول الظل يحدد دخول وقت الظهر (بداية الزيادة بعد الزوال) والعصر حسب المذهب الفقهي: مِثْل طول الشاخص عند الجمهور (الشافعي والمالكي والحنبلي) أو مِثْلَيْه عند الحنفية، مضافاً لفيء الزوال.'
                 : language === 'en'
-                ? 'Shadow length defines the entry of Dhuhr (when the shadow starts lengthening past solar noon) and ’Asr (when the shadow equals object height).'
-                : 'la longueur de l’ombre détermine l’entrée des prières de Dhuhr (quand l’ombre commence à s’allonger après le zénith) et de ’Asr (quand l’ombre égale la taille de l’objet).'}
+                ? 'the shadow length determines the entry of Dhuhr (beginning of elongation) and ’Asr according to calculation method: 1× object length in Standard method (Shafi\'i, Maliki, Hanbali) or 2× in Hanafi school, added to noon shadow.'
+                : 'la longueur de l’ombre détermine l’entrée des prières de Dhuhr (quand l’ombre commence à s’allonger après le zénith) et de ’Asr selon la méthode de calcul : 1 fois la taille de l’objet en méthode standard (Chaféite, Mâlikite, Hanbalite) ou 2 fois pour l’école Hanafite, ajoutée à l’ombre du midi.'}
             </Text>
           </View>
 
