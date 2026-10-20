@@ -683,8 +683,10 @@ function buildAtmosphericSvgLayers(
     // 5. Précipitations réelles (pluie, averses, orage)
     const isRain =
         precip >= RAIN_MIN_MMH ||
-        (code >= 200 && code < 600) ||
-        ((weather.precipitationProbabilityPct ?? 0) >= 75 && effectiveCloud > 50);
+        (code >= 500 && code < 600) ||
+        (code >= 200 && code < 300 && precip >= 0.2) ||
+        (code >= 300 && code < 400 && precip >= RAIN_MIN_MMH) ||
+        ((weather.precipitationProbabilityPct ?? 0) >= 80 && effectiveCloud > 60);
 
     if (isRain) {
         const intensity = Math.min(1.0, Math.max(0.25, precip > 0 ? precip / 2.5 : 0.35));

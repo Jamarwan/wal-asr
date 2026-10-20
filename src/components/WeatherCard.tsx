@@ -4,7 +4,7 @@ import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Path, Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import LottieView from 'lottie-react-native';
 import { useTheme } from '../theme/ThemeContext';
-import { CurrentWeather, HourlyWeather, DailyWeather, getActive24hForecast, parseLocalIso } from '../lib/weatherService';
+import { CurrentWeather, HourlyWeather, DailyWeather, getActive24hForecast, parseLocalIso, MIN_RAIN_RATE_MMH } from '../lib/weatherService';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import MoonPhaseIcon from './MoonPhaseIcon';
 
@@ -339,7 +339,7 @@ export function WeatherCard({
       tempC: weather.tempC,
       conditionCode: weather.conditionCode,
       isDay: weather.isDay,
-      rainingNow: (weather.precipitationMm ?? 0) >= 0.1,
+      rainingNow: (weather.precipitationMm ?? 0) >= MIN_RAIN_RATE_MMH,
       curRateMmH: weather.precipitationMm ?? 0,
       humidity: weather.humidity,
       windKph: weather.windKph,
@@ -444,7 +444,7 @@ export function WeatherCard({
               </Text>
               <View style={[styles.descWrap, isRTL && { alignItems: 'flex-end' }]}>
                 <Text style={[styles.conditionText, { color: theme.cyan }]} numberOfLines={1}>
-                  {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
+                  {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay, weather.lat, weather.tempC)}
                 </Text>
                 <Text style={[styles.feelsLikeText, { color: theme.textMuted }]}>
                   {isRTL
@@ -557,11 +557,14 @@ export function WeatherCard({
                     {'\u200E'}{isRTL ? toArabicDigits(item.tempC) : item.tempC}°
                   </Text>
 
-                  <View style={styles.hourlyRainContainer}>
-                    {item.precipitationProbabilityPct > 0 ? (
-                      <Text style={styles.hourlyRainBadge}>
-                        {isRTL ? `${toArabicDigits(item.precipitationProbabilityPct)}٪` : `${item.precipitationProbabilityPct}%`}
-                      </Text>
+                  <View style={[styles.hourlyRainContainer, isRTL && { flexDirection: 'row-reverse' }]}>
+                    {item.precipitationProbabilityPct >= 15 ? (
+                      <View style={styles.hourlyRainRow}>
+                        <Feather name="droplet" size={8.5} color={theme.cyan || '#38BDF8'} />
+                        <Text style={[styles.hourlyRainBadge, { color: theme.cyan || '#38BDF8' }]}>
+                          {isRTL ? `${toArabicDigits(item.precipitationProbabilityPct)}٪` : `${item.precipitationProbabilityPct}%`}
+                        </Text>
+                      </View>
                     ) : null}
                   </View>
 
@@ -1980,9 +1983,16 @@ const styles = StyleSheet.create({
   hourlyRainContainer: {
     height: 14,
     justifyContent: 'center',
+    alignItems: 'center',
+  },
+  hourlyRainRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
   },
   hourlyRainBadge: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     color: '#38BDF8',

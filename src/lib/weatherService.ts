@@ -63,8 +63,48 @@ export interface CurrentWeather {
   utcOffsetSeconds?: number;
 }
 
-function wmoToOwm(wmo: number, isDay: boolean, cloudCover?: number): { code: number; desc: string } {
+/**
+ * Détermine si le lieu ou les conditions météorologiques correspondent à un climat
+ * tropical, sub-tropical ou chaud (ex. Dakar, Afrique subsaharienne, Maghreb estival,
+ * Moyen-Orient, Golfe, Asie du Sud, Antilles, etc.) par opposition aux climats
+ * tempérés océaniques ou froids (ex. Europe de l'Ouest/Nord, Canada).
+ *
+ * En zone tropicale / chaude (|lat| <= 30° ou temp >= 22°C) :
+ * - WMO 51–55 est décrit comme « Pluie fine » (gouttes de pluie par coalescence chaude),
+ *   car le phénomène de « Bruine » (stratus maritime frais d'Europe avec gouttelettes < 0.5 mm)
+ *   n'existe pas dans ces atmosphères chaudes.
+ * - En cas de visibilité réduite avec air sec ou poussiéreux (Harmattan, brume sèche),
+ *   le terme approprié est « Brume de poussière » ou « Brume de sable » plutôt que « Brouillard ».
+ *
+ * En zone tempérée / froide (ex. Europe, Amérique du Nord en hiver/printemps) :
+ * - WMO 51–55 conserve son terme météorologique officiel : « Bruine ».
+ */
+export function isWarmOrTropicalLocation(lat?: number, tempC?: number): boolean {
+  if (lat !== undefined && Number.isFinite(lat)) {
+    // Ceinture tropicale et sub-tropicale (|lat| <= 30°) : Afrique subsaharienne, Maghreb sud, Golfe, etc.
+    if (Math.abs(lat) <= 30) return true;
+    // Zone tempérée (|lat| > 30°) uniquement en période chaude (température >= 22°C)
+    if (tempC !== undefined && Number.isFinite(tempC) && tempC >= 22) return true;
+    return false;
+  }
+  if (tempC !== undefined && Number.isFinite(tempC)) {
+    return tempC >= 20;
+  }
+  return false;
+}
+
+function wmoToOwm(
+  wmo: number,
+  isDay: boolean,
+  cloudCover?: number,
+  lat?: number,
+  tempC?: number,
+  humidity?: number,
+  dustUgM3?: number
+): { code: number; desc: string } {
   const cc = cloudCover ?? -1; // -1 = inconnu, pas d'arbitrage
+  const isWarm = isWarmOrTropicalLocation(lat, tempC);
+
   if (wmo === 0) {
     // Si la nébulosité réelle mesurée est de 12 à 28% (1-2 octas, FEW clouds), le modèle WMO a sous-estimé
     if (cc >= 12 && cc <= 28) return { code: 801, desc: 'Peu nuageux' };
@@ -91,9 +131,22 @@ function wmoToOwm(wmo: number, isDay: boolean, cloudCover?: number): { code: num
     if (cc > 0 && cc < 75) return { code: 803, desc: 'Très nuageux' };
     return { code: 804, desc: 'Couvert' };
   }
-  if (wmo === 45 || wmo === 48) return { code: 741, desc: 'Brouillard' };
-  if (wmo >= 51 && wmo <= 55) return { code: 300, desc: 'Bruine' };
-  if (wmo === 56 || wmo === 57) return { code: 300, desc: 'Bruine verglaçante' };
+  if (wmo === 45 || wmo === 48) {
+    // Si l'air est sec (humidité < 72 %) et chargé en poussières dans une zone chaude/aride (ex. Dakar / Sahel)
+    const isDustHaze = (dustUgM3 !== undefined && dustUgM3 > 50) || (humidity !== undefined && humidity < 72 && isWarm);
+    if (isDustHaze) {
+      return { code: 761, desc: 'Brume de poussière' };
+    }
+    return { code: 741, desc: 'Brouillard' };
+  }
+  if (wmo >= 51 && wmo <= 55) {
+    const desc = isWarm ? 'Pluie fine' : 'Bruine';
+    return { code: 300, desc };
+  }
+  if (wmo === 56 || wmo === 57) {
+    const desc = isWarm ? 'Pluie fine verglaçante' : 'Bruine verglaçante';
+    return { code: 300, desc };
+  }
   if (wmo >= 61 && wmo <= 65) return { code: 500, desc: 'Pluie' };
   if (wmo === 66 || wmo === 67) return { code: 500, desc: 'Pluie verglaçante' };
   if ((wmo >= 71 && wmo <= 77) || wmo === 85 || wmo === 86) return { code: 600, desc: 'Neige' };
@@ -106,7 +159,7 @@ function wmoToOwm(wmo: number, isDay: boolean, cloudCover?: number): { code: num
 /**
  * Seuils d'intensité en mm/h (courants et horaires sont ramenés à la même échelle).
  * 0,5 mm/h : en dessous, simple trace de modèle -> pas de pluie affichée.
- * 1 mm/h : bruine -> pluie ; 7,6 mm/h : pluie forte (seuil OMM).
+ * 1 mm/h : pluie fine / bruine -> pluie ; 7,6 mm/h : pluie forte (seuil OMM).
  */
 export const MIN_RAIN_RATE_MMH = 0.5;
 const RAIN_RATE_MMH = 1.0;
@@ -116,7 +169,7 @@ function precipitationToWmo(rateMmH: number, hasShowers: boolean): number {
   if (hasShowers) return 80;                       // averses
   if (rateMmH >= HEAVY_RAIN_RATE_MMH) return 82;   // forte pluie
   if (rateMmH >= RAIN_RATE_MMH) return 61;         // pluie
-  return 51;                                       // bruine
+  return 51;                                       // pluie fine (zone chaude) ou bruine (Europe)
 }
 
 const DAY_NAMES = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
@@ -202,7 +255,9 @@ export function getActive24hForecast(
       conditionCode: isMaint && currentWeather?.conditionCode != null ? currentWeather.conditionCode : item.conditionCode,
       isDay: isMaint && currentWeather?.isDay != null ? currentWeather.isDay : item.isDay,
       precipitationProbabilityPct:
-        isMaint && currentWeather?.rainingNow ? 100 : item.precipitationProbabilityPct,
+        isMaint && (currentWeather?.curRateMmH ?? 0) >= 2.0
+          ? Math.max(80, item.precipitationProbabilityPct)
+          : item.precipitationProbabilityPct,
       precipitationMm:
         isMaint && currentWeather?.curRateMmH != null ? currentWeather.curRateMmH : item.precipitationMm,
       humidityPct:
@@ -367,7 +422,8 @@ export async function fetchCurrentWeather(
 
     const humidityVal = Math.round(data.current?.relative_humidity_2m ?? 75);
     const curCloudCover = Math.round(data.current?.cloud_cover ?? -1);
-    const { code, desc } = wmoToOwm(curWmo, isDay, curCloudCover);
+    const curTemp = data.current?.temperature_2m != null ? Math.round(data.current.temperature_2m) : undefined;
+    const { code, desc } = wmoToOwm(curWmo, isDay, curCloudCover, lat, curTemp, humidityVal, dust);
 
     // 1. Prévisions horaires (stockage étendu jusqu'à 72h pour glissement dynamique temps réel)
     const hourly: HourlyWeather[] = [];
@@ -402,8 +458,13 @@ export async function fetchCurrentWeather(
       } else {
         if (hPrecip >= MIN_RAIN_RATE_MMH && hWmo < 50) {
           hWmo = precipitationToWmo(hPrecip, false);
+        } else if (hWmo < 2 && (pops[i] ?? 0) >= 50) {
+          // Risque de pluie important (>= 50 %) sous un ciel annoncé sans nuage :
+          // L'ondée convective se développe sous des nuages. On bascule vers Éclaircies (WMO 2)
+          // pour éviter la dissonance visuelle d'un plein soleil radieux avec un fort risque de pluie.
+          hWmo = 2;
         }
-        hCode = wmoToOwm(hWmo, hIsDay, Number(hourlyCloudCovers[i] ?? -1)).code;
+        hCode = wmoToOwm(hWmo, hIsDay, Number(hourlyCloudCovers[i] ?? -1), lat, temps[i], humidities[i], dust).code;
       }
 
       // Heure murale du lieu lue directement dans la chaîne ISO
@@ -414,8 +475,11 @@ export async function fetchCurrentWeather(
         label: hourLabel,
         tempC: isMaint ? Math.round(data.current?.temperature_2m ?? temps[i] ?? 25) : Math.round(temps[i] ?? 25),
         conditionCode: hCode,
-        // Il pleut en ce moment : la probabilité est de 100 %, pas celle de la prévision de l'heure
-        precipitationProbabilityPct: isMaint && rainingNow ? 100 : Math.round(pops[i] ?? 0),
+        // Probabilité statistique réelle de l'heure fournie par le modèle (plancher à 80 % uniquement si averse établie >= 2 mm/h)
+        precipitationProbabilityPct:
+          isMaint && curRateMmH >= 2.0
+            ? Math.max(80, Math.round(pops[i] ?? 0))
+            : Math.round(pops[i] ?? 0),
         // mm/h pour « Maint. » (même échelle que les créneaux suivants : somme d'une heure)
         precipitationMm: isMaint ? Number(curRateMmH.toFixed(1)) : Number((precips[i] ?? 0).toFixed(1)),
         humidityPct: isMaint ? humidityVal : Math.round(humidities[i] ?? 70),
@@ -436,7 +500,7 @@ export async function fetchCurrentWeather(
 
     for (let i = 0; i < Math.min(7, dTimes.length); i++) {
       const dDate = new Date(dTimes[i] + 'T12:00:00Z');
-      const dCode = wmoToOwm(dCodes[i] ?? 0, true, Number(dCloudCovers[i] ?? -1)).code;
+      const dCode = wmoToOwm(dCodes[i] ?? 0, true, Number(dCloudCovers[i] ?? -1), lat, dMaxTemps[i]).code;
       const dayLabel = i === 0 ? 'Auj.' : DAY_NAMES[dDate.getUTCDay()] || 'Jour';
 
       daily.push({

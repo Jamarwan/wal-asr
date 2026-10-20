@@ -136,7 +136,7 @@ export async function syncPrayerWidget(params: {
     ? (language === 'ar' ? `${toArabicDigits(Math.round(weather.tempC))}°` : `${Math.round(weather.tempC)}°`)
     : undefined;
   const weatherCondition = weather
-    ? getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)
+    ? getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay, weather.lat, weather.tempC)
     : undefined;
   const weatherFeelsLike = weather
     ? language === 'ar'

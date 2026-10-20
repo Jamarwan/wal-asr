@@ -1397,7 +1397,9 @@ export function getSolarPhaseName(phase?: string | null, lang: SupportedLanguage
 export function getWeatherConditionDesc(
   descOrCode?: string | number | null,
   lang: SupportedLanguage = 'fr',
-  isDay: boolean = true
+  isDay: boolean = true,
+  lat?: number,
+  tempC?: number
 ): string {
   if (descOrCode === null || descOrCode === undefined) {
     return lang === 'ar' ? 'سماء صافية' : lang === 'en' ? 'Clear' : 'Ciel dégagé';
@@ -1407,12 +1409,20 @@ export function getWeatherConditionDesc(
 
   if (typeof descOrCode === 'number' || /^\d+$/.test(str)) {
     const code = Number(descOrCode);
+    const isWarm = (lat !== undefined && Math.abs(lat) <= 30) || (tempC !== undefined && tempC >= 20);
+
     if (code === 800) return isDay ? (lang === 'ar' ? 'مشمس' : lang === 'en' ? 'Sunny' : 'Ensoleillé') : (lang === 'ar' ? 'سماء صافية' : lang === 'en' ? 'Clear night' : 'Nuit claire');
     if (code === 801) return lang === 'ar' ? (isDay ? 'صحو جزئي' : 'قليل الغيوم') : lang === 'en' ? 'Few clouds' : 'Peu nuageux';
     if (code === 802) return isDay ? (lang === 'ar' ? 'غائم جزئياً' : lang === 'en' ? 'Partly sunny' : 'Éclaircies') : (lang === 'ar' ? 'غائم جزئياً' : lang === 'en' ? 'Partly cloudy' : 'Partiellement nuageux');
-    if (code >= 803) return lang === 'ar' ? 'غائم كلياً' : lang === 'en' ? 'Overcast' : 'Couvert';
+    if (code >= 803 && code <= 804) return lang === 'ar' ? 'غائم كلياً' : lang === 'en' ? 'Overcast' : 'Couvert';
+    if (code === 761 || code === 751) return lang === 'ar' ? 'عوالق ترابية' : lang === 'en' ? 'Dust haze' : 'Brume de poussière';
     if (code >= 700 && code < 800) return lang === 'ar' ? 'ضباب' : lang === 'en' ? 'Fog' : 'Brouillard';
-    if (code >= 300 && code < 400) return lang === 'ar' ? 'رذاذ' : lang === 'en' ? 'Drizzle' : 'Bruine';
+    if (code >= 300 && code < 400) {
+      if (isWarm) {
+        return lang === 'ar' ? 'مطر خفيف' : lang === 'en' ? 'Light rain' : 'Pluie fine';
+      }
+      return lang === 'ar' ? 'رذاذ' : lang === 'en' ? 'Drizzle' : 'Bruine';
+    }
     if (code >= 500 && code < 600) return lang === 'ar' ? 'أمطار' : lang === 'en' ? 'Rain' : 'Pluie';
     if (code >= 200 && code < 300) return lang === 'ar' ? 'عواصف رعدية' : lang === 'en' ? 'Thunderstorm' : 'Orage';
   }
@@ -1423,7 +1433,9 @@ export function getWeatherConditionDesc(
     if (str.includes('éclaircies') || str.includes('peu nuageux')) return isDay ? 'صحو جزئي' : 'قليل الغيوم';
     if (str.includes('partiellement') || str.includes('partly')) return 'غائم جزئياً';
     if (str.includes('couvert') || str.includes('overcast') || str.includes('nuageux')) return 'غائم كلياً';
+    if (str.includes('poussière') || str.includes('sable') || str.includes('dust')) return 'عوالق ترابية';
     if (str.includes('brouillard') || str.includes('fog')) return 'ضباب';
+    if (str.includes('pluie fine') || str.includes('pluie légère') || str.includes('light rain')) return 'مطر خفيف';
     if (str.includes('bruine') || str.includes('drizzle')) return 'رذاذ';
     if (str.includes('averses') || str.includes('shower')) return 'زخات مطر';
     if (str.includes('forte pluie') || str.includes('heavy rain')) return 'أمطار غزيرة';
@@ -1437,12 +1449,21 @@ export function getWeatherConditionDesc(
     if (str.includes('éclaircies') || str.includes('peu nuageux')) return isDay ? 'Partly sunny' : 'Few clouds';
     if (str.includes('partiellement nuageux')) return 'Partly cloudy';
     if (str.includes('couvert')) return 'Overcast';
+    if (str.includes('poussière') || str.includes('sable')) return 'Dust haze';
     if (str.includes('brouillard')) return 'Fog';
-    if (str.includes('bruine')) return 'Drizzle';
+    if (str.includes('pluie fine') || str.includes('pluie légère')) return 'Light rain';
+    if (str.includes('bruine') || str.includes('drizzle')) return 'Drizzle';
     if (str.includes('averses')) return 'Showers';
     if (str.includes('forte pluie')) return 'Heavy rain';
     if (str.includes('pluie')) return 'Rain';
     if (str.includes('orage')) return 'Thunderstorm';
+  }
+
+  if (lang === 'fr') {
+    if (str.includes('drizzle')) return 'Bruine';
+    if (str.includes('light rain')) return 'Pluie fine';
+    if (str.includes('dust')) return 'Brume de poussière';
+    if (str.includes('fog')) return 'Brouillard';
   }
 
   return String(descOrCode);
