@@ -58,6 +58,7 @@ import { MihrabSplashScreen } from './src/components/MihrabSplashScreen';
 import { SunDetailView } from './src/components/SunDetailView';
 import { MoonTabContainer } from './src/components/MoonTabContainer';
 import { QuranModal } from './src/components/quran/QuranModal';
+import { ZakatView, ZakatModal } from './src/components/zakat/ZakatModal';
 import { HeaderShortcutPill } from './src/components/HeaderShortcutPill';
 import { QuranMiniPlayer } from './src/components/quran/QuranMiniPlayer';
 import { SurahPickerModal } from './src/components/quran/SurahPickerModal';
@@ -112,7 +113,7 @@ if (
   (UIManager as any).setLayoutAnimationEnabledExperimental(true);
 }
 
-type Tab = 'dashboard' | 'prayers' | 'weather' | 'ephemeris' | 'moon' | 'qibla';
+type Tab = 'dashboard' | 'prayers' | 'weather' | 'ephemeris' | 'moon' | 'qibla' | 'zakat';
 
 // ▶ Hauteur de la bannière d'en-tête (ajuste cette valeur pour la agrandir / réduire)
 const HEADER_HEIGHT = 150;
@@ -279,17 +280,24 @@ function MainScreen({
     }
   }, [activeTab]);
 
-  // ▶ BANNIÈRE D'EN-TÊTE RÉACTIVE AU SCROLL & FOCUS QIBLA :
-  // - Repliée automatiquement en mode focus Qibla (0)
+  const dismissZakat = useCallback(() => {
+    if (activeTab === 'zakat') {
+      setActiveTab(previousTabRef.current && previousTabRef.current !== 'zakat' ? previousTabRef.current : 'dashboard');
+      mainScrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [activeTab]);
+
+  // ▶ BANNIÈRE D'EN-TÊTE RÉACTIVE AU SCROLL & FOCUS QIBLA / ZAKAT :
+  // - Repliée automatiquement en mode focus Qibla ou Zakat (0)
   // - Sur tous les autres onglets : se replie dès qu'on initie le scroll vers le bas (> 20px),
   //   laissant le menu flottant remonter en haut d'écran comme sur Qibla,
   //   et réapparaît en bout de scroll tout en haut (<= 12px).
-  const bannerAnim = useRef(new Animated.Value(activeTab === 'qibla' ? 0 : 1)).current;
-  const isBannerCollapsedRef = useRef(activeTab === 'qibla');
+  const bannerAnim = useRef(new Animated.Value(activeTab === 'qibla' || activeTab === 'zakat' ? 0 : 1)).current;
+  const isBannerCollapsedRef = useRef(activeTab === 'qibla' || activeTab === 'zakat');
   const [bannerHeight, setBannerHeight] = useState(0);
 
   useEffect(() => {
-    if (activeTab === 'qibla') {
+    if (activeTab === 'qibla' || activeTab === 'zakat') {
       isBannerCollapsedRef.current = true;
       Animated.timing(bannerAnim, {
         toValue: 0,
@@ -310,7 +318,7 @@ function MainScreen({
 
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      if (activeTab === 'qibla') return;
+      if (activeTab === 'qibla' || activeTab === 'zakat') return;
       const y = event.nativeEvent.contentOffset.y;
 
       // Dès qu'on initie le scroll vers le bas : repli fluide de la bannière
@@ -879,8 +887,8 @@ function MainScreen({
     if (quranModalVisible) {
       setQuranModalVisible(false);
     }
-    if (tabKey === 'qibla') {
-      if (activeTab !== 'qibla') {
+    if (tabKey === 'qibla' || tabKey === 'zakat') {
+      if (activeTab !== tabKey) {
         previousTabRef.current = activeTab;
       }
     }
@@ -1338,6 +1346,18 @@ function MainScreen({
               </View>
             </>
           )}
+
+          {activeTab === 'zakat' && (
+            <ZakatView
+              language={settings.language}
+              onClose={dismissZakat}
+              onOpenQuranToAyah={(surah, ayah) => {
+                setFloatingDismissed(false);
+                setQuranModalVisible(true);
+                quranAudio.setCurrentAyah(surah, ayah);
+              }}
+            />
+          )}
         </ScrollView>
 
         {/* ── 1. Fondu haut de page (masqué quand Settings est ouvert) ── */}
@@ -1490,6 +1510,7 @@ function MainScreen({
         ephemeris={ephem}
         showSecondsDefault={settings.aodShowSeconds}
       />
+
       {/* ── Pastille flottante en bas (style FloatingTabPill YO) ── */}
       {/* box-none : l'enveloppe plein-écran ne capture aucun touch, */}
       {/* seule la pastille elle-même reste interactive.            */}
@@ -1520,94 +1541,90 @@ function MainScreen({
             accentColor={theme.emerald}
             accentLight={theme.emeraldLight}
             style={{ width: '100%' }}
-          items={[
-            {
-              id: 'qibla',
-              icon: 'compass-outline',
-              label: '',
-              active: activeTab === 'qibla' && !quranModalVisible && !settingsModalVisible,
-              accessibilityLabel: t.tabQibla,
-              onPress: () => {
-                if (settingsModalVisible) setSettingsModalVisible(false);
-                handleSelectTab(activeTab === 'qibla' ? (previousTabRef.current || 'dashboard') : 'qibla');
+            items={[
+              {
+                id: 'qibla',
+                icon: 'compass-outline',
+                label: '',
+                active: activeTab === 'qibla' && !settingsModalVisible,
+                accessibilityLabel: t.tabQibla,
+                onPress: () => {
+                  if (settingsModalVisible) setSettingsModalVisible(false);
+                  handleSelectTab(activeTab === 'qibla' ? (previousTabRef.current || 'dashboard') : 'qibla');
+                },
               },
-            },
-            {
-              id: 'language',
-              emoji: settings.language === 'ar' ? '🇸🇦' : settings.language === 'en' ? '🇬🇧' : '🇫🇷',
-              label: '',
-              accessibilityLabel:
-                settings.language === 'ar' ? 'تغيير اللغة' : settings.language === 'en' ? 'Change language' : 'Changer de langue',
-              onPress: cycleLanguage,
-            },
-            {
-              id: 'keepAwake',
-              icon:
-                (settings.keepAwakeMode || 'reading_and_listening') === 'reading_and_listening'
-                  ? 'book-outline'
-                  : settings.keepAwakeMode === 'always'
-                    ? 'bulb-outline'
-                    : 'timer-outline',
-              label: '',
-              accessibilityLabel:
-                (settings.keepAwakeMode || 'reading_and_listening') === 'reading_and_listening'
-                  ? (settings.language === 'ar' ? 'الشاشة: القرآن والصوت' : settings.language === 'en' ? 'Screen on: Quran & Audio' : 'Écran allumé : Coran & Audio')
-                  : settings.keepAwakeMode === 'always'
-                    ? (settings.language === 'ar' ? 'الشاشة: دائماً' : settings.language === 'en' ? 'Screen on: Always' : 'Écran allumé : Toujours')
-                    : (settings.language === 'ar' ? 'الشاشة: قياسي' : settings.language === 'en' ? 'Screen on: Standard' : 'Écran allumé : Standard'),
-              onPress: () => {
-                const current = settings.keepAwakeMode || 'reading_and_listening';
-                const nextMode =
-                  current === 'reading_and_listening'
-                    ? 'always'
-                    : current === 'always'
-                      ? 'never'
-                      : 'reading_and_listening';
-                onSaveSettings({ keepAwakeMode: nextMode });
+              {
+                id: 'language',
+                emoji: settings.language === 'ar' ? '🇸🇦' : settings.language === 'en' ? '🇬🇧' : '🇫🇷',
+                label: '',
+                accessibilityLabel:
+                  settings.language === 'ar' ? 'تغيير اللغة' : settings.language === 'en' ? 'Change language' : 'Changer de langue',
+                onPress: cycleLanguage,
               },
-            },
-            {
-              id: 'theme',
-              icon:
-                settings.themeMode === 'auto'
-                  ? 'phone-portrait-outline'
-                  : settings.themeMode === 'light'
-                    ? 'sunny-outline'
-                    : 'moon-outline',
-              label: '',
-              accessibilityLabel:
-                settings.themeMode === 'auto'
-                  ? (settings.language === 'ar' ? 'الوضع التلقائي (حسب الهاتف)' : settings.language === 'en' ? 'Auto mode (system)' : 'Mode automatique (système)')
-                  : settings.themeMode === 'light'
-                    ? (settings.language === 'ar' ? 'الوضع النهاري' : settings.language === 'en' ? 'Light mode' : 'Mode clair')
-                    : (settings.language === 'ar' ? 'الوضع الليلي' : settings.language === 'en' ? 'Dark mode' : 'Mode sombre'),
-              onPress: () => {
-                const nextMode =
-                  settings.themeMode === 'auto'
-                    ? 'light'
-                    : settings.themeMode === 'light'
-                      ? 'dark'
-                      : 'auto';
-                onSaveSettings({ themeMode: nextMode });
+              {
+                id: 'keepAwake',
+                icon:
+                  (settings.keepAwakeMode || 'reading_and_listening') === 'reading_and_listening'
+                    ? 'book-outline'
+                    : settings.keepAwakeMode === 'always'
+                      ? 'bulb-outline'
+                      : 'timer-outline',
+                label: '',
+                accessibilityLabel:
+                  (settings.keepAwakeMode || 'reading_and_listening') === 'reading_and_listening'
+                    ? (settings.language === 'ar' ? 'الشاشة: القرآن والصوت' : settings.language === 'en' ? 'Screen on: Quran & Audio' : 'Écran allumé : Coran & Audio')
+                    : settings.keepAwakeMode === 'always'
+                      ? (settings.language === 'ar' ? 'الشاشة: دائماً' : settings.language === 'en' ? 'Screen on: Always' : 'Écran allumé : Toujours')
+                      : (settings.language === 'ar' ? 'الشاشة: قياسي' : settings.language === 'en' ? 'Screen on: Standard' : 'Écran allumé : Standard'),
+                onPress: () => {
+                  const current = settings.keepAwakeMode || 'reading_and_listening';
+                  const nextMode =
+                    current === 'reading_and_listening'
+                      ? 'always'
+                      : current === 'always'
+                        ? 'never'
+                        : 'reading_and_listening';
+                  onSaveSettings({ keepAwakeMode: nextMode });
+                },
               },
-            },
-            {
-              id: 'settings',
-              icon: settingsModalVisible ? 'close' : 'options-outline',
-              label: '',
-              active: settingsModalVisible,
-              accessibilityLabel: settingsModalVisible ? 'Fermer les réglages' : 'Réglages',
-              onPress: () => {
-                if (settingsModalVisible) {
-                  setSettingsModalVisible(false);
-                } else {
-                  dismissQibla();
-                  setSettingsModalVisible(true);
-                }
+              {
+                id: 'zakat',
+                icon: activeTab === 'zakat' ? 'calculator' : 'calculator-outline',
+                label: '',
+                active: activeTab === 'zakat' && !settingsModalVisible,
+                accessibilityLabel:
+                  settings.language === 'ar'
+                    ? 'حاسبة الزكاة'
+                    : settings.language === 'en'
+                      ? 'Zakat Calculator'
+                      : 'Calculateur de Zakat',
+                onPress: () => {
+                  if (settingsModalVisible) setSettingsModalVisible(false);
+                  if (activeTab === 'zakat') {
+                    dismissZakat();
+                  } else {
+                    handleSelectTab('zakat');
+                  }
+                },
               },
-            },
-          ]}
-        />
+              {
+                id: 'settings',
+                icon: settingsModalVisible ? 'close' : 'options-outline',
+                label: '',
+                active: settingsModalVisible,
+                accessibilityLabel: settingsModalVisible ? 'Fermer les réglages' : 'Réglages',
+                onPress: () => {
+                  if (settingsModalVisible) {
+                    setSettingsModalVisible(false);
+                  } else {
+                    dismissQibla();
+                    dismissZakat();
+                    setSettingsModalVisible(true);
+                  }
+                },
+              },
+            ]}
+          />
         </View>
       </View>
 

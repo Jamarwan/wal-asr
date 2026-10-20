@@ -1312,6 +1312,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     syncWidgetsWithSettings(updated);
   };
 
+  // Switch circulaire entre les modes de thème (Automatique système -> Clair -> Sombre)
+  const cycleThemeMode = () => {
+    try {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    } catch { }
+    const nextMode: ThemeModeKey =
+      localSettings.themeMode === 'auto'
+        ? 'light'
+        : localSettings.themeMode === 'light'
+        ? 'dark'
+        : 'auto';
+    const updated: AppSettings = {
+      ...localSettings,
+      themeMode: nextMode,
+    };
+    setLocalSettings(updated);
+    onSaveSettings(updated);
+    syncWidgetsWithSettings(updated);
+  };
+
   const handleSelectHomeBanner = (homeBanner: HomeBannerKey) => {
     const updated: AppSettings = {
       ...localSettings,
@@ -1839,6 +1859,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {t.settingsTitle}
             </Text>
           </View>
+
+          {/* Bouton sobre circulaire sélecteur de mode (Automatique / Clair / Sombre) */}
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={cycleThemeMode}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={
+              localSettings.themeMode === 'auto'
+                ? (lang === 'ar' ? 'الوضع التلقائي (حسب الهاتف)' : lang === 'en' ? 'Auto mode (system)' : 'Mode automatique (système)')
+                : localSettings.themeMode === 'light'
+                ? (lang === 'ar' ? 'الوضع النهاري' : lang === 'en' ? 'Light mode' : 'Mode clair')
+                : (lang === 'ar' ? 'الوضع الليلي' : lang === 'en' ? 'Dark mode' : 'Mode sombre')
+            }
+            style={[
+              styles.themeCycleBtn,
+              {
+                backgroundColor: isDark ? '#0F4D44' : '#00798E',
+                borderColor: WALASR_GOLD_PALETTE.radiant,
+                marginRight: isRTL ? 0 : 8,
+                marginLeft: isRTL ? 8 : 0,
+              },
+            ]}
+          >
+            <Ionicons
+              name={
+                localSettings.themeMode === 'auto'
+                  ? 'phone-portrait-outline'
+                  : localSettings.themeMode === 'light'
+                  ? 'sunny-outline'
+                  : 'moon-outline'
+              }
+              size={17}
+              color="#F2E7D2"
+            />
+          </TouchableOpacity>
 
           {/* Bouton sobre circulaire sélecteur de thème */}
           <TouchableOpacity
