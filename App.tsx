@@ -32,7 +32,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
 import { BANNER_BG1_SVG_LIGHT } from './src/assets/bannerBg1Svg';
 import { getHomeBannerXml } from './src/assets/bannersCatalog';
-import { WALASR_LOGO_DARK_SVG, WALASR_LOGO_LIGHT_SVG } from './src/assets/walasrLogoSvg';
+import {
+  WALASR_LOGO_DARK_SVG,
+  WALASR_LOGO_LIGHT_SVG,
+  WALASR_LOGO_AR_CREAM_SVG,
+} from './src/assets/walasrLogoSvg';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -978,7 +982,7 @@ function MainScreen({
                     */}
                     <View style={{
                       position: 'absolute',
-                      top: 14,
+                      top: settings.language === 'ar' ? 8 : 14,
                       ...(settings.language === 'ar' ? { right: 14 } : { left: 14 }),
                       shadowColor: '#000',
                       shadowOffset: { width: 0, height: 1 },
@@ -987,14 +991,11 @@ function MainScreen({
                       elevation: 2,
                     }}>
                       {settings.language === 'ar' ? (
-                        <Text style={[styles.brandTitle, {
-                          color: '#F2E7D2',
-                          textShadowColor: 'rgba(0,0,0,0.4)',
-                          textShadowOffset: { width: 0, height: 1 },
-                          textShadowRadius: 3,
-                        }]}>
-                          {'العَصْر'}
-                        </Text>
+                        <SvgXml
+                          xml={WALASR_LOGO_AR_CREAM_SVG}
+                          width={96}
+                          height={43}
+                        />
                       ) : (
                         <SvgXml
                           xml={WALASR_LOGO_DARK_SVG}

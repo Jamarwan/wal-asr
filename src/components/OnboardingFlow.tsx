@@ -19,7 +19,12 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Rect, G } from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';
 import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
-import { WALASR_LOGO_LIGHT_SVG, WALASR_LOGO_DARK_SVG } from '../assets/walasrLogoSvg';
+import {
+  WALASR_LOGO_LIGHT_SVG,
+  WALASR_LOGO_DARK_SVG,
+  WALASR_LOGO_AR_CREAM_SVG,
+  WALASR_LOGO_AR_PETROL_SVG,
+} from '../assets/walasrLogoSvg';
 import { inlineGradientHrefs } from '../assets/svgUtils';
 import * as Location from 'expo-location';
 import { AstroLottie } from './AstroLottie';
@@ -608,11 +613,19 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
               <SvgXml xml={HERO_ICON_XML} width={HERO_ICON_SIZE} height={HERO_ICON_SIZE} />
             </View>
 
-            {/* Logo SVG wordmark Wal-asr (Bleu en Light, Crème en Dark) */}
+            {/* Logo SVG wordmark Wal-asr (Bleu en Light, Crème en Dark, Arabe en mode ar) */}
             <SvgXml
-              xml={isDark ? WALASR_LOGO_DARK_SVG : WALASR_LOGO_LIGHT_SVG}
-              width={LOGO_WIDTH}
-              height={LOGO_HEIGHT}
+              xml={
+                lang === 'ar'
+                  ? isDark
+                    ? WALASR_LOGO_AR_CREAM_SVG
+                    : WALASR_LOGO_AR_PETROL_SVG
+                  : isDark
+                    ? WALASR_LOGO_DARK_SVG
+                    : WALASR_LOGO_LIGHT_SVG
+              }
+              width={lang === 'ar' ? Math.round(LOGO_HEIGHT * 1.5 * 2.22) : LOGO_WIDTH}
+              height={lang === 'ar' ? Math.round(LOGO_HEIGHT * 1.5) : LOGO_HEIGHT}
               style={{ marginBottom: 10 }}
             />
 

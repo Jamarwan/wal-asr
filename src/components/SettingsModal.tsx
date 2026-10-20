@@ -28,7 +28,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
 
 import { WALASR_SVG_INLINED } from '../assets/walasrSvg';
-import { WALASR_LOGO_DARK_SVG, WALASR_LOGO_PETROL_SVG } from '../assets/walasrLogoSvg';
+import {
+  WALASR_LOGO_DARK_SVG,
+  WALASR_LOGO_PETROL_SVG,
+  WALASR_LOGO_AR_CREAM_SVG,
+  WALASR_LOGO_AR_PETROL_SVG,
+} from '../assets/walasrLogoSvg';
 import { inlineGradientHrefs } from '../assets/svgUtils';
 import { BANNER_BG2_SVG_LIGHT } from '../assets/bannerSvg';
 import { HOME_BANNERS, HomeBannerKey } from '../assets/bannersCatalog';
@@ -107,6 +112,8 @@ const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
 const ABOUT_LOGO_DARK_XML = inlineGradientHrefs(WALASR_LOGO_DARK_SVG);
 const ABOUT_LOGO_LIGHT_XML = inlineGradientHrefs(WALASR_LOGO_PETROL_SVG);
+const ABOUT_LOGO_AR_CREAM_XML = inlineGradientHrefs(WALASR_LOGO_AR_CREAM_SVG);
+const ABOUT_LOGO_AR_PETROL_XML = inlineGradientHrefs(WALASR_LOGO_AR_PETROL_SVG);
 
 // Textes et traductions officiels strictement issus du Saint Coran embarqué (assets/quran/surahs/)
 const surah10Data = SURAH_LOADERS[10] ? SURAH_LOADERS[10]() : null;
@@ -4945,10 +4952,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     />
                   </View>
                   <SvgXml
-                    xml={isDark ? ABOUT_LOGO_DARK_XML : ABOUT_LOGO_LIGHT_XML}
-                    width={150}
-                    height={Math.round(150 / 5.1)}
-                    style={{ marginVertical: 10 }}
+                    xml={
+                      lang === 'ar'
+                        ? isDark
+                          ? ABOUT_LOGO_AR_CREAM_XML
+                          : ABOUT_LOGO_AR_PETROL_XML
+                        : isDark
+                          ? ABOUT_LOGO_DARK_XML
+                          : ABOUT_LOGO_LIGHT_XML
+                    }
+                    width={lang === 'ar' ? 140 : 150}
+                    height={lang === 'ar' ? 63 : Math.round(150 / 5.1)}
+                    style={{ marginVertical: lang === 'ar' ? 6 : 10 }}
                   />
 
                   <View style={styles.aboutVersionBadge}>
