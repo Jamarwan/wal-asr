@@ -31,51 +31,24 @@ interface StudyDocItem {
   descFr: string;
   descEn: string;
   descAr: string;
-  fileNames: Record<SupportedLanguage, { docx: string; pdf: string }>;
+  fileNames: Record<SupportedLanguage, string>;
 }
 
-const STUDY_ASSETS: Record<string, Record<SupportedLanguage, { docx: any; pdf: any }>> = {
+const STUDY_ASSETS: Record<string, Record<SupportedLanguage, any>> = {
   certitude_asr: {
-    fr: {
-      docx: require('../../assets/docs/Certitude_Debut_Veritable_Asr_fr_docx.docx'),
-      pdf: require('../../assets/docs/Certitude_Debut_Veritable_Asr_fr_pdf.pdf'),
-    },
-    en: {
-      docx: require('../../assets/docs/Certitude_Debut_Veritable_Asr_en_docx.docx'),
-      pdf: require('../../assets/docs/Certitude_Debut_Veritable_Asr_en_pdf.pdf'),
-    },
-    ar: {
-      docx: require('../../assets/docs/Certitude_Debut_Veritable_Asr_ar_docx.docx'),
-      pdf: require('../../assets/docs/Certitude_Debut_Veritable_Asr_ar_pdf.pdf'),
-    },
+    fr: require('../../docs/fr/pdf/Certitude_Debut_Veritable_Asr.pdf'),
+    en: require('../../docs/en/pdf/Determination_True_Beginning_Asr_Prayer.pdf'),
+    ar: require('../../docs/ar/pdf/تحديد_البداية_الحقيقية_لوقت_صلاة_العصر.pdf'),
   },
   prosternation_asal: {
-    fr: {
-      docx: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_fr_docx.docx'),
-      pdf: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_fr_pdf.pdf'),
-    },
-    en: {
-      docx: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_en_docx.docx'),
-      pdf: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_en_pdf.pdf'),
-    },
-    ar: {
-      docx: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_ar_docx.docx'),
-      pdf: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_ar_pdf.pdf'),
-    },
+    fr: require('../../docs/fr/pdf/Prosternation_Des_Ombres_Asal_Et_Asr.pdf'),
+    en: require('../../docs/en/pdf/Prostration_Shadows_Afternoon_Asal.pdf'),
+    ar: require('../../docs/ar/pdf/سجود_الظلال_في_الآصال.pdf'),
   },
   temps_maximums: {
-    fr: {
-      docx: require('../../assets/docs/Temps_Maximums_Des_Prieres_fr_docx.docx'),
-      pdf: require('../../assets/docs/Temps_Maximums_Des_Prieres_fr_pdf.pdf'),
-    },
-    en: {
-      docx: require('../../assets/docs/Temps_Maximums_Des_Prieres_en_docx.docx'),
-      pdf: require('../../assets/docs/Temps_Maximums_Des_Prieres_en_pdf.pdf'),
-    },
-    ar: {
-      docx: require('../../assets/docs/Temps_Maximums_Des_Prieres_ar_docx.docx'),
-      pdf: require('../../assets/docs/Temps_Maximums_Des_Prieres_ar_pdf.pdf'),
-    },
+    fr: require('../../docs/fr/pdf/Temps_Maximums_Des_Prieres.pdf'),
+    en: require('../../docs/en/pdf/Jurisprudential_Guide_Prayer_Time_Limits.pdf'),
+    ar: require('../../docs/ar/pdf/دليل_الأوقات_القصوى_للصلوات.pdf'),
   },
 };
 
@@ -90,18 +63,9 @@ const STUDY_DOCUMENTS: StudyDocItem[] = [
     descEn: 'Hadith of Gabriel, gnomonic shadow ratio rule and authoritative doctrinal reconciliations (Mithl vs Mithlayn, Isfirar).',
     descAr: 'حديث جبريل، القاعدة المزولية للظل النسبي والتصحيحات الفقهية المعتمدة (المثل، المثلين، والاصفرار).',
     fileNames: {
-      fr: {
-        docx: 'Certitude_Debut_Veritable_Asr.docx',
-        pdf: 'Certitude_Debut_Veritable_Asr.pdf',
-      },
-      en: {
-        docx: 'Determination_True_Beginning_Asr_Prayer.docx',
-        pdf: 'Determination_True_Beginning_Asr_Prayer.pdf',
-      },
-      ar: {
-        docx: 'تحديد_البداية_الحقيقية_لوقت_صلاة_العصر.docx',
-        pdf: 'تحديد_البداية_الحقيقية_لوقت_صلاة_العصر.pdf',
-      },
+      fr: 'Certitude_Debut_Veritable_Asr.pdf',
+      en: 'Determination_True_Beginning_Asr_Prayer.pdf',
+      ar: 'تحديد_البداية_الحقيقية_لوقت_صلاة_العصر.pdf',
     },
   },
   {
@@ -114,18 +78,9 @@ const STUDY_DOCUMENTS: StudyDocItem[] = [
     descEn: 'Surah Ar-Ra\'d (13:15), lexicographical analysis of Al-Âsâl and the cosmic temporal fabric of Asr in the Holy Quran.',
     descAr: 'سورة الرعد (13:15)، التحقيق اللغوي للآصال وشبكة أوقات العصر الكونية في القرآن الكريم.',
     fileNames: {
-      fr: {
-        docx: 'Prosternation_Des_Ombres_Asal_Et_Asr.docx',
-        pdf: 'Prosternation_Des_Ombres_Asal_Et_Asr.pdf',
-      },
-      en: {
-        docx: 'Prostration_Shadows_Afternoon_Asal.docx',
-        pdf: 'Prostration_Shadows_Afternoon_Asal.pdf',
-      },
-      ar: {
-        docx: 'سجود_الظلال_في_الآصال.docx',
-        pdf: 'سجود_الظلال_في_الآصال.pdf',
-      },
+      fr: 'Prosternation_Des_Ombres_Asal_Et_Asr.pdf',
+      en: 'Prostration_Shadows_Afternoon_Asal.pdf',
+      ar: 'سجود_الظلال_في_الآصال.pdf',
     },
   },
   {
@@ -138,18 +93,9 @@ const STUDY_DOCUMENTS: StudyDocItem[] = [
     descEn: 'Preferential times (Ikhtiyar), necessity (Idtirar), astronomical midnight (Nisf al-Layl) and prayer closing rulings.',
     descAr: 'أوقات الاختيار، أوقات الاضطرار، الحساب الفلكي الدقيق لمنتصف الليل والثلث الأخير وضوابط القضاء.',
     fileNames: {
-      fr: {
-        docx: 'Temps_Maximums_Des_Prieres.docx',
-        pdf: 'Temps_Maximums_Des_Prieres.pdf',
-      },
-      en: {
-        docx: 'Jurisprudential_Guide_Prayer_Time_Limits.docx',
-        pdf: 'Jurisprudential_Guide_Prayer_Time_Limits.pdf',
-      },
-      ar: {
-        docx: 'دليل_الأوقات_القصوى_للصلوات.docx',
-        pdf: 'دليل_الأوقات_القصوى_للصلوات.pdf',
-      },
+      fr: 'Temps_Maximums_Des_Prieres.pdf',
+      en: 'Jurisprudential_Guide_Prayer_Time_Limits.pdf',
+      ar: 'دليل_الأوقات_القصوى_للصلوات.pdf',
     },
   },
 ];
@@ -227,19 +173,17 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
 
   const handleOpenDoc = async (
     docId: string,
-    format: 'pdf' | 'docx',
-    fileNames: Record<SupportedLanguage, { docx: string; pdf: string }>,
+    fileNames: Record<SupportedLanguage, string>,
     docTitle: string
   ) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    const key = `${docId}_${format}`;
-    setLoadingKey(key);
+    setLoadingKey(docId);
 
     try {
       const targetLang = (language === 'ar' || language === 'en' ? language : 'fr') as SupportedLanguage;
-      const assetModule = STUDY_ASSETS[docId]?.[targetLang]?.[format] || STUDY_ASSETS[docId]?.fr?.[format];
+      const assetModule = STUDY_ASSETS[docId]?.[targetLang] || STUDY_ASSETS[docId]?.fr;
       if (!assetModule) {
-        throw new Error(`Asset local introuvable pour ${docId} (${targetLang}/${format})`);
+        throw new Error(`Asset local introuvable pour ${docId} (${targetLang})`);
       }
 
       const asset = Asset.fromModule(assetModule);
@@ -251,7 +195,7 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
       }
 
       const localizedFileName =
-        fileNames[targetLang]?.[format] || fileNames.fr[format] || `${docId}_${targetLang}.${format}`;
+        fileNames[targetLang] || fileNames.fr || `${docId}_${targetLang}.pdf`;
       const targetUri = `${FileSystem.cacheDirectory}${localizedFileName}`;
 
       const fileInfo = await FileSystem.getInfoAsync(targetUri);
@@ -263,17 +207,14 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
         to: targetUri,
       });
 
-      const mimeType =
-        format === 'pdf'
-          ? 'application/pdf'
-          : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      const mimeType = 'application/pdf';
 
       const isSharingAvailable = await Sharing.isAvailableAsync();
       if (isSharingAvailable) {
         await Sharing.shareAsync(targetUri, {
           mimeType,
           dialogTitle: docTitle,
-          UTI: format === 'pdf' ? 'com.adobe.pdf' : 'org.openxmlformats.wordprocessingml.document',
+          UTI: 'com.adobe.pdf',
         });
       } else {
         Alert.alert(
@@ -422,54 +363,27 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
                   {docDesc}
                 </Text>
 
-                {/* Boutons d'Action Texte Purs (DOCX, PDF, Partager - Zéro Icône) */}
+                {/* Bouton d'Action Texte Pur PDF */}
                 <View
                   style={[
                     styles.actionsRow,
                     isRTL && { flexDirection: 'row-reverse' },
                   ]}
                 >
-                  {/* Bouton Ouvrir / Partager DOCX */}
-                  <TouchableOpacity
-                    style={[
-                      styles.actionBtn,
-                      {
-                        backgroundColor: isDark ? 'rgba(0, 121, 142, 0.15)' : 'rgba(0, 121, 142, 0.08)',
-                        borderColor: isDark ? 'rgba(0, 121, 142, 0.4)' : '#00798E',
-                      },
-                    ]}
-                    onPress={() => handleOpenDoc(doc.id, 'docx', doc.fileNames, docTitle)}
-                    activeOpacity={0.7}
-                    disabled={loadingKey === `${doc.id}_docx`}
-                  >
-                    {loadingKey === `${doc.id}_docx` ? (
-                      <ActivityIndicator size="small" color={isDark ? '#4DB6AC' : '#00798E'} />
-                    ) : (
-                      <Text
-                        style={[
-                          styles.actionBtnText,
-                          { color: isDark ? '#4DB6AC' : '#00798E' },
-                        ]}
-                      >
-                        DOCX
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-
-                  {/* Bouton Ouvrir / Partager PDF */}
                   <TouchableOpacity
                     style={[
                       styles.actionBtn,
                       {
                         backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : 'rgba(15, 77, 68, 0.08)',
                         borderColor: isDark ? theme.gold : theme.emerald,
+                        flex: 1,
                       },
                     ]}
-                    onPress={() => handleOpenDoc(doc.id, 'pdf', doc.fileNames, docTitle)}
+                    onPress={() => handleOpenDoc(doc.id, doc.fileNames, docTitle)}
                     activeOpacity={0.7}
-                    disabled={loadingKey === `${doc.id}_pdf`}
+                    disabled={loadingKey === doc.id}
                   >
-                    {loadingKey === `${doc.id}_pdf` ? (
+                    {loadingKey === doc.id ? (
                       <ActivityIndicator size="small" color={isDark ? theme.gold : theme.emerald} />
                     ) : (
                       <Text
@@ -478,12 +392,10 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
                           { color: isDark ? theme.gold : theme.emerald },
                         ]}
                       >
-                        PDF
+                        {language === 'ar' ? 'معاينة ومشاركة PDF' : language === 'en' ? 'View & Share PDF' : 'Consulter & Partager PDF'}
                       </Text>
                     )}
                   </TouchableOpacity>
-
-
                 </View>
               </View>
             );

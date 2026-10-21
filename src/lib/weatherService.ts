@@ -82,8 +82,16 @@ export interface CurrentWeather {
   cacheAgeMs?: number;
 }
 
-function wmoToOwm(wmo: number, isDay: boolean, cloudCover?: number): { code: number; desc: string } {
+function wmoToOwm(
+  wmo: number,
+  isDay: boolean,
+  cloudCover?: number,
+  lat?: number,
+  tempC?: number
+): { code: number; desc: string } {
   const cc = cloudCover ?? -1; // -1 = inconnu, pas d'arbitrage
+  const isTropical = (lat !== undefined && Math.abs(lat) <= 30) || (tempC !== undefined && tempC >= 20);
+
   if (wmo === 0) {
     // Si la nébulosité réelle mesurée est de 12 à 28% (1-2 octas, FEW clouds), le modèle WMO a sous-estimé
     if (cc >= 12 && cc <= 28) return { code: 801, desc: 'Peu nuageux' };
@@ -111,8 +119,8 @@ function wmoToOwm(wmo: number, isDay: boolean, cloudCover?: number): { code: num
     return { code: 804, desc: 'Couvert' };
   }
   if (wmo === 45 || wmo === 48) return { code: 741, desc: 'Brouillard' };
-  if (wmo >= 51 && wmo <= 55) return { code: 300, desc: 'Bruine' };
-  if (wmo === 56 || wmo === 57) return { code: 300, desc: 'Bruine verglaçante' };
+  if (wmo >= 51 && wmo <= 55) return { code: 300, desc: isTropical ? 'Pluie fine' : 'Bruine' };
+  if (wmo === 56 || wmo === 57) return { code: 300, desc: isTropical ? 'Pluie fine verglaçante' : 'Bruine verglaçante' };
   if (wmo >= 61 && wmo <= 65) return { code: 500, desc: 'Pluie' };
   if (wmo === 66 || wmo === 67) return { code: 500, desc: 'Pluie verglaçante' };
   if ((wmo >= 71 && wmo <= 77) || wmo === 85 || wmo === 86) return { code: 600, desc: 'Neige' };
@@ -464,7 +472,7 @@ export async function fetchCurrentWeather(
 
     const humidityVal = Math.round(finite(data.current?.relative_humidity_2m) ?? DEFAULT_ATMOSPHERE.humidityPct);
     const curCloudCover = Math.round(finite(data.current?.cloud_cover) ?? -1);
-    const { code, desc } = wmoToOwm(curWmo, isDay, curCloudCover);
+    const { code, desc } = wmoToOwm(curWmo, isDay, curCloudCover, lat, curTemp);
 
     // Visibilité physique calculée avec le code ciel D'ORIGINE (avant l'éventuelle étiquette « poussière »).
     const physicalVisibilityM = calculatePhysicalVisibilityMeters(
@@ -533,7 +541,13 @@ export async function fetchCurrentWeather(
         if (hPrecip >= MIN_RAIN_RATE_MMH && hWmo < 50) {
           hWmo = precipitationToWmo(hPrecip, false, hSnow);
         }
-        hCode = wmoToOwm(hWmo, hIsDay, finite(hourlyCloudCovers[i]) ?? -1).code;
+        hCode = wmoToOwm(
+          hWmo,
+          hIsDay,
+          finite(hourlyCloudCovers[i]) ?? -1,
+          lat,
+          typeof hTemp === 'number' ? hTemp : undefined
+        ).code;
       }
 
       // Heure murale du lieu lue directement dans la chaîne ISO
@@ -581,7 +595,13 @@ export async function fetchCurrentWeather(
       if (dMax === null || dMin === null) continue; // jour sans températures : ignoré plutôt qu'inventé
 
       const dDate = new Date(dTimes[i] + 'T12:00:00Z');
-      const dCode = wmoToOwm(finite(dCodes[i]) ?? 0, true, finite(dCloudCovers[i]) ?? -1).code;
+      const dCode = wmoToOwm(
+        finite(dCodes[i]) ?? 0,
+        true,
+        finite(dCloudCovers[i]) ?? -1,
+        lat,
+        typeof dMax === 'number' ? dMax : undefined
+      ).code;
       const dayLabel = i === 0 ? 'Auj.' : DAY_NAMES[dDate.getUTCDay()] || 'Jour';
 
       daily.push({

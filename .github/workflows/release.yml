@@ -3,13 +3,13 @@ name: Build & Release Android APK
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Nom du tag de version (ex: v1.0.1) - facultatif si le tag existe déjà'
+        description: "Nom du tag de version (ex: v1.0.1) - facultatif si le tag existe déjà"
         required: false
-        default: ''
+        default: ""
 
 concurrency:
   group: release-${{ github.ref }}
@@ -32,14 +32,14 @@ jobs:
       - name: ☕ Configuration Java 17 (Temurin)
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: "temurin"
+          java-version: "17"
 
       - name: 🟢 Configuration Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: 'npm'
+          node-version: "22"
+          cache: "npm"
 
       - name: 🐘 Configuration & Cache Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -55,7 +55,7 @@ jobs:
           cd android
           ./gradlew assembleRelease --no-daemon
 
-      - name: 📦 Préparation de l'APK, de l'Archive des Études et Empreinte SHA256
+      - name: 📦 Préparation de l'APK, des 9 Études PDF et Empreinte SHA256
         run: |
           mkdir -p release-assets
           if [ -f "builds/walasr.apk" ]; then
@@ -67,11 +67,14 @@ jobs:
             exit 1
           fi
 
-          zip -j release-assets/walasr-etudes-doctrinales.zip docs/*.docx docs/*.pdf
+          # Copie des 9 études PDF officielles (3 FR, 3 EN, 3 AR)
+          cp docs/fr/pdf/*.pdf release-assets/
+          cp docs/en/pdf/*.pdf release-assets/
+          cp docs/ar/pdf/*.pdf release-assets/
 
           cd release-assets
           sha256sum walasr.apk > walasr.apk.sha256
-          echo "=== ASSETS PRÉPARÉS AVEC SUCCÈS ==="
+          echo "=== ASSETS PRÉPARÉS (1 APK + 1 SHA256 + 9 PDFS = 11 FICHIERS) ==="
           ls -lh
           cat walasr.apk.sha256
 
@@ -100,6 +103,22 @@ jobs:
             echo "body_path=RELEASE_NOTES.md" >> $GITHUB_OUTPUT
           fi
 
+      - name: 🧹 Nettoyage des anciens assets superflus de la Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.release_tag.outputs.tag }}"
+          echo "Vérification des assets attachés à la release $TAG..."
+          ALLOWED="walasr.apk walasr.apk.sha256 Certitude_Debut_Veritable_Asr.pdf Prosternation_Des_Ombres_Asal_Et_Asr.pdf Temps_Maximums_Des_Prieres.pdf Determination_True_Beginning_Asr_Prayer.pdf Jurisprudential_Guide_Prayer_Time_Limits.pdf Prostration_Shadows_Afternoon_Asal.pdf تحديد_البداية_الحقيقية_لوقت_صلاة_العصر.pdf دليل_الأوقات_القصوى_للصلوات.pdf سجود_الظلال_في_الآصال.pdf"
+          
+          ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          for asset in $ASSETS; do
+            if ! echo "$ALLOWED" | grep -F -q "$asset"; then
+              echo "Suppression de l'asset superflu / ancien : $asset"
+              gh release delete-asset "$TAG" "$asset" -y 2>/dev/null || true
+            fi
+          done
+
       - name: 🎉 Publication automatique sur GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
@@ -112,7 +131,6 @@ jobs:
           files: |
             release-assets/walasr.apk
             release-assets/walasr.apk.sha256
-            release-assets/walasr-etudes-doctrinales.zip
+            release-assets/*.pdf
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-

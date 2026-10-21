@@ -326,13 +326,13 @@ To honor the third pillar of Islam with accuracy and liturgical compliance, **Wa
 
 <a id="features-studies"></a>
 ### 14. Doctrinal Studies & Astronomical Research Papers
-The Wal-Asr project makes its foundational research papers in prayer gnomonics and comparative Islamic jurisprudence available to the community in Microsoft Word (`.docx`) and PDF (`.pdf`) formats:
+The Wal-Asr project makes its foundational research papers in prayer gnomonics and comparative Islamic jurisprudence available to the community in PDF (`.pdf`) format:
 
-| # | Study Title | Key Theological & Gnomonic Topics | Available Formats |
+| # | Study Title | Key Theological & Gnomonic Topics | PDF Document |
 | :-: | :--- | :--- | :-: |
-| **1** | **Determination of the True Beginning of Asr Prayer** | Hadith of Gabriel, gnomonic relative shadow formula $S_0 + 1H$, comparative doctrinal analysis (Mithl vs Mithlayn, Hanafi school, Imam At-Tahawi, Maliki preferential period extending to solar yellowing *Isfirar*). | [![DOCX](https://img.shields.io/badge/DOCX-Download-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/raw/main/docs/Determination_True_Beginning_Asr_Prayer.docx) [![PDF](https://img.shields.io/badge/PDF-View-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/blob/main/docs/Determination_True_Beginning_Asr_Prayer.pdf) |
-| **2** | **The Prostration of Shadows in the Afternoon (Al-Âsâl)** | Surah Ar-Ra'd (13:15), Quranic cosmology of shadows, lexicographical analysis of Al-Âsâl (*Lisan al-Arab*), distinction between *Az-Zill* and *Al-Fay'*, and convergence with Asr time. | [![DOCX](https://img.shields.io/badge/DOCX-Download-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/raw/main/docs/Prostration_Shadows_Afternoon_Asal.docx) [![PDF](https://img.shields.io/badge/PDF-View-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/blob/main/docs/Prostration_Shadows_Afternoon_Asal.pdf) |
-| **3** | **Jurisprudential Guide to Prayer Time Limits & Endings** | Fiqh definitions (Ikhtiyar, Idtirar, Qada'), celestial observational markers, high-precision astronomical midnight (*Nisf al-Layl*) and last third (*Thuluth al-Layl*) formulas, catch-up Rak'ah rules. | [![DOCX](https://img.shields.io/badge/DOCX-Download-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/raw/main/docs/Jurisprudential_Guide_Prayer_Time_Limits.docx) [![PDF](https://img.shields.io/badge/PDF-View-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/blob/main/docs/Jurisprudential_Guide_Prayer_Time_Limits.pdf) |
+| **1** | **Determination of the True Beginning of Asr Prayer** | Hadith of Gabriel, gnomonic relative shadow formula $S_0 + 1H$, comparative doctrinal analysis (Mithl vs Mithlayn, Hanafi school, Imam At-Tahawi, Maliki preferential period extending to solar yellowing *Isfirar*). | [![PDF](https://img.shields.io/badge/PDF-View-0F4D44?style=flat-square)](docs/en/pdf/Determination_True_Beginning_Asr_Prayer.pdf) |
+| **2** | **The Prostration of Shadows in the Afternoon (Al-Âsâl)** | Surah Ar-Ra'd (13:15), Quranic cosmology of shadows, lexicographical analysis of Al-Âsâl (*Lisan al-Arab*), distinction between *Az-Zill* and *Al-Fay'*, and convergence with Asr time. | [![PDF](https://img.shields.io/badge/PDF-View-0F4D44?style=flat-square)](docs/en/pdf/Prostration_Shadows_Afternoon_Asal.pdf) |
+| **3** | **Jurisprudential Guide to Prayer Time Limits & Endings** | Fiqh definitions (Ikhtiyar, Idtirar, Qada'), celestial observational markers, high-precision astronomical midnight (*Nisf al-Layl*) and last third (*Thuluth al-Layl*) formulas, catch-up Rak'ah rules. | [![PDF](https://img.shields.io/badge/PDF-View-0F4D44?style=flat-square)](docs/en/pdf/Jurisprudential_Guide_Prayer_Time_Limits.pdf) |
 
 ---
 

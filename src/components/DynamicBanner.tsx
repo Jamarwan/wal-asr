@@ -680,27 +680,30 @@ function buildAtmosphericSvgLayers(
             `<rect x="0" y="80" width="1470" height="360" fill="url(#wa-harmattan-haze)"/>`;
     }
 
-    // 5. Précipitations réelles (pluie, averses, orage)
+    // 5. Précipitations réelles (pluie fine / bruine, pluie, averses, orage)
+    const isDrizzle = code >= 300 && code < 400;
     const isRain =
-        precip >= RAIN_MIN_MMH ||
+        precip >= 0.1 ||
+        isDrizzle ||
         (code >= 500 && code < 600) ||
-        (code >= 200 && code < 300 && precip >= 0.2) ||
-        (code >= 300 && code < 400 && precip >= RAIN_MIN_MMH) ||
-        ((weather.precipitationProbabilityPct ?? 0) >= 80 && effectiveCloud > 60);
+        (code >= 200 && code < 300) ||
+        ((weather.precipitationProbabilityPct ?? 0) >= 60 && effectiveCloud >= 50);
 
     if (isRain) {
-        const intensity = Math.min(1.0, Math.max(0.25, precip > 0 ? precip / 2.5 : 0.35));
+        const isLight = isDrizzle || (precip > 0 && precip < 1.0);
+        const intensity = isLight ? 0.25 : Math.min(1.0, Math.max(0.35, precip > 0 ? precip / 2.5 : 0.45));
         const rainColor = mixByWeights(W, "#e2e8f0", "#e2e8f0", "#94a3b8");
         const mistColor = mixByWeights(W, "#94a3b8", "#94a3b8", "#0f172a");
         const windTilt = Math.min(24, Math.max(8, (weather.windKph ?? 15) * 0.65));
-        const rainOp = (0.28 + intensity * 0.28).toFixed(2);
+        const rainOp = (isLight ? 0.35 : 0.28 + intensity * 0.28).toFixed(2);
+        const strokeW = isLight ? "0.95" : (intensity > 0.6 ? "1.6" : "1.2");
 
         // Voile de brume de pluie à l'horizon
         elements +=
             `<defs><linearGradient id="wa-rain-mist" x1="0" y1="0" x2="0" y2="1">` +
             `<stop offset="0" stop-color="${mistColor}" stop-opacity="0"/>` +
-            `<stop offset="0.6" stop-color="${mistColor}" stop-opacity="${(0.15 + intensity * 0.2).toFixed(2)}"/>` +
-            `<stop offset="1" stop-color="${mistColor}" stop-opacity="${(0.25 + intensity * 0.25).toFixed(2)}"/>` +
+            `<stop offset="0.6" stop-color="${mistColor}" stop-opacity="${(isLight ? 0.18 : 0.15 + intensity * 0.2).toFixed(2)}"/>` +
+            `<stop offset="1" stop-color="${mistColor}" stop-opacity="${(isLight ? 0.26 : 0.25 + intensity * 0.25).toFixed(2)}"/>` +
             `</linearGradient></defs>` +
             `<rect x="0" y="140" width="1470" height="340" fill="url(#wa-rain-mist)"/>`;
 
@@ -719,13 +722,14 @@ function buildAtmosphericSvgLayers(
 
         let rainPaths = "";
         for (const [x, y, len] of drops) {
-            const x2 = x - windTilt;
-            const y2 = y + len;
+            const actualLen = isLight ? Math.round(len * 0.72) : len;
+            const x2 = x - windTilt * (isLight ? 0.75 : 1.0);
+            const y2 = y + actualLen;
             rainPaths += `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}"/>`;
         }
 
         elements +=
-            `<g stroke="${rainColor}" stroke-width="${intensity > 0.6 ? '1.6' : '1.2'}" opacity="${rainOp}" stroke-linecap="round">` +
+            `<g stroke="${rainColor}" stroke-width="${strokeW}" opacity="${rainOp}" stroke-linecap="round">` +
             rainPaths +
             `</g>`;
     }
