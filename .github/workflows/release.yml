@@ -110,5 +110,7 @@ jobs:
           files: |
             release-assets/walasr.apk
             release-assets/walasr.apk.sha256
+            docs/*.docx
+            docs/*.pdf
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

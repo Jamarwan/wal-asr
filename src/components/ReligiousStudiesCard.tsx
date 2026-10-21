@@ -5,10 +5,10 @@ import {
   Text,
   TouchableOpacity,
   Linking,
-  Share,
+  LayoutAnimation,
 } from 'react-native';
-import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
 import { SupportedLanguage } from '../lib/i18n/translations';
@@ -101,6 +101,47 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
     }
   };
 
+  const handleCollapseToCTA = () => {
+    Haptics.selectionAsync().catch(() => {});
+
+    const doScroll = (y: number) => {
+      if (scrollRef?.current) {
+        scrollRef.current.scrollTo({ y: Math.max(0, y - 16), animated: true });
+      }
+    };
+
+    if (scrollRef?.current && ctaContainerRef.current) {
+      try {
+        ctaContainerRef.current.measureLayout(
+          scrollRef.current as any,
+          (_left, top) => {
+            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+            setExpanded(false);
+            doScroll(top);
+            setTimeout(() => doScroll(top), 80);
+            setTimeout(() => doScroll(top), 250);
+          },
+          () => {
+            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+            setExpanded(false);
+            if (ctaYRef.current > 0) {
+              doScroll(ctaYRef.current);
+            }
+          }
+        );
+      } catch (_e) {
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        setExpanded(false);
+        if (ctaYRef.current > 0) {
+          doScroll(ctaYRef.current);
+        }
+      }
+    } else {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setExpanded(false);
+    }
+  };
+
   const handleDownload = async (fileName: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     const url = `${GITHUB_RELEASES_BASE}/${fileName}`;
@@ -117,20 +158,7 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
     }
   };
 
-  const handleShare = async (doc: StudyDocItem) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    const title = language === 'ar' ? doc.titleAr : language === 'en' ? doc.titleEn : doc.titleFr;
-    const url = `${GITHUB_RELEASES_BASE}/${doc.pdfFileName}`;
-    try {
-      await Share.share({
-        title,
-        message: `${title}\n${language === 'ar' ? 'تحميل الوثيقة بصيغة PDF من مشروع والعصر :' : language === 'en' ? 'Download study from Wal-Asr project:' : 'Télécharger l\'étude du projet Wal-Asr :'}\n${url}`,
-        url,
-      });
-    } catch (e) {
-      console.warn('[ReligiousStudiesCard] Erreur partage:', e);
-    }
-  };
+
 
   return (
     <View
@@ -309,31 +337,22 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
                     </Text>
                   </TouchableOpacity>
 
-                  {/* Bouton Partager */}
-                  <TouchableOpacity
-                    style={[
-                      styles.actionBtn,
-                      {
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                        borderColor: theme.line,
-                      },
-                    ]}
-                    onPress={() => handleShare(doc)}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.actionBtnText,
-                        { color: isDark ? theme.gold : theme.textPrimary },
-                      ]}
-                    >
-                      {language === 'ar' ? 'مشاركة' : language === 'en' ? 'Share' : 'Partager'}
-                    </Text>
-                  </TouchableOpacity>
+
                 </View>
               </View>
             );
           })}
+
+          {/* Bouton pour replier avec retour fluide au CTA */}
+          <TouchableOpacity
+            onPress={handleCollapseToCTA}
+            style={[styles.collapseBottomBtn, { borderColor: theme.line }]}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.collapseBottomText, { color: isDark ? theme.gold : theme.emerald }]}>
+              {language === 'ar' ? '▲ إغلاق الدراسات والتوثيق' : language === 'en' ? '▲ Collapse Documentation' : '▲ Réduire la documentation'}
+            </Text>
+          </TouchableOpacity>
         </GoldBorderCard>
       )}
     </View>
@@ -443,5 +462,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  collapseBottomBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    marginTop: 10,
+    borderTopWidth: 1,
+  },
+  collapseBottomText: {
+    fontSize: 11.5,
+    fontFamily: 'Outfit_600SemiBold',
   },
 });
