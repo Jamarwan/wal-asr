@@ -67,14 +67,19 @@ jobs:
             exit 1
           fi
 
-          # Copie des 9 études PDF officielles (3 FR, 3 EN, 3 AR)
+          # Copie des études PDF pour les assets de release (noms ASCII-safe requis par l'API REST GitHub Releases)
           cp docs/fr/pdf/*.pdf release-assets/
           cp docs/en/pdf/*.pdf release-assets/
-          cp docs/ar/pdf/*.pdf release-assets/
+          cp "docs/ar/pdf/تحديد_البداية_الحقيقية_لوقت_صلاة_العصر.pdf" release-assets/Tahdid_al-Bidaya_al-Haqiqiyya_Salat_al-Asr.pdf
+          cp "docs/ar/pdf/سجود_الظلال_في_الآصال.pdf" release-assets/Sujud_al-Zilal_fi_al-Asal.pdf
+          cp "docs/ar/pdf/دليل_الأوقات_القصوى_للصلوات.pdf" release-assets/Dalil_al-Awqat_al-Quswa_li-al-Salawat.pdf
+
+          # Archive ZIP complète trilingue contenant l'arborescence et les noms arabes natifs
+          (cd docs && zip -r ../release-assets/walasr-etudes-doctrinales.zip fr/ en/ ar/)
 
           cd release-assets
           sha256sum walasr.apk > walasr.apk.sha256
-          echo "=== ASSETS PRÉPARÉS (1 APK + 1 SHA256 + 9 PDFS = 11 FICHIERS) ==="
+          echo "=== ASSETS PRÉPARÉS (1 APK + 1 SHA256 + 1 ZIP + 9 PDFS = 12 FICHIERS) ==="
           ls -lh
           cat walasr.apk.sha256
 
@@ -109,7 +114,7 @@ jobs:
         run: |
           TAG="${{ steps.release_tag.outputs.tag }}"
           echo "Vérification des assets attachés à la release $TAG..."
-          ALLOWED="walasr.apk walasr.apk.sha256 Certitude_Debut_Veritable_Asr.pdf Prosternation_Des_Ombres_Asal_Et_Asr.pdf Temps_Maximums_Des_Prieres.pdf Determination_True_Beginning_Asr_Prayer.pdf Jurisprudential_Guide_Prayer_Time_Limits.pdf Prostration_Shadows_Afternoon_Asal.pdf تحديد_البداية_الحقيقية_لوقت_صلاة_العصر.pdf دليل_الأوقات_القصوى_للصلوات.pdf سجود_الظلال_في_الآصال.pdf"
+          ALLOWED="walasr.apk walasr.apk.sha256 walasr-etudes-doctrinales.zip Certitude_Debut_Veritable_Asr.pdf Prosternation_Des_Ombres_Asal_Et_Asr.pdf Temps_Maximums_Des_Prieres.pdf Determination_True_Beginning_Asr_Prayer.pdf Jurisprudential_Guide_Prayer_Time_Limits.pdf Prostration_Shadows_Afternoon_Asal.pdf Tahdid_al-Bidaya_al-Haqiqiyya_Salat_al-Asr.pdf Sujud_al-Zilal_fi_al-Asal.pdf Dalil_al-Awqat_al-Quswa_li-al-Salawat.pdf"
           
           ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
           for asset in $ASSETS; do
@@ -131,6 +136,7 @@ jobs:
           files: |
             release-assets/walasr.apk
             release-assets/walasr.apk.sha256
+            release-assets/walasr-etudes-doctrinales.zip
             release-assets/*.pdf
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -697,10 +697,16 @@ export interface SkyBodiesRenderOptions {
     cloudCoverPct: number;
     /** sunsetWarmthFactor (0..1) */
     warmth: number;
+    isRain?: boolean;
+    conditionCode?: number;
 }
 
 export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): string {
-    const cloudDim = 1 - 0.35 * clamp(opt.cloudCoverPct / 100, 0, 1);
+    const isRain = !!opt.isRain || (opt.conditionCode !== undefined && opt.conditionCode >= 200 && opt.conditionCode < 600);
+    const cloudCover = clamp(opt.cloudCoverPct / 100, 0, 1);
+    // En cas de pluie ou de ciel couvert, le disque direct du Soleil est diffusé et voilé par la nébulosité
+    const rainDim = isRain ? 0.22 : 1.0;
+    const cloudDim = (1 - 0.70 * cloudCover) * rainDim;
     let out = '';
 
     // ── Étoiles réelles au-dessus de l'horizon (Harvard spectra, magnitude, distance) ──

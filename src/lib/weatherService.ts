@@ -135,7 +135,7 @@ function wmoToOwm(
  * 0,5 mm/h : en dessous, simple trace de modèle -> pas de pluie affichée.
  * 1 mm/h : bruine -> pluie ; 7,6 mm/h : pluie forte (seuil OMM).
  */
-export const MIN_RAIN_RATE_MMH = 0.5;
+export const MIN_RAIN_RATE_MMH = 0.1;
 const RAIN_RATE_MMH = 1.0;
 const HEAVY_RAIN_RATE_MMH = 7.6;
 /** Neige (cm/h) : faible < 0,5 ; modérée 0,5–2 ; forte ≥ 2. */
@@ -448,6 +448,15 @@ export async function fetchCurrentWeather(
       typeof data.utc_offset_seconds === 'number' ? data.utc_offset_seconds : -now.getTimezoneOffset() * 60;
     const parseTime = (iso: string) => parseLocalIso(iso, utcOffsetSeconds, timezone);
 
+    // Extraction préalable des séries horaires pour valider la cohérence physique du créneau actuel
+    const times: Array<number | string> = data.hourly?.time || [];
+    const timeToMs = (t: number | string): number =>
+      typeof t === 'number' ? t * 1000 : parseTime(String(t)).getTime();
+    const currentHourIndex = times.findIndex((t) => timeToMs(t) > now.getTime() - 3600000);
+    const startIdx = currentHourIndex >= 0 ? currentHourIndex : 0;
+    const rawHourlyCodes: unknown[] = data.hourly?.weather_code || [];
+    const currentHourlyWmo = finite(rawHourlyCodes[startIdx]);
+
     const isDay = isSunUp(lat, lon, now);
     let curWmo = rawWmo;
     const curRain = Number(data.current?.rain ?? 0);
@@ -462,8 +471,31 @@ export async function fetchCurrentWeather(
     const curSnowCmH = Number(data.current?.snowfall ?? 0) * (3600 / intervalSec);
     const rainingNow = curRateMmH >= MIN_RAIN_RATE_MMH;
 
-    // Cohérence code ciel / précipitations : si le modèle donne des précipitations alors que son code ciel
-    // est resté à 0–3 (ou brouillard), on bascule vers bruine / pluie / averses / forte pluie, ou
+    // 1. Incohérence orage (WMO >= 95) :
+    // Dans les modèles numériques (ex. ICON), un diagnostic d'orage est parfois généré
+    // par paramétrisation thermique/convective (CAPE > 2000 J/kg) dans les masses d'air tropicales
+    // humides, alors qu'au sol il ne tombe qu'une pluie fine ou des gouttes légères (< 1,5 mm/h).
+    // Si la prévision horaire multi-modèle de l'heure en cours ne confirme pas d'orage (currentHourlyWmo < 95),
+    // le code 95 est un faux positif évident en contradiction flagrante avec la réalité au sol et les heures suivantes.
+    // On réaligne curWmo sur la prévision horaire consensus ou sur l'intensité réelle des précipitations.
+    if (curWmo >= 95) {
+      const isThunderstormConfirmed =
+        (currentHourlyWmo !== null && currentHourlyWmo >= 95) || curRateMmH >= 1.5;
+      if (!isThunderstormConfirmed) {
+        if (currentHourlyWmo !== null && currentHourlyWmo >= 50) {
+          curWmo = currentHourlyWmo;
+        } else if (rainingNow) {
+          curWmo = precipitationToWmo(curRateMmH, curShowers > 0, curSnowCmH);
+        } else if (currentHourlyWmo !== null) {
+          curWmo = currentHourlyWmo;
+        } else {
+          curWmo = 3;
+        }
+      }
+    }
+
+    // 2. Cohérence code ciel / précipitations : si le modèle donne des précipitations alors que son code ciel
+    // est resté à 0–3 (ou brouillard), on bascule vers bruine / pluie fine / pluie / averses / forte pluie, ou
     // vers la NEIGE quand elle tombe sous forme de neige (froid : Montréal, Moscou, Oslo…).
     // NB : valeurs de MODÈLE, pas des mesures de station.
     if (rainingNow && curWmo < 50) {
@@ -496,10 +528,6 @@ export async function fetchCurrentWeather(
 
     // 1. Prévisions horaires (stockage étendu jusqu'à 72h pour glissement dynamique temps réel)
     const hourly: HourlyWeather[] = [];
-    // timeformat=unixtime : instants UTC exacts (secondes). Chaînes ISO tolérées si l'API les renvoie telles quelles.
-    const times: Array<number | string> = data.hourly?.time || [];
-    const timeToMs = (t: number | string): number =>
-      typeof t === 'number' ? t * 1000 : parseTime(String(t)).getTime();
     const timeToWall = (t: number | string): string =>
       typeof t === 'number'
         ? new Date(t * 1000 + utcOffsetSecondsAt(timezone, t * 1000, utcOffsetSeconds) * 1000)
@@ -507,7 +535,7 @@ export async function fetchCurrentWeather(
           .slice(0, 16)
         : String(t).slice(0, 16);
     const temps: unknown[] = data.hourly?.temperature_2m || [];
-    const codes: unknown[] = data.hourly?.weather_code || [];
+    const codes: unknown[] = rawHourlyCodes;
     const pops: unknown[] = data.hourly?.precipitation_probability || [];
     const precips: unknown[] = data.hourly?.precipitation || [];
     const snows: unknown[] = data.hourly?.snowfall || [];
@@ -515,10 +543,6 @@ export async function fetchCurrentWeather(
     const windSpeeds: unknown[] = data.hourly?.wind_speed_10m || [];
     const windDirs: unknown[] = data.hourly?.wind_direction_10m || [];
     const hourlyCloudCovers: unknown[] = data.hourly?.cloud_cover || [];
-
-    // Créneau de l'HEURE EN COURS (ex. 01:00 à 01:46) : la première heure dont la fin est après maintenant.
-    const currentHourIndex = times.findIndex((t) => timeToMs(t) > now.getTime() - 3600000);
-    const startIdx = currentHourIndex >= 0 ? currentHourIndex : 0;
 
     for (let i = startIdx; i < Math.min(startIdx + 72, times.length); i++) {
       const tMs = timeToMs(times[i]);

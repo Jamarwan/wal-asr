@@ -691,19 +691,19 @@ function buildAtmosphericSvgLayers(
 
     if (isRain) {
         const isLight = isDrizzle || (precip > 0 && precip < 1.0);
-        const intensity = isLight ? 0.25 : Math.min(1.0, Math.max(0.35, precip > 0 ? precip / 2.5 : 0.45));
-        const rainColor = mixByWeights(W, "#e2e8f0", "#e2e8f0", "#94a3b8");
+        const intensity = isLight ? 0.35 : Math.min(1.0, Math.max(0.45, precip > 0 ? precip / 2.5 : 0.55));
+        const rainColor = mixByWeights(W, isLight ? "#cbd5e1" : "#e2e8f0", isLight ? "#cbd5e1" : "#e2e8f0", "#94a3b8");
         const mistColor = mixByWeights(W, "#94a3b8", "#94a3b8", "#0f172a");
         const windTilt = Math.min(24, Math.max(8, (weather.windKph ?? 15) * 0.65));
-        const rainOp = (isLight ? 0.35 : 0.28 + intensity * 0.28).toFixed(2);
-        const strokeW = isLight ? "0.95" : (intensity > 0.6 ? "1.6" : "1.2");
+        const rainOp = (isLight ? 0.58 : 0.35 + intensity * 0.35).toFixed(2);
+        const strokeW = isLight ? "1.25" : (intensity > 0.6 ? "1.7" : "1.35");
 
         // Voile de brume de pluie à l'horizon
         elements +=
             `<defs><linearGradient id="wa-rain-mist" x1="0" y1="0" x2="0" y2="1">` +
             `<stop offset="0" stop-color="${mistColor}" stop-opacity="0"/>` +
-            `<stop offset="0.6" stop-color="${mistColor}" stop-opacity="${(isLight ? 0.18 : 0.15 + intensity * 0.2).toFixed(2)}"/>` +
-            `<stop offset="1" stop-color="${mistColor}" stop-opacity="${(isLight ? 0.26 : 0.25 + intensity * 0.25).toFixed(2)}"/>` +
+            `<stop offset="0.6" stop-color="${mistColor}" stop-opacity="${(isLight ? 0.28 : 0.25 + intensity * 0.25).toFixed(2)}"/>` +
+            `<stop offset="1" stop-color="${mistColor}" stop-opacity="${(isLight ? 0.38 : 0.35 + intensity * 0.30).toFixed(2)}"/>` +
             `</linearGradient></defs>` +
             `<rect x="0" y="140" width="1470" height="340" fill="url(#wa-rain-mist)"/>`;
 
@@ -722,8 +722,8 @@ function buildAtmosphericSvgLayers(
 
         let rainPaths = "";
         for (const [x, y, len] of drops) {
-            const actualLen = isLight ? Math.round(len * 0.72) : len;
-            const x2 = x - windTilt * (isLight ? 0.75 : 1.0);
+            const actualLen = isLight ? Math.round(len * 0.85) : len;
+            const x2 = x - windTilt * (isLight ? 0.85 : 1.0);
             const y2 = y + actualLen;
             rainPaths += `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}"/>`;
         }
@@ -951,11 +951,18 @@ export function computeDynamicBannerState(
     let bodiesSvg = "";
     const effLat = lat !== undefined ? lat : 14.7167; // Dakar par défaut si coordonnées en cours de chargement
     const effLon = lon !== undefined ? lon : -17.4677;
+    const isBannerRain =
+        (weather?.precipitationMm ?? 0) >= 0.1 ||
+        ((weather?.conditionCode ?? 800) >= 300 && (weather?.conditionCode ?? 800) < 600) ||
+        ((weather?.conditionCode ?? 800) >= 200 && (weather?.conditionCode ?? 800) < 300);
+
     try {
         bodiesSvg = buildSkyBodiesSvg(computeSkyBodies(now, effLat, effLon, skyTopForViewBox(viewBoxY)), {
             sunAlt: altKey,
             cloudCoverPct: weather?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
             warmth: extinction.sunsetWarmthFactor,
+            isRain: isBannerRain,
+            conditionCode: weather?.conditionCode,
         });
     } catch { }
 
