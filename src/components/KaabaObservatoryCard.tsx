@@ -195,15 +195,15 @@ export function KaabaObservatoryCard({
   const siteStatusLabel = useMemo(() => {
     switch (astroData.siteStatus) {
       case 'day':
-        return language === 'ar' ? 'نهار ساطع ☀️' : language === 'en' ? 'Broad Daylight ☀️' : 'Plein Jour ☀️';
+        return language === 'ar' ? 'نهار' : language === 'en' ? 'Daylight' : 'Jour';
       case 'civil_twilight':
-        return language === 'ar' ? 'شفق مدني 🌅' : language === 'en' ? 'Civil Twilight 🌅' : 'Crépuscule civil 🌅';
+        return language === 'ar' ? 'شفق مدني' : language === 'en' ? 'Civil Twilight' : 'Crépuscule civil';
       case 'naut_twilight':
-        return language === 'ar' ? 'شفق بحري 🌆' : language === 'en' ? 'Nautical Twilight 🌆' : 'Crépuscule nautique 🌆';
+        return language === 'ar' ? 'شفق بحري' : language === 'en' ? 'Nautical Twilight' : 'Crépuscule nautique';
       case 'astro_twilight':
-        return language === 'ar' ? 'شفق فلكي 🌌' : language === 'en' ? 'Astronomical Twilight 🌌' : 'Crépuscule astronomique 🌌';
+        return language === 'ar' ? 'شفق فلكي' : language === 'en' ? 'Astronomical Twilight' : 'Crépuscule astronomique';
       default:
-        return language === 'ar' ? 'ليل مظلم 🌙' : language === 'en' ? 'Deep Night 🌙' : 'Nuit Noire 🌙';
+        return language === 'ar' ? 'ليل' : language === 'en' ? 'Night' : 'Nuit';
     }
   }, [astroData.siteStatus, language]);
 
@@ -543,7 +543,7 @@ export function KaabaObservatoryCard({
               {formatCoord(KAABA_COORDINATES.longitude, false, isRTL)}
             </Text>
             <Text style={[styles.tileHighlight, { color: theme.emeraldLight }]}>
-              {kaabaWeather?.tempC != null ? `${kaabaWeather.tempC}°C · ` : ''}{siteStatusLabel.split(' ')[0]}
+              {kaabaWeather?.tempC != null ? `${isRTL ? toArabicDigits(kaabaWeather.tempC) : kaabaWeather.tempC}°C · ` : ''}{siteStatusLabel}
             </Text>
           </View>
         </View>

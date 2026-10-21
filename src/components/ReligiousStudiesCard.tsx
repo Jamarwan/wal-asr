@@ -31,8 +31,7 @@ interface StudyDocItem {
   descFr: string;
   descEn: string;
   descAr: string;
-  docxFileName: string;
-  pdfFileName: string;
+  fileNames: Record<SupportedLanguage, { docx: string; pdf: string }>;
 }
 
 const STUDY_ASSETS: Record<string, Record<SupportedLanguage, { docx: any; pdf: any }>> = {
@@ -90,8 +89,20 @@ const STUDY_DOCUMENTS: StudyDocItem[] = [
     descFr: 'Hadīth de Gabriel, règle gnomonique de l\'ombre relative et rectifications doctrinales (Mithl vs Mithlayn, Isfirār).',
     descEn: 'Hadith of Gabriel, gnomonic shadow ratio rule and authoritative doctrinal reconciliations (Mithl vs Mithlayn, Isfirar).',
     descAr: 'حديث جبريل، القاعدة المزولية للظل النسبي والتصحيحات الفقهية المعتمدة (المثل، المثلين، والاصفرار).',
-    docxFileName: 'Certitude_Debut_Veritable_Asr.docx',
-    pdfFileName: 'Certitude_Debut_Veritable_Asr.pdf',
+    fileNames: {
+      fr: {
+        docx: 'Certitude_Debut_Veritable_Asr.docx',
+        pdf: 'Certitude_Debut_Veritable_Asr.pdf',
+      },
+      en: {
+        docx: 'Determination_True_Beginning_Asr_Prayer.docx',
+        pdf: 'Determination_True_Beginning_Asr_Prayer.pdf',
+      },
+      ar: {
+        docx: 'تحديد_البداية_الحقيقية_لوقت_صلاة_العصر.docx',
+        pdf: 'تحديد_البداية_الحقيقية_لوقت_صلاة_العصر.pdf',
+      },
+    },
   },
   {
     id: 'prosternation_asal',
@@ -102,8 +113,20 @@ const STUDY_DOCUMENTS: StudyDocItem[] = [
     descFr: 'Sourate Ar-Ra\'d (13:15), analyse étymologique d\'Al-Âsâl et la toile temporelle de l\'’Asr dans le Saint Coran.',
     descEn: 'Surah Ar-Ra\'d (13:15), lexicographical analysis of Al-Âsâl and the cosmic temporal fabric of Asr in the Holy Quran.',
     descAr: 'سورة الرعد (13:15)، التحقيق اللغوي للآصال وشبكة أوقات العصر الكونية في القرآن الكريم.',
-    docxFileName: 'Prosternation_Des_Ombres_Asal_Et_Asr.docx',
-    pdfFileName: 'Prosternation_Des_Ombres_Asal_Et_Asr.pdf',
+    fileNames: {
+      fr: {
+        docx: 'Prosternation_Des_Ombres_Asal_Et_Asr.docx',
+        pdf: 'Prosternation_Des_Ombres_Asal_Et_Asr.pdf',
+      },
+      en: {
+        docx: 'Prostration_Shadows_Afternoon_Asal.docx',
+        pdf: 'Prostration_Shadows_Afternoon_Asal.pdf',
+      },
+      ar: {
+        docx: 'سجود_الظلال_في_الآصال.docx',
+        pdf: 'سجود_الظلال_في_الآصال.pdf',
+      },
+    },
   },
   {
     id: 'temps_maximums',
@@ -114,8 +137,20 @@ const STUDY_DOCUMENTS: StudyDocItem[] = [
     descFr: 'Temps d\'élection (Ikhtiyār), de nécessité (Idṭirār), calcul astronomique du milieu de la nuit (Niṣf al-Layl) et règles de clôture.',
     descEn: 'Preferential times (Ikhtiyar), necessity (Idtirar), astronomical midnight (Nisf al-Layl) and prayer closing rulings.',
     descAr: 'أوقات الاختيار، أوقات الاضطرار، الحساب الفلكي الدقيق لمنتصف الليل والثلث الأخير وضوابط القضاء.',
-    docxFileName: 'Temps_Maximums_Des_Prieres.docx',
-    pdfFileName: 'Temps_Maximums_Des_Prieres.pdf',
+    fileNames: {
+      fr: {
+        docx: 'Temps_Maximums_Des_Prieres.docx',
+        pdf: 'Temps_Maximums_Des_Prieres.pdf',
+      },
+      en: {
+        docx: 'Jurisprudential_Guide_Prayer_Time_Limits.docx',
+        pdf: 'Jurisprudential_Guide_Prayer_Time_Limits.pdf',
+      },
+      ar: {
+        docx: 'دليل_الأوقات_القصوى_للصلوات.docx',
+        pdf: 'دليل_الأوقات_القصوى_للصلوات.pdf',
+      },
+    },
   },
 ];
 
@@ -193,7 +228,7 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
   const handleOpenDoc = async (
     docId: string,
     format: 'pdf' | 'docx',
-    fileName: string,
+    fileNames: Record<SupportedLanguage, { docx: string; pdf: string }>,
     docTitle: string
   ) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -215,8 +250,8 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
         throw new Error('URI du document indisponible');
       }
 
-      const baseNameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
-      const localizedFileName = `${baseNameWithoutExt}_${targetLang}.${format}`;
+      const localizedFileName =
+        fileNames[targetLang]?.[format] || fileNames.fr[format] || `${docId}_${targetLang}.${format}`;
       const targetUri = `${FileSystem.cacheDirectory}${localizedFileName}`;
 
       const fileInfo = await FileSystem.getInfoAsync(targetUri);
@@ -403,7 +438,7 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
                         borderColor: isDark ? 'rgba(0, 121, 142, 0.4)' : '#00798E',
                       },
                     ]}
-                    onPress={() => handleOpenDoc(doc.id, 'docx', doc.docxFileName, docTitle)}
+                    onPress={() => handleOpenDoc(doc.id, 'docx', doc.fileNames, docTitle)}
                     activeOpacity={0.7}
                     disabled={loadingKey === `${doc.id}_docx`}
                   >
@@ -430,7 +465,7 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
                         borderColor: isDark ? theme.gold : theme.emerald,
                       },
                     ]}
-                    onPress={() => handleOpenDoc(doc.id, 'pdf', doc.pdfFileName, docTitle)}
+                    onPress={() => handleOpenDoc(doc.id, 'pdf', doc.fileNames, docTitle)}
                     activeOpacity={0.7}
                     disabled={loadingKey === `${doc.id}_pdf`}
                   >

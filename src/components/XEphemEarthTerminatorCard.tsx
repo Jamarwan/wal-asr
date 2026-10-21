@@ -188,15 +188,15 @@ export function XEphemEarthTerminatorCard({
   const siteStatusLabel = useMemo(() => {
     switch (ephem.siteStatus) {
       case 'day':
-        return language === 'ar' ? 'نهار ساطع ☀️' : language === 'en' ? 'Broad Daylight ☀️' : 'Plein Jour ☀️';
+        return language === 'ar' ? 'نهار' : language === 'en' ? 'Daylight' : 'Jour';
       case 'civil_twilight':
-        return language === 'ar' ? 'شفق مدني 🌅' : language === 'en' ? 'Civil Twilight 🌅' : 'Crépuscule civil 🌅';
+        return language === 'ar' ? 'شفق مدني' : language === 'en' ? 'Civil Twilight' : 'Crépuscule civil';
       case 'naut_twilight':
-        return language === 'ar' ? 'شفق بحري 🌆' : language === 'en' ? 'Nautical Twilight 🌆' : 'Crépuscule nautique 🌆';
+        return language === 'ar' ? 'شفق بحري' : language === 'en' ? 'Nautical Twilight' : 'Crépuscule nautique';
       case 'astro_twilight':
-        return language === 'ar' ? 'شفق فلكي 🌌' : language === 'en' ? 'Astronomical Twilight 🌌' : 'Crépuscule astronomique 🌌';
+        return language === 'ar' ? 'شفق فلكي' : language === 'en' ? 'Astronomical Twilight' : 'Crépuscule astronomique';
       default:
-        return language === 'ar' ? 'ليل مظلم 🌙' : language === 'en' ? 'Deep Night 🌙' : 'Nuit Noire 🌙';
+        return language === 'ar' ? 'ليل' : language === 'en' ? 'Night' : 'Nuit';
     }
   }, [ephem.siteStatus, language]);
 
@@ -564,7 +564,7 @@ export function XEphemEarthTerminatorCard({
               {formatCoord(lon, false, isRTL)}
             </Text>
             <Text style={[styles.tileHighlight, { color: theme.emeraldLight }]}>
-              {temperatureC != null ? `${temperatureC}°C · ` : ''}{siteStatusLabel.split(' ')[0]}
+              {temperatureC != null ? `${isRTL ? toArabicDigits(temperatureC) : temperatureC}°C · ` : ''}{siteStatusLabel}
             </Text>
           </View>
         </View>

@@ -155,7 +155,19 @@ const WEATHER_CACHE_KEY = 'WALASR_WEATHER_CACHE';
 const CACHE_MAX_AGE_MS = 12 * 3600 * 1000; // au-delà : mieux vaut le repli que des données périmées
 const STALE_AFTER_MS = 2 * 3600 * 1000;    // au-delà : le cache est signalé « périmé » (isStale)
 const CACHE_MAX_DEG = 0.25;                // ~25 km : même lieu
-let memoryWeatherCache: CurrentWeather | null = null;
+const memoryWeatherCacheMap = new Map<string, CurrentWeather>();
+
+const getLocCacheKey = (lat: number, lon: number): string =>
+  `WALASR_WEATHER_CACHE_${lat.toFixed(2)}_${lon.toFixed(2)}`;
+
+function getUsableMemoryCache(lat: number, lon: number): CurrentWeather | null {
+  for (const cached of memoryWeatherCacheMap.values()) {
+    if (isCacheUsable(cached, lat, lon)) {
+      return cached;
+    }
+  }
+  return null;
+}
 
 /** Nombre fini ou null (jamais de valeur inventée). */
 function finite(v: unknown): number | null {
@@ -170,7 +182,7 @@ function isCacheUsable(c: CurrentWeather | null, lat: number, lon: number): c is
   if (c.lat !== undefined && c.lon !== undefined) {
     return Math.abs(c.lat - lat) <= CACHE_MAX_DEG && Math.abs(c.lon - lon) <= CACHE_MAX_DEG;
   }
-  return true;
+  return false;
 }
 
 async function fetchWithTimeout(url: string, timeoutMs: number = 10000): Promise<Response> {
@@ -310,7 +322,7 @@ async function fetchAirQuality(lat: number, lon: number): Promise<{ aod: number;
  */
 function generateFallbackForecast(lat: number, lon: number, cityName: string): CurrentWeather {
   const now = new Date();
-  const known = memoryWeatherCache;
+  const known = getUsableMemoryCache(lat, lon);
   const nearKnown =
     known &&
     known.lat !== undefined &&
@@ -623,7 +635,9 @@ export async function fetchCurrentWeather(
       timezone,
     };
 
-    memoryWeatherCache = result;
+    memoryWeatherCacheMap.set(`${lat.toFixed(2)}_${lon.toFixed(2)}`, result);
+    const locKey = getLocCacheKey(lat, lon);
+    AsyncStorage.setItem(locKey, JSON.stringify(result)).catch(() => { });
     AsyncStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(result)).catch(() => { });
     return result;
   } catch (e) {
@@ -639,15 +653,20 @@ export async function fetchCurrentWeather(
       };
     };
 
-    if (isCacheUsable(memoryWeatherCache, lat, lon)) {
-      return refresh(memoryWeatherCache);
+    const memCache = getUsableMemoryCache(lat, lon);
+    if (memCache) {
+      return refresh(memCache);
     }
     try {
-      const raw = await AsyncStorage.getItem(WEATHER_CACHE_KEY);
+      const locKey = getLocCacheKey(lat, lon);
+      let raw = await AsyncStorage.getItem(locKey);
+      if (!raw) {
+        raw = await AsyncStorage.getItem(WEATHER_CACHE_KEY);
+      }
       if (raw) {
         const cached: CurrentWeather = JSON.parse(raw);
         if (isCacheUsable(cached, lat, lon)) {
-          memoryWeatherCache = cached;
+          memoryWeatherCacheMap.set(`${lat.toFixed(2)}_${lon.toFixed(2)}`, cached);
           return refresh(cached);
         }
       }
