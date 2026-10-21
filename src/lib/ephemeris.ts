@@ -7,7 +7,7 @@ import {
   getAtmosphericRefraction,
   parallacticAngleDeg,
 } from './astronomyPhysics';
-import { utcOffsetSecondsAt } from './timeZoneUtils';
+import { utcOffsetSecondsAt, wallTimeToInstant } from './timeZoneUtils';
 
 export type MoonPhaseCode =
   | 'NEW_MOON'
@@ -437,14 +437,24 @@ export function calculateEphemeris(
 ): EphemerisData {
   const obs = new Astronomy.Observer(lat, lon, 10);
 
-  // Minuit local du lieu (prenant en compte le décalage UTC au début de ce jour)
+  // Minuit local du lieu (prenant en compte le décalage UTC exact à 00:00, DST comprise)
   const localNow = shiftToLocal(date, utcOffsetMinutes, timeZone);
   const baseOffsetSec = timeZone
     ? utcOffsetSecondsAt(timeZone, date.getTime(), utcOffsetMinutes * 60)
     : utcOffsetMinutes * 60;
-  const startOfDay = new Date(
-    Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - baseOffsetSec * 1000
-  );
+  const startOfDay = timeZone
+    ? wallTimeToInstant(
+        localNow.getUTCFullYear(),
+        localNow.getUTCMonth() + 1,
+        localNow.getUTCDate(),
+        0,
+        0,
+        timeZone,
+        baseOffsetSec
+      )
+    : new Date(
+        Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - baseOffsetSec * 1000
+      );
 
   // Soleil
   const sunriseEvent = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, startOfDay, 1.2);

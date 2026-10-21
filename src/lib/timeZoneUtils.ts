@@ -5,6 +5,30 @@
  * prenant en charge les passages à l'heure d'été / hiver (DST transitions).
  */
 
+const dtfCache = new Map<string, Intl.DateTimeFormat>();
+
+function getFormatter(timeZone: string): Intl.DateTimeFormat | null {
+  try {
+    let f = dtfCache.get(timeZone);
+    if (!f) {
+      f = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      dtfCache.set(timeZone, f);
+    }
+    return f;
+  } catch {
+    return null; // Intl absent ou fuseau inconnu
+  }
+}
+
 /**
  * Calcule le décalage UTC réel (en secondes) d'un fuseau IANA à un instant `ms` donné.
  * Si `timeZone` est absent ou invalide, retourne `fallbackOffsetSeconds`.
@@ -15,20 +39,11 @@ export function utcOffsetSecondsAt(
   fallbackOffsetSeconds: number = 0
 ): number {
   if (!timeZone) return fallbackOffsetSeconds;
+  const formatter = getFormatter(timeZone);
+  if (!formatter) return fallbackOffsetSeconds;
 
   try {
     const d = new Date(ms);
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    });
-
     const parts = formatter.formatToParts(d);
     const p: Record<string, number> = {};
     for (const part of parts) {
@@ -37,14 +52,14 @@ export function utcOffsetSecondsAt(
       }
     }
 
-    let h = p.hour ?? 0;
-    if (h === 24) h = 0; // standard 24h wrapping
+    let h = (p.hour ?? 0) % 24; // standard 24h wrapping
     const year = p.year ?? d.getUTCFullYear();
     const month = (p.month ?? (d.getUTCMonth() + 1)) - 1;
     const day = p.day ?? d.getUTCDate();
     const wallMs = Date.UTC(year, month, day, h, p.minute ?? 0, p.second ?? 0);
     if (isNaN(wallMs)) return fallbackOffsetSeconds;
-    return Math.round((wallMs - ms) / 1000);
+    const offset = Math.round((wallMs - ms) / 1000);
+    return Number.isFinite(offset) ? offset : fallbackOffsetSeconds;
   } catch {
     return fallbackOffsetSeconds;
   }
