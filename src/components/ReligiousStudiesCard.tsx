@@ -4,11 +4,15 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Linking,
   LayoutAnimation,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
+import { Asset } from 'expo-asset';
+import * as Sharing from 'expo-sharing';
+import * as FileSystem from 'expo-file-system/legacy';
 import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
 import { SupportedLanguage } from '../lib/i18n/translations';
@@ -31,7 +35,20 @@ interface StudyDocItem {
   pdfFileName: string;
 }
 
-const GITHUB_RELEASES_BASE = 'https://github.com/Jamarwan/wal-asr/releases/latest/download';
+const STUDY_ASSETS: Record<string, { docx: any; pdf: any }> = {
+  certitude_asr: {
+    docx: require('../../assets/docs/Certitude_Debut_Veritable_Asr.docx'),
+    pdf: require('../../assets/docs/Certitude_Debut_Veritable_Asr.pdf'),
+  },
+  prosternation_asal: {
+    docx: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr.docx'),
+    pdf: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr.pdf'),
+  },
+  temps_maximums: {
+    docx: require('../../assets/docs/Temps_Maximums_Des_Prieres.docx'),
+    pdf: require('../../assets/docs/Temps_Maximums_Des_Prieres.pdf'),
+  },
+};
 
 const STUDY_DOCUMENTS: StudyDocItem[] = [
   {
@@ -78,6 +95,7 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
 }) => {
   const { theme, isDark } = useTheme();
   const [expanded, setExpanded] = useState(false);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const isRTL = language === 'ar';
   const ctaContainerRef = useRef<View>(null);
   const ctaYRef = useRef<number>(0);
@@ -142,19 +160,67 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
     }
   };
 
-  const handleDownload = async (fileName: string) => {
+  const handleOpenDoc = async (
+    docId: string,
+    format: 'pdf' | 'docx',
+    fileName: string,
+    docTitle: string
+  ) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    const url = `${GITHUB_RELEASES_BASE}/${fileName}`;
+    const key = `${docId}_${format}`;
+    setLoadingKey(key);
+
     try {
-      const supported = await Linking.canOpenURL(url);
-      if (supported) {
-        await Linking.openURL(url);
-      } else {
-        await Linking.openURL('https://github.com/Jamarwan/wal-asr/releases');
+      const assetModule = STUDY_ASSETS[docId]?.[format];
+      if (!assetModule) {
+        throw new Error(`Asset local introuvable pour ${docId} (${format})`);
       }
-    } catch (e) {
-      console.warn('[ReligiousStudiesCard] Erreur ouverture URL:', e);
-      Linking.openURL('https://github.com/Jamarwan/wal-asr/releases').catch(() => {});
+
+      const asset = Asset.fromModule(assetModule);
+      await asset.downloadAsync();
+
+      const sourceUri = asset.localUri || asset.uri;
+      if (!sourceUri) {
+        throw new Error('URI du document indisponible');
+      }
+
+      const targetUri = `${FileSystem.cacheDirectory}${fileName}`;
+      const fileInfo = await FileSystem.getInfoAsync(targetUri);
+      if (!fileInfo.exists) {
+        await FileSystem.copyAsync({
+          from: sourceUri,
+          to: targetUri,
+        });
+      }
+
+      const mimeType =
+        format === 'pdf'
+          ? 'application/pdf'
+          : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+      const isSharingAvailable = await Sharing.isAvailableAsync();
+      if (isSharingAvailable) {
+        await Sharing.shareAsync(targetUri, {
+          mimeType,
+          dialogTitle: docTitle,
+          UTI: format === 'pdf' ? 'com.adobe.pdf' : 'org.openxmlformats.wordprocessingml.document',
+        });
+      } else {
+        Alert.alert(
+          language === 'ar' ? 'تنبيه' : 'Information',
+          language === 'ar'
+            ? 'تم حفظ الوثيقة في ذاكرة التطبيق المؤقتة.'
+            : 'Le document a été préparé dans la mémoire de l\'appareil.'
+        );
+      }
+    } catch (e: any) {
+      console.warn('[ReligiousStudiesCard] Erreur ouverture document:', e);
+      Alert.alert(
+        language === 'ar' ? 'خطأ' : 'Erreur',
+        e?.message || 'Impossible d\'ouvrir le document.'
+      );
+    } finally {
+      setLoadingKey(null);
     }
   };
 
@@ -293,7 +359,7 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
                     isRTL && { flexDirection: 'row-reverse' },
                   ]}
                 >
-                  {/* Bouton Télécharger DOCX */}
+                  {/* Bouton Ouvrir / Partager DOCX */}
                   <TouchableOpacity
                     style={[
                       styles.actionBtn,
@@ -302,20 +368,25 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
                         borderColor: isDark ? 'rgba(0, 121, 142, 0.4)' : '#00798E',
                       },
                     ]}
-                    onPress={() => handleDownload(doc.docxFileName)}
+                    onPress={() => handleOpenDoc(doc.id, 'docx', doc.docxFileName, docTitle)}
                     activeOpacity={0.7}
+                    disabled={loadingKey === `${doc.id}_docx`}
                   >
-                    <Text
-                      style={[
-                        styles.actionBtnText,
-                        { color: isDark ? '#4DB6AC' : '#00798E' },
-                      ]}
-                    >
-                      DOCX
-                    </Text>
+                    {loadingKey === `${doc.id}_docx` ? (
+                      <ActivityIndicator size="small" color={isDark ? '#4DB6AC' : '#00798E'} />
+                    ) : (
+                      <Text
+                        style={[
+                          styles.actionBtnText,
+                          { color: isDark ? '#4DB6AC' : '#00798E' },
+                        ]}
+                      >
+                        DOCX
+                      </Text>
+                    )}
                   </TouchableOpacity>
 
-                  {/* Bouton Télécharger PDF */}
+                  {/* Bouton Ouvrir / Partager PDF */}
                   <TouchableOpacity
                     style={[
                       styles.actionBtn,
@@ -324,17 +395,22 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
                         borderColor: isDark ? theme.gold : theme.emerald,
                       },
                     ]}
-                    onPress={() => handleDownload(doc.pdfFileName)}
+                    onPress={() => handleOpenDoc(doc.id, 'pdf', doc.pdfFileName, docTitle)}
                     activeOpacity={0.7}
+                    disabled={loadingKey === `${doc.id}_pdf`}
                   >
-                    <Text
-                      style={[
-                        styles.actionBtnText,
-                        { color: isDark ? theme.gold : theme.emerald },
-                      ]}
-                    >
-                      PDF
-                    </Text>
+                    {loadingKey === `${doc.id}_pdf` ? (
+                      <ActivityIndicator size="small" color={isDark ? theme.gold : theme.emerald} />
+                    ) : (
+                      <Text
+                        style={[
+                          styles.actionBtnText,
+                          { color: isDark ? theme.gold : theme.emerald },
+                        ]}
+                      >
+                        PDF
+                      </Text>
+                    )}
                   </TouchableOpacity>
 
 
