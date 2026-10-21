@@ -55,7 +55,7 @@ jobs:
           cd android
           ./gradlew assembleRelease --no-daemon
 
-      - name: 📦 Préparation de l'APK et Empreinte SHA256
+      - name: 📦 Préparation de l'APK, de l'Archive des Études et Empreinte SHA256
         run: |
           mkdir -p release-assets
           if [ -f "builds/walasr.apk" ]; then
@@ -67,10 +67,12 @@ jobs:
             exit 1
           fi
 
+          zip -j release-assets/walasr-etudes-doctrinales.zip docs/*.docx docs/*.pdf
+
           cd release-assets
           sha256sum walasr.apk > walasr.apk.sha256
-          echo "=== APK PRÉPARÉ AVEC SUCCÈS ==="
-          ls -lh walasr.apk
+          echo "=== ASSETS PRÉPARÉS AVEC SUCCÈS ==="
+          ls -lh
           cat walasr.apk.sha256
 
       - name: 🏷️ Détection du Tag de Release
@@ -110,12 +112,7 @@ jobs:
           files: |
             release-assets/walasr.apk
             release-assets/walasr.apk.sha256
+            release-assets/walasr-etudes-doctrinales.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: 📚 Téléversement officiel des études doctrinales (DOCX & PDF)
-        run: |
-          gh release upload "${{ steps.release_tag.outputs.tag }}" docs/*.docx docs/*.pdf --clobber
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
