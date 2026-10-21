@@ -110,7 +110,12 @@ jobs:
           files: |
             release-assets/walasr.apk
             release-assets/walasr.apk.sha256
-            docs/*.docx
-            docs/*.pdf
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 📚 Téléversement officiel des études doctrinales (DOCX & PDF)
+        run: |
+          gh release upload "${{ steps.release_tag.outputs.tag }}" docs/*.docx docs/*.pdf --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
