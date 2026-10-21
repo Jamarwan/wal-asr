@@ -106,12 +106,10 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 views.setImageViewBitmap(R.id.widget_full_dates, WidgetTypographyRenderer.createTextBitmap(context, "Wal-Asr", 9.5f, pillTextColor, WidgetTypographyRenderer.getOutfitBold(context)))
                 views.setTextColor(R.id.widget_full_refresh_btn, pillTextColor)
 
-                val initialWeatherBmp = LottieWidgetHelper.renderLottieBitmap(context, "clear-night", 280)
-                if (initialWeatherBmp != null) {
-                    views.setImageViewBitmap(R.id.widget_full_weather_icon, initialWeatherBmp)
-                }
+                views.setViewVisibility(R.id.widget_full_weather_icon, View.GONE)
                 views.setImageViewBitmap(R.id.widget_full_temp, WidgetTypographyRenderer.createTextBitmap(context, "--°", 38f, primaryTextColor, WidgetTypographyRenderer.getOutfitBlack(context)))
-                views.setImageViewBitmap(R.id.widget_full_condition, WidgetTypographyRenderer.createTextBitmap(context, "Ciel dégagé", 14.5f, cyanColor, WidgetTypographyRenderer.getOutfitBold(context)))
+                views.setImageViewBitmap(R.id.widget_full_condition, WidgetTypographyRenderer.createTextBitmap(context, "Données météo indisponibles", 14.5f, cyanColor, WidgetTypographyRenderer.getOutfitBold(context)))
+                views.setViewVisibility(R.id.widget_full_feels_like, View.GONE)
                 views.setImageViewBitmap(R.id.widget_full_next_label, WidgetTypographyRenderer.createTextBitmap(context, "PROCHAINE PRIÈRE", 10.5f, subMutedColor, WidgetTypographyRenderer.getOutfitBold(context), letterSpacing = 0.05f))
                 views.setImageViewBitmap(R.id.widget_full_next_name_fr, WidgetTypographyRenderer.createTextBitmap(context, "Fajr", 24f, primaryTextColor, WidgetTypographyRenderer.getOutfitBlack(context)))
                 views.setImageViewBitmap(R.id.widget_full_next_name_ar, WidgetTypographyRenderer.createTextBitmap(context, "الفجر", 22f, emeraldColor, WidgetTypographyRenderer.getKfgqpc(context)))
@@ -169,19 +167,25 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 views.setTextColor(R.id.widget_full_refresh_btn, pillTextColor)
 
                 // 2. Weather Section (Miroir exact de la carte météo de l'application)
-                val rawWeatherTemp = json.optString("weatherTemp", "28°")
+                val weatherAvailable = json.optBoolean("weatherAvailable", true)
+                val rawWeatherTemp = json.optString("weatherTemp", if (weatherAvailable) "—°" else "—°")
                 val weatherTemp = WidgetTypographyRenderer.formatDigitsForLang(rawWeatherTemp, language)
-                val weatherCondition = json.optString("weatherCondition", if (language == "ar") "صافٍ" else if (language == "en") "Clear" else "Ciel dégagé")
-                val rawWeatherFeelsLike = json.optString("weatherFeelsLike", if (language == "ar") "المحسوسة 33°" else if (language == "en") "Feels like 33°" else "Ressenti 33°")
+                val weatherCondition = json.optString("weatherCondition", if (language == "ar") "بيانات الطقس غير متاحة" else if (language == "en") "Weather data unavailable" else "Données météo indisponibles")
+                val rawWeatherFeelsLike = json.optString("weatherFeelsLike", "")
                 val weatherFeelsLike = WidgetTypographyRenderer.formatDigitsForLang(rawWeatherFeelsLike, language)
 
-                val weatherCode = json.optInt("weatherCode", 800)
+                val weatherCode = json.optInt("weatherCode", -1)
                 val isDay = json.optBoolean("isDay", false)
-                val lottieWeatherName = LottieWidgetHelper.resolveWeatherLottieName(weatherCode, isDay)
-                val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieWeatherName, 280)
-                    ?: LottieWidgetHelper.renderLottieBitmap(context, if (isDay) "clear-day" else "clear-night", 280)
-                if (weatherBmp != null) {
-                    views.setImageViewBitmap(R.id.widget_full_weather_icon, weatherBmp)
+                if (weatherAvailable) {
+                    val lottieWeatherName = LottieWidgetHelper.resolveWeatherLottieName(weatherCode, isDay)
+                    val weatherBmp = LottieWidgetHelper.renderLottieBitmap(context, lottieWeatherName, 280)
+                        ?: LottieWidgetHelper.renderLottieBitmap(context, if (isDay) "clear-day" else "clear-night", 280)
+                    if (weatherBmp != null) {
+                        views.setImageViewBitmap(R.id.widget_full_weather_icon, weatherBmp)
+                    }
+                    views.setViewVisibility(R.id.widget_full_weather_icon, View.VISIBLE)
+                } else {
+                    views.setViewVisibility(R.id.widget_full_weather_icon, View.GONE)
                 }
 
                 views.setImageViewBitmap(
@@ -197,12 +201,12 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                     WidgetTypographyRenderer.createTextBitmap(context, weatherFeelsLike, 11.5f, subMutedColor, WidgetTypographyRenderer.getOutfitMedium(context))
                 )
 
-                val weatherMinMax = json.optString("weatherTodayMinMax", "")
+                val weatherMinMax = if (weatherAvailable) json.optString("weatherTodayMinMax", "") else ""
                 val rawDisplayMinMax = if (weatherMinMax.isNotEmpty()) {
                     weatherMinMax
                 } else {
-                    val minT = json.optInt("weatherMinTemp", 0)
-                    val maxT = json.optInt("weatherMaxTemp", 0)
+                    val minT = json.optInt("weatherMinTemp", -1)
+                    val maxT = json.optInt("weatherMaxTemp", -1)
                     if (minT != 0 || maxT != 0) {
                         val prefix = if (language == "ar") "اليوم" else if (language == "en") "Today" else "Auj."
                         "$prefix $minT° / $maxT°"
@@ -222,17 +226,17 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 }
 
                 // 3. Pastilles Métriques Météo (Humidité, Vent, Visibilité, Pression, Précipitations)
-                val humidityVal = json.optInt("weatherHumidity", 82)
-                val windVal = json.optInt("weatherWind", 12)
-                val visVal = json.optInt("weatherVisibility", 23)
-                val pressureVal = json.optInt("weatherPressure", 1010)
-                val rainVal = json.optInt("weatherPrecip", 5)
+                val humidityVal = json.optInt("weatherHumidity", -1)
+                val windVal = json.optInt("weatherWind", -1)
+                val visVal = json.optInt("weatherVisibility", -1)
+                val pressureVal = json.optInt("weatherPressure", -1)
+                val rainVal = json.optInt("weatherPrecip", -1)
 
-                val humidityStr = if (isAr) "💧 ${WidgetTypographyRenderer.toArabicDigits(humidityVal.toString())}٪" else "💧 $humidityVal%"
-                val windStr = if (isAr) "💨 ${WidgetTypographyRenderer.toArabicDigits(windVal.toString())} كم/س" else "💨 $windVal km/h"
-                val visStr = if (isAr) "👁 ${WidgetTypographyRenderer.toArabicDigits(visVal.toString())} كم" else "👁 $visVal km"
-                val pressureStr = if (isAr) "⏲ ${WidgetTypographyRenderer.toArabicDigits(pressureVal.toString())} هـ.با" else "⏲ $pressureVal hPa"
-                val rainStr = if (isAr) "☂ ${WidgetTypographyRenderer.toArabicDigits(rainVal.toString())}٪" else "☂ $rainVal%"
+                val humidityStr = if (!weatherAvailable) "💧 —" else if (isAr) "💧 ${WidgetTypographyRenderer.toArabicDigits(humidityVal.toString())}٪" else "💧 $humidityVal%"
+                val windStr = if (!weatherAvailable) "💨 —" else if (isAr) "💨 ${WidgetTypographyRenderer.toArabicDigits(windVal.toString())} كم/س" else "💨 $windVal km/h"
+                val visStr = if (!weatherAvailable) "👁 —" else if (isAr) "👁 ${WidgetTypographyRenderer.toArabicDigits(visVal.toString())} كم" else "👁 $visVal km"
+                val pressureStr = if (!weatherAvailable) "⏲ —" else if (isAr) "⏲ ${WidgetTypographyRenderer.toArabicDigits(pressureVal.toString())} هـ.با" else "⏲ $pressureVal hPa"
+                val rainStr = if (!weatherAvailable) "☂ —" else if (isAr) "☂ ${WidgetTypographyRenderer.toArabicDigits(rainVal.toString())}٪" else "☂ $rainVal%"
 
                 views.setImageViewBitmap(
                     R.id.widget_full_metric_humidity,
@@ -256,9 +260,9 @@ class PrayerWidgetFullProvider : AppWidgetProvider() {
                 )
 
                 // 3b. Pastilles Métriques Thermiques & Ciel (Point de rosée, Sol 0 cm, Couverture nuageuse)
-                val dewPointStr = WidgetTypographyRenderer.formatDigitsForLang(json.optString("weatherDewPointStr", "💧 Rosée 24°"), language)
-                val soilTempStr = WidgetTypographyRenderer.formatDigitsForLang(json.optString("weatherSoilTempStr", "🌡️ Sol 26°"), language)
-                val cloudCoverStr = WidgetTypographyRenderer.formatDigitsForLang(json.optString("weatherCloudCoverStr", "☁️ Nuages 85%"), language)
+                val dewPointStr = if (weatherAvailable) WidgetTypographyRenderer.formatDigitsForLang(json.optString("weatherDewPointStr", "💧 Rosée --°"), language) else "💧 —"
+                val soilTempStr = if (weatherAvailable) WidgetTypographyRenderer.formatDigitsForLang(json.optString("weatherSoilTempStr", "🌡️ Sol --°"), language) else "🌡️ —"
+                val cloudCoverStr = if (weatherAvailable) WidgetTypographyRenderer.formatDigitsForLang(json.optString("weatherCloudCoverStr", "☁️ Nuages --%"), language) else "☁️ —"
 
                 views.setImageViewBitmap(
                     R.id.widget_full_metric_dew_point,

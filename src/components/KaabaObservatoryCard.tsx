@@ -41,7 +41,7 @@ import {
   getSkyConditionSummary,
   WeatherAtmosphericContext,
 } from '../lib/ephemeris';
-import { fetchCurrentWeather, CurrentWeather } from '../lib/weatherService';
+import { fetchCurrentWeather, CurrentWeather, formatTemperature, TemperatureUnit } from '../lib/weatherService';
 
 const SUN_IMG = require('../assets/celestial/sun.png');
 const MOON_IMG = require('../assets/celestial/moon.png');
@@ -49,13 +49,20 @@ const MOON_IMG = require('../assets/celestial/moon.png');
 
 export interface KaabaObservatoryCardProps {
   language?: SupportedLanguage;
+  temperatureUnit?: TemperatureUnit;
 }
 
 export function KaabaObservatoryCard({
   language = 'fr',
+  temperatureUnit = 'C',
 }: KaabaObservatoryCardProps) {
   const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
+  const formatWeatherTemperature = (tempC: number) => {
+    const formatted = formatTemperature(tempC, temperatureUnit);
+    return isRTL ? toArabicDigits(formatted) : formatted;
+  };
+  const staleLabel = language === 'ar' ? 'بيانات قديمة' : language === 'en' ? 'Outdated data' : 'Données anciennes';
 
   const [now, setNow] = useState<Date>(new Date());
   const [showDetails, setShowDetails] = useState<boolean>(true);
@@ -78,8 +85,8 @@ export function KaabaObservatoryCard({
           KAABA_COORDINATES.longitude,
           'Makkah'
         );
-        if (isMounted && w) {
-          setKaabaWeather(w);
+        if (isMounted) {
+          setKaabaWeather(w && !w.isSimulated ? w : null);
         }
       } catch {
         // En cas d'absence de réseau, les fallbacks astronomiques standard opèrent
@@ -543,7 +550,7 @@ export function KaabaObservatoryCard({
               {formatCoord(KAABA_COORDINATES.longitude, false, isRTL)}
             </Text>
             <Text style={[styles.tileHighlight, { color: theme.emeraldLight }]}>
-              {kaabaWeather?.tempC != null ? `${isRTL ? toArabicDigits(kaabaWeather.tempC) : kaabaWeather.tempC}°C · ` : ''}{siteStatusLabel}
+              {kaabaWeather?.tempC != null ? `${formatWeatherTemperature(kaabaWeather.tempC)} · ` : ''}{siteStatusLabel}
             </Text>
           </View>
         </View>
@@ -565,18 +572,19 @@ export function KaabaObservatoryCard({
               <View style={[styles.weatherHeroLeft, isRTL && { alignItems: 'flex-end' }]}>
                 <View style={[styles.weatherTempRow, isRTL && { flexDirection: 'row-reverse' }]}>
                   <Text style={[styles.weatherHeroTemp, { color: theme.textPrimary }]}>
-                    {'\u200E'}{isRTL ? toArabicDigits(kaabaWeather.tempC) : kaabaWeather.tempC}°
+                    {'\u200E'}{formatWeatherTemperature(kaabaWeather.tempC)}
                   </Text>
                   <View style={[styles.weatherDescWrap, isRTL && { alignItems: 'flex-end' }]}>
                     <Text style={[styles.weatherConditionText, { color: theme.cyan }]} numberOfLines={1}>
                       {getWeatherConditionDesc(kaabaWeather.description || kaabaWeather.conditionCode, language, kaabaWeather.isDay, kaabaWeather.lat, kaabaWeather.tempC)}
+                      {kaabaWeather.isStale ? ` · ${staleLabel}` : ''}
                     </Text>
                     <Text style={[styles.weatherFeelsLikeText, { color: theme.textMuted }]}>
                       {isRTL
-                        ? `المحسوسة ${toArabicDigits(kaabaWeather.feelsLikeC)}°\u200E`
+                        ? `المحسوسة ${formatWeatherTemperature(kaabaWeather.feelsLikeC)}\u200E`
                         : language === 'en'
-                          ? `Feels like ${kaabaWeather.feelsLikeC}°`
-                          : `Ressenti ${kaabaWeather.feelsLikeC}°`}
+                          ? `Feels like ${formatWeatherTemperature(kaabaWeather.feelsLikeC)}`
+                          : `Ressenti ${formatWeatherTemperature(kaabaWeather.feelsLikeC)}`}
                     </Text>
                   </View>
                 </View>

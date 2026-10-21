@@ -23,6 +23,7 @@ import { EphemerisData, getPhaseTargetFraction, calculateEphemeris } from '../li
 import { calculateCrescentVisibility } from '../lib/crescentVisibility';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 import { PrayerSummary } from '../lib/prayerService';
+import { TemperatureUnit } from '../lib/weatherService';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { MoonNasaImage } from './MoonNasaImage';        // photo NASA temps réel (lune actuelle et phases majeures)
 import { AstroLottie } from './AstroLottie';
@@ -60,6 +61,7 @@ interface Props {
   ephem?: EphemerisData;
   prayer?: PrayerSummary;
   language?: SupportedLanguage;
+  temperatureUnit?: TemperatureUnit;
   hijriAdjustment?: number;
   timezone?: string;
   utcOffsetSeconds?: number;
@@ -240,6 +242,7 @@ export const MoonDetailView: React.FC<Props> = ({
   ephem,
   prayer,
   language = 'fr',
+  temperatureUnit = 'C',
   hijriAdjustment = 0,
   timezone,
   utcOffsetSeconds,
@@ -1385,7 +1388,12 @@ export const MoonDetailView: React.FC<Props> = ({
       />
 
       {/* Carte 2 : Algorithme officiel d'Arabie Saoudite (Oumm al-Qura) */}
-      <SaudiUmmAlQuraCard language={language} currentDate={now} hijriAdjustment={hijriAdjustment} />
+      <SaudiUmmAlQuraCard
+        language={language}
+        temperatureUnit={temperatureUnit}
+        currentDate={now}
+        hijriAdjustment={hijriAdjustment}
+      />
 
       {/* Carte 3 : La Kaaba · Point de référence universel du calendrier hégirien */}
       <KaabaUniversalCalendarCard language={language} />

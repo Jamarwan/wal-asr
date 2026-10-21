@@ -398,7 +398,7 @@ function buildAtmosphericSvgLayers(
     const effectiveCloud = Math.max(cloudCover, low, mid, high);
     const aod = weather.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
     const dust = weather.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
-    const precip = weather.precipitationMm ?? 0;
+    const precip = weather.precipitationRateMmH ?? 0;
     const code = weather.conditionCode ?? 800;
 
     let elements = "";

@@ -231,6 +231,9 @@ export interface TranslationStrings {
 
   // Weather Card
   weatherCardTitle: string;
+  weatherUnavailable: string;
+  weatherStale: string;
+  weatherEstimated: string;
   details24h: string;
   feelsLike: string;
   humidity: string;
@@ -543,6 +546,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tableHijriCol: 'Hégirien',
 
     weatherCardTitle: 'MÉTÉO ACTUELLE',
+    weatherUnavailable: 'Données météo indisponibles',
+    weatherStale: 'Données météo anciennes',
+    weatherEstimated: 'Prévision issue d’un modèle météo',
     details24h: 'Détails',
     feelsLike: 'Ressenti',
     humidity: 'hum.',
@@ -849,6 +855,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tableHijriCol: 'Hijri Date',
 
     weatherCardTitle: 'CURRENT WEATHER',
+    weatherUnavailable: 'Weather data unavailable',
+    weatherStale: 'Weather data is outdated',
+    weatherEstimated: 'Weather model forecast',
     details24h: 'Details',
     feelsLike: 'Feels like',
     humidity: 'hum.',
@@ -1155,6 +1164,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     tableHijriCol: 'التاريخ الهجري',
 
     weatherCardTitle: 'الطقس الحالي',
+    weatherUnavailable: 'بيانات الطقس غير متاحة',
+    weatherStale: 'بيانات الطقس قديمة',
+    weatherEstimated: 'توقعات نموذج الطقس',
     details24h: 'تفاصيل',
     feelsLike: 'الحرارة المحسوسة',
     humidity: 'رطوبة',
@@ -1772,4 +1784,3 @@ export function formatTargetShortDate(dateIso?: string | null, lang: SupportedLa
     return '';
   }
 }
-

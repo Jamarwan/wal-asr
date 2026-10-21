@@ -461,6 +461,7 @@ function MainScreen({
   const lastLocRef = useRef<Location.LocationObject | null>(null);
   const lastGeocodedCoordsRef = useRef<{ lat: number; lon: number } | null>(null);
   const lastWeatherCoordsRef = useRef<{ lat: number; lon: number; cityName?: string } | null>(null);
+  const weatherRequestIdRef = useRef(0);
   const isGeocodingRef = useRef<boolean>(false);
   const settingsLanguageRef = useRef(settings.language);
 
@@ -614,44 +615,43 @@ function MainScreen({
       : (localizeCityName(gpsCoords?.cityName || settings.selectedCity.name, settings.language) || fallbackLocationName);
 
   const [weather, setWeather] = useState<CurrentWeather>({
-    tempC: 28,
-    feelsLikeC: 30,
-    description: 'Ensoleillé',
+    tempC: 0,
+    feelsLikeC: 0,
+    description: 'Données météo indisponibles',
     conditionCode: 800,
-    humidity: 72,
-    windKph: 16,
-    windDirectionDeg: 90,
-    precipitationProbabilityPct: 10,
-    precipitationMm: 0,
-    surfacePressureHpa: 1013,
-    cloudCoverPct: 20,
-    cloudCoverLowPct: 10,
-    cloudCoverMidPct: 5,
-    cloudCoverHighPct: 5,
-    visibilityM: 25000,
-    directNormalIrradianceWm2: 600,
-    diffuseRadiationWm2: 100,
-    aerosolOpticalDepth: 0.15,
-    dustUgM3: 20,
-    elevationM: 15,
+    humidity: 0,
+    windKph: 0,
+    windDirectionDeg: 0,
+    precipitationProbabilityPct: 0,
+    precipitationRateMmH: 0,
+    surfacePressureHpa: 0,
+    cloudCoverPct: 0,
+    cloudCoverLowPct: 0,
+    cloudCoverMidPct: 0,
+    cloudCoverHighPct: 0,
+    visibilityM: 0,
+    directNormalIrradianceWm2: 0,
+    diffuseRadiationWm2: 0,
+    aerosolOpticalDepth: 0,
+    dustUgM3: 0,
+    elevationM: 0,
     isDay: true,
     hourly: [],
     daily: [],
     cityName: activeCityName,
+    isSimulated: true,
   });
 
   const lastWeatherFetchTimeRef = useRef<number>(Date.now());
   const loadWeather = useCallback(async (lat: number, lon: number, cityName: string) => {
+    const requestId = ++weatherRequestIdRef.current;
     try {
       const data = await fetchCurrentWeather(lat, lon, cityName);
-      setWeather((prev) => {
-        if (!data.fetchedAt && prev.fetchedAt) {
-          return prev;
-        }
-        return data;
-      });
+      if (requestId !== weatherRequestIdRef.current) return;
+      setWeather(data);
       lastWeatherFetchTimeRef.current = Date.now();
     } catch (e) {
+      if (requestId !== weatherRequestIdRef.current) return;
       console.log('Weather fetch error:', e);
     }
   }, []);
@@ -688,6 +688,15 @@ function MainScreen({
 
     if (dist >= 1.5 || !lastWeather || lastWeather.cityName !== activeCityName) {
       lastWeatherCoordsRef.current = { lat: activeLat, lon: activeLon, cityName: activeCityName };
+      setWeather((previous) => ({
+        ...previous,
+        cityName: activeCityName,
+        lat: activeLat,
+        lon: activeLon,
+        description: 'Données météo indisponibles',
+        isSimulated: true,
+        isStale: false,
+      }));
       loadWeather(activeLat, activeLon, activeCityName);
     }
   }, [activeLat, activeLon, activeCityName, loadWeather]);
@@ -782,6 +791,7 @@ function MainScreen({
       language: settings.language,
       widgetSettings: settings.widgetSettings,
       weather,
+      temperatureUnit: settings.temperatureUnit,
       ephemeris: ephem,
       isDark,
       latitude: activeLat,
@@ -789,7 +799,7 @@ function MainScreen({
       goldTheme: settings.goldTheme,
       homeBanner: settings.homeBanner,
     });
-  }, [prayer, activeCityName, hijri, settings.language, settings.widgetSettings, settings.goldTheme, settings.homeBanner, weather, ephem, isDark, activeLat, activeLon]);
+  }, [prayer, activeCityName, hijri, settings.language, settings.temperatureUnit, settings.widgetSettings, settings.goldTheme, settings.homeBanner, weather, ephem, isDark, activeLat, activeLon]);
 
   useEffect(() => {
     syncWidgets();
@@ -1206,6 +1216,7 @@ function MainScreen({
                 lon={activeLon}
                 onPressDetails={() => handleSelectTab('weather')}
                 language={settings.language}
+                temperatureUnit={settings.temperatureUnit}
               />
               <VerseOfTheDayCard
                 language={settings.language}
@@ -1278,6 +1289,7 @@ function MainScreen({
                 lon={activeLon}
                 language={settings.language}
                 weather={weather}
+                temperatureUnit={settings.temperatureUnit}
                 onOpenQuranToAyah={(surah, ayah) => {
                   setQuranModalVisible(true);
                   quranAudio.setCurrentAyah(surah, ayah);
@@ -1293,6 +1305,7 @@ function MainScreen({
             <>
               <WeatherCard
                 weather={weather}
+                temperatureUnit={settings.temperatureUnit}
                 ephem={ephem}
                 scrollRef={mainScrollRef}
                 language={settings.language}
