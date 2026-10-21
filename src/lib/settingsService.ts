@@ -740,9 +740,14 @@ export function getAutomatedPrayerProfile(
   };
 }
 
+const DEFAULT_CITY = PREDEFINED_CITIES.find((city) => city.id === 'dakar');
+if (!DEFAULT_CITY) {
+  throw new Error('Default city "dakar" is missing from PREDEFINED_CITIES.');
+}
+
 export const DEFAULT_SETTINGS: AppSettings = {
   locationMode: 'gps',
-  selectedCity: PREDEFINED_CITIES[25], // Paris by default
+  selectedCity: DEFAULT_CITY,
   calculationMethod: 'MuslimWorldLeague',
   madhab: 'shafi',
   highLatitudeRule: 'middleofthenight',

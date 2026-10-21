@@ -3,6 +3,11 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
+def uploadStoreFile = findProperty('WALASR_UPLOAD_STORE_FILE') ?: System.getenv('WALASR_UPLOAD_STORE_FILE')
+def uploadStorePassword = findProperty('WALASR_UPLOAD_STORE_PASSWORD') ?: System.getenv('WALASR_UPLOAD_STORE_PASSWORD')
+def uploadKeyAlias = findProperty('WALASR_UPLOAD_KEY_ALIAS') ?: System.getenv('WALASR_UPLOAD_KEY_ALIAS')
+def uploadKeyPassword = findProperty('WALASR_UPLOAD_KEY_PASSWORD') ?: System.getenv('WALASR_UPLOAD_KEY_PASSWORD')
+def releaseSigningConfigured = [uploadStoreFile, uploadStorePassword, uploadKeyAlias, uploadKeyPassword].every { it }
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -104,15 +109,23 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            if (releaseSigningConfigured) {
+                storeFile file(uploadStoreFile)
+                storePassword uploadStorePassword
+                keyAlias uploadKeyAlias
+                keyPassword uploadKeyPassword
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
@@ -129,6 +142,18 @@ android {
     }
     androidResources {
         ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def buildingRelease = taskGraph.allTasks.any {
+        it.project == project && it.name in ['assembleRelease', 'bundleRelease']
+    }
+    if (buildingRelease && !releaseSigningConfigured) {
+        throw new GradleException(
+            'Release signing is not configured. Set WALASR_UPLOAD_STORE_FILE, WALASR_UPLOAD_STORE_PASSWORD, ' +
+            'WALASR_UPLOAD_KEY_ALIAS and WALASR_UPLOAD_KEY_PASSWORD as Gradle properties or environment variables.'
+        )
     }
 }
 
@@ -208,4 +233,3 @@ tasks.register('copyReleaseApkToBuilds') {
 afterEvaluate {
     tasks.findByName('assembleRelease')?.finalizedBy('copyReleaseApkToBuilds')
 }
-

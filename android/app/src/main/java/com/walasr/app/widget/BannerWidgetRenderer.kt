@@ -206,6 +206,8 @@ object BannerWidgetRenderer {
         val wallColor = lerpHex("#ffffff", "#4a5d75", darkMix)
         val wallRectRegex = Regex("""<rect\b[^>]*fill="#fff"[^>]*/>""")
         out = out.replace(wallRectRegex) { it.value.replace("""fill="#fff"""", """fill="$wallColor"""") }
+        val wallPathRegex = Regex("""<path\b[^>]*fill="#fff"[^>]*/>""")
+        out = out.replace(wallPathRegex) { it.value.replace("""fill="#fff"""", """fill="$wallColor"""") }
 
         val colorPattern = Regex("""#(?:fbd7b2|eebe8b|b9864f|ad6e2e|a36325|088575|098375|045963|026666|ffcf00|fdb63d|f5aa2e|ffbf00|004649|cae3e1)\b""", RegexOption.IGNORE_CASE)
         out = out.replace(colorPattern) { match ->
