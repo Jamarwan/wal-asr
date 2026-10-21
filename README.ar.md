@@ -56,6 +56,8 @@
   - [10. التوافق بين الفقه والفلك — التقارير العلمية بصيغة PDF](#features-concordance)
   - [11. الإعدادات والرسالة الجامعة (بطاقات ذهبية قابلة للطي)](#features-settings)
   - [12. الإشعارات والتنبيه الدائم لمواقيت الصلاة](#features-notifications)
+  - [13. حاسبة زكاة المال الشاملة (الذهب والفضة وتحديث العملات المباشر)](#features-zakat)
+  - [14. الدراسات الفقهية والفلكية التوثيقية (روابط التحميل)](#features-studies)
 - [الودجات الثمانية الأصلية لنظام أندرويد](#widgets)
 - [الهوية البصرية ونظام التصميم](#design-system)
   - [الألوان المعتمدة الأربعة](#design-colors)
@@ -264,6 +266,33 @@
 - إشعار دائم للصلاة الحالية مع شريط زمني وتدرج لوني معدني مطابق للثيم النشط.
 - أذان كامل مع إمكانية التقديم والتأخير التفاعلي.
 
+<a id="features-zakat"></a>
+### 13. حاسبة زكاة المال الشاملة (الذهب والفضة وتحديث العملات المباشر)
+أداءً للركن الثالث من أركان الإسلام بدقة شرعية وحسابية فائقة، يوفر تطبيق **والعصر** حاسبة زكاة مال شاملة ومحققة:
+- **أسعار المعادن الثمينة لحظة بلحظة**: ربط آلي مباشر مع البورصات العالمية (*Gold-API*) لجلب سعر الغرام الرسمي للذهب (عيار 24، و22، و21، و18) والفضة الخالصة (999).
+- **احتساب أنصبة الزكاة تلقائياً**:
+  - **نصاب الذهب**: القيمة النقدية لـ 85 غراماً من الذهب الخالص عيار 24.
+  - **نصاب الفضة**: القيمة النقدية لـ 595 غراماً من الفضة الخالصة.
+  - *بيان وجوب الزكاة فوراً*: يوضح التطبيق بشكل فوري وواضح ما إذا كان صافي المال قد بلغ النصاب الشرعي بعد مرور الحول القمري (*حول كامل*).
+- **محرك صرف متعدد العملات العالمية**: تحديث حي لأسعار الصرف عبر *ExchangeRate-API* يغطي عملات العالم الإسلامي والدولي (فرنك غرب إفريقيا XOF، والريال السعودي SAR، والدرهم الإماراتي AED، والدرهم المغربي MAD، والدينار الجزائري DZD، والدينار التونسي TND، واليورو EUR، والدولار USD، وغيرها).
+- **حساب دقيق لكافة الأصول والخصومات**:
+  - المدخرات البنكية والسيولة النقدية.
+  - الذهب والفضة وسبائك الاستثمار والحلي المدخرة.
+  - عروض التجارة والبضائع المعدة للبيع بسعر السوق الحالي.
+  - الأسهم والصناديق الاستثمارية والديون المرجوة السداد.
+  - خصم الديون الحالة والالتزامات المالية العاجلة.
+- **عمل كامل دون إنترنت 100%**: حفظ تلقائي لآخر أسعار معتمدة مع إمكانية التعديل اليدوي الكامل لأسعار الغرام وسعر الصرف دون الحاجة لأي اتصال بالشبكة.
+
+<a id="features-studies"></a>
+### 14. الدراسات الفقهية والأبحاث المزولية التوثيقية
+يضع فريق مشروع والعصر بين يدي الباحثين وعموم المسلمين أبحاثه الفقهية والمزولية التوثيقية المحررة، والمتاحة للتحميل المباشر بصيغتي Word (`.docx`) و PDF (`.pdf`):
+
+| # | عنوان الدراسة والبحث | المحاور الفقهية والفلكية المعالجة | الروابط والتحميل المباشر |
+| :-: | :--- | :--- | :-: |
+| **1** | **تحديد البداية الحقيقية لوقت صلاة العصر** | حديث جبريل، القاعدة المزولية لظل الزوال النسبي $S_0 + 1H$، التحقيق الفقهي المقارن (المثل والمثلين، مذهب الحنفية، اختيار الطحاوي، وامتداد وقت الاختيار عند المالكية إلى الاصفرار). | [![DOCX](https://img.shields.io/badge/DOCX-تحميل-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Certitude_Debut_Veritable_Asr.docx) [![PDF](https://img.shields.io/badge/PDF-معاينة-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Certitude_Debut_Veritable_Asr.pdf) |
+| **2** | **سجود الظلال في الآصال (سورة الرعد 13:15)** | التحقيق اللغوي لـ "الآصال" في المعاجم (*لسان العرب*)، التفريق بين الظل والفيء، الكونيات القرآنية وظاهرة سجود الظل عند الاستطالة نحو اللانهاية، والارتباط بصلاة العصر. | [![DOCX](https://img.shields.io/badge/DOCX-تحميل-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Prosternation_Des_Ombres_Asal_Et_Asr.docx) [![PDF](https://img.shields.io/badge/PDF-معاينة-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Prosternation_Des_Ombres_Asal_Et_Asr.pdf) |
+| **3** | **دليل الأوقات القصوى والنهائية للصلوات** | أوقات الاختيار والاضطرار، الحساب الفلكي الدقيق لنصف الليل الشرعي والثلث الأخير (التهجد)، وقواعد إدراك الركعة وقضاء الفوائت. | [![DOCX](https://img.shields.io/badge/DOCX-تحميل-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Temps_Maximums_Des_Prieres.docx) [![PDF](https://img.shields.io/badge/PDF-معاينة-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Temps_Maximums_Des_Prieres.pdf) |
+
 ---
 
 <a id="widgets"></a>
@@ -439,6 +468,22 @@ npm run verify:quran
 | [![F-Droid](https://img.shields.io/badge/F--Droid-قيد_المراجعة-D8B168?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases) | **F-Droid** *(مستودع البرمجيات الحرة والمفتوحة)* | <img src="assets/badges/fdroid.png" height="38" alt="F-Droid" /> |
 | [![Google Play](https://img.shields.io/badge/Google_Play-قريباً-gray?style=flat-square&logo=googleplay)](https://github.com/Jamarwan/wal-asr/releases) | **متجر Google Play** | <img src="assets/badges/googleplay.png" height="38" alt="Google Play" /> |
 | [![App Store](https://img.shields.io/badge/App_Store-قريباً-gray?style=flat-square&logo=apple)](https://github.com/Jamarwan/wal-asr/releases) | **متجر Apple App Store** | <img src="assets/badges/appstore.png" height="38" alt="App Store" /> |
+
+</div>
+
+<br>
+
+### الدراسات الفقهية والأبحاث المزولية المتاحة للتحميل المباشر
+
+الأبحاث التوثيقية الثلاثة الخاصة بمواقيت الصلاة والهندسة المزولية متاحة للتحميل عبر **إصدارات GitHub الرسمية**:
+
+<div align="center">
+
+| صيغة PDF (.pdf) | صيغة Word (.docx) | عنوان البحث والدراسة |
+| :---: | :---: | ---: |
+| [![PDF](https://img.shields.io/badge/PDF-معاينة-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Certitude_Debut_Veritable_Asr.pdf) | [![DOCX](https://img.shields.io/badge/DOCX-تحميل-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Certitude_Debut_Veritable_Asr.docx) | **تحديد البداية الحقيقية لوقت صلاة العصر** |
+| [![PDF](https://img.shields.io/badge/PDF-معاينة-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Prosternation_Des_Ombres_Asal_Et_Asr.pdf) | [![DOCX](https://img.shields.io/badge/DOCX-تحميل-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Prosternation_Des_Ombres_Asal_Et_Asr.docx) | **سجود الظلال في الآصال (سورة الرعد 13:15)** |
+| [![PDF](https://img.shields.io/badge/PDF-معاينة-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Temps_Maximums_Des_Prieres.pdf) | [![DOCX](https://img.shields.io/badge/DOCX-تحميل-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Temps_Maximums_Des_Prieres.docx) | **دليل الأوقات القصوى والنهائية للصلوات** |
 
 </div>
 

@@ -27,6 +27,7 @@ import { AstroLottie } from './AstroLottie';
 import { HeaderDatePill } from './HeaderDatePill';
 import { GoldBorderCard } from './GoldBorderCard';
 import { AstronomyFiqhConcordanceCard } from './AstronomyFiqhConcordanceCard';
+import { ReligiousStudiesCard } from './ReligiousStudiesCard';
 
 export type PrayerScheduleMode = 'day' | 'week' | 'month' | 'year';
 
@@ -962,6 +963,12 @@ export function PrayerTimesList({
             cityName={cityName}
             language={lang}
             settings={settings}
+            scrollRef={scrollRef}
+          />
+
+          {/* CTA Dépliable : Études & Documentation */}
+          <ReligiousStudiesCard
+            language={lang}
             scrollRef={scrollRef}
           />
         </View>

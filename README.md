@@ -54,6 +54,8 @@
   - [10. Concordance Astronomie & Fiqh — Expertise & Rapports PDF](#features-concordance)
   - [11. Paramètres & Vocation Universelle (CTAs Déployables GoldBorder)](#features-settings)
   - [12. Notifications & Notification Permanente](#features-notifications)
+  - [13. Calculateur Universel de Zakat al-Maal (Or, Argent & Multi-Devises)](#features-zakat)
+  - [14. Études Doctrinales & Recherches Astronomiques (Téléchargements)](#features-studies)
 - [**Les 8 Widgets Android Natifs**](#widgets)
 - [**Charte Graphique & Design System**](#design-system)
   - [Les 4 Piliers Chromatiques Inviolables](#design-colors)
@@ -455,6 +457,33 @@ L'onglet *À propos* de la modale des paramètres ([SettingsModal.tsx](file:///c
 - Notification permanente de la prière en cours avec barre de progression temporelle et dégradé métallique du thème actif.
 - Gestion d'Adhans complets et pré-écoute interactive scrubbable (`AudioScrubberBar`).
 
+<a id="features-zakat"></a>
+### 13. Calculateur Universel de Zakat al-Maal (Or, Argent & Multi-Devises)
+Pour honorer le troisième pilier de l'Islam avec précision et rigueur canonique, **Wal-Asr** intègre un calculateur complet de Zakat al-Maal conforme au Fiqh :
+- **Cours des Métaux Précieux en Temps Réel** : Connexion automatisée aux bourses internationales des métaux précieux (*Gold-API*) pour récupérer le cours officiel au gramme de l'Or (24k, 22k, 21k, 18k) et de l'Argent pur (999).
+- **Calcul Automatique des Seuils de Nisāb** :
+  - **Nisāb Or** : Valeur monétaire de 85 grammes d'or pur.
+  - **Nisāb Argent** : Valeur monétaire de 595 grammes d'argent pur.
+  - *Indicateur d'assujettissement clair* : L'application indique instantanément si votre patrimoine net franchit le seuil canonique après écoulement d'une année lunaire (*Al-Ḥawl*).
+- **Prise en Charge Multi-Devises Internationale** : Actualisation des taux de change via *ExchangeRate-API* couvrant les devises majeures (XOF / FCFA, EUR, USD, SAR, AED, MAD, DZD, TND, GBP, CAD, etc.).
+- **Comptabilisation Exhaustive des Actifs & Déductions** :
+  - Avoirs bancaires, livrets et liquidités en espèces.
+  - Or, argent et bijoux d'investissement / thésaurisation.
+  - Marchandises et stocks commerciaux destinés à la vente.
+  - Actions, obligations, investissements et créances certaines recouvrables.
+  - Déduction des dettes échues et obligations à court terme.
+- **Fonctionnement 100% Hors-Ligne & Ajustement Manuel** : Mise en cache locale des derniers cours connus et possibilité de forcer manuellement le prix au gramme et le taux de change sans aucune connexion Internet.
+
+<a id="features-studies"></a>
+### 14. Études Doctrinales & Recherches Astronomiques
+L'équipe du projet Wal-Asr met à la disposition de la communauté ses études de recherche approfondies en gnomonique et jurisprudence comparée, téléchargeables au format Word (`.docx`) et PDF (`.pdf`) :
+
+| N° | Titre de l'Étude | Thèmes Abordés | Formats Disponibles |
+| :-: | :--- | :--- | :-: |
+| **1** | **La Détermination du Début Véritable de l'’Asr (صلاة العَصْر)** | Hadīth de Gabriel, règle gnomonique relative $S_0 + 1H$, analyse doctrinale comparative (Mithl vs Mithlayn, école Ḥanafite, Imam At-Taḥāwī, temps d'élection Mālikite jusqu'au jaunissement *Iṣfirār*). | [![DOCX](https://img.shields.io/badge/DOCX-Télécharger-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Certitude_Debut_Veritable_Asr.docx) [![PDF](https://img.shields.io/badge/PDF-Consulter-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Certitude_Debut_Veritable_Asr.pdf) |
+| **2** | **La Prosternation des Ombres à l'Après-Midi (Al-Âsâl)** | Sourate Ar-Ra'd (13:15), cosmologie coranique des ombres, analyse lexicographique d'Al-Âsâl (*Lisān al-'Arab*), distinction entre *Az-Zill* et *Al-Fay'*, et convergence temporelle avec l'’Asr. | [![DOCX](https://img.shields.io/badge/DOCX-Télécharger-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Prosternation_Des_Ombres_Asal_Et_Asr.docx) [![PDF](https://img.shields.io/badge/PDF-Consulter-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Prosternation_Des_Ombres_Asal_Et_Asr.pdf) |
+| **3** | **Guide Jurisprudentiel des Temps Limites des Prières** | Définitions du Fiqh (Ikhtiyār, Idṭirār, Qaḍā'), repères astronomiques célestes, calcul haute précision du milieu de la nuit légale (*Niṣf al-Layl*) et du dernier tiers (*Thuluth al-Layl*), règles de la Rak'ah attrapée. | [![DOCX](https://img.shields.io/badge/DOCX-Télécharger-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Temps_Maximums_Des_Prieres.docx) [![PDF](https://img.shields.io/badge/PDF-Consulter-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Temps_Maximums_Des_Prieres.pdf) |
+
 ---
 
 <a id="widgets"></a>
@@ -707,6 +736,22 @@ L'application **Wal-Asr** est disponible en téléchargement direct d'APK et en 
 | <img src="assets/badges/fdroid.png" height="38" alt="F-Droid" /> | **F-Droid** *(Dépôt libre & éthique)* | [![F-Droid](https://img.shields.io/badge/F--Droid-En_cours_de_soumission-D8B168?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases) |
 | <img src="assets/badges/googleplay.png" height="38" alt="Google Play" /> | **Google Play Store** | [![Google Play](https://img.shields.io/badge/Google_Play-Bientôt_disponible-gray?style=flat-square&logo=googleplay)](https://github.com/Jamarwan/wal-asr/releases) |
 | <img src="assets/badges/appstore.png" height="38" alt="App Store" /> | **Apple App Store** | [![App Store](https://img.shields.io/badge/App_Store-Bientôt_disponible-gray?style=flat-square&logo=apple)](https://github.com/Jamarwan/wal-asr/releases) |
+
+</div>
+
+<br>
+
+### Études Doctrinales & Recherches Astronomiques à Télécharger
+
+Les trois études de référence sur les horaires de prière et la gnomonique coranique sont directement téléchargeables depuis les **GitHub Releases** :
+
+<div align="center">
+
+| Étude Doctrinale | Format Word (.docx) | Format PDF (.pdf) |
+| :--- | :---: | :---: |
+| **La Détermination du Début Véritable de l'’Asr** | [![DOCX](https://img.shields.io/badge/DOCX-Télécharger-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Certitude_Debut_Veritable_Asr.docx) | [![PDF](https://img.shields.io/badge/PDF-Consulter-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Certitude_Debut_Veritable_Asr.pdf) |
+| **La Prosternation des Ombres à l'Après-Midi (Al-Âsâl)** | [![DOCX](https://img.shields.io/badge/DOCX-Télécharger-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Prosternation_Des_Ombres_Asal_Et_Asr.docx) | [![PDF](https://img.shields.io/badge/PDF-Consulter-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Prosternation_Des_Ombres_Asal_Et_Asr.pdf) |
+| **Guide Jurisprudentiel des Temps Limites des Prières** | [![DOCX](https://img.shields.io/badge/DOCX-Télécharger-00798E?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Temps_Maximums_Des_Prieres.docx) | [![PDF](https://img.shields.io/badge/PDF-Consulter-0F4D44?style=flat-square)](https://github.com/Jamarwan/wal-asr/releases/latest/download/Temps_Maximums_Des_Prieres.pdf) |
 
 </div>
 
