@@ -37,16 +37,16 @@ interface StudyDocItem {
 
 const STUDY_ASSETS: Record<string, { docx: any; pdf: any }> = {
   certitude_asr: {
-    docx: require('../../assets/docs/Certitude_Debut_Veritable_Asr.docx'),
-    pdf: require('../../assets/docs/Certitude_Debut_Veritable_Asr.pdf'),
+    docx: require('../../assets/docs/Certitude_Debut_Veritable_Asr_docx.docx'),
+    pdf: require('../../assets/docs/Certitude_Debut_Veritable_Asr_pdf.pdf'),
   },
   prosternation_asal: {
-    docx: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr.docx'),
-    pdf: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr.pdf'),
+    docx: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_docx.docx'),
+    pdf: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_pdf.pdf'),
   },
   temps_maximums: {
-    docx: require('../../assets/docs/Temps_Maximums_Des_Prieres.docx'),
-    pdf: require('../../assets/docs/Temps_Maximums_Des_Prieres.pdf'),
+    docx: require('../../assets/docs/Temps_Maximums_Des_Prieres_docx.docx'),
+    pdf: require('../../assets/docs/Temps_Maximums_Des_Prieres_pdf.pdf'),
   },
 };
 
