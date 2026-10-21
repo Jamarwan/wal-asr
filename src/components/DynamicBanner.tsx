@@ -6,7 +6,7 @@ const DEFAULT_CONTAINER_RATIO = Math.max(300, SCREEN_WIDTH - 24) / 150;
 import { SvgXml } from "react-native-svg";
 import * as Astronomy from "astronomy-engine";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { CurrentWeather } from "../lib/weatherService";
+import { CurrentWeather, MIN_RAIN_RATE_MMH, STALE_AFTER_MS, isRainingWeather } from "../lib/weatherService";
 import {
     DEFAULT_ATMOSPHERE,
     getApparentAltitude,
@@ -63,13 +63,9 @@ type Props = {
     children?: React.ReactNode | ((isNight: boolean, cycleTheme: BannerCycleTheme) => React.ReactNode);
 };
 
-// Intensité minimale (mm/h) pour afficher de la pluie : en dessous, simple trace de modèle
-// (même valeur que MIN_RAIN_RATE_MMH dans weatherService)
-const RAIN_MIN_MMH = 0.5;
-
 // Seuil unique jour / nuit (fin du crépuscule civil), utilisé partout
 const NIGHT_ALT = -6;
-const DAY_ALT = 1;
+const DAY_ALT = -0.25; // = seuil de isSunUp (−0,833° géométrique) exprimé en hauteur apparente
 
 // ───────────────────────── Utilitaires couleur ─────────────────────────
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -218,7 +214,7 @@ function getSkyPalette(
         const code = weather.conditionCode ?? 800;
         const dust = weather.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
         const aod = weather.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
-        const isRain = (code >= 500 && code < 600) || (code >= 300 && code < 400) || (weather.precipitationMm ?? 0) >= RAIN_MIN_MMH;
+        const isRain = isRainingWeather(weather) && !(code >= 200 && code < 300);
         const isStorm = code >= 200 && code < 300;
 
         // 1. Ciel nuageux / pluie : fondus continus (jour pleinement, crépuscule à 60 %, nuit non concernée)
@@ -682,12 +678,7 @@ function buildAtmosphericSvgLayers(
 
     // 5. Précipitations réelles (pluie fine / bruine, pluie, averses, orage)
     const isDrizzle = code >= 300 && code < 400;
-    const isRain =
-        precip >= 0.1 ||
-        isDrizzle ||
-        (code >= 500 && code < 600) ||
-        (code >= 200 && code < 300) ||
-        ((weather.precipitationProbabilityPct ?? 0) >= 60 && effectiveCloud >= 50);
+    const isRain = isRainingWeather(weather);
 
     if (isRain) {
         const isLight = isDrizzle || (precip > 0 && precip < 1.0);
@@ -951,10 +942,7 @@ export function computeDynamicBannerState(
     let bodiesSvg = "";
     const effLat = lat !== undefined ? lat : 14.7167; // Dakar par défaut si coordonnées en cours de chargement
     const effLon = lon !== undefined ? lon : -17.4677;
-    const isBannerRain =
-        (weather?.precipitationMm ?? 0) >= 0.1 ||
-        ((weather?.conditionCode ?? 800) >= 300 && (weather?.conditionCode ?? 800) < 600) ||
-        ((weather?.conditionCode ?? 800) >= 200 && (weather?.conditionCode ?? 800) < 300);
+    const isBannerRain = isRainingWeather(weather);
 
     try {
         bodiesSvg = buildSkyBodiesSvg(computeSkyBodies(now, effLat, effLon, skyTopForViewBox(viewBoxY)), {
@@ -1022,20 +1010,22 @@ export default function DynamicBanner({
         if (propWeather) return;
         AsyncStorage.getItem("WALASR_WEATHER_CACHE")
             .then((raw) => {
-                if (raw) {
-                    try {
-                        const parsed = JSON.parse(raw);
-                        // Ignorer un cache périmé (> 6 h) ou sans horodatage
-                        if (parsed?.fetchedAt && Date.now() - parsed.fetchedAt < 6 * 3600 * 1000) {
-                            setCachedWeather(parsed);
-                        }
-                    } catch { }
-                }
+                if (!raw) return;
+                try {
+                    const p = JSON.parse(raw);
+                    const fresh = p?.fetchedAt && Date.now() - p.fetchedAt < STALE_AFTER_MS;
+                    const sameSpot =
+                        lat === undefined || lon === undefined ||
+                        (p.lat !== undefined && p.lon !== undefined &&
+                         Math.abs(p.lat - lat) <= 0.25 && Math.abs(p.lon - lon) <= 0.25);
+                    if (fresh && sameSpot && !p.isSimulated) setCachedWeather(p);
+                } catch { }
             })
             .catch(() => { });
-    }, [propWeather]);
+    }, [propWeather, lat, lon]);
 
-    const activeWeather = propWeather ?? cachedWeather;
+    const rawActive = propWeather ?? cachedWeather;
+    const activeWeather = rawActive && !rawActive.isSimulated ? rawActive : null;
 
     const { xml, isNight, skyTop, cycleTheme } = useMemo(() => {
         const vh = Math.round(1470 / containerRatio);

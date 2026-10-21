@@ -135,7 +135,17 @@ function wmoToOwm(
  * 0,5 mm/h : en dessous, simple trace de modèle -> pas de pluie affichée.
  * 1 mm/h : bruine -> pluie ; 7,6 mm/h : pluie forte (seuil OMM).
  */
-export const MIN_RAIN_RATE_MMH = 0.1;
+/** 0,5 mm/h : un seul pas de 0,1 mm sur 15 min (= 0,4 mm/h) est du bruit de modèle. */
+export const MIN_RAIN_RATE_MMH = 0.5;
+
+/** Source unique de vérité « il pleut » (carte, bannière, icônes). */
+export function isRainingWeather(
+  w?: Pick<CurrentWeather, 'conditionCode' | 'precipitationMm'> | null
+): boolean {
+  if (!w) return false;
+  const c = w.conditionCode ?? 800;
+  return (c >= 200 && c < 600) || (w.precipitationMm ?? 0) >= MIN_RAIN_RATE_MMH;
+}
 const RAIN_RATE_MMH = 1.0;
 const HEAVY_RAIN_RATE_MMH = 7.6;
 /** Neige (cm/h) : faible < 0,5 ; modérée 0,5–2 ; forte ≥ 2. */
@@ -161,7 +171,7 @@ function precipitationToWmo(rateMmH: number, hasShowers: boolean, snowCmH: numbe
 const DAY_NAMES = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
 const WEATHER_CACHE_KEY = 'WALASR_WEATHER_CACHE';
 const CACHE_MAX_AGE_MS = 12 * 3600 * 1000; // au-delà : mieux vaut le repli que des données périmées
-const STALE_AFTER_MS = 2 * 3600 * 1000;    // au-delà : le cache est signalé « périmé » (isStale)
+export const STALE_AFTER_MS = 2 * 3600 * 1000;    // au-delà : le cache est signalé « périmé » (isStale)
 const CACHE_MAX_DEG = 0.25;                // ~25 km : même lieu
 const memoryWeatherCacheMap = new Map<string, CurrentWeather>();
 
@@ -288,8 +298,9 @@ export function getActive24hForecast(
       tempC: isMaint && currentWeather?.tempC != null ? currentWeather.tempC : item.tempC,
       conditionCode: isMaint && currentWeather?.conditionCode != null ? currentWeather.conditionCode : item.conditionCode,
       isDay: isMaint && currentWeather?.isDay != null ? currentWeather.isDay : item.isDay,
-      precipitationProbabilityPct:
-        isMaint && currentWeather?.rainingNow ? 100 : item.precipitationProbabilityPct,
+      precipitationProbabilityPct: isMaint && currentWeather?.rainingNow
+        ? Math.max(80, item.precipitationProbabilityPct)
+        : item.precipitationProbabilityPct,
       precipitationMm:
         isMaint && currentWeather?.curRateMmH != null ? currentWeather.curRateMmH : item.precipitationMm,
       humidityPct:
@@ -502,6 +513,11 @@ export async function fetchCurrentWeather(
       curWmo = precipitationToWmo(curRateMmH, curShowers > 0, curSnowCmH);
     }
 
+    // 3. Bruine/pluie déclarée par le modèle sous le seuil effectif (< 0,5 mm/h) : on la déclasse.
+    if (!rainingNow && ((curWmo >= 51 && curWmo <= 67) || (curWmo >= 80 && curWmo <= 82))) {
+      curWmo = currentHourlyWmo !== null && currentHourlyWmo < 50 ? currentHourlyWmo : 3;
+    }
+
     const humidityVal = Math.round(finite(data.current?.relative_humidity_2m) ?? DEFAULT_ATMOSPHERE.humidityPct);
     const curCloudCover = Math.round(finite(data.current?.cloud_cover) ?? -1);
     const { code, desc } = wmoToOwm(curWmo, isDay, curCloudCover, lat, curTemp);
@@ -583,8 +599,10 @@ export async function fetchCurrentWeather(
         label: hourLabel,
         tempC: isMaint ? Math.round(curTemp) : Math.round(hTemp as number),
         conditionCode: hCode,
-        // Il pleut en ce moment : la probabilité est de 100 %, pas celle de la prévision de l'heure
-        precipitationProbabilityPct: isMaint && rainingNow ? 100 : Math.round(finite(pops[i]) ?? 0),
+        // Il pleut en ce moment : probabilité du modèle avec plancher à 80 %
+        precipitationProbabilityPct: isMaint && rainingNow
+          ? Math.max(80, Math.round(finite(pops[i]) ?? 0))
+          : Math.round(finite(pops[i]) ?? 0),
         // mm/h pour « Maint. » (même échelle que les créneaux suivants : somme d'une heure)
         precipitationMm: isMaint ? Number(curRateMmH.toFixed(1)) : Number(hPrecip.toFixed(1)),
         humidityPct: isMaint ? humidityVal : Math.round(finite(humidities[i]) ?? humidityVal),
