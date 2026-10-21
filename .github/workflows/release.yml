@@ -50,21 +50,35 @@ jobs:
       - name: ⚙️ Permissions d'exécution gradlew
         run: chmod +x android/gradlew
 
-      - name: 🔐 Décodage du Keystore Release
+      - name: 🔐 Décodage et vérification du Keystore Release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WALASR_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64_ALT: ${{ secrets.WALASR_UPLOAD_STORE_BASE64 }}
+          STORE_PASS: ${{ secrets.WALASR_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.WALASR_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.WALASR_UPLOAD_KEY_PASSWORD }}
         run: |
-          KEYSTORE_BASE64="${{ secrets.WALASR_KEYSTORE_BASE64 || secrets.WALASR_UPLOAD_STORE_BASE64 }}"
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/walasr-release-key.keystore
-            echo "Keystore Release restauré avec succès."
-          else
-            echo "::warning::Aucun secret WALASR_KEYSTORE_BASE64 trouvé. La compilation échouera si la signature est requise."
+          RAW_B64="${KEYSTORE_BASE64:-$KEYSTORE_BASE64_ALT}"
+          if [ -z "$RAW_B64" ]; then
+            echo "::error::Aucun secret WALASR_KEYSTORE_BASE64 trouvé dans le dépôt GitHub."
+            exit 1
           fi
+
+          # Décodage propre en Base64 sans altération
+          printf "%s" "$RAW_B64" | base64 --decode > android/app/walasr-release-key.keystore
+          echo "Taille du keystore décodé : $(wc -c < android/app/walasr-release-key.keystore) octets"
+
+          # Vérification immédiate avec keytool avant de lancer le build Gradle
+          ALIAS_CHECK="${KEY_ALIAS:-walasr-key}"
+          keytool -list -keystore android/app/walasr-release-key.keystore -storepass "$STORE_PASS" -alias "$ALIAS_CHECK"
+          echo "✅ Keystore et mot de passe validés avec succès par keytool."
 
       - name: 🚀 Compilation Android Release APK
         env:
           WALASR_UPLOAD_STORE_FILE: ${{ github.workspace }}/android/app/walasr-release-key.keystore
           WALASR_UPLOAD_STORE_PASSWORD: ${{ secrets.WALASR_UPLOAD_STORE_PASSWORD }}
-          WALASR_UPLOAD_KEY_ALIAS: ${{ secrets.WALASR_UPLOAD_KEY_ALIAS || secrets.WALASR_KEY_ALIAS }}
+          WALASR_UPLOAD_KEY_ALIAS: ${{ secrets.WALASR_KEY_ALIAS }}
+          WALASR_KEY_ALIAS: ${{ secrets.WALASR_KEY_ALIAS }}
           WALASR_UPLOAD_KEY_PASSWORD: ${{ secrets.WALASR_UPLOAD_KEY_PASSWORD }}
         run: |
           cd android
