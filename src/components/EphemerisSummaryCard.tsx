@@ -232,7 +232,7 @@ export function EphemerisSummaryCard({
             </View>
 
             <Text style={[styles.skySummaryText, { color: theme.textSecondary }]}>
-              {getSkyConditionSummary(ephem.skyConditions.score, language)}
+              {getSkyConditionSummary(ephem.skyConditions.score, language, ephem.skyConditions)}
             </Text>
           </View>
 

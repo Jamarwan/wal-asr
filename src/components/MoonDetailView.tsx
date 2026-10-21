@@ -357,7 +357,7 @@ export const MoonDetailView: React.FC<Props> = ({
       activeLat,
       activeLon,
       now,
-      weatherCache
+      weatherCache && !weatherCache.isSimulated
         ? {
             aerosolOpticalDepth: weatherCache.aerosolOpticalDepth,
             dustUgM3: weatherCache.dustUgM3,
@@ -366,11 +366,19 @@ export const MoonDetailView: React.FC<Props> = ({
             humidityPct: weatherCache.humidity,
             tempC: weatherCache.tempC,
             pressureHpa: weatherCache.surfacePressureHpa,
+            isSimulated: weatherCache.isSimulated,
+            temp850hPaC: weatherCache.temp850hPaC,
+            temp500hPaC: weatherCache.temp500hPaC,
+            temp200hPaC: weatherCache.temp200hPaC,
+            windSpeed200hPaKmh: weatherCache.windSpeed200hPaKmh,
+            windKph: weatherCache.windKph,
           }
         : undefined,
-      activeOffsetMinutes
+      activeOffsetMinutes,
+      language,
+      viewMode === 'kaaba' ? 'Asia/Riyadh' : timezone
     );
-  }, [activeLat, activeLon, minuteKey, activeOffsetMinutes, weatherCache]);
+  }, [activeLat, activeLon, minuteKey, activeOffsetMinutes, weatherCache, language, viewMode, timezone]);
   const currentFractionDisplay = moon.fractionPct
     ? moon.fractionPct.replace('%', '')
     : (moon.illumFraction * 100).toFixed(1).replace('.', ',');

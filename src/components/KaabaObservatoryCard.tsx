@@ -96,23 +96,31 @@ export function KaabaObservatoryCard({
 
   // ── 3. Éphémérides & Conditions d'Observation Céleste pour la Sainte Kaaba ──
   const ephem = useMemo(() => {
-    const weatherCtx: WeatherAtmosphericContext = {
-      cloudCoverPct: kaabaWeather?.cloudCoverPct ?? 15,
-      tempC: kaabaWeather?.tempC ?? 32,
-      humidityPct: kaabaWeather?.humidity ?? 35,
-      pressureHpa: kaabaWeather?.surfacePressureHpa ?? 982,
-      visibilityM: kaabaWeather?.visibilityM ?? 25000,
-      aerosolOpticalDepth: kaabaWeather?.aerosolOpticalDepth ?? 0.15,
-      dustUgM3: kaabaWeather?.dustUgM3 ?? 20,
-    };
+    const weatherCtx: WeatherAtmosphericContext | undefined = kaabaWeather && !kaabaWeather.isSimulated ? {
+      cloudCoverPct: kaabaWeather.cloudCoverPct,
+      tempC: kaabaWeather.tempC,
+      humidityPct: kaabaWeather.humidity,
+      pressureHpa: kaabaWeather.surfacePressureHpa,
+      visibilityM: kaabaWeather.visibilityM,
+      aerosolOpticalDepth: kaabaWeather.aerosolOpticalDepth,
+      dustUgM3: kaabaWeather.dustUgM3,
+      isSimulated: kaabaWeather.isSimulated,
+      temp850hPaC: kaabaWeather.temp850hPaC,
+      temp500hPaC: kaabaWeather.temp500hPaC,
+      temp200hPaC: kaabaWeather.temp200hPaC,
+      windSpeed200hPaKmh: kaabaWeather.windSpeed200hPaKmh,
+      windKph: kaabaWeather.windKph,
+    } : undefined;
     return calculateEphemeris(
       KAABA_COORDINATES.latitude,
       KAABA_COORDINATES.longitude,
       now,
       weatherCtx,
-      180
+      180,
+      language,
+      'Asia/Riyadh'
     );
-  }, [now, kaabaWeather]);
+  }, [now, kaabaWeather, language]);
 
   // ── 4. Mécanique Céleste Mondiale XEphem rapportée à la Kaaba ──
   const astroData = useMemo(() => {
@@ -687,7 +695,7 @@ export function KaabaObservatoryCard({
                     </Text>
                   </View>
                   <Text style={[styles.skySummaryText, { color: theme.textSecondary }]}>
-                    {getSkyConditionSummary(ephem.skyConditions.score, language)}
+                    {getSkyConditionSummary(ephem.skyConditions.score, language, ephem.skyConditions)}
                   </Text>
                 </View>
 

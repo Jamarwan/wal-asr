@@ -54,7 +54,7 @@ export function calculateAtmosphericRefraction(
   pressureHpa: number = 1013.25,
   tempC: number = 15.0
 ): number {
-  const P = clamp(pressureHpa, 800, 1100);
+  const P = clamp(pressureHpa, 500, 1100);
   const T = clamp(tempC, -40, 60);
 
   const h = Math.min(altDeg, 90);
@@ -510,4 +510,119 @@ export function calculatePhysicalVisibilityMeters(
   }
 
   return Math.round(clamp(visM, MIN_VISIBILITY_M, MAX_VISIBILITY_M) / 100) * 100;
+}
+
+// ============================================================================
+// 8. SEEING OPTIQUE ATMOSPHÉRIQUE (Modèle Hufnagel-Valley multi-couches)
+// ============================================================================
+
+export interface PhysicalSeeingInputs {
+  /** Température de surface (2m) en °C */
+  tempSurfaceC?: number;
+  /** Température à 850 hPa (~1 500 m) en °C */
+  temp850hPaC?: number;
+  /** Température à 500 hPa (~5 500 m) en °C */
+  temp500hPaC?: number;
+  /** Température à 200 hPa (~11 800 m, tropopause) en °C */
+  temp200hPaC?: number;
+  /** Vitesse du vent au sol (10m) en km/h */
+  windSpeed10mKmh?: number;
+  /** Vitesse du vent au niveau du jet stream (200 hPa) en km/h */
+  windSpeed200hPaKmh?: number;
+  /** Score empirique de substitution (0..100) en cas de profil incomplet */
+  fallbackScore?: number;
+}
+
+export interface PhysicalSeeingResult {
+  /** Seeing optique au zénith à λ=500 nm en secondes d'arc (arcsec) */
+  seeingArcsec: number;
+  /** Paramètre de cohérence de Fried r₀ en centimètres (cm) */
+  friedParamCm: number;
+  /** Vrai modèle physique multi-couche utilisé (true) ou repli empirique (false) */
+  isPhysical: boolean;
+}
+
+/**
+ * Calcule le seeing astronomique physique à partir du profil thermique vertical et du vent en altitude
+ * (Modèle de turbulence optique Hufnagel-Valley HV 5/7 discrétisé en 3 couches).
+ *
+ * Couches :
+ *  1. Couche limite de surface (0 - 1.5 km) : cisaillement du vent au sol et gradient thermique sol-850hPa
+ *  2. Troposphère moyenne (1.5 - 8 km) : gradient vertical entre 850 et 500 hPa vs profil adiabatique
+ *  3. Tropopause / Courant-Jet (8 - 14 km) : terme de Hufnagel proportionnel au carré du vent du jet stream (v_200hPa)
+ *
+ * Formule optique :
+ *  r₀ = [ 0.423 · (2π / λ)² · ∫ C_n²(h) dh ]^(-3/5)
+ *  ε₀ = 0.98 · λ / r₀  (≈ 0.101 / r₀  avec r₀ en mètres et ε₀ en arcsec à λ=500 nm)
+ */
+export function calculatePhysicalSeeingArcsec(inputs: PhysicalSeeingInputs): PhysicalSeeingResult {
+  const {
+    tempSurfaceC,
+    temp850hPaC,
+    temp500hPaC,
+    temp200hPaC,
+    windSpeed10mKmh = 10,
+    windSpeed200hPaKmh,
+    fallbackScore = 80,
+  } = inputs;
+
+  // Si le sondage vertical des températures est incomplet, repli transparent
+  const hasSounding =
+    tempSurfaceC != null &&
+    temp850hPaC != null &&
+    temp500hPaC != null &&
+    temp200hPaC != null;
+
+  if (!hasSounding) {
+    const seeing = Number((0.8 + (100 - clamp(fallbackScore, 0, 100)) * 0.03).toFixed(1));
+    const r0M = 0.101 / Math.max(0.1, seeing);
+    return {
+      seeingArcsec: seeing,
+      friedParamCm: Number((r0M * 100).toFixed(1)),
+      isPhysical: false,
+    };
+  }
+
+  // Conversion des vitesses de vent en m/s
+  const v10 = Math.max(0, windSpeed10mKmh) / 3.6;
+  // Si le vent à 200 hPa n'est pas fourni, estimation statistique moyenne ~25 m/s (90 km/h)
+  const v200 = windSpeed200hPaKmh != null ? Math.max(0, windSpeed200hPaKmh) / 3.6 : 25;
+
+  // 1. Couche limite de surface (0 à 1.5 km) :
+  // Gradient thermique observé (°C/km)
+  const lapseRateBL = (tempSurfaceC - temp850hPaC) / 1.5;
+  // Écart au profil adiabatique standard (~6.5 °C/km)
+  const lapseDevBL = Math.abs(lapseRateBL - 6.5);
+  // Intégrale Cn² couche limite (m^(1/3))
+  const I_BL = 1.8e-13 * (1.0 + 0.05 * Math.pow(v10, 2) + 0.12 * Math.pow(Math.min(15, lapseDevBL), 1.4));
+
+  // 2. Moyenne troposphère (1.5 à 8 km) :
+  const lapseRateMid = (temp850hPaC - temp500hPaC) / 4.0;
+  const lapseDevMid = Math.abs(lapseRateMid - 6.5);
+  const I_mid = 1.0e-13 * (1.0 + 0.08 * Math.pow(Math.min(10, lapseDevMid), 1.2));
+
+  // 3. Haute troposphère & Jet Stream (terme de Hufnagel à la tropopause ~200 hPa) :
+  // Intégrale du pic de tropopause proportionnelle à v_jet²
+  const I_tropo = 2.5e-15 * Math.pow(Math.max(5, v200), 2);
+
+  // Intégrale optique totale C_n²
+  const I_total = I_BL + I_mid + I_tropo;
+
+  // Paramètre de Fried r₀ (mètres) à λ = 500 nm :
+  // k² = (2π / 5e-7)² ≈ 1.579e14
+  // 0.423 · k² ≈ 6.68e13
+  const factor = 6.68e13 * I_total;
+  const r0Meters = Math.pow(Math.max(1e-6, factor), -0.6);
+
+  // Seeing au zénith (secondes d'arc) : ε₀ = 0.101 / r₀
+  const rawSeeing = 0.101 / r0Meters;
+  // Plafond physique entre 0.4" (sites exceptionnels comme Paranal) et 4.5" (très mauvaise turbulence)
+  const seeingArcsec = Number(clamp(rawSeeing, 0.4, 4.5).toFixed(1));
+  const friedParamCm = Number(clamp(r0Meters * 100, 2.0, 30.0).toFixed(1));
+
+  return {
+    seeingArcsec,
+    friedParamCm,
+    isPhysical: true,
+  };
 }

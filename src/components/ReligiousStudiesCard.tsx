@@ -35,18 +35,48 @@ interface StudyDocItem {
   pdfFileName: string;
 }
 
-const STUDY_ASSETS: Record<string, { docx: any; pdf: any }> = {
+const STUDY_ASSETS: Record<string, Record<SupportedLanguage, { docx: any; pdf: any }>> = {
   certitude_asr: {
-    docx: require('../../assets/docs/Certitude_Debut_Veritable_Asr_docx.docx'),
-    pdf: require('../../assets/docs/Certitude_Debut_Veritable_Asr_pdf.pdf'),
+    fr: {
+      docx: require('../../assets/docs/Certitude_Debut_Veritable_Asr_fr_docx.docx'),
+      pdf: require('../../assets/docs/Certitude_Debut_Veritable_Asr_fr_pdf.pdf'),
+    },
+    en: {
+      docx: require('../../assets/docs/Certitude_Debut_Veritable_Asr_en_docx.docx'),
+      pdf: require('../../assets/docs/Certitude_Debut_Veritable_Asr_en_pdf.pdf'),
+    },
+    ar: {
+      docx: require('../../assets/docs/Certitude_Debut_Veritable_Asr_ar_docx.docx'),
+      pdf: require('../../assets/docs/Certitude_Debut_Veritable_Asr_ar_pdf.pdf'),
+    },
   },
   prosternation_asal: {
-    docx: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_docx.docx'),
-    pdf: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_pdf.pdf'),
+    fr: {
+      docx: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_fr_docx.docx'),
+      pdf: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_fr_pdf.pdf'),
+    },
+    en: {
+      docx: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_en_docx.docx'),
+      pdf: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_en_pdf.pdf'),
+    },
+    ar: {
+      docx: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_ar_docx.docx'),
+      pdf: require('../../assets/docs/Prosternation_Des_Ombres_Asal_Et_Asr_ar_pdf.pdf'),
+    },
   },
   temps_maximums: {
-    docx: require('../../assets/docs/Temps_Maximums_Des_Prieres_docx.docx'),
-    pdf: require('../../assets/docs/Temps_Maximums_Des_Prieres_pdf.pdf'),
+    fr: {
+      docx: require('../../assets/docs/Temps_Maximums_Des_Prieres_fr_docx.docx'),
+      pdf: require('../../assets/docs/Temps_Maximums_Des_Prieres_fr_pdf.pdf'),
+    },
+    en: {
+      docx: require('../../assets/docs/Temps_Maximums_Des_Prieres_en_docx.docx'),
+      pdf: require('../../assets/docs/Temps_Maximums_Des_Prieres_en_pdf.pdf'),
+    },
+    ar: {
+      docx: require('../../assets/docs/Temps_Maximums_Des_Prieres_ar_docx.docx'),
+      pdf: require('../../assets/docs/Temps_Maximums_Des_Prieres_ar_pdf.pdf'),
+    },
   },
 };
 
@@ -171,9 +201,10 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
     setLoadingKey(key);
 
     try {
-      const assetModule = STUDY_ASSETS[docId]?.[format];
+      const targetLang = (language === 'ar' || language === 'en' ? language : 'fr') as SupportedLanguage;
+      const assetModule = STUDY_ASSETS[docId]?.[targetLang]?.[format] || STUDY_ASSETS[docId]?.fr?.[format];
       if (!assetModule) {
-        throw new Error(`Asset local introuvable pour ${docId} (${format})`);
+        throw new Error(`Asset local introuvable pour ${docId} (${targetLang}/${format})`);
       }
 
       const asset = Asset.fromModule(assetModule);
@@ -184,14 +215,18 @@ export const ReligiousStudiesCard: React.FC<ReligiousStudiesCardProps> = ({
         throw new Error('URI du document indisponible');
       }
 
-      const targetUri = `${FileSystem.cacheDirectory}${fileName}`;
+      const baseNameWithoutExt = fileName.replace(/\.[^/.]+$/, '');
+      const localizedFileName = `${baseNameWithoutExt}_${targetLang}.${format}`;
+      const targetUri = `${FileSystem.cacheDirectory}${localizedFileName}`;
+
       const fileInfo = await FileSystem.getInfoAsync(targetUri);
-      if (!fileInfo.exists) {
-        await FileSystem.copyAsync({
-          from: sourceUri,
-          to: targetUri,
-        });
+      if (fileInfo.exists) {
+        await FileSystem.deleteAsync(targetUri, { idempotent: true });
       }
+      await FileSystem.copyAsync({
+        from: sourceUri,
+        to: targetUri,
+      });
 
       const mimeType =
         format === 'pdf'

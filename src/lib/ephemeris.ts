@@ -3,9 +3,11 @@ import {
   DEFAULT_ATMOSPHERE,
   calculateMoonLimbOrientation,
   calculateOpticalAirmass,
+  calculatePhysicalSeeingArcsec,
   getAtmosphericRefraction,
   parallacticAngleDeg,
 } from './astronomyPhysics';
+import { utcOffsetSecondsAt } from './timeZoneUtils';
 
 export type MoonPhaseCode =
   | 'NEW_MOON'
@@ -78,8 +80,8 @@ export type EphemerisData = {
   horizonRefractionArcmin: number;
   /** Masse d'air de la Lune (1.0 au zénith, ~37.9 à l'horizon ; 37.9 aussi si la Lune est sous l'horizon) */
   moonAirmass: number;
-  /** Conditions d'observation du ciel (indicatif) */
-  skyConditions: SkyObservationConditions;
+  /** Conditions d'observation du ciel (indicatif), null si données météo absentes ou simulées */
+  skyConditions: SkyObservationConditions | null;
 };
 
 export interface WeatherAtmosphericContext {
@@ -90,6 +92,12 @@ export interface WeatherAtmosphericContext {
   visibilityM?: number;
   aerosolOpticalDepth?: number;
   dustUgM3?: number;
+  isSimulated?: boolean;
+  temp850hPaC?: number;
+  temp500hPaC?: number;
+  temp200hPaC?: number;
+  windSpeed200hPaKmh?: number;
+  windKph?: number;
 }
 
 export interface SkyObservationConditions {
@@ -97,9 +105,14 @@ export interface SkyObservationConditions {
   score: number; // 0..100
   label: string;
   summary: string;
+  dominantCause?: 'cloud' | 'dust' | 'veiled';
   transparency: string;
-  /** Estimation INDICATIVE dérivée du score (ce n'est pas une mesure de seeing). */
+  /** Seeing optique au zénith à λ=500 nm (arcsec) calculé via le modèle physique Hufnagel-Valley (ou proxy de repli) */
   seeingArcsec: number;
+  /** Paramètre de cohérence de Fried r₀ (cm) */
+  friedParamCm?: number;
+  /** Indique si le seeing découle du modèle physique multi-couches */
+  isPhysicalSeeing?: boolean;
 }
 
 // Compatibilité : anciens noms exportés, désormais branchés sur le moteur physique unique.
@@ -110,17 +123,22 @@ export const opticalAirmass = calculateOpticalAirmass;
 /**
  * Indice de qualité d'observation à partir des nuages, de l'humidité, des aérosols,
  * de la visibilité et de la Lune.
+ * Retourne null si aucune donnée météo réelle n'est fournie (contexte absent ou simulé).
  */
 export function computeSkyObservationConditions(
   context?: WeatherAtmosphericContext,
   moonFraction: number = 0,
   isMoonUp: boolean = false
-): SkyObservationConditions {
-  const cloud = context?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct;
-  const humidity = context?.humidityPct ?? DEFAULT_ATMOSPHERE.humidityPct;
-  const aod = context?.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
-  const vis = context?.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM;
-  const dust = context?.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
+): SkyObservationConditions | null {
+  if (!context || context.isSimulated) {
+    return null;
+  }
+
+  const cloud = context.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct;
+  const humidity = context.humidityPct ?? DEFAULT_ATMOSPHERE.humidityPct;
+  const aod = context.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
+  const vis = context.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM;
+  const dust = context.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
 
   let score = 100;
   score -= cloud * 0.75;
@@ -135,7 +153,14 @@ export function computeSkyObservationConditions(
 
   let rating: 'excellent' | 'good' | 'fair' | 'poor' = 'poor';
   let label = 'Défavorable';
-  let summary = 'Ciel très couvert';
+  let summary =
+    cloud >= 60
+      ? 'Ciel très couvert'
+      : aod > 0.45 || dust > 50 || vis < 8000
+        ? 'Brume de poussière en suspension'
+        : 'Ciel voilé';
+  let dominantCause: 'cloud' | 'dust' | 'veiled' =
+    cloud >= 60 ? 'cloud' : aod > 0.45 || dust > 50 || vis < 8000 ? 'dust' : 'veiled';
 
   if (score >= 80) {
     rating = 'excellent';
@@ -151,8 +176,19 @@ export function computeSkyObservationConditions(
     summary = aod > 0.45 || dust > 50 ? 'Brume de poussière en suspension' : 'Voile nuageux ou brume';
   }
 
-  // Continu : 0.8" (score 100) -> 3.8" (score 0)
-  const seeingArcsec = Number((0.8 + (100 - score) * 0.03).toFixed(1));
+  // Modèle physique de seeing (Hufnagel-Valley multi-couches)
+  const physicalSeeing = calculatePhysicalSeeingArcsec({
+    tempSurfaceC: context.tempC,
+    temp850hPaC: context.temp850hPaC,
+    temp500hPaC: context.temp500hPaC,
+    temp200hPaC: context.temp200hPaC,
+    windSpeed10mKmh: context.windKph,
+    windSpeed200hPaKmh: context.windSpeed200hPaKmh,
+    fallbackScore: score,
+  });
+  const seeingArcsec = physicalSeeing.seeingArcsec;
+  const friedParamCm = physicalSeeing.friedParamCm;
+  const isPhysicalSeeing = physicalSeeing.isPhysical;
 
   const transparency =
     cloud < 15 && humidity < 60 && aod < 0.25 && dust < 40
@@ -163,7 +199,7 @@ export function computeSkyObservationConditions(
           ? 'Atténuée'
           : 'Bouchée / Brume de sable';
 
-  return { rating, score, label, summary, transparency, seeingArcsec };
+  return { rating, score, label, summary, dominantCause, transparency, seeingArcsec, friedParamCm, isPhysicalSeeing };
 }
 
 export function getSkyConditionRatingLabel(
@@ -182,14 +218,49 @@ export function getSkyConditionRatingLabel(
   }
 }
 
-export function getSkyConditionSummary(score: number, language: string = 'fr'): string {
+export function getSkyConditionSummary(
+  score: number,
+  language: string = 'fr',
+  context?: WeatherAtmosphericContext | { dominantCause?: 'cloud' | 'dust' | 'veiled' }
+): string {
   if (score >= 80) {
     return language === 'ar' ? 'سماء صافية وشفافة' : language === 'en' ? 'Crystal clear sky' : 'Ciel limpide & transparent';
   } else if (score >= 60) {
     return language === 'ar' ? 'سماء صافية مع غيوم خفيفة' : language === 'en' ? 'Mostly clear sky' : 'Ciel clair à peu voilé';
   } else if (score >= 40) {
+    let isDust = false;
+    if (context) {
+      if ('dominantCause' in context && context.dominantCause) {
+        isDust = context.dominantCause === 'dust';
+      } else {
+        const c = context as WeatherAtmosphericContext;
+        isDust = (c.aerosolOpticalDepth ?? 0) > 0.45 || (c.dustUgM3 ?? 0) > 50;
+      }
+    }
+    if (isDust) {
+      return language === 'ar' ? 'غبار عالق في الجو' : language === 'en' ? 'Suspended dust haze' : 'Brume de poussière en suspension';
+    }
     return language === 'ar' ? 'غيوم متفرقة أو ضباب' : language === 'en' ? 'Scattered clouds or haze' : 'Voile nuageux ou brume';
   } else {
+    let cause: 'cloud' | 'dust' | 'veiled' = 'cloud';
+    if (context) {
+      if ('dominantCause' in context && context.dominantCause) {
+        cause = context.dominantCause;
+      } else {
+        const c = context as WeatherAtmosphericContext;
+        const cloud = c.cloudCoverPct ?? 100;
+        const aod = c.aerosolOpticalDepth ?? 0;
+        const dust = c.dustUgM3 ?? 0;
+        const vis = c.visibilityM ?? 10000;
+        cause = cloud >= 60 ? 'cloud' : (aod > 0.45 || dust > 50 || vis < 8000) ? 'dust' : 'veiled';
+      }
+    }
+    if (cause === 'dust') {
+      return language === 'ar' ? 'غبار عالق في الجو' : language === 'en' ? 'Suspended dust haze' : 'Brume de poussière en suspension';
+    }
+    if (cause === 'veiled') {
+      return language === 'ar' ? 'سماء ملبدة بغشاء خفيف' : language === 'en' ? 'Veiled sky' : 'Ciel voilé';
+    }
     return language === 'ar' ? 'سماء ملبدة بالغيوم' : language === 'en' ? 'Overcast sky' : 'Ciel très couvert';
   }
 }
@@ -247,13 +318,16 @@ export function getMoonPhaseCode(phaseAngle: number): MoonPhaseCode {
 
 // ───────────────────────── Fuseau horaire du lieu ─────────────────────────
 // Un "Date décalé" dont les getters UTC donnent l'heure murale du lieu.
-function shiftToLocal(d: Date, utcOffsetMinutes: number): Date {
-  return new Date(d.getTime() + utcOffsetMinutes * 60000);
+function shiftToLocal(d: Date, utcOffsetMinutes: number, timeZone?: string | null): Date {
+  const offSec = timeZone
+    ? utcOffsetSecondsAt(timeZone, d.getTime(), utcOffsetMinutes * 60)
+    : utcOffsetMinutes * 60;
+  return new Date(d.getTime() + offSec * 1000);
 }
 
-function formatTime(d: Date | null | undefined, utcOffsetMinutes: number): string | null {
+function formatTime(d: Date | null | undefined, utcOffsetMinutes: number, timeZone?: string | null): string | null {
   if (!d) return null;
-  const l = shiftToLocal(d, utcOffsetMinutes);
+  const l = shiftToLocal(d, utcOffsetMinutes, timeZone);
   const hh = String(l.getUTCHours()).padStart(2, '0');
   const mm = String(l.getUTCMinutes()).padStart(2, '0');
   return hh + ':' + mm;
@@ -284,9 +358,10 @@ function toArabicIndic(value: string | number): string {
 export function formatNextPhaseDate(
   d: Date,
   utcOffsetMinutes: number,
-  language: EphemerisLanguage = 'fr'
+  language: EphemerisLanguage = 'fr',
+  timeZone?: string | null
 ): string {
-  const l = shiftToLocal(d, utcOffsetMinutes);
+  const l = shiftToLocal(d, utcOffsetMinutes, timeZone);
   const hh = String(l.getUTCHours()).padStart(2, '0');
   const mm = String(l.getUTCMinutes()).padStart(2, '0');
   const wd = l.getUTCDay();
@@ -303,10 +378,15 @@ export function formatNextPhaseDate(
 }
 
 /** Nombre de jours calendaires (heure locale du lieu) entre le début de journée et l'événement. */
-function dayOffset(event: Date | null | undefined, startOfDay: Date, utcOffsetMinutes: number): number | null {
+function dayOffset(
+  event: Date | null | undefined,
+  startOfDay: Date,
+  utcOffsetMinutes: number,
+  timeZone?: string | null
+): number | null {
   if (!event) return null;
-  const a = shiftToLocal(startOfDay, utcOffsetMinutes);
-  const b = shiftToLocal(event, utcOffsetMinutes);
+  const a = shiftToLocal(startOfDay, utcOffsetMinutes, timeZone);
+  const b = shiftToLocal(event, utcOffsetMinutes, timeZone);
   const da = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate());
   const db = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate());
   return Math.round((db - da) / 86400000);
@@ -320,7 +400,8 @@ function buildMajorPhase(
   now: Date,
   startOfDay: Date,
   utcOffsetMinutes: number,
-  language: EphemerisLanguage
+  language: EphemerisLanguage,
+  timeZone?: string | null
 ): NextMajorPhase {
   const code = QUARTER_TO_CODE[quarter] ?? fallbackCode;
   const hours = Math.max(0, (eventDate.getTime() - now.getTime()) / 3600000);
@@ -328,8 +409,8 @@ function buildMajorPhase(
     code,
     label: MOON_PHASE_FR[code].label,
     dateIso: eventDate.toISOString(),
-    formattedDate: formatNextPhaseDate(eventDate, utcOffsetMinutes, language),
-    daysRemaining: Math.max(0, dayOffset(eventDate, startOfDay, utcOffsetMinutes) ?? 0),
+    formattedDate: formatNextPhaseDate(eventDate, utcOffsetMinutes, language, timeZone),
+    daysRemaining: Math.max(0, dayOffset(eventDate, startOfDay, utcOffsetMinutes, timeZone) ?? 0),
     hoursRemaining: Number(hours.toFixed(1)),
   };
 }
@@ -343,6 +424,7 @@ const SUN_RISE_SET_ALTITUDE_DEG = -0.833;
  * @param utcOffsetMinutes décalage UTC du LIEU en minutes (ex. Dakar = 0, Paris été = 120).
  *   Par défaut : fuseau de l'appareil.
  * @param language langue des textes générés ici (formattedDate des phases majeures). Défaut : 'fr'.
+ * @param timeZone fuseau IANA du lieu (ex. "Europe/Paris", "Africa/Dakar") pour un calcul précis des changements d'heure (DST).
  */
 export function calculateEphemeris(
   lat: number = 14.6937,
@@ -351,13 +433,17 @@ export function calculateEphemeris(
   weatherContext?: WeatherAtmosphericContext,
   utcOffsetMinutes: number = -date.getTimezoneOffset(),
   language: EphemerisLanguage = 'fr',
+  timeZone?: string | null,
 ): EphemerisData {
   const obs = new Astronomy.Observer(lat, lon, 10);
 
-  // Minuit local du lieu
-  const localNow = shiftToLocal(date, utcOffsetMinutes);
+  // Minuit local du lieu (prenant en compte le décalage UTC au début de ce jour)
+  const localNow = shiftToLocal(date, utcOffsetMinutes, timeZone);
+  const baseOffsetSec = timeZone
+    ? utcOffsetSecondsAt(timeZone, date.getTime(), utcOffsetMinutes * 60)
+    : utcOffsetMinutes * 60;
   const startOfDay = new Date(
-    Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - utcOffsetMinutes * 60000
+    Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - baseOffsetSec * 1000
   );
 
   // Soleil
@@ -416,11 +502,11 @@ export function calculateEphemeris(
   try {
     const mq = Astronomy.SearchMoonQuarter(date);
     if (mq && mq.time?.date) {
-      nextMajorPhase = buildMajorPhase(mq.quarter, 'FULL_MOON', mq.time.date, date, startOfDay, utcOffsetMinutes, language);
+      nextMajorPhase = buildMajorPhase(mq.quarter, 'FULL_MOON', mq.time.date, date, startOfDay, utcOffsetMinutes, language, timeZone);
 
       const mq2 = Astronomy.NextMoonQuarter(mq);
       if (mq2 && mq2.time?.date) {
-        followingMajorPhase = buildMajorPhase(mq2.quarter, 'NEW_MOON', mq2.time.date, date, startOfDay, utcOffsetMinutes, language);
+        followingMajorPhase = buildMajorPhase(mq2.quarter, 'NEW_MOON', mq2.time.date, date, startOfDay, utcOffsetMinutes, language, timeZone);
       }
     }
   } catch (e) {
@@ -463,22 +549,25 @@ export function calculateEphemeris(
 
   const skyConditions = computeSkyObservationConditions(weatherContext, moonFraction, isMoonUpNow);
 
+  const fmt = (d: Date | null | undefined) => formatTime(d, utcOffsetMinutes, timeZone);
+  const dayOff = (d: Date | null | undefined) => dayOffset(d, startOfDay, utcOffsetMinutes, timeZone);
+
   return {
-    sunriseTime: formatTime(sunriseDate, utcOffsetMinutes),
-    sunsetTime: formatTime(sunsetDate, utcOffsetMinutes),
-    solarNoonTime: formatTime(solarNoonDate, utcOffsetMinutes),
+    sunriseTime: fmt(sunriseDate),
+    sunsetTime: fmt(sunsetDate),
+    solarNoonTime: fmt(solarNoonDate),
     dayLength,
     dayLengthMinutes,
-    astronomicalDawn: formatTime(astroDawn?.date, utcOffsetMinutes),
-    nauticalDawn: formatTime(nautDawn?.date, utcOffsetMinutes),
-    civilDawn: formatTime(civilDawn?.date, utcOffsetMinutes),
-    civilDusk: formatTime(civilDusk?.date, utcOffsetMinutes),
-    nauticalDusk: formatTime(nautDusk?.date, utcOffsetMinutes),
-    astronomicalDusk: formatTime(astroDusk?.date, utcOffsetMinutes),
-    moonriseTime: formatTime(moonriseEvent?.date, utcOffsetMinutes),
-    moonsetTime: formatTime(moonsetEvent?.date, utcOffsetMinutes),
-    moonriseDayOffset: dayOffset(moonriseEvent?.date, startOfDay, utcOffsetMinutes),
-    moonsetDayOffset: dayOffset(moonsetEvent?.date, startOfDay, utcOffsetMinutes),
+    astronomicalDawn: fmt(astroDawn?.date),
+    nauticalDawn: fmt(nautDawn?.date),
+    civilDawn: fmt(civilDawn?.date),
+    civilDusk: fmt(civilDusk?.date),
+    nauticalDusk: fmt(nautDusk?.date),
+    astronomicalDusk: fmt(astroDusk?.date),
+    moonriseTime: fmt(moonriseEvent?.date),
+    moonsetTime: fmt(moonsetEvent?.date),
+    moonriseDayOffset: dayOff(moonriseEvent?.date),
+    moonsetDayOffset: dayOff(moonsetEvent?.date),
     moonPhase: MOON_PHASE_FR[phaseCode].label,
     moonPhaseCode: phaseCode,
     phaseAngle,
@@ -511,7 +600,8 @@ export function isSunUp(
     const hor = Astronomy.Horizon(date, obs, equ.ra, equ.dec, undefined); // sans réfraction
     return hor.altitude > SUN_RISE_SET_ALTITUDE_DEG;
   } catch {
-    const h = date.getHours() + date.getMinutes() / 60;
-    return h >= 6.5 && h < 19.1;
+    const utcHours = date.getUTCHours() + date.getUTCMinutes() / 60;
+    const solarHour = (((utcHours + lon / 15) % 24) + 24) % 24;
+    return solarHour >= 6.0 && solarHour < 18.0;
   }
 }

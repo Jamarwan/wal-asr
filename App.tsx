@@ -734,15 +734,31 @@ function MainScreen({
     return () => clearInterval(interval);
   }, [isLastMinute]);
 
-  const ephem = calculateEphemeris(activeLat, activeLon, now, {
-    pressureHpa: weather.surfacePressureHpa,
-    tempC: weather.tempC,
-    cloudCoverPct: weather.cloudCoverPct,
-    humidityPct: weather.humidity,
-    visibilityM: weather.visibilityM,
-    aerosolOpticalDepth: weather.aerosolOpticalDepth,
-    dustUgM3: weather.dustUgM3,
-  });
+  const ephem = calculateEphemeris(
+    activeLat,
+    activeLon,
+    now,
+    weather.isSimulated
+      ? undefined
+      : {
+          pressureHpa: weather.surfacePressureHpa,
+          tempC: weather.tempC,
+          cloudCoverPct: weather.cloudCoverPct,
+          humidityPct: weather.humidity,
+          visibilityM: weather.visibilityM,
+          aerosolOpticalDepth: weather.aerosolOpticalDepth,
+          dustUgM3: weather.dustUgM3,
+          isSimulated: weather.isSimulated,
+          temp850hPaC: weather.temp850hPaC,
+          temp500hPaC: weather.temp500hPaC,
+          temp200hPaC: weather.temp200hPaC,
+          windSpeed200hPaKmh: weather.windSpeed200hPaKmh,
+          windKph: weather.windKph,
+        },
+    weather.utcOffsetSeconds != null ? Math.round(weather.utcOffsetSeconds / 60) : -now.getTimezoneOffset(),
+    settings.language,
+    weather.timezone
+  );
   const hijri = formatHijriUmmAlQura(now, settings.language, settings.hijriAdjustment);
 
   // Request notification permission, then guide the user through exact alarms and
