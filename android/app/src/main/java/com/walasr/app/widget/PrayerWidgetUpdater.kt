@@ -282,12 +282,18 @@ object PrayerWidgetUpdater {
                     "asr" -> if (language == "ar") "العصر" else "Asr"
                     "maghrib" -> if (language == "ar") "المغرب" else "Maghrib"
                     "isha" -> if (language == "ar") "العشاء" else if (language == "en") "Isha" else "Icha"
-                    "middleofthenight" -> if (language == "ar") "منتصف الليل" else if (language == "en") "Midnight" else "Milieu de la nuit"
+                    "middleofthenight" -> if (language == "ar") "منتصف الليل" else if (language == "en") "Midnight" else "Milieu nuit"
                     "lastthirdofthenight" -> if (language == "ar") "الثلث الأخير" else if (language == "en") "Last 3rd" else "Dernier tiers"
                     else -> "Fajr"
                 }
         }
-        val prevTime = timesObj.optString(prevKey, "")
+        val prevTime = timesObj.optString(prevKey).ifEmpty {
+            when (prevKey.lowercase()) {
+                "middleofthenight" -> midnightStr
+                "lastthirdofthenight" -> tahajjudStr
+                else -> ""
+            }
+        }.ifEmpty { "" }
         val formattedPrevTime = if (language == "ar") WidgetTypographyRenderer.toArabicDigits(prevTime) else prevTime
         val computedPrevSummary = if (prevTime.isNotEmpty() && prevTime != "--:--") "$prevName · $formattedPrevTime" else prevName
         val finalPrevSummary = computedPrevSummary.ifEmpty { json.optString("previousPrayerSummary") }
@@ -321,12 +327,41 @@ object PrayerWidgetUpdater {
                 when (language) {
                     "ar" -> {
                         val arMStr = if (m < 10) "٠${toArabicDigits(m.toString())}" else toArabicDigits(m.toString())
-                        if (m == 0) "- ${toArabicDigits(h.toString())} س" else "- ${toArabicDigits(h.toString())} س و $arMStr د"
+                        if (m == 0) "- ${toArabicDigits(h.toString())} س" else "- ${toArabicDigits(h.toString())}:${arMStr}"
                     }
-                    "en" -> if (m == 0) "- ${h} h" else "- ${h} h $mStr min"
-                    else -> if (m == 0) "- ${h} h" else "- ${h} h $mStr min"
+                    "en" -> if (m == 0) "- ${h}h" else "- ${h}h$mStr"
+                    else -> if (m == 0) "- ${h}h" else "- ${h}h$mStr"
                 }
             }
+        }
+
+        val isAfterIshaOrBeforeFajr = nowMinute < fajrMin || nowMinute >= ishaMin
+        val isNocturnalAstronomicalTarget = isAfterIshaOrBeforeFajr && (
+            nextKey.equals("middleOfTheNight", ignoreCase = true) ||
+            nextKey.equals("lastThirdOfTheNight", ignoreCase = true)
+        )
+
+        val finalDeltaCountdown = if (isNocturnalAstronomicalTarget) {
+            val nocturnalTargetLabel = when (nextKey.lowercase()) {
+                "middleofthenight" -> if (language == "ar") "منتصف الليل" else if (language == "en") "Midnight" else "Milieu nuit"
+                "lastthirdofthenight" -> if (language == "ar") "الثلث الأخير" else if (language == "en") "Last 3rd" else "Dernier tiers"
+                else -> ""
+            }
+            if (nocturnalTargetLabel.isNotEmpty()) {
+                if (diffMinutes <= 0) {
+                    when (language) {
+                        "ar" -> "$nocturnalTargetLabel (الآن)"
+                        "en" -> "$nocturnalTargetLabel (Now)"
+                        else -> "$nocturnalTargetLabel (Maintenant)"
+                    }
+                } else {
+                    "$nocturnalTargetLabel ($deltaCountdown)"
+                }
+            } else {
+                deltaCountdown
+            }
+        } else {
+            deltaCountdown
         }
 
         val activePrayerTime = if (language == "ar") WidgetTypographyRenderer.toArabicDigits(prayerTime) else prayerTime
@@ -343,7 +378,7 @@ object PrayerWidgetUpdater {
             dynamicProgressPercent = dynamicProgressPercent,
             previousPrayerSummary = finalPrevSummary,
             progressPercentText = finalPercentText,
-            deltaCountdownText = deltaCountdown
+            deltaCountdownText = finalDeltaCountdown
         )
     }
 

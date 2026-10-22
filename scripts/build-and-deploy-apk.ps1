@@ -153,7 +153,20 @@ if (-not $SkipInstall) {
 
         Write-Host "  - Installation de walasr.apk..." -ForegroundColor Cyan
 
-        adb install -r -d $targetApk
+        $installOutput = adb install -r -d $targetApk 2>&1 | Out-String
+        Write-Host $installOutput.Trim() -ForegroundColor Gray
+
+        if ($installOutput -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
+            Write-Host "  [!] Signature incompatible avec la version existante sur le telephone." -ForegroundColor Yellow
+            Write-Host "      Desinstallation de l'ancienne version..." -ForegroundColor Yellow
+            adb uninstall com.walasr.app | Out-Null
+            $installOutput = adb install $targetApk 2>&1 | Out-String
+            Write-Host $installOutput.Trim() -ForegroundColor Gray
+        }
+
+        if ($installOutput -match "Failure") {
+            throw "Echec critique de l'installation ADB : $installOutput"
+        }
 
         Write-Host "  - Lancement de l'application..." -ForegroundColor Cyan
 

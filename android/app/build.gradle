@@ -3,10 +3,10 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
-def uploadStoreFile = findProperty('WALASR_UPLOAD_STORE_FILE') ?: System.getenv('WALASR_UPLOAD_STORE_FILE')
-def uploadStorePassword = findProperty('WALASR_UPLOAD_STORE_PASSWORD') ?: System.getenv('WALASR_UPLOAD_STORE_PASSWORD')
-def uploadKeyAlias = findProperty('WALASR_UPLOAD_KEY_ALIAS') ?: System.getenv('WALASR_UPLOAD_KEY_ALIAS')
-def uploadKeyPassword = findProperty('WALASR_UPLOAD_KEY_PASSWORD') ?: System.getenv('WALASR_UPLOAD_KEY_PASSWORD')
+def uploadStoreFile = (findProperty('WALASR_UPLOAD_STORE_FILE') ?: System.getenv('WALASR_UPLOAD_STORE_FILE'))?.trim()
+def uploadStorePassword = (findProperty('WALASR_UPLOAD_STORE_PASSWORD') ?: System.getenv('WALASR_UPLOAD_STORE_PASSWORD'))?.trim()
+def uploadKeyAlias = (findProperty('WALASR_UPLOAD_KEY_ALIAS') ?: System.getenv('WALASR_UPLOAD_KEY_ALIAS') ?: findProperty('WALASR_KEY_ALIAS') ?: System.getenv('WALASR_KEY_ALIAS'))?.trim()
+def uploadKeyPassword = (findProperty('WALASR_UPLOAD_KEY_PASSWORD') ?: System.getenv('WALASR_UPLOAD_KEY_PASSWORD'))?.trim()
 def releaseSigningConfigured = [uploadStoreFile, uploadStorePassword, uploadKeyAlias, uploadKeyPassword].every { it }
 
 /**

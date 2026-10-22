@@ -50,7 +50,44 @@ jobs:
       - name: ⚙️ Permissions d'exécution gradlew
         run: chmod +x android/gradlew
 
+      - name: 🔐 Décodage et vérification du Keystore Release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WALASR_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64_ALT: ${{ secrets.WALASR_UPLOAD_STORE_BASE64 }}
+          STORE_PASS: ${{ secrets.WALASR_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.WALASR_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.WALASR_UPLOAD_KEY_PASSWORD }}
+        run: |
+          RAW_B64="${KEYSTORE_BASE64:-$KEYSTORE_BASE64_ALT}"
+          if [ -z "$RAW_B64" ]; then
+            echo "::error::Aucun secret WALASR_KEYSTORE_BASE64 trouvé dans le dépôt GitHub."
+            exit 1
+          fi
+
+          # Décodage propre en Base64 sans altération
+          printf "%s" "$RAW_B64" | tr -d '\r\n ' | base64 --decode > android/app/walasr-release-key.keystore
+          echo "Taille du keystore décodé : $(wc -c < android/app/walasr-release-key.keystore) octets"
+
+          # Nettoyage et suppression d'éventuels retours chariot / espaces parasites
+          CLEAN_STORE_PASS=$(printf "%s" "$STORE_PASS" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+          CLEAN_KEY_ALIAS=$(printf "%s" "$KEY_ALIAS" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+          CLEAN_KEY_PASS=$(printf "%s" "$KEY_PASS" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+
+          echo "Longueur de STORE_PASS : ${#CLEAN_STORE_PASS} caractères (attendu: 17)"
+          ALIAS_CHECK="${CLEAN_KEY_ALIAS:-walasr-key}"
+          echo "Alias utilisé pour le test : $ALIAS_CHECK"
+
+          # Vérification immédiate avec keytool avant de lancer le build Gradle
+          keytool -list -keystore android/app/walasr-release-key.keystore -storepass "$CLEAN_STORE_PASS" -alias "$ALIAS_CHECK"
+          echo "✅ Keystore et mot de passe validés avec succès par keytool."
+
       - name: 🚀 Compilation Android Release APK
+        env:
+          WALASR_UPLOAD_STORE_FILE: ${{ github.workspace }}/android/app/walasr-release-key.keystore
+          WALASR_UPLOAD_STORE_PASSWORD: ${{ secrets.WALASR_UPLOAD_STORE_PASSWORD }}
+          WALASR_UPLOAD_KEY_ALIAS: ${{ secrets.WALASR_KEY_ALIAS }}
+          WALASR_KEY_ALIAS: ${{ secrets.WALASR_KEY_ALIAS }}
+          WALASR_UPLOAD_KEY_PASSWORD: ${{ secrets.WALASR_UPLOAD_KEY_PASSWORD }}
         run: |
           cd android
           ./gradlew assembleRelease --no-daemon

@@ -39,6 +39,12 @@ Cette version majeure parachève l'intégration native d'un module d'accès, de 
 
 ---
 
+### 📱 Widgets Android & Expérience Visuelle
+- **Précision des repères astronomiques nocturnes** :
+  - Sur les grands widgets Dashboard (4x4) et Céleste (4x3), la barre de progression explicite désormais les étapes nocturnes (`Milieu nuit (- 36 min)`, `Dernier tiers (- 1h45)`) pour une lecture limpide et sans ambiguïté avec le décompte du Fajr.
+
+---
+
 ### 🌐 Documentation & Publications Externes
 - **Guides Officiels & Dépôt GitHub** :
   - Actualisation des guides et documents multilingues (`README.md`, `README.en.md`, `README.ar.md`).
