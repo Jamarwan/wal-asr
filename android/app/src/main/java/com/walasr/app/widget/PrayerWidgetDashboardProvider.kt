@@ -41,7 +41,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 340)
             val bannerWidthDp = (minWidthDp - 18f).coerceAtLeast(260f)
-            val bannerAspect = bannerWidthDp / 136f
+            val bannerAspect = bannerWidthDp / 146f
             val targetW = Math.max((bannerWidthDp * density * 2f).toInt(), 1200)
             val targetH = (targetW / bannerAspect).toInt()
             val views = buildViews(context, targetW, targetH)
@@ -59,7 +59,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
         val density = context.resources.displayMetrics.density
         val minWidthDp = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 340)
         val bannerWidthDp = (minWidthDp - 18f).coerceAtLeast(260f)
-        val bannerAspect = bannerWidthDp / 136f
+        val bannerAspect = bannerWidthDp / 146f
         val targetW = Math.max((bannerWidthDp * density * 2f).toInt(), 1200)
         val targetH = (targetW / bannerAspect).toInt()
         val views = buildViews(context, targetW, targetH)
@@ -101,7 +101,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     val options = mgr.getAppWidgetOptions(id)
                     val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 340)
                     val bannerWidthDp = (minWidthDp - 18f).coerceAtLeast(260f)
-                    val bannerAspect = bannerWidthDp / 136f
+                    val bannerAspect = bannerWidthDp / 146f
                     val targetW = Math.max((bannerWidthDp * density * 2f).toInt(), 1200)
                     val targetH = (targetW / bannerAspect).toInt()
                     val views = buildViews(context, targetW, targetH)
@@ -110,7 +110,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             }
         }
 
-        fun buildViews(context: Context, targetWidth: Int = 1200, targetHeight: Int = 508): RemoteViews {
+        fun buildViews(context: Context, targetWidth: Int = 1200, targetHeight: Int = 545): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.prayer_widget_dashboard)
             val prefs = context.getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
             val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null)

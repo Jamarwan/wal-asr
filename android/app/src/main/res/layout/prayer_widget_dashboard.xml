@@ -30,14 +30,14 @@
         <FrameLayout
             android:id="@+id/widget_dashboard_banner_frame"
             android:layout_width="match_parent"
-            android:layout_height="136dp">
+            android:layout_height="146dp">
 
             <!-- Bitmap de la bannière céleste dynamique (ciel + soleil/lune + dunes avec coins arrondis) -->
             <ImageView
                 android:id="@+id/widget_dashboard_banner"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:scaleType="centerCrop"
+                android:scaleType="fitCenter"
                 android:contentDescription="@null"
                 android:importantForAccessibility="no" />
 
