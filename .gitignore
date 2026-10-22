@@ -12,6 +12,8 @@ builds/
 *.apk
 .kotlin/
 android/.kotlin/
+.settings/
+android/.settings/
 scratch_*
 *.tmp
 ~$*
