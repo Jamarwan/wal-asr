@@ -271,6 +271,7 @@ function MainScreen({
   const isRTL = t.isRTL;
 
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
+  const [hasVisitedMoon, setHasVisitedMoon] = useState(false);
   const previousTabRef = useRef<Tab>('dashboard');
 
   const dismissQibla = useCallback(() => {
@@ -918,6 +919,9 @@ function MainScreen({
         previousTabRef.current = activeTab;
       }
     }
+    if (tabKey === 'moon') {
+      setHasVisitedMoon(true);
+    }
     setActiveTab(tabKey);
     mainScrollRef.current?.scrollTo({ y: 0, animated: false });
   };
@@ -1328,26 +1332,29 @@ function MainScreen({
             </>
           )}
 
-          {activeTab === 'moon' && (
-            <MoonTabContainer
-              now={now}
-              settings={settings}
-              activeLat={activeLat}
-              activeLon={activeLon}
-              activeCityName={activeCityName}
-              ephem={ephem}
-              prayer={prayer}
-              weather={weather}
-              onOpenQuranToAyah={(surah, ayah) => {
-                setFloatingDismissed(false);
-                setQuranModalVisible(true);
-                quranAudio.setCurrentAyah(surah, ayah);
-              }}
-              onPlayAyah={(surah, ayah) => {
-                quranAudio.togglePlaySingleAyah(surah, ayah);
-              }}
-            />
-          )}
+          {hasVisitedMoon ? (
+            <View style={{ display: activeTab === 'moon' ? 'flex' : 'none' }}>
+              <MoonTabContainer
+                isActive={activeTab === 'moon'}
+                now={now}
+                settings={settings}
+                activeLat={activeLat}
+                activeLon={activeLon}
+                activeCityName={activeCityName}
+                ephem={ephem}
+                prayer={prayer}
+                weather={weather}
+                onOpenQuranToAyah={(surah, ayah) => {
+                  setFloatingDismissed(false);
+                  setQuranModalVisible(true);
+                  quranAudio.setCurrentAyah(surah, ayah);
+                }}
+                onPlayAyah={(surah, ayah) => {
+                  quranAudio.togglePlaySingleAyah(surah, ayah);
+                }}
+              />
+            </View>
+          ) : null}
 
           {activeTab === 'qibla' && (
             <>

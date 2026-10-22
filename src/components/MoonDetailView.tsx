@@ -55,6 +55,7 @@ import {
 } from '../lib/i18n/translations';
 
 interface Props {
+  isActive?: boolean;
   lat: number;
   lon: number;
   cityName?: string;
@@ -236,6 +237,7 @@ function formatLocationLocalTime(
 const QUARTER_TO_CODE = ['NEW_MOON', 'FIRST_QUARTER', 'FULL_MOON', 'LAST_QUARTER'];
 
 export const MoonDetailView: React.FC<Props> = ({
+  isActive = true,
   lat,
   lon,
   cityName,
@@ -283,11 +285,13 @@ export const MoonDetailView: React.FC<Props> = ({
   const effectiveCityName =
     cityName || (isRTL ? 'الموقع الحالي' : language === 'en' ? 'Current location' : 'Position actuelle');
 
-  // Real-time ticking every second for celestial observatory precision
+  // Keep the live clock current only while this tab is visible.
   useEffect(() => {
+    if (!isActive) return;
+    setNow(new Date());
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [isActive]);
 
   // Coordonnées actives selon le mode choisi (Position locale ou Sainte Kaaba)
   const activeLat = viewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
@@ -354,8 +358,10 @@ export const MoonDetailView: React.FC<Props> = ({
     return getMoonAstronomicalData(activeLat, activeLon, now, activeOffsetMinutes);
   }, [activeLat, activeLon, now, activeOffsetMinutes]);
 
-  // Éphémérides physiques complètes recalculées pour l'observateur actif (rafraîchi chaque minute)
+  // Reuse app-level ephemerides locally; recalculate only for the Kaaba perspective.
   const activeEphem = useMemo(() => {
+    if (viewMode === 'local' && ephem) return ephem;
+
     return calculateEphemeris(
       activeLat,
       activeLon,
@@ -381,7 +387,7 @@ export const MoonDetailView: React.FC<Props> = ({
       language,
       viewMode === 'kaaba' ? 'Asia/Riyadh' : timezone
     );
-  }, [activeLat, activeLon, minuteKey, activeOffsetMinutes, weatherCache, language, viewMode, timezone]);
+  }, [activeLat, activeLon, minuteKey, activeOffsetMinutes, weatherCache, language, viewMode, timezone, ephem]);
   const currentFractionDisplay = moon.fractionPct
     ? moon.fractionPct.replace('%', '')
     : (moon.illumFraction * 100).toFixed(1).replace('.', ',');
