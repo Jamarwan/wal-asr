@@ -26,6 +26,10 @@ export interface XEphemEarthTerminatorCardProps {
 export const MAP_W = 360;
 export const MAP_H = 180;
 
+export function getVisibleMapMarkerX(x: number, margin = 13): number {
+  return Math.max(margin, Math.min(MAP_W - margin, x));
+}
+
 export function formatCoord(deg: number, isLat: boolean, isRTL: boolean): string {
   const abs = Math.abs(deg);
   const d = Math.floor(abs);
@@ -177,6 +181,8 @@ export function XEphemEarthTerminatorCard({
 
   const moonX = ((ephem.moonLng + 180) % 360);
   const moonY = 90 - ephem.moonLat;
+  const visibleMoonX = getVisibleMapMarkerX(moonX);
+  const moonLabelOffset = moonX > visibleMoonX ? -8 : moonX < visibleMoonX ? 8 : 0;
 
   const siteX = ((lon + 180) % 360);
   const siteY = 90 - lat;
@@ -373,8 +379,14 @@ export function XEphemEarthTerminatorCard({
                 opacity="0.35"
               />
               {/* Tracé d'anneau de visée / ciblage */}
+              {visibleMoonX !== moonX && (
+                <>
+                  <Line x1={moonX} y1={moonY} x2={visibleMoonX} y2={moonY} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.8" />
+                  <Circle cx={moonX} cy={moonY} r="2" fill="#CBD5E1" />
+                </>
+              )}
               <Circle
-                cx={moonX}
+                cx={visibleMoonX}
                 cy={moonY}
                 r="10"
                 fill="none"
@@ -384,15 +396,15 @@ export function XEphemEarthTerminatorCard({
                 opacity="0.75"
               />
               {/* Réticule de visée fin */}
-              <Line x1={moonX - 13} y1={moonY} x2={moonX - 9} y2={moonY} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
-              <Line x1={moonX + 9} y1={moonY} x2={moonX + 13} y2={moonY} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
-              <Line x1={moonX} y1={moonY - 13} x2={moonX} y2={moonY - 9} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
-              <Line x1={moonX} y1={moonY + 9} x2={moonX} y2={moonY + 13} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
+              <Line x1={visibleMoonX - 13} y1={moonY} x2={visibleMoonX - 9} y2={moonY} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
+              <Line x1={visibleMoonX + 9} y1={moonY} x2={visibleMoonX + 13} y2={moonY} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
+              <Line x1={visibleMoonX} y1={moonY - 13} x2={visibleMoonX} y2={moonY - 9} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
+              <Line x1={visibleMoonX} y1={moonY + 9} x2={visibleMoonX} y2={moonY + 13} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
 
               {/* Icône PNG de la Lune */}
               <SvgImage
                 href={MOON_IMG}
-                x={moonX - 6}
+                x={visibleMoonX - 6}
                 y={moonY - 6}
                 width="12"
                 height="12"
@@ -401,12 +413,12 @@ export function XEphemEarthTerminatorCard({
 
               {/* Libellé discret */}
               <SvgText
-                x={moonX}
+                x={visibleMoonX + moonLabelOffset}
                 y={Math.min(174, moonY + 16)}
                 fontSize="7"
                 fontWeight="800"
                 fill="#E2E8F0"
-                textAnchor="middle"
+                textAnchor={moonLabelOffset < 0 ? 'end' : moonLabelOffset > 0 ? 'start' : 'middle'}
               >
                 {isRTL ? 'السمت القمري' : language === 'en' ? 'Moon' : 'Lune'}
               </SvgText>
