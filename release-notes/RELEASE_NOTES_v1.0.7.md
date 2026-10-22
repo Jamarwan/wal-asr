@@ -18,6 +18,8 @@ Une lecture plus cohérente du passage solaire près du zénith de la Kaaba, ave
 ### 🎨 Thèmes, ergonomie & multilingue
 - Les explications du phénomène ont été harmonisées en français, anglais et arabe.
 - Les vues de la journée conservent les cas sans lever ou coucher, notamment en région polaire.
+- L’onglet Lune s’affiche sans délai artificiel et conserve son état après sa première ouverture ; ses données locales réutilisent les éphémérides actualisées par l’application.
+- L’horloge astronomique détaillée s’actualise pendant que l’onglet est visible et se recale immédiatement à son retour.
 
 ---
 
