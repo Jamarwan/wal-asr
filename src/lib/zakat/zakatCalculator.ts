@@ -27,23 +27,55 @@ export const SHARIA_CONSTANTS = {
 export function calculateZakat(inputs: ZakatInputs): ZakatCalculationResult {
   const ratesState = getCurrentRatesState();
   const autoPrices = getCalculatedPricesForCurrency(inputs.currency, ratesState);
+  const isValidPrice = (value: number | undefined): value is number =>
+    value !== undefined &&
+    Number.isFinite(value) &&
+    value > 0 &&
+    value <= Number.MAX_SAFE_INTEGER;
 
   // Prix effectif : personnalisé si l'utilisateur l'a forcé, sinon le cours en temps réel
   const goldPricePerGram24k =
-    inputs.customGoldPricePerGram24k !== undefined && inputs.customGoldPricePerGram24k > 0
+    isValidPrice(inputs.customGoldPricePerGram24k)
       ? inputs.customGoldPricePerGram24k
       : autoPrices.goldPricePerGram24k;
 
   const silverPricePerGram =
-    inputs.customSilverPricePerGram !== undefined && inputs.customSilverPricePerGram > 0
+    isValidPrice(inputs.customSilverPricePerGram)
       ? inputs.customSilverPricePerGram
       : autoPrices.silverPricePerGram;
 
+  const hasValidGoldPrice = isValidPrice(inputs.customGoldPricePerGram24k)
+    ? true
+    : autoPrices.hasValidGoldPrice;
+  const hasValidSilverPrice = isValidPrice(inputs.customSilverPricePerGram)
+    ? true
+    : autoPrices.hasValidSilverPrice;
+  const hasValidNisabPrice =
+    inputs.nisabStandard === 'gold' ? hasValidGoldPrice : hasValidSilverPrice;
+  const validInputAmount = (value: number): boolean =>
+    Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
+  const hasValidInputValues =
+    inputs.hasValidInputs &&
+    [
+      inputs.gold24kGrams,
+      inputs.gold22kGrams,
+      inputs.gold21kGrams,
+      inputs.gold18kGrams,
+      inputs.silverGrams,
+      inputs.cashInHand,
+      inputs.bankSavings,
+      inputs.recoverableDebts,
+      inputs.businessInventory,
+      inputs.investments,
+      inputs.immediateDebts,
+    ].every(validInputAmount);
+  const amountOrZero = (value: number): number => (validInputAmount(value) ? value : 0);
+
   // 1. Conversion de tous les carats d'or en équivalent or pur (24K)
-  const g24 = Math.max(0, inputs.gold24kGrams || 0);
-  const g22 = Math.max(0, inputs.gold22kGrams || 0);
-  const g21 = Math.max(0, inputs.gold21kGrams || 0);
-  const g18 = Math.max(0, inputs.gold18kGrams || 0);
+  const g24 = amountOrZero(inputs.gold24kGrams);
+  const g22 = amountOrZero(inputs.gold22kGrams);
+  const g21 = amountOrZero(inputs.gold21kGrams);
+  const g18 = amountOrZero(inputs.gold18kGrams);
 
   const totalGoldPureEquivalentGrams =
     g24 * SHARIA_CONSTANTS.KARAT_PURITY.k24 +
@@ -54,40 +86,65 @@ export function calculateZakat(inputs: ZakatInputs): ZakatCalculationResult {
   const goldValue = totalGoldPureEquivalentGrams * goldPricePerGram24k;
 
   // 2. Évaluation de l'argent métal
-  const silverGrams = Math.max(0, inputs.silverGrams || 0);
+  const silverGrams = amountOrZero(inputs.silverGrams);
   const silverValue = silverGrams * silverPricePerGram;
 
   const totalPreciousMetalsValue = goldValue + silverValue;
 
   // 3. Évaluation des liquidités & de l'épargne
-  const cashInHand = Math.max(0, inputs.cashInHand || 0);
-  const bankSavings = Math.max(0, inputs.bankSavings || 0);
-  const recoverableDebts = Math.max(0, inputs.recoverableDebts || 0);
+  const cashInHand = amountOrZero(inputs.cashInHand);
+  const bankSavings = amountOrZero(inputs.bankSavings);
+  const recoverableDebts = amountOrZero(inputs.recoverableDebts);
   const totalCashAndSavings = cashInHand + bankSavings + recoverableDebts;
 
   // 4. Évaluation des biens commerciaux & investissements
-  const businessInventory = Math.max(0, inputs.businessInventory || 0);
-  const investments = Math.max(0, inputs.investments || 0);
+  const businessInventory = amountOrZero(inputs.businessInventory);
+  const investments = amountOrZero(inputs.investments);
   const totalBusinessAndInvestments = businessInventory + investments;
 
   // 5. Total brut et déduction des dettes échues
   const totalGrossAssets = totalPreciousMetalsValue + totalCashAndSavings + totalBusinessAndInvestments;
-  const immediateDebts = Math.max(0, inputs.immediateDebts || 0);
+  const immediateDebts = amountOrZero(inputs.immediateDebts);
   const netZakatableWealth = Math.max(0, totalGrossAssets - immediateDebts);
 
-  const hasValidMetalRates =
-    (inputs.customGoldPricePerGram24k !== undefined && inputs.customGoldPricePerGram24k > 0) ||
-    autoPrices.hasValidRates;
-
   // 6. Calcul du seuil de Nissâb (uniquement si les cours sont réels ou saisis manuellement)
-  const nisabThreshold = !hasValidMetalRates
+  const nisabThreshold = !hasValidNisabPrice
     ? 0
     : inputs.nisabStandard === 'silver'
       ? SHARIA_CONSTANTS.NISAB_SILVER_GRAMS * silverPricePerGram
       : SHARIA_CONSTANTS.NISAB_GOLD_GRAMS * goldPricePerGram24k;
+  const hasValidMetalRates =
+    hasValidNisabPrice &&
+    (totalGoldPureEquivalentGrams === 0 || hasValidGoldPrice) &&
+    (silverGrams === 0 || hasValidSilverPrice) &&
+    Number.isFinite(nisabThreshold) &&
+    nisabThreshold > 0 &&
+    nisabThreshold <= Number.MAX_SAFE_INTEGER;
+  const hasValidInputs =
+    hasValidInputValues &&
+    [
+      totalGoldPureEquivalentGrams,
+      goldValue,
+      silverValue,
+      totalPreciousMetalsValue,
+      totalCashAndSavings,
+      totalBusinessAndInvestments,
+      totalGrossAssets,
+      netZakatableWealth,
+    ].every(
+      (value) =>
+        Number.isFinite(value) &&
+        value >= 0 &&
+        value <= Number.MAX_SAFE_INTEGER
+    );
+  const roundSafe = (value: number): number =>
+    Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER
+      ? Math.round(value * 100) / 100
+      : 0;
 
   // 7. Éligibilité et montant de la Zakat
-  const isEligibleForZakat = hasValidMetalRates && netZakatableWealth >= nisabThreshold && netZakatableWealth > 0;
+  const isNisabReached = hasValidMetalRates && netZakatableWealth >= nisabThreshold && netZakatableWealth > 0;
+  const isEligibleForZakat = hasValidInputs && isNisabReached && inputs.isHawlComplete;
   const zakatDue = isEligibleForZakat ? netZakatableWealth * SHARIA_CONSTANTS.ZAKAT_RATE : 0;
 
   return {
@@ -95,20 +152,25 @@ export function calculateZakat(inputs: ZakatInputs): ZakatCalculationResult {
     nisabStandard: inputs.nisabStandard,
     goldPricePerGram24k,
     silverPricePerGram,
-    totalGoldPureEquivalentGrams: Math.round(totalGoldPureEquivalentGrams * 100) / 100,
-    goldValue: Math.round(goldValue * 100) / 100,
-    silverValue: Math.round(silverValue * 100) / 100,
-    totalPreciousMetalsValue: Math.round(totalPreciousMetalsValue * 100) / 100,
-    totalCashAndSavings: Math.round(totalCashAndSavings * 100) / 100,
-    totalBusinessAndInvestments: Math.round(totalBusinessAndInvestments * 100) / 100,
-    totalGrossAssets: Math.round(totalGrossAssets * 100) / 100,
-    immediateDebts: Math.round(immediateDebts * 100) / 100,
-    netZakatableWealth: Math.round(netZakatableWealth * 100) / 100,
-    nisabThreshold: Math.round(nisabThreshold * 100) / 100,
+    totalGoldPureEquivalentGrams: roundSafe(totalGoldPureEquivalentGrams),
+    goldValue: roundSafe(goldValue),
+    silverValue: roundSafe(silverValue),
+    totalPreciousMetalsValue: roundSafe(totalPreciousMetalsValue),
+    totalCashAndSavings: roundSafe(totalCashAndSavings),
+    totalBusinessAndInvestments: roundSafe(totalBusinessAndInvestments),
+    totalGrossAssets: roundSafe(totalGrossAssets),
+    immediateDebts: roundSafe(immediateDebts),
+    netZakatableWealth: roundSafe(netZakatableWealth),
+    nisabThreshold: hasValidMetalRates ? roundSafe(nisabThreshold) : 0,
+    isNisabReached,
+    isHawlComplete: inputs.isHawlComplete,
     isEligibleForZakat,
     zakatRate: SHARIA_CONSTANTS.ZAKAT_RATE,
-    zakatDue: Math.round(zakatDue * 100) / 100,
+    zakatDue: roundSafe(zakatDue),
     hasValidMetalRates,
+    hasValidGoldPrice,
+    hasValidSilverPrice,
+    hasValidInputs,
   };
 }
 
@@ -126,4 +188,3 @@ export function formatCurrencyAmount(
   const standard = parts.join(decimals > 0 ? (isRTL ? '٫' : '.') : '');
   return isRTL ? toArabicDigits(standard) : standard;
 }
-

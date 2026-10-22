@@ -87,6 +87,8 @@ export const ZAKAT_CURRENCIES: CurrencyConfig[] = [
 export interface ZakatInputs {
   currency: ZakatCurrency;
   nisabStandard: ZakatNisabStandard;
+  isHawlComplete: boolean;
+  hasValidInputs: boolean;
   customGoldPricePerGram24k?: number;
   customSilverPricePerGram?: number;
   // Or (grammes)
@@ -125,10 +127,15 @@ export interface ZakatCalculationResult {
   netZakatableWealth: number;
   // Seuil du Nissâb & Statut
   nisabThreshold: number;
+  isNisabReached: boolean;
+  isHawlComplete: boolean;
   isEligibleForZakat: boolean;
   zakatRate: number; // 0.025 (2.5%)
   zakatDue: number;
   hasValidMetalRates: boolean;
+  hasValidGoldPrice: boolean;
+  hasValidSilverPrice: boolean;
+  hasValidInputs: boolean;
 }
 
 export interface ZakatRatesState {
