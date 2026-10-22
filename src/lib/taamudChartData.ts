@@ -63,12 +63,8 @@ export function computeAltitudeDay(
   const start = new Date(dayStartUtcMs);
   let sunriseMinute: number | null = null;
   let sunsetMinute: number | null = null;
-  try {
-    sunriseMinute = toMinute(Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, start, 1)?.date);
-    sunsetMinute = toMinute(Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, start, 1)?.date);
-  } catch {
-    // jour polaire : pas de lever / coucher
-  }
+  sunriseMinute = toMinute(Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, start, 1)?.date);
+  sunsetMinute = toMinute(Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, start, 1)?.date);
 
   const eventMinute = (eventUtc.getTime() - dayStartUtcMs) / 60000;
   const eventAlt = altAt(eventUtc);

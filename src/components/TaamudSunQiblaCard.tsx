@@ -156,9 +156,9 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
   // Calcul de l'année par défaut du prochain cycle de Ta'amud
   const defaultYear = useMemo(() => {
     const now = new Date();
-    const curYear = now.getFullYear();
-    const julyLimit = new Date(Date.UTC(curYear, 6, 17, 12, 0, 0));
-    return now.getTime() > julyLimit.getTime() ? curYear + 1 : curYear;
+    const curYear = now.getUTCFullYear();
+    const events = computeTaamudData(now, KAABA_LAT, KAABA_LNG, 'fr', curYear).events;
+    return events.every((event) => event.isPassed) ? curYear + 1 : curYear;
   }, []);
 
   const [selectedYear, setSelectedYear] = useState<number>(defaultYear);
@@ -387,12 +387,11 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
     const gnomonTopY = Y_HORIZON - gnomonHeight; // 170
 
     // Ombre au sol projetée à l'opposé de la direction solaire
-    const sunAltRad = Math.max(15, hor.altitude) * (Math.PI / 180);
-    const calculatedShadowLen = gnomonHeight / Math.tan(sunAltRad);
-    const shadowLength = Math.max(18, Math.min(60, calculatedShadowLen));
+    const shadowRatio = shadowLengthRatio(hor.altitude);
+    const calculatedShadowLen = Number.isFinite(shadowRatio) ? gnomonHeight * shadowRatio : 0;
+    const shadowLength = Math.min(X_CENTER - X_EAST, calculatedShadowLen);
     const shadowDirection = sunX < X_CENTER ? 1 : -1; // Soleil à l'Est -> Ombre vers l'Ouest
     const shadowEndX = X_CENTER + shadowDirection * shadowLength;
-    const shadowRatio = shadowLengthRatio(hor.altitude);
     const shadowMm = shadowMmPerMeter(Math.max(0, 90 - hor.altitude));
 
     // 6. Position de la Sainte Kaaba (Makkah) et du repère Qibla (Local)
@@ -626,10 +625,10 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               </Text>
               <Text style={[styles.correlationDesc, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                 {isRTL
-                  ? 'مرتان كل عام، يتعامد قرص الشمس تماماً فوق الكعبة المشرفة (٩٠°)، فيشير ظل أي شاخص في كامل نصف الأرض المضاء إلى عكس اتجاه القبلة مباشرة: الوقت يكشف الاتجاه.'
+                  ? 'مرتان كل عام، يقترب مركز الشمس من سمت الكعبة المشرفة إلى أقصى حد سنوي. وفي المواقع التي تكون فيها الشمس فوق الأفق، يشير ظل الشاخص تقريباً إلى عكس اتجاه القبلة.'
                   : isEn
-                  ? 'Twice a year, the sun culminates at the absolute zenith of the Holy Kaaba (90°). At this precise moment, across the sunlit half of the Earth, the shadow of any vertical object points exactly opposite to the Holy Kaaba: time directly reveals the Qibla.'
-                  : 'Deux fois par an, le soleil culmine au zénith absolu de la St Kaaba (90°). À cet instant précis, dans toute la partie éclairée du monde, l’ombre de tout objet vertical pointe exactement à l’opposé de la St Kaaba : le temps révèle directement la Qibla.'}
+                  ? 'Twice a year, the Sun reaches its closest annual approach to the zenith above the Holy Kaaba. Where the Sun is above the horizon, a vertical rod’s shadow points approximately opposite to the Qibla.'
+                  : 'Deux fois par an, le Soleil atteint son rapprochement annuel maximal du zénith au-dessus de la Kaaba. Là où le Soleil est au-dessus de l’horizon, l’ombre d’un bâton vertical indique approximativement la direction opposée à la Qibla.'}
               </Text>
             </View>
           </View>
@@ -1287,25 +1286,29 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 />
 
                 {/* 3. OMBRE PHYSIQUE PROJETÉE SUR LE SOL (OPPOSÉE AU SOLEIL) */}
-                <Line
-                  x1={chartData.gnomonBaseX}
-                  y1="205"
-                  x2={chartData.shadowEndX}
-                  y2="205"
-                  stroke="#000000"
-                  strokeWidth="5"
-                  opacity="0.85"
-                  strokeLinecap="round"
-                />
-                <Line
-                  x1={chartData.gnomonBaseX}
-                  y1="205"
-                  x2={chartData.shadowEndX}
-                  y2="205"
-                  stroke="#F59E0B"
-                  strokeWidth="2.5"
-                  strokeDasharray="3,2"
-                />
+                {chartData.isDaylight && Math.abs(chartData.shadowEndX - chartData.gnomonBaseX) >= 1 ? (
+                  <>
+                    <Line
+                      x1={chartData.gnomonBaseX}
+                      y1="205"
+                      x2={chartData.shadowEndX}
+                      y2="205"
+                      stroke="#000000"
+                      strokeWidth="5"
+                      opacity="0.85"
+                      strokeLinecap="round"
+                    />
+                    <Line
+                      x1={chartData.gnomonBaseX}
+                      y1="205"
+                      x2={chartData.shadowEndX}
+                      y2="205"
+                      stroke="#F59E0B"
+                      strokeWidth="2.5"
+                      strokeDasharray="3,2"
+                    />
+                  </>
+                ) : null}
                 {/* Cartouche Badge Ombre haute lisibilité */}
                 <Rect
                   x="178"
@@ -1325,11 +1328,17 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   fontWeight="800"
                   textAnchor="middle"
                 >
-                  {isRTL
-                    ? `الظل ${toArabicDigits(chartData.shadowRatio.toFixed(2))}×`
-                    : isEn
-                      ? `Shadow ${chartData.shadowRatio.toFixed(2)}×`
-                      : `Ombre ${chartData.shadowRatio.toFixed(2)}×`}
+                  {Number.isFinite(chartData.shadowRatio)
+                    ? isRTL
+                      ? `الظل ${toArabicDigits(chartData.shadowRatio.toFixed(2))}×`
+                      : isEn
+                        ? `Shadow ${chartData.shadowRatio.toFixed(2)}×`
+                        : `Ombre ${chartData.shadowRatio.toFixed(2)}×`
+                    : isRTL
+                      ? 'لا يوجد ظل مباشر'
+                      : isEn
+                        ? 'No direct shadow'
+                        : 'Pas d’ombre directe'}
                 </SvgText>
 
                 {/* 4. ALIGNEMENT TERRESTRE DE LA QIBLA (AU SOL, STRICTEMENT OPPOSÉ À L'OMBRE) */}
@@ -1641,6 +1650,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               ? `Shadow ≈ ${selectedEvent.shadowMmPerMeter < 0.05 ? '0' : selectedEvent.shadowMmPerMeter.toFixed(1)} mm/m`
               : `Ombre ≈ ${selectedEvent.shadowMmPerMeter < 0.05 ? '0' : selectedEvent.shadowMmPerMeter.toFixed(1)} mm par mètre de gnomon`
           }
+          shadowMmPerMeter={selectedEvent.shadowMmPerMeter}
           zenithLabel={
             isRTL
               ? `الشمس على بعد ${kaabaZenithOffsetStr} من السمت التام (٩٠°)`

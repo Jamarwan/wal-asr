@@ -399,6 +399,7 @@ export const TaamudShadowCompass: React.FC<TaamudShadowCompassProps> = ({
 export interface TaamudZenithGnomonProps {
   /** Ex. « Ombre ≈ 1,2 mm par mètre de gnomon ». */
   shadowLabel: string;
+  shadowMmPerMeter: number;
   /** Ex. « Soleil à 0°04'03" du zénith ». */
   zenithLabel: string;
   sunImage?: any;
@@ -408,6 +409,7 @@ export interface TaamudZenithGnomonProps {
 
 export const TaamudZenithGnomon: React.FC<TaamudZenithGnomonProps> = ({
   shadowLabel,
+  shadowMmPerMeter,
   zenithLabel,
   sunImage,
   kaabaImage,
@@ -419,6 +421,7 @@ export const TaamudZenithGnomon: React.FC<TaamudZenithGnomonProps> = ({
   const groundY = 154;
   const rodX = 150;
   const rodTop = 90;
+  const shadowLength = ((groundY - rodTop) * shadowMmPerMeter) / 1000;
 
   const panelTop = palette.panelTop || DEFAULT_PANEL_TOP;
   const panelBottom = palette.panelBottom || DEFAULT_PANEL_BOTTOM;
@@ -436,7 +439,7 @@ export const TaamudZenithGnomon: React.FC<TaamudZenithGnomonProps> = ({
           <Stop offset="1" stopColor="#F59E0B" stopOpacity="0" />
         </SvgRadialGradient>
       </Defs>
-      <Rect x="0" y="0" width={W} height={H} rx="12" fill={`url(#bg-${uid})`} />
+      <Rect x="0" y="0" width={W} height={H} rx="12" fill={`url(#sky-${uid})`} />
 
       {/* Soleil au zénith et rayons verticaux */}
       <Circle cx={rodX} cy="36" r="32" fill={`url(#sun-${uid})`} />
@@ -466,7 +469,17 @@ export const TaamudZenithGnomon: React.FC<TaamudZenithGnomonProps> = ({
       {/* Gnomon et ombre infime */}
       <Line x1={rodX} y1={groundY} x2={rodX} y2={rodTop} stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" />
       <Circle cx={rodX} cy={rodTop} r="3.5" fill="#FFFFFF" />
-      <Rect x={rodX + 2} y={groundY} width="1.5" height="3" fill="#000000" opacity="0.9" />
+      {shadowLength >= 0.5 ? (
+        <Line
+          x1={rodX}
+          y1={groundY}
+          x2={rodX + shadowLength}
+          y2={groundY}
+          stroke="#000000"
+          strokeWidth="1"
+          opacity="0.9"
+        />
+      ) : null}
 
       {/* Sainte Kaaba à côté du gnomon */}
       {kaabaImage ? (
@@ -526,7 +539,7 @@ export const TaamudVisibilityMap: React.FC<TaamudVisibilityMapProps> = ({
   const cx = W / 2;
   const cy = 118;
   const R = 96;
-  const MAX_DEG = 150; // le bord de la carte = 150° de la Kaaba
+  const MAX_DEG = 180;
   const rOf = (deg: number) => (Math.min(MAX_DEG, Math.max(0, deg)) / MAX_DEG) * R;
   const dayR = rOf(DAYLIGHT_RADIUS_DEG);
 
