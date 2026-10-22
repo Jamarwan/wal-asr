@@ -80,7 +80,7 @@ import {
 } from './src/notifications/prayerNotifications';
 
 // ▶ JOUR/NUIT : nouveaux imports
-import DynamicBanner from './src/components/DynamicBanner';
+import DynamicBanner, { DYNAMIC_BANNER_HEIGHT } from './src/components/DynamicBanner';
 import { GoldBorderCard } from './src/components/GoldBorderCard';
 
 import { getPrayerTimesForLocation } from './src/lib/prayerService';
@@ -116,7 +116,7 @@ if (
 type Tab = 'dashboard' | 'prayers' | 'weather' | 'ephemeris' | 'moon' | 'qibla' | 'zakat';
 
 // ▶ Hauteur de la bannière d'en-tête (ajuste cette valeur pour la agrandir / réduire)
-const HEADER_HEIGHT = 150;
+const HEADER_HEIGHT = DYNAMIC_BANNER_HEIGHT;
 // ▶ Petit espace entre la barre d'état et la bannière
 const HEADER_TOP_GAP = 4;
 

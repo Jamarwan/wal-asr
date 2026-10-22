@@ -29,6 +29,7 @@ const KAABA_LON = KAABA_LNG;
 const CLEAR_NIGHT_CODES = [800];
 import { GoldBorderCard } from './GoldBorderCard';
 import { GlobalSatelliteCloudLayer } from './GlobalSatelliteCloudLayer';
+import { KaabaWeatherBanner } from './KaabaWeatherBanner';
 import { XEPHEM_WORLD_MAP_D } from '../assets/xephemWorldMapPath';
 import {
   MAP_W,
@@ -574,6 +575,8 @@ export function KaabaObservatoryCard({
           </View>
         </View>
       )}
+
+      <KaabaWeatherBanner weather={kaabaWeather} />
 
       {/* ── 5. Composant Fusionné : Météo Temps Réel & Conditions Célestes (Kaaba) avec Contour Or Métallique Wal-Asr ── */}
       <GoldBorderCard
