@@ -314,11 +314,17 @@ export function KaabaObservatoryCard({
 
         {/* Masse Nuageuse Mondiale par Satellite IR NOAA/RealEarth */}
         {showClouds && (
-          <GlobalSatelliteCloudLayer />
+          <GlobalSatelliteCloudLayer language={language} />
         )}
 
         {/* Couche Nuit, Terminateur & Marqueurs Astronomiques */}
-        <Svg width="100%" height="100%" viewBox="0 0 360 180" style={StyleSheet.absoluteFillObject} pointerEvents="none">
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 360 180"
+          style={[StyleSheet.absoluteFillObject, { zIndex: 2, elevation: 2 }]}
+          pointerEvents="none"
+        >
           <Defs>
             <ClipPath id="kaabaNightMapClip">
               <Rect x="0" y="0" width="360" height="180" rx="20" ry="20" />

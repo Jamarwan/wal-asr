@@ -273,11 +273,17 @@ export function XEphemEarthTerminatorCard({
 
         {/* Couche 2 : Masse Nuageuse Mondiale par Satellite en Direct (RealEarth NOAA/SSEC IR) */}
         {showClouds && (
-          <GlobalSatelliteCloudLayer />
+          <GlobalSatelliteCloudLayer language={language} />
         )}
 
         {/* Couche 3 : Nuit Noire Céleste & Points Astronomiques XEphem */}
-        <Svg width="100%" height="100%" viewBox="0 0 360 180" style={StyleSheet.absoluteFillObject} pointerEvents="none">
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 360 180"
+          style={[StyleSheet.absoluteFillObject, { zIndex: 2, elevation: 2 }]}
+          pointerEvents="none"
+        >
           <Defs>
             <ClipPath id="nightMapClip">
               <Rect x="0" y="0" width="360" height="180" rx="20" ry="20" />

@@ -233,7 +233,7 @@ object BannerWidgetRenderer {
 
             // Soleil
             if (sunAlt >= -6f) {
-                sb.append("""<g id="wa-sun" transform="translate($sunX, $sunY) scale(1.105, 1.0)">""")
+                sb.append("""<g id="wa-sun" transform="translate($sunX, $sunY)">""")
                 sb.append("""<circle cx="0" cy="0" r="48" fill="#FFF9C4" opacity="0.30"/>""")
                 sb.append("""<circle cx="0" cy="0" r="30" fill="#FFF59D" opacity="0.55"/>""")
                 sb.append("""<circle cx="0" cy="0" r="18" fill="#FFFFFF"/>""")
@@ -255,7 +255,7 @@ object BannerWidgetRenderer {
         } else {
             // Repli standard si aucune télémétrie n'est fournie
             if (sunAlt >= -6f) {
-                sb.append("""<g id="wa-sun" transform="translate(1020, 180) scale(1.105, 1.0)">""")
+                sb.append("""<g id="wa-sun" transform="translate(1020, 180)">""")
                 sb.append("""<circle cx="0" cy="0" r="48" fill="#FFF9C4" opacity="0.30"/>""")
                 sb.append("""<circle cx="0" cy="0" r="30" fill="#FFF59D" opacity="0.55"/>""")
                 sb.append("""<circle cx="0" cy="0" r="18" fill="#FFFFFF"/>""")
@@ -263,46 +263,6 @@ object BannerWidgetRenderer {
             }
         }
         return sb.toString()
-    }
-
-    /**
-     * Ajuste le ratio d'aspect du composant Soleil spécifiquement pour les widgets Android.
-     * Compense la compression horizontale introduite par fitXY dans le RemoteViews ImageView,
-     * garantissant ainsi un disque solaire et un halo parfaitement circulaires (1:1) à l'écran.
-     * N'affecte aucunement la bannière de l'application.
-     */
-    fun adjustSunRatioForWidget(svgText: String, ratio: Float = 1.105f): String {
-        if (svgText.isEmpty() || !svgText.contains("wa-sun")) return svgText
-
-        val pattern = Regex("""<g\b([^>]*\bid=["']wa-sun["'][^>]*)>(.*?)</g>""", RegexOption.DOT_MATCHES_ALL)
-        val match = pattern.find(svgText) ?: return svgText
-
-        val attrs = match.groupValues[1]
-        val inner = match.groupValues[2]
-
-        if (attrs.contains("scale(")) return svgText
-
-        val cxRegex = Regex("""cx=["']?([0-9.]+)["']?""")
-        val cyRegex = Regex("""cy=["']?([0-9.]+)["']?""")
-        val cx = cxRegex.find(inner)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
-        val cy = cyRegex.find(inner)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
-
-        val transformStr = if (cx == 0f && cy == 0f) {
-            "scale(${ratio}, 1.0)"
-        } else {
-            "translate(${cx}, ${cy}) scale(${ratio}, 1.0) translate(-${cx}, -${cy})"
-        }
-
-        val newAttrs = if (attrs.contains("transform=")) {
-            attrs.replace(Regex("""transform=(["'])(.*?)\1""")) { m ->
-                "transform=${m.groupValues[1]}${m.groupValues[2]} $transformStr${m.groupValues[1]}"
-            }
-        } else {
-            "$attrs transform=\"$transformStr\""
-        }
-
-        val newGroup = "<g $newAttrs>$inner</g>"
-        return svgText.substring(0, match.range.first) + newGroup + svgText.substring(match.range.last + 1)
     }
 
     private fun adjustSkyBodiesProjection(svgText: String, targetViewBoxY: Int): String {
@@ -374,7 +334,7 @@ object BannerWidgetRenderer {
         val vy = 500 - vh
 
         // Adapter dynamiquement le viewBox et le rectangle de ciel pour couvrir 100% de la surface du widget sans interstice
-        var processedSvg = adjustSunRatioForWidget(rawSvgToRender, 1.105f)
+        var processedSvg = rawSvgToRender
         if (processedSvg.isNotEmpty()) {
             processedSvg = processedSvg.replace(Regex("""viewBox="[^"]*""""), """viewBox="0 $vy 1470 $vh"""")
             processedSvg = processedSvg.replace(Regex("""<rect\b(?=[^>]*\bfill="url\(#wa-sky\)"[^>]*)[^>]*\/>""")) {

@@ -1,7 +1,8 @@
-import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { SupportedLanguage } from '../lib/i18n/translations';
 
-const TILE_URL = 'https://realearth.ssec.wisc.edu/tiles/globalir/{z}/{x}/{y}.png';
+const TILE_URL = 'https://realearth.ssec.wisc.edu/tiles/{product}/1/{x}/{y}.png';
 const MERCATOR_LATITUDE_LIMIT = 85.05112878;
 const POLAR_MARGIN_PERCENT = ((90 - MERCATOR_LATITUDE_LIMIT) / 180) * 100;
 const MERCATOR_BAND_PERCENT = (MERCATOR_LATITUDE_LIMIT / 180) * 100;
@@ -13,37 +14,105 @@ const TILES = [
   { x: 1, y: 1, left: '50%', top: '50%' },
 ] as const;
 
-export function GlobalSatelliteCloudLayer() {
+type TileId = `${number}-${number}`;
+
+export function GlobalSatelliteCloudLayer({ language = 'fr' }: { language?: SupportedLanguage }) {
+  const [fallbackTiles, setFallbackTiles] = useState<Partial<Record<TileId, boolean>>>({});
+  const [failedTiles, setFailedTiles] = useState<Partial<Record<TileId, boolean>>>({});
+  const failedCount = TILES.filter((tile) => failedTiles[`${tile.x}-${tile.y}`]).length;
+
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFillObject}>
-      {TILES.map((tile) => (
-        <Image
-          key={`${tile.x}-${tile.y}`}
-          source={{ uri: TILE_URL.replace('{z}', '1').replace('{x}', String(tile.x)).replace('{y}', String(tile.y)) }}
-          style={[
-            styles.tile,
-            {
-              left: tile.left,
-              top: tile.top,
-              width: '50%',
-              height: `${MERCATOR_BAND_PERCENT}%`,
-            },
-          ]}
-          resizeMode="stretch"
-          onError={({ nativeEvent }) => {
-            console.warn(
-              `[GlobalSatelliteCloudLayer] RealEarth tile 1/${tile.x}/${tile.y} failed: ${nativeEvent.error}`
-            );
-          }}
-        />
-      ))}
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFillObject, styles.layer]}
+    >
+      {TILES.map((tile) => {
+        const tileId: TileId = `${tile.x}-${tile.y}`;
+        const useFallback = fallbackTiles[tileId] === true;
+        const product = useFallback ? 'globalir-avn' : 'globalir';
+
+        return (
+          <Image
+            key={`${tileId}-${product}`}
+            source={{
+              uri: TILE_URL
+                .replace('{product}', product)
+                .replace('{x}', String(tile.x))
+                .replace('{y}', String(tile.y)),
+            }}
+            style={[
+              styles.tile,
+              {
+                left: tile.left,
+                top: tile.top,
+                width: '50%',
+                height: `${MERCATOR_BAND_PERCENT}%`,
+              },
+            ]}
+            resizeMode="stretch"
+            onLoad={() => {
+              setFailedTiles((current) => {
+                if (!current[tileId]) return current;
+                const next = { ...current };
+                delete next[tileId];
+                return next;
+              });
+            }}
+            onError={({ nativeEvent }) => {
+              if (!useFallback) {
+                console.warn(
+                  `[GlobalSatelliteCloudLayer] globalir 1/${tile.x}/${tile.y} failed: ${nativeEvent.error}; retrying globalir-avn`
+                );
+                setFallbackTiles((current) => ({ ...current, [tileId]: true }));
+                return;
+              }
+
+              console.warn(
+                `[GlobalSatelliteCloudLayer] globalir-avn 1/${tile.x}/${tile.y} failed: ${nativeEvent.error}`
+              );
+              setFailedTiles((current) => ({ ...current, [tileId]: true }));
+            }}
+          />
+        );
+      })}
+      {failedCount > 0 && (
+        <View style={styles.errorBadge}>
+          <Text style={styles.errorText}>
+            {language === 'ar'
+              ? `تعذّر تحميل صور الأقمار الصناعية (${failedCount}/4)`
+              : language === 'en'
+                ? `Satellite tiles unavailable (${failedCount}/4)`
+                : `Tuiles satellite indisponibles (${failedCount}/4)`}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  layer: {
+    zIndex: 1,
+    elevation: 1,
+  },
   tile: {
     position: 'absolute',
-    opacity: 0.65,
+    opacity: 0.85,
+  },
+  errorBadge: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: 'rgba(2, 6, 23, 0.82)',
+    zIndex: 2,
+    elevation: 2,
+  },
+  errorText: {
+    color: '#F2E7D2',
+    fontSize: 9,
+    fontWeight: '600',
   },
 });
