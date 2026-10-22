@@ -1579,6 +1579,14 @@ function MainScreen({
             style={{ width: '100%' }}
             items={[
               {
+                id: 'language',
+                emoji: settings.language === 'ar' ? '🇸🇦' : settings.language === 'en' ? '🇬🇧' : '🇫🇷',
+                label: '',
+                accessibilityLabel:
+                  settings.language === 'ar' ? 'تغيير اللغة' : settings.language === 'en' ? 'Change language' : 'Changer de langue',
+                onPress: cycleLanguage,
+              },
+              {
                 id: 'qibla',
                 icon: 'compass-outline',
                 label: '',
@@ -1588,14 +1596,6 @@ function MainScreen({
                   if (settingsModalVisible) setSettingsModalVisible(false);
                   handleSelectTab(activeTab === 'qibla' ? (previousTabRef.current || 'dashboard') : 'qibla');
                 },
-              },
-              {
-                id: 'language',
-                emoji: settings.language === 'ar' ? '🇸🇦' : settings.language === 'en' ? '🇬🇧' : '🇫🇷',
-                label: '',
-                accessibilityLabel:
-                  settings.language === 'ar' ? 'تغيير اللغة' : settings.language === 'en' ? 'Change language' : 'Changer de langue',
-                onPress: cycleLanguage,
               },
               {
                 id: 'keepAwake',
