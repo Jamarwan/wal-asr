@@ -228,6 +228,7 @@ export function MoonTabContainer({
         ephem={ephem}
         prayer={prayer}
         language={settings.language}
+        temperatureUnit={settings.temperatureUnit}
         hijriAdjustment={settings.hijriAdjustment}
         timezone={
           settings.locationMode === 'city'

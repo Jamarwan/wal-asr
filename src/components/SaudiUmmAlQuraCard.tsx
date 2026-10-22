@@ -28,6 +28,7 @@ import {
 } from '../lib/hijriUmmAlQura';
 import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { TemperatureUnit } from '../lib/weatherService';
 import {
   fetchOnlineUmmAlQuraVerification,
   getCachedHijriVerification,
@@ -45,6 +46,7 @@ if (
 
 interface Props {
   language?: SupportedLanguage;
+  temperatureUnit?: TemperatureUnit;
   currentDate?: Date;
   hijriAdjustment?: number;
 }
@@ -342,6 +344,7 @@ function formatShortDateSpan(start: Date, end: Date, lang: SupportedLanguage): s
 
 export const SaudiUmmAlQuraCard: React.FC<Props> = ({
   language = 'fr',
+  temperatureUnit = 'C',
   currentDate = new Date(),
   hijriAdjustment = 0,
 }) => {
@@ -608,7 +611,7 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
       </View>
 
       {/* ── Observatoire Céleste & Vue Terre/Terminateur fusionnés (Calculs exclusifs Sainte Kaaba) ── */}
-      <KaabaObservatoryCard language={language} />
+      <KaabaObservatoryCard language={language} temperatureUnit={temperatureUnit} />
 
       {/* ── 3. SÉLECTEUR DES 12 MOIS LUNAIRES & ANNÉE EN COURS ── */}
       <View style={styles.annualSectionHeader}>

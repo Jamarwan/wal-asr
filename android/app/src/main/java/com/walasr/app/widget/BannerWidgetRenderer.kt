@@ -185,7 +185,10 @@ object BannerWidgetRenderer {
         """.trimIndent()
 
         val skyRectRegex = Regex("""<rect\b(?=[^>]*\bwidth="1470")(?=[^>]*\bheight="500")(?=[^>]*fill="#fbd7b2")[^>]*/>""", RegexOption.IGNORE_CASE)
-        var out = baseSvg.replace(skyRectRegex, skyGradient)
+        var out = baseSvg
+            .replace(Regex("""<clipPath\b[^>]*>[\s\S]*?<\/clipPath>""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\s*clip-path="[^"]*"""", RegexOption.IGNORE_CASE), "")
+            .replace(skyRectRegex, skyGradient)
 
         // 3. Collines abaissées (règle officielle de DynamicBanner.tsx : matrix 0.62 -> 0.45)
         out = out.replace(
@@ -206,6 +209,8 @@ object BannerWidgetRenderer {
         val wallColor = lerpHex("#ffffff", "#4a5d75", darkMix)
         val wallRectRegex = Regex("""<rect\b[^>]*fill="#fff"[^>]*/>""")
         out = out.replace(wallRectRegex) { it.value.replace("""fill="#fff"""", """fill="$wallColor"""") }
+        val wallPathRegex = Regex("""<path\b[^>]*fill="#fff"[^>]*/>""")
+        out = out.replace(wallPathRegex) { it.value.replace("""fill="#fff"""", """fill="$wallColor"""") }
 
         val colorPattern = Regex("""#(?:fbd7b2|eebe8b|b9864f|ad6e2e|a36325|088575|098375|045963|026666|ffcf00|fdb63d|f5aa2e|ffbf00|004649|cae3e1)\b""", RegexOption.IGNORE_CASE)
         out = out.replace(colorPattern) { match ->
@@ -300,6 +305,23 @@ object BannerWidgetRenderer {
         return svgText.substring(0, match.range.first) + newGroup + svgText.substring(match.range.last + 1)
     }
 
+    private fun adjustSkyBodiesProjection(svgText: String, targetViewBoxY: Int): String {
+        val pattern = Regex(
+            """<g\b(?=[^>]*\bid="wa-sky-bodies")(?=[^>]*\bdata-y-top="([-0-9.]+)")[^>]*>"""
+        )
+        return pattern.replace(svgText) { match ->
+            val sourceTop = match.groupValues[1].toDoubleOrNull()
+            if (sourceTop == null || 375.15 - sourceTop == 0.0) return@replace match.value
+
+            val targetTop = targetViewBoxY + 44.0
+            val scaleY = (375.15 - targetTop) / (375.15 - sourceTop)
+            if (!scaleY.isFinite() || scaleY <= 0.0) return@replace match.value
+
+            val translateY = 375.15 * (1.0 - scaleY)
+            """${match.value.dropLast(1)} transform="translate(0 ${"%.3f".format(java.util.Locale.US, translateY)}) scale(1 ${"%.6f".format(java.util.Locale.US, scaleY)})">"""
+        }
+    }
+
     /**
      * Point d'entrée principal : génère le Bitmap haute fidélité pour le widget RemoteViews.
      */
@@ -362,8 +384,7 @@ object BannerWidgetRenderer {
             processedSvg = processedSvg.replace(Regex("""M-50,-?\d+\s+L\s*1520,-?\d+""")) {
                 """M-50,${vy - 30} L 1520,${vy - 30}"""
             }
-            processedSvg = processedSvg.replace(Regex("""<clipPath\b[^>]*>[\s\S]*?<\/clipPath>""", RegexOption.IGNORE_CASE), "")
-            processedSvg = processedSvg.replace(Regex("""\s*clip-path="[^"]*"""", RegexOption.IGNORE_CASE), "")
+            processedSvg = adjustSkyBodiesProjection(processedSvg, vy)
         }
 
         val bitmap = Bitmap.createBitmap(renderW, renderH, Bitmap.Config.ARGB_8888)

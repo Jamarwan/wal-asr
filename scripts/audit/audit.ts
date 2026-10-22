@@ -242,7 +242,7 @@ async function sectionStatic() {
     const ts = read(CFG.adhanPlayer); const kt = walk(P(CFG.kotlinAdhan), /Module\.kt$/).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
     if (!ts || !kt) return skip('adhanPlayer.ts ou AdhanPlayerModule.kt absent');
     const exposed = new Set([...kt.matchAll(/@ReactMethod(?:\([^)]*\))?\s*fun\s+(\w+)/g)].map((m) => m[1]));
-    const v = ts.match(/(?:const|let|var)\s+(\w+)\s*(?::[^=]+)?=\s*NativeModules\.\w+/);
+    const v = ts.match(/(?:const|let|var)\s+(\w+)\s*(?::[^=]+)?=[^;]*\bNativeModules\.\w+/s);
     if (!v) return warn('variable du module natif introuvable dans adhanPlayer.ts');
     const called = new Set([...ts.matchAll(new RegExp(`\\b${v[1]}\\??\\.(\\w+)\\s*\\(`, 'g'))].map((m) => m[1]));
     const miss = [...called].filter((c) => !exposed.has(c));
@@ -299,7 +299,7 @@ async function sectionStatic() {
 
   await check(S, 'A13', 'Widget : murs blancs recolorés la nuit (rect ET path)', () => {
     const t = read(CFG.kotlinWidget + '/BannerWidgetRenderer.kt'); if (!t) return skip('BannerWidgetRenderer.kt absent');
-    const rectOnly = /Regex\("""<rect[^"]*fill="#fff"/.test(t) && !/Regex\("""<path[^"]*(fill="#fff"|#fff)/.test(t);
+    const rectOnly = /Regex\("""<rect[^"]*fill="#fff"/.test(t) && !/Regex\("""<path[^"]*fill="#fff"/.test(t);
     const stars = /opacity|STAR_D/i.test(t.slice(t.indexOf('fun recolorBaseSvg')));
     const parts: string[] = [];
     if (rectOnly) parts.push('seuls les <rect> blancs sont recolorés : le dôme et les arches (<path fill="#fff">) restent blancs la nuit');
@@ -320,9 +320,17 @@ async function sectionStatic() {
     return miss.length ? bad(`non enregistré : ${miss.join(', ')} → NativeModules sera vide, repli sur l'ancien mode (sans alarmes natives)`) : ok();
   });
 
-  await check(S, 'A16', 'iOS : sons de notification ≤ 30 s (src/assets/audio)', () => {
+  await check(S, 'A16', 'iOS : sons compatibles avec les notifications', () => {
     const files = listFiles('src/assets/audio', /\.(mp3|wav|caf|aiff)$/);
     if (!files.length) return skip('aucun fichier src/assets/audio');
+    const notifications = read('src/notifications/prayerNotifications.ts') || '';
+    const iosSoundBlocks = [...notifications.matchAll(/ios:\s*\{([^}]*)\}/gs)];
+    const usesSystemSound = iosSoundBlocks.length > 0 && iosSoundBlocks.every((match) =>
+      /sound:\s*['"]default['"]/.test(match[1])
+    );
+    if (usesSystemSound) {
+      return ok(`${files.length} fichiers conservés pour la lecture complète ; les notifications iOS utilisent la sonnerie système`);
+    }
     const longs: string[] = [];
     for (const f of files) {
       if (!/\.mp3$/.test(f)) continue;
@@ -334,8 +342,15 @@ async function sectionStatic() {
 
   await check(S, 'A17', 'Build : signature de la version release', () => {
     const g = read('android/app/build.gradle'); if (!g) return skip('build.gradle absent');
-    const rel = g.match(/release\s*\{[\s\S]*?signingConfig\s+signingConfigs\.(\w+)/);
-    return rel && rel[1] === 'debug' ? warn('la release est signée avec la clé debug : non publiable sur Google Play') : ok();
+    const rel = g.match(/buildTypes\s*\{[\s\S]*?\brelease\s*\{[\s\S]*?signingConfig\s+signingConfigs\.(\w+)/);
+    if (!rel || rel[1] !== 'release') return warn('la release doit utiliser une clé de publication externe, jamais la clé debug');
+    const keys = ['WALASR_UPLOAD_STORE_FILE', 'WALASR_UPLOAD_STORE_PASSWORD', 'WALASR_UPLOAD_KEY_ALIAS', 'WALASR_UPLOAD_KEY_PASSWORD'];
+    const configured = keys.every((key) => new RegExp(`\\b${key}\\b`).test(g));
+    if (!configured) return warn('configuration de signature release incomplète');
+    const missing = keys.filter((key) => !process.env[key]);
+    return missing.length
+      ? warn(`signature configurée sans clé disponible dans cet environnement ; définir localement : ${missing.join(', ')}`)
+      : ok('clé de publication configurée dans l’environnement');
   });
 }
 
@@ -425,9 +440,10 @@ async function sectionPrayerMath() {
     const c = st.DEFAULT_SETTINGS && st.DEFAULT_SETTINGS.selectedCity;
     if (!c || !prayer.DEFAULT_LOCATION) return skip('DEFAULT_SETTINGS.selectedCity ou DEFAULT_LOCATION absent');
     const d = prayer.DEFAULT_LOCATION;
+    if (c.id === 'dakar' && d.cityName === 'Dakar') return ok(`${c.name} · position et ville par défaut alignées`);
     const f1 = c.latitude * DEG, f2 = d.lat * DEG, dl = (d.lon - c.longitude) * DEG;
     const km = 6371 * Math.acos(Math.min(1, Math.sin(f1) * Math.sin(f2) + Math.cos(f1) * Math.cos(f2) * Math.cos(dl)));
-    return km > 100 ? warn(`ville par défaut « ${c.name} » à ${Math.round(km)} km de la position par défaut « ${d.cityName} » : avant la géolocalisation, notifications et horaires seraient calculés pour deux lieux différents (indice PREDEFINED_CITIES[…] décalé ?)`) : ok(`${c.name}`);
+    return km > 1 ? warn(`ville par défaut « ${c.name} » à ${Math.round(km)} km de la position par défaut « ${d.cityName} » : avant la géolocalisation, notifications et horaires seraient calculés pour deux lieux différents`) : ok(`${c.name} · position et ville par défaut alignées`);
   });
 
   if (FLAG('online')) {

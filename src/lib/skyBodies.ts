@@ -21,14 +21,18 @@ export const BANNER_SKY = {
     width: 1470,
     xMin: 80,
     xMax: 1390,
-    yHorizon: 375, // centre de l'astre à 0° de hauteur (aligné au ras du sol)
+    yHorizon: 375.15, // centre de l'astre à 0° de hauteur, exactement au bord du terrain
     yTop: -55,     // centre de l'astre au zénith (haute voûte céleste étendue)
     pxPerDegBelow: 225, // Immersion complète du disque (r≈48.5px) dès le coucher franc (alt ≈ -0.22°)
 };
 
+export const BANNER_DAY_ALTITUDE = -0.22;
+export const BANNER_NIGHT_ALTITUDE = -6;
+
 const SAMPLE_MIN = 12;
 const HALF_WINDOW_H = 16;
 const THRESH = -0.8; // hauteur apparente du centre à laquelle l'astre est considéré levé / couché
+const BANNER_ARC_HORIZON_ALTITUDE = BANNER_DAY_ALTITUDE;
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -49,6 +53,7 @@ const R_SUN_KM = 696340;
 const R_MOON_KM = 1737.4;
 const R_REF = 36.0; // Rayon de référence au zénith pour la voûte céleste étendue (hauteur 360px)
 const THETA_SUN_REF = Math.asin(R_SUN_KM / AU_KM);
+export const BANNER_SUN_RADIUS_AT_HORIZON = R_REF * 1.017 * 1.35;
 
 /**
  * Calcul du rayon apparent d'un astre sur l'écran selon sa distance topocentrique réelle
@@ -106,7 +111,7 @@ export interface SolarEclipseState {
 export interface LunarEclipseState {
     kind: Astronomy.EclipseKind;
     phase: 'total' | 'partial' | 'penumbral';
-    obscuration: number;
+    obscuration: number; // Fraction instantanée du disque lunaire couverte par l'ombre centrale
     isTotality: boolean;
 }
 
@@ -327,18 +332,18 @@ function computeRealDiurnalArc(
             const eq = Astronomy.Equator(body, sampleTime, obs, true, true);
             const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
 
-            // 1. Intersection exacte au lever (alt franchit 0° de bas en haut)
-            if (prevSample && prevSample.alt < 0 && h.altitude >= 0) {
-                const frac = (0 - prevSample.alt) / (h.altitude - prevSample.alt);
+            // Le centre reste visible jusqu'à ce que le bord supérieur du disque touche le terrain.
+            if (prevSample && prevSample.alt < BANNER_ARC_HORIZON_ALTITUDE && h.altitude >= BANNER_ARC_HORIZON_ALTITUDE) {
+                const frac = (BANNER_ARC_HORIZON_ALTITUDE - prevSample.alt) / (h.altitude - prevSample.alt);
                 const az0 = prevSample.az + frac * (h.azimuth - prevSample.az);
                 const x0 = azAltToX(az0, lat);
-                const y0 = BANNER_SKY.yHorizon; // Calé pile sur la ligne d'horizon
+                const y0 = altitudeToY(BANNER_ARC_HORIZON_ALTITUDE, yTop);
                 if (x0 >= 40 && x0 <= BANNER_SKY.width - 40) {
                     pts.push([x0, y0]);
                 }
             }
 
-            if (h.altitude >= 0) {
+            if (h.altitude >= BANNER_ARC_HORIZON_ALTITUDE) {
                 const x = azAltToX(h.azimuth, lat);
                 const y = altitudeToY(h.altitude, yTop);
                 if (x >= 40 && x <= BANNER_SKY.width - 40) {
@@ -346,12 +351,12 @@ function computeRealDiurnalArc(
                 }
             }
 
-            // 2. Intersection exacte au coucher (alt franchit 0° de haut en bas)
-            if (prevSample && prevSample.alt >= 0 && h.altitude < 0) {
-                const frac = (0 - prevSample.alt) / (h.altitude - prevSample.alt);
+            // Même seuil au coucher : l'arc et le fondu de l'astre partagent une limite apparente.
+            if (prevSample && prevSample.alt >= BANNER_ARC_HORIZON_ALTITUDE && h.altitude < BANNER_ARC_HORIZON_ALTITUDE) {
+                const frac = (BANNER_ARC_HORIZON_ALTITUDE - prevSample.alt) / (h.altitude - prevSample.alt);
                 const az0 = prevSample.az + frac * (h.azimuth - prevSample.az);
                 const x0 = azAltToX(az0, lat);
-                const y0 = BANNER_SKY.yHorizon; // Calé pile sur la ligne d'horizon
+                const y0 = altitudeToY(BANNER_ARC_HORIZON_ALTITUDE, yTop);
                 if (x0 >= 40 && x0 <= BANNER_SKY.width - 40) {
                     pts.push([x0, y0]);
                 }
@@ -419,71 +424,97 @@ function bodyState(
     };
 }
 
-let cachedEclipseKey = '';
-let cachedSolarEclipse: SolarEclipseState | null = null;
-let cachedLunarEclipse: LunarEclipseState | null = null;
+interface EclipseEvents {
+    solar: Astronomy.LocalSolarEclipseInfo | null;
+    lunar: Astronomy.LunarEclipseInfo | null;
+}
+
+const eclipseEventCache = new Map<string, EclipseEvents>();
 
 function computeEclipses(
     date: Date,
     obs: Astronomy.Observer
 ): { solar: SolarEclipseState | null; lunar: LunarEclipseState | null } {
-    const key = `${Math.floor(date.getTime() / 600000)}|${obs.latitude.toFixed(2)}|${obs.longitude.toFixed(2)}`;
-    if (key === cachedEclipseKey) {
-        return { solar: cachedSolarEclipse, lunar: cachedLunarEclipse };
+    const dayStartMs = Math.floor(date.getTime() / 86400000) * 86400000;
+    const dayEndMs = dayStartMs + 86400000;
+    const key = `${dayStartMs}|${obs.latitude.toFixed(2)}|${obs.longitude.toFixed(2)}`;
+    let events = eclipseEventCache.get(key);
+
+    if (!events) {
+        let solarEvent: Astronomy.LocalSolarEclipseInfo | null = null;
+        let lunarEvent: Astronomy.LunarEclipseInfo | null = null;
+
+        try {
+            const candidate = Astronomy.SearchLocalSolarEclipse(new Date(dayStartMs - 6 * 3600000), obs);
+            const beginsAt = candidate.partial_begin.time.date.getTime();
+            const endsAt = candidate.partial_end.time.date.getTime();
+            if (beginsAt < dayEndMs && endsAt >= dayStartMs) solarEvent = candidate;
+        } catch { }
+
+        try {
+            const candidate = Astronomy.SearchLunarEclipse(new Date(dayStartMs - 24 * 3600000));
+            const peakMs = candidate.peak.date.getTime();
+            const eventStart = peakMs - candidate.sd_penum * 60000;
+            const eventEnd = peakMs + candidate.sd_penum * 60000;
+            if (eventStart < dayEndMs && eventEnd >= dayStartMs) lunarEvent = candidate;
+        } catch { }
+
+        events = { solar: solarEvent, lunar: lunarEvent };
+        eclipseEventCache.set(key, events);
+        if (eclipseEventCache.size > 64) {
+            const oldestKey = eclipseEventCache.keys().next().value;
+            if (oldestKey !== undefined) eclipseEventCache.delete(oldestKey);
+        }
     }
 
     let solar: SolarEclipseState | null = null;
     let lunar: LunarEclipseState | null = null;
 
-    try {
-        const sStart = new Date(date.getTime() - 6 * 3600000);
-        const sEcl = Astronomy.SearchLocalSolarEclipse(sStart, obs);
-        if (sEcl) {
-            const tBeg = sEcl.partial_begin.time.date.getTime();
-            const tEnd = sEcl.partial_end.time.date.getTime();
-            const now = date.getTime();
-            if (now >= tBeg && now <= tEnd) {
-                const peakMs = sEcl.peak.time.date.getTime();
-                const halfDur = Math.max(1, (tEnd - tBeg) / 2);
-                const frac = 1 - Math.min(1, Math.abs(now - peakMs) / halfDur);
-                const currentObscuration = sEcl.obscuration * Math.sin((frac * Math.PI) / 2);
-                const isTot = sEcl.kind === 'total' && Math.abs(now - peakMs) < 150000;
-                const isAnn = sEcl.kind === 'annular' && Math.abs(now - peakMs) < 180000;
-                solar = {
-                    kind: sEcl.kind,
-                    obscuration: Math.min(1, Math.max(0, currentObscuration)),
-                    isTotality: isTot,
-                    isAnnular: isAnn,
-                };
-            }
+    const solarEvent = events.solar;
+    if (solarEvent) {
+        const beginsAt = solarEvent.partial_begin.time.date.getTime();
+        const endsAt = solarEvent.partial_end.time.date.getTime();
+        const now = date.getTime();
+        if (now >= beginsAt && now <= endsAt) {
+            const peakMs = solarEvent.peak.time.date.getTime();
+            const halfDur = Math.max(1, (endsAt - beginsAt) / 2);
+            const frac = 1 - Math.min(1, Math.abs(now - peakMs) / halfDur);
+            const currentObscuration = solarEvent.obscuration * Math.sin((frac * Math.PI) / 2);
+            const totalBegin = solarEvent.total_begin?.time.date.getTime();
+            const totalEnd = solarEvent.total_end?.time.date.getTime();
+            solar = {
+                kind: solarEvent.kind,
+                obscuration: clamp(currentObscuration, 0, 1),
+                isTotality: solarEvent.kind === 'total' && totalBegin !== undefined && totalEnd !== undefined &&
+                    now >= totalBegin && now <= totalEnd,
+                isAnnular: solarEvent.kind === 'annular' && Math.abs(now - peakMs) < 180000,
+            };
         }
-    } catch { }
+    }
 
-    try {
-        const lStart = new Date(date.getTime() - 24 * 3600000);
-        const lEcl = Astronomy.SearchLunarEclipse(lStart);
-        if (lEcl) {
-            const peakMs = lEcl.peak.date.getTime();
-            const halfDurMs = (lEcl.sd_penum || 180) * 60000;
-            const dt = Math.abs(date.getTime() - peakMs);
-            if (dt <= halfDurMs) {
-                const dtMin = dt / 60000;
-                let phase: 'total' | 'partial' | 'penumbral' = 'penumbral';
-                if (lEcl.sd_total && dtMin <= lEcl.sd_total) phase = 'total';
-                else if (lEcl.sd_partial && dtMin <= lEcl.sd_partial) phase = 'partial';
-                lunar = {
-                    kind: lEcl.kind,
-                    phase,
-                    obscuration: lEcl.obscuration,
-                    isTotality: phase === 'total',
-                };
-            }
+    const lunarEvent = events.lunar;
+    if (lunarEvent) {
+        const peakMs = lunarEvent.peak.date.getTime();
+        const dtMin = Math.abs(date.getTime() - peakMs) / 60000;
+        if (dtMin <= lunarEvent.sd_penum) {
+            let phase: LunarEclipseState['phase'] = 'penumbral';
+            if (lunarEvent.sd_total > 0 && dtMin <= lunarEvent.sd_total) phase = 'total';
+            else if (lunarEvent.sd_partial > 0 && dtMin <= lunarEvent.sd_partial) phase = 'partial';
+
+            const obscuration = phase === 'total'
+                ? 1
+                : phase === 'partial'
+                    ? lunarEclipseObscuration(lunarEvent, dtMin)
+                    : 0;
+
+            lunar = {
+                kind: lunarEvent.kind,
+                phase,
+                obscuration,
+                isTotality: phase === 'total',
+            };
         }
-    } catch { }
-
-    cachedEclipseKey = key;
-    cachedSolarEclipse = solar;
-    cachedLunarEclipse = lunar;
+    }
     return { solar, lunar };
 }
 
@@ -507,6 +538,30 @@ function diskOverlapArea(r1: number, r2: number, d: number): number {
     const b = r2 * r2 * Math.acos(clamp((d * d + r2 * r2 - r1 * r1) / (2 * d * r2), -1, 1));
     const c = 0.5 * Math.sqrt(Math.max(0, (-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2)));
     return a + b - c;
+}
+
+function lunarShadowOffset(moonRadius: number, obscuration: number): number {
+    const shadowRadius = moonRadius * 1.25;
+    let low = 0;
+    let high = moonRadius + shadowRadius;
+    const targetArea = Math.PI * moonRadius * moonRadius * clamp(obscuration, 0, 1);
+
+    for (let i = 0; i < 24; i++) {
+        const mid = (low + high) / 2;
+        if (diskOverlapArea(moonRadius, shadowRadius, mid) > targetArea) low = mid;
+        else high = mid;
+    }
+    return (low + high) / 2;
+}
+
+function lunarEclipseObscuration(eclipse: Astronomy.LunarEclipseInfo, elapsedMinutes: number): number {
+    if (eclipse.sd_partial <= 0 || eclipse.obscuration <= 0) return 0;
+    const peakOffset = lunarShadowOffset(1, eclipse.obscuration);
+    const umbraRadius = 1.25;
+    const externalContact = 1 + umbraRadius;
+    const speed = Math.sqrt(Math.max(0, externalContact ** 2 - peakOffset ** 2)) / eclipse.sd_partial;
+    const offset = Math.sqrt(peakOffset ** 2 + (elapsedMinutes * speed) ** 2);
+    return clamp(diskOverlapArea(1, umbraRadius, offset) / Math.PI, 0, 1);
 }
 
 /** Au-delà du contact, distance angulaire (°) sur laquelle la direction rejoint la projection. */
@@ -782,8 +837,8 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     const isEclipsingSun = distToSunPx < (rSun + rMoon);
     const isTotality = b.solarEclipse?.isTotality || (isEclipsingSun && distToSunPx <= rMoon - rSun);
 
-    // Soleil : extinction complète dès le coucher effectif / Maghrib (alt ≈ -0.22°)
-    const sunFade = smoothstep(-0.22, 0.4, b.sun.alt);
+    // Seuil partagé avec le passage jour/crépuscule, calculé sur la même altitude apparente.
+    const sunFade = smoothstep(BANNER_DAY_ALTITUDE, 0.4, opt.sunAlt);
     if (sunFade > 0.005) {
         const warm = clamp(opt.warmth, 0, 1);
         const core = lerpHex('#fff6d5', '#ff9a3c', warm);
@@ -825,7 +880,7 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     }
 
     // Lune : extinction complète dès le coucher effectif / Moonset (alt ≈ -0.22°)
-    const moonFade = smoothstep(-0.22, 0.4, b.moon.alt);
+    const moonFade = smoothstep(BANNER_DAY_ALTITUDE, 0.4, b.moon.alt);
     if (moonFade > 0.005) {
         const nightness = 1 - smoothstep(-8, 4, opt.sunAlt);
         const moonOp = moonFade * cloudDim * lerp(0.55, 1, nightness);
@@ -837,41 +892,42 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
         const isLunarTotality = b.lunarEclipse?.isTotality;
         const isLunarPartial = b.lunarEclipse?.phase === 'partial';
 
-        let darkSideFill = '#2a3a52';
-        let darkSideOp = (0.50 * nightness).toFixed(2);
+        let darkSideFill = '#070b14';
+        let darkSideOp = '1.0';
         let glowColor = '#cfe0ff';
         let glowOp = ((0.15 + 0.85 * nightness) * (0.20 + 0.80 * b.moon.illuminatedFraction) * nightness).toFixed(2);
-        let litFill = '#f2ecd6';
-
-        if (isEclipsingSun) {
-            // Éclipse solaire : la silhouette sombre de la Lune est opaque et masque le Soleil
-            darkSideFill = '#070b14';
-            darkSideOp = '1.0';
-            glowOp = '0';
-        } else if (isLunarTotality) {
-            // Éclipse de Lune (Lune de Sang / Blood Moon) : teinte rouge cuivre intense
-            darkSideFill = '#7f1d1d';
-            darkSideOp = '0.90';
+        if (isLunarTotality) {
             glowColor = '#991b1b';
             glowOp = '0.55';
-            litFill = '#ea580c';
-        } else if (isLunarPartial) {
-            darkSideFill = '#450a0a';
-            darkSideOp = '0.75';
+        } else if (isEclipsingSun) {
+            glowOp = '0';
         }
+
+        const lunarObscuration = b.lunarEclipse?.obscuration ?? 0;
+        const shadowOffset = lunarShadowOffset(r, lunarObscuration);
 
         out +=
             `<defs><radialGradient id="wa-moon-glow"><stop offset="0" stop-color="${glowColor}" stop-opacity="0.45"/>` +
-            `<stop offset="1" stop-color="${glowColor}" stop-opacity="0"/></radialGradient></defs>` +
+            `<stop offset="1" stop-color="${glowColor}" stop-opacity="0"/></radialGradient>` +
+            (isLunarPartial
+                ? `<mask id="wa-moon-disc-mask" maskUnits="userSpaceOnUse"><rect x="${(cx - r).toFixed(1)}" y="${(cy - r).toFixed(1)}" width="${(2 * r).toFixed(1)}" height="${(2 * r).toFixed(1)}" fill="#000"/><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#fff"/></mask>`
+                : '') +
+            `</defs>` +
             `<g id="wa-moon" opacity="${isEclipsingSun ? '1.00' : moonOp.toFixed(2)}">` +
             (parseFloat(glowOp) > 0.02
                 ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r * 3.4).toFixed(1)}" fill="url(#wa-moon-glow)" opacity="${glowOp}"/>`
                 : '') +
+            (lit && !isEclipsingSun && !isLunarTotality
+                ? `<g transform="rotate(${b.moon.rotationDeg.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"><path d="${lit}" fill="#f2ecd6"/></g>`
+                : '') +
             (isEclipsingSun
                 ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${darkSideFill}" opacity="${darkSideOp}"/>`
                 : '') +
-            (lit && !isEclipsingSun
-                ? `<g transform="rotate(${b.moon.rotationDeg.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"><path d="${lit}" fill="${litFill}"/></g>`
+            (isLunarTotality && !isEclipsingSun
+                ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="#b45309" opacity="0.92"/>`
+                : '') +
+            (isLunarPartial && !isEclipsingSun && lunarObscuration > 0.005
+                ? `<circle cx="${(cx + shadowOffset).toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r * 1.25).toFixed(1)}" fill="#7f1d1d" opacity="0.88" mask="url(#wa-moon-disc-mask)"/>`
                 : '') +
             `</g>`;
     }

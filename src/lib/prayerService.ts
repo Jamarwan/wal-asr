@@ -19,7 +19,7 @@ import { toArabicDigits } from './i18n/translations';
 export type PrayerLanguage = 'fr' | 'en' | 'ar';
 
 /** Position par défaut de l'app (la même que la météo et les éphémérides). */
-export const DEFAULT_LOCATION = { lat: 14.6937, lon: -17.4441, cityName: 'Dakar' } as const;
+export const DEFAULT_LOCATION = { lat: 14.7167, lon: -17.4677, cityName: 'Dakar' } as const;
 
 export type PrayerItem = {
   id: string;

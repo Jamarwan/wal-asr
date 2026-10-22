@@ -200,6 +200,7 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                     views.setImageViewBitmap(R.id.widget_celestial_banner, bannerBitmap)
 
                     // 4. Météo sur la bannière en Outfit officiel
+                    val weatherAvailable = json.optBoolean("weatherAvailable", true)
                     val weatherTemp = json.optString("weatherTemp", "")
                     val weatherCondition = json.optString("weatherCondition", "")
                     val weatherFeelsLike = json.optString("weatherFeelsLike", "")
@@ -218,7 +219,9 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                         )
                     )
 
-                    val displayMinMax = if (weatherMinMax.isNotEmpty()) {
+                    val displayMinMax = if (!weatherAvailable) {
+                        ""
+                    } else if (weatherMinMax.isNotEmpty()) {
                         WidgetTypographyRenderer.formatDigitsForLang(weatherMinMax, language)
                     } else {
                         val minT = json.optInt("weatherMinTemp", 0)
@@ -249,18 +252,29 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
                     // Note: L'icône météo a été retirée de la bannière céleste (le ciel dynamique illustre déjà le temps en temps réel)
 
                     // 5. Pastilles Métriques Atmosphériques (Outfit Medium centré)
-                    val humidityVal = json.optInt("weatherHumidity", 75)
-                    val windVal = json.optInt("weatherWind", 11)
-                    val visVal = json.optInt("weatherVisibility", 20)
-                    val pressureVal = json.optInt("weatherPressure", 1009)
-                    val rainVal = json.optInt("weatherPrecip", 95)
+                    val humidityVal = json.optInt("weatherHumidity", -1)
+                    val windVal = json.optInt("weatherWind", -1)
+                    val visVal = json.optInt("weatherVisibility", -1)
+                    val pressureVal = json.optInt("weatherPressure", -1)
+                    val rainVal = json.optInt("weatherPrecip", -1)
 
                     val dewPointStr = json.optString("weatherDewPointStr", "💧 Rosée 23°")
                     val soilTempStr = json.optString("weatherSoilTempStr", "🌡️ Sol 32°")
                     val cloudCoverStr = json.optString("weatherCloudCoverStr", "☁️ Nuages 43%")
 
                     val isAr = language == "ar"
-                    val metricList = if (isAr) {
+                    val metricList = if (!weatherAvailable) {
+                        arrayOf(
+                            Pair(R.id.widget_celestial_metric_humidity, "💧 —"),
+                            Pair(R.id.widget_celestial_metric_wind, "💨 —"),
+                            Pair(R.id.widget_celestial_metric_visibility, "👁 —"),
+                            Pair(R.id.widget_celestial_metric_pressure, "⏱ —"),
+                            Pair(R.id.widget_celestial_metric_rain, "☂ —"),
+                            Pair(R.id.widget_celestial_metric_dew_point, "💧 —"),
+                            Pair(R.id.widget_celestial_metric_soil_temp, "🌡️ —"),
+                            Pair(R.id.widget_celestial_metric_cloud_cover, "☁️ —")
+                        )
+                    } else if (isAr) {
                         arrayOf(
                             Pair(R.id.widget_celestial_metric_humidity, "💧 ${WidgetTypographyRenderer.toArabicDigits(humidityVal.toString())}٪"),
                             Pair(R.id.widget_celestial_metric_wind, "💨 ${WidgetTypographyRenderer.toArabicDigits(windVal.toString())} كم/س"),

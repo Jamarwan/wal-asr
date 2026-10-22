@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { CurrentWeather } from '../lib/weatherService';
+import { CurrentWeather, TemperatureUnit, convertTemperature, formatTemperature } from '../lib/weatherService';
 import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import MoonPhaseIcon from './MoonPhaseIcon';
@@ -21,6 +21,7 @@ export interface WeatherSummaryCardProps {
   lon?: number;
   onPressDetails?: () => void;
   language?: SupportedLanguage;
+  temperatureUnit?: TemperatureUnit;
 }
 
 export function WeatherSummaryCard({
@@ -30,11 +31,36 @@ export function WeatherSummaryCard({
   lon,
   onPressDetails,
   language = 'fr',
+  temperatureUnit = 'C',
 }: WeatherSummaryCardProps) {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
   const isRTL = t.isRTL;
+  const formatTemp = (valueC: number) => formatTemperature(valueC, temperatureUnit);
   const showMoonPhase = !weather.isDay && CLEAR_NIGHT_CODES.includes(weather.conditionCode);
+
+  if (weather.isSimulated) {
+    return (
+      <View style={styles.card}>
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={18}
+          angle="diagonal"
+          innerBackgroundColor={theme.cardAlt}
+          contentStyle={styles.unavailableContent}
+        >
+          <Text style={[styles.weatherConditionText, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+            {t.weatherUnavailable}
+          </Text>
+          {weather.isStale && (
+            <Text style={[styles.weatherFeelsLikeText, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+              {t.weatherStale}
+            </Text>
+          )}
+        </GoldBorderCard>
+      </View>
+    );
+  }
 
   // Calcul tendance du jour (min/max)
   let minTemp: number | undefined;
@@ -63,10 +89,10 @@ export function WeatherSummaryCard({
 
   const todayMinMaxText = actualMin != null && actualMax != null
     ? isRTL
-      ? `اليوم \u200E${toArabicDigits(actualMin)}° / \u200E${toArabicDigits(actualMax)}°`
+      ? `اليوم \u200E${toArabicDigits(Math.round(convertTemperature(actualMin, temperatureUnit)))}° / \u200E${toArabicDigits(Math.round(convertTemperature(actualMax, temperatureUnit)))}°`
       : language === 'en'
-        ? `Today ${actualMin}° / ${actualMax}°`
-        : `Auj. ${actualMin}° / ${actualMax}°`
+      ? `Today ${formatTemp(actualMin)} / ${formatTemp(actualMax)}`
+      : `Auj. ${formatTemp(actualMin)} / ${formatTemp(actualMax)}`
     : null;
 
   return (
@@ -109,6 +135,11 @@ export function WeatherSummaryCard({
           </TouchableOpacity>
         )}
       </View>
+      {weather.isStale && (
+        <Text style={[styles.statusText, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+          {t.weatherStale}
+        </Text>
+      )}
 
       {/* Carte Unifiée Météo & Observation Céleste avec Contour Or Wal-Asr */}
       <GoldBorderCard
@@ -123,7 +154,7 @@ export function WeatherSummaryCard({
           <View style={[styles.weatherHeroLeft, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.weatherTempRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <Text style={[styles.weatherHeroTemp, { color: theme.textPrimary }]}>
-                {'\u200E'}{isRTL ? toArabicDigits(weather.tempC) : weather.tempC}°
+                {'\u200E'}{isRTL ? toArabicDigits(formatTemp(weather.tempC)) : formatTemp(weather.tempC)}
               </Text>
               <View style={[styles.weatherDescWrap, isRTL && { alignItems: 'flex-end' }]}>
                 <Text style={[styles.weatherConditionText, { color: theme.cyan }]} numberOfLines={1}>
@@ -131,10 +162,10 @@ export function WeatherSummaryCard({
                 </Text>
                 <Text style={[styles.weatherFeelsLikeText, { color: theme.textMuted }]}>
                   {isRTL
-                    ? `المحسوسة ${toArabicDigits(weather.feelsLikeC)}°\u200E`
+                    ? `المحسوسة ${toArabicDigits(Math.round(convertTemperature(weather.feelsLikeC, temperatureUnit)))}°\u200E`
                     : language === 'en'
-                      ? `Feels like ${weather.feelsLikeC}°`
-                      : `Ressenti ${weather.feelsLikeC}°`}
+                      ? `Feels like ${formatTemp(weather.feelsLikeC)}`
+                      : `Ressenti ${formatTemp(weather.feelsLikeC)}`}
                 </Text>
                 {todayMinMaxText ? (
                   <Text style={[styles.weatherMinMaxText, { color: theme.textMuted }]}>
@@ -215,7 +246,7 @@ export function WeatherSummaryCard({
                 {isRTL ? `${toArabicDigits(weather.precipitationProbabilityPct)}٪` : `${weather.precipitationProbabilityPct}%`}
               </Text>
             </View>
-          ) : weather.cloudCoverPct != null ? (
+          ) : weather.cloudCoverPct != null && weather.cloudCoverPct >= 0 ? (
             <View style={[styles.weatherMetricPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
               <Ionicons name="cloud-outline" size={11} color={theme.textMuted} />
               <Text style={[styles.weatherMetricText, { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
@@ -235,7 +266,7 @@ export function WeatherSummaryCard({
                   {isRTL ? 'نقطة الندى' : language === 'en' ? 'Dew Pt' : 'Pt de rosée'}
                 </Text>
                 <Text style={[styles.thermalMetricVal, { color: theme.textPrimary }]}>
-                  {isRTL ? `${toArabicDigits(weather.dewPointC)}°C` : `${weather.dewPointC}°C`}
+                  {isRTL ? toArabicDigits(formatTemp(weather.dewPointC)) : formatTemp(weather.dewPointC)}
                 </Text>
                 <Text style={[styles.thermalMetricSub, { color: isDark ? theme.emeraldLight : theme.emerald }]} numberOfLines={1}>
                   ({getDewPointComfortText(weather.dewPointC, language, isRTL)})
@@ -250,7 +281,7 @@ export function WeatherSummaryCard({
                   {isRTL ? 'حرارة الأرض' : language === 'en' ? 'Soil Temp' : 'Sol 0 cm'}
                 </Text>
                 <Text style={[styles.thermalMetricVal, { color: theme.textPrimary }]}>
-                  {isRTL ? `${toArabicDigits(weather.soilTemp0cmC)}°C` : `${weather.soilTemp0cmC}°C`}
+                  {isRTL ? toArabicDigits(formatTemp(weather.soilTemp0cmC)) : formatTemp(weather.soilTemp0cmC)}
                 </Text>
                 <Text style={[styles.thermalMetricSub, { color: theme.textMuted }]} numberOfLines={1}>
                   · {isRTL ? 'سطح (0 سم)' : language === 'en' ? 'surface' : 'surface'}
@@ -371,6 +402,16 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 16,
     marginBottom: 0,
+  },
+  statusText: {
+    marginHorizontal: 4,
+    marginBottom: 5,
+    fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
+  },
+  unavailableContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
   weatherTileContent: {
     paddingHorizontal: 14,
@@ -607,4 +648,3 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
-

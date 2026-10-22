@@ -15,11 +15,22 @@ export interface HourlyWeather {
   tempC: number;
   conditionCode: number;
   precipitationProbabilityPct: number;
+  /** Hourly precipitation amount in mm for this forecast slot. */
   precipitationMm: number;
   humidityPct: number;
   windSpeedKmh: number;
   windDirectionDeg: number;
   isDay: boolean;
+}
+
+export type TemperatureUnit = 'C' | 'F';
+
+export function convertTemperature(tempC: number, unit: TemperatureUnit): number {
+  return unit === 'F' ? (tempC * 9) / 5 + 32 : tempC;
+}
+
+export function formatTemperature(tempC: number, unit: TemperatureUnit): string {
+  return `${Math.round(convertTemperature(tempC, unit))}°${unit}`;
 }
 
 export interface DailyWeather {
@@ -40,7 +51,8 @@ export interface CurrentWeather {
   windKph: number;
   windDirectionDeg: number;
   precipitationProbabilityPct: number;
-  precipitationMm: number;
+  /** Current precipitation rate in mm/h. */
+  precipitationRateMmH: number;
   surfacePressureHpa: number;
   cloudCoverPct: number;
   cloudCoverLowPct: number;
@@ -140,11 +152,11 @@ export const MIN_RAIN_RATE_MMH = 0.5;
 
 /** Source unique de vérité « il pleut » (carte, bannière, icônes). */
 export function isRainingWeather(
-  w?: Pick<CurrentWeather, 'conditionCode' | 'precipitationMm'> | null
+  w?: Pick<CurrentWeather, 'conditionCode' | 'precipitationRateMmH'> | null
 ): boolean {
   if (!w) return false;
   const c = w.conditionCode ?? 800;
-  return (c >= 200 && c < 600) || (w.precipitationMm ?? 0) >= MIN_RAIN_RATE_MMH;
+  return (c >= 200 && c < 600) || (w.precipitationRateMmH ?? 0) >= MIN_RAIN_RATE_MMH;
 }
 const RAIN_RATE_MMH = 1.0;
 const HEAVY_RAIN_RATE_MMH = 7.6;
@@ -192,6 +204,82 @@ function finite(v: unknown): number | null {
   if (v === null || v === undefined || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isHourlyWeatherRecord(value: unknown): value is HourlyWeather {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.time === 'string' &&
+    typeof value.label === 'string' &&
+    typeof value.tempC === 'number' &&
+    typeof value.conditionCode === 'number' &&
+    typeof value.precipitationProbabilityPct === 'number' &&
+    typeof value.precipitationMm === 'number' &&
+    typeof value.humidityPct === 'number' &&
+    typeof value.windSpeedKmh === 'number' &&
+    typeof value.windDirectionDeg === 'number' &&
+    typeof value.isDay === 'boolean'
+  );
+}
+
+function isDailyWeatherRecord(value: unknown): value is DailyWeather {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.date === 'string' &&
+    typeof value.dayLabel === 'string' &&
+    typeof value.conditionCode === 'number' &&
+    typeof value.maxTempC === 'number' &&
+    typeof value.minTempC === 'number' &&
+    typeof value.precipitationProbabilityPct === 'number'
+  );
+}
+
+function isCurrentWeatherRecord(
+  value: Record<string, unknown>
+): value is Record<string, unknown> & CurrentWeather {
+  const numericFields = [
+    'tempC', 'feelsLikeC', 'conditionCode', 'humidity', 'windKph', 'windDirectionDeg',
+    'precipitationProbabilityPct', 'precipitationRateMmH', 'surfacePressureHpa',
+    'cloudCoverPct', 'cloudCoverLowPct', 'cloudCoverMidPct', 'cloudCoverHighPct',
+    'visibilityM', 'directNormalIrradianceWm2', 'diffuseRadiationWm2',
+    'aerosolOpticalDepth', 'dustUgM3', 'elevationM',
+  ];
+  return (
+    numericFields.every((field) => typeof value[field] === 'number' && Number.isFinite(value[field])) &&
+    typeof value.description === 'string' &&
+    typeof value.isDay === 'boolean' &&
+    typeof value.cityName === 'string' &&
+    typeof value.fetchedAt === 'number' &&
+    typeof value.lat === 'number' &&
+    typeof value.lon === 'number' &&
+    Array.isArray(value.hourly) &&
+    value.hourly.every(isHourlyWeatherRecord) &&
+    Array.isArray(value.daily) &&
+    value.daily.every(isDailyWeatherRecord)
+  );
+}
+
+function normalizeCachedWeather(value: unknown): CurrentWeather | null {
+  if (!isRecord(value)) return null;
+  const record = value;
+  const legacyPrecipitation = finite(record.precipitationMm);
+  const precipitationRateMmH = finite(record.precipitationRateMmH) ?? legacyPrecipitation;
+  if (
+    precipitationRateMmH === null ||
+    typeof record.fetchedAt !== 'number' ||
+    typeof record.lat !== 'number' ||
+    typeof record.lon !== 'number' ||
+    !Array.isArray(record.hourly) ||
+    !Array.isArray(record.daily)
+  ) {
+    return null;
+  }
+  const normalized = { ...record, precipitationRateMmH };
+  return isCurrentWeatherRecord(normalized) ? normalized : null;
 }
 
 function isCacheUsable(c: CurrentWeather | null, lat: number, lon: number): c is CurrentWeather {
@@ -301,8 +389,6 @@ export function getActive24hForecast(
       precipitationProbabilityPct: isMaint && currentWeather?.rainingNow
         ? Math.max(80, item.precipitationProbabilityPct)
         : item.precipitationProbabilityPct,
-      precipitationMm:
-        isMaint && currentWeather?.curRateMmH != null ? currentWeather.curRateMmH : item.precipitationMm,
       humidityPct:
         isMaint && currentWeather?.humidity != null ? currentWeather.humidity : item.humidityPct,
       windSpeedKmh:
@@ -405,7 +491,7 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
     windKph: 0,
     windDirectionDeg: 0,
     precipitationProbabilityPct: 0,
-    precipitationMm: 0,
+    precipitationRateMmH: 0,
     surfacePressureHpa: Math.round(DEFAULT_ATMOSPHERE.pressureHpa),
     cloudCoverPct: 0,
     cloudCoverLowPct: 0,
@@ -578,7 +664,7 @@ export async function fetchCurrentWeather(
       if (isMaint) {
         hCode = finalCode;
       } else {
-        if (hPrecip >= MIN_RAIN_RATE_MMH && hWmo < 50) {
+        if ((hPrecip >= MIN_RAIN_RATE_MMH || hSnow > 0) && hWmo < 50) {
           hWmo = precipitationToWmo(hPrecip, false, hSnow);
         }
         hCode = wmoToOwm(
@@ -603,13 +689,14 @@ export async function fetchCurrentWeather(
         precipitationProbabilityPct: isMaint && rainingNow
           ? Math.max(80, Math.round(finite(pops[i]) ?? 0))
           : Math.round(finite(pops[i]) ?? 0),
-        // mm/h pour « Maint. » (même échelle que les créneaux suivants : somme d'une heure)
-        precipitationMm: isMaint ? Number(curRateMmH.toFixed(1)) : Number(hPrecip.toFixed(1)),
+        precipitationMm: Number(hPrecip.toFixed(1)),
         humidityPct: isMaint ? humidityVal : Math.round(finite(humidities[i]) ?? humidityVal),
         windSpeedKmh: isMaint
           ? Math.round(finite(data.current?.wind_speed_10m) ?? 0)
           : Math.round(finite(windSpeeds[i]) ?? 0),
-        windDirectionDeg: Math.round(finite(windDirs[i]) ?? 0),
+        windDirectionDeg: isMaint
+          ? Math.round(finite(data.current?.wind_direction_10m) ?? 0)
+          : Math.round(finite(windDirs[i]) ?? 0),
         isDay: isMaint ? isDay : hIsDay,
       });
     }
@@ -668,9 +755,9 @@ export async function fetchCurrentWeather(
       precipitationProbabilityPct:
         hourly[0]?.precipitationProbabilityPct ?? Math.round(finite(pops[startIdx]) ?? 0),
       // mm/h (intensité), pas la quantité des 15 dernières minutes
-      precipitationMm: Number(curRateMmH.toFixed(1)),
+      precipitationRateMmH: Number(curRateMmH.toFixed(1)),
       surfacePressureHpa: Math.round(finite(data.current?.surface_pressure) ?? DEFAULT_ATMOSPHERE.pressureHpa),
-      cloudCoverPct: Math.round(finite(data.current?.cloud_cover) ?? 0),
+      cloudCoverPct: Math.round(finite(data.current?.cloud_cover) ?? -1),
       cloudCoverLowPct: Math.round(finite(data.current?.cloud_cover_low) ?? 0),
       cloudCoverMidPct: Math.round(finite(data.current?.cloud_cover_mid) ?? 0),
       cloudCoverHighPct: Math.round(finite(data.current?.cloud_cover_high) ?? 0),
@@ -726,7 +813,7 @@ export async function fetchCurrentWeather(
         raw = await AsyncStorage.getItem(WEATHER_CACHE_KEY);
       }
       if (raw) {
-        const cached: CurrentWeather = JSON.parse(raw);
+        const cached = normalizeCachedWeather(JSON.parse(raw) as unknown);
         if (isCacheUsable(cached, lat, lon)) {
           memoryWeatherCacheMap.set(`${lat.toFixed(2)}_${lon.toFixed(2)}`, cached);
           return refresh(cached);

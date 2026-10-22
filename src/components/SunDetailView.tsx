@@ -25,7 +25,7 @@ import {
   formatArcLabel,
   formatArcCenterStatus,
 } from '../lib/i18n/translations';
-import { CurrentWeather } from '../lib/weatherService';
+import { CurrentWeather, TemperatureUnit } from '../lib/weatherService';
 import {
   getNasaSolarData,
   getInitialNasaSolarData,
@@ -45,6 +45,7 @@ interface Props {
   lon: number;
   language?: SupportedLanguage;
   weather?: CurrentWeather;
+  temperatureUnit?: TemperatureUnit;
   onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
   onPlayAyah?: (surahNumber: number, ayahNumber: number) => void;
 }
@@ -109,6 +110,7 @@ export const SunDetailView: React.FC<Props> = ({
   lon,
   language = 'fr',
   weather,
+  temperatureUnit = 'C',
   onOpenQuranToAyah,
   onPlayAyah,
 }) => {
@@ -851,6 +853,7 @@ export const SunDetailView: React.FC<Props> = ({
         <AtmosphericOpticsCard
           sunAltitudeDeg={sun.altitudeDeg}
           weather={weather}
+          temperatureUnit={temperatureUnit}
           language={language}
         />
 

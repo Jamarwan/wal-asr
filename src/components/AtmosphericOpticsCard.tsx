@@ -20,7 +20,7 @@ import {
   calculateAtmosphericExtinction,
 } from '../lib/astronomyPhysics';
 import { formatDMS } from '../lib/astronomyMetrics';
-import { CurrentWeather } from '../lib/weatherService';
+import { CurrentWeather, TemperatureUnit, formatTemperature } from '../lib/weatherService';
 
 if (
   Platform.OS === 'android' &&
@@ -33,6 +33,7 @@ if (
 export interface AtmosphericOpticsCardProps {
   sunAltitudeDeg: number;
   weather?: CurrentWeather;
+  temperatureUnit?: TemperatureUnit;
   language?: SupportedLanguage;
   initialExpanded?: boolean;
 }
@@ -40,12 +41,14 @@ export interface AtmosphericOpticsCardProps {
 export const AtmosphericOpticsCard: React.FC<AtmosphericOpticsCardProps> = ({
   sunAltitudeDeg,
   weather,
+  temperatureUnit = 'C',
   language = 'fr',
   initialExpanded = false,
 }) => {
   const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
   const [expanded, setExpanded] = useState<boolean>(initialExpanded);
+  const atmosphericWeather = weather && !weather.isSimulated ? weather : undefined;
 
   const toggleExpand = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -56,16 +59,16 @@ export const AtmosphericOpticsCard: React.FC<AtmosphericOpticsCardProps> = ({
   // Optique et physique atmosphérique de précision (Bennett 1982, Hardie 1962, CAMS)
   const apparentAlt = getApparentAltitude(
     sunAltitudeDeg,
-    weather?.surfacePressureHpa,
-    weather?.tempC
+    atmosphericWeather?.surfacePressureHpa,
+    atmosphericWeather?.tempC
   );
   const refractionArcmin = getAtmosphericRefraction(
     sunAltitudeDeg,
-    weather?.surfacePressureHpa,
-    weather?.tempC
+    atmosphericWeather?.surfacePressureHpa,
+    atmosphericWeather?.tempC
   ) ?? 0;
   const airmass = calculateOpticalAirmass(Math.max(0.1, apparentAlt)) ?? 1.0;
-  const aod = weather?.aerosolOpticalDepth ?? 0.15;
+  const aod = atmosphericWeather?.aerosolOpticalDepth ?? 0.15;
   const extinction = calculateAtmosphericExtinction(
     Math.max(0.1, apparentAlt),
     aod
@@ -74,9 +77,9 @@ export const AtmosphericOpticsCard: React.FC<AtmosphericOpticsCardProps> = ({
   const refractionDms = `+${Math.floor(refractionArcmin)}'${String(Math.round((refractionArcmin % 1) * 60)).padStart(2, '0')}"`;
   const apparentAltDms = formatDMS(apparentAlt);
 
-  const dni = weather?.directNormalIrradianceWm2;
-  const pressure = weather?.surfacePressureHpa != null ? Math.round(weather.surfacePressureHpa) : 1013;
-  const temp = weather?.tempC != null ? Math.round(weather.tempC) : null;
+  const dni = atmosphericWeather?.directNormalIrradianceWm2;
+  const pressure = atmosphericWeather?.surfacePressureHpa != null ? Math.round(atmosphericWeather.surfacePressureHpa) : 1013;
+  const temp = atmosphericWeather?.tempC != null ? formatTemperature(atmosphericWeather.tempC, temperatureUnit) : null;
 
   return (
     <View style={styles.container}>
@@ -229,8 +232,8 @@ export const AtmosphericOpticsCard: React.FC<AtmosphericOpticsCardProps> = ({
                 <Text style={[styles.metricSub, { color: theme.textMuted }]}>
                   {temp != null
                     ? (language === 'ar'
-                        ? `${toArabicDigits(pressure)} هـ.با · ${toArabicDigits(temp)}°م`
-                        : `${pressure} hPa · ${temp}°C`)
+                        ? `${toArabicDigits(pressure)} هـ.با · ${toArabicDigits(temp)}`
+                        : `${pressure} hPa · ${temp}`)
                     : `${pressure} hPa`}
                 </Text>
               </View>

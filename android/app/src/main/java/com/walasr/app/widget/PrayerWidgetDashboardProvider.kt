@@ -208,6 +208,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     views.setImageViewBitmap(R.id.widget_dashboard_banner, bannerBitmap)
 
                     // 4. Météo sur la bannière en Outfit officiel
+                    val weatherAvailable = json.optBoolean("weatherAvailable", true)
                     val weatherTemp = json.optString("weatherTemp", "")
                     val weatherCondition = json.optString("weatherCondition", "")
                     val weatherFeelsLike = json.optString("weatherFeelsLike", "")
@@ -226,7 +227,9 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                         )
                     )
 
-                    val rawDisplayMinMax = if (weatherMinMax.isNotEmpty()) {
+                    val rawDisplayMinMax = if (!weatherAvailable) {
+                        ""
+                    } else if (weatherMinMax.isNotEmpty()) {
                         weatherMinMax
                     } else {
                         val minT = json.optInt("weatherMinTemp", 0)
@@ -257,11 +260,11 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     // Note: L'icône météo a été retirée de la bannière céleste (le ciel dynamique illustre déjà le temps en temps réel)
 
                     // 5. Pastilles Métriques Atmosphériques (Outfit Medium centré)
-                    val humidityVal = json.optInt("weatherHumidity", 75)
-                    val windVal = json.optInt("weatherWind", 11)
-                    val visVal = json.optInt("weatherVisibility", 20)
-                    val pressureVal = json.optInt("weatherPressure", 1009)
-                    val rainVal = json.optInt("weatherPrecip", 95)
+                    val humidityVal = json.optInt("weatherHumidity", -1)
+                    val windVal = json.optInt("weatherWind", -1)
+                    val visVal = json.optInt("weatherVisibility", -1)
+                    val pressureVal = json.optInt("weatherPressure", -1)
+                    val rainVal = json.optInt("weatherPrecip", -1)
 
                     val dewPointStr = json.optString("weatherDewPointStr", "💧 Rosée 23°")
                     val soilTempStr = json.optString("weatherSoilTempStr", "🌡️ Sol 32°")
@@ -269,14 +272,14 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
 
                     val isAr = (language == "ar")
                     val metricList = arrayOf(
-                        Pair(R.id.widget_dashboard_metric_humidity, if (isAr) "💧 ${WidgetTypographyRenderer.toArabicDigits(humidityVal.toString())}٪" else "💧 $humidityVal%"),
-                        Pair(R.id.widget_dashboard_metric_wind, if (isAr) "💨 ${WidgetTypographyRenderer.toArabicDigits(windVal.toString())} كم/س" else "💨 $windVal km/h"),
-                        Pair(R.id.widget_dashboard_metric_visibility, if (isAr) "👁 ${WidgetTypographyRenderer.toArabicDigits(visVal.toString())} كم" else "👁 $visVal km"),
-                        Pair(R.id.widget_dashboard_metric_pressure, if (isAr) "⏱ ${WidgetTypographyRenderer.toArabicDigits(pressureVal.toString())} هـ.با" else "⏱ $pressureVal hPa"),
-                        Pair(R.id.widget_dashboard_metric_rain, if (isAr) "☂ ${WidgetTypographyRenderer.toArabicDigits(rainVal.toString())}٪" else "☂ $rainVal%"),
-                        Pair(R.id.widget_dashboard_metric_dew_point, WidgetTypographyRenderer.formatDigitsForLang(dewPointStr, language)),
-                        Pair(R.id.widget_dashboard_metric_soil_temp, WidgetTypographyRenderer.formatDigitsForLang(soilTempStr, language)),
-                        Pair(R.id.widget_dashboard_metric_cloud_cover, WidgetTypographyRenderer.formatDigitsForLang(cloudCoverStr, language))
+                        Pair(R.id.widget_dashboard_metric_humidity, if (weatherAvailable) if (isAr) "💧 ${WidgetTypographyRenderer.toArabicDigits(humidityVal.toString())}٪" else "💧 $humidityVal%" else "💧 —"),
+                        Pair(R.id.widget_dashboard_metric_wind, if (weatherAvailable) if (isAr) "💨 ${WidgetTypographyRenderer.toArabicDigits(windVal.toString())} كم/س" else "💨 $windVal km/h" else "💨 —"),
+                        Pair(R.id.widget_dashboard_metric_visibility, if (weatherAvailable) if (isAr) "👁 ${WidgetTypographyRenderer.toArabicDigits(visVal.toString())} كم" else "👁 $visVal km" else "👁 —"),
+                        Pair(R.id.widget_dashboard_metric_pressure, if (weatherAvailable) if (isAr) "⏱ ${WidgetTypographyRenderer.toArabicDigits(pressureVal.toString())} هـ.با" else "⏱ $pressureVal hPa" else "⏱ —"),
+                        Pair(R.id.widget_dashboard_metric_rain, if (weatherAvailable) if (isAr) "☂ ${WidgetTypographyRenderer.toArabicDigits(rainVal.toString())}٪" else "☂ $rainVal%" else "☂ —"),
+                        Pair(R.id.widget_dashboard_metric_dew_point, if (weatherAvailable) WidgetTypographyRenderer.formatDigitsForLang(dewPointStr, language) else "💧 —"),
+                        Pair(R.id.widget_dashboard_metric_soil_temp, if (weatherAvailable) WidgetTypographyRenderer.formatDigitsForLang(soilTempStr, language) else "🌡️ —"),
+                        Pair(R.id.widget_dashboard_metric_cloud_cover, if (weatherAvailable) WidgetTypographyRenderer.formatDigitsForLang(cloudCoverStr, language) else "☁️ —")
                     )
                     for ((id, text) in metricList) {
                         views.setImageViewBitmap(

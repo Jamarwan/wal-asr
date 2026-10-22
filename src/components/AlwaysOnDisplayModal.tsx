@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
 import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
 import { inlineGradientHrefs } from '../assets/svgUtils';
-import { CurrentWeather } from '../lib/weatherService';
+import { CurrentWeather, TemperatureUnit, formatTemperature } from '../lib/weatherService';
 import { EphemerisData } from '../lib/ephemeris';
 import { toArabicDigits } from '../lib/i18n/translations';
 import { MoonNasaImage } from './MoonNasaImage';
@@ -30,6 +30,7 @@ interface AlwaysOnDisplayModalProps {
   hijri?: any;
   language?: string;
   weather?: CurrentWeather | null;
+  temperatureUnit?: TemperatureUnit;
   ephemeris?: EphemerisData | null;
   showSecondsDefault?: boolean;
 }
@@ -53,6 +54,7 @@ export function AlwaysOnDisplayModal({
   hijri,
   language = 'fr',
   weather,
+  temperatureUnit = 'C',
   ephemeris,
   showSecondsDefault = false,
 }: AlwaysOnDisplayModalProps) {
@@ -203,7 +205,9 @@ export function AlwaysOnDisplayModal({
   }, [now, language]);
 
   // Météo minimale
-  const weatherTemp = weather?.tempC != null ? `${Math.round(weather.tempC)}°` : '';
+  const weatherTemp = weather && !weather.isSimulated
+    ? formatTemperature(weather.tempC, temperatureUnit)
+    : '';
 
   // Niveaux d'opacité de l'écran (protection oculaire de nuit)
   const opacityMultiplier = dimLevel === 'minimal' ? 0.35 : dimLevel === 'night' ? 0.65 : 1.0;

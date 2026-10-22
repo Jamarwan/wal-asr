@@ -3,7 +3,7 @@ import { PrayerSummary } from '../lib/prayerService';
 import { HijriDateInfo } from '../lib/hijri';
 import { SupportedLanguage, toArabicDigits, getWeatherConditionDesc, getMoonPhaseName } from '../lib/i18n/translations';
 import { AppSettings, GoldThemeKey, PREDEFINED_CITIES } from '../lib/settingsService';
-import { CurrentWeather } from '../lib/weatherService';
+import { CurrentWeather, TemperatureUnit, convertTemperature, formatTemperature } from '../lib/weatherService';
 import { EphemerisData, getPhaseTargetFraction } from '../lib/ephemeris';
 import { getVerseOfTheDay } from '../quran/verseOfTheDayService';
 import { computeSkyBodies } from '../lib/skyBodies';
@@ -26,6 +26,7 @@ export async function syncPrayerWidget(params: {
   widgetSettings?: AppSettings['widgetSettings'];
   ongoingNotification?: boolean;
   weather?: CurrentWeather | null;
+  temperatureUnit?: TemperatureUnit;
   ephemeris?: EphemerisData | null;
   isDark?: boolean;
   latitude?: number;
@@ -44,6 +45,7 @@ export async function syncPrayerWidget(params: {
     widgetSettings,
     ongoingNotification = true,
     weather,
+    temperatureUnit = 'C',
     ephemeris,
     isDark = false,
     latitude,
@@ -132,28 +134,30 @@ export async function syncPrayerWidget(params: {
   };
 
   // Weather strings
-  const weatherTemp = weather
-    ? (language === 'ar' ? `${toArabicDigits(Math.round(weather.tempC))}°` : `${Math.round(weather.tempC)}°`)
-    : undefined;
-  const weatherCondition = weather
-    ? getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay, weather.lat, weather.tempC)
-    : undefined;
-  const weatherFeelsLike = weather
+  const weatherAvailable = Boolean(weather && !weather.isSimulated);
+  const weatherTemp = weatherAvailable && weather
+    ? (language === 'ar' ? toArabicDigits(formatTemperature(weather.tempC, temperatureUnit)) : formatTemperature(weather.tempC, temperatureUnit))
+    : '—°';
+  const unavailableWeatherLabel = language === 'ar' ? 'بيانات الطقس غير متاحة' : language === 'en' ? 'Weather data unavailable' : 'Données météo indisponibles';
+  const weatherCondition = weatherAvailable && weather
+    ? `${getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay, weather.lat, weather.tempC)}${weather.isStale ? ` · ${language === 'ar' ? 'بيانات قديمة' : language === 'en' ? 'Outdated data' : 'Données anciennes'}` : ''}`
+    : unavailableWeatherLabel;
+  const weatherFeelsLike = weatherAvailable && weather
     ? language === 'ar'
-      ? `المحسوسة ${toArabicDigits(Math.round(weather.feelsLikeC))}°`
+      ? `المحسوسة ${toArabicDigits(formatTemperature(weather.feelsLikeC, temperatureUnit))}`
       : language === 'en'
-        ? `Feels like ${Math.round(weather.feelsLikeC)}°`
-        : `Ressenti ${Math.round(weather.feelsLikeC)}°`
-    : undefined;
+        ? `Feels like ${formatTemperature(weather.feelsLikeC, temperatureUnit)}`
+        : `Ressenti ${formatTemperature(weather.feelsLikeC, temperatureUnit)}`
+    : '';
 
   // Calcul tendance du jour (min/max) "Auj. °min/°max"
   let minTemp: number | undefined;
   let maxTemp: number | undefined;
 
-  if (weather?.daily && weather.daily.length > 0) {
+  if (weatherAvailable && weather?.daily && weather.daily.length > 0) {
     minTemp = Math.round(weather.daily[0].minTempC);
     maxTemp = Math.round(weather.daily[0].maxTempC);
-  } else if (weather?.hourly && weather.hourly.length > 0) {
+  } else if (weatherAvailable && weather?.hourly && weather.hourly.length > 0) {
     const hourlyTemps = weather.hourly
       .map(h => h.tempC)
       .filter((t): t is number => typeof t === 'number' && !isNaN(t));
@@ -163,36 +167,36 @@ export async function syncPrayerWidget(params: {
     }
   }
 
-  if (minTemp == null && weather?.tempC != null) {
+  if (minTemp == null && weatherAvailable && weather?.tempC != null) {
     minTemp = Math.round(weather.tempC - 3);
     maxTemp = Math.round(weather.tempC + 4);
   }
 
-  const weatherTodayMinMax = minTemp != null && maxTemp != null
+  const weatherTodayMinMax = weatherAvailable && minTemp != null && maxTemp != null
     ? language === 'ar'
-      ? `اليوم ${toArabicDigits(minTemp)}° / ${toArabicDigits(maxTemp)}°`
+      ? `اليوم ${toArabicDigits(formatTemperature(minTemp, temperatureUnit))} / ${toArabicDigits(formatTemperature(maxTemp, temperatureUnit))}`
       : language === 'en'
-        ? `Today ${minTemp}° / ${maxTemp}°`
-        : `Auj. ${minTemp}° / ${maxTemp}°`
+        ? `Today ${formatTemperature(minTemp, temperatureUnit)} / ${formatTemperature(maxTemp, temperatureUnit)}`
+        : `Auj. ${formatTemperature(minTemp, temperatureUnit)} / ${formatTemperature(maxTemp, temperatureUnit)}`
     : undefined;
-  const visKm = weather?.visibilityM != null
+  const visKm = weatherAvailable && weather?.visibilityM != null
     ? Math.round(weather.visibilityM / 1000)
-    : 25;
-  const visStr = language === 'ar'
-    ? `👁️ ${toArabicDigits(visKm)} كم`
-    : `👁️ ${visKm} km`;
+    : -1;
+  const visStr = visKm >= 0
+    ? language === 'ar' ? `👁️ ${toArabicDigits(visKm)} كم` : `👁️ ${visKm} km`
+    : '';
 
-  const weatherMetrics = weather
+  const weatherMetrics = weatherAvailable && weather
     ? language === 'ar'
       ? `💧 ${toArabicDigits(Math.round(weather.humidity))}٪  •  💨 ${toArabicDigits(Math.round(weather.windKph))} كم/س  •  ${visStr}`
       : `💧 ${Math.round(weather.humidity)}%  •  💨 ${Math.round(weather.windKph)} km/h  •  ${visStr}`
-    : undefined;
+    : '';
 
 
   // Point de rosée, Température du sol (0 cm) & Couverture nuageuse
-  const dewVal = weather?.dewPointC != null ? Math.round(weather.dewPointC) : null;
-  const soilVal = weather?.soilTemp0cmC != null ? Math.round(weather.soilTemp0cmC) : null;
-  const cloudVal = weather?.cloudCoverPct != null ? Math.round(weather.cloudCoverPct) : null;
+  const dewVal = weatherAvailable && weather?.dewPointC != null ? Math.round(convertTemperature(weather.dewPointC, temperatureUnit)) : null;
+  const soilVal = weatherAvailable && weather?.soilTemp0cmC != null ? Math.round(convertTemperature(weather.soilTemp0cmC, temperatureUnit)) : null;
+  const cloudVal = weatherAvailable && weather?.cloudCoverPct != null && weather.cloudCoverPct >= 0 ? Math.round(weather.cloudCoverPct) : null;
 
   let dewComfortShort = '';
   if (dewVal != null) {
@@ -205,10 +209,10 @@ export async function syncPrayerWidget(params: {
 
   const weatherDewPointStr = dewVal != null
     ? language === 'ar'
-      ? `💧 ندى ${toArabicDigits(dewVal)}°`
+      ? `💧 ندى ${toArabicDigits(dewVal)}°${temperatureUnit}`
       : language === 'en'
-        ? `💧 Dew ${dewVal}°`
-        : `💧 Rosée ${dewVal}°`
+        ? `💧 Dew ${dewVal}°${temperatureUnit}`
+        : `💧 Rosée ${dewVal}°${temperatureUnit}`
     : language === 'ar'
       ? `💧 ندى --°`
       : language === 'en'
@@ -217,10 +221,10 @@ export async function syncPrayerWidget(params: {
 
   const weatherSoilTempStr = soilVal != null
     ? language === 'ar'
-      ? `🌡️ تربة ${toArabicDigits(soilVal)}°`
+      ? `🌡️ تربة ${toArabicDigits(soilVal)}°${temperatureUnit}`
       : language === 'en'
-        ? `🌡️ Soil ${soilVal}°`
-        : `🌡️ Sol ${soilVal}°`
+        ? `🌡️ Soil ${soilVal}°${temperatureUnit}`
+        : `🌡️ Sol ${soilVal}°${temperatureUnit}`
     : language === 'ar'
       ? `🌡️ تربة --°`
       : language === 'en'
@@ -241,7 +245,7 @@ export async function syncPrayerWidget(params: {
 
   // Weather icon mapping
   let weatherIcon = 'clear_day';
-  if (weather) {
+  if (weatherAvailable && weather) {
     const c = weather.conditionCode ?? 800;
     const isDay = weather.isDay ?? true;
     if (c >= 200 && c < 300) weatherIcon = 'thunderstorm';
@@ -596,14 +600,16 @@ export async function syncPrayerWidget(params: {
     weatherCondition,
     weatherFeelsLike,
     weatherTodayMinMax,
-    weatherMinTemp: minTemp,
-    weatherMaxTemp: maxTemp,
+    weatherMinTemp: weatherAvailable && minTemp != null ? Math.round(convertTemperature(minTemp, temperatureUnit)) : -1,
+    weatherMaxTemp: weatherAvailable && maxTemp != null ? Math.round(convertTemperature(maxTemp, temperatureUnit)) : -1,
+    weatherAvailable,
+    weatherIsStale: Boolean(weatherAvailable && weather?.isStale),
     weatherMetrics,
-    weatherHumidity: weather ? Math.round(weather.humidity) : 82,
-    weatherWind: weather ? Math.round(weather.windKph) : 12,
+    weatherHumidity: weatherAvailable && weather ? Math.round(weather.humidity) : -1,
+    weatherWind: weatherAvailable && weather ? Math.round(weather.windKph) : -1,
     weatherVisibility: visKm,
-    weatherPressure: weather?.surfacePressureHpa ? Math.round(weather.surfacePressureHpa) : 1010,
-    weatherPrecip: weather?.precipitationProbabilityPct != null ? Math.round(weather.precipitationProbabilityPct) : 5,
+    weatherPressure: weatherAvailable && weather ? Math.round(weather.surfacePressureHpa) : -1,
+    weatherPrecip: weatherAvailable && weather ? Math.round(weather.precipitationProbabilityPct) : -1,
     weatherDewPoint: dewVal,
     weatherSoilTemp: soilVal,
     weatherCloudCover: cloudVal,
@@ -611,7 +617,7 @@ export async function syncPrayerWidget(params: {
     weatherSoilTempStr,
     weatherCloudCoverStr,
     weatherIcon,
-    weatherCode: weather?.conditionCode ?? 800,
+    weatherCode: weatherAvailable && weather ? weather.conditionCode : -1,
     isDay: weather?.isDay ?? true,
     ephemSun,
     ephemSunClean,

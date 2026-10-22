@@ -52,25 +52,19 @@ La texture nuageuse affichée sur le planisphère n'est pas une simple illustrat
 
 ### 2.3. Caractéristiques Techniques du Flux
 * **Canal radiométrique** : Infrarouge thermique 10.7 µm (IR long-wave window). Ce canal permet de visualiser la masse nuageuse **de jour comme de nuit** sans interruption par réflexion lumineuse.
-* **Format & Projection** : 
-  - Projection cartographique : **Cylindrique équirectangulaire (Plate Carrée)**.
-  - Domaine de coordonnées : Longitude de `-180°` à `+180°`, Latitude de `-90°` à `+90°`.
-  - Format d'image : PNG transparent à fond canal alpha (les pixels noirs d'espace ou transparents d'océan dégagé laissent transparaître la carte vectorielle sous-jacente).
+* **Format & Projection** :
+  - Source : tuiles XYZ RealEarth en **Mercator sphérique** ; le niveau `z=0` n'est pas utilisé.
+  - La mosaïque `z=1` assemble les quatre tuiles monde et les place dans les deux bandes de latitude couvertes par Mercator (`±85,05°`) sur le planisphère équirectangulaire.
+  - Les régions polaires au-delà de `±85,05°` restent transparentes.
 * **Point d'accès réseau utilisé dans le code** :
   ```
-  https://realearth.ssec.wisc.edu/tiles/globalir/0/0/0.png
+  https://realearth.ssec.wisc.edu/tiles/globalir/1/{x}/{y}.png
   ```
 * **Fichier implémentant le rendu** :
-  - [`src/components/XEphemEarthTerminatorCard.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/XEphemEarthTerminatorCard.tsx) (lignes 273 à 280) :
+  - [`src/components/GlobalSatelliteCloudLayer.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/GlobalSatelliteCloudLayer.tsx) assemble les quatre tuiles, applique l'opacité et signale explicitement les erreurs de chargement.
+  - Les cartes [`XEphemEarthTerminatorCard.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/XEphemEarthTerminatorCard.tsx) et [`KaabaObservatoryCard.tsx`](file:///c:/Users/AI_SSE/wal-asr/src/components/KaabaObservatoryCard.tsx) utilisent cette couche partagée :
   ```tsx
-  {/* Couche 2 : Masse Nuageuse Mondiale par Satellite en Direct (RealEarth NOAA/SSEC IR) */}
-  {showClouds && (
-    <Image
-      source={{ uri: 'https://realearth.ssec.wisc.edu/tiles/globalir/0/0/0.png' }}
-      style={[StyleSheet.absoluteFillObject, styles.cloudImageOverlay]}
-      resizeMode="stretch"
-    />
-  )}
+  {showClouds && <GlobalSatelliteCloudLayer />}
   ```
 
 ---

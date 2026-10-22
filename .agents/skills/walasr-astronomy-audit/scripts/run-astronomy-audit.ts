@@ -57,7 +57,13 @@ import {
   qiblaBearingFrom,
   distanceToKaabaKm,
 } from '../../../../src/lib/compass/qiblaMath';
-import { computeSkyBodies } from '../../../../src/lib/skyBodies';
+import {
+  altitudeToY,
+  BANNER_DAY_ALTITUDE,
+  BANNER_SKY,
+  BANNER_SUN_RADIUS_AT_HORIZON,
+  computeSkyBodies,
+} from '../../../../src/lib/skyBodies';
 import { computeCelestialSky } from '../../../../src/lib/celestialService';
 
 export interface AuditCheck {
@@ -653,6 +659,21 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
 
   const skyBodies = computeSkyBodies(new Date(2026, 9, 9, 12, 0, 0), 14.6937, -17.4441);
   const skyBodiesNight = computeSkyBodies(new Date(2026, 9, 9, 23, 0, 0), 14.6937, -17.4441);
+  const skyBodiesSource = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/skyBodies.ts'), 'utf8');
+  const bannerSvgSource = fs.readFileSync(path.resolve(process.cwd(), 'src/assets/bannerBg1Svg.ts'), 'utf8');
+  const meridianChartSource = fs.readFileSync(path.resolve(process.cwd(), 'src/components/CelestialMeridianSkyChart.tsx'), 'utf8');
+  const terrainHorizonY = Number(bannerSvgSource.match(/<rect\s+x="-19\.93"\s+y="([\d.]+)"/)?.[1]);
+  const chartHorizonY = Number(meridianChartSource.match(/const Y_HORIZON = ([\d.]+);/)?.[1]);
+  const upperLimbAtDayThresholdY = altitudeToY(BANNER_DAY_ALTITUDE) - BANNER_SUN_RADIUS_AT_HORIZON;
+  const horizonAligned =
+    Number.isFinite(terrainHorizonY) &&
+    Math.abs(BANNER_SKY.yHorizon - terrainHorizonY) < 0.01 &&
+    Math.abs(altitudeToY(0, BANNER_SKY.yTop) - terrainHorizonY) < 0.01 &&
+    Math.abs(upperLimbAtDayThresholdY - terrainHorizonY) < 2 &&
+    /const BANNER_ARC_HORIZON_ALTITUDE = BANNER_DAY_ALTITUDE/.test(skyBodiesSource) &&
+    /smoothstep\(BANNER_DAY_ALTITUDE, 0\.4, opt\.sunAlt\)/.test(skyBodiesSource) &&
+    chartHorizonY === 510 &&
+    /chartY = \(altitudeDeg: number\) => Y_HORIZON - altitudeDeg \* PX_PER_ALT_DEG/.test(meridianChartSource);
 
   const sunAltNoon = skyBodies.sun.alt;
   const sunAltMidnight = skyBodiesNight.sun.alt;
@@ -665,14 +686,15 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
     skyBodies.sun.y >= 0 &&
     skyBodies.sun.y <= 500 &&
     !isNaN(skyBodies.sun.x) &&
-    !isNaN(skyBodies.sun.y);
+    !isNaN(skyBodies.sun.y) &&
+    horizonAligned;
 
   recordCheck(
     'SkyBodies',
     'SKY-01',
     'Projection des coordonnées des astres sur le canevas vectoriel (1470×500)',
     skyBodiesOk ? 'PASS' : 'FAIL',
-    `Midi : Hauteur Soleil = ${sunAltNoon.toFixed(1)}° (x=${skyBodies.sun.x.toFixed(0)}, y=${skyBodies.sun.y.toFixed(0)}), Nuit : Hauteur Soleil = ${sunAltMidnight.toFixed(1)}°`
+    `Midi : Hauteur Soleil = ${sunAltNoon.toFixed(1)}° (x=${skyBodies.sun.x.toFixed(0)}, y=${skyBodies.sun.y.toFixed(0)}), Nuit : Hauteur Soleil = ${sunAltMidnight.toFixed(1)}° | Horizon : bannière y=${BANNER_SKY.yHorizon} (terrain ${terrainHorizonY}), limbe supérieur à seuil jour y=${upperLimbAtDayThresholdY.toFixed(2)}, graphique y=${chartHorizonY}`
   );
 
   const celestialSky = computeCelestialSky(14.6937, -17.4441, new Date(2026, 9, 9, 22, 0, 0), 'fr');

@@ -4,7 +4,7 @@ import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Path, Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import LottieView from 'lottie-react-native';
 import { useTheme } from '../theme/ThemeContext';
-import { CurrentWeather, HourlyWeather, DailyWeather, getActive24hForecast, parseLocalIso, MIN_RAIN_RATE_MMH } from '../lib/weatherService';
+import { CurrentWeather, HourlyWeather, DailyWeather, TemperatureUnit, convertTemperature, formatTemperature, getActive24hForecast, parseLocalIso, MIN_RAIN_RATE_MMH } from '../lib/weatherService';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import MoonPhaseIcon from './MoonPhaseIcon';
 
@@ -119,6 +119,7 @@ export interface WeatherCardProps {
   ephem?: EphemerisData;
   scrollRef?: React.RefObject<ScrollView | null>;
   language?: SupportedLanguage;
+  temperatureUnit?: TemperatureUnit;
   lat?: number;
   lon?: number;
   cityName?: string;
@@ -130,6 +131,7 @@ export function WeatherCard({
   ephem,
   scrollRef,
   language = 'fr',
+  temperatureUnit = 'C',
   lat,
   lon,
   cityName = 'Position actuelle',
@@ -138,6 +140,7 @@ export function WeatherCard({
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
   const isRTL = t.isRTL;
+  const formatTemp = (valueC: number) => formatTemperature(valueC, temperatureUnit);
 
   const [now, setNow] = useState(new Date());
 
@@ -339,11 +342,11 @@ export function WeatherCard({
       tempC: weather.tempC,
       conditionCode: weather.conditionCode,
       isDay: weather.isDay,
-      rainingNow: (weather.precipitationMm ?? 0) >= MIN_RAIN_RATE_MMH,
-      curRateMmH: weather.precipitationMm ?? 0,
+      rainingNow: (weather.precipitationRateMmH ?? 0) >= MIN_RAIN_RATE_MMH,
+      curRateMmH: weather.precipitationRateMmH ?? 0,
       humidity: weather.humidity,
       windKph: weather.windKph,
-    });
+    }, weather.timezone);
   }, [
     weather.hourly,
     now,
@@ -351,7 +354,8 @@ export function WeatherCard({
     weather.tempC,
     weather.conditionCode,
     weather.isDay,
-    weather.precipitationMm,
+    weather.precipitationRateMmH,
+    weather.timezone,
     weather.humidity,
     weather.windKph,
   ]);
@@ -372,8 +376,34 @@ export function WeatherCard({
     return { humidityPoints: pts, humLineD: lineD, humAreaD: areaD };
   }, [displayHourly]);
 
+  if (weather.isSimulated) {
+    return (
+      <View style={styles.container}>
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={24}
+          angle="diagonal"
+          innerBackgroundColor={theme.card}
+          contentStyle={styles.unavailableContent}
+        >
+          <Text style={[styles.sectionTitle, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+            {t.weatherUnavailable}
+          </Text>
+          <Text style={[styles.accordionSubtext, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+            {weather.isStale ? t.weatherStale : t.weatherEstimated}
+          </Text>
+        </GoldBorderCard>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
+      {weather.isStale && (
+        <Text style={[styles.statusText, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+          {t.weatherStale}
+        </Text>
+      )}
       {/* ── 1. Current conditions hero block (avec heure et localisation intégrées) ── */}
       <GoldBorderCard
         borderWidth={1.5}
@@ -440,7 +470,7 @@ export function WeatherCard({
           <View style={[styles.heroLeft, isRTL && { alignItems: 'flex-end' }]}>
             <View style={[styles.tempRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <Text style={[styles.heroTemp, { color: theme.textPrimary }]}>
-                {'\u200E'}{isRTL ? toArabicDigits(weather.tempC) : weather.tempC}°
+                {'\u200E'}{isRTL ? toArabicDigits(formatTemp(weather.tempC)) : formatTemp(weather.tempC)}
               </Text>
               <View style={[styles.descWrap, isRTL && { alignItems: 'flex-end' }]}>
                 <Text style={[styles.conditionText, { color: theme.cyan }]} numberOfLines={1}>
@@ -448,10 +478,10 @@ export function WeatherCard({
                 </Text>
                 <Text style={[styles.feelsLikeText, { color: theme.textMuted }]}>
                   {isRTL
-                    ? `المحسوسة ${toArabicDigits(weather.feelsLikeC)}°\u200E`
+                    ? `المحسوسة ${toArabicDigits(Math.round(convertTemperature(weather.feelsLikeC, temperatureUnit)))}°\u200E`
                     : language === 'en'
-                      ? `Feels like ${weather.feelsLikeC}°`
-                      : `Ressenti  ${weather.feelsLikeC}°`}
+                      ? `Feels like ${formatTemp(weather.feelsLikeC)}`
+                      : `Ressenti  ${formatTemp(weather.feelsLikeC)}`}
                 </Text>
               </View>
             </View>
@@ -497,7 +527,7 @@ export function WeatherCard({
             </View>
             <Text style={[styles.heroThermalVal, { color: theme.textPrimary }]}>
               {weather.dewPointC != null
-                ? (isRTL ? `${toArabicDigits(weather.dewPointC)}°C` : `${weather.dewPointC}°C`)
+                ? (isRTL ? toArabicDigits(formatTemp(weather.dewPointC)) : formatTemp(weather.dewPointC))
                 : '—'}
             </Text>
             <Text style={[styles.heroThermalSub, { color: isDark ? theme.emeraldLight : theme.emerald }]} numberOfLines={1}>
@@ -515,7 +545,7 @@ export function WeatherCard({
             </View>
             <Text style={[styles.heroThermalVal, { color: theme.textPrimary }]}>
               {weather.soilTemp0cmC != null
-                ? (isRTL ? `${toArabicDigits(weather.soilTemp0cmC)}°C` : `${weather.soilTemp0cmC}°C`)
+                ? (isRTL ? toArabicDigits(formatTemp(weather.soilTemp0cmC)) : formatTemp(weather.soilTemp0cmC))
                 : '—'}
             </Text>
             <Text style={[styles.heroThermalSub, { color: theme.textMuted }]} numberOfLines={1}>
@@ -554,7 +584,7 @@ export function WeatherCard({
                   ]}
                 >
                   <Text style={[styles.hourlyTemp, { color: theme.textPrimary }]}>
-                    {'\u200E'}{isRTL ? toArabicDigits(item.tempC) : item.tempC}°
+                    {'\u200E'}{isRTL ? toArabicDigits(Math.round(convertTemperature(item.tempC, temperatureUnit))) : Math.round(convertTemperature(item.tempC, temperatureUnit))}°
                   </Text>
 
                   <View style={[styles.hourlyRainContainer, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -642,7 +672,9 @@ export function WeatherCard({
                   </View>
 
                   <Text style={[styles.dailyTempRange, { color: theme.textPrimary }]}>
-                    {isRTL ? `\u200E${toArabicDigits(item.maxTempC)}° / \u200E${toArabicDigits(item.minTempC)}°` : `${item.maxTempC}° / ${item.minTempC}°`}
+                    {isRTL
+                      ? `\u200E${toArabicDigits(Math.round(convertTemperature(item.maxTempC, temperatureUnit)))}° / \u200E${toArabicDigits(Math.round(convertTemperature(item.minTempC, temperatureUnit)))}°`
+                      : `${formatTemp(item.maxTempC)} / ${formatTemp(item.minTempC)}`}
                   </Text>
 
                   {item.precipitationProbabilityPct > 0 ? (
@@ -749,7 +781,7 @@ export function WeatherCard({
         {precipExpanded && (
           <View style={styles.accordionBody}>
             <Text style={[styles.accordionSubtext, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'الكمية المتوقعة :' : language === 'en' ? 'Expected level :' : 'Niveau prévu :'} {weather.precipitationMm > 0 ? `${isRTL ? toArabicDigits(weather.precipitationMm.toFixed(1)) : weather.precipitationMm.toFixed(1)} ${isRTL ? 'ملم' : 'mm'}` : isRTL ? '٠٫٠ ملم' : '0,0 mm'}
+              {isRTL ? 'شدة الهطول الحالية :' : language === 'en' ? 'Current precipitation rate:' : 'Intensité actuelle :'} {isRTL ? `${toArabicDigits(weather.precipitationRateMmH.toFixed(1))} ملم/س` : `${weather.precipitationRateMmH.toFixed(1)} mm/h`}
             </Text>
 
             {displayHourly && displayHourly.length > 0 && (
@@ -835,7 +867,7 @@ export function WeatherCard({
         {windExpanded && (
           <View style={styles.accordionBody}>
             <Text style={[styles.accordionSubtext, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'السرعة المقاسة :' : language === 'en' ? 'Measured speed :' : 'Vitesse mesurée :'} {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`} · {getWindDirectionText(weather.windDirectionDeg, 'long', language)} ({getWindDirectionText(weather.windDirectionDeg, 'short', language)})
+              {isRTL ? 'سرعة الرياح المتوقعة :' : language === 'en' ? 'Forecast wind speed:' : 'Vitesse prévue :'} {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`} · {getWindDirectionText(weather.windDirectionDeg, 'long', language)} ({getWindDirectionText(weather.windDirectionDeg, 'short', language)})
             </Text>
 
             {displayHourly && displayHourly.length > 0 && (
@@ -1016,7 +1048,7 @@ export function WeatherCard({
                 </View>
                 <Text style={[styles.humSpecialVal, { color: theme.textPrimary }]}>
                   {weather.dewPointC != null
-                    ? (isRTL ? `${toArabicDigits(weather.dewPointC)}°` : `${weather.dewPointC}°C`)
+                    ? (isRTL ? toArabicDigits(formatTemp(weather.dewPointC)) : formatTemp(weather.dewPointC))
                     : '—'}
                 </Text>
                 <Text style={[styles.humSpecialSub, { color: theme.textMuted }]}>
@@ -1034,7 +1066,7 @@ export function WeatherCard({
                 </View>
                 <Text style={[styles.humSpecialVal, { color: theme.textPrimary }]}>
                   {weather.soilTemp0cmC != null
-                    ? (isRTL ? `${toArabicDigits(weather.soilTemp0cmC)}°` : `${weather.soilTemp0cmC}°C`)
+                    ? (isRTL ? toArabicDigits(formatTemp(weather.soilTemp0cmC)) : formatTemp(weather.soilTemp0cmC))
                     : '—'}
                 </Text>
                 <Text style={[styles.humSpecialSub, { color: theme.textMuted }]}>
@@ -1248,7 +1280,7 @@ export function WeatherCard({
                   </Text>
                   {weather.temp850hPaC != null && (
                     <Text style={[styles.cloudLayerTemp, { color: theme.emerald }]}>
-                      {isRTL ? `${toArabicDigits(weather.temp850hPaC)}°` : `${weather.temp850hPaC}°C`}
+                      {isRTL ? toArabicDigits(formatTemp(weather.temp850hPaC)) : formatTemp(weather.temp850hPaC)}
                     </Text>
                   )}
                   <Text style={[styles.cloudLayerAlt, { color: theme.textMuted }]}>
@@ -1265,7 +1297,7 @@ export function WeatherCard({
                   </Text>
                   {weather.temp500hPaC != null && (
                     <Text style={[styles.cloudLayerTemp, { color: theme.emerald }]}>
-                      {isRTL ? `${toArabicDigits(weather.temp500hPaC)}°` : `${weather.temp500hPaC}°C`}
+                      {isRTL ? toArabicDigits(formatTemp(weather.temp500hPaC)) : formatTemp(weather.temp500hPaC)}
                     </Text>
                   )}
                   <Text style={[styles.cloudLayerAlt, { color: theme.textMuted }]}>
@@ -1282,7 +1314,7 @@ export function WeatherCard({
                   </Text>
                   {weather.temp200hPaC != null && (
                     <Text style={[styles.cloudLayerTemp, { color: theme.emerald }]}>
-                      {isRTL ? `${toArabicDigits(weather.temp200hPaC)}°` : `${weather.temp200hPaC}°C`}
+                      {isRTL ? toArabicDigits(formatTemp(weather.temp200hPaC)) : formatTemp(weather.temp200hPaC)}
                     </Text>
                   )}
                   <Text style={[styles.cloudLayerAlt, { color: theme.textMuted }]}>
@@ -1664,6 +1696,16 @@ export function WeatherCard({
 const styles = StyleSheet.create({
   container: {
     paddingBottom: 0,
+  },
+  statusText: {
+    marginHorizontal: 18,
+    marginBottom: 5,
+    fontSize: 11,
+    fontFamily: 'Outfit_500Medium',
+  },
+  unavailableContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 18,
   },
   heroPillsRow: {
     flexDirection: 'row',

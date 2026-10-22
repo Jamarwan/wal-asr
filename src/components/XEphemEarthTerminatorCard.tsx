@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Svg, { Rect, Path, Line, Circle, G, Text as SvgText, Defs, RadialGradient, Stop, ClipPath, Image as SvgImage } from 'react-native-svg';
 import * as Astronomy from 'astronomy-engine';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { GlobalSatelliteCloudLayer } from './GlobalSatelliteCloudLayer';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { XEPHEM_WORLD_MAP_D } from '../assets/xephemWorldMapPath';
 import { GoldBorderCard } from './GoldBorderCard';
@@ -272,11 +273,7 @@ export function XEphemEarthTerminatorCard({
 
         {/* Couche 2 : Masse Nuageuse Mondiale par Satellite en Direct (RealEarth NOAA/SSEC IR) */}
         {showClouds && (
-          <Image
-            source={{ uri: 'https://realearth.ssec.wisc.edu/tiles/globalir/0/0/0.png' }}
-            style={[StyleSheet.absoluteFillObject, styles.cloudImageOverlay]}
-            resizeMode="stretch"
-          />
+          <GlobalSatelliteCloudLayer />
         )}
 
         {/* Couche 3 : Nuit Noire Céleste & Points Astronomiques XEphem */}
@@ -616,12 +613,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#0A2540',
     position: 'relative',
     marginBottom: 4,
-  },
-  cloudImageOverlay: {
-    width: '100%',
-    height: '100%',
-    opacity: 0.65,
-    borderRadius: 20,
   },
   controlsRow: {
     flexDirection: 'row',

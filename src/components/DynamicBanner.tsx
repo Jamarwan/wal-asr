@@ -13,7 +13,15 @@ import {
     calculateAtmosphericExtinction,
     smoothstep,
 } from "../lib/astronomyPhysics";
-import { computeSkyBodies, buildSkyBodiesSvg, skyTopForViewBox, mosqueLayout, MOSQUE_LOCAL } from "../lib/skyBodies";
+import {
+    BANNER_DAY_ALTITUDE,
+    BANNER_NIGHT_ALTITUDE,
+    computeSkyBodies,
+    buildSkyBodiesSvg,
+    skyTopForViewBox,
+    mosqueLayout,
+    MOSQUE_LOCAL,
+} from "../lib/skyBodies";
 import { getMoonView } from "../lib/moonDisplay";
 
 export type BannerCyclePhase = "day" | "twilight" | "night";
@@ -64,8 +72,8 @@ type Props = {
 };
 
 // Seuil unique jour / nuit (fin du crépuscule civil), utilisé partout
-const NIGHT_ALT = -6;
-const DAY_ALT = -0.25; // = seuil de isSunUp (−0,833° géométrique) exprimé en hauteur apparente
+const NIGHT_ALT = BANNER_NIGHT_ALTITUDE;
+const DAY_ALT = BANNER_DAY_ALTITUDE; // le bord supérieur du disque apparent touche le terrain
 
 // ───────────────────────── Utilitaires couleur ─────────────────────────
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -398,7 +406,7 @@ function buildAtmosphericSvgLayers(
     const effectiveCloud = Math.max(cloudCover, low, mid, high);
     const aod = weather.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
     const dust = weather.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
-    const precip = weather.precipitationMm ?? 0;
+    const precip = weather.precipitationRateMmH ?? 0;
     const code = weather.conditionCode ?? 800;
 
     let elements = "";
@@ -788,7 +796,8 @@ function recolor(
         `<stop offset="1" stop-color="${sky.bot}"/>` +
         `</linearGradient></defs>` +
         `<rect x="0" y="${viewBoxY - 20}" width="1470" height="${viewBoxHeight + 40}" fill="url(#wa-sky)"/>` +
-        bodiesSvg +      // Soleil / Lune / trajectoires : derrière les nuages et les collines
+        `<g id="wa-sky-bodies" data-y-top="${skyTopForViewBox(viewBoxY)}">${bodiesSvg}</g>` +
+        // Soleil / Lune / trajectoires : derrière les nuages et les collines
         atmosphericSvg;
 
     let out = xml.replace(SKY_RECT_RE, gradient);
@@ -877,7 +886,7 @@ export function computeDynamicBannerState(
 
     const sky = getSkyPalette(altKey, weather, extinction.sunsetWarmthFactor);
     let darkMix = getDarkMix(altKey);
-    const night = altKey <= NIGHT_ALT;
+    const night = altitude <= NIGHT_ALT;
 
     if (altKey < 0 && lat !== undefined && lon !== undefined) {
         try {
@@ -908,7 +917,7 @@ export function computeDynamicBannerState(
     let badgeText: string;
     let badgeIcon: string;
 
-    if (altKey >= DAY_ALT) {
+    if (altitude >= DAY_ALT) {
         phase = "day";
         // Ciel diurne (azur, pluie, brume, nuages) : respect strict des couleurs officielles de la charte Wal-Asr
         // Logo et textes illuminés en Crème officiel (#F2E7D2, 01_walasr-logo-cream.svg) avec accents dorés
@@ -919,7 +928,7 @@ export function computeDynamicBannerState(
         badgeBorder = "rgba(229, 196, 120, 0.45)"; // Filet Or Wal-Asr 7-stops
         badgeText = "#F2E7D2";
         badgeIcon = "#E5C478"; // Croissant de lune or lumineux
-    } else if (altKey > NIGHT_ALT) {
+    } else if (altitude > NIGHT_ALT) {
         phase = "twilight";
         textPrimary = "#FFF7ED"; // Blanc chaud / Crème lumineux au crépuscule
         textSecondary = "#F8E8AC";
@@ -946,7 +955,7 @@ export function computeDynamicBannerState(
 
     try {
         bodiesSvg = buildSkyBodiesSvg(computeSkyBodies(now, effLat, effLon, skyTopForViewBox(viewBoxY)), {
-            sunAlt: altKey,
+            sunAlt: altitude,
             cloudCoverPct: weather?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
             warmth: extinction.sunsetWarmthFactor,
             isRain: isBannerRain,
