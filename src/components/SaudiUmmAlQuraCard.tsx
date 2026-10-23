@@ -14,7 +14,7 @@ import {
 import { Ionicons, Feather, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { SvgXml } from 'react-native-svg';
-import { MASDJID_SVG } from '../assets/masdjidSvg';
+
 import { useTheme } from '../theme/ThemeContext';
 import { KaabaObservatoryCard } from './KaabaObservatoryCard';
 import { CelestialSphereCard } from './CelestialSphereCard';
@@ -592,9 +592,6 @@ export const SaudiUmmAlQuraCard: React.FC<Props> = ({
 
       {/* ── 2. Référence géodésique de La Mecque ── */}
       <View style={[styles.meccaRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <View style={styles.meccaIconWrap}>
-          <SvgXml xml={MASDJID_SVG} width={70} height={70} />
-        </View>
         <View style={[{ flex: 1 }, isRTL && { alignItems: 'flex-end' }]}>
           <Text
             style={[styles.meccaDatumTitle, { color: theme.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
@@ -1345,9 +1342,8 @@ const styles = StyleSheet.create({
   meccaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginTop: 8,
-    marginBottom: 6,
+    marginTop: 6,
+    marginBottom: 2,
   },
   meccaIconWrap: {
     width: 70,

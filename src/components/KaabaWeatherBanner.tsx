@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: '100%',
     height: DYNAMIC_BANNER_HEIGHT + 3,
-    marginTop: 10,
+    marginTop: 0,
   },
   frameContent: {
     padding: 0,

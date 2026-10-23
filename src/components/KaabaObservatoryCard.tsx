@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import Svg, { Rect, Path, Line, Circle, G, Text as SvgText, Defs, RadialGradient, Stop, ClipPath, Image as SvgImage } from 'react-native-svg';
+import { View, Text, StyleSheet } from 'react-native';
 import * as Astronomy from 'astronomy-engine';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
@@ -28,16 +27,8 @@ const KAABA_LON = KAABA_LNG;
 // Nuit 100% dégagée → vraie phase lunaire (code 800)
 const CLEAR_NIGHT_CODES = [800];
 import { GoldBorderCard } from './GoldBorderCard';
-import { GlobalSatelliteCloudLayer } from './GlobalSatelliteCloudLayer';
 import { KaabaWeatherBanner } from './KaabaWeatherBanner';
-import { XEPHEM_WORLD_MAP_D } from '../assets/xephemWorldMapPath';
-import {
-  MAP_W,
-  MAP_H,
-  formatCoord,
-  getVisibleMapMarkerX,
-  computeTerminatorPaths,
-} from './XEphemEarthTerminatorCard';
+import { formatCoord } from './XEphemEarthTerminatorCard';
 import {
   calculateEphemeris,
   getSkyConditionRatingLabel,
@@ -45,9 +36,6 @@ import {
   WeatherAtmosphericContext,
 } from '../lib/ephemeris';
 import { fetchCurrentWeather, CurrentWeather, formatTemperature, TemperatureUnit } from '../lib/weatherService';
-
-const SUN_IMG = require('../assets/celestial/sun.png');
-const MOON_IMG = require('../assets/celestial/moon.png');
 
 
 export interface KaabaObservatoryCardProps {
@@ -68,8 +56,6 @@ export function KaabaObservatoryCard({
   const staleLabel = language === 'ar' ? 'بيانات قديمة' : language === 'en' ? 'Outdated data' : 'Données anciennes';
 
   const [now, setNow] = useState<Date>(new Date());
-  const [showDetails, setShowDetails] = useState<boolean>(true);
-  const [showClouds, setShowClouds] = useState<boolean>(true);
   const [kaabaWeather, setKaabaWeather] = useState<CurrentWeather | null>(null);
 
   // ── 1. Rafraîchissement Live en Temps Réel (chaque seconde) ──
@@ -181,44 +167,6 @@ export function KaabaObservatoryCard({
     };
   }, [now]);
 
-  // Positions SVG sur la projection cartographique équirectangulaire
-  const sunX = ((astroData.sunLng + 180) % 360);
-  const sunY = 90 - astroData.sunLat;
-
-  const moonX = ((astroData.moonLng + 180) % 360);
-  const moonY = 90 - astroData.moonLat;
-  const visibleMoonX = getVisibleMapMarkerX(moonX);
-  const moonLabelOffset = moonX > visibleMoonX ? -8 : moonX < visibleMoonX ? 8 : 0;
-
-  const kaabaX = ((KAABA_COORDINATES.longitude + 180) % 360);
-  const kaabaY = 90 - KAABA_COORDINATES.latitude;
-
-  // Tracés du terminateur et du crépuscule civil
-  const terminatorPaths = useMemo(
-    () => computeTerminatorPaths(astroData.sunLat, astroData.sunLng, 0),
-    [astroData.sunLat, astroData.sunLng]
-  );
-  const civilTwilightPaths = useMemo(
-    () => computeTerminatorPaths(astroData.sunLat, astroData.sunLng, -6),
-    [astroData.sunLat, astroData.sunLng]
-  );
-
-  // Libellé de statut d'illumination à La Mecque
-  const siteStatusLabel = useMemo(() => {
-    switch (astroData.siteStatus) {
-      case 'day':
-        return language === 'ar' ? 'نهار' : language === 'en' ? 'Daylight' : 'Jour';
-      case 'civil_twilight':
-        return language === 'ar' ? 'شفق مدني' : language === 'en' ? 'Civil Twilight' : 'Crépuscule civil';
-      case 'naut_twilight':
-        return language === 'ar' ? 'شفق بحري' : language === 'en' ? 'Nautical Twilight' : 'Crépuscule nautique';
-      case 'astro_twilight':
-        return language === 'ar' ? 'شفق فلكي' : language === 'en' ? 'Astronomical Twilight' : 'Crépuscule astronomique';
-      default:
-        return language === 'ar' ? 'ليل' : language === 'en' ? 'Night' : 'Nuit';
-    }
-  }, [astroData.siteStatus, language]);
-
   // Heure légale officielle en direct à La Mecque (fuseau horaire du point de référence : UTC+3)
   const makkahTimeStr = useMemo(() => {
     try {
@@ -240,26 +188,10 @@ export function KaabaObservatoryCard({
     }
   }, [now]);
 
-  // Couleurs de la carte
-  const oceanColor = isDark ? '#0A2540' : '#1D4ED8';
-  const continentFill = isDark ? '#1F4E34' : '#2E7D32';
-  const continentStroke = isDark ? '#2E6948' : '#388E3C';
-
-  const kaabaTitle =
-    language === 'ar'
-      ? 'الكعبة المشرفة'
-      : language === 'en'
-        ? 'Holy Kaaba'
-        : 'St Kaaba';
-
   return (
     <View style={styles.container}>
-      {/* ── 1. En-tête : Titre Vue Terre & Terminateur + Pastille Horloge La Mecque ── */}
+      {/* ── 1. Badges d'information : Fuseau horaire La Mecque (UTC+3) & Couverture Nuageuse ── */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <Text style={[styles.titleText, { color: theme.textSecondary }]}>
-          {isRTL ? 'رؤية الأرض والنهار/الليل' : language === 'en' ? 'EARTH VIEW & TERMINATOR' : 'VUE TERRE & TERMINATEUR'}
-        </Text>
-
         {/* Pastille info fuseau horaire La Mecque (UTC+3) */}
         <View
           style={[
@@ -281,217 +213,29 @@ export function KaabaObservatoryCard({
             {isRTL ? toArabicDigits(makkahTimeStr) : makkahTimeStr}
           </Text>
         </View>
-      </View>
 
-      {/* ── 2. Planisphère Vectoriel Mondial & Terminateur centré sur la Kaaba ── */}
-      <View style={styles.mapWrapper}>
-        <Svg width="100%" height="100%" viewBox="0 0 360 180">
-          <Defs>
-            <ClipPath id="kaabaDayMapClip">
-              <Rect x="0" y="0" width="360" height="180" rx="20" ry="20" />
-            </ClipPath>
-            <RadialGradient id="kaabaDaylightGlow" cx={sunX} cy={sunY} r="180" gradientUnits="userSpaceOnUse">
-              <Stop offset="0%" stopColor="#FFFBEB" stopOpacity="0.48" />
-              <Stop offset="30%" stopColor="#FEF08A" stopOpacity="0.28" />
-              <Stop offset="70%" stopColor="#93C5FD" stopOpacity="0.12" />
-              <Stop offset="100%" stopColor="#000000" stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
-
-          <G clipPath="url(#kaabaDayMapClip)">
-            {/* Océan Terrestre */}
-            <Rect x="0" y="0" width="360" height="180" fill={oceanColor} />
-
-            {/* Lignes de référence céleste */}
-            <Line x1="0" y1="90" x2="360" y2="90" stroke="#FDE047" strokeDasharray="3,4" strokeWidth="0.7" opacity="0.35" />
-            <Line x1="180" y1="0" x2="180" y2="180" stroke="#38BDF8" strokeDasharray="3,4" strokeWidth="0.7" opacity="0.35" />
-            <Line x1="0" y1="66.6" x2="360" y2="66.6" stroke="#94A3B8" strokeDasharray="1,5" strokeWidth="0.5" opacity="0.25" />
-            <Line x1="0" y1="113.4" x2="360" y2="113.4" stroke="#94A3B8" strokeDasharray="1,5" strokeWidth="0.5" opacity="0.25" />
-
-            {/* Continents de la Terre */}
-            <Path d={XEPHEM_WORLD_MAP_D} fill={continentFill} stroke={continentStroke} strokeWidth="0.6" />
-
-            {/* Éclat solaire plein jour */}
-            <Rect x="0" y="0" width="360" height="180" fill="url(#kaabaDaylightGlow)" />
-          </G>
-        </Svg>
-
-        {/* Masse Nuageuse Mondiale par Satellite IR NOAA/RealEarth */}
-        {showClouds && (
-          <GlobalSatelliteCloudLayer language={language} />
-        )}
-
-        {/* Couche Nuit, Terminateur & Marqueurs Astronomiques */}
-        <Svg
-          width="100%"
-          height="100%"
-          viewBox="0 0 360 180"
-          style={[StyleSheet.absoluteFillObject, { zIndex: 2, elevation: 2 }]}
-          pointerEvents="none"
-        >
-          <Defs>
-            <ClipPath id="kaabaNightMapClip">
-              <Rect x="0" y="0" width="360" height="180" rx="20" ry="20" />
-            </ClipPath>
-          </Defs>
-
-          <G clipPath="url(#kaabaNightMapClip)">
-            {/* Ombre Crépuscule civil */}
-            {civilTwilightPaths.poly ? (
-              <Path d={civilTwilightPaths.poly} fill="#020617" opacity="0.28" />
-            ) : null}
-
-            {/* Ombre Nuit Noire */}
-            {terminatorPaths.poly ? (
-              <Path d={terminatorPaths.poly} fill="#020617" opacity="0.68" />
-            ) : null}
-
-            {/* Frontière lumineuse du terminateur */}
-            {terminatorPaths.line ? (
-              <Path d={terminatorPaths.line} stroke="#FDE047" strokeWidth="0.8" fill="none" opacity="0.55" />
-            ) : null}
-
-            {/* ── ☀️ Zénith Solaire ── */}
-            <G>
-              <Line x1="0" y1={sunY} x2="360" y2={sunY} stroke="#FDE047" strokeDasharray="2,5" strokeWidth="0.6" opacity="0.45" />
-              <Circle cx={sunX} cy={sunY} r="11" fill="none" stroke="#FDE047" strokeWidth="0.8" strokeDasharray="2,2" opacity="0.85" />
-              <Line x1={sunX - 14} y1={sunY} x2={sunX - 10} y2={sunY} stroke="#FDE047" strokeWidth="0.8" opacity="0.8" />
-              <Line x1={sunX + 10} y1={sunY} x2={sunX + 14} y2={sunY} stroke="#FDE047" strokeWidth="0.8" opacity="0.8" />
-              <Line x1={sunX} y1={sunY - 14} x2={sunX} y2={sunY - 10} stroke="#FDE047" strokeWidth="0.8" opacity="0.8" />
-              <Line x1={sunX} y1={sunY + 10} x2={sunX} y2={sunY + 14} stroke="#FDE047" strokeWidth="0.8" opacity="0.8" />
-              <SvgImage href={SUN_IMG} x={sunX - 7} y={sunY - 7} width="14" height="14" preserveAspectRatio="xMidYMid meet" />
-              <SvgText x={sunX} y={Math.max(12, sunY - 13)} fontSize="7" fontWeight="800" fill="#FDE047" textAnchor="middle">
-                {isRTL ? 'السمت الشمسي' : language === 'en' ? 'Sun' : 'Soleil'}
-              </SvgText>
-            </G>
-
-            {/* ── 🌙 Zénith Lunaire ── */}
-            <G>
-              <Line x1="0" y1={moonY} x2="360" y2={moonY} stroke="#CBD5E1" strokeDasharray="2,5" strokeWidth="0.6" opacity="0.35" />
-              {visibleMoonX !== moonX && (
-                <>
-                  <Line x1={moonX} y1={moonY} x2={visibleMoonX} y2={moonY} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.8" />
-                  <Circle cx={moonX} cy={moonY} r="2" fill="#CBD5E1" />
-                </>
-              )}
-              <Circle cx={visibleMoonX} cy={moonY} r="10" fill="none" stroke="#CBD5E1" strokeWidth="0.8" strokeDasharray="2,2" opacity="0.75" />
-              <Line x1={visibleMoonX - 13} y1={moonY} x2={visibleMoonX - 9} y2={moonY} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
-              <Line x1={visibleMoonX + 9} y1={moonY} x2={visibleMoonX + 13} y2={moonY} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
-              <Line x1={visibleMoonX} y1={moonY - 13} x2={visibleMoonX} y2={moonY - 9} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
-              <Line x1={visibleMoonX} y1={moonY + 9} x2={visibleMoonX} y2={moonY + 13} stroke="#CBD5E1" strokeWidth="0.8" opacity="0.75" />
-              <SvgImage href={MOON_IMG} x={visibleMoonX - 6} y={moonY - 6} width="12" height="12" preserveAspectRatio="xMidYMid meet" />
-              <SvgText
-                x={visibleMoonX + moonLabelOffset}
-                y={Math.min(174, moonY + 16)}
-                fontSize="7"
-                fontWeight="800"
-                fill="#E2E8F0"
-                textAnchor={moonLabelOffset < 0 ? 'end' : moonLabelOffset > 0 ? 'start' : 'middle'}
-              >
-                {isRTL ? 'السمت القمري' : language === 'en' ? 'Moon' : 'Lune'}
-              </SvgText>
-            </G>
-
-            {/* ── 📍 POINT DE RÉFÉRENCE : SAINTE KAABA (LA MECQUE) ── */}
-            <G>
-              <Circle cx={kaabaX} cy={kaabaY} r="7" fill="none" stroke="#10B981" strokeWidth="1.2" opacity="0.8" />
-              <Circle cx={kaabaX} cy={kaabaY} r="3" fill="#10B981" />
-              <SvgText
-                x={kaabaX}
-                y={Math.max(14, Math.min(170, kaabaY - 8))}
-                fontSize="8"
-                fontWeight="800"
-                fill="#FFFFFF"
-                stroke="#000000"
-                strokeWidth="2"
-                textAnchor="middle"
-              >
-                📍 {kaabaTitle}
-              </SvgText>
-              <SvgText
-                x={kaabaX}
-                y={Math.max(14, Math.min(170, kaabaY - 8))}
-                fontSize="8"
-                fontWeight="800"
-                fill="#34D399"
-                textAnchor="middle"
-              >
-                📍 {kaabaTitle}
-              </SvgText>
-            </G>
-          </G>
-
-          <Rect
-            x="0.6"
-            y="0.6"
-            width="358.8"
-            height="178.8"
-            rx="19.4"
-            ry="19.4"
-            fill="none"
-            stroke={theme.cardBorder}
-            strokeWidth="1.2"
-          />
-        </Svg>
-      </View>
-
-      {/* ── 3. Barre de Contrôles & Bascule Télémétrie ── */}
-      <View style={[styles.controlsRow, isRTL && { flexDirection: 'row-reverse' }]}>
-        <GoldBorderCard
-          borderWidth={1.5}
-          borderRadius={10}
-          angle="diagonal"
-          innerBackgroundColor={theme.badgeBg}
-        >
-          <TouchableOpacity
-            style={styles.toggleBtnContent}
-            onPress={() => setShowDetails(!showDetails)}
-            activeOpacity={0.7}
-          >
-            <Ionicons
-              name={showDetails ? 'chevron-up-outline' : 'chevron-down-outline'}
-              size={14}
-              color={theme.sectionBadgeIcon}
-            />
-            <Text style={[styles.toggleBtnText, { color: theme.sectionBadgeText }]}>
-              {showDetails
-                ? (isRTL ? 'إخفاء التلسكوب الفلكي' : language === 'en' ? 'Hide Telemetry' : 'Masquer la télémétrie')
-                : (isRTL ? 'عرض التلسكوب الفلكي' : language === 'en' ? 'Show Telemetry' : 'Télémétrie céleste')}
-            </Text>
-          </TouchableOpacity>
-        </GoldBorderCard>
-
-        <TouchableOpacity
+        {/* Pastille Couverture Nuageuse */}
+        <View
           style={[
             styles.cloudPill,
             {
-              backgroundColor: isDark
-                ? (showClouds ? theme.emeraldTint : theme.card)
-                : (showClouds ? theme.emeraldMuted : theme.card),
-              borderColor: showClouds ? theme.emerald : theme.cardBorder,
+              backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted,
+              borderColor: theme.emerald,
               borderWidth: 1,
             },
+            isRTL && { flexDirection: 'row-reverse' },
           ]}
-          onPress={() => setShowClouds(!showClouds)}
-          activeOpacity={0.7}
         >
           <Feather
             name="cloud"
-            size={12}
-            color={
-              showClouds
-                ? (isDark ? theme.emeraldLight : theme.emerald)
-                : theme.textMuted
-            }
+            size={11}
+            color={isDark ? theme.emeraldLight : theme.emerald}
           />
           <Text
             style={[
               styles.cloudPillText,
               {
-                color: showClouds
-                  ? (isDark ? theme.emeraldLight : theme.emerald)
-                  : theme.textSecondary,
-                fontWeight: '600',
+                color: isDark ? theme.emeraldLight : theme.emerald,
               },
             ]}
           >
@@ -503,88 +247,66 @@ export function KaabaObservatoryCard({
                   : `Nuages : ${kaabaWeather.cloudCoverPct}%`)
               : (isRTL ? 'الكتلة السحابية' : language === 'en' ? 'Cloud Cover' : 'Masse nuageuse')}
           </Text>
-        </TouchableOpacity>
+        </View>
       </View>
 
-      {/* ── 4. Télémétrie Céleste Complète XEphem pour la Sainte Kaaba ── */}
-      {showDetails && (
-        <View style={[styles.telemetryGrid, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-          {/* Tuile 1 : Zénith Solaire */}
-          <View style={styles.telemetryTile}>
-            <View style={[styles.tileHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.miniDot, { backgroundColor: '#F59E0B' }]} />
-              <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
-                {isRTL ? 'السمت الشمسي' : language === 'en' ? 'Solar Zenith' : 'Zénith Solaire'}
-              </Text>
-            </View>
-            <Text style={[styles.tileCoord, { color: theme.textSecondary }]}>
-              {formatCoord(astroData.sunLat, true, isRTL)}
-            </Text>
-            <Text style={[styles.tileCoord, { color: theme.textSecondary }]}>
-              {formatCoord(astroData.sunLng, false, isRTL)}
-            </Text>
-            <Text style={[styles.tileHighlight, { color: theme.goldText }]}>
-              {isRTL ? `الارتفاع: ${toArabicDigits(astroData.sunAlt.toFixed(1))}°` : `Alt: ${astroData.sunAlt.toFixed(1)}°`}
-            </Text>
-          </View>
-
-          <View style={[styles.tileDivider, { backgroundColor: theme.line }]} />
-
-          {/* Tuile 2 : Zénith Lunaire */}
-          <View style={styles.telemetryTile}>
-            <View style={[styles.tileHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.miniDot, { backgroundColor: '#94A3B8' }]} />
-              <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
-                {isRTL ? 'السمت القمري' : language === 'en' ? 'Lunar Zenith' : 'Zénith Lunaire'}
-              </Text>
-            </View>
-            <Text style={[styles.tileCoord, { color: theme.textSecondary }]}>
-              {formatCoord(astroData.moonLat, true, isRTL)}
-            </Text>
-            <Text style={[styles.tileCoord, { color: theme.textSecondary }]}>
-              {formatCoord(astroData.moonLng, false, isRTL)}
-            </Text>
-            <Text style={[styles.tileHighlight, { color: theme.cyan }]}>
-              {isRTL
-                ? `مضاء: ${toArabicDigits(Math.round(astroData.moonIllum))}٪`
-                : language === 'en'
-                  ? `${Math.round(astroData.moonIllum)}% illuminated`
-                  : `${Math.round(astroData.moonIllum)}% éclairé`}
-            </Text>
-          </View>
-
-          <View style={[styles.tileDivider, { backgroundColor: theme.line }]} />
-
-          {/* Tuile 3 : Sainte Kaaba (Point de Référence) */}
-          <View style={styles.telemetryTile}>
-            <View style={[styles.tileHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              <View style={[styles.miniDot, { backgroundColor: '#10B981' }]} />
-              <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
-                {kaabaTitle}
-              </Text>
-            </View>
-            <Text style={[styles.tileCoord, { color: theme.textSecondary }]}>
-              {formatCoord(KAABA_COORDINATES.latitude, true, isRTL)}
-            </Text>
-            <Text style={[styles.tileCoord, { color: theme.textSecondary }]}>
-              {formatCoord(KAABA_COORDINATES.longitude, false, isRTL)}
-            </Text>
-            <Text style={[styles.tileHighlight, { color: theme.emeraldLight }]}>
-              {kaabaWeather?.tempC != null ? `${formatWeatherTemperature(kaabaWeather.tempC)} · ` : ''}{siteStatusLabel}
-            </Text>
-          </View>
-        </View>
-      )}
-
+      {/* ── 2. Bannière Dynamique Céleste & Météo de la Sainte Kaaba ── */}
       <KaabaWeatherBanner weather={kaabaWeather} />
 
-      {/* ── 5. Composant Fusionné : Météo Temps Réel & Conditions Célestes (Kaaba) avec Contour Or Métallique Wal-Asr ── */}
+      {/* ── 3. Télémétrie Céleste XEphem (Zénith Solaire & Lunaire) ── */}
+      <View style={[styles.telemetryGrid, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+        {/* Tuile 1 : Zénith Solaire */}
+        <View style={styles.telemetryTile}>
+          <View style={[styles.tileHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.miniDot, { backgroundColor: '#F59E0B' }]} />
+            <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
+              {isRTL ? 'السمت الشمسي' : language === 'en' ? 'Solar Zenith' : 'Zénith Solaire'}
+            </Text>
+          </View>
+          <Text style={[styles.tileCoord, { color: theme.textSecondary }]}>
+            {formatCoord(astroData.sunLat, true, isRTL)}
+          </Text>
+          <Text style={[styles.tileCoord, { color: theme.textSecondary }]}>
+            {formatCoord(astroData.sunLng, false, isRTL)}
+          </Text>
+          <Text style={[styles.tileHighlight, { color: theme.goldText }]}>
+            {isRTL ? `الارتفاع: ${toArabicDigits(astroData.sunAlt.toFixed(1))}°` : `Alt: ${astroData.sunAlt.toFixed(1)}°`}
+          </Text>
+        </View>
+
+        <View style={[styles.tileDivider, { backgroundColor: theme.line }]} />
+
+        {/* Tuile 2 : Zénith Lunaire */}
+        <View style={styles.telemetryTile}>
+          <View style={[styles.tileHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.miniDot, { backgroundColor: '#94A3B8' }]} />
+            <Text style={[styles.tileTitle, { color: theme.textPrimary }]}>
+              {isRTL ? 'السمت القمري' : language === 'en' ? 'Lunar Zenith' : 'Zénith Lunaire'}
+            </Text>
+          </View>
+          <Text style={[styles.tileCoord, { color: theme.textSecondary }]}>
+            {formatCoord(astroData.moonLat, true, isRTL)}
+          </Text>
+          <Text style={[styles.tileCoord, { color: theme.textSecondary }]}>
+            {formatCoord(astroData.moonLng, false, isRTL)}
+          </Text>
+          <Text style={[styles.tileHighlight, { color: theme.cyan }]}>
+            {isRTL
+              ? `مضاء: ${toArabicDigits(Math.round(astroData.moonIllum))}٪`
+              : language === 'en'
+                ? `${Math.round(astroData.moonIllum)}% illuminated`
+                : `${Math.round(astroData.moonIllum)}% éclairé`}
+          </Text>
+        </View>
+      </View>
+
+      {/* ── 4. Composant Fusionné : Météo Temps Réel & Conditions Célestes (Kaaba) avec Contour Or Métallique Wal-Asr ── */}
       <GoldBorderCard
         borderWidth={1.5}
         borderRadius={16}
         angle="diagonal"
         innerBackgroundColor={theme.cardAlt}
-        style={{ marginTop: 10 }}
+        style={{ marginTop: 8 }}
         contentStyle={styles.skyConditionCardContent}
       >
         {/* ── A. Météo en Temps Réel à la Sainte Kaaba (Reprise de la carte Météo Accueil) ── */}
@@ -802,8 +524,8 @@ export function KaabaObservatoryCard({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    marginTop: 10,
-    marginBottom: 10,
+    marginTop: 6,
+    marginBottom: 6,
   },
   headerRow: {
     flexDirection: 'row',
@@ -834,47 +556,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  mapWrapper: {
-    width: '100%',
-    aspectRatio: MAP_W / MAP_H,
-    borderRadius: 20,
-    overflow: 'hidden',
-    backgroundColor: '#0A2540',
-    position: 'relative',
-    marginBottom: 4,
-  },
-  controlsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 10,
-    paddingHorizontal: 2,
-  },
-  toggleBtnContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  toggleBtnText: {
-    fontSize: 11,
-    fontFamily: 'Outfit_600SemiBold',
-    fontWeight: '600',
-  },
   cloudPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
     borderWidth: 1,
   },
   cloudPillText: {
-    fontSize: 10.5,
-    fontFamily: 'Outfit_600SemiBold',
-    fontWeight: '600',
+    fontSize: 10,
+    fontFamily: 'Outfit_700Bold',
+    fontWeight: '700',
   },
   telemetryGrid: {
     flexDirection: 'row',
@@ -884,7 +578,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    marginTop: 10,
+    marginTop: 8,
   },
   telemetryTile: {
     flex: 1,
