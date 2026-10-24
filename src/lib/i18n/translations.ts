@@ -1230,7 +1230,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     settingsTabLocation: 'الموقع',
     settingsTabPrayers: 'الصلوات',
     settingsTabTheme: 'المظهر',
-    settingsTabAudio: 'الآذان',
+    settingsTabAudio: 'الأذان',
     settingsTabQuran: 'القرآن الكريم',
     settingsTabWidgets: 'الويدجت',
     settingsTabAbout: 'حول',
@@ -1404,7 +1404,10 @@ export function getSolarPhaseName(phase?: string | null, lang: SupportedLanguage
 }
 
 /**
- * Localized Weather Condition Description
+ * Localized Weather Condition Description.
+ * Accepte un code OWM (200–804) ou un libellé (français, anglais, arabe, y compris d'anciennes valeurs en cache).
+ * Les précipitations faibles sont toujours « Pluie fine » / « Light rain » / « مطر خفيف » :
+ * le mot « bruine » n'est jamais affiché (il ne convient pas à tous les climats).
  */
 export function getWeatherConditionDesc(
   descOrCode?: string | number | null,
@@ -1425,13 +1428,11 @@ export function getWeatherConditionDesc(
     if (code === 802) return isDay ? (lang === 'ar' ? 'غائم جزئياً' : lang === 'en' ? 'Partly sunny' : 'Éclaircies') : (lang === 'ar' ? 'غائم جزئياً' : lang === 'en' ? 'Partly cloudy' : 'Partiellement nuageux');
     if (code === 803) return lang === 'ar' ? 'غائم بدرجة كبيرة' : lang === 'en' ? 'Mostly cloudy' : 'Très nuageux';
     if (code === 804) return lang === 'ar' ? 'غائم كلياً' : lang === 'en' ? 'Overcast' : 'Couvert';
+    if (code === 741) return lang === 'ar' ? 'ضباب' : lang === 'en' ? 'Fog' : 'Brouillard';
     if (code === 721) return lang === 'ar' ? 'ضباب جاف' : lang === 'en' ? 'Dry haze' : 'Brume sèche';
     if (code === 761 || code === 751) return lang === 'ar' ? 'عوالق ترابية' : lang === 'en' ? 'Dust haze' : 'Brume de poussière';
-    if (code === 741) return lang === 'ar' ? 'ضباب' : lang === 'en' ? 'Fog' : 'Brouillard';
     if (code >= 700 && code < 800) return lang === 'ar' ? 'ضباب' : lang === 'en' ? 'Fog' : 'Brouillard';
-    if (code >= 300 && code < 400) {
-      return lang === 'ar' ? 'مطر خفيف' : lang === 'en' ? 'Light rain' : 'Pluie fine';
-    }
+    if (code >= 300 && code < 400) return lang === 'ar' ? 'مطر خفيف' : lang === 'en' ? 'Light rain' : 'Pluie fine';
     if (code === 502) return lang === 'ar' ? 'أمطار غزيرة' : lang === 'en' ? 'Heavy rain' : 'Forte pluie';
     if (code === 511) return lang === 'ar' ? 'مطر متجمد' : lang === 'en' ? 'Freezing rain' : 'Pluie verglaçante';
     if (code === 521) return lang === 'ar' ? 'زخات مطر' : lang === 'en' ? 'Showers' : 'Averses';
@@ -1440,31 +1441,32 @@ export function getWeatherConditionDesc(
     if (code >= 200 && code < 300) return lang === 'ar' ? 'عواصف رعدية' : lang === 'en' ? 'Thunderstorm' : 'Orage';
   }
 
-  // Pluie verglaçante (avant les filtres génériques de pluie)
-  if (str.includes('pluie verglaçante') || str.includes('pluie fine verglaçante') || str.includes('freezing rain')) {
+  // Pluie fine verglaçante (avant les filtres génériques)
+  if (
+    str.includes('pluie fine verglaçante') ||
+    str.includes('bruine verglaçante') ||
+    str.includes('freezing drizzle') ||
+    str.includes('light freezing rain') ||
+    str.includes('مطر خفيف متجمد') ||
+    str.includes('رذاذ متجمد')
+  ) {
+    return lang === 'ar' ? 'مطر خفيف متجمد' : lang === 'en' ? 'Light freezing rain' : 'Pluie fine verglaçante';
+  }
+
+  // Pluie verglaçante
+  if (str.includes('pluie verglaçante') || str.includes('freezing rain') || str.includes('مطر متجمد')) {
     return lang === 'ar' ? 'مطر متجمد' : lang === 'en' ? 'Freezing rain' : 'Pluie verglaçante';
   }
 
-  // Précipitations faibles (Bruine en zone tempérée / Pluie fine en zone tropicale ou chaude)
-  if (str.includes('bruine verglaçante') || str.includes('freezing drizzle')) {
-    return lang === 'ar' ? 'رذاذ متجمد' : lang === 'en' ? 'Freezing drizzle' : 'Bruine verglaçante';
-  }
-
-  // 1) Pluie fine déjà qualifiée (warm rain / light rain) -> toujours préservée
+  // Précipitations faibles : toujours « Pluie fine » (anciennes valeurs « bruine » / « drizzle » comprises)
   if (
     str.includes('pluie fine') ||
     str.includes('pluie légère') ||
-    str.includes('light rain') ||
-    str.includes('مطر خفيف')
-  ) {
-    return lang === 'ar' ? 'مطر خفيف' : lang === 'en' ? 'Light rain' : 'Pluie fine';
-  }
-
-  // 2) Bruine / Drizzle / رذاذ : toujours traduit en « Pluie fine » (cohérence wmoToOwm)
-  if (
     str.includes('bruine') ||
     str.includes('drizzle') ||
-    str.includes('رذاذ')
+    str.includes('light rain') ||
+    str.includes('رذاذ') ||
+    str.includes('مطر خفيف')
   ) {
     return lang === 'ar' ? 'مطر خفيف' : lang === 'en' ? 'Light rain' : 'Pluie fine';
   }
@@ -1476,10 +1478,10 @@ export function getWeatherConditionDesc(
     if (str.includes('partiellement') || str.includes('partly')) return 'غائم جزئياً';
     if (str.includes('très nuageux') || str.includes('mostly cloudy')) return 'غائم بدرجة كبيرة';
     if (str.includes('couvert') || str.includes('overcast') || str.includes('nuageux')) return 'غائم كلياً';
-    if (str.includes('neige') || str.includes('snow')) return 'ثلوج';
     if (str.includes('brume sèche') || str.includes('dry haze')) return 'ضباب جاف';
-    if (str.includes('poussière') || str.includes('sable') || str.includes('dust')) return 'عوالق ترابية';
+    if (str.includes('brume de poussière') || str.includes('poussière') || str.includes('sable') || str.includes('dust')) return 'عوالق ترابية';
     if (str.includes('brouillard') || str.includes('fog')) return 'ضباب';
+    if (str.includes('neige') || str.includes('snow')) return 'ثلوج';
     if (str.includes('averses') || str.includes('shower')) return 'زخات مطر';
     if (str.includes('forte pluie') || str.includes('heavy rain')) return 'أمطار غزيرة';
     if (str.includes('pluie') || str.includes('rain')) return 'أمطار';
@@ -1490,13 +1492,13 @@ export function getWeatherConditionDesc(
     if (str.includes('ensoleillé')) return 'Sunny';
     if (str.includes('dégagé') || str.includes('claire')) return isDay ? 'Clear sky' : 'Clear night';
     if (str.includes('éclaircies') || str.includes('peu nuageux')) return isDay ? 'Partly sunny' : 'Few clouds';
-    if (str.includes('très nuageux')) return 'Mostly cloudy';
     if (str.includes('partiellement nuageux')) return 'Partly cloudy';
-    if (str.includes('couvert')) return 'Overcast';
-    if (str.includes('neige')) return 'Snow';
+    if (str.includes('très nuageux')) return 'Mostly cloudy';
+    if (str.includes('couvert') || str.includes('nuageux')) return 'Overcast';
     if (str.includes('brume sèche')) return 'Dry haze';
-    if (str.includes('poussière') || str.includes('sable')) return 'Dust haze';
+    if (str.includes('brume de poussière') || str.includes('poussière') || str.includes('sable')) return 'Dust haze';
     if (str.includes('brouillard')) return 'Fog';
+    if (str.includes('neige')) return 'Snow';
     if (str.includes('averses')) return 'Showers';
     if (str.includes('forte pluie')) return 'Heavy rain';
     if (str.includes('pluie')) return 'Rain';
@@ -1504,16 +1506,16 @@ export function getWeatherConditionDesc(
   }
 
   if (lang === 'fr') {
-    if (str.includes('snow')) return 'Neige';
     if (str.includes('dry haze')) return 'Brume sèche';
     if (str.includes('dust')) return 'Brume de poussière';
     if (str.includes('fog')) return 'Brouillard';
+    if (str.includes('snow')) return 'Neige';
     if (str.includes('showers') || str.includes('shower')) return 'Averses';
     if (str.includes('heavy rain')) return 'Forte pluie';
     if (str.includes('freezing rain')) return 'Pluie verglaçante';
     if (str.includes('thunderstorm') || str.includes('thunder')) return 'Orage';
-    if (str.includes('mostly cloudy')) return 'Très nuageux';
     if (str.includes('sunny')) return 'Ensoleillé';
+    if (str.includes('mostly cloudy')) return 'Très nuageux';
     if (str.includes('overcast')) return 'Couvert';
     if (str.includes('partly cloudy')) return 'Partiellement nuageux';
     if (str.includes('clear')) return isDay ? 'Ensoleillé' : 'Ciel dégagé';
@@ -1647,13 +1649,13 @@ export function getWindDirectionLabel(
   if (lang === 'ar') {
     const AR_DIRS = [
       { short: 'شمال', long: 'شمال' },
-      { short: 'ش.ش.ش', long: 'شمال شمال شرقي' },
-      { short: 'ش.ش', long: 'شمال شرقي' },
-      { short: 'ش.ش.ش', long: 'شرق شمال شرقي' },
+      { short: 'ش.ش.ق', long: 'شمال شمال شرقي' },
+      { short: 'ش.ق', long: 'شمال شرقي' },
+      { short: 'ق.ش.ق', long: 'شرق شمال شرقي' },
       { short: 'شرق', long: 'شرق' },
-      { short: 'ش.ج.ش', long: 'شرق جنوب شرقي' },
-      { short: 'ج.ش', long: 'جنوب شرقي' },
-      { short: 'ج.ج.ش', long: 'جنوب جنوب شرقي' },
+      { short: 'ق.ج.ق', long: 'شرق جنوب شرقي' },
+      { short: 'ج.ق', long: 'جنوب شرقي' },
+      { short: 'ج.ج.ق', long: 'جنوب جنوب شرقي' },
       { short: 'جنوب', long: 'جنوب' },
       { short: 'ج.ج.غ', long: 'جنوب جنوب غربي' },
       { short: 'ج.غ', long: 'جنوب غربي' },
@@ -1750,7 +1752,7 @@ export function formatAstronomicalPeak(
       const month = monthNames[monthIdx];
       const hh = String(hours).padStart(2, '0');
       const mm = String(minutes).padStart(2, '0');
-      return `${day}. ${month} ${dayNum} at ${hh}:${mm}`;
+      return `${day}, ${month} ${dayNum} at ${hh}:${mm}`;
     }
     const dayNames = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
     const monthNames = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -1766,32 +1768,54 @@ export function formatAstronomicalPeak(
 }
 
 /**
- * Localized short target date (e.g. Sam. 3 oct. / Sat, Oct 3 / السبت ٣ أكتوبر)
+ * Localized short target date (e.g. Sam. 3 oct. / Sat, Oct 3 / السبت ٣ أكتوبر).
+ * - Date seule ("2026-10-03") : lue telle quelle (aucun décalage de fuseau).
+ * - Instant ISO ("...T...Z") : converti dans le fuseau du LIEU via `utcOffsetMinutes`
+ *   (à défaut, fuseau de l'appareil).
  */
-export function formatTargetShortDate(dateIso?: string | null, lang: SupportedLanguage = 'fr'): string {
+export function formatTargetShortDate(
+  dateIso?: string | null,
+  lang: SupportedLanguage = 'fr',
+  utcOffsetMinutes?: number
+): string {
   if (!dateIso) return '';
   try {
-    const d = new Date(dateIso);
-    if (isNaN(d.getTime())) return '';
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateIso);
+    let dayOfWeek: number;
+    let dateNum: number;
+    let monthIdx: number;
+
+    if (match && !dateIso.includes('T')) {
+      const year = +match[1];
+      monthIdx = +match[2] - 1;
+      dateNum = +match[3];
+      dayOfWeek = new Date(Date.UTC(year, monthIdx, dateNum, 12, 0, 0)).getUTCDay();
+    } else {
+      const rawDate = new Date(dateIso);
+      if (isNaN(rawDate.getTime())) return '';
+      const offsetMin = typeof utcOffsetMinutes === 'number' ? utcOffsetMinutes : -rawDate.getTimezoneOffset();
+      const d = new Date(rawDate.getTime() + offsetMin * 60000);
+      dayOfWeek = d.getUTCDay();
+      dateNum = d.getUTCDate();
+      monthIdx = d.getUTCMonth();
+    }
+
     if (lang === 'ar') {
       const dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
       const monthNames = [
         'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
         'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
       ];
-      const day = dayNames[d.getDay()];
-      const dayNum = toArabicDigits(d.getDate());
-      const month = monthNames[d.getMonth()];
-      return `${day} ${dayNum} ${month}`;
+      return `${dayNames[dayOfWeek]} ${toArabicDigits(dateNum)} ${monthNames[monthIdx]}`;
     }
     if (lang === 'en') {
       const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return `${dayNames[d.getDay()]}, ${monthNames[d.getMonth()]} ${d.getDate()}`;
+      return `${dayNames[dayOfWeek]}, ${monthNames[monthIdx]} ${dateNum}`;
     }
     const dayNames = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
     const monthNames = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-    return `${dayNames[d.getDay()]} ${d.getDate()} ${monthNames[d.getMonth()]}`;
+    return `${dayNames[dayOfWeek]} ${dateNum} ${monthNames[monthIdx]}`;
   } catch {
     return '';
   }
