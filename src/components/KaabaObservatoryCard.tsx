@@ -321,7 +321,7 @@ export function KaabaObservatoryCard({
                   </Text>
                   <View style={[styles.weatherDescWrap, isRTL && { alignItems: 'flex-end' }]}>
                     <Text style={[styles.weatherConditionText, { color: theme.cyan }]} numberOfLines={1}>
-                      {getWeatherConditionDesc(kaabaWeather.description || kaabaWeather.conditionCode, language, kaabaWeather.isDay, kaabaWeather.lat, kaabaWeather.tempC)}
+                      {getWeatherConditionDesc(kaabaWeather.description || kaabaWeather.conditionCode, language, kaabaWeather.isDay)}
                       {kaabaWeather.isStale ? ` · ${staleLabel}` : ''}
                     </Text>
                     <Text style={[styles.weatherFeelsLikeText, { color: theme.textMuted }]}>

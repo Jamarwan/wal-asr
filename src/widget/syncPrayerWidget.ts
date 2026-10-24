@@ -140,7 +140,7 @@ export async function syncPrayerWidget(params: {
     : '—°';
   const unavailableWeatherLabel = language === 'ar' ? 'بيانات الطقس غير متاحة' : language === 'en' ? 'Weather data unavailable' : 'Données météo indisponibles';
   const weatherCondition = weatherAvailable && weather
-    ? `${getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay, weather.lat, weather.tempC)}${weather.isStale ? ` · ${language === 'ar' ? 'بيانات قديمة' : language === 'en' ? 'Outdated data' : 'Données anciennes'}` : ''}`
+    ? `${getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}${weather.isStale ? ` · ${language === 'ar' ? 'بيانات قديمة' : language === 'en' ? 'Outdated data' : 'Données anciennes'}` : ''}`
     : unavailableWeatherLabel;
   const weatherFeelsLike = weatherAvailable && weather
     ? language === 'ar'

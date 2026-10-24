@@ -5,7 +5,6 @@ import {
   calculateOpticalAirmass,
   calculatePhysicalSeeingArcsec,
   getAtmosphericRefraction,
-  parallacticAngleDeg,
 } from './astronomyPhysics';
 import { utcOffsetSecondsAt, wallTimeToInstant } from './timeZoneUtils';
 
@@ -107,6 +106,8 @@ export interface SkyObservationConditions {
   summary: string;
   dominantCause?: 'cloud' | 'dust' | 'veiled';
   transparency: string;
+  /** Nébulosité (%) ayant servi au calcul : permet à getSkyConditionSummary de nuancer « ciel clair ». */
+  cloudCoverPct: number;
   /** Seeing optique au zénith à λ=500 nm (arcsec) calculé via le modèle physique Hufnagel-Valley (ou proxy de repli) */
   seeingArcsec: number;
   /** Paramètre de cohérence de Fried r₀ (cm) */
@@ -119,6 +120,36 @@ export interface SkyObservationConditions {
 /** Réfraction en minutes d'arc pour une hauteur APPARENTE. */
 export const atmosphericRefractionArcmin = getAtmosphericRefraction;
 export const opticalAirmass = calculateOpticalAirmass;
+
+/** Seuils unifiés d'extinction d'observation et de transparence atmosphérique */
+export const SKY_THRESHOLDS = {
+  aodAtten: 0.4,
+  dustAtten: 60,
+  aodBlock: 0.6,
+  dustBlock: 90,
+} as const;
+
+/** Visibilité (m) en dessous de laquelle l'air est considéré comme brumeux. */
+const HAZY_VISIBILITY_M = 8000;
+
+/**
+ * Catégorie de transparence atmosphérique : source UNIQUE, utilisée par l'indice d'observation
+ * et par le résumé textuel (aucune duplication de seuils).
+ */
+export function getTransparency(
+  cloud: number,
+  humidity: number,
+  aod: number,
+  dust: number,
+  vis: number = Infinity
+): string {
+  const T = SKY_THRESHOLDS;
+  const hazy = vis < HAZY_VISIBILITY_M;
+  if (!hazy && cloud < 15 && humidity < 60 && aod < 0.25 && dust < 40) return 'Très haute';
+  if (!hazy && cloud < 35 && aod < T.aodAtten && dust < T.dustAtten) return 'Bonne';
+  if (aod >= T.aodBlock || dust >= T.dustBlock) return 'Bouchée / Brume de sable';
+  return cloud >= 70 ? 'Ciel couvert' : 'Atténuée';
+}
 
 /**
  * Indice de qualité d'observation à partir des nuages, de l'humidité, des aérosols,
@@ -151,30 +182,43 @@ export function computeSkyObservationConditions(
   }
   score = Math.max(0, Math.min(100, Math.round(score)));
 
+  const transparency = getTransparency(cloud, humidity, aod, dust, vis);
+
+  // Cohérence physique : une atmosphère chargée de poussière ne peut pas être notée « Excellente ».
+  if (transparency === 'Bouchée / Brume de sable') {
+    score = Math.min(score, 59);
+  } else if (transparency === 'Atténuée') {
+    score = Math.min(score, 79);
+  }
+
   let rating: 'excellent' | 'good' | 'fair' | 'poor' = 'poor';
   let label = 'Défavorable';
-  let summary =
-    cloud >= 60
-      ? 'Ciel très couvert'
-      : aod > 0.45 || dust > 50 || vis < 8000
-        ? 'Brume de poussière en suspension'
-        : 'Ciel voilé';
-  let dominantCause: 'cloud' | 'dust' | 'veiled' =
-    cloud >= 60 ? 'cloud' : aod > 0.45 || dust > 50 || vis < 8000 ? 'dust' : 'veiled';
-
   if (score >= 80) {
     rating = 'excellent';
     label = 'Excellente';
-    summary = 'Ciel limpide & transparent';
   } else if (score >= 60) {
     rating = 'good';
     label = 'Bonne';
-    summary = 'Ciel clair à peu voilé';
   } else if (score >= 40) {
     rating = 'fair';
     label = 'Moyenne';
-    summary = aod > 0.45 || dust > 50 ? 'Brume de poussière en suspension' : 'Voile nuageux ou brume';
   }
+
+  const dominantCause: 'cloud' | 'dust' | 'veiled' =
+    cloud >= 60
+      ? 'cloud'
+      : aod >= SKY_THRESHOLDS.aodAtten || dust >= SKY_THRESHOLDS.dustAtten || vis < HAZY_VISIBILITY_M
+        ? 'dust'
+        : 'veiled';
+
+  const summary = getSkyConditionSummary(score, 'fr', {
+    dominantCause,
+    transparency,
+    cloudCoverPct: cloud,
+    aerosolOpticalDepth: aod,
+    dustUgM3: dust,
+    visibilityM: vis,
+  });
 
   // Modèle physique de seeing (Hufnagel-Valley multi-couches)
   const physicalSeeing = calculatePhysicalSeeingArcsec({
@@ -190,33 +234,18 @@ export function computeSkyObservationConditions(
   const friedParamCm = physicalSeeing.friedParamCm;
   const isPhysicalSeeing = physicalSeeing.isPhysical;
 
-  const transparency =
-    cloud < 15 && humidity < 60 && aod < 0.25 && dust < 40
-      ? 'Très haute'
-      : cloud < 35 && aod < 0.4
-        ? 'Bonne'
-        : cloud < 70 && aod < 0.6
-          ? 'Atténuée'
-          : 'Bouchée (sable)';
-
-  // Cohérence physique : une atmosphère bouchée ne peut pas donner un bon score d'observation
-  if (transparency === 'Bouchée (sable)') {
-    score = Math.min(score, 35);
-    rating = 'poor';
-    label = 'Défavorable';
-    summary = dominantCause === 'dust'
-      ? (cloud >= 60 ? 'Ciel très couvert' : 'Atmosphère bouchée par la poussière')
-      : summary;
-  } else if (transparency === 'Atténuée') {
-    score = Math.min(score, 65);
-    if (rating === 'excellent') {
-      rating = 'good';
-      label = 'Bonne';
-      summary = 'Ciel clair à peu voilé';
-    }
-  }
-
-  return { rating, score, label, summary, dominantCause, transparency, seeingArcsec, friedParamCm, isPhysicalSeeing };
+  return {
+    rating,
+    score,
+    label,
+    summary,
+    dominantCause,
+    transparency,
+    cloudCoverPct: cloud,
+    seeingArcsec,
+    friedParamCm,
+    isPhysicalSeeing,
+  };
 }
 
 export function getSkyConditionRatingLabel(
@@ -235,77 +264,123 @@ export function getSkyConditionRatingLabel(
   }
 }
 
-/**
- * Traduit le libellé de transparence atmosphérique (calculé en français par computeSkyObservationConditions)
- * dans la langue demandée.
- */
 export function getTransparencyLabel(transparency: string, language: string = 'fr'): string {
-  if (language === 'ar') {
-    switch (transparency) {
-      case 'Très haute': return 'عالية جداً';
-      case 'Bonne': return 'جيدة';
-      case 'Atténuée': return 'ضعيفة';
-      case 'Bouchée (sable)': return 'محجوبة (غبار)';
-      default: return transparency;
-    }
+  switch (transparency) {
+    case 'Très haute':
+      return language === 'ar' ? 'عالية جداً' : language === 'en' ? 'Very high' : 'Très haute';
+    case 'Bonne':
+      return language === 'ar' ? 'جيدة' : language === 'en' ? 'Good' : 'Bonne';
+    case 'Atténuée':
+      return language === 'ar' ? 'منخفضة' : language === 'en' ? 'Reduced' : 'Atténuée';
+    case 'Ciel couvert':
+      return language === 'ar' ? 'سماء غائمة' : language === 'en' ? 'Overcast' : 'Ciel couvert';
+    case 'Bouchée / Brume de sable':
+      return language === 'ar' ? 'محجوبة / غبار' : language === 'en' ? 'Obscured / Dust' : 'Bouchée / Brume de sable';
+    default:
+      return transparency;
   }
-  if (language === 'en') {
-    switch (transparency) {
-      case 'Très haute': return 'Very high';
-      case 'Bonne': return 'Good';
-      case 'Atténuée': return 'Reduced';
-      case 'Bouchée (sable)': return 'Obscured';
-      default: return transparency;
-    }
-  }
-  return transparency;
 }
 
+/**
+ * Résumé textuel du ciel. Accepte soit le contexte météo brut, soit l'objet `skyConditions`
+ * (qui porte `transparency`, `dominantCause` et `cloudCoverPct`).
+ */
 export function getSkyConditionSummary(
   score: number,
   language: string = 'fr',
-  context?: WeatherAtmosphericContext | { dominantCause?: 'cloud' | 'dust' | 'veiled' }
+  context?:
+    | WeatherAtmosphericContext
+    | SkyObservationConditions
+    | { dominantCause?: 'cloud' | 'dust' | 'veiled'; transparency?: string; cloudCoverPct?: number }
 ): string {
+  const cloud = context && 'cloudCoverPct' in context ? ((context as any).cloudCoverPct ?? 0) : 0;
+  let trans: string | undefined =
+    context && 'transparency' in context ? (context as any).transparency : undefined;
+
+  // Si la transparence n'est pas fournie, on la dérive avec la fonction unique getTransparency
+  if (!trans && context && 'cloudCoverPct' in context) {
+    const c = context as WeatherAtmosphericContext;
+    trans = getTransparency(
+      c.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
+      c.humidityPct ?? DEFAULT_ATMOSPHERE.humidityPct,
+      c.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
+      c.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3,
+      c.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM
+    );
+  }
+
+  // 1. Score >= 80 (excellente). « Ciel couvert » est exclu ici (cloud >= 70 ⇒ score <= 47).
   if (score >= 80) {
-    return language === 'ar' ? 'سماء صافية وشفافة' : language === 'en' ? 'Crystal clear sky' : 'Ciel limpide & transparent';
-  } else if (score >= 60) {
-    return language === 'ar' ? 'سماء صافية مع غيوم خفيفة' : language === 'en' ? 'Mostly clear sky' : 'Ciel clair à peu voilé';
-  } else if (score >= 40) {
-    let isDust = false;
-    if (context) {
-      if ('dominantCause' in context && context.dominantCause) {
-        isDust = context.dominantCause === 'dust';
-      } else {
-        const c = context as WeatherAtmosphericContext;
-        isDust = (c.aerosolOpticalDepth ?? 0) > 0.45 || (c.dustUgM3 ?? 0) > 50;
-      }
+    if (trans === 'Très haute') {
+      return language === 'ar' ? 'سماء صافية وشفافة' : language === 'en' ? 'Crystal clear sky' : 'Ciel limpide & transparent';
     }
+    if (trans === 'Atténuée') {
+      return language === 'ar' ? 'سماء صافية، شفافية منخفضة' : language === 'en' ? 'Clear sky, reduced transparency' : 'Ciel dégagé, transparence atténuée';
+    }
+    if (trans === 'Bouchée / Brume de sable') {
+      return language === 'ar' ? 'سماء صافية مع غبار عالق' : language === 'en' ? 'Clear sky, dust haze' : 'Ciel dégagé, brume de poussière';
+    }
+    return language === 'ar' ? 'سماء صافية' : language === 'en' ? 'Clear sky' : 'Ciel dégagé';
+  }
+
+  // 2. Score 60 à 79 (bonne)
+  if (score >= 60) {
+    if (trans === 'Atténuée') {
+      if (cloud >= 35) {
+        return language === 'ar' ? 'سماء قليلة الغيوم، شفافية منخفضة' : language === 'en' ? 'Partly cloudy, reduced transparency' : 'Ciel peu nuageux, transparence atténuée';
+      }
+      return language === 'ar' ? 'سماء صافية، شفافية منخفضة' : language === 'en' ? 'Mostly clear, reduced transparency' : 'Ciel clair, transparence atténuée';
+    }
+    if (trans === 'Bouchée / Brume de sable') {
+      return language === 'ar' ? 'سماء صافية مع غبار عالق' : language === 'en' ? 'Mostly clear, dust haze' : 'Ciel clair, brume de poussière';
+    }
+    return language === 'ar' ? 'سماء صافية مع غيوم خفيفة' : language === 'en' ? 'Mostly clear sky' : 'Ciel clair à peu voilé';
+  }
+
+  // 3. Score 40 à 59 (moyenne)
+  if (score >= 40) {
+    const isDust =
+      trans === 'Bouchée / Brume de sable' ||
+      (context && 'dominantCause' in context && context.dominantCause === 'dust');
+
     if (isDust) {
       return language === 'ar' ? 'غبار عالق في الجو' : language === 'en' ? 'Suspended dust haze' : 'Brume de poussière en suspension';
     }
+    if (trans === 'Ciel couvert' || cloud >= 60) {
+      return language === 'ar' ? 'سماء كثيفة الغيوم' : language === 'en' ? 'Cloudy sky' : 'Ciel très nuageux';
+    }
     return language === 'ar' ? 'غيوم متفرقة أو ضباب' : language === 'en' ? 'Scattered clouds or haze' : 'Voile nuageux ou brume';
-  } else {
-    let cause: 'cloud' | 'dust' | 'veiled' = 'cloud';
-    if (context) {
-      if ('dominantCause' in context && context.dominantCause) {
-        cause = context.dominantCause;
-      } else {
-        const c = context as WeatherAtmosphericContext;
-        const cloud = c.cloudCoverPct ?? 100;
-        const aod = c.aerosolOpticalDepth ?? 0;
-        const dust = c.dustUgM3 ?? 0;
-        const vis = c.visibilityM ?? 10000;
-        cause = cloud >= 60 ? 'cloud' : (aod > 0.45 || dust > 50 || vis < 8000) ? 'dust' : 'veiled';
-      }
-    }
-    if (cause === 'dust') {
-      return language === 'ar' ? 'غبار عالق في الجو' : language === 'en' ? 'Suspended dust haze' : 'Brume de poussière en suspension';
-    }
-    if (cause === 'veiled') {
-      return language === 'ar' ? 'سماء ملبدة بغشاء خفيف' : language === 'en' ? 'Veiled sky' : 'Ciel voilé';
-    }
-    return language === 'ar' ? 'سماء ملبدة بالغيوم' : language === 'en' ? 'Overcast sky' : 'Ciel très couvert';
   }
+
+  // 4. Score < 40 (défavorable)
+  let cause: 'cloud' | 'dust' | 'veiled' = 'cloud';
+  if (trans === 'Bouchée / Brume de sable') {
+    cause = 'dust';
+  } else if (context) {
+    if ('dominantCause' in context && context.dominantCause) {
+      cause = context.dominantCause;
+    } else {
+      const c = context as WeatherAtmosphericContext;
+      const cCloud = c.cloudCoverPct ?? 100;
+      const aodVal = c.aerosolOpticalDepth ?? 0;
+      const dustVal = c.dustUgM3 ?? 0;
+      const vis = c.visibilityM ?? 10000;
+      cause =
+        cCloud >= 60
+          ? 'cloud'
+          : aodVal >= SKY_THRESHOLDS.aodAtten || dustVal >= SKY_THRESHOLDS.dustAtten || vis < HAZY_VISIBILITY_M
+            ? 'dust'
+            : 'veiled';
+    }
+  }
+
+  if (cause === 'dust') {
+    return language === 'ar' ? 'غبار عالق في الجو' : language === 'en' ? 'Suspended dust haze' : 'Brume de poussière en suspension';
+  }
+  if (cause === 'veiled') {
+    return language === 'ar' ? 'سماء ملبدة بغشاء خفيف' : language === 'en' ? 'Veiled sky' : 'Ciel voilé';
+  }
+  return language === 'ar' ? 'سماء ملبدة بالغيوم' : language === 'en' ? 'Overcast sky' : 'Ciel très couvert';
 }
 
 /** Libellés français (la traduction des noms de phase se fait côté interface avec getMoonPhaseName). */
@@ -487,17 +562,17 @@ export function calculateEphemeris(
     : utcOffsetMinutes * 60;
   const startOfDay = timeZone
     ? wallTimeToInstant(
-        localNow.getUTCFullYear(),
-        localNow.getUTCMonth() + 1,
-        localNow.getUTCDate(),
-        0,
-        0,
-        timeZone,
-        baseOffsetSec
-      )
+      localNow.getUTCFullYear(),
+      localNow.getUTCMonth() + 1,
+      localNow.getUTCDate(),
+      0,
+      0,
+      timeZone,
+      baseOffsetSec
+    )
     : new Date(
-        Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - baseOffsetSec * 1000
-      );
+      Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - baseOffsetSec * 1000
+    );
 
   // Soleil
   const sunriseEvent = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, startOfDay, 1.2);

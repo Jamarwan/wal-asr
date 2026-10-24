@@ -1409,16 +1409,13 @@ export function getSolarPhaseName(phase?: string | null, lang: SupportedLanguage
 export function getWeatherConditionDesc(
   descOrCode?: string | number | null,
   lang: SupportedLanguage = 'fr',
-  isDay: boolean = true,
-  lat?: number,
-  tempC?: number
+  isDay: boolean = true
 ): string {
   if (descOrCode === null || descOrCode === undefined) {
     return lang === 'ar' ? 'سماء صافية' : lang === 'en' ? 'Clear' : 'Ciel dégagé';
   }
 
   const str = String(descOrCode).toLowerCase();
-  const isWarm = (lat !== undefined && Math.abs(lat) <= 30) || (tempC !== undefined && tempC >= 20);
 
   if (typeof descOrCode === 'number' || /^\d+$/.test(str)) {
     const code = Number(descOrCode);
@@ -1433,10 +1430,7 @@ export function getWeatherConditionDesc(
     if (code === 741) return lang === 'ar' ? 'ضباب' : lang === 'en' ? 'Fog' : 'Brouillard';
     if (code >= 700 && code < 800) return lang === 'ar' ? 'ضباب' : lang === 'en' ? 'Fog' : 'Brouillard';
     if (code >= 300 && code < 400) {
-      if (isWarm) {
-        return lang === 'ar' ? 'مطر خفيف' : lang === 'en' ? 'Light rain' : 'Pluie fine';
-      }
-      return lang === 'ar' ? 'رذاذ' : lang === 'en' ? 'Drizzle' : 'Bruine';
+      return lang === 'ar' ? 'مطر خفيف' : lang === 'en' ? 'Light rain' : 'Pluie fine';
     }
     if (code === 502) return lang === 'ar' ? 'أمطار غزيرة' : lang === 'en' ? 'Heavy rain' : 'Forte pluie';
     if (code === 511) return lang === 'ar' ? 'مطر متجمد' : lang === 'en' ? 'Freezing rain' : 'Pluie verglaçante';
@@ -1466,17 +1460,13 @@ export function getWeatherConditionDesc(
     return lang === 'ar' ? 'مطر خفيف' : lang === 'en' ? 'Light rain' : 'Pluie fine';
   }
 
-  // 2) Bruine / Drizzle / رذاذ :
-  // En zone tropicale ou atmosphère chaude, la bruine de stratus tempéré n'existe pas physiquement -> Pluie fine
+  // 2) Bruine / Drizzle / رذاذ : toujours traduit en « Pluie fine » (cohérence wmoToOwm)
   if (
     str.includes('bruine') ||
     str.includes('drizzle') ||
     str.includes('رذاذ')
   ) {
-    if (isWarm) {
-      return lang === 'ar' ? 'مطر خفيف' : lang === 'en' ? 'Light rain' : 'Pluie fine';
-    }
-    return lang === 'ar' ? 'رذاذ' : lang === 'en' ? 'Drizzle' : 'Bruine';
+    return lang === 'ar' ? 'مطر خفيف' : lang === 'en' ? 'Light rain' : 'Pluie fine';
   }
 
   if (lang === 'ar') {

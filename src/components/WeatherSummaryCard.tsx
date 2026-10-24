@@ -158,7 +158,7 @@ export function WeatherSummaryCard({
               </Text>
               <View style={[styles.weatherDescWrap, isRTL && { alignItems: 'flex-end' }]}>
                 <Text style={[styles.weatherConditionText, { color: theme.cyan }]} numberOfLines={1}>
-                  {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay, weather.lat, weather.tempC)}
+                  {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
                 </Text>
                 <Text style={[styles.weatherFeelsLikeText, { color: theme.textMuted }]}>
                   {isRTL

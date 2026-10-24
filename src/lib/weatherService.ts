@@ -15,7 +15,7 @@ export interface HourlyWeather {
   tempC: number;
   conditionCode: number;
   precipitationProbabilityPct: number;
-  /** Hourly precipitation amount in mm for this forecast slot. */
+  /** Précipitations (mm) du créneau ; pour « Maint. » : intensité courante en mm/h. */
   precipitationMm: number;
   humidityPct: number;
   windSpeedKmh: number;
@@ -51,7 +51,7 @@ export interface CurrentWeather {
   windKph: number;
   windDirectionDeg: number;
   precipitationProbabilityPct: number;
-  /** Current precipitation rate in mm/h. */
+  /** Intensité de précipitation courante en mm/h. */
   precipitationRateMmH: number;
   surfacePressureHpa: number;
   cloudCoverPct: number;
@@ -94,45 +94,47 @@ export interface CurrentWeather {
   cacheAgeMs?: number;
 }
 
+/**
+ * Traduit un code WMO Open-Meteo en code de type OpenWeatherMap + libellé français.
+ * Le libellé des précipitations faibles est « Pluie fine » partout (jamais « Bruine »,
+ * terme qui ne convient pas à tous les climats).
+ * `cloudCover` : nébulosité mesurée (%), -1 ou undefined = inconnue (pas d'arbitrage).
+ */
 function wmoToOwm(
   wmo: number,
   isDay: boolean,
-  cloudCover?: number,
-  lat?: number,
-  tempC?: number
+  cloudCover?: number
 ): { code: number; desc: string } {
-  const cc = cloudCover ?? -1; // -1 = inconnu, pas d'arbitrage
-  const isTropical = (lat !== undefined && Math.abs(lat) <= 30) || (tempC !== undefined && tempC >= 20);
+  const cc = cloudCover ?? -1;
 
   if (wmo === 0) {
-    // Si la nébulosité réelle mesurée est de 12 à 28% (1-2 octas, FEW clouds), le modèle WMO a sous-estimé
+    // Nébulosité mesurée de 12 à 28 % (1-2 octas) : le code WMO a sous-estimé
     if (cc >= 12 && cc <= 28) return { code: 801, desc: 'Peu nuageux' };
     if (cc > 28 && cc <= 50) return { code: 802, desc: isDay ? 'Éclaircies' : 'Partiellement nuageux' };
     if (cc > 50) return { code: 803, desc: 'Très nuageux' };
     return { code: 800, desc: isDay ? 'Ensoleillé' : 'Ciel dégagé' };
   }
   if (wmo === 1) {
-    // WMO 1 = Mainly clear / Few clouds (1 à 2 octas)
+    // WMO 1 = principalement dégagé (1 à 2 octas)
     if (cc > 50) return { code: 803, desc: 'Très nuageux' };
     if (cc > 28) return { code: 802, desc: isDay ? 'Éclaircies' : 'Partiellement nuageux' };
     return { code: 801, desc: 'Peu nuageux' };
   }
   if (wmo === 2) {
-    // Partiellement nuageux / Éclaircies : 25–69 %. Au-delà on affine.
+    // Partiellement nuageux : 25–69 %. Au-delà on affine.
     if (cc > 85) return { code: 804, desc: 'Couvert' };
     if (cc > 70) return { code: 803, desc: 'Très nuageux' };
     return { code: 802, desc: isDay ? 'Éclaircies' : 'Partiellement nuageux' };
   }
   if (wmo === 3) {
-    // Couvert : théoriquement ≥87 %. Si cloud_cover connu et nettement inférieur (< 75 %),
-    // le modèle WMO diverge de la mesure → on dégrade vers Très nuageux.
-    // La garde > 0 exclut le cas impossible cc=0 avec WMO 3.
+    // Couvert : théoriquement ≥ 87 %. Si la nébulosité connue est nettement inférieure (< 75 %),
+    // on dégrade vers « Très nuageux ». La garde > 0 exclut le cas impossible cc = 0 avec WMO 3.
     if (cc > 0 && cc < 75) return { code: 803, desc: 'Très nuageux' };
     return { code: 804, desc: 'Couvert' };
   }
   if (wmo === 45 || wmo === 48) return { code: 741, desc: 'Brouillard' };
-  if (wmo >= 51 && wmo <= 55) return { code: 300, desc: isTropical ? 'Pluie fine' : 'Bruine' };
-  if (wmo === 56 || wmo === 57) return { code: 511, desc: isTropical ? 'Pluie fine verglaçante' : 'Bruine verglaçante' };
+  if (wmo >= 51 && wmo <= 55) return { code: 300, desc: 'Pluie fine' };
+  if (wmo === 56 || wmo === 57) return { code: 511, desc: 'Pluie fine verglaçante' };
   if (wmo >= 61 && wmo <= 65) return { code: 500, desc: 'Pluie' };
   if (wmo === 66 || wmo === 67) return { code: 511, desc: 'Pluie verglaçante' };
   if ((wmo >= 71 && wmo <= 77) || wmo === 85 || wmo === 86) return { code: 600, desc: 'Neige' };
@@ -142,13 +144,65 @@ function wmoToOwm(
   return { code: 800, desc: isDay ? 'Ensoleillé' : 'Ciel dégagé' };
 }
 
+/** Libellé français d'un code OWM (sert à régénérer la description d'un état de cache recalé). */
+function descriptionFromOwmCode(code: number, isDay: boolean): string {
+  if (code === 800) return isDay ? 'Ensoleillé' : 'Ciel dégagé';
+  if (code === 801) return 'Peu nuageux';
+  if (code === 802) return isDay ? 'Éclaircies' : 'Partiellement nuageux';
+  if (code === 803) return 'Très nuageux';
+  if (code === 804) return 'Couvert';
+  if (code === 721) return 'Brume sèche';
+  if (code === 761) return 'Poussière';
+  if (code === 741) return 'Brouillard';
+  if (code === 511) return 'Pluie verglaçante';
+  if (code === 502) return 'Forte pluie';
+  if (code === 521) return 'Averses';
+  if (code >= 300 && code < 400) return 'Pluie fine';
+  if (code >= 500 && code < 600) return 'Pluie';
+  if (code >= 600 && code < 700) return 'Neige';
+  if (code >= 200 && code < 300) return 'Orage';
+  return isDay ? 'Ensoleillé' : 'Ciel dégagé';
+}
+
+// ───────────────────────── Seuils de précipitation ─────────────────────────
 /**
- * Seuils d'intensité en mm/h (courants et horaires sont ramenés à la même échelle).
- * 0,5 mm/h : en dessous, simple trace de modèle -> pas de pluie affichée.
- * 1 mm/h : bruine -> pluie ; 7,6 mm/h : pluie forte (seuil OMM).
+ * Intensité courante (mm/h) à partir de laquelle on affiche de la pluie sans autre confirmation.
+ * `current` est calculé sur des pas de 15 min : 0,1 mm sur 15 min = 0,4 mm/h, soit du bruit de modèle.
  */
-/** 0,5 mm/h : un seul pas de 0,1 mm sur 15 min (= 0,4 mm/h) est du bruit de modèle. */
 export const MIN_RAIN_RATE_MMH = 0.5;
+
+/** Intensité faible (mm/h) acceptée SI le modèle ou la probabilité confirment la pluie (et nébulosité suffisante). */
+export const LOW_RAIN_RATE_MMH = 0.1;
+
+/** Seuil horaire (mm) pour faire basculer un créneau annoncé sec vers la pluie. */
+export const MIN_HOURLY_RAIN_MM = 0.5;
+
+/** Cumul horaire (mm) en dessous duquel une pluie fine de modèle est une simple trace. */
+export const TRACE_HOURLY_RAIN_MM = 0.1;
+
+/** Nébulosité minimale (%) pour valider une pluie fine horaire de trace. */
+export const MIN_HOURLY_RAIN_CLOUD_PCT = 25;
+
+/** Probabilité (%) à partir de laquelle une pluie de trace est confirmée. */
+export const MIN_HOURLY_RAIN_POP_PCT = 50;
+
+/** Probabilité (%) en dessous de laquelle une pluie / un orage annoncé sans mesure est suspect. */
+export const LOW_POP_PCT = 40;
+
+/** Nébulosité minimale (%) pour accepter une pluie faible sur le créneau courant. */
+export const MIN_CURRENT_RAIN_CLOUD_PCT = 40;
+
+/** Plancher de probabilité (%) affiché sur « Maint. » quand il pleut effectivement. */
+export const RAINING_NOW_MIN_POP_PCT = 60;
+
+/** Au-dessous de cette intensité (mm/h), un code orage non confirmé est un faux positif convectif. */
+const FALSE_THUNDER_MAX_MMH = 1.5;
+
+const RAIN_RATE_MMH = 1.0;
+const HEAVY_RAIN_RATE_MMH = 7.6;
+/** Neige (cm/h) : faible < 0,5 ; modérée 0,5–2 ; forte ≥ 2. */
+const MODERATE_SNOW_CMH = 0.5;
+const HEAVY_SNOW_CMH = 2.0;
 
 /** Source unique de vérité « il pleut » (carte, bannière, icônes). */
 export function isRainingWeather(
@@ -158,11 +212,6 @@ export function isRainingWeather(
   const c = w.conditionCode ?? 800;
   return (c >= 200 && c < 600) || (w.precipitationRateMmH ?? 0) >= MIN_RAIN_RATE_MMH;
 }
-const RAIN_RATE_MMH = 1.0;
-const HEAVY_RAIN_RATE_MMH = 7.6;
-/** Neige (cm/h) : faible < 0,5 ; modérée 0,5–2 ; forte ≥ 2. */
-const MODERATE_SNOW_CMH = 0.5;
-const HEAVY_SNOW_CMH = 2.0;
 
 /**
  * Code WMO cohérent avec une précipitation que le modèle n'a pas reflétée dans son code ciel.
@@ -177,7 +226,120 @@ function precipitationToWmo(rateMmH: number, hasShowers: boolean, snowCmH: numbe
   if (rateMmH >= HEAVY_RAIN_RATE_MMH) return 82;   // forte pluie (prioritaire sur « averses »)
   if (hasShowers) return 80;                       // averses
   if (rateMmH >= RAIN_RATE_MMH) return 61;         // pluie
-  return 51;                                       // bruine
+  return 51;                                       // pluie fine
+}
+
+export interface HourlyWmoInput {
+  rawHourlyWmo: number;
+  precipMm: number;
+  snowCm?: number;
+  cloudCoverPct?: number | null;
+  popPct?: number | null;
+}
+
+/**
+ * Cohérence du code WMO d'un créneau horaire :
+ * - orage (≥ 95) sans pluie au sol et faible probabilité : faux positif convectif → rétrogradé ;
+ * - pluie fine du modèle (51..67) à l'état de trace, sous ciel presque dégagé et probabilité faible → ciel clair ;
+ * - ciel annoncé sec (< 50) avec précipitations avérées (≥ 0,5 mm) ou neige → pluie / neige.
+ */
+export function resolveHourlyWmo(i: HourlyWmoInput): number {
+  let wmo = i.rawHourlyWmo;
+  const precip = i.precipMm;
+  const snow = i.snowCm ?? 0;
+  const cloud = i.cloudCoverPct;
+  const pop = i.popPct;
+
+  if (wmo >= 95 && precip < FALSE_THUNDER_MAX_MMH && (pop ?? 0) < LOW_POP_PCT) {
+    wmo = precip >= MIN_HOURLY_RAIN_MM ? precipitationToWmo(precip, false, snow) : 3;
+  }
+
+  if (
+    wmo >= 51 &&
+    wmo <= 67 &&
+    precip < TRACE_HOURLY_RAIN_MM &&
+    (cloud ?? 100) < MIN_HOURLY_RAIN_CLOUD_PCT &&
+    (pop ?? 0) < MIN_HOURLY_RAIN_POP_PCT
+  ) {
+    wmo = (cloud ?? 0) >= 12 ? 1 : 0;
+  }
+
+  if ((precip >= MIN_HOURLY_RAIN_MM || snow > 0) && wmo < 50) {
+    wmo = precipitationToWmo(precip, false, snow);
+  }
+
+  return wmo;
+}
+
+export interface CurrentWmoInput {
+  rawWmo: number;
+  currentHourlyWmo: number | null;
+  curAmount: number;
+  curRateMmH: number;
+  curShowers: number;
+  curSnowCmH: number;
+  /** Probabilité de précipitation du créneau courant ; undefined si l'API ne la fournit pas. */
+  popNow?: number;
+  /** Nébulosité courante (%) ; undefined si inconnue. */
+  cloudNow?: number;
+}
+
+/**
+ * Fonction pure : cohérence entre le code WMO brut du créneau courant et les précipitations effectives.
+ * - rétrograde les faux orages convectifs sans pluie au sol (< 1,5 mm/h) ;
+ * - promeut un ciel annoncé sec vers pluie fine / pluie / neige si la pluie est avérée ;
+ * - déclasse une pluie annoncée sans aucune mesure et avec une faible probabilité.
+ */
+export function resolveCurrentWmo(i: CurrentWmoInput): { wmo: number; rainingNow: boolean } {
+  let curWmo = i.rawWmo;
+
+  // Détection de pluie :
+  // - intensité >= 0,5 mm/h : pluie certaine ;
+  // - OU intensité faible (>= 0,1 mm/h) sous ciel suffisamment nuageux (>= 40 %),
+  //   confirmée par un code pluie du modèle (51..67, 80..82) ou par une probabilité >= 50 %.
+  const modelSaysRain =
+    (i.rawWmo >= 51 && i.rawWmo <= 67) || (i.rawWmo >= 80 && i.rawWmo <= 82);
+  const cloudOk = (i.cloudNow ?? 100) >= MIN_CURRENT_RAIN_CLOUD_PCT;
+  const rainingNow =
+    i.curRateMmH >= MIN_RAIN_RATE_MMH ||
+    (i.curRateMmH >= LOW_RAIN_RATE_MMH && cloudOk && (modelSaysRain || (i.popNow ?? 0) >= MIN_HOURLY_RAIN_POP_PCT));
+
+  // 1. Orage (WMO >= 95) : les modèles convectifs (ex. ICON) génèrent parfois un diagnostic d'orage
+  // dans les masses d'air tropicales humides alors qu'au sol il ne tombe qu'une pluie fine.
+  // Si la prévision horaire de l'heure en cours ne confirme pas l'orage, on réaligne le code.
+  if (curWmo >= 95) {
+    const isThunderstormConfirmed =
+      (i.currentHourlyWmo !== null && i.currentHourlyWmo >= 95) || i.curRateMmH >= FALSE_THUNDER_MAX_MMH;
+    if (!isThunderstormConfirmed) {
+      if (i.currentHourlyWmo !== null && i.currentHourlyWmo >= 50) {
+        curWmo = i.currentHourlyWmo;
+      } else if (rainingNow) {
+        curWmo = precipitationToWmo(i.curRateMmH, i.curShowers > 0, i.curSnowCmH);
+      } else if (i.currentHourlyWmo !== null) {
+        curWmo = i.currentHourlyWmo;
+      } else {
+        curWmo = 3;
+      }
+    }
+  }
+
+  // 2. Code ciel resté à 0–3 (ou brouillard) alors qu'il pleut : pluie fine / pluie / averses / forte pluie,
+  // ou NEIGE quand elle tombe sous forme de neige. NB : valeurs de MODÈLE, pas de station.
+  if (rainingNow && curWmo < 50) {
+    curWmo = precipitationToWmo(i.curRateMmH, i.curShowers > 0, i.curSnowCmH);
+  }
+
+  // 3. Pluie annoncée par le modèle sans précipitation mesurée et avec faible probabilité : déclassement.
+  if (
+    !rainingNow &&
+    i.curAmount === 0 &&
+    (i.popNow ?? 100) < LOW_POP_PCT &&
+    ((curWmo >= 51 && curWmo <= 67) || (curWmo >= 80 && curWmo <= 82))
+  ) {
+    curWmo = i.currentHourlyWmo !== null && i.currentHourlyWmo < 50 ? i.currentHourlyWmo : 3;
+  }
+
+  return { wmo: curWmo, rainingNow };
 }
 
 const DAY_NAMES = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
@@ -191,12 +353,18 @@ const getLocCacheKey = (lat: number, lon: number): string =>
   `WALASR_WEATHER_CACHE_${lat.toFixed(2)}_${lon.toFixed(2)}`;
 
 function getUsableMemoryCache(lat: number, lon: number): CurrentWeather | null {
+  let best: CurrentWeather | null = null;
+  let bestDist = Infinity;
   for (const cached of memoryWeatherCacheMap.values()) {
-    if (isCacheUsable(cached, lat, lon)) {
-      return cached;
+    if (!isCacheUsable(cached, lat, lon)) continue;
+    // Le plus proche (et non le premier trouvé)
+    const d = Math.abs((cached.lat as number) - lat) + Math.abs((cached.lon as number) - lon);
+    if (d < bestDist) {
+      best = cached;
+      bestDist = d;
     }
   }
-  return null;
+  return best;
 }
 
 /** Nombre fini ou null (jamais de valeur inventée). */
@@ -204,6 +372,12 @@ function finite(v: unknown): number | null {
   if (v === null || v === undefined || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
+}
+
+/** Nombre arrondi ou undefined (champ optionnel). */
+function roundOrUndefined(v: unknown): number | undefined {
+  const n = finite(v);
+  return n !== null ? Math.round(n) : undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -263,7 +437,11 @@ function isCurrentWeatherRecord(
   );
 }
 
-function normalizeCachedWeather(value: unknown): CurrentWeather | null {
+/**
+ * Valide et normalise un état météo relu depuis AsyncStorage (rétro-compatible avec l'ancien champ
+ * `precipitationMm`). Exportée : la bannière s'en sert pour n'accepter que des données valides.
+ */
+export function normalizeCachedWeather(value: unknown): CurrentWeather | null {
   if (!isRecord(value)) return null;
   const record = value;
   const legacyPrecipitation = finite(record.precipitationMm);
@@ -342,6 +520,9 @@ export function parseLocalIso(iso: string, utcOffsetSeconds: number, timeZone?: 
  * Recalcule dynamiquement la tranche glissante des 24 prochaines heures en temps réel à partir de `now`,
  * évitant tout décalage d'affichage au passage d'une nouvelle heure ou de minuit.
  * `timeZone` (IANA, ex. CurrentWeather.timezone) active la gestion de l'heure d'été.
+ *
+ * `currentWeather` n'est appliqué au premier créneau (« Maint. ») que s'il correspond à l'heure en cours :
+ * passer les valeurs de l'état météo courant (déjà recalé si l'état vient du cache).
  */
 export function getActive24hForecast(
   hourly: HourlyWeather[],
@@ -370,10 +551,11 @@ export function getActive24hForecast(
   });
 
   if (startIdx < 0) {
-    // Fallback : première heure dont la fin est après maintenant
+    // Repli : première heure dont la fin est après maintenant
     startIdx = hourly.findIndex((h) => startOf(h) > nowMs - 3600000);
   }
-  if (startIdx < 0) startIdx = 0;
+  // Toutes les heures sont passées : ne pas afficher des données d'hier comme « Maint. »
+  if (startIdx < 0) return [];
 
   const slice = hourly.slice(startIdx, startIdx + 24);
   return slice.map((item, idx) => {
@@ -386,7 +568,7 @@ export function getActive24hForecast(
       conditionCode: isMaint && currentWeather?.conditionCode != null ? currentWeather.conditionCode : item.conditionCode,
       isDay: isMaint && currentWeather?.isDay != null ? currentWeather.isDay : item.isDay,
       precipitationProbabilityPct: isMaint && currentWeather?.rainingNow
-        ? Math.max(80, item.precipitationProbabilityPct)
+        ? Math.max(RAINING_NOW_MIN_POP_PCT, item.precipitationProbabilityPct)
         : item.precipitationProbabilityPct,
       humidityPct:
         isMaint && currentWeather?.humidity != null ? currentWeather.humidity : item.humidityPct,
@@ -414,6 +596,56 @@ async function fetchAirQuality(lat: number, lon: number): Promise<{ aod: number;
     // valeurs par défaut
   }
   return { aod, dust };
+}
+
+/**
+ * Recale un état servi depuis le cache : valeurs « courantes » reprises du créneau horaire de MAINTENANT
+ * (au lieu de l'état figé au moment de la récupération), libellé régénéré, jours passés retirés et
+ * étiquette « Auj. » recalculée.
+ */
+function refreshCached(c: CurrentWeather, lat: number, lon: number, cityName: string): CurrentWeather {
+  const nowMs = Date.now();
+  const age = c.fetchedAt !== undefined ? nowMs - c.fetchedAt : undefined;
+  const isDay = isSunUp(lat, lon, new Date(nowMs));
+
+  const slot = c.hourly.find(
+    (h) => h.timestampMs !== undefined && h.timestampMs <= nowMs && h.timestampMs + 3600000 > nowMs
+  );
+  // Le premier créneau du cache est déjà « Maint. » à l'heure de la récupération : on ne recale que si l'heure a changé.
+  const useSlot = !!slot && slot.timestampMs !== c.hourly[0]?.timestampMs;
+
+  const offsetNow = utcOffsetSecondsAt(c.timezone, nowMs, c.utcOffsetSeconds ?? 0);
+  const todayWall = new Date(nowMs + offsetNow * 1000).toISOString().slice(0, 10);
+  const relabeled = c.daily
+    .filter((d) => d.date >= todayWall)
+    .map((d) => ({
+      ...d,
+      dayLabel: d.date === todayWall ? 'Auj.' : DAY_NAMES[new Date(d.date + 'T12:00:00Z').getUTCDay()] || 'Jour',
+    }));
+
+  const overrides: Partial<CurrentWeather> = useSlot && slot
+    ? {
+      tempC: slot.tempC,
+      feelsLikeC: Math.round(slot.tempC + (c.feelsLikeC - c.tempC)),
+      conditionCode: slot.conditionCode,
+      description: descriptionFromOwmCode(slot.conditionCode, isDay),
+      humidity: slot.humidityPct,
+      windKph: slot.windSpeedKmh,
+      windDirectionDeg: slot.windDirectionDeg,
+      precipitationProbabilityPct: slot.precipitationProbabilityPct,
+      precipitationRateMmH: slot.precipitationMm,
+    }
+    : {};
+
+  return {
+    ...c,
+    ...overrides,
+    daily: relabeled.length > 0 ? relabeled : c.daily,
+    isDay,
+    cityName,
+    cacheAgeMs: age,
+    isStale: age !== undefined && age > STALE_AFTER_MS,
+  };
 }
 
 /**
@@ -544,7 +776,7 @@ export async function fetchCurrentWeather(
       typeof data.utc_offset_seconds === 'number' ? data.utc_offset_seconds : -now.getTimezoneOffset() * 60;
     const parseTime = (iso: string) => parseLocalIso(iso, utcOffsetSeconds, timezone);
 
-    // Extraction préalable des séries horaires pour valider la cohérence physique du créneau actuel
+    // Séries horaires : créneau courant = premier créneau dont la fin est après maintenant
     const times: Array<number | string> = data.hourly?.time || [];
     const timeToMs = (t: number | string): number =>
       typeof t === 'number' ? t * 1000 : parseTime(String(t)).getTime();
@@ -554,7 +786,6 @@ export async function fetchCurrentWeather(
     const currentHourlyWmo = finite(rawHourlyCodes[startIdx]);
 
     const isDay = isSunUp(lat, lon, now);
-    let curWmo = rawWmo;
     const curRain = Number(data.current?.rain ?? 0);
     const curShowers = Number(data.current?.showers ?? 0);
     const curAmount = Math.max(Number(data.current?.precipitation ?? 0), curRain + curShowers);
@@ -565,47 +796,24 @@ export async function fetchCurrentWeather(
     const intervalSec = Number(data.current?.interval) > 0 ? Number(data.current.interval) : 900;
     const curRateMmH = curAmount * (3600 / intervalSec);
     const curSnowCmH = Number(data.current?.snowfall ?? 0) * (3600 / intervalSec);
-    const rainingNow = curRateMmH >= MIN_RAIN_RATE_MMH;
 
-    // 1. Incohérence orage (WMO >= 95) :
-    // Dans les modèles numériques (ex. ICON), un diagnostic d'orage est parfois généré
-    // par paramétrisation thermique/convective (CAPE > 2000 J/kg) dans les masses d'air tropicales
-    // humides, alors qu'au sol il ne tombe qu'une pluie fine ou des gouttes légères (< 1,5 mm/h).
-    // Si la prévision horaire multi-modèle de l'heure en cours ne confirme pas d'orage (currentHourlyWmo < 95),
-    // le code 95 est un faux positif évident en contradiction flagrante avec la réalité au sol et les heures suivantes.
-    // On réaligne curWmo sur la prévision horaire consensus ou sur l'intensité réelle des précipitations.
-    if (curWmo >= 95) {
-      const isThunderstormConfirmed =
-        (currentHourlyWmo !== null && currentHourlyWmo >= 95) || curRateMmH >= 1.5;
-      if (!isThunderstormConfirmed) {
-        if (currentHourlyWmo !== null && currentHourlyWmo >= 50) {
-          curWmo = currentHourlyWmo;
-        } else if (rainingNow) {
-          curWmo = precipitationToWmo(curRateMmH, curShowers > 0, curSnowCmH);
-        } else if (currentHourlyWmo !== null) {
-          curWmo = currentHourlyWmo;
-        } else {
-          curWmo = 3;
-        }
-      }
-    }
+    const popNow = roundOrUndefined(data.hourly?.precipitation_probability?.[startIdx]);
+    const cloudNow = roundOrUndefined(data.current?.cloud_cover);
 
-    // 2. Cohérence code ciel / précipitations : si le modèle donne des précipitations alors que son code ciel
-    // est resté à 0–3 (ou brouillard), on bascule vers bruine / pluie fine / pluie / averses / forte pluie, ou
-    // vers la NEIGE quand elle tombe sous forme de neige (froid : Montréal, Moscou, Oslo…).
-    // NB : valeurs de MODÈLE, pas des mesures de station.
-    if (rainingNow && curWmo < 50) {
-      curWmo = precipitationToWmo(curRateMmH, curShowers > 0, curSnowCmH);
-    }
-
-    // 3. Bruine/pluie déclarée par le modèle sous le seuil effectif (< 0,5 mm/h) : on la déclasse.
-    if (!rainingNow && ((curWmo >= 51 && curWmo <= 67) || (curWmo >= 80 && curWmo <= 82))) {
-      curWmo = currentHourlyWmo !== null && currentHourlyWmo < 50 ? currentHourlyWmo : 3;
-    }
+    const { wmo: curWmo, rainingNow } = resolveCurrentWmo({
+      rawWmo,
+      currentHourlyWmo,
+      curAmount,
+      curRateMmH,
+      curShowers,
+      curSnowCmH,
+      popNow,
+      cloudNow,
+    });
 
     const humidityVal = Math.round(finite(data.current?.relative_humidity_2m) ?? DEFAULT_ATMOSPHERE.humidityPct);
-    const curCloudCover = Math.round(finite(data.current?.cloud_cover) ?? -1);
-    const { code, desc } = wmoToOwm(curWmo, isDay, curCloudCover, lat, curTemp);
+    // -1 = nébulosité inconnue pour wmoToOwm (pas d'arbitrage) ; jamais exposé hors de ce calcul.
+    const { code, desc } = wmoToOwm(curWmo, isDay, cloudNow ?? -1);
 
     // Visibilité physique calculée avec le code ciel D'ORIGINE (avant l'éventuelle étiquette « poussière »).
     const physicalVisibilityM = calculatePhysicalVisibilityMeters(
@@ -622,12 +830,21 @@ export async function fetchCurrentWeather(
     const isDusty =
       code >= 800 && code <= 804 &&
       (aod > 0.45 || dust > 50) &&
-      physicalVisibilityM < 10000 && // brume sèche : visibilité réduite (< 10 km) par des particules, air peu humide
+      physicalVisibilityM < 10000 &&
       humidityVal < 70;
     const finalCode = isDusty ? (physicalVisibilityM < 5000 ? 761 : 721) : code;
     const finalDesc = isDusty ? (physicalVisibilityM < 5000 ? 'Poussière' : 'Brume sèche') : desc;
 
-    // 1. Prévisions horaires (stockage étendu jusqu'à 72h pour glissement dynamique temps réel)
+    // Diagnostic (développement uniquement) : ligne [wx] + dernière réponse brute relisible après coup
+    // via AsyncStorage.getItem('WALASR_WX_DEBUG').
+    if (typeof __DEV__ !== 'undefined' && __DEV__) {
+      AsyncStorage.setItem('WALASR_WX_DEBUG', JSON.stringify(data.current)).catch(() => { });
+      console.log(
+        `[wx] rawWmo=${rawWmo} curWmo=${curWmo} desc="${finalDesc}" curAmount=${curAmount.toFixed(2)}mm curRate=${curRateMmH.toFixed(2)}mm/h rainingNow=${rainingNow} popNow=${popNow ?? 'N/A'}% cloudNow=${cloudNow ?? 'N/A'}% hourlyWmo=${currentHourlyWmo ?? 'N/A'} interval=${intervalSec}s AOD=${aod.toFixed(2)} dust=${dust.toFixed(1)}µg vis=${Math.round(physicalVisibilityM / 1000)}km`
+      );
+    }
+
+    // 1. Prévisions horaires (stockage étendu jusqu'à 72 h pour glissement dynamique temps réel)
     const hourly: HourlyWeather[] = [];
     const timeToWall = (t: number | string): string =>
       typeof t === 'number'
@@ -654,28 +871,26 @@ export async function fetchCurrentWeather(
 
       const hDate = new Date(tMs); // instant réel (heure d'été comprise)
       const hIsDay = isSunUp(lat, lon, hDate);
-      let hWmo = finite(codes[i]) ?? 0;
       const hPrecip = finite(precips[i]) ?? 0;
       const hSnow = finite(snows[i]) ?? 0;
+      const hCloud = finite(hourlyCloudCovers[i]);
+      const hPop = finite(pops[i]);
 
       // Pour « Maint. », on aligne rigoureusement avec la météo temps réel
       let hCode: number;
       if (isMaint) {
         hCode = finalCode;
       } else {
-        if ((hPrecip >= MIN_RAIN_RATE_MMH || hSnow > 0) && hWmo < 50) {
-          hWmo = precipitationToWmo(hPrecip, false, hSnow);
-        }
-        hCode = wmoToOwm(
-          hWmo,
-          hIsDay,
-          finite(hourlyCloudCovers[i]) ?? -1,
-          lat,
-          typeof hTemp === 'number' ? hTemp : undefined
-        ).code;
+        const hWmo = resolveHourlyWmo({
+          rawHourlyWmo: finite(codes[i]) ?? 0,
+          precipMm: hPrecip,
+          snowCm: hSnow,
+          cloudCoverPct: hCloud,
+          popPct: hPop,
+        });
+        hCode = wmoToOwm(hWmo, hIsDay, hCloud ?? -1).code;
       }
 
-      // Heure murale du lieu lue directement dans la chaîne ISO
       const hourLabel = isMaint ? 'Maint.' : `${tIso.slice(11, 13)}:00`;
 
       hourly.push({
@@ -684,11 +899,12 @@ export async function fetchCurrentWeather(
         label: hourLabel,
         tempC: isMaint ? Math.round(curTemp) : Math.round(hTemp as number),
         conditionCode: hCode,
-        // Il pleut en ce moment : probabilité du modèle avec plancher à 80 %
+        // Il pleut en ce moment : probabilité du modèle avec un plancher modéré
         precipitationProbabilityPct: isMaint && rainingNow
-          ? Math.max(80, Math.round(finite(pops[i]) ?? 0))
-          : Math.round(finite(pops[i]) ?? 0),
-        precipitationMm: Number(hPrecip.toFixed(1)),
+          ? Math.max(RAINING_NOW_MIN_POP_PCT, Math.round(hPop ?? 0))
+          : Math.round(hPop ?? 0),
+        // « Maint. » : intensité courante (mm/h) ; autres créneaux : cumul horaire
+        precipitationMm: isMaint ? Number(curRateMmH.toFixed(1)) : Number(hPrecip.toFixed(1)),
         humidityPct: isMaint ? humidityVal : Math.round(finite(humidities[i]) ?? humidityVal),
         windSpeedKmh: isMaint
           ? Math.round(finite(data.current?.wind_speed_10m) ?? 0)
@@ -723,13 +939,7 @@ export async function fetchCurrentWeather(
       if (dMax === null || dMin === null) continue; // jour sans températures : ignoré plutôt qu'inventé
 
       const dDate = new Date(dTimes[i] + 'T12:00:00Z');
-      const dCode = wmoToOwm(
-        finite(dCodes[i]) ?? 0,
-        true,
-        finite(dCloudCovers[i]) ?? -1,
-        lat,
-        typeof dMax === 'number' ? dMax : undefined
-      ).code;
+      const dCode = wmoToOwm(finite(dCodes[i]) ?? 0, true, finite(dCloudCovers[i]) ?? -1).code;
       const dayLabel = i === 0 ? 'Auj.' : DAY_NAMES[dDate.getUTCDay()] || 'Jour';
 
       daily.push({
@@ -752,11 +962,11 @@ export async function fetchCurrentWeather(
       windDirectionDeg: Math.round(finite(data.current?.wind_direction_10m) ?? 0),
       // Mêmes valeurs que le créneau « Maint. » (sinon la carte pouvait afficher 5 % sous la pluie)
       precipitationProbabilityPct:
-        hourly[0]?.precipitationProbabilityPct ?? Math.round(finite(pops[startIdx]) ?? 0),
+        hourly[0]?.precipitationProbabilityPct ?? Math.round(finite(data.hourly?.precipitation_probability?.[startIdx]) ?? 0),
       // mm/h (intensité), pas la quantité des 15 dernières minutes
       precipitationRateMmH: Number(curRateMmH.toFixed(1)),
       surfacePressureHpa: Math.round(finite(data.current?.surface_pressure) ?? DEFAULT_ATMOSPHERE.pressureHpa),
-      cloudCoverPct: Math.round(finite(data.current?.cloud_cover) ?? -1),
+      cloudCoverPct: Math.round(finite(data.current?.cloud_cover) ?? 0),
       cloudCoverLowPct: Math.round(finite(data.current?.cloud_cover_low) ?? 0),
       cloudCoverMidPct: Math.round(finite(data.current?.cloud_cover_mid) ?? 0),
       cloudCoverHighPct: Math.round(finite(data.current?.cloud_cover_high) ?? 0),
@@ -767,12 +977,12 @@ export async function fetchCurrentWeather(
       dustUgM3: dust,
       elevationM: Math.round(finite(data.elevation) ?? 0),
       isDay,
-      dewPointC: finite(data.current?.dew_point_2m) !== null ? Math.round(data.current.dew_point_2m) : undefined,
-      soilTemp0cmC: finite(data.current?.soil_temperature_0cm) !== null ? Math.round(data.current.soil_temperature_0cm) : undefined,
-      temp850hPaC: finite(data.current?.temperature_850hPa) !== null ? Math.round(data.current.temperature_850hPa) : undefined,
-      temp500hPaC: finite(data.current?.temperature_500hPa) !== null ? Math.round(data.current.temperature_500hPa) : undefined,
-      temp200hPaC: finite(data.current?.temperature_200hPa) !== null ? Math.round(data.current.temperature_200hPa) : undefined,
-      windSpeed200hPaKmh: finite(data.current?.wind_speed_200hPa) !== null ? Math.round(data.current.wind_speed_200hPa) : undefined,
+      dewPointC: roundOrUndefined(data.current?.dew_point_2m),
+      soilTemp0cmC: roundOrUndefined(data.current?.soil_temperature_0cm),
+      temp850hPaC: roundOrUndefined(data.current?.temperature_850hPa),
+      temp500hPaC: roundOrUndefined(data.current?.temperature_500hPa),
+      temp200hPaC: roundOrUndefined(data.current?.temperature_200hPa),
+      windSpeed200hPaKmh: roundOrUndefined(data.current?.wind_speed_200hPa),
       hourly,
       daily,
       cityName,
@@ -790,20 +1000,10 @@ export async function fetchCurrentWeather(
     return result;
   } catch (e) {
     console.log('[weatherService] Network fetch failed, serving cache:', e);
-    const refresh = (c: CurrentWeather): CurrentWeather => {
-      const age = c.fetchedAt !== undefined ? Date.now() - c.fetchedAt : undefined;
-      return {
-        ...c,
-        isDay: isSunUp(lat, lon, new Date()),
-        cityName,
-        cacheAgeMs: age,
-        isStale: age !== undefined && age > STALE_AFTER_MS,
-      };
-    };
 
     const memCache = getUsableMemoryCache(lat, lon);
     if (memCache) {
-      return refresh(memCache);
+      return refreshCached(memCache, lat, lon, cityName);
     }
     try {
       const locKey = getLocCacheKey(lat, lon);
@@ -815,7 +1015,7 @@ export async function fetchCurrentWeather(
         const cached = normalizeCachedWeather(JSON.parse(raw) as unknown);
         if (isCacheUsable(cached, lat, lon)) {
           memoryWeatherCacheMap.set(`${lat.toFixed(2)}_${lon.toFixed(2)}`, cached);
-          return refresh(cached);
+          return refreshCached(cached, lat, lon, cityName);
         }
       }
     } catch {

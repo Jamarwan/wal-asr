@@ -473,7 +473,7 @@ export function WeatherCard({
               </Text>
               <View style={[styles.descWrap, isRTL && { alignItems: 'flex-end' }]}>
                 <Text style={[styles.conditionText, { color: theme.cyan }]} numberOfLines={1}>
-                  {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay, weather.lat, weather.tempC)}
+                  {getWeatherConditionDesc(weather.description || weather.conditionCode, language, weather.isDay)}
                 </Text>
                 <Text style={[styles.feelsLikeText, { color: theme.textMuted }]}>
                   {isRTL
