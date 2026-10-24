@@ -319,7 +319,7 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
               ? 'لقد كان النبي ﷺ يقلب وجهه في السماء (نحو مسارات الشمس والنجوم وحركتها الزمنية) قبل أن يتنزل عليه الأمر الإلهي بتوجيه الجسد على الأرض شطر الكعبة المشرفة.'
               : language === 'en'
               ? 'The Prophet ﷺ was looking up toward the heavens (watching celestial paths and timekeeping cycles) before receiving the divine command to orient the body on Earth toward the Holy Kaaba.'
-              : 'Le Prophète ﷺ levait les yeux au ciel (vers les trajectoires solaires et les mouvements temporels) avant de recevoir l’injonction d’orienter le corps sur terre vers la St Kaaba.'}
+              : 'Le Prophète ﷺ levait les yeux au ciel (vers les trajectoires solaires et les mouvements temporels) avant de recevoir l’injonction d’orienter le corps sur terre vers la Ste Kaaba.'}
           </Text>
         </View>
       </View>
@@ -541,7 +541,7 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
               ? 'تبين هذه الآية أن اتجاه الشمس في الأفق يتغير باستمرار مع مرور الزمن (الأشهر والفصول). وقد استند علماء الفلك والميقات المسلمون إلى هذه الفروق في الزوايا الشمسية لوضع الجداول الرياضية المثلثية الدقيقة التي تربط التوقيت المحلي بالزاوية الهندسية الصريحة للكعبة المشرفة.'
               : language === 'en'
               ? 'This verse shows that the Sun’s horizon direction shifts continuously through time (months and seasons). Early Muslim astronomers (’Ilm al-Mīqāt and ’Ilm al-Falak) leveraged these Quranic angular variations to establish trigonometric tables tying local time to the exact angle of the Holy Kaaba.'
-              : 'Ce verset montre que la direction du soleil à l’horizon change continuellement au fil du temps (les mois et les saisons). Les premiers astronomes musulmans (’Ilm al-Mīqāt et ’Ilm al-Falak) ont utilisé ces variations d’angles solaires décrites dans le Coran pour établir les tables trigonométriques reliant l’heure locale à l’angle exact de la St Kaaba.'}
+              : 'Ce verset montre que la direction du soleil à l’horizon change continuellement au fil du temps (les mois et les saisons). Les premiers astronomes musulmans (’Ilm al-Mīqāt et ’Ilm al-Falak) ont utilisé ces variations d’angles solaires décrites dans le Coran pour établir les tables trigonométriques reliant l’heure locale à l’angle exact de la Ste Kaaba.'}
           </Text>
         </View>
       </View>

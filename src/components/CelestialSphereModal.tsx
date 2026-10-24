@@ -442,7 +442,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
       moonset: 'Coucher de la lune',
       lag: 'Durée de présence (المكث)',
       minUnit: 'min',
-      kaabaBadge: 'St Kaaba · Examen du 29ᵉ jour',
+      kaabaBadge: 'Ste Kaaba · Examen du 29ᵉ jour',
     },
     ar: {
       conjunction: 'الاقتران المركزي',
@@ -796,7 +796,7 @@ export const CelestialSphereModal: React.FC<Props> = ({
                     adjustsFontSizeToFit
                     minimumFontScale={0.8}
                   >
-                    {isRTL ? 'الكعبة المشرفة' : language === 'en' ? 'Holy Kaaba' : 'St Kaaba'}
+                    {isRTL ? 'الكعبة المشرفة' : language === 'en' ? 'Holy Kaaba' : 'Ste Kaaba'}
                   </Text>
                 </TouchableOpacity>
               </View>

@@ -342,7 +342,7 @@ export const MoonDetailView: React.FC<Props> = ({
         ? `الكعبة المشرفة ${toArabicDigits(kaabaClock.time)} (UTC+3)`
         : `الكعبة المشرفة ${toArabicDigits(kaabaClock.time)}`;
     }
-    const prefix = language === 'en' ? 'Holy Kaaba' : 'St Kaaba';
+    const prefix = language === 'en' ? 'Holy Kaaba' : 'Ste Kaaba';
     return viewMode === 'kaaba'
       ? `${prefix} ${kaabaClock.time} UTC+3`
       : `${prefix} ${kaabaClock.time}`;
@@ -440,7 +440,7 @@ export const MoonDetailView: React.FC<Props> = ({
         ? 'مكة المكرمة (الكعبة المشرفة)'
         : language === 'en'
         ? 'Holy Kaaba (Makkah al-Mukarramah)'
-        : 'St Kaaba (La Mecque)';
+        : 'Ste Kaaba (La Mecque)';
     }
     return cityName || (isRTL ? 'الموقع الحالي' : language === 'en' ? 'Current Location' : 'Position locale');
   }, [viewMode, isRTL, language, cityName]);
@@ -679,7 +679,7 @@ export const MoonDetailView: React.FC<Props> = ({
                     ? '٢. ما الذي يختلف حسب موقع الراصد (الموقع المحلي مقابل الكعبة المشرفة) :'
                     : language === 'en'
                     ? '2. What varies between observatories (Local vs Holy Kaaba):'
-                    : '2. Ce qui varie selon l’observatoire (Local vs St Kaaba) :'}
+                    : '2. Ce qui varie selon l’observatoire (Local vs Ste Kaaba) :'}
                 </Text>
               </View>
 

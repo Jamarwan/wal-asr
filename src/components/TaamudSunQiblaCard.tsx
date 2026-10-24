@@ -777,7 +777,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   adjustsFontSizeToFit
                   minimumFontScale={0.8}
                 >
-                  {isRTL ? '١. الكعبة المشرفة' : isEn ? '1. Holy Kaaba' : '1. St Kaaba'}
+                  {isRTL ? '١. الكعبة المشرفة' : isEn ? '1. Holy Kaaba' : '1. Ste Kaaba'}
                 </Text>
               </View>
               <Text
@@ -963,7 +963,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                   { color: visualMode === 'zenith' ? theme.sectionBadgeText : theme.textPrimary },
                 ]}
               >
-                {isRTL ? 'سمت الكعبة المشرفة' : isEn ? 'Holy Kaaba Zenith' : 'Zénith St Kaaba'}
+                {isRTL ? 'سمت الكعبة المشرفة' : isEn ? 'Holy Kaaba Zenith' : 'Zénith Ste Kaaba'}
               </Text>
             </TouchableOpacity>
 
@@ -1773,7 +1773,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 {selectedEvent.solarDeclinationDms}
               </Text>
               <Text style={[styles.metricSubInfo, { color: theme.textSecondary }]}>
-                {isRTL ? 'عرض الكعبة المشرفة (٢١°٢٥\'ش)' : isEn ? 'Holy Kaaba Lat. (21°25\'N)' : 'Lat. St Kaaba (21°25\'N)'}
+                {isRTL ? 'عرض الكعبة المشرفة (٢١°٢٥\'ش)' : isEn ? 'Holy Kaaba Lat. (21°25\'N)' : 'Lat. Ste Kaaba (21°25\'N)'}
               </Text>
             </View>
           </View>
@@ -1799,14 +1799,14 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                     {isRTL ? 'المرجع الكوني للقبلة' : isEn ? 'UNIVERSAL QIBLA REFERENCE' : 'RÉFÉRENCE UNIVERSELLE DE LA QIBLA'}
                   </Text>
                   <Text style={[styles.gnomonValuePrimary, { color: theme.gold }]}>
-                    {isRTL ? `ظل الشاخص ≈ ${kaabaShadowStr} · في الموقع (الكعبة المشرفة)` : isEn ? `Shadow ≈ ${kaabaShadowStr} · On site (Holy Kaaba)` : `Ombre ≈ ${kaabaShadowStr} · Sur place (St Kaaba)`}
+                    {isRTL ? `ظل الشاخص ≈ ${kaabaShadowStr} · في الموقع (الكعبة المشرفة)` : isEn ? `Shadow ≈ ${kaabaShadowStr} · On site (Holy Kaaba)` : `Ombre ≈ ${kaabaShadowStr} · Sur place (Ste Kaaba)`}
                   </Text>
                   <Text style={[styles.gnomonSubDescr, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                     {isRTL
                       ? 'الشمس تتعامد فوق الكعبة المشرفة تماماً (سمت ٩٠°). ينعدم الظل.'
                       : isEn
                       ? 'The Sun culminates directly over the Holy Kaaba (90° zenith). Shadow disappears.'
-                      : 'Le Soleil culmine à la verticale exacte de la St Kaaba (90°). L’ombre s’annule.'}
+                      : 'Le Soleil culmine à la verticale exacte de la Ste Kaaba (90°). L’ombre s’annule.'}
                   </Text>
                 </View>
               </View>
@@ -1868,7 +1868,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                       ? `اتجاه الكعبة المشرفة : ${toArabicDigits(selectedEvent.userQiblaBearing)}°`
                       : isEn
                       ? `Holy Kaaba Axis: ${selectedEvent.userQiblaBearing}°`
-                      : `Axe St Kaaba : ${selectedEvent.userQiblaBearing}°`}
+                      : `Axe Ste Kaaba : ${selectedEvent.userQiblaBearing}°`}
                   </Text>
                   <Text style={[styles.gnomonSubDescr, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                     {isRTL
@@ -1888,7 +1888,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                     ? 'القاعدة العملية: قف بحيث يكون ظلك خلفك تماماً (أو انظر في اتجاه قرص الشمس بحذر) لتستقبل الكعبة المشرفة مباشرة.'
                     : isEn
                     ? 'Golden Rule: Turn your back to the stick shadow (or cautiously face the Sun) to align precisely with the Holy Kaaba.'
-                    : 'Règle d’or : Tournez le dos à l’ombre de la tige (ou faites face au Soleil) pour être orienté exactement vers la St Kaaba.'}
+                    : 'Règle d’or : Tournez le dos à l’ombre de la tige (ou faites face au Soleil) pour être orienté exactement vers la Ste Kaaba.'}
                 </Text>
               </View>
             </View>

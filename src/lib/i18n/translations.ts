@@ -598,7 +598,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationStrings> = {
     turnRight: 'à droite',
     turnLeft: 'à gauche',
     phoneHeading: 'CAP TÉLÉPHONE',
-    kaabaDistance: 'DISTANCE ST KAABA',
+    kaabaDistance: 'DISTANCE STE KAABA',
     hardwareAccuracy: 'PRÉCISION',
     accuracyExcellent: 'Excellente',
     accuracyMedium: 'Moyenne',

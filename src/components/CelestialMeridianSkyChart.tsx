@@ -695,7 +695,7 @@ export function CelestialMeridianSkyChart({
               adjustsFontSizeToFit
               minimumFontScale={0.8}
             >
-              {isRTL ? 'الكعبة المشرفة' : language === 'en' ? 'Holy Kaaba' : 'St Kaaba'}
+              {isRTL ? 'الكعبة المشرفة' : language === 'en' ? 'Holy Kaaba' : 'Ste Kaaba'}
             </Text>
           </TouchableOpacity>
         </View>

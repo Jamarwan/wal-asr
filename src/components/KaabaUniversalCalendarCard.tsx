@@ -40,7 +40,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
           ? 'THE HOLY KAABA · UNIVERSAL HIJRI CALENDAR REFERENCE'
           : language === 'ar'
           ? 'الكعبة المشرفة · المرجع العالمي للتقويم الهجري'
-          : 'LA ST KAABA · POINT DE RÉFÉRENCE DU CALENDRIER UNIVERSEL'}
+          : 'LA STE KAABA · POINT DE RÉFÉRENCE DU CALENDRIER UNIVERSEL'}
       </Text>
 
       {/* ── INTRODUCTION GÉNÉRALE ── */}
@@ -50,7 +50,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
             ? 'تُبيّن نصوص القرآن الكريم أن الكعبة المشرفة (مكة المكرمة / أم القرى) هي نقطة المرجع المركزية والعالمية للتقويم الهجري لكافة بقاع الأرض، من خلال منظومة متكاملة من الآيات.'
             : language === 'en'
             ? 'The Holy Quran establishes that the Holy Kaaba (Makkah / Umm al-Qura) serves as the central, universal reference point for the Hijri calendar worldwide, through a convergent framework of divine verses.'
-            : 'La St Kaaba (La Mecque / Oumm al-Qourâ) constitue le point de référence central et universel pour l’orientation temporelle (le calendrier hégirien) de toutes les localisations sur Terre, tel qu’établi par un faisceau convergent de versets coraniques.'}
+            : 'La Ste Kaaba (La Mecque / Oumm al-Qourâ) constitue le point de référence central et universel pour l’orientation temporelle (le calendrier hégirien) de toutes les localisations sur Terre, tel qu’établi par un faisceau convergent de versets coraniques.'}
         </Text>
         <Text style={[styles.introSub, { color: bodyColor }, isRTL && { textAlign: 'right' }]}>
           {language === 'ar'
@@ -63,7 +63,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
 
       <View style={[styles.sectionDivider, { backgroundColor: theme.line }]} />
 
-      {/* ── 1. LA ST KAABA : PILIER RÉGULATEUR UNIVERSEL ── */}
+      {/* ── 1. LA STE KAABA : PILIER RÉGULATEUR UNIVERSEL ── */}
       <View style={styles.sectionBlock}>
         <View style={[styles.featureHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
           <View style={[styles.aboutFeatureIcon, { backgroundColor: iconBg }]}>
@@ -74,7 +74,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
               ? '١. الكعبة المشرفة : قيام وركيزة جامعة للناس زماناً ومكاناً'
               : language === 'en'
               ? '1. The Holy Kaaba: Universal Regulating Pillar for Humanity'
-              : '1. La St Kaaba désignée comme pilier régulateur universel'}
+              : '1. La Ste Kaaba désignée comme pilier régulateur universel'}
           </Text>
         </View>
 
@@ -87,7 +87,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
             <Text style={[styles.verseTranslation, { color: theme.textSecondary }]}>
               {language === 'en'
                 ? '« Allah has made the Holy Kaaba, the Sacred House, an establishment (qiyāman) for the people, and [likewise] the sacred month, the sacrificial offering, and the garlands... »'
-                : '« Allah a institué la St Kaaba, la Maison sacrée, comme un lieu de rassemblement pour les gens. (Il a institué) le mois sacré, l’offrande (d’animaux,) et les guirlandes... »'}
+                : '« Allah a institué la Ste Kaaba, la Maison sacrée, comme un lieu de rassemblement pour les gens. (Il a institué) le mois sacré, l’offrande (d’animaux,) et les guirlandes... »'}
             </Text>
           )}
           <Text style={[styles.verseRef, { color: goldAccent }]}>
@@ -134,13 +134,13 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
             <Text style={[styles.bulletDot, { color: goldAccent }]}>•</Text>
             <Text style={[styles.bulletItemText, { color: bodyColor }, isRTL && { textAlign: 'right' }]}>
               <Text style={{ fontFamily: 'Outfit_700Bold', color: titleColor }}>
-                {language === 'ar' ? 'اقتران الكعبة المشرفة بالشهر الحرام : ' : language === 'en' ? 'Holy Kaaba coupled with the Sacred Month: ' : 'Couplage St Kaaba / Mois Sacré : '}
+                {language === 'ar' ? 'اقتران الكعبة المشرفة بالشهر الحرام : ' : language === 'en' ? 'Holy Kaaba coupled with the Sacred Month: ' : 'Couplage Ste Kaaba / Mois Sacré : '}
               </Text>
               {language === 'ar'
                 ? 'قرن الله الكعبة المشرفة (المكان) بالشهر الحرام (الزمان) في آية واحدة، تأكيداً على أن الكعبة المشرفة مرجع للانتظام الزماني كما هي مركز للتوجه المكاني.'
                 : language === 'en'
                 ? 'Allah united the Holy Kaaba (space) and the Sacred Month (time) in the same verse, confirming the Holy Kaaba as the anchor of temporal order.'
-                : 'le verset associe dans une même proposition la St Kaaba (le lieu) et le Mois Sacré (le temps), confirmant la St Kaaba comme pivot régulateur du calendrier divin.'}
+                : 'le verset associe dans une même proposition la Ste Kaaba (le lieu) et le Mois Sacré (le temps), confirmant la Ste Kaaba comme pivot régulateur du calendrier divin.'}
             </Text>
           </View>
         </View>
@@ -323,7 +323,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
                 ? 'كما وحّد الله وجهة المكان لكافة المسلمين حول الأرض نحو الكعبة المشرفة (حيثما كنتم)، فإن توحيد الميقات الزماني والتقويمي حول ذات المركز يحقق الوحدة الجامعة ويدرأ التفرق والتناقض.'
                 : language === 'en'
                 ? 'just as Allah unified spatial orientation for all believers towards the Holy Kaaba (wherever you may be), unifying temporal reckoning around that same axis fulfills collective harmony.'
-                : 'de même qu’Allah a unifié l’orientation spatiale de tous les croyants vers la St Kaaba (où que vous soyez), faire de ce même pôle le référentiel calendaire commun préserve l’unité temporelle de la communauté.'}
+                : 'de même qu’Allah a unifié l’orientation spatiale de tous les croyants vers la Ste Kaaba (où que vous soyez), faire de ce même pôle le référentiel calendaire commun préserve l’unité temporelle de la communauté.'}
             </Text>
           </View>
         </View>
@@ -365,7 +365,7 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
             <Text style={[styles.bulletDot, { color: goldAccent }]}>•</Text>
             <Text style={[styles.summaryItemText, { color: bodyColor }, isRTL && { textAlign: 'right' }]}>
               <Text style={{ fontFamily: 'Outfit_700Bold', color: titleColor }}>
-                {language === 'ar' ? 'إحداثيات الكعبة المشرفة : ' : language === 'en' ? 'Geodetic Holy Kaaba Datum: ' : 'Coordonnées de la St Kaaba : '}
+                {language === 'ar' ? 'إحداثيات الكعبة المشرفة : ' : language === 'en' ? 'Geodetic Holy Kaaba Datum: ' : 'Coordonnées de la Ste Kaaba : '}
               </Text>
               {language === 'ar'
                 ? '(٢١° ٢٥\' ٢١" شمالاً، ٣٩° ٤٩\' ٣٤" شرقاً) تشكل خط المرجع المعتمد عالمياً للحساب.'
