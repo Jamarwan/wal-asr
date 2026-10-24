@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { CurrentWeather, TemperatureUnit, convertTemperature, formatTemperature } from '../lib/weatherService';
-import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
+import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary, getTransparencyLabel } from '../lib/ephemeris';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import MoonPhaseIcon from './MoonPhaseIcon';
 import { GoldBorderCard } from './GoldBorderCard';
@@ -369,10 +369,10 @@ export function WeatherSummaryCard({
                         : (isRTL ? 'الشفافية' : language === 'en' ? 'Transparency' : 'Transparence')}
                     </Text>
                   </View>
-                  <Text style={[styles.skyMetricCardValue, { color: theme.textPrimary }]} numberOfLines={1}>
+                  <Text style={[styles.skyMetricCardValue, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                     {isMoonVisible
                       ? (isRTL ? `${toArabicDigits(ephem.moonAirmass.toFixed(1))}X` : `${ephem.moonAirmass.toFixed(1)}X`)
-                      : (ephem.skyConditions.transparency || (isRTL ? 'عالية' : 'Haute'))}
+                      : getTransparencyLabel(ephem.skyConditions.transparency || '', language)}
                   </Text>
                 </View>
 

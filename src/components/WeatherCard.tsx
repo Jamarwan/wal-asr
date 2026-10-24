@@ -343,7 +343,6 @@ export function WeatherCard({
       conditionCode: weather.conditionCode,
       isDay: weather.isDay,
       rainingNow: (weather.precipitationRateMmH ?? 0) >= MIN_RAIN_RATE_MMH,
-      curRateMmH: weather.precipitationRateMmH ?? 0,
       humidity: weather.humidity,
       windKph: weather.windKph,
     }, weather.timezone);

@@ -33,6 +33,7 @@ import {
   calculateEphemeris,
   getSkyConditionRatingLabel,
   getSkyConditionSummary,
+  getTransparencyLabel,
   WeatherAtmosphericContext,
 } from '../lib/ephemeris';
 import { fetchCurrentWeather, CurrentWeather, formatTemperature, TemperatureUnit } from '../lib/weatherService';
@@ -493,10 +494,10 @@ export function KaabaObservatoryCard({
                         : (isRTL ? 'الشفافية' : language === 'en' ? 'Transparency' : 'Transparence')}
                     </Text>
                   </View>
-                  <Text style={[styles.skyMetricCardValue, { color: theme.textPrimary }]} numberOfLines={1}>
+                  <Text style={[styles.skyMetricCardValue, { color: theme.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                     {isMoonVisible
                       ? (isRTL ? `${toArabicDigits(ephem.moonAirmass.toFixed(1))}X` : `${ephem.moonAirmass.toFixed(1)}X`)
-                      : (ephem.skyConditions.transparency || (isRTL ? 'عالية' : 'Haute'))}
+                      : getTransparencyLabel(ephem.skyConditions.transparency || '', language)}
                   </Text>
                 </View>
 

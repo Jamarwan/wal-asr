@@ -132,9 +132,9 @@ function wmoToOwm(
   }
   if (wmo === 45 || wmo === 48) return { code: 741, desc: 'Brouillard' };
   if (wmo >= 51 && wmo <= 55) return { code: 300, desc: isTropical ? 'Pluie fine' : 'Bruine' };
-  if (wmo === 56 || wmo === 57) return { code: 300, desc: isTropical ? 'Pluie fine verglaçante' : 'Bruine verglaçante' };
+  if (wmo === 56 || wmo === 57) return { code: 511, desc: isTropical ? 'Pluie fine verglaçante' : 'Bruine verglaçante' };
   if (wmo >= 61 && wmo <= 65) return { code: 500, desc: 'Pluie' };
-  if (wmo === 66 || wmo === 67) return { code: 500, desc: 'Pluie verglaçante' };
+  if (wmo === 66 || wmo === 67) return { code: 511, desc: 'Pluie verglaçante' };
   if ((wmo >= 71 && wmo <= 77) || wmo === 85 || wmo === 86) return { code: 600, desc: 'Neige' };
   if (wmo === 80 || wmo === 81) return { code: 521, desc: 'Averses' };
   if (wmo === 82) return { code: 502, desc: 'Forte pluie' };
@@ -352,7 +352,6 @@ export function getActive24hForecast(
     conditionCode?: number;
     isDay?: boolean;
     rainingNow?: boolean;
-    curRateMmH?: number;
     humidity?: number;
     windKph?: number;
   },

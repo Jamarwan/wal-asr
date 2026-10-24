@@ -197,7 +197,24 @@ export function computeSkyObservationConditions(
         ? 'Bonne'
         : cloud < 70 && aod < 0.6
           ? 'Atténuée'
-          : 'Bouchée / Brume de sable';
+          : 'Bouchée (sable)';
+
+  // Cohérence physique : une atmosphère bouchée ne peut pas donner un bon score d'observation
+  if (transparency === 'Bouchée (sable)') {
+    score = Math.min(score, 35);
+    rating = 'poor';
+    label = 'Défavorable';
+    summary = dominantCause === 'dust'
+      ? (cloud >= 60 ? 'Ciel très couvert' : 'Atmosphère bouchée par la poussière')
+      : summary;
+  } else if (transparency === 'Atténuée') {
+    score = Math.min(score, 65);
+    if (rating === 'excellent') {
+      rating = 'good';
+      label = 'Bonne';
+      summary = 'Ciel clair à peu voilé';
+    }
+  }
 
   return { rating, score, label, summary, dominantCause, transparency, seeingArcsec, friedParamCm, isPhysicalSeeing };
 }
@@ -216,6 +233,32 @@ export function getSkyConditionRatingLabel(
     case 'poor':
       return language === 'ar' ? 'غير مواتية' : language === 'en' ? 'Poor' : 'Défavorable';
   }
+}
+
+/**
+ * Traduit le libellé de transparence atmosphérique (calculé en français par computeSkyObservationConditions)
+ * dans la langue demandée.
+ */
+export function getTransparencyLabel(transparency: string, language: string = 'fr'): string {
+  if (language === 'ar') {
+    switch (transparency) {
+      case 'Très haute': return 'عالية جداً';
+      case 'Bonne': return 'جيدة';
+      case 'Atténuée': return 'ضعيفة';
+      case 'Bouchée (sable)': return 'محجوبة (غبار)';
+      default: return transparency;
+    }
+  }
+  if (language === 'en') {
+    switch (transparency) {
+      case 'Très haute': return 'Very high';
+      case 'Bonne': return 'Good';
+      case 'Atténuée': return 'Reduced';
+      case 'Bouchée (sable)': return 'Obscured';
+      default: return transparency;
+    }
+  }
+  return transparency;
 }
 
 export function getSkyConditionSummary(
