@@ -12,7 +12,7 @@ import {
     DEFAULT_ATMOSPHERE,
     getApparentAltitude,
     calculateAtmosphericExtinction,
-    calculateAtmosphericDustFactor,
+    computeDustFactor,
     smoothstep,
 } from "../lib/astronomyPhysics";
 import {
@@ -262,13 +262,12 @@ function getSkyPalette(
         }
 
         // 2. Brume saharienne & Harmattan (poussières, aérosols et visibilité)
-        const visM = weather.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM;
-        const { dustFactor } = calculateAtmosphericDustFactor(dust, aod, visM);
+        const dustFactor = computeDustFactor(dust, aod, weather.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM);
         if (dustFactor > 0.05) {
-            const dayHaze = Math.min(0.55, dustFactor * 0.6) * W.day;
+            const dayHaze = Math.min(0.40, dustFactor * 0.5) * W.day;
             if (dayHaze > 0) {
-                pal.mid = lerpHex(pal.mid, "#b45309", dayHaze * 0.35);
-                pal.bot = lerpHex(pal.bot, "#fde68a", dayHaze * 0.65);
+                pal.mid = lerpHex(pal.mid, "#cbd5e1", dayHaze * 0.25);
+                pal.bot = lerpHex(pal.bot, "#e0f2fe", dayHaze * 0.45);
             }
             const sunsetHaze = Math.min(0.7, dustFactor * 0.75) * W.dusk;
             if (sunsetHaze > 0) {
@@ -696,16 +695,12 @@ function buildAtmosphericSvgLayers(
             `</g>`;
     }
 
-    // 5. Voile d'aérosols sahariens / Harmattan à l'horizon
-    const visM = weather.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM;
-    const { dustFactor, visFactor } = calculateAtmosphericDustFactor(dust, aod, visM);
-
-    if (visFactor > 0.05 && (dust > 25 || aod > 0.25)) {
-        // Nuit : brume bistre/ambrée nocturne diffusant la clarté de la cité et de la lune
-        const hazeColor = mixByWeights(W, "#fef3c7", "#fdba74", "#453424");
+    // 5. Voile d'aérosols (modulé par la visibilité réelle)
+    const dustFactor = computeDustFactor(dust, aod, weather.visibilityM);
+    if (dustFactor > 0.05) {
+        const hazeColor = mixByWeights(W, "#f1f5f9", "#fdba74", "#453424");
         const hazeNightDamp = 1 - 0.35 * W.night;
-        const rawHazeIntensity = Math.min(0.55, Math.max(0.15, ((dust - 20) / 120) + ((aod - 0.2) * 0.8))) * hazeNightDamp;
-        const hazeIntensity = (rawHazeIntensity * (0.2 + 0.8 * visFactor)).toFixed(2);
+        const hazeIntensity = (Math.min(0.5, 0.12 + dustFactor * 0.40) * hazeNightDamp).toFixed(2);
         elements +=
             `<defs><linearGradient id="wa-harmattan-haze" x1="0" y1="0" x2="0" y2="1">` +
             `<stop offset="0" stop-color="${hazeColor}" stop-opacity="0"/>` +
@@ -714,7 +709,6 @@ function buildAtmosphericSvgLayers(
             `</linearGradient></defs>` +
             `<rect x="0" y="80" width="1470" height="360" fill="url(#wa-harmattan-haze)"/>`;
 
-        // Brume diffuse basse nocturne illuminée par la Kaaba et la cité
         if (W.night > 0.15) {
             const nOp = (Math.min(0.28, dustFactor * 0.30) * W.night).toFixed(2);
             if (parseFloat(nOp) > 0.03) {

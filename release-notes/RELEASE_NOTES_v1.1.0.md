@@ -12,20 +12,21 @@ Mise à niveau majeure de la fidélité optique et astrophysique de Wal-Asr : mo
 - **Couronne et rougissement lunaire asservi à la masse d'air** :
   - Rougissement du disque lunaire pondéré par la traversée optique réelle ($1 - e^{-1.5 \cdot \text{AOD} \cdot (X - 1)}$).
   - À haute altitude (masse d'air $\approx 1$), le disque conserve sa teinte crème sacrée naturelle (`#f2ecd6`), entouré d'une ample couronne dorée Mie ($4.2 \times r$, `#fcd34d`). La nuance cuivrée/pêche n'apparaît que bas sur l'horizon.
-- **Atmosphère nocturne saharienne & Harmattan** :
+- **Atmosphère saharienne, brume laiteuse diurne & Harmattan** :
   - Restauration du facteur de visibilité physique (`visFactor`) modulant l'intensité du voile d'horizon pour éviter toute coloration kaki par haute visibilité.
+  - Remplacement de la teinte jaune canari en plein jour par un dégradé laiteux et délavé (`#cbd5e1`, `#e0f2fe`) fidèle à la diffusion de Mie du sable saharien.
   - Brume diffuse basse nocturne bistre/ambrée (`#3d2e20` en bas de ciel, `#453424` à l'horizon) captant la diffusion lumineuse de la cité et de la Kaaba.
-  - Mutualisation du calcul de brume d'aérosols dans la fonction unifiée `calculateAtmosphericDustFactor`.
+  - Mutualisation du calcul de brume d'aérosols dans la fonction unifiée `computeDustFactor`.
 - **Synchronisation native des bannières de widgets (Android)** :
   - Alignement de l'asset vectoriel natif `banner_bg1.svg` sur la charte sans les anciennes collines/dunes obsolètes.
   - Calibrage du positionnement de secours de la mosquée (`tx = 301.6`) pour un affichage immédiat sans aucun saut visuel lors de la synchronisation.
 
 ### 🕌 Calculs Astronomiques & Précision Atmosphérique
 - **Cohérence physique de l'indice d'observation astronomique** :
-  - Déclenchement de la transparence *« Bouchée / Brume de sable »* recentré sur la colonne complète (AOD $\ge 0.6$) ou sur une visibilité dégradée ($< 5000\,\text{m}$), la poussière au sol intervenant comme critère secondaire.
+  - Déclenchement de la transparence *« Bouchée / Brume de sable »* recentré sur la colonne complète (AOD $\ge 0.6$), le seuil de tempête de sable ($400\,\mu\text{g/m}^3$) ou une visibilité dégradée ($< 5000\,\text{m}$).
   - Dans les conditions de brume sèche à bonne visibilité, le ciel est qualifié d'« Atténuée » avec score pouvant atteindre « Bonne » (plafonné à 79, interdisant la note « Excellente » par ciel poussiéreux).
 - **Unification de la colonne d'aérosols** (`calculateAtmosphericExtinction`) :
-  - Utilisation directe de l'AOD mesuré sans double compte par la poussière de surface, garantissant l'exactitude de `sunsetWarmthFactor` au coucher du soleil.
+  - Modélisation de l'AOD effectif plafonnant l'apport des poussières de surface à un maximum de $+30\%$ de l'AOD colonne, garantissant l'exactitude de `sunsetWarmthFactor` sans double compte.
 
 ### 🌦️ Météorologie & Robustesse du Moteur
 - **Assainissement du créneau « Maint. »** (`getActive24hForecast`) :

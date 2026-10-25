@@ -9,7 +9,7 @@
  */
 
 import * as Astronomy from 'astronomy-engine';
-import { smoothstep, calculateOpticalAirmass, calculateAtmosphericDustFactor, DEFAULT_ATMOSPHERE } from './astronomyPhysics';
+import { smoothstep, calculateOpticalAirmass, computeDustFactor } from './astronomyPhysics';
 import { getMoonView } from './moonDisplay';
 import { BRIGHT_STARS } from './celestialService';
 import { STAR_SPECTRA } from '../components/StarAstroIcon';
@@ -759,11 +759,12 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     const rainDim = isRain ? (isDrizzleCode ? 0.55 : 0.22) : 1.0;
     const cloudDim = (1 - 0.70 * cloudCover) * rainDim;
 
-    // Facteur d'aérosols et poussières sahariennes partagé (palette, voiles, astres)
-    const dust = opt.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
-    const aod = opt.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
-    const visM = opt.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM;
-    const { dustFactor } = calculateAtmosphericDustFactor(dust, aod, visM);
+    const dust = opt.dustUgM3 ?? 0;
+    const aod = opt.aerosolOpticalDepth ?? 0;
+    const dustFactor = computeDustFactor(dust, aod, opt.visibilityM);
+    // Magnitude limite du ciel : la Lune haute et la brume diffusante noient les étoiles faibles
+    const moonGlow = b.moon.illuminatedFraction * smoothstep(0, 25, b.moon.alt);
+    const limitMag = 5.5 - 3.0 * moonGlow - 1.2 * dustFactor;
     let out = '';
 
     // ── Étoiles réelles au-dessus de l'horizon (Harvard spectra, magnitude, distance) ──
@@ -789,22 +790,14 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
             // Extinction douce à l'horizon terrestre
             const horizonFade = smoothstep(0.5, 3.5, st.alt);
 
-            // 1. Extinction physique des aérosols (loi de Beer-Lambert / Pogson)
-            const dm = 1.0857 * Math.max(aod, 0.05) * calculateOpticalAirmass(st.alt);
-            const dustStarDim = Math.pow(10, -0.4 * dm);
-
-            // 2. Fond de ciel nocturne (Lune brillante + diffusion de lumière par la poussière)
-            // qui coupe progressivement les étoiles faibles par perte de contraste
-            let skyBackgroundFade = 1.0;
-            if (opt.sunAlt < 0) {
-                const moonUp = b.moon.alt > 0 ? smoothstep(0, 15, b.moon.alt) : 0;
-                const moonGlow = Math.pow(b.moon.illuminatedFraction, 1.5) * moonUp;
-                const skyGlowFactor = Math.min(1.0, moonGlow * (0.5 + 0.5 * dustFactor) + dustFactor * 0.35);
-                const magLimit = lerp(5.2, 1.8, skyGlowFactor);
-                skyBackgroundFade = smoothstep(magLimit + 0.8, magLimit - 0.3, st.mag);
+            // Extinction par la colonne d'aérosols (Δm = 1,0857·ΔAOD·masse d'air) + magnitude limite du ciel
+            let dustStarDim = 1.0;
+            if (!isSolarTotality) {
+                const dm = 1.0857 * Math.max(0, aod - 0.12) * calculateOpticalAirmass(st.alt);
+                const magFade = smoothstep(limitMag + 0.3, limitMag - 0.7, st.mag + dm);
+                dustStarDim = Math.pow(10, -0.4 * dm) * magFade;
             }
-
-            const effectiveStarOp = starOpacity * horizonFade * cloudDim * dustStarDim * skyBackgroundFade;
+            const effectiveStarOp = starOpacity * horizonFade * cloudDim * dustStarDim;
 
             if (effectiveStarOp <= 0.01) continue;
 
@@ -927,15 +920,9 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
 
         const moonHaloR = (r * (dustFactor > 0.1 ? 4.2 : 3.4)).toFixed(1);
 
-        // Rougissement du disque lunaire pondéré par la masse d'air optique :
-        // À haute altitude (masse d'air ≈ 1), le rougissement est quasi nul (couronne jaune, disque crème).
-        // Le rougissement pêche/cuivré n'apparaît que bas sur l'horizon lorsque la masse d'air augmente.
-        const moonAirmass = calculateOpticalAirmass(Math.max(0, b.moon.alt));
-        const airmassExcess = Math.max(0, moonAirmass - 1);
-        const reddening = 1 - Math.exp(-1.5 * Math.max(aod, 0.05) * airmassExcess);
-        const moonLitColor = dustFactor > 0.05 && reddening > 0.02
-            ? lerpHex('#f2ecd6', '#fed7aa', reddening * dustFactor * 0.65)
-            : '#f2ecd6';
+        const moonPath = Math.max(0, calculateOpticalAirmass(Math.max(0, b.moon.alt)) - 1);
+        const moonRed = clamp(1 - Math.exp(-1.2 * Math.max(aod, 0.1) * moonPath), 0, 1);
+        const moonLitColor = lerpHex('#f2ecd6', '#fed7aa', moonRed * 0.8);
 
         const lunarObscuration = b.lunarEclipse?.obscuration ?? 0;
         const shadowOffset = lunarShadowOffset(r, lunarObscuration);

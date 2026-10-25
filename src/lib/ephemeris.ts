@@ -126,13 +126,14 @@ export const SKY_THRESHOLDS = {
   aodAtten: 0.4,
   dustAtten: 60,
   aodBlock: 0.6,
-  dustBlock: 180,
+  /** Poussière de surface (µg/m³) : seuil de tempête de sable (au-delà, l'atmosphère est bouchée quelle que soit la colonne). */
+  dustBlock: 400,
+  /** Visibilité (m) en dessous de laquelle l'atmosphère est considérée bouchée. */
+  visBlockM: 5000,
 } as const;
 
 /** Visibilité (m) en dessous de laquelle l'air est considéré comme brumeux. */
 const HAZY_VISIBILITY_M = 8000;
-/** Visibilité faible (m) caractéristique d'une atmosphère bouchée. */
-const POOR_VISIBILITY_M = 5000;
 
 /**
  * Catégorie de transparence atmosphérique : source UNIQUE, utilisée par l'indice d'observation
@@ -147,14 +148,9 @@ export function getTransparency(
 ): string {
   const T = SKY_THRESHOLDS;
   const hazy = vis < HAZY_VISIBILITY_M;
-  const poorVis = vis < POOR_VISIBILITY_M;
   if (!hazy && cloud < 15 && humidity < 60 && aod < 0.25 && dust < 40) return 'Très haute';
   if (!hazy && cloud < 35 && aod < T.aodAtten && dust < T.dustAtten) return 'Bonne';
-  // La transparence astronomique se juge en priorité sur la colonne (AOD >= 0.6) ou sur une faible visibilité (< 5000m).
-  // La poussière de surface n'intervient qu'en facteur secondaire si combinée à une dégradation visuelle ou colonne dense.
-  if (aod >= T.aodBlock || poorVis || (dust >= T.dustBlock && (hazy || aod >= T.aodAtten))) {
-    return 'Bouchée / Brume de sable';
-  }
+  if (aod >= T.aodBlock || dust >= T.dustBlock || vis < T.visBlockM) return 'Bouchée / Brume de sable';
   return cloud >= 70 ? 'Ciel couvert' : 'Atténuée';
 }
 
@@ -569,17 +565,17 @@ export function calculateEphemeris(
     : utcOffsetMinutes * 60;
   const startOfDay = timeZone
     ? wallTimeToInstant(
-      localNow.getUTCFullYear(),
-      localNow.getUTCMonth() + 1,
-      localNow.getUTCDate(),
-      0,
-      0,
-      timeZone,
-      baseOffsetSec
-    )
+        localNow.getUTCFullYear(),
+        localNow.getUTCMonth() + 1,
+        localNow.getUTCDate(),
+        0,
+        0,
+        timeZone,
+        baseOffsetSec
+      )
     : new Date(
-      Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - baseOffsetSec * 1000
-    );
+        Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - baseOffsetSec * 1000
+      );
 
   // Soleil
   const sunriseEvent = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, startOfDay, 1.2);

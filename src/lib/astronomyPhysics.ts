@@ -177,9 +177,10 @@ export function calculateAtmosphericExtinction(
 
   const tauRayleigh = 0.098; // zénith, 550 nm
 
-  // L'AOD mesure directement la colonne atmosphérique entière (aérosols + poussières).
-  // On n'estime par la poussière de surface que si l'AOD n'est pas mesuré (> 0).
-  const effectiveAod = aod550 > 0 ? aod550 : Math.max(DEFAULT_ATMOSPHERE.aerosolOpticalDepth, (dustUgM3 / 250) * 0.5);
+  // L'AOD (colonne) inclut déjà les poussières ; la concentration de surface ne peut le relever
+  // que de 30 % au plus (hauteur de couche inconnue).
+  const fromDust = (dustUgM3 / 250) * 0.5;
+  const effectiveAod = Math.max(aod550, Math.min(fromDust, aod550 * 1.3));
 
   const totalOpticalDepth = (tauRayleigh + effectiveAod) * airmass;
   const transmission = Math.exp(-Math.min(10, totalOpticalDepth));
@@ -203,6 +204,20 @@ export function calculateAtmosphericExtinction(
 // ============================================================================
 // 4b. FACTEUR DE BRUME / AÉROSOLS / HARMATTAN (Partagé bannière & ciel)
 // ============================================================================
+
+/**
+ * Facteur de brume minérale (0..1), pondéré par la visibilité réelle :
+ * aucune brume visible au-dessus de ~18 km, plein effet sous ~4 km.
+ */
+export function computeDustFactor(
+  dustUgM3: number,
+  aod550: number,
+  visibilityM: number = DEFAULT_ATMOSPHERE.visibilityM
+): number {
+  const raw = Math.min(1, Math.max(0, (dustUgM3 - 25) / 80) + Math.max(0, (aod550 - 0.25) * 1.5));
+  const visFactor = clamp((18000 - visibilityM) / 14000, 0, 1);
+  return raw * (0.2 + 0.8 * visFactor);
+}
 
 export interface AtmosphericDustResult {
   /** Facteur combiné effectif (0..1) tenant compte des aérosols, poussières et visibilité */
