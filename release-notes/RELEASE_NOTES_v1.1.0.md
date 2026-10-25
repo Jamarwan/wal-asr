@@ -16,6 +16,9 @@ Mise à niveau majeure de la fidélité optique et astrophysique de Wal-Asr : mo
   - Restauration du facteur de visibilité physique (`visFactor`) modulant l'intensité du voile d'horizon pour éviter toute coloration kaki par haute visibilité.
   - Brume diffuse basse nocturne bistre/ambrée (`#3d2e20` en bas de ciel, `#453424` à l'horizon) captant la diffusion lumineuse de la cité et de la Kaaba.
   - Mutualisation du calcul de brume d'aérosols dans la fonction unifiée `calculateAtmosphericDustFactor`.
+- **Synchronisation native des bannières de widgets (Android)** :
+  - Alignement de l'asset vectoriel natif `banner_bg1.svg` sur la charte sans les anciennes collines/dunes obsolètes.
+  - Calibrage du positionnement de secours de la mosquée (`tx = 301.6`) pour un affichage immédiat sans aucun saut visuel lors de la synchronisation.
 
 ### 🕌 Calculs Astronomiques & Précision Atmosphérique
 - **Cohérence physique de l'indice d'observation astronomique** :
