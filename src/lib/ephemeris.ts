@@ -5,6 +5,8 @@ import {
   calculateOpticalAirmass,
   calculatePhysicalSeeingArcsec,
   getAtmosphericRefraction,
+  getEffectiveCloudCover,
+  isMoonUp,
 } from './astronomyPhysics';
 import { utcOffsetSecondsAt, wallTimeToInstant } from './timeZoneUtils';
 
@@ -87,6 +89,10 @@ export interface WeatherAtmosphericContext {
   pressureHpa?: number;
   tempC?: number;
   cloudCoverPct?: number;
+  /** Couches nuageuses (optionnelles) : la nébulosité retenue est le maximum (getEffectiveCloudCover). */
+  cloudCoverLowPct?: number;
+  cloudCoverMidPct?: number;
+  cloudCoverHighPct?: number;
   humidityPct?: number;
   visibilityM?: number;
   aerosolOpticalDepth?: number;
@@ -123,17 +129,34 @@ export const opticalAirmass = calculateOpticalAirmass;
 
 /** Seuils unifiés d'extinction d'observation et de transparence atmosphérique */
 export const SKY_THRESHOLDS = {
+  /** Seuils de présence d'aérosols minéraux (au-delà, l'air n'est plus « pur »). */
+  aodHaze: 0.25,
+  dustHaze: 40,
   aodAtten: 0.4,
   dustAtten: 60,
   aodBlock: 0.6,
   /** Poussière de surface (µg/m³) : seuil de tempête de sable (au-delà, l'atmosphère est bouchée quelle que soit la colonne). */
   dustBlock: 400,
-  /** Visibilité (m) en dessous de laquelle l'atmosphère est considérée bouchée. */
+  /** Visibilité (m) en dessous de laquelle l'atmosphère est considérée bouchée (si aérosols minéraux présents). */
   visBlockM: 5000,
 } as const;
 
 /** Visibilité (m) en dessous de laquelle l'air est considéré comme brumeux. */
 const HAZY_VISIBILITY_M = 8000;
+
+/** Présence d'aérosols minéraux (colonne ou surface) : distingue la brume de sable du brouillard ou de la pluie. */
+function hasMineralAerosols(aod: number, dust: number): boolean {
+  return aod >= SKY_THRESHOLDS.aodHaze || dust >= SKY_THRESHOLDS.dustHaze;
+}
+
+/** La poussière est-elle la cause dominante (hors nuages) ? Une visibilité basse ne compte que si des aérosols sont présents. */
+function isDustDominant(aod: number, dust: number, vis: number): boolean {
+  return (
+    aod >= SKY_THRESHOLDS.aodAtten ||
+    dust >= SKY_THRESHOLDS.dustAtten ||
+    (vis < HAZY_VISIBILITY_M && hasMineralAerosols(aod, dust))
+  );
+}
 
 /**
  * Catégorie de transparence atmosphérique : source UNIQUE, utilisée par l'indice d'observation
@@ -148,9 +171,13 @@ export function getTransparency(
 ): string {
   const T = SKY_THRESHOLDS;
   const hazy = vis < HAZY_VISIBILITY_M;
-  if (!hazy && cloud < 15 && humidity < 60 && aod < 0.25 && dust < 40) return 'Très haute';
+  if (!hazy && cloud < 15 && humidity < 60 && aod < T.aodHaze && dust < T.dustHaze) return 'Très haute';
   if (!hazy && cloud < 35 && aod < T.aodAtten && dust < T.dustAtten) return 'Bonne';
-  if (aod >= T.aodBlock || dust >= T.dustBlock || vis < T.visBlockM) return 'Bouchée / Brume de sable';
+  // Bouchée par les aérosols : colonne dense, tempête de sable, ou visibilité effondrée AVEC aérosols minéraux.
+  if (aod >= T.aodBlock || dust >= T.dustBlock || (vis < T.visBlockM && hasMineralAerosols(aod, dust))) {
+    return 'Bouchée / Brume de sable';
+  }
+  // Visibilité basse sans aérosols (brouillard, pluie) : couvert si nuageux, sinon atténuée.
   return cloud >= 70 ? 'Ciel couvert' : 'Atténuée';
 }
 
@@ -168,8 +195,10 @@ export function computeSkyObservationConditions(
     return null;
   }
 
-  const cloud = context.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct;
+  const cloud = getEffectiveCloudCover(context);
   const humidity = context.humidityPct ?? DEFAULT_ATMOSPHERE.humidityPct;
+  // AOD BRUT (non relevé par la poussière) : la poussière de surface est pénalisée séparément ci-dessous,
+  // l'AOD effectif (computeEffectiveAod) la compterait deux fois. L'AOD effectif est réservé à l'extinction optique.
   const aod = context.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
   const vis = context.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM;
   const dust = context.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
@@ -208,11 +237,7 @@ export function computeSkyObservationConditions(
   }
 
   const dominantCause: 'cloud' | 'dust' | 'veiled' =
-    cloud >= 60
-      ? 'cloud'
-      : aod >= SKY_THRESHOLDS.aodAtten || dust >= SKY_THRESHOLDS.dustAtten || vis < HAZY_VISIBILITY_M
-        ? 'dust'
-        : 'veiled';
+    cloud >= 60 ? 'cloud' : isDustDominant(aod, dust, vis) ? 'dust' : 'veiled';
 
   const summary = getSkyConditionSummary(score, 'fr', {
     dominantCause,
@@ -296,7 +321,8 @@ export function getSkyConditionSummary(
     | SkyObservationConditions
     | { dominantCause?: 'cloud' | 'dust' | 'veiled'; transparency?: string; cloudCoverPct?: number }
 ): string {
-  const cloud = context && 'cloudCoverPct' in context ? ((context as any).cloudCoverPct ?? 0) : 0;
+  const cloud =
+    context && 'cloudCoverPct' in context ? getEffectiveCloudCover(context as WeatherAtmosphericContext) : 0;
   let trans: string | undefined =
     context && 'transparency' in context ? (context as any).transparency : undefined;
 
@@ -304,7 +330,7 @@ export function getSkyConditionSummary(
   if (!trans && context && 'cloudCoverPct' in context) {
     const c = context as WeatherAtmosphericContext;
     trans = getTransparency(
-      c.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
+      getEffectiveCloudCover(c),
       c.humidityPct ?? DEFAULT_ATMOSPHERE.humidityPct,
       c.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
       c.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3,
@@ -364,16 +390,11 @@ export function getSkyConditionSummary(
       cause = context.dominantCause;
     } else {
       const c = context as WeatherAtmosphericContext;
-      const cCloud = c.cloudCoverPct ?? 100;
+      const cCloud = c.cloudCoverPct != null ? getEffectiveCloudCover(c) : 100;
       const aodVal = c.aerosolOpticalDepth ?? 0;
       const dustVal = c.dustUgM3 ?? 0;
       const vis = c.visibilityM ?? 10000;
-      cause =
-        cCloud >= 60
-          ? 'cloud'
-          : aodVal >= SKY_THRESHOLDS.aodAtten || dustVal >= SKY_THRESHOLDS.dustAtten || vis < HAZY_VISIBILITY_M
-            ? 'dust'
-            : 'veiled';
+      cause = cCloud >= 60 ? 'cloud' : isDustDominant(aodVal, dustVal, vis) ? 'dust' : 'veiled';
     }
   }
 
@@ -536,8 +557,6 @@ function buildMajorPhase(
   };
 }
 
-const MOON_EQUATORIAL_RADIUS_KM = 1737.4;
-const ASTRONOMICAL_UNIT_KM = 149597870.7;
 /** Hauteur géométrique du centre du Soleil au lever / coucher (réfraction 34' + demi-diamètre 16'). */
 const SUN_RISE_SET_ALTITUDE_DEG = -0.833;
 
@@ -666,11 +685,8 @@ export function calculateEphemeris(
     const moonHor = Astronomy.Horizon(date, obs, moonEqu.ra, moonEqu.dec, 'normal');
     moonAirmass = Number(calculateOpticalAirmass(Math.max(0, moonHor.altitude)).toFixed(1));
 
-    // « Lune levée » avec le MÊME critère que SearchRiseSet (moonriseTime / moonsetTime) :
-    // bord supérieur du disque au-dessus de l'horizon apparent = hauteur apparente du centre + demi-diamètre.
-    const moonSemiDiameterDeg =
-      (Math.asin(Math.min(1, MOON_EQUATORIAL_RADIUS_KM / (moonEqu.dist * ASTRONOMICAL_UNIT_KM))) * 180) / Math.PI;
-    isMoonUpNow = moonHor.altitude + moonSemiDiameterDeg > 0;
+    // « Lune levée » : critère unique partagé (bord supérieur au-dessus de l'horizon apparent, comme SearchRiseSet).
+    isMoonUpNow = isMoonUp(moonHor.altitude, moonEqu.dist);
   } catch { }
 
   // Réfraction à l'horizon apparent (h = 0°), corrigée pression / température

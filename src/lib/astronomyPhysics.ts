@@ -38,6 +38,32 @@ export const DEFAULT_ATMOSPHERE = {
   dustUgM3: 20,
 } as const;
 
+/** Épaisseur optique Rayleigh au zénith à 550 nm. */
+export const RAYLEIGH_OPTICAL_DEPTH_550 = 0.098;
+/** AOD d'un ciel pur de référence : en dessous, aucune extinction aérosol supplémentaire n'est rendue. */
+export const CLEAN_AIR_AOD = 0.12;
+/** Coefficient d'extinction de base (mag / masse d'air) d'un ciel pur : Rayleigh + aérosols de référence. */
+export const BASE_EXTINCTION_MAG_PER_AIRMASS = 1.0857 * (RAYLEIGH_OPTICAL_DEPTH_550 + CLEAN_AIR_AOD);
+
+/**
+ * Nébulosité effective (%) : maximum de la couverture totale et des couches basse / moyenne / haute.
+ * Source unique pour la palette, les nuages, l'atténuation des astres, le paysage et l'indice d'observation.
+ */
+export function getEffectiveCloudCover(w?: {
+  cloudCoverPct?: number;
+  cloudCoverLowPct?: number;
+  cloudCoverMidPct?: number;
+  cloudCoverHighPct?: number;
+} | null): number {
+  if (!w) return DEFAULT_ATMOSPHERE.cloudCoverPct;
+  return Math.max(
+    w.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
+    w.cloudCoverLowPct ?? 0,
+    w.cloudCoverMidPct ?? 0,
+    w.cloudCoverHighPct ?? 0
+  );
+}
+
 // ============================================================================
 // 1. RÉFRACTION ATMOSPHÉRIQUE (Bennett 1982, hauteur apparente)
 // ============================================================================
@@ -175,12 +201,9 @@ export function calculateAtmosphericExtinction(
 ): AtmosphericExtinction {
   const airmass = calculateOpticalAirmass(altDeg);
 
-  const tauRayleigh = 0.098; // zénith, 550 nm
+  const tauRayleigh = RAYLEIGH_OPTICAL_DEPTH_550; // zénith, 550 nm
 
-  // L'AOD (colonne) inclut déjà les poussières ; la concentration de surface ne peut le relever
-  // que de 30 % au plus (hauteur de couche inconnue).
-  const fromDust = (dustUgM3 / 250) * 0.5;
-  const effectiveAod = Math.max(aod550, Math.min(fromDust, aod550 * 1.3));
+  const effectiveAod = computeEffectiveAod(aod550, dustUgM3);
 
   const totalOpticalDepth = (tauRayleigh + effectiveAod) * airmass;
   const transmission = Math.exp(-Math.min(10, totalOpticalDepth));
@@ -201,6 +224,20 @@ export function calculateAtmosphericExtinction(
   };
 }
 
+/**
+ * AOD effectif de la colonne pour l'EXTINCTION optique (Soleil, Lune, étoiles).
+ * L'AOD (colonne) inclut déjà les poussières ; la concentration de surface ne peut le relever
+ * que de 30 % au plus (hauteur de couche inconnue). AOD absent (<= 0) : valeur par défaut.
+ */
+export function computeEffectiveAod(
+  aod550: number = DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
+  dustUgM3: number = DEFAULT_ATMOSPHERE.dustUgM3
+): number {
+  const base = aod550 > 0 ? aod550 : DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
+  const fromDust = (Math.max(0, dustUgM3) / 250) * 0.5;
+  return Math.max(base, Math.min(fromDust, base * 1.3));
+}
+
 // ============================================================================
 // 4b. FACTEUR DE BRUME / AÉROSOLS / HARMATTAN (Partagé bannière & ciel)
 // ============================================================================
@@ -219,31 +256,33 @@ export function computeDustFactor(
   return raw * (0.2 + 0.8 * visFactor);
 }
 
-export interface AtmosphericDustResult {
-  /** Facteur combiné effectif (0..1) tenant compte des aérosols, poussières et visibilité */
-  dustFactor: number;
-  /** Facteur brut colonne/surface (0..1) avant atténuation par la visibilité */
-  rawDust: number;
-  /** Facteur de restriction de visibilité (0 à 18 km+, 1 à <= 4 km) */
-  visFactor: number;
+// ============================================================================
+// 4c. LUNE LEVÉE (critère unique)
+// ============================================================================
+
+const MOON_RADIUS_KM = 1737.4;
+const AU_KM = 149597870.7;
+
+/** Demi-diamètre apparent moyen de la Lune (degrés) à distance moyenne (384 400 km). */
+export const MOON_MEAN_SEMI_DIAMETER_DEG = 0.259;
+
+/** Hauteur apparente du centre de la Lune au lever/coucher (bord supérieur au ras de l'horizon). */
+export const MOON_RISE_ALTITUDE = -MOON_MEAN_SEMI_DIAMETER_DEG;
+
+/** Demi-diamètre apparent de la Lune (degrés) selon sa distance topocentrique (UA). */
+export function moonSemiDiameterDeg(distAu: number = 0.00257): number {
+  return Math.asin(Math.min(1, MOON_RADIUS_KM / (distAu * AU_KM))) * RAD2DEG;
 }
 
 /**
- * Calcule le facteur de brume de poussière/aérosols partagé (palette du ciel, voiles SVG, corps célestes).
- * Intègre la concentration de surface (dust), la colonne d'aérosols (AOD) et la visibilité physique (visM).
+ * « Lune levée » : bord supérieur au-dessus de l'horizon apparent (même critère que SearchRiseSet).
+ * @param apparentAltDeg hauteur APPARENTE (réfractée) du centre
+ * @param distAu distance topocentrique en UA (optionnelle, défaut: distance moyenne)
  */
-export function calculateAtmosphericDustFactor(
-  dustUgM3: number = DEFAULT_ATMOSPHERE.dustUgM3,
-  aod: number = DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
-  visibilityM: number = DEFAULT_ATMOSPHERE.visibilityM
-): AtmosphericDustResult {
-  const rawDust = Math.min(1.0, Math.max(0, (dustUgM3 - 25) / 80) + Math.max(0, (aod - 0.25) * 1.5));
-  const visFactor = clamp((18000 - visibilityM) / 14000, 0, 1);
-  const dustFactor = rawDust * (0.2 + 0.8 * visFactor);
-  return { dustFactor, rawDust, visFactor };
+export function isMoonUp(apparentAltDeg: number, distAu?: number): boolean {
+  const semi = distAu !== undefined ? moonSemiDiameterDeg(distAu) : MOON_MEAN_SEMI_DIAMETER_DEG;
+  return apparentAltDeg + semi > 0;
 }
-
-export const calculateDustFactor = calculateAtmosphericDustFactor;
 
 // ============================================================================
 // 5. ANGLE PARALLACTIQUE & ORIENTATION DU CROISSANT

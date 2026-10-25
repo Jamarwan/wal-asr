@@ -9,7 +9,16 @@
  */
 
 import * as Astronomy from 'astronomy-engine';
-import { smoothstep, calculateOpticalAirmass, computeDustFactor } from './astronomyPhysics';
+import {
+    smoothstep,
+    calculateOpticalAirmass,
+    computeDustFactor,
+    DEFAULT_ATMOSPHERE,
+    CLEAN_AIR_AOD,
+    BASE_EXTINCTION_MAG_PER_AIRMASS,
+    computeEffectiveAod,
+    MOON_RISE_ALTITUDE,
+} from './astronomyPhysics';
 import { getMoonView } from './moonDisplay';
 import { BRIGHT_STARS } from './celestialService';
 import { STAR_SPECTRA } from '../components/StarAstroIcon';
@@ -356,7 +365,7 @@ function computeRealDiurnalArc(
 
             prevSample = { t, alt: h.altitude, az: h.azimuth };
         }
-        pts.sort((a, b) => a[0] - b[0]);
+        // Ordre chronologique naturel conservé (pas de tri par x qui détruirait la topologie en cas de passage au zénith/Nord)
         return pts;
     } catch {
         return [];
@@ -653,10 +662,9 @@ export function computeSkyBodies(
                         isSuperBright: false,
                     };
 
-                    // Extinction atmosphérique physique (masse d'air selon l'altitude réelle de l'étoile)
-                    const sinAlt = Math.sin((h0.altitude + 0.1) * (Math.PI / 180));
-                    const airmass = 1 / Math.max(0.04, sinAlt);
-                    const deltaMag = Math.min(3.5, 0.18 * airmass);
+                    // Extinction atmosphérique physique (masse d'air Kasten & Young 1989 selon l'altitude réelle de l'étoile)
+                    const airmass = calculateOpticalAirmass(h0.altitude);
+                    const deltaMag = Math.min(3.5, BASE_EXTINCTION_MAG_PER_AIRMASS * airmass);
                     const effMag = s.mag + deltaMag;
 
                     // 1. Proximité : Plus l'étoile est proche (ex: Sirius 8.6 al), plus le cœur est défini
@@ -716,7 +724,20 @@ export function computeSkyBodies(
 // ───────────────────────── Rendu SVG ─────────────────────────
 function arcPath(points: Array<[number, number]>): string {
     if (points.length < 2) return '';
-    return 'M' + points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L');
+    let d = `M${points[0][0].toFixed(1)},${points[0][1].toFixed(1)}`;
+    for (let i = 1; i < points.length; i++) {
+        const [x0, y0] = points[i - 1];
+        const [x1, y1] = points[i];
+        // En cas de discontinuité (ex. passage au Nord derrière l'observateur où az traverse 0°/360°),
+        // on débute un nouveau sous-tracé avec MoveTo (M) pour éviter tout trait parasite traversant l'écran.
+        const dist = Math.hypot(x1 - x0, y1 - y0);
+        if (dist > 150) {
+            d += ` M${x1.toFixed(1)},${y1.toFixed(1)}`;
+        } else {
+            d += ` L${x1.toFixed(1)},${y1.toFixed(1)}`;
+        }
+    }
+    return d;
 }
 
 /**
@@ -759,11 +780,13 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     const rainDim = isRain ? (isDrizzleCode ? 0.55 : 0.22) : 1.0;
     const cloudDim = (1 - 0.70 * cloudCover) * rainDim;
 
-    const dust = opt.dustUgM3 ?? 0;
-    const aod = opt.aerosolOpticalDepth ?? 0;
-    const dustFactor = computeDustFactor(dust, aod, opt.visibilityM);
+    const dust = opt.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
+    const aod = opt.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
+    const vis = opt.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM;
+    const dustFactor = computeDustFactor(dust, aod, vis);
+    const effectiveAod = computeEffectiveAod(aod, dust);
     // Magnitude limite du ciel : la Lune haute et la brume diffusante noient les étoiles faibles
-    const moonGlow = b.moon.illuminatedFraction * smoothstep(0, 25, b.moon.alt);
+    const moonGlow = b.moon.illuminatedFraction * smoothstep(MOON_RISE_ALTITUDE, 25, b.moon.alt);
     const limitMag = 5.5 - 3.0 * moonGlow - 1.2 * dustFactor;
     let out = '';
 
@@ -793,7 +816,7 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
             // Extinction par la colonne d'aérosols (Δm = 1,0857·ΔAOD·masse d'air) + magnitude limite du ciel
             let dustStarDim = 1.0;
             if (!isSolarTotality) {
-                const dm = 1.0857 * Math.max(0, aod - 0.12) * calculateOpticalAirmass(st.alt);
+                const dm = 1.0857 * Math.max(0, effectiveAod - CLEAN_AIR_AOD) * calculateOpticalAirmass(st.alt);
                 const magFade = smoothstep(limitMag + 0.3, limitMag - 0.7, st.mag + dm);
                 dustStarDim = Math.pow(10, -0.4 * dm) * magFade;
             }
@@ -889,8 +912,8 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
         }
     }
 
-    // Lune : extinction complète dès le coucher effectif / Moonset (alt ≈ -0.22°)
-    const moonFade = smoothstep(BANNER_DAY_ALTITUDE, 0.4, b.moon.alt);
+    // Lune : extinction complète dès le coucher effectif / Moonset (alt ≈ MOON_RISE_ALTITUDE)
+    const moonFade = smoothstep(MOON_RISE_ALTITUDE, 0.4, b.moon.alt);
     if (moonFade > 0.005) {
         const nightness = 1 - smoothstep(-8, 4, opt.sunAlt);
         const moonOp = moonFade * cloudDim * lerp(0.55, 1, nightness);
@@ -921,7 +944,7 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
         const moonHaloR = (r * (dustFactor > 0.1 ? 4.2 : 3.4)).toFixed(1);
 
         const moonPath = Math.max(0, calculateOpticalAirmass(Math.max(0, b.moon.alt)) - 1);
-        const moonRed = clamp(1 - Math.exp(-1.2 * Math.max(aod, 0.1) * moonPath), 0, 1);
+        const moonRed = clamp(1 - Math.exp(-1.2 * Math.max(effectiveAod, 0.1) * moonPath * 0.8), 0, 1);
         const moonLitColor = lerpHex('#f2ecd6', '#fed7aa', moonRed * 0.8);
 
         const lunarObscuration = b.lunarEclipse?.obscuration ?? 0;

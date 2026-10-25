@@ -8,9 +8,9 @@ Mise à niveau majeure de la fidélité optique et astrophysique de Wal-Asr : mo
 - **Extinction stellaire physique (Beer-Lambert & Pogson)** :
   - Remplacement des coupures empiriques par la loi d'extinction exponentielle selon l'épaisseur optique réelle des aérosols ($\Delta m = 1.0857 \cdot \tau \cdot X$).
   - Préservation du flux des étoiles brillantes (Véga, Sirius, Arcturus...) qui conservent toute leur majesté céleste.
-  - Coupure sélective des étoiles faibles par contraste de fond de ciel nocturne (`skyBackgroundFade`), combinant la diffusion de la clarté lunaire et des aérosols urbains.
+  - Coupure sélective des étoiles faibles par magnitude limite du ciel (`limitMag`), combinant la diffusion de la clarté lunaire (`moonGlow`) et des aérosols urbains/désertiques (`dustFactor`).
 - **Couronne et rougissement lunaire asservi à la masse d'air** :
-  - Rougissement du disque lunaire pondéré par la traversée optique réelle ($1 - e^{-1.5 \cdot \text{AOD} \cdot (X - 1)}$).
+  - Rougissement du disque lunaire pondéré par la traversée optique réelle ($1 - e^{-1.2 \cdot \max(\text{AOD},\,0.10) \cdot (X - 1) \cdot 0.8}$).
   - À haute altitude (masse d'air $\approx 1$), le disque conserve sa teinte crème sacrée naturelle (`#f2ecd6`), entouré d'une ample couronne dorée Mie ($4.2 \times r$, `#fcd34d`). La nuance cuivrée/pêche n'apparaît que bas sur l'horizon.
 - **Atmosphère saharienne, brume laiteuse diurne & Harmattan** :
   - Restauration du facteur de visibilité physique (`visFactor`) modulant l'intensité du voile d'horizon pour éviter toute coloration kaki par haute visibilité.

@@ -14,6 +14,8 @@ import {
     calculateAtmosphericExtinction,
     computeDustFactor,
     smoothstep,
+    getEffectiveCloudCover,
+    isMoonUp,
 } from "../lib/astronomyPhysics";
 import {
     BANNER_DAY_ALTITUDE,
@@ -215,12 +217,7 @@ function getSkyPalette(
     }
 
     if (weather) {
-        const cloudCover = Math.max(
-            weather.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
-            weather.cloudCoverLowPct ?? 0,
-            weather.cloudCoverMidPct ?? 0,
-            weather.cloudCoverHighPct ?? 0
-        );
+        const cloudCover = getEffectiveCloudCover(weather);
         const code = weather.conditionCode ?? 800;
         const dust = weather.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
         const aod = weather.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
@@ -425,11 +422,10 @@ function buildAtmosphericSvgLayers(
 
     const W = getTimeWeights(alt);
 
-    const cloudCover = weather.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct;
+    const effectiveCloud = getEffectiveCloudCover(weather);
     const low = weather.cloudCoverLowPct ?? 0;
     const mid = weather.cloudCoverMidPct ?? 0;
     const high = weather.cloudCoverHighPct ?? 0;
-    const effectiveCloud = Math.max(cloudCover, low, mid, high);
     const aod = weather.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
     const dust = weather.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
     const precip = weather.precipitationRateMmH ?? 0;
@@ -859,7 +855,7 @@ function recolor(
 
     // 2. Paysage et accents : couleurs d'origine, assombries selon le soleil,
     //    adoucies par l'éclairage diffus (ciel couvert) — fondu continu autour du coucher
-    const cloudTotal = weather?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct;
+    const cloudTotal = getEffectiveCloudCover(weather);
     const diffuseSandTint = "#d4bfa8";
     const overcastDampen =
         Math.max(0, Math.min(0.22, ((cloudTotal - 45) / 55) * 0.22)) * smoothstep(NIGHT_ALT, 2, alt);
@@ -933,11 +929,11 @@ export function computeDynamicBannerState(
             const mEq = Astronomy.Equator(Astronomy.Body.Moon, now, obs, true, true);
             const mHor = Astronomy.Horizon(now, obs, mEq.ra, mEq.dec, "normal");
             const moonView = getMoonView(now, lat, lon);
-            if (mHor.altitude > 0 && moonView.fraction > 0.5) {
+            if (isMoonUp(mHor.altitude, mEq.dist) && moonView.fraction > 0.5) {
                 const moonClarity =
                     (moonView.fraction - 0.5) *
                     0.25 *
-                    Math.sin(mHor.altitude * (Math.PI / 180));
+                    Math.sin(Math.max(0, mHor.altitude) * (Math.PI / 180));
                 const moonWeight = clamp01(-altKey / 6);
                 darkMix = Math.max(0, darkMix - moonClarity * darkMix * moonWeight);
             }
@@ -995,7 +991,7 @@ export function computeDynamicBannerState(
     try {
         bodiesSvg = buildSkyBodiesSvg(computeSkyBodies(now, effLat, effLon, skyTopForViewBox(viewBoxY)), {
             sunAlt: altitude,
-            cloudCoverPct: weather?.cloudCoverPct ?? DEFAULT_ATMOSPHERE.cloudCoverPct,
+            cloudCoverPct: getEffectiveCloudCover(weather),
             warmth: extinction.sunsetWarmthFactor,
             isRain: isBannerRain,
             conditionCode: weather?.conditionCode,
