@@ -126,11 +126,13 @@ export const SKY_THRESHOLDS = {
   aodAtten: 0.4,
   dustAtten: 60,
   aodBlock: 0.6,
-  dustBlock: 90,
+  dustBlock: 180,
 } as const;
 
 /** Visibilité (m) en dessous de laquelle l'air est considéré comme brumeux. */
 const HAZY_VISIBILITY_M = 8000;
+/** Visibilité faible (m) caractéristique d'une atmosphère bouchée. */
+const POOR_VISIBILITY_M = 5000;
 
 /**
  * Catégorie de transparence atmosphérique : source UNIQUE, utilisée par l'indice d'observation
@@ -145,9 +147,14 @@ export function getTransparency(
 ): string {
   const T = SKY_THRESHOLDS;
   const hazy = vis < HAZY_VISIBILITY_M;
+  const poorVis = vis < POOR_VISIBILITY_M;
   if (!hazy && cloud < 15 && humidity < 60 && aod < 0.25 && dust < 40) return 'Très haute';
   if (!hazy && cloud < 35 && aod < T.aodAtten && dust < T.dustAtten) return 'Bonne';
-  if (aod >= T.aodBlock || dust >= T.dustBlock) return 'Bouchée / Brume de sable';
+  // La transparence astronomique se juge en priorité sur la colonne (AOD >= 0.6) ou sur une faible visibilité (< 5000m).
+  // La poussière de surface n'intervient qu'en facteur secondaire si combinée à une dégradation visuelle ou colonne dense.
+  if (aod >= T.aodBlock || poorVis || (dust >= T.dustBlock && (hazy || aod >= T.aodAtten))) {
+    return 'Bouchée / Brume de sable';
+  }
   return cloud >= 70 ? 'Ciel couvert' : 'Atténuée';
 }
 

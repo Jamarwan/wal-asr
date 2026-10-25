@@ -7,11 +7,12 @@ const DEFAULT_CONTAINER_RATIO = Math.max(300, SCREEN_WIDTH - 24) / DYNAMIC_BANNE
 import { SvgXml } from "react-native-svg";
 import * as Astronomy from "astronomy-engine";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { CurrentWeather, MIN_RAIN_RATE_MMH, STALE_AFTER_MS, isRainingWeather } from "../lib/weatherService";
+import { CurrentWeather, MIN_RAIN_RATE_MMH, STALE_AFTER_MS, isRainingWeather, normalizeCachedWeather } from "../lib/weatherService";
 import {
     DEFAULT_ATMOSPHERE,
     getApparentAltitude,
     calculateAtmosphericExtinction,
+    calculateAtmosphericDustFactor,
     smoothstep,
 } from "../lib/astronomyPhysics";
 import {
@@ -260,8 +261,9 @@ function getSkyPalette(
             pal.bot = lerpHex(pal.bot, "#1e293b", nightCloud);
         }
 
-        // 2. Brume saharienne & Harmattan (poussières et aérosols uniquement)
-        const dustFactor = Math.min(1.0, Math.max(0, (dust - 25) / 80) + Math.max(0, (aod - 0.25) * 1.5));
+        // 2. Brume saharienne & Harmattan (poussières, aérosols et visibilité)
+        const visM = weather.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM;
+        const { dustFactor } = calculateAtmosphericDustFactor(dust, aod, visM);
         if (dustFactor > 0.05) {
             const dayHaze = Math.min(0.55, dustFactor * 0.6) * W.day;
             if (dayHaze > 0) {
@@ -272,6 +274,12 @@ function getSkyPalette(
             if (sunsetHaze > 0) {
                 pal.mid = lerpHex(pal.mid, "#c2410c", sunsetHaze);
                 pal.bot = lerpHex(pal.bot, "#f59e0b", sunsetHaze);
+            }
+            const nightHaze = Math.min(0.65, dustFactor * 0.70) * W.night;
+            if (nightHaze > 0) {
+                pal.top = lerpHex(pal.top, "#14151f", nightHaze * 0.40);
+                pal.mid = lerpHex(pal.mid, "#221d24", nightHaze * 0.65);
+                pal.bot = lerpHex(pal.bot, "#3d2e20", nightHaze * 0.85);
             }
         }
     }
@@ -689,11 +697,15 @@ function buildAtmosphericSvgLayers(
     }
 
     // 5. Voile d'aérosols sahariens / Harmattan à l'horizon
-    if (dust > 25 || aod > 0.25) {
-        // Nuit : brume très sombre et atténuée (un voile orange vif la nuit n'aurait aucun sens)
-        const hazeColor = mixByWeights(W, "#fef3c7", "#fdba74", "#33261c");
-        const hazeNightDamp = 1 - 0.6 * W.night;
-        const hazeIntensity = (Math.min(0.55, Math.max(0.15, ((dust - 20) / 120) + ((aod - 0.2) * 0.8))) * hazeNightDamp).toFixed(2);
+    const visM = weather.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM;
+    const { dustFactor, visFactor } = calculateAtmosphericDustFactor(dust, aod, visM);
+
+    if (visFactor > 0.05 && (dust > 25 || aod > 0.25)) {
+        // Nuit : brume bistre/ambrée nocturne diffusant la clarté de la cité et de la lune
+        const hazeColor = mixByWeights(W, "#fef3c7", "#fdba74", "#453424");
+        const hazeNightDamp = 1 - 0.35 * W.night;
+        const rawHazeIntensity = Math.min(0.55, Math.max(0.15, ((dust - 20) / 120) + ((aod - 0.2) * 0.8))) * hazeNightDamp;
+        const hazeIntensity = (rawHazeIntensity * (0.2 + 0.8 * visFactor)).toFixed(2);
         elements +=
             `<defs><linearGradient id="wa-harmattan-haze" x1="0" y1="0" x2="0" y2="1">` +
             `<stop offset="0" stop-color="${hazeColor}" stop-opacity="0"/>` +
@@ -701,6 +713,20 @@ function buildAtmosphericSvgLayers(
             `<stop offset="1" stop-color="${hazeColor}" stop-opacity="${hazeIntensity}"/>` +
             `</linearGradient></defs>` +
             `<rect x="0" y="80" width="1470" height="360" fill="url(#wa-harmattan-haze)"/>`;
+
+        // Brume diffuse basse nocturne illuminée par la Kaaba et la cité
+        if (W.night > 0.15) {
+            const nOp = (Math.min(0.28, dustFactor * 0.30) * W.night).toFixed(2);
+            if (parseFloat(nOp) > 0.03) {
+                elements +=
+                    `<defs><linearGradient id="wa-night-dust-haze" x1="0" y1="0" x2="0" y2="1">` +
+                    `<stop offset="0%" stop-color="#b45309" stop-opacity="0"/>` +
+                    `<stop offset="50%" stop-color="#92400e" stop-opacity="${(Number(nOp) * 0.5).toFixed(2)}"/>` +
+                    `<stop offset="100%" stop-color="#78350f" stop-opacity="${nOp}"/>` +
+                    `</linearGradient></defs>` +
+                    `<rect x="0" y="160" width="1470" height="280" fill="url(#wa-night-dust-haze)"/>`;
+            }
+        }
     }
 
     // 5. Précipitations réelles (pluie fine / bruine, pluie, averses, orage)
@@ -979,6 +1005,9 @@ export function computeDynamicBannerState(
             warmth: extinction.sunsetWarmthFactor,
             isRain: isBannerRain,
             conditionCode: weather?.conditionCode,
+            dustUgM3: weather?.dustUgM3,
+            aerosolOpticalDepth: weather?.aerosolOpticalDepth,
+            visibilityM: weather?.visibilityM,
         });
     } catch { }
 
@@ -1040,8 +1069,9 @@ export default function DynamicBanner({
             .then((raw) => {
                 if (!raw) return;
                 try {
-                    const p = JSON.parse(raw);
-                    const fresh = p?.fetchedAt && Date.now() - p.fetchedAt < STALE_AFTER_MS;
+                    const p = normalizeCachedWeather(JSON.parse(raw));
+                    if (!p) return;
+                    const fresh = p.fetchedAt !== undefined && Date.now() - p.fetchedAt < STALE_AFTER_MS;
                     const sameSpot =
                         lat === undefined || lon === undefined ||
                         (p.lat !== undefined && p.lon !== undefined &&

@@ -9,7 +9,7 @@
  */
 
 import * as Astronomy from 'astronomy-engine';
-import { smoothstep } from './astronomyPhysics';
+import { smoothstep, calculateOpticalAirmass, calculateAtmosphericDustFactor, DEFAULT_ATMOSPHERE } from './astronomyPhysics';
 import { getMoonView } from './moonDisplay';
 import { BRIGHT_STARS } from './celestialService';
 import { STAR_SPECTRA } from '../components/StarAstroIcon';
@@ -29,9 +29,6 @@ export const BANNER_SKY = {
 export const BANNER_DAY_ALTITUDE = -0.22;
 export const BANNER_NIGHT_ALTITUDE = -6;
 
-const SAMPLE_MIN = 12;
-const HALF_WINDOW_H = 16;
-const THRESH = -0.8; // hauteur apparente du centre à laquelle l'astre est considéré levé / couché
 const BANNER_ARC_HORIZON_ALTITUDE = BANNER_DAY_ALTITUDE;
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
@@ -84,11 +81,6 @@ export function calculateAstronomicalRadius(
 }
 
 // ───────────────────────── Calculs ─────────────────────────
-interface Arc {
-    t0: number;
-    t1: number;
-    points: Array<{ t: number; alt: number }>;
-}
 
 export interface SkyBodyState {
     alt: number;
@@ -754,6 +746,9 @@ export interface SkyBodiesRenderOptions {
     warmth: number;
     isRain?: boolean;
     conditionCode?: number;
+    dustUgM3?: number;
+    aerosolOpticalDepth?: number;
+    visibilityM?: number;
 }
 
 export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): string {
@@ -763,6 +758,12 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     const isDrizzleCode = opt.conditionCode !== undefined && opt.conditionCode >= 300 && opt.conditionCode < 400;
     const rainDim = isRain ? (isDrizzleCode ? 0.55 : 0.22) : 1.0;
     const cloudDim = (1 - 0.70 * cloudCover) * rainDim;
+
+    // Facteur d'aérosols et poussières sahariennes partagé (palette, voiles, astres)
+    const dust = opt.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
+    const aod = opt.aerosolOpticalDepth ?? DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
+    const visM = opt.visibilityM ?? DEFAULT_ATMOSPHERE.visibilityM;
+    const { dustFactor } = calculateAtmosphericDustFactor(dust, aod, visM);
     let out = '';
 
     // ── Étoiles réelles au-dessus de l'horizon (Harvard spectra, magnitude, distance) ──
@@ -787,7 +788,23 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
 
             // Extinction douce à l'horizon terrestre
             const horizonFade = smoothstep(0.5, 3.5, st.alt);
-            const effectiveStarOp = starOpacity * horizonFade * cloudDim;
+
+            // 1. Extinction physique des aérosols (loi de Beer-Lambert / Pogson)
+            const dm = 1.0857 * Math.max(aod, 0.05) * calculateOpticalAirmass(st.alt);
+            const dustStarDim = Math.pow(10, -0.4 * dm);
+
+            // 2. Fond de ciel nocturne (Lune brillante + diffusion de lumière par la poussière)
+            // qui coupe progressivement les étoiles faibles par perte de contraste
+            let skyBackgroundFade = 1.0;
+            if (opt.sunAlt < 0) {
+                const moonUp = b.moon.alt > 0 ? smoothstep(0, 15, b.moon.alt) : 0;
+                const moonGlow = Math.pow(b.moon.illuminatedFraction, 1.5) * moonUp;
+                const skyGlowFactor = Math.min(1.0, moonGlow * (0.5 + 0.5 * dustFactor) + dustFactor * 0.35);
+                const magLimit = lerp(5.2, 1.8, skyGlowFactor);
+                skyBackgroundFade = smoothstep(magLimit + 0.8, magLimit - 0.3, st.mag);
+            }
+
+            const effectiveStarOp = starOpacity * horizonFade * cloudDim * dustStarDim * skyBackgroundFade;
 
             if (effectiveStarOp <= 0.01) continue;
 
@@ -901,7 +918,24 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
             glowOp = '0.55';
         } else if (isEclipsingSun) {
             glowOp = '0';
+        } else if (dustFactor > 0.05) {
+            // Diffusion vers l'avant (Mie scattering) par les aérosols de sable : halo chaud et plus étendu
+            glowColor = lerpHex('#cfe0ff', '#fcd34d', dustFactor * 0.85);
+            const boostedGlow = Math.min(0.85, parseFloat(glowOp) + dustFactor * 0.22 * nightness);
+            glowOp = boostedGlow.toFixed(2);
         }
+
+        const moonHaloR = (r * (dustFactor > 0.1 ? 4.2 : 3.4)).toFixed(1);
+
+        // Rougissement du disque lunaire pondéré par la masse d'air optique :
+        // À haute altitude (masse d'air ≈ 1), le rougissement est quasi nul (couronne jaune, disque crème).
+        // Le rougissement pêche/cuivré n'apparaît que bas sur l'horizon lorsque la masse d'air augmente.
+        const moonAirmass = calculateOpticalAirmass(Math.max(0, b.moon.alt));
+        const airmassExcess = Math.max(0, moonAirmass - 1);
+        const reddening = 1 - Math.exp(-1.5 * Math.max(aod, 0.05) * airmassExcess);
+        const moonLitColor = dustFactor > 0.05 && reddening > 0.02
+            ? lerpHex('#f2ecd6', '#fed7aa', reddening * dustFactor * 0.65)
+            : '#f2ecd6';
 
         const lunarObscuration = b.lunarEclipse?.obscuration ?? 0;
         const shadowOffset = lunarShadowOffset(r, lunarObscuration);
@@ -915,10 +949,10 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
             `</defs>` +
             `<g id="wa-moon" opacity="${isEclipsingSun ? '1.00' : moonOp.toFixed(2)}">` +
             (parseFloat(glowOp) > 0.02
-                ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r * 3.4).toFixed(1)}" fill="url(#wa-moon-glow)" opacity="${glowOp}"/>`
+                ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${moonHaloR}" fill="url(#wa-moon-glow)" opacity="${glowOp}"/>`
                 : '') +
             (lit && !isEclipsingSun && !isLunarTotality
-                ? `<g transform="rotate(${b.moon.rotationDeg.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"><path d="${lit}" fill="#f2ecd6"/></g>`
+                ? `<g transform="rotate(${b.moon.rotationDeg.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"><path d="${lit}" fill="${moonLitColor}"/></g>`
                 : '') +
             (isEclipsingSun
                 ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${darkSideFill}" opacity="${darkSideOp}"/>`

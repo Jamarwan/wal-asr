@@ -1,0 +1,53 @@
+# 🌟 Wal-Asr v1.1.0 · Voûte Céleste Astrophysique, Extinction Stellaire & Harmattan Réel
+
+Mise à niveau majeure de la fidélité optique et astrophysique de Wal-Asr : modélisation rigoureuse de l'extinction stellaire de Beer-Lambert, asservissement du rougissement lunaire à la masse d'air optique, brume nocturne saharienne d'Harmattan et cohérence scientifique des indices d'observation.
+
+---
+
+### 🌌 Télémétrie Céleste & Expérience Visuelle
+- **Extinction stellaire physique (Beer-Lambert & Pogson)** :
+  - Remplacement des coupures empiriques par la loi d'extinction exponentielle selon l'épaisseur optique réelle des aérosols ($\Delta m = 1.0857 \cdot \tau \cdot X$).
+  - Préservation du flux des étoiles brillantes (Véga, Sirius, Arcturus...) qui conservent toute leur majesté céleste.
+  - Coupure sélective des étoiles faibles par contraste de fond de ciel nocturne (`skyBackgroundFade`), combinant la diffusion de la clarté lunaire et des aérosols urbains.
+- **Couronne et rougissement lunaire asservi à la masse d'air** :
+  - Rougissement du disque lunaire pondéré par la traversée optique réelle ($1 - e^{-1.5 \cdot \text{AOD} \cdot (X - 1)}$).
+  - À haute altitude (masse d'air $\approx 1$), le disque conserve sa teinte crème sacrée naturelle (`#f2ecd6`), entouré d'une ample couronne dorée Mie ($4.2 \times r$, `#fcd34d`). La nuance cuivrée/pêche n'apparaît que bas sur l'horizon.
+- **Atmosphère nocturne saharienne & Harmattan** :
+  - Restauration du facteur de visibilité physique (`visFactor`) modulant l'intensité du voile d'horizon pour éviter toute coloration kaki par haute visibilité.
+  - Brume diffuse basse nocturne bistre/ambrée (`#3d2e20` en bas de ciel, `#453424` à l'horizon) captant la diffusion lumineuse de la cité et de la Kaaba.
+  - Mutualisation du calcul de brume d'aérosols dans la fonction unifiée `calculateAtmosphericDustFactor`.
+
+### 🕌 Calculs Astronomiques & Précision Atmosphérique
+- **Cohérence physique de l'indice d'observation astronomique** :
+  - Déclenchement de la transparence *« Bouchée / Brume de sable »* recentré sur la colonne complète (AOD $\ge 0.6$) ou sur une visibilité dégradée ($< 5000\,\text{m}$), la poussière au sol intervenant comme critère secondaire.
+  - Dans les conditions de brume sèche à bonne visibilité, le ciel est qualifié d'« Atténuée » avec score pouvant atteindre « Bonne » (plafonné à 79, interdisant la note « Excellente » par ciel poussiéreux).
+- **Unification de la colonne d'aérosols** (`calculateAtmosphericExtinction`) :
+  - Utilisation directe de l'AOD mesuré sans double compte par la poussière de surface, garantissant l'exactitude de `sunsetWarmthFactor` au coucher du soleil.
+
+### 🌦️ Météorologie & Robustesse du Moteur
+- **Assainissement du créneau « Maint. »** (`getActive24hForecast`) :
+  - Renvoi d'un tableau vide `[]` lorsque tous les créneaux horaires sont passés, évitant de rejouer des relevés de la veille.
+  - Plancher de probabilité à 60 % sur « Maint. » lors de précipitations effectives avérées (`RAINING_NOW_MIN_POP_PCT`).
+- **Sécurisation du cache météo de la bannière** :
+  - Intégration de `normalizeCachedWeather` dans `DynamicBanner` pour valider et assainir la structure du cache local avant rendu.
+- **Optimisation du code** (`skyBodies.ts`) :
+  - Nettoyage des constantes et interfaces orphelines (`SAMPLE_MIN`, `HALF_WINDOW_H`, `THRESH`, `Arc`).
+
+---
+
+### 🛠️ Architecture, Versioning & Déploiement
+- **Montée de version applicative** : Passage officiel à la version `1.1.0` (Code `12`).
+- **Synchronisation dynamique intégrale** : Alignement parfait dans `app.json`, `package.json`, `android/app/build.gradle` et `SettingsModal.tsx`.
+- **Validation TypeScript Stricte** : `tsc --noEmit` validé à 0 erreur.
+- **Distribution** : Prise en charge native d'Obtainium et des Releases GitHub avec attribution automatique du badge `Latest`.
+
+---
+
+### 📦 Informations sur l’exécutable
+| Propriété | Valeur |
+| :--- | :--- |
+| **Fichier** | `walasr.apk` |
+| **Version** | `1.1.0` (Code `12`) |
+| **Système requis** | Android 7.0+ (Nougat) à Android 15/16 (API 24 à 36) |
+| **Architecture** | `arm64-v8a` |
+| **Licence** | GNU GPLv3 — 100% Autonome, sans publicité, sans traçage |

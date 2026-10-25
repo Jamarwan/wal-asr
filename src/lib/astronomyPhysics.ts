@@ -177,8 +177,9 @@ export function calculateAtmosphericExtinction(
 
   const tauRayleigh = 0.098; // zénith, 550 nm
 
-  // L'AOD inclut déjà les poussières : on prend le max, on ne somme pas
-  const effectiveAod = Math.max(aod550, (dustUgM3 / 250) * 0.5);
+  // L'AOD mesure directement la colonne atmosphérique entière (aérosols + poussières).
+  // On n'estime par la poussière de surface que si l'AOD n'est pas mesuré (> 0).
+  const effectiveAod = aod550 > 0 ? aod550 : Math.max(DEFAULT_ATMOSPHERE.aerosolOpticalDepth, (dustUgM3 / 250) * 0.5);
 
   const totalOpticalDepth = (tauRayleigh + effectiveAod) * airmass;
   const transmission = Math.exp(-Math.min(10, totalOpticalDepth));
@@ -198,6 +199,36 @@ export function calculateAtmosphericExtinction(
     sunsetWarmthFactor: warmth,
   };
 }
+
+// ============================================================================
+// 4b. FACTEUR DE BRUME / AÉROSOLS / HARMATTAN (Partagé bannière & ciel)
+// ============================================================================
+
+export interface AtmosphericDustResult {
+  /** Facteur combiné effectif (0..1) tenant compte des aérosols, poussières et visibilité */
+  dustFactor: number;
+  /** Facteur brut colonne/surface (0..1) avant atténuation par la visibilité */
+  rawDust: number;
+  /** Facteur de restriction de visibilité (0 à 18 km+, 1 à <= 4 km) */
+  visFactor: number;
+}
+
+/**
+ * Calcule le facteur de brume de poussière/aérosols partagé (palette du ciel, voiles SVG, corps célestes).
+ * Intègre la concentration de surface (dust), la colonne d'aérosols (AOD) et la visibilité physique (visM).
+ */
+export function calculateAtmosphericDustFactor(
+  dustUgM3: number = DEFAULT_ATMOSPHERE.dustUgM3,
+  aod: number = DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
+  visibilityM: number = DEFAULT_ATMOSPHERE.visibilityM
+): AtmosphericDustResult {
+  const rawDust = Math.min(1.0, Math.max(0, (dustUgM3 - 25) / 80) + Math.max(0, (aod - 0.25) * 1.5));
+  const visFactor = clamp((18000 - visibilityM) / 14000, 0, 1);
+  const dustFactor = rawDust * (0.2 + 0.8 * visFactor);
+  return { dustFactor, rawDust, visFactor };
+}
+
+export const calculateDustFactor = calculateAtmosphericDustFactor;
 
 // ============================================================================
 // 5. ANGLE PARALLACTIQUE & ORIENTATION DU CROISSANT
