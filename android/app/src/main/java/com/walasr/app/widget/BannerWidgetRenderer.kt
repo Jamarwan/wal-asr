@@ -190,13 +190,7 @@ object BannerWidgetRenderer {
             .replace(Regex("""\s*clip-path="[^"]*"""", RegexOption.IGNORE_CASE), "")
             .replace(skyRectRegex, skyGradient)
 
-        // 3. Collines abaissées (règle officielle de DynamicBanner.tsx : matrix 0.62 -> 0.45)
-        out = out.replace(
-            """transform="matrix(1, 0, 0, 0.62, 0, 142.5)"""",
-            """transform="matrix(1, 0, 0, 0.45, 0, 223.2)""""
-        )
-
-        // 4. Teintes paysages & architecture selon le darkMix
+        // 3. Teintes paysages & architecture selon le darkMix
         val colorMap = mutableMapOf<String, String>()
         for ((day, night) in LANDSCAPE) {
             colorMap[day.lowercase()] = lerpHex(day, night, darkMix)
