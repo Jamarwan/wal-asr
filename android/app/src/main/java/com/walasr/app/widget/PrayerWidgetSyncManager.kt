@@ -1,11 +1,12 @@
 package com.walasr.app.widget
 
 import android.content.BroadcastReceiver
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
-import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 
@@ -13,38 +14,26 @@ import androidx.core.content.ContextCompat
  * PrayerWidgetSyncManager
  *
  * Gère l'écoute dynamique des événements système de déverrouillage de l'appareil (USER_PRESENT)
- * et d'allumage de l'écran (SCREEN_ON), contournant les restrictions introduites dans
- * Android 8.0+ (API 26+) qui bloquent la livraison de l'intent implicite Intent.ACTION_USER_PRESENT
- * aux récepteurs déclarés statiquement dans AndroidManifest.xml.
+ * et d'allumage de l'écran (SCREEN_ON). Un récepteur système statique sert aussi de
+ * point d'entrée lorsque le processus de l'application n'est pas déjà en mémoire.
  */
 object PrayerWidgetSyncManager {
 
     private const val TAG = "PrayerWidgetSync"
+    private const val PREFS_NAME = "com.walasr.app.widget_refresh"
+    private const val KEY_LAST_SYSTEM_REFRESH = "last_system_refresh"
+    private const val KEY_LAST_DATA_REFRESH = "last_data_refresh"
+    private const val SYSTEM_REFRESH_DEBOUNCE_MS = 10_000L
+    private const val DATA_REFRESH_INTERVAL_MS = 5 * 60 * 1000L
     @Volatile
     private var isRegistered = false
-    private var lastRefreshUptimeMs = 0L
+    private val refreshLock = Any()
 
     private val unlockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val action = intent?.action ?: return
-            val nowUptime = SystemClock.uptimeMillis()
             Log.d(TAG, "Event captured by dynamic receiver: $action")
-
-            when (action) {
-                Intent.ACTION_USER_PRESENT -> {
-                    // Toujours actualiser immédiatement lorsque l'utilisateur déverrouille le téléphone
-                    lastRefreshUptimeMs = nowUptime
-                    context?.let { refreshAllWidgets(it) }
-                }
-                Intent.ACTION_SCREEN_ON -> {
-                    // Allumage d'écran : filtrage anti-rebond (10 s) pour éviter le double recalcul
-                    // si l'utilisateur déverrouille immédiatement dans la foulée
-                    if (nowUptime - lastRefreshUptimeMs > 10_000L) {
-                        lastRefreshUptimeMs = nowUptime
-                        context?.let { refreshAllWidgets(it) }
-                    }
-                }
-            }
+            context?.let { handleSystemRefresh(it, action) }
         }
     }
 
@@ -79,6 +68,73 @@ object PrayerWidgetSyncManager {
     }
 
     private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    fun handleSystemRefresh(context: Context, action: String?) {
+        val appContext = context.applicationContext ?: context
+        if (!hasWidgets(appContext)) return
+
+        val now = System.currentTimeMillis()
+        val shouldStartDataRefresh = synchronized(refreshLock) {
+            val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val lastRefresh = prefs.getLong(KEY_LAST_SYSTEM_REFRESH, 0L)
+            if (now >= lastRefresh && now - lastRefresh < SYSTEM_REFRESH_DEBOUNCE_MS) {
+                return@synchronized false
+            }
+
+            val lastDataRefresh = prefs.getLong(KEY_LAST_DATA_REFRESH, 0L)
+            val refreshData = now < lastDataRefresh || now - lastDataRefresh >= DATA_REFRESH_INTERVAL_MS
+            prefs.edit()
+                .putLong(KEY_LAST_SYSTEM_REFRESH, now)
+                .apply {
+                    if (refreshData) putLong(KEY_LAST_DATA_REFRESH, now)
+                }
+                .apply()
+            refreshData
+        }
+
+        Log.d(TAG, "Refreshing widgets after system event: $action; data refresh=$shouldStartDataRefresh")
+        refreshAllWidgets(appContext)
+        if (shouldStartDataRefresh) {
+            startBackgroundDataRefresh(appContext)
+        }
+    }
+
+    private fun hasWidgets(context: Context): Boolean {
+        val manager = AppWidgetManager.getInstance(context)
+        val providers = listOf(
+            PrayerWidgetProvider::class.java,
+            PrayerWidgetSmallProvider::class.java,
+            PrayerWidgetHijriSquareProvider::class.java,
+            PrayerWidgetHijriProvider::class.java,
+            PrayerWidgetFullProvider::class.java,
+            PrayerWidgetVerseProvider::class.java,
+            PrayerWidgetCelestialProvider::class.java,
+            PrayerWidgetDashboardProvider::class.java
+        )
+        return providers.any { provider ->
+            manager.getAppWidgetIds(ComponentName(context, provider)).isNotEmpty()
+        }
+    }
+
+    private fun startBackgroundDataRefresh(context: Context) {
+        try {
+            com.facebook.react.HeadlessJsTaskService.acquireWakeLockNow(context)
+            val service = context.startService(Intent(context, PrayerWidgetRefreshTaskService::class.java))
+            if (service == null) {
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .remove(KEY_LAST_DATA_REFRESH)
+                    .apply()
+                Log.w(TAG, "Background widget refresh service was not started")
+            }
+        } catch (e: Exception) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY_LAST_DATA_REFRESH)
+                .apply()
+            Log.w(TAG, "Could not start background widget data refresh", e)
+        }
+    }
 
     /**
      * Déclenche la mise à jour complète et dynamique de l'ensemble des widgets Wal-Asr

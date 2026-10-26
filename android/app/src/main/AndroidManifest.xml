@@ -59,15 +59,24 @@
 
     <!-- AppWidgets -->
     <receiver
+      android:name=".widget.PrayerWidgetRefreshReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.USER_PRESENT"/>
+        <action android:name="android.intent.action.SCREEN_ON"/>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.DATE_CHANGED"/>
+        <action android:name="android.intent.action.TIME_SET"/>
+        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+      </intent-filter>
+    </receiver>
+
+    <receiver
       android:name=".widget.PrayerWidgetProvider"
       android:exported="true"
       android:label="@string/widget_name_medium">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-        <action android:name="android.intent.action.USER_PRESENT"/>
-        <action android:name="android.intent.action.BOOT_COMPLETED"/>
-        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
-        <action android:name="android.intent.action.TIME_SET"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
       </intent-filter>
       <meta-data
@@ -81,10 +90,6 @@
       android:label="@string/widget_name_small">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-        <action android:name="android.intent.action.USER_PRESENT"/>
-        <action android:name="android.intent.action.BOOT_COMPLETED"/>
-        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
-        <action android:name="android.intent.action.TIME_SET"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
       </intent-filter>
       <meta-data
@@ -98,10 +103,6 @@
       android:label="@string/widget_name_hijri_square">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-        <action android:name="android.intent.action.USER_PRESENT"/>
-        <action android:name="android.intent.action.BOOT_COMPLETED"/>
-        <action android:name="android.intent.action.DATE_CHANGED"/>
-        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
       </intent-filter>
       <meta-data
@@ -115,10 +116,6 @@
       android:label="@string/widget_name_hijri">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-        <action android:name="android.intent.action.USER_PRESENT"/>
-        <action android:name="android.intent.action.BOOT_COMPLETED"/>
-        <action android:name="android.intent.action.DATE_CHANGED"/>
-        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
       </intent-filter>
       <meta-data
@@ -132,11 +129,6 @@
       android:label="@string/widget_name_full">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-        <action android:name="android.intent.action.USER_PRESENT"/>
-        <action android:name="android.intent.action.BOOT_COMPLETED"/>
-        <action android:name="android.intent.action.TIME_SET"/>
-        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
-        <action android:name="android.intent.action.DATE_CHANGED"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH_FULL"/>
       </intent-filter>
@@ -151,11 +143,6 @@
       android:label="@string/widget_name_verse">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-        <action android:name="android.intent.action.USER_PRESENT"/>
-        <action android:name="android.intent.action.BOOT_COMPLETED"/>
-        <action android:name="android.intent.action.TIME_SET"/>
-        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
-        <action android:name="android.intent.action.DATE_CHANGED"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH_VERSE"/>
         <action android:name="com.walasr.app.widget.ACTION_TOGGLE_VERSE_LANG"/>
@@ -171,11 +158,6 @@
       android:label="@string/widget_name_celestial">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-        <action android:name="android.intent.action.USER_PRESENT"/>
-        <action android:name="android.intent.action.BOOT_COMPLETED"/>
-        <action android:name="android.intent.action.TIME_SET"/>
-        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
-        <action android:name="android.intent.action.DATE_CHANGED"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH_CELESTIAL"/>
       </intent-filter>
@@ -190,11 +172,6 @@
       android:label="@string/widget_name_dashboard">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-        <action android:name="android.intent.action.USER_PRESENT"/>
-        <action android:name="android.intent.action.BOOT_COMPLETED"/>
-        <action android:name="android.intent.action.TIME_SET"/>
-        <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
-        <action android:name="android.intent.action.DATE_CHANGED"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH"/>
         <action android:name="com.walasr.app.widget.ACTION_REFRESH_DASHBOARD"/>
       </intent-filter>
@@ -229,6 +206,10 @@
     <!-- Headless JS replanning task service -->
     <service
       android:name=".adhan.AdhanReplanTaskService"
+      android:exported="false"/>
+
+    <service
+      android:name=".widget.PrayerWidgetRefreshTaskService"
       android:exported="false"/>
 
     <!--

@@ -6,6 +6,7 @@ import {
   handleNotifeeBackgroundEvent,
   replanFromStoredContext,
 } from './src/notifications/prayerNotifications';
+import { refreshPrayerWidgetsAfterUnlock } from './src/widget/refreshPrayerWidgetsTask';
 
 notifee.onBackgroundEvent(handleNotifeeBackgroundEvent);
 notifee.onForegroundEvent(handleNotifeeBackgroundEvent);
@@ -18,5 +19,12 @@ AppRegistry.registerHeadlessTask('WalAsrReplanTask', () => async () => {
   }
 });
 
-registerRootComponent(App);
+AppRegistry.registerHeadlessTask('WalAsrWidgetRefreshTask', () => async () => {
+  try {
+    await refreshPrayerWidgetsAfterUnlock();
+  } catch (e) {
+    console.warn('[widgets] Background refresh after screen unlock failed:', e);
+  }
+});
 
+registerRootComponent(App);
