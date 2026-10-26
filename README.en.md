@@ -4,7 +4,7 @@
 
 # Wal-Asr · وَالْعَصْرِ
 
-**An Islamic companion bringing together prayer times, Quran reading, and tools for exploring the sky.**
+**An Islamic companion bringing together prayer times, reading the Holy Quran, and tools for exploring the sky.**
 
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jamarwan/wal-asr/releases/latest)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?logo=react&logoColor=black)](https://reactnative.dev/)
@@ -21,13 +21,13 @@
 
 ## About
 
-Wal-Asr is an Android app available in French, English, and Arabic. It brings together practical tools for prayer and Quran reading with astronomical and weather information. The interface supports light and dark themes, as well as right-to-left layout.
+Wal-Asr is an Android app available in French, English, and Arabic. It brings together practical tools for prayer and reading the Holy Quran with astronomical and weather information. The interface supports light and dark themes, as well as right-to-left layout.
 
 ## Features
 
 - **Prayer times**: multiple calculation methods, Asr madhhab selection, high-latitude rules, and location-specific adjustments.
 - **Qibla**: direction to the Kaaba, with a compass that uses the device sensors when available.
-- **Quran**: all 114 surahs, reading progress, bookmarks, khatmah tracking, tafsir, and audio recitations. The reciter catalog includes both Hafs and Warsh readings.
+- **Holy Quran**: all 114 surahs, reading progress, bookmarks, khatmah tracking, tafsir, and audio recitations. The reciter catalog includes both Hafs and Warsh readings.
 - **Hijri calendar**: dates and related Islamic calendar tools.
 - **Astronomy tools**: Sun and Moon positions and ephemerides, visible-sky information, lunar phases, and tools related to Ta'āmud (the Sun passing over the Kaaba at zenith).
 - **Crescent observation**: information and reports to support Hilal observations.
@@ -44,9 +44,9 @@ Wal-Asr is an Android app available in French, English, and Arabic. It brings to
 | :---: | :---: | :---: | :---: |
 | <img src="assets/screenshots/sc_en/sc_1.png" width="180" alt="Home screen" /> | <img src="assets/screenshots/sc_en/sc_2.png" width="180" alt="Prayer times" /> | <img src="assets/screenshots/sc_en/sc_3.png" width="180" alt="Hijri calendar" /> | <img src="assets/screenshots/sc_en/sc_4.png" width="180" alt="Weather" /> |
 
-| Quran | Bordeaux theme | Coffee theme | Dark mode |
+| Holy Quran | Bordeaux theme | Coffee theme | Dark mode |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_en/sc_5.png" width="180" alt="Quran reader" /> | <img src="assets/screenshots/sc_en/sc_6.png" width="180" alt="Bordeaux theme" /> | <img src="assets/screenshots/sc_en/sc_7.png" width="180" alt="Coffee theme" /> | <img src="assets/screenshots/sc_en/sc_8.png" width="180" alt="Dark mode" /> |
+| <img src="assets/screenshots/sc_en/sc_5.png" width="180" alt="Holy Quran reader" /> | <img src="assets/screenshots/sc_en/sc_6.png" width="180" alt="Bordeaux theme" /> | <img src="assets/screenshots/sc_en/sc_7.png" width="180" alt="Coffee theme" /> | <img src="assets/screenshots/sc_en/sc_8.png" width="180" alt="Dark mode" /> |
 
 </div>
 

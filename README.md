@@ -4,7 +4,7 @@
 
 # Wal-Asr · وَالْعَصْرِ
 
-**Un compagnon islamique qui réunit horaires de prière, Coran et outils d'observation du ciel.**
+**Un compagnon islamique qui réunit horaires de prière, St Coran et outils d'observation du ciel.**
 
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jamarwan/wal-asr/releases/latest)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?logo=react&logoColor=black)](https://reactnative.dev/)
@@ -21,13 +21,13 @@
 
 ## Présentation
 
-Wal-Asr est une application Android en français, anglais et arabe. Elle rassemble des outils pratiques pour la prière et la lecture du Coran, ainsi que des informations astronomiques et météorologiques. L'interface prend en charge les thèmes clair et sombre, ainsi que l'affichage de droite à gauche.
+Wal-Asr est une application Android en français, anglais et arabe. Elle rassemble des outils pratiques pour la prière et la lecture du St Coran, ainsi que des informations astronomiques et météorologiques. L'interface prend en charge les thèmes clair et sombre, ainsi que l'affichage de droite à gauche.
 
 ## Fonctionnalités
 
 - **Horaires de prière** : calcul selon plusieurs méthodes, choix du madhhab pour l'Asr, règles pour les hautes latitudes et réglages par lieu.
 - **Qibla** : direction calculée vers la Kaaba et boussole utilisant les capteurs de l'appareil lorsqu'ils sont disponibles.
-- **Coran** : texte des 114 sourates, suivi de lecture, favoris, khatma, tafsir et récitations audio. Le catalogue audio comprend des récitations en Hafs ainsi qu'en Warsh.
+- **St Coran** : texte des 114 sourates, suivi de lecture, favoris, khatma, tafsir et récitations audio. Le catalogue audio comprend des récitations en Hafs ainsi qu'en Warsh.
 - **Calendrier hégirien** : dates et outils associés au calendrier islamique.
 - **Outils astronomiques** : positions et éphémérides du Soleil et de la Lune, ciel observable, phases lunaires et outils liés au Ta'āmud (passage du Soleil au zénith de la Kaaba).
 - **Observation du croissant** : informations et rapports pour accompagner l'observation du Hilal.
@@ -44,9 +44,9 @@ Wal-Asr est une application Android en français, anglais et arabe. Elle rassemb
 | :---: | :---: | :---: | :---: |
 | <img src="assets/screenshots/sc_fr/sc_1.png" width="180" alt="Écran d'accueil" /> | <img src="assets/screenshots/sc_fr/sc_2.png" width="180" alt="Horaires de prière" /> | <img src="assets/screenshots/sc_fr/sc_3.png" width="180" alt="Calendrier hégirien" /> | <img src="assets/screenshots/sc_fr/sc_4.png" width="180" alt="Météo" /> |
 
-| Coran | Thème bordeaux | Thème café | Mode sombre |
+| St Coran | Thème bordeaux | Thème café | Mode sombre |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_fr/sc_5.png" width="180" alt="Lecture du Coran" /> | <img src="assets/screenshots/sc_fr/sc_6.png" width="180" alt="Thème bordeaux" /> | <img src="assets/screenshots/sc_fr/sc_7.png" width="180" alt="Thème café" /> | <img src="assets/screenshots/sc_fr/sc_8.png" width="180" alt="Mode sombre" /> |
+| <img src="assets/screenshots/sc_fr/sc_5.png" width="180" alt="Lecture du St Coran" /> | <img src="assets/screenshots/sc_fr/sc_6.png" width="180" alt="Thème bordeaux" /> | <img src="assets/screenshots/sc_fr/sc_7.png" width="180" alt="Thème café" /> | <img src="assets/screenshots/sc_fr/sc_8.png" width="180" alt="Mode sombre" /> |
 
 </div>
 

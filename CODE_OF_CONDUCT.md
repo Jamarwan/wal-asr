@@ -35,7 +35,7 @@ En tant que contributeurs, mainteneurs et utilisateurs de Wal-Asr, nous nous eng
 
 ### A. La Vérité & la Rigueur Scientifique (*Al-Haqq*)
 - **Excellence algorithmique** : Wal-Asr est un observatoire céleste de haute précision astronomique. Toute modification apportée aux moteurs de calcul (éphémérides du Soleil et de la Lune, réfraction atmosphérique, temps sidéral, précession, azimut géodésique WGS 84, critères de visibilité du *Hilal*) doit s’appuyer sur des bases scientifiques étayées, vérifiables et documentées (modèles IAU, NASA, Bennett, Kasten-Young, Odeh, Yallop, etc.).
-- **Inviolabilité des Textes Sacrés** : Le texte coranique uthmani, les vocalisations (*Tashkeel*), les traductions reconnues et les citations prophétiques doivent être manipulés avec un soin absolu. Aucune altération, omission ou négligence textuelle ne saurait être tolérée.
+- **Inviolabilité des Textes Sacrés** : Le texte du St Coran en écriture uthmanienne, les vocalisations (*Tashkeel*), les traductions reconnues et les citations prophétiques doivent être manipulés avec un soin absolu. Aucune altération, omission ou négligence textuelle ne saurait être tolérée.
 - **Honnêteté intellectuelle** : Nous reconnaissons humblement nos erreurs, documentons ouvertement les limites de nos modèles et accueillons les corrections factuelles avec gratitude.
 
 ### B. L'Endurance & la Bienveillance (*As-Sabr & Al-Ihsân*)
@@ -73,7 +73,7 @@ Sont strictement proscrits dans l'ensemble des espaces du projet (dépôt GitHub
 1. Les insultes, attaques personnelles, moqueries, dénigrements ou intimidations, directs ou indirects.
 2. Tout propos discriminant, xénophobe, raciste, hostile ou dégradant fondé sur l'origine, la nationalité, la religion, l'appartenance à une école de pensée, le genre ou le handicap.
 3. Le prosélytisme agressif, les débats idéologiques stériles et les polémiques théologiques hors-sujet.
-4. L'altération volontaire, le sabotage ou la falsification de données astronomiques, de versets coraniques ou de fonctionnalités logicielles.
+4. L'altération volontaire, le sabotage ou la falsification de données astronomiques, de versets du St Coran ou de fonctionnalités logicielles.
 5. Le harcèlement public ou privé, ainsi que la publication non consentie d'informations privées (*doxxing*).
 6. L'usage de ce projet à des fins de spam, de diffusion malveillante ou d'exploitation commerciale abusive non conforme à la licence.
 

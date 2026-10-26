@@ -1,6 +1,6 @@
 # 🌟 Wal-Asr v1.0.0 · Édition Inaugurale & Horizon Sacré
 
-Première publication officielle de **Wal-Asr (العَصْر)** : une suite liturgique, astronomique et coranique d'une précision absolue, conçue dans le respect des plus nobles règles de l'art musulman, de la géodésie moderne et du design contemporain. 100% autonome, sans publicité, sans traçage et fonctionnant intégralement hors-ligne.
+Première publication officielle de **Wal-Asr (العَصْر)** : une suite liturgique et astronomique, intégrant des outils consacrés au St Coran, conçue dans le respect des plus nobles règles de l'art musulman, de la géodésie moderne et du design contemporain. 100% autonome, sans publicité, sans traçage et fonctionnant intégralement hors-ligne.
 
 ---
 
@@ -67,10 +67,10 @@ Première publication officielle de **Wal-Asr (العَصْر)** : une suite lit
 
 ---
 
-### 📖 Le Saint Coran, Récitation & Partage Multilingue
+### 📖 Le St Coran, Récitation & Partage Multilingue
 - **Mushaf Intégral 114 Sourates** : Rendu calligraphique en police sacrée *KFGQPC Uthmanic Hafs*, avec système de navigation fluide par Sourates, Juz et Hizb.
 - **Récitations Audio Répérées** : Récitations claires par les maîtres réciteurs (Mishary Rashid Alafasy, Al-Husary, Abdul Basit, etc.) avec téléchargement et mise en cache hors-ligne.
-- **Cartes Thématiques Coran-Cosmos** : Corrélation des lois physiques avec les nobles versets de la création (*Ayât al-Kawn*) :
+- **Cartes thématiques autour du St Coran et du cosmos** : corrélation des lois physiques avec les nobles versets de la création (*Ayât al-Kawn*) :
   - *Le Temps et l'Ombre* (`QuranSpaceTimeCorrelationCard`)
   - *Le Soleil et la Lune* (`CelestialVerseCard`)
   - *L'Orientation Sacrée de la Qibla* (`QiblaVerseCard`)

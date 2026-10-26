@@ -54,7 +54,7 @@ Lors de tout ajout, renommage ou changement de coloris d'un thème, **aucun des 
 | **5** | **Tuiles Soleil & Lune + Typographie & Contraste des Phases Lunaires** | `res/drawable/widget_tile_<theme>_light.xml`<br>`prayer_widget_dashboard.xml`<br>`PrayerWidgetDashboardProvider.kt` | **RÈGLE CRITIQUE DE CONTRASTE** : Ne **JAMAIS** coder en dur `#F2E7D2` (crème) ou `#C5BEB3` (gris pâle) pour les textes sur tuile claire (fond `#F9F6F0` / `#FAF7F2`). Appliquer la **palette adaptative complète** (voir section dédiée). |
 | **6** | **Notification permanente Android** | `PrayerNotificationManager.kt` | Extraire `goldTheme` du JSON.<br>Adapter `heroBgRes`, `heroLabelColor`, `heroCountdownColor`, `activeBg` et `accentColor`. |
 | **7** | **Application React Native** | `src/lib/settingsService.ts`<br>`src/theme/colors.ts`<br>`src/components/SettingsModal.tsx`<br>`App.tsx` | Clé `GoldThemeKey`, tokens `accentColor` / `accentLight`, carte de choix avec traductions (FR/EN/AR), bouton cycle clair en en-tête. |
-| **8** | **Mushaf & Cartes Coran** | `src/components/quran/mushaf/MushafPageView.tsx`<br>`src/components/GoldBorderCard.tsx` | Le verset en cours de récitation s'illumine avec l'accent du thème sélectionné, calligraphie en crème `#F2E7D2`. |
+| **8** | **Mushaf & Cartes du St Coran** | `src/components/quran/mushaf/MushafPageView.tsx`<br>`src/components/GoldBorderCard.tsx` | Le verset en cours de récitation s'illumine avec l'accent du thème sélectionné, calligraphie en crème `#F2E7D2`. |
 
 ---
 

@@ -2,13 +2,13 @@
 name: walasr-verse-cards
 description: >-
   Guide d'architecture, anatomie visuelle, typographie, moteur audio et règles de conception
-  des cartes de versets coraniques thématiques dans Wal-Asr (bouton audio Or Wal-Asr 7-stops,
+  des cartes thématiques autour des versets du St Coran dans Wal-Asr (bouton audio Or Wal-Asr 7-stops,
   GoldBorderCard, police sacrée KFGQPCHafs, Outfit, VerseShareModal, useQuranAudio, gestion RTL).
 ---
 
-# Conception des Cartes de Versets Coraniques · Wal-Asr
+# Conception des Cartes de Versets du St Coran · Wal-Asr
 
-Ce skill établit le standard d'ingénierie et de design pour toutes les cartes de versets coraniques thématiques dans **Wal-Asr (العَصْر)** (cartes astronomiques, météorologiques, Qibla, éphémérides, verset du jour, etc.).
+Ce skill établit le standard d'ingénierie et de design pour toutes les cartes thématiques autour des versets du St Coran dans **Wal-Asr (العَصْر)** (cartes astronomiques, météorologiques, Qibla, éphémérides, verset du jour, etc.).
 
 Toute nouvelle carte de verset ou refonte d'une carte existante **doit impérativement respecter cette anatomie, ce schéma de couleurs et ces règles audio**.
 
@@ -16,9 +16,9 @@ Toute nouvelle carte de verset ou refonte d'une carte existante **doit impérati
 
 ## Quand utiliser ce skill
 
-- Création d'une nouvelle carte thématique mettant en avant un verset coranique (ex: Lune, Soleil, Météo, Qibla, Étoiles, Temps).
+- Création d'une nouvelle carte thématique mettant en avant un verset du St Coran (ex. : Lune, Soleil, Météo, Qibla, Étoiles, Temps).
 - Mise à jour ou refactorisation d'une carte de verset existante.
-- Harmonisation du lecteur audio ou des actions de verset (Play, Lire dans le Coran, Partage).
+- Harmonisation du lecteur audio ou des actions de verset (Play, Lire dans le St Coran, Partage).
 - Résolution de problèmes d'alignement, d'espacement (margins) ou de typographie sur les versets.
 
 ---
@@ -52,7 +52,7 @@ Toute nouvelle carte de verset ou refonte d'une carte existante **doit impérati
 
 ### B. La Calligraphie Arabe Sacrée
 - **Police** : `fontFamily: 'KFGQPCHafs'` (King Fahd Glorious Quran Printing Complex)
-- **Encadrement** : Toujours entouré des guillemets coraniques traditionnels : `﴿ {ARABIC_TEXT} ﴾`
+- **Encadrement** : Toujours entouré des signes de citation traditionnels du St Coran : `﴿ {ARABIC_TEXT} ﴾`
 - **Typographie** :
   - `fontSize: 21`
   - `lineHeight: 38`
@@ -91,7 +91,7 @@ Chaque bouton utilise un mini `GoldBorderCard` (`borderWidth: 1`, `borderRadius:
      - `size={14}`
      - `color="#081c15"` (**Noir émeraude profond** pour un contraste absolu sur le fond doré)
      - Décalage optique : `!isPlaying && !isLoading ? { marginLeft: 1 } : undefined`
-2. **Bouton 2 : Ouvrir dans le Saint Coran (`book-outline`)**
+2. **Bouton 2 : Ouvrir dans le St Coran (`book-outline`)**
    - Conditionné par `onOpenQuranToAyah`
    - `innerBackgroundColor={theme.cardAlt}`
    - Icône : `color={theme.textPrimary}`
@@ -104,7 +104,7 @@ Chaque bouton utilise un mini `GoldBorderCard` (`borderWidth: 1`, `borderRadius:
 
 ## 3. Règle d'Or Audio : Le Bouton "Or Wal-Asr"
 
-Le bouton d'écoute des versets coraniques dans Wal-Asr doit **obligatoirement** utiliser le fini métallique doré officiel.
+Le bouton d'écoute des versets du St Coran dans Wal-Asr doit **obligatoirement** utiliser le fini métallique doré officiel.
 
 ```tsx
 <GoldBorderCard
@@ -295,7 +295,7 @@ export const ThematicVerseCard: React.FC<ThematicVerseCardProps> = ({
                 </TouchableOpacity>
               </GoldBorderCard>
 
-              {/* Bouton Consulter dans le Coran */}
+              {/* Bouton Consulter dans le St Coran */}
               {onOpenQuranToAyah && (
                 <GoldBorderCard
                   borderWidth={1}
@@ -307,7 +307,7 @@ export const ThematicVerseCard: React.FC<ThematicVerseCardProps> = ({
                     style={styles.iconActionBtn}
                     onPress={() => onOpenQuranToAyah(SURAH_NUMBER, AYAH_NUMBER)}
                     activeOpacity={0.75}
-                    accessibilityLabel="Lire dans le Saint Coran"
+                    accessibilityLabel="Lire dans le St Coran"
                   >
                     <Ionicons name="book-outline" size={14} color={theme.textPrimary} />
                   </TouchableOpacity>
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
 | [`WeatherVerseCard`](file:///c:/Users/AI_SSE/wal-asr/src/components/WeatherVerseCard.tsx) | Al-Baqarah 2:265 | Météo, Ondée et Pluie | Écran Météo |
 | [`QiblaVerseCard`](file:///c:/Users/AI_SSE/wal-asr/src/components/QiblaVerseCard.tsx) | Al-Baqarah 2:144 | Direction de la Mosquée Sacrée | Écran Qibla & Kaaba |
 | [`TaamudSunQiblaCard`](file:///c:/Users/AI_SSE/wal-asr/src/components/TaamudSunQiblaCard.tsx) | Al-Baqarah 2:144 | Alignement zénithal Ta'amud | Écran Qibla / Kaaba |
-| [`VerseOfTheDayCard`](file:///c:/Users/AI_SSE/wal-asr/src/components/quran/VerseOfTheDayCard.tsx) | Dynamique | Verset quotidien inspirant | Dashboard & Accueil Coran |
+| [`VerseOfTheDayCard`](file:///c:/Users/AI_SSE/wal-asr/src/components/quran/VerseOfTheDayCard.tsx) | Dynamique | Verset quotidien inspirant | Dashboard & Accueil du St Coran |
 
 ---
 

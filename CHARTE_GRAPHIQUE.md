@@ -3,7 +3,7 @@
 > **Version :** 3.0 (Édition Définitive & Guide Technique de Configuration)  
 > **Date de référence :** Octobre 2026  
 > **Auteur & Direction Artistique :** Jamarwan  
-> **Application :** Wal-Asr — Horaires de prière, astronomie céleste & Saint Coran  
+> **Application :** Wal-Asr — Horaires de prière, astronomie céleste & St Coran
 
 ---
 
@@ -138,7 +138,7 @@ Fichier source : [`src/theme/colors.ts` -> `LightColors`](file:///c:/Users/AI_SS
    - `Outfit_600SemiBold` : Sous-titres, étiquettes de métriques, éléments de navigation.
    - `Outfit_500Medium` : Valeurs numériques de données, descriptions courtes.
    - `Outfit_400Regular` : Textes de lecture continue.
-2. **AmiriQuran** (`assets/fonts/AmiriQuran.ttf`) : Calligraphie coranique pour les en-têtes, numéros de pages orientaux et ornementations.
+2. **AmiriQuran** (`assets/fonts/AmiriQuran.ttf`) : Calligraphie du St Coran pour les en-têtes, numéros de pages orientaux et ornementations.
 3. **KFGQPCHafs** / **QCF2xxx** : Polices vectorielles vectorisées officielles du Complexe du Roi Fahd (Médine) pour le Mushaf 15 lignes.
 
 ### Règles d'Or Typographiques :
@@ -164,7 +164,7 @@ wal-asr/
 │   │   ├── OnboardingFlow.tsx            # Écran d'accueil/onboarding, CTA flottant et cartes prières
 │   │   ├── PrayerCard.tsx                # Carte de prière active/inactive
 │   │   └── quran/
-│   │       ├── QuranModal.tsx            # Modale principale du Coran, barre supérieure, navigation et contrôles
+│   │       ├── QuranModal.tsx            # Modale principale du St Coran, barre supérieure, navigation et contrôles
 │   │       ├── AyahCard.tsx              # Vue Verset par verset (surlignage récitation, badges juz/hizb)
 │   │       ├── VerseOfTheDayCard.tsx     # Carte Verset du Jour avec bordure dorée
 │   │       └── mushaf/
@@ -187,7 +187,7 @@ Composant fondamental d'encadrement doré de Wal-Asr.
     - Mode Clair : `theme.card` (`#F3EFEA`), ou `#00798E`.
   * `glow` : `true` pour les éléments actifs, cartes de prière courante, ou boutons d'action clés.
 
-### 2. Surlignage de Récitation du Coran (`MushafPageView.tsx` & `AyahCard.tsx`)
+### 2. Surlignage de Récitation du St Coran (`MushafPageView.tsx` & `AyahCard.tsx`)
 Lors de la lecture audio d'un verset, le conteneur du verset en cours d'écoute doit être instantanément reconnaissable et harmonisé :
 * **Mode Sombre** :
   * `backgroundColor` : `#0F4D44` (Vert émeraude nuit signature).
@@ -198,7 +198,7 @@ Lors de la lecture audio d'un verset, le conteneur du verset en cours d'écoute 
   * `borderColor` : `#CFAE68` (Or rayonnant, `borderWidth: 1.5`, `borderRadius: 8`).
   * `color` (Calligraphie) : `#F2E7D2` (Crème Wal-Asr pur).
 
-### 3. Barre de Navigation Supérieure du Coran (`QuranModal.tsx` & `MushafReader.tsx`)
+### 3. Barre de Navigation Supérieure du St Coran (`QuranModal.tsx` & `MushafReader.tsx`)
 * **Bouton Retour (`←`) :**
   * `innerBackgroundColor` : `isDark ? '#0F4D44' : '#00798E'`
   * `glow` : `true`
@@ -244,7 +244,7 @@ Lors de la lecture audio d'un verset, le conteneur du verset en cours d'écoute 
 6. 🔤 **Chiffres tabulaires sur Android** : toujours ajouter `fontVariant: ['tabular-nums']` et `paddingRight: 6` sur les heures et métriques pour éviter toute troncature.
 7. 🏛️ **Pas de `writingDirection: 'rtl'` sur les textes centrés** : pour les titres de sourates ou textes arabes centrés, laisser `textAlign: 'center'` sans forcer `rtl`.
 8. 🧩 **Consommation exclusive des jetons** : ne jamais coder de couleur hexadécimale en dur sans vérifier sa correspondance avec `theme` ou les 4 piliers.
-9. 🛡️ **Isolation du texte coranique** : dans le Mushaf 15 lignes, ne pas envelopper chaque mot dans un composant `<Text>` individuel afin d'éviter tout dépassement de marge ou ellipsis `...` sur Android.
+9. 🛡️ **Isolation du texte du St Coran** : dans le Mushaf 15 lignes, ne pas envelopper chaque mot dans un composant `<Text>` individuel afin d'éviter tout dépassement de marge ou ellipsis `...` sur Android.
 10. 🌟 **Unicité du halo lumineux (`glow`)** : réserver le `glow={true}` aux éléments actifs majeurs pour préserver la hiérarchie visuelle et l'élégance de l'interface.
 
 ---
@@ -326,7 +326,7 @@ Dans le cycle de vie d'un widget Android, le système d'exploitation et les surc
    - `Outfit-Medium` (500) : Labels secondaires, dates grégoriennes.
    - `Outfit-Bold` (700) : Titres, noms de prière, badges.
    - `Outfit-Black` (900) : Température météo, heures majeures, quantièmes hégiriens.
-   - `KFGQPC Uthman Taha Naskh / Hafs` : Calligraphie des versets coraniques et noms arabes sacrés des prières (الفجر, الظهر, etc.).
+   - `KFGQPC Uthman Taha Naskh / Hafs` : Calligraphie des versets du St Coran et noms arabes sacrés des prières (الفجر, الظهر, etc.).
 
 ---
 
@@ -368,4 +368,3 @@ Un script Node.js dédié automatise la régénération intégrale des 7 miniatu
   cd android && .\gradlew :app:processDebugResources
   ```
 Le script valide la présence des polices, injecte les calques vectoriels, génère les masters SVG dans `assets/walasr_branding/SVG/widgets/`, sauvegarde les archives PNG dans `assets/walasr_branding/PNG/widgets/`, et met à jour instantanément les drawables de production dans `android/app/src/main/res/drawable-nodpi/`.
-
