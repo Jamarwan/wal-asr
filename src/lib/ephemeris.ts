@@ -9,6 +9,7 @@ import {
   isMoonUp,
 } from './astronomyPhysics';
 import { utcOffsetSecondsAt, wallTimeToInstant } from './timeZoneUtils';
+import { DEFAULT_LOCATION } from './defaultLocation';
 
 export type MoonPhaseCode =
   | 'NEW_MOON'
@@ -567,8 +568,8 @@ const SUN_RISE_SET_ALTITUDE_DEG = -0.833;
  * @param timeZone fuseau IANA du lieu (ex. "Europe/Paris", "Africa/Dakar") pour un calcul précis des changements d'heure (DST).
  */
 export function calculateEphemeris(
-  lat: number = 14.6937,
-  lon: number = -17.4441,
+  lat: number = DEFAULT_LOCATION.lat,
+  lon: number = DEFAULT_LOCATION.lon,
   date: Date = new Date(),
   weatherContext?: WeatherAtmosphericContext,
   utcOffsetMinutes: number = -date.getTimezoneOffset(),
@@ -737,8 +738,8 @@ export function calculateEphemeris(
  * SearchRiseSet utilise la hauteur GÉOMÉTRIQUE du centre à -0.833° (réfraction 34' + demi-diamètre 16').
  */
 export function isSunUp(
-  lat: number = 14.6937,
-  lon: number = -17.4441,
+  lat: number = DEFAULT_LOCATION.lat,
+  lon: number = DEFAULT_LOCATION.lon,
   date: Date = new Date(),
 ): boolean {
   try {

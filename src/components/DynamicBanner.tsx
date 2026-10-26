@@ -27,6 +27,7 @@ import {
     MOSQUE_LOCAL,
 } from "../lib/skyBodies";
 import { getMoonView } from "../lib/moonDisplay";
+import { DEFAULT_LOCATION } from "../lib/defaultLocation";
 
 export type BannerCyclePhase = "day" | "twilight" | "night";
 
@@ -818,7 +819,7 @@ function recolor(
     bodiesSvg: string,
     viewBoxY: number = -80,
     viewBoxHeight: number = 580,
-    lat: number = 14.7167
+    lat: number = DEFAULT_LOCATION.lat
 ): string {
     // 1. Fond de ciel : rectangle plein -> dégradé + couches atmosphériques dynamiques
     const atmosphericSvg = buildAtmosphericSvgLayers(weather, alt, viewBoxY);
@@ -984,8 +985,8 @@ export function computeDynamicBannerState(
     }
 
     let bodiesSvg = "";
-    const effLat = lat !== undefined ? lat : 14.7167; // Dakar par défaut si coordonnées en cours de chargement
-    const effLon = lon !== undefined ? lon : -17.4677;
+    const effLat = lat !== undefined ? lat : DEFAULT_LOCATION.lat;
+    const effLon = lon !== undefined ? lon : DEFAULT_LOCATION.lon;
     const isBannerRain = isRainingWeather(weather);
 
     try {

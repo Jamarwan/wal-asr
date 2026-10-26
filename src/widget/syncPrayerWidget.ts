@@ -17,6 +17,7 @@ import { getSunAltitude, computeDynamicBannerState } from '../components/Dynamic
 import { BANNER_BG1_SVG_LIGHT } from '../assets/bannerBg1Svg';
 import { getHomeBannerXml, HomeBannerKey } from '../assets/bannersCatalog';
 import { calculateTides } from '../lib/tidesService';
+import { DEFAULT_LOCATION } from '../lib/defaultLocation';
 
 export async function syncPrayerWidget(params: {
   prayer: PrayerSummary;
@@ -540,8 +541,8 @@ export async function syncPrayerWidget(params: {
     console.warn('[syncPrayerWidget] Banner SVG generation error:', e);
   }
 
-  const effectiveLat = latitude ?? 14.6937;
-  const effectiveLon = longitude ?? -17.4441;
+  const effectiveLat = latitude ?? DEFAULT_LOCATION.lat;
+  const effectiveLon = longitude ?? DEFAULT_LOCATION.lon;
   let tidesData: ReturnType<typeof calculateTides> | null = null;
   try {
     tidesData = calculateTides(effectiveLat, effectiveLon, now, language);

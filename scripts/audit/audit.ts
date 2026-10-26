@@ -435,15 +435,35 @@ async function sectionPrayerMath() {
     return errs.length ? bad(errs.join(' ; ')) : ok();
   });
 
-  await check(S, 'B5', 'Ville par défaut (réglages) ⇄ position par défaut (calculs)', async () => {
+  await check(S, 'B5', 'Position par défaut partagée entre réglages, météo et calculs', async () => {
     const st = await load(CFG.settings);
     const c = st.DEFAULT_SETTINGS && st.DEFAULT_SETTINGS.selectedCity;
     if (!c || !prayer.DEFAULT_LOCATION) return skip('DEFAULT_SETTINGS.selectedCity ou DEFAULT_LOCATION absent');
     const d = prayer.DEFAULT_LOCATION;
-    if (c.id === 'dakar' && d.cityName === 'Dakar') return ok(`${c.name} · position et ville par défaut alignées`);
-    const f1 = c.latitude * DEG, f2 = d.lat * DEG, dl = (d.lon - c.longitude) * DEG;
-    const km = 6371 * Math.acos(Math.min(1, Math.sin(f1) * Math.sin(f2) + Math.cos(f1) * Math.cos(f2) * Math.cos(dl)));
-    return km > 1 ? warn(`ville par défaut « ${c.name} » à ${Math.round(km)} km de la position par défaut « ${d.cityName} » : avant la géolocalisation, notifications et horaires seraient calculés pour deux lieux différents`) : ok(`${c.name} · position et ville par défaut alignées`);
+    const defaultLocation = await load('src/lib/defaultLocation.ts');
+    const canonical = defaultLocation.DEFAULT_LOCATION;
+    if (!canonical) return bad('src/lib/defaultLocation.ts n’exporte pas DEFAULT_LOCATION');
+    const consumers = [
+      'src/lib/prayerService.ts',
+      'src/lib/weatherService.ts',
+      'src/lib/ephemeris.ts',
+      'src/lib/tidesService.ts',
+      'src/components/DynamicBanner.tsx',
+      'src/components/WeatherCard.tsx',
+      'src/components/XEphemEarthTerminatorCard.tsx',
+      'src/components/XEphemGlobalWeatherCard.tsx',
+      'src/widget/syncPrayerWidget.ts',
+    ];
+    const unshared = consumers.filter((file) => !read(file)?.includes('DEFAULT_LOCATION'));
+    if (unshared.length) return bad(`consommateurs sans source canonique : ${unshared.join(', ')}`);
+    const coordinatesMatch =
+      c.latitude === canonical.lat &&
+      c.longitude === canonical.lon &&
+      d.lat === canonical.lat &&
+      d.lon === canonical.lon &&
+      d.cityName === canonical.cityName;
+    if (!coordinatesMatch) return bad('ville sélectionnée, calcul de prière et source canonique ont des coordonnées différentes');
+    return ok(`${c.name} · réglages, météo, éphémérides, widgets et prière partagent la même position`);
   });
 
   if (FLAG('online')) {

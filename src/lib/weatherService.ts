@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isSunUp } from './ephemeris';
 import { DEFAULT_ATMOSPHERE, calculatePhysicalVisibilityMeters } from './astronomyPhysics';
 import { utcOffsetSecondsAt, wallTimeToInstant } from './timeZoneUtils';
+import { DEFAULT_LOCATION } from './defaultLocation';
 
 export interface HourlyWeather {
   /** Heure murale du LIEU au format Open-Meteo ("2026-10-02T14:00"), sans fuseau. */
@@ -747,9 +748,9 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
 }
 
 export async function fetchCurrentWeather(
-  lat: number = 14.6937,
-  lon: number = -17.4441,
-  cityName: string = 'Dakar',
+  lat: number = DEFAULT_LOCATION.lat,
+  lon: number = DEFAULT_LOCATION.lon,
+  cityName: string = DEFAULT_LOCATION.cityName,
 ): Promise<CurrentWeather> {
   try {
     // Qualité de l'air lancée EN PARALLÈLE de la prévision (ne bloque plus 3,5 s de plus)

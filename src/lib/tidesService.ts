@@ -20,6 +20,7 @@
 
 import * as Astronomy from 'astronomy-engine';
 import { SupportedLanguage, toArabicDigits } from './i18n/translations';
+import { DEFAULT_LOCATION } from './defaultLocation';
 
 const MEAN_MOON_AU = 0.002569;
 
@@ -136,8 +137,8 @@ function formatNextSpringDate(date: Date, lang: SupportedLanguage): string {
 }
 
 export function calculateTides(
-  lat: number = 14.6937,
-  lon: number = -17.4441,
+  lat: number = DEFAULT_LOCATION.lat,
+  lon: number = DEFAULT_LOCATION.lon,
   date: Date = new Date(),
   lang: SupportedLanguage = 'fr'
 ): TidesData {

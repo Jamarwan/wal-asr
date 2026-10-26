@@ -16,6 +16,7 @@ import Svg, { Path, Circle, Rect, Text as SvgText, G } from 'react-native-svg';
 import * as Astronomy from 'astronomy-engine';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage } from '../lib/i18n/translations';
+import { DEFAULT_LOCATION } from '../lib/defaultLocation';
 
 const WXM_W = 640;
 const WXM_H = 480;
@@ -119,8 +120,8 @@ export interface XEphemGlobalWeatherCardProps {
 }
 
 export function XEphemGlobalWeatherCard({
-  lat = 14.6937,
-  lon = -17.4441,
+  lat = DEFAULT_LOCATION.lat,
+  lon = DEFAULT_LOCATION.lon,
   cityName = 'Dakar',
   language = 'fr',
 }: XEphemGlobalWeatherCardProps) {

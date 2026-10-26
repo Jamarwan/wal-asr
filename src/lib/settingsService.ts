@@ -1,5 +1,6 @@
 // Settings service for Wal-asr
 import { KAABA_LAT, KAABA_LNG } from './compass/qiblaMath';
+import { DEFAULT_LOCATION } from './defaultLocation';
 import { normalizeReciterId } from '../quran/recitersCatalog';
 export interface CityConfig {
   id: string;
@@ -205,7 +206,7 @@ export const PREDEFINED_CITIES: CityConfig[] = [
   { id: 'tripoli', name: 'Tripoli', nameAr: 'طرابلس', nameEn: 'Tripoli', country: 'Libye', countryAr: 'ليبيا', countryEn: 'Libya', flag: '🇱🇾', latitude: 32.8872, longitude: 13.1913, timezone: 'Africa/Tripoli' },
 
   // Sub-Saharan Africa
-  { id: 'dakar', name: 'Dakar', nameAr: 'داكار', nameEn: 'Dakar', country: 'Sénégal', countryAr: 'السنغال', countryEn: 'Senegal', flag: '🇸🇳', latitude: 14.7167, longitude: -17.4677, timezone: 'Africa/Dakar' },
+  { id: 'dakar', name: 'Dakar', nameAr: 'داكار', nameEn: 'Dakar', country: 'Sénégal', countryAr: 'السنغال', countryEn: 'Senegal', flag: '🇸🇳', latitude: DEFAULT_LOCATION.lat, longitude: DEFAULT_LOCATION.lon, timezone: 'Africa/Dakar' },
   { id: 'conakry', name: 'Conakry', nameAr: 'كوناكري', nameEn: 'Conakry', country: 'Guinée', countryAr: 'غينيا', countryEn: 'Guinea', flag: '🇬🇳', latitude: 9.5379, longitude: -13.6773, timezone: 'Africa/Conakry' },
   { id: 'abidjan', name: 'Abidjan', nameAr: 'أبيدجان', nameEn: 'Abidjan', country: 'Côte d\'Ivoire', countryAr: 'ساحل العاج', countryEn: 'Ivory Coast', flag: '🇨🇮', latitude: 5.36, longitude: -4.0083, timezone: 'Africa/Abidjan' },
   { id: 'bamako', name: 'Bamako', nameAr: 'باماكو', nameEn: 'Bamako', country: 'Mali', countryAr: 'مالي', countryEn: 'Mali', flag: '🇲🇱', latitude: 12.6392, longitude: -8.0029, timezone: 'Africa/Bamako' },

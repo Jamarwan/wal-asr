@@ -15,6 +15,7 @@ import { calculateTides } from '../lib/tidesService';
 import { XEphemEarthTerminatorCard } from './XEphemEarthTerminatorCard';
 import { EphemerisData, getSkyConditionRatingLabel, getSkyConditionSummary } from '../lib/ephemeris';
 import { GoldBorderCard } from './GoldBorderCard';
+import { DEFAULT_LOCATION } from '../lib/defaultLocation';
 
 // ── Assets Lottie Meteocons pour les détails de pression ───────────────────────
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -330,8 +331,8 @@ export function WeatherCard({
   }, [scrollRef]);
 
   const tides = useMemo(() => {
-    const effectiveLat = lat ?? 14.6937;
-    const effectiveLon = lon ?? -17.4441;
+    const effectiveLat = lat ?? DEFAULT_LOCATION.lat;
+    const effectiveLon = lon ?? DEFAULT_LOCATION.lon;
     return calculateTides(effectiveLat, effectiveLon, now, language);
   }, [lat, lon, now, language]);
 

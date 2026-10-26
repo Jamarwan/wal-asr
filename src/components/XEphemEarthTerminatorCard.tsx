@@ -8,6 +8,7 @@ import { GlobalSatelliteCloudLayer } from './GlobalSatelliteCloudLayer';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { XEPHEM_WORLD_MAP_D } from '../assets/xephemWorldMapPath';
 import { GoldBorderCard } from './GoldBorderCard';
+import { DEFAULT_LOCATION } from '../lib/defaultLocation';
 
 const SUN_IMG = require('../assets/celestial/sun.png');
 const MOON_IMG = require('../assets/celestial/moon.png');
@@ -111,8 +112,8 @@ export function computeTerminatorPaths(sunLatDeg: number, sunLngDeg: number, twi
 }
 
 export function XEphemEarthTerminatorCard({
-  lat = 14.6937,
-  lon = -17.4441,
+  lat = DEFAULT_LOCATION.lat,
+  lon = DEFAULT_LOCATION.lon,
   cityName = 'Grand Yoff',
   cloudCoverPct,
   temperatureC,

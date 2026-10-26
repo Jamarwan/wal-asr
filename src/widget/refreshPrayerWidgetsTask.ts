@@ -25,7 +25,11 @@ function isCachedGpsDetails(value: unknown): value is CachedGpsDetails {
     typeof cached.longitude === 'number' &&
     Number.isFinite(cached.longitude) &&
     cached.longitude >= -180 &&
-    cached.longitude <= 180
+    cached.longitude <= 180 &&
+    (cached.cityName === undefined || typeof cached.cityName === 'string') &&
+    (cached.formattedAddress === undefined || typeof cached.formattedAddress === 'string') &&
+    (cached.cityName === undefined || typeof cached.cityName === 'string') &&
+    (cached.formattedAddress === undefined || typeof cached.formattedAddress === 'string')
   );
 }
 
