@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="assets/01_walasr.png" width="112" alt="Wal-Asr app icon" />
-
-# Wal-Asr · وَالْعَصْرِ
+<img src="assets/walasr-logo-petrol-header.png" width="320" alt="Wal-Asr petrol-blue logo" />
 
 **An Islamic companion bringing together prayer times, reading the Holy Quran, and tools for exploring the sky.**
 

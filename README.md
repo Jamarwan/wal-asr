@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="assets/01_walasr.png" width="112" alt="Icône de Wal-Asr" />
-
-# Wal-Asr · وَالْعَصْرِ
+<img src="assets/walasr-logo-petrol-header.png" width="320" alt="Logo Wal-Asr bleu pétrole" />
 
 **Un compagnon islamique qui réunit horaires de prière, St Coran et outils d'observation du ciel.**
 
