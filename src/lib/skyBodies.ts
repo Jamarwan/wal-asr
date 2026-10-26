@@ -365,7 +365,7 @@ function computeRealDiurnalArc(
 
             prevSample = { t, alt: h.altitude, az: h.azimuth };
         }
-        // Ordre chronologique naturel conservé (pas de tri par x qui détruirait la topologie en cas de passage au zénith/Nord)
+        pts.sort((a, b) => a[0] - b[0]);
         return pts;
     } catch {
         return [];
@@ -724,20 +724,7 @@ export function computeSkyBodies(
 // ───────────────────────── Rendu SVG ─────────────────────────
 function arcPath(points: Array<[number, number]>): string {
     if (points.length < 2) return '';
-    let d = `M${points[0][0].toFixed(1)},${points[0][1].toFixed(1)}`;
-    for (let i = 1; i < points.length; i++) {
-        const [x0, y0] = points[i - 1];
-        const [x1, y1] = points[i];
-        // En cas de discontinuité (ex. passage au Nord derrière l'observateur où az traverse 0°/360°),
-        // on débute un nouveau sous-tracé avec MoveTo (M) pour éviter tout trait parasite traversant l'écran.
-        const dist = Math.hypot(x1 - x0, y1 - y0);
-        if (dist > 150) {
-            d += ` M${x1.toFixed(1)},${y1.toFixed(1)}`;
-        } else {
-            d += ` L${x1.toFixed(1)},${y1.toFixed(1)}`;
-        }
-    }
-    return d;
+    return 'M' + points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L');
 }
 
 /**

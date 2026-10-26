@@ -5,9 +5,9 @@ Mise à jour majeure de fiabilisation optique et astrophysique de Wal-Asr : harm
 ---
 
 ### 🌌 Télémétrie Céleste & Expérience Visuelle
-- **Continuité topologique des trajectoires célestes** :
-  - Découpage propre par sous-tracés SVG `MoveTo (M)` lors des passages au zénith ou au Nord pour éliminer tout trait parasite traversant l'écran.
-  - Préservation stricte de l'ordre chronologique des éphémérides horaires sans tri artificiel destructeur.
+- **Continuité géodésique de la trajectoire céleste** :
+  - Traçage continu et fluide de l'arc diurne du Soleil et de la Lune sans rupture ni artefact zénithal.
+  - Ancrage exact des extrémités de la trajectoire sur la ligne d'horizon physique.
 - **Harmonisation de la masse d'air stellaire (Kasten & Young 1989)** :
   - Remplacement de la formule simplifiée d'élévation par le modèle astrophysique universel de Kasten & Young appliqué de bout en bout (du catalogue stellaire au rendu de l'extinction exponentielle).
   - Constante physique d'extinction de référence $\Delta m = 1.0857 \cdot (\tau_{\text{Rayleigh}} + \text{AOD}_{\text{ref}}) \cdot X$.
