@@ -2,6 +2,8 @@
 
 <div align="center">
 
+<img src="assets/01_walasr.png" width="112" alt="أيقونة تطبيق والعصر" />
+<br><br>
 <img src="assets/walasr_logo_ar_petrol.png" width="300" alt="شعار والعصر بالخط العربي" />
 
 **رفيق إسلامي يجمع بين مواقيت الصلاة وقراءة القرآن الكريم وأدوات استكشاف السماء.**
