@@ -4,6 +4,7 @@ import Prayer from './Prayer';
 import Astronomical from './Astronomical';
 import CalculationParameters from './CalculationParameters';
 import Coordinates from './Coordinates';
+import { Rounding } from './Rounding';
 import {
   dateByAddingDays,
   dateByAddingMinutes,
@@ -219,7 +220,7 @@ export default class PrayerTimes {
     );
     this.dhuhr = roundedMinute(
       dateByAddingMinutes(dhuhrTime, dhuhrAdjustment),
-      calculationParameters.rounding,
+      Rounding.Up,
     );
     this.asr = roundedMinute(
       dateByAddingMinutes(asrTime, asrAdjustment),

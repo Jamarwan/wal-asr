@@ -379,6 +379,7 @@ async function sectionPrayerMath() {
   await check(S, 'B1', 'Soleil / Maghrib / Fajr / Isha / Dhuhr / Asr cohérents avec la position réelle du Soleil', () => {
     const worst: Record<string, { v: number; ctx: string }> = {};
     const rec = (k: string, v: number, ctx: string) => { if (!worst[k] || Math.abs(v) > Math.abs(worst[k].v)) worst[k] = { v, ctx }; };
+    const earlyDhuhrRounding: string[] = [];
     let n = 0;
     for (const c of CITIES) for (const [y, mo, d] of DATES) for (const method of METHODS) for (const madhab of ['shafi', 'hanafi']) {
       const params = prayer.getCalculationParameters(method, madhab);
@@ -393,6 +394,7 @@ async function sectionPrayerMath() {
       if (!params.ishaInterval) rec('Icha (°)', sunAlt(Astronomy, new RealDate(T.isha - adj('isha')), obs) + (params.ishaAngle || 0), ctx);
       const tr = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, new RealDate(T.dhuhr.getTime() - 12 * 3600000));
       rec('Dhuhr (min)', (T.dhuhr.getTime() - adj('dhuhr') - tr.time.date.getTime()) / 60000, ctx);
+      if (T.dhuhr.getTime() + 1 < tr.time.date.getTime() + adj('dhuhr')) earlyDhuhrRounding.push(ctx);
       const ta = new RealDate(T.asr.getTime() - adj('asr'));
       const dec = Astronomy.Equator(Astronomy.Body.Sun, ta, obs, true, true).dec;
       const k = madhab === 'hanafi' ? 2 : 1;
@@ -402,8 +404,11 @@ async function sectionPrayerMath() {
     const TOL: Record<string, number> = { 'lever (°)': 0.35, 'coucher (°)': 0.35, 'Fajr (°)': 0.45, 'Icha (°)': 0.45, 'Dhuhr (min)': 1.5, 'Asr (°)': 0.55 };
     const bads = Object.entries(worst).filter(([k, w]) => Math.abs(w.v) > TOL[k]);
     const summary = Object.entries(worst).map(([k, w]) => `${k} max ${w.v.toFixed(2)}`).join(' ; ');
-    return bads.length
-      ? bad(`hors tolérance : ${bads.map(([k, w]) => `${k} ${w.v.toFixed(2)} (${w.ctx})`).join(' ; ')}`)
+    return bads.length || earlyDhuhrRounding.length
+      ? bad([
+          ...bads.map(([k, w]) => `${k} ${w.v.toFixed(2)} (${w.ctx})`),
+          ...(earlyDhuhrRounding.length ? [`arrondi Dhouhr antérieur au transit + marge (${earlyDhuhrRounding[0]})`] : []),
+        ].join(' ; '))
       : ok(`${n} combinaisons ; écarts max : ${summary}`);
   });
 

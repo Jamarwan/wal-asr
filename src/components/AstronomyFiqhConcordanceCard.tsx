@@ -546,7 +546,7 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
             </View>
           </View>
 
-          {/* ── SECTION 3 : ZÉNITH vs DHOUHR ── */}
+          {/* ── SECTION 3 : TRANSIT MÉRIDIEN vs DHOUHR ── */}
           <View style={styles.sectionBlock}>
             <View style={[styles.featureHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <View
@@ -567,8 +567,8 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
                 {language === 'ar'
                   ? `الزوال الفلكي (${num(astroTimes.transitHM)}) مقابل صلاة الظهر (${num(prayerTimes.dhuhr)})`
                   : language === 'en'
-                  ? `Zenith (${num(astroTimes.transitHM)}) vs Dhuhr (${num(prayerTimes.dhuhr)})`
-                  : `Zénith (${num(astroTimes.transitHM)}) vs Dhouhr (${num(prayerTimes.dhuhr)})`}
+                  ? `Meridian transit (${num(astroTimes.transitHM)}) vs Dhuhr (${num(prayerTimes.dhuhr)})`
+                  : `Transit méridien (${num(astroTimes.transitHM)}) vs Dhouhr (${num(prayerTimes.dhuhr)})`}
               </Text>
             </View>
 
@@ -578,10 +578,10 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
               </Text>
               <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                 {language === 'ar'
-                  ? `يقع الاستواء الفلكي الأقصى (الزوال الهندسي لمركز القرص) اليوم عند الساعة ${num(astroTimes.transitHMS)} UTC، ما يُعرض كـ ${num(astroTimes.transitHM)}.`
+                  ? `يحدث عبور مركز الشمس لخط الزوال المحلي اليوم عند ${num(astroTimes.transitHMS)} بالتوقيت المحلي للموقع، ويُعرض إلى الدقيقة عند ${num(astroTimes.transitHM)}.`
                   : language === 'en'
-                  ? `Astronomical noon (exact solar meridian transit) occurs today at ${num(astroTimes.transitHMS)} UTC, displayed as ${num(astroTimes.transitHM)}.`
-                  : `Le zénith physique (passage exact du centre du Soleil au méridien local / culminance céleste) a lieu aujourd'hui à ${num(astroTimes.transitHMS)} UTC, affiché ${num(astroTimes.transitHM)}.`}
+                  ? `The Sun's center crosses the local meridian today at ${num(astroTimes.transitHMS)} local time, displayed to the minute as ${num(astroTimes.transitHM)}.`
+                  : `Le centre du Soleil passe au méridien local aujourd'hui à ${num(astroTimes.transitHMS)} (heure locale du lieu), affiché à la minute ${num(astroTimes.transitHM)}.`}
               </Text>
 
               <View style={{ height: 6 }} />
@@ -591,10 +591,10 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
               </Text>
               <Text style={[styles.ruleBody, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                 {language === 'ar'
-                  ? `نهى النبي ﷺ بإجماع المذاهب عن الصلاة وقت الاستواء التام (وقت النهي). ولا يدخل وقت الظهر إلا بعد الزوال الشرعي (ميل القرص غرباً). وللتحقق من ذلك يقيناً، تضيف طريقة ${methodDisplay} هامش أمان قدره +${num(dhuhrBufferMin)} دقيقة بعد الاستواء، ثم يجبر الكسر، لتصبح الصلاة في تمام ${num(prayerTimes.dhuhr)}.`
+                  ? `يبدأ وقت الظهر بعد الزوال، أي بعد عبور الشمس خط الزوال. وتضيف طريقة ${methodDisplay} هامشاً حسابياً قدره +${num(dhuhrBufferMin)} دقيقة بعد العبور، ثم تقرّب الوقت إلى الدقيقة الأعلى عند وجود ثوانٍ، فيكون ${num(prayerTimes.dhuhr)}.`
                   : language === 'en'
-                  ? `Prayer is forbidden at exact solar zenith (Waqt an-Nahi). Dhuhr begins only upon ZAWAL (Sun visibly declining westward). Method ${methodDisplay} adds +${num(dhuhrBufferMin)} min buffer after transit, then rounds up, yielding ${num(prayerTimes.dhuhr)}.`
-                  : `Selon le Prophète ﷺ et le consensus des 4 écoles, il est strictement interdit de prier au zénith exact (Waqt an-Nahi). Le Dhouhr ne débute qu'au Zawal (الزوال) : lorsque le disque amorce son déclin vers l'ouest. La méthode active (${methodDisplay}) applique une marge de sécurité de +${num(dhuhrBufferMin)} min après le zénith, arrondie à la minute supérieure, ce qui donne ${num(prayerTimes.dhuhr)}.`}
+                  ? `Dhuhr begins after Zawal, the Sun's passage across the local meridian. Method ${methodDisplay} adds a calculation buffer of +${num(dhuhrBufferMin)} min after transit and rounds up to the next minute when seconds remain, yielding ${num(prayerTimes.dhuhr)}.`
+                  : `Le Dhouhr commence après le Zawal, le passage du Soleil au méridien local. La méthode ${methodDisplay} ajoute une marge de calcul de +${num(dhuhrBufferMin)} min après le transit puis arrondit à la minute supérieure si des secondes subsistent : ${num(prayerTimes.dhuhr)}.`}
               </Text>
             </View>
           </View>
@@ -823,7 +823,7 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
               </View>
             </View>
 
-            {/* Ligne 3 : Zénith / Dhouhr */}
+            {/* Ligne 3 : Transit méridien / Dhouhr */}
             <View style={[styles.tableDataRow, { borderBottomColor: theme.line }, isRTL && { flexDirection: 'row-reverse' }]}>
               <View style={styles.colCellEvent}>
                 <Text style={[styles.colCellName, { color: theme.textPrimary }, isRTL && { textAlign: 'right' }]}>

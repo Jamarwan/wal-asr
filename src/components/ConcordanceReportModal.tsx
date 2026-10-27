@@ -116,7 +116,7 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
         `زاوية الفجر   : -${num(fajrAngle)}° (الفجر الصادق / البياض المعترض)`,
         `زاوية العشاء : ${ishaInterval > 0 ? `فاصل زمني ${num(ishaInterval)} دقيقة بعد المغرب` : `-${num(ishaAngle)}° (مغيب الشفق الأحمر)`}`,
         `مذهب العصر   : ${isHanafi ? 'المذهب الحنفي (ظل مثلين)' : 'جمهور الفقهاء (مالك، الشافعي، أحمد) - ظل مثل واحد'}`,
-        `احتياط الظهر : +${num(dhuhrBufferMin)} دقيقة بعد الاستواء الفلكي`,
+        `احتياط الظهر : +${num(dhuhrBufferMin)} دقيقة بعد عبور خط الزوال`,
         '',
         'البيان العلمي والفقهي المفصل لكل وقت',
         '────────────────────────────────',
@@ -139,13 +139,13 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
         '  خروج وقت الفجر التام عند أول بزوغ للحافة. ويضمن جبر الثواني',
         '  التحقق من خروج الوقت واجتناب الصلاة وقت الطلوع المنهي عنه.',
         '',
-        '٣. الظهر (الاستواء الفلكي والزوال الشرعي)',
-        `• الاستواء الفلكي : ${num(astroTimes.transitHM)} (${num(astroTimes.transitHMS)})`,
-        '  بلوغ مركز الشمس كبد السماء والعبور الدقيق لخط الزوال المحلي.',
+        '٣. الظهر (عبور خط الزوال والزوال الشرعي)',
+        `• عبور مركز الشمس لخط الزوال : ${num(astroTimes.transitHM)} (${num(astroTimes.transitHMS)})`,
+        '  بالتوقيت المحلي للموقع المرصود.',
         `• صلاة الظهر : ${num(prayerTimes.dhuhr)}`,
-        '  نهى النبي ﷺ بإجماع الأئمة الأربعة عن الصلاة حال الاستواء التام',
-        '  (وقت النهي). ولا يدخل الظهر إلا بالزوال الحقيقي وميل الشمس نحو الغرب.',
-        `  تضيف الطريقة هامش أمان قدره +${num(dhuhrBufferMin)} دقيقة بعد الاستواء مع جبر الكسر.`,
+        '  يبدأ وقت الظهر بعد الزوال. وتختلف تفاصيل أحكام أوقات النهي',
+        '  واستثناءاتها باختلاف المسائل الفقهية.',
+        `  يضيف الحساب هامشاً قدره +${num(dhuhrBufferMin)} دقيقة بعد العبور، ويقرّب إلى الدقيقة الأعلى.`,
         '',
         '٤. العصر (مقياس ظل الشاخص)',
         `• الضابط الفلكي : ${isHanafi ? 'طول ظل الشاخص مساوٍ لمثلين' : 'طول ظل الشاخص مساوٍ لمثل واحد'}`,
@@ -230,13 +230,13 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
         '  Strict conclusion of the legal window for Fajr. Rounding ensures',
         '  certainty and avoids praying during the prohibited sunrise window.',
         '',
-        '3. DHUHR (SOLAR ZENITH & CANONICAL ZAWAL)',
+        '3. DHUHR (SOLAR MERIDIAN TRANSIT & ZAWAL)',
         `• Solar Meridian Transit: ${num(astroTimes.transitHM)} (${num(astroTimes.transitHMS)})`,
-        '  Exact passage of the solar center across the local meridian.',
+        '  Local time at the observed location.',
         `• Dhuhr Prayer (Fiqh): ${num(prayerTimes.dhuhr)}`,
-        '  Prayer is strictly prohibited at exact zenith (Waqt an-Nahi).',
-        '  Dhuhr begins exclusively upon ZAWAL (solar westward decline).',
-        `  A safety buffer of +${num(dhuhrBufferMin)} min is added after transit, rounded up.`,
+        '  Dhuhr begins after Zawal, the Sun\'s passage across the local meridian.',
+        '  Details and exceptions for prohibited prayer times vary by jurisprudential case.',
+        `  A calculation buffer of +${num(dhuhrBufferMin)} min is added after transit and rounded up.`,
         '',
         '4. ASR (GNOMON SHADOW LENGTH)',
         `• Gnomonic Rule: ${isHanafi ? 'Shadow length = 2x object height' : 'Shadow length = 1x object height'}`,
@@ -298,7 +298,7 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
       `Angle du Fajr     : -${num(fajrAngle)}° (Aube véritable Al-Fajr As-Sadiq)`,
       `Règle de l'Icha   : ${ishaInterval > 0 ? `Intervalle fixe de ${num(ishaInterval)} min après Maghrib` : `-${num(ishaAngle)}° (Disparition de la lueur rouge)`}`,
       `École de l'Asr    : ${isHanafi ? 'École Hanafi (2x ombre du gnomon)' : 'Majorité Shafi\'i / Maliki / Hanbali (1x ombre)'}`,
-      `Marge du Zawal    : +${num(dhuhrBufferMin)} min après le zénith physique`,
+      `Marge du Zawal    : +${num(dhuhrBufferMin)} min après le transit méridien`,
       '',
       'EXPLICATIONS SCIENTIFIQUES ET JURIDIQUES DÉTAILLÉES',
       '────────────────────────────────',
@@ -324,15 +324,15 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
       '  de précaution certifie la clôture du temps et prévient toute prière',
       '  durant l\'intervalle prohibé du lever.',
       '',
-      '3. DHOUHR (ZÉNITH SOLAIRE & DÉCLIN DU ZAWAL)',
-      `• Zénith astronomique physique : ${num(astroTimes.transitHM)} (${num(astroTimes.transitHMS)})`,
-      '  Passage exact du centre du Soleil au méridien local (culminance céleste).',
+      '3. DHOUHR (TRANSIT MÉRIDIEN & ZAWAL)',
+      `• Transit méridien solaire : ${num(astroTimes.transitHM)} (${num(astroTimes.transitHMS)})`,
+      '  Heure locale du lieu observé.',
       `• Prière du Dhouhr (Fiqh) : ${num(prayerTimes.dhuhr)}`,
-      '  Selon le consensus des quatre écoles juridiques et les prescriptions',
-      '  prophétiques, la prière est prohibée au zénith exact (Waqt an-Nahi).',
-      '  Le temps du Dhouhr s\'ouvre impérativement au Zawal (déclin effectif',
-      `  vers l'ouest). Une marge de sécurité de +${num(dhuhrBufferMin)} min est ajoutée après`,
-      '  le transit, avec arrondi de sécurité.',
+      '  Le Dhouhr commence après le Zawal, c\'est-à-dire après le passage',
+      '  du Soleil au méridien local. Les règles et exceptions liées aux',
+      '  temps d\'interdiction dépendent des cas juridiques.',
+      `  Une marge de calcul de +${num(dhuhrBufferMin)} min suit le transit,`,
+      '  puis l\'heure est arrondie à la minute supérieure.',
       '',
       '4. ASR (LONGUEUR D\'OMBRE DU GNOMON)',
       `• Règle gnomonique : ${isHanafi ? 'Ombre égale à 2 fois la longueur du style' : 'Ombre égale à 1 fois la longueur du style'}`,
@@ -560,9 +560,9 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
   </div>
 
   <div class="event-card">
-    <div class="event-title">3. ${isAr ? 'الظهر' : 'DHOUHR'} (${num(prayerTimes.dhuhr)}) — ${isAr ? 'مقابل الاستواء الفلكي' : isEn ? 'vs Solar Zenith' : 'vs Zénith Physique'} (${num(astroTimes.transitHM)})</div>
-    <div class="event-row"><span class="astro-label">${isAr ? 'الاستواء الفلكي' : isEn ? 'Meridian Transit' : 'Zénith méridien'} :</span> ${num(astroTimes.transitHMS)} UTC (${num(astroTimes.transitHM)}). ${isAr ? 'عبور مركز الشمس لخط الزوال المحلي.' : isEn ? 'Solar center transit across local meridian.' : 'Culminance céleste exacte du centre du Soleil.'}</div>
-    <div class="event-row"><span class="fiqh-label">${isAr ? 'الضابط الشرعي' : isEn ? 'Canonical Rule' : 'Règle canonique'} :</span> ${isAr ? `الصلاة منهي عنها حال الاستواء (وقت النهي). ويبدأ الظهر بعد الزوال (+${num(dhuhrBufferMin)} دقيقة).` : isEn ? `Prayer forbidden at exact zenith (Waqt an-Nahi); begins upon Zawal (+${num(dhuhrBufferMin)}m).` : `Prière strictement interdite au zénith exact (Waqt an-Nahi); début impératif au Zawal (+${num(dhuhrBufferMin)} min).`}</div>
+    <div class="event-title">3. ${isAr ? 'الظهر' : 'DHOUHR'} (${num(prayerTimes.dhuhr)}) — ${isAr ? 'مقابل عبور خط الزوال' : isEn ? 'vs Meridian Transit' : 'vs Transit méridien'} (${num(astroTimes.transitHM)})</div>
+    <div class="event-row"><span class="astro-label">${isAr ? 'عبور خط الزوال' : isEn ? 'Meridian Transit' : 'Transit méridien'} :</span> ${num(astroTimes.transitHMS)} (${num(astroTimes.transitHM)}). ${isAr ? 'بالتوقيت المحلي للموقع المرصود.' : isEn ? 'Local time at the observed location.' : 'Heure locale du lieu observé.'}</div>
+    <div class="event-row"><span class="fiqh-label">${isAr ? 'قاعدة الحساب' : isEn ? 'Calculation rule' : 'Règle de calcul'} :</span> ${isAr ? `يبدأ الظهر بعد الزوال. ويضيف الحساب هامشاً قدره +${num(dhuhrBufferMin)} دقيقة ثم يقرّب إلى الدقيقة الأعلى.` : isEn ? `Dhuhr begins after Zawal. A +${num(dhuhrBufferMin)} min calculation buffer is added after transit and rounded up.` : `Le Dhouhr commence après le Zawal. Une marge de calcul de +${num(dhuhrBufferMin)} min est ajoutée après le transit, puis arrondie à la minute supérieure.`}</div>
   </div>
 
   <div class="event-card">
@@ -868,36 +868,36 @@ export const ConcordanceReportModal: React.FC<ConcordanceReportModalProps> = ({
                 </View>
               </View>
 
-              {/* 3. DHOUHR */}
+              {/* 3. DHOUHR — MERIDIAN TRANSIT */}
               <View style={[styles.eventCard, { backgroundColor: isDark ? theme.cardAlt : theme.bg, borderColor: theme.cardBorder }]}>
                 <View style={[styles.eventCardHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                   <View style={[styles.numberBadge, { backgroundColor: isDark ? theme.goldMuted : theme.emeraldMuted }]}>
                     <Text style={[styles.numberBadgeText, { color: isDark ? theme.gold : theme.emerald }]}>3</Text>
                   </View>
                   <Text style={[styles.eventTitle, { color: theme.textPrimary }, isRTL && { textAlign: 'right' }]}>
-                    {isRTL ? `الاستواء الفلكي (${num(astroTimes.transitHM)}) مقابل صلاة الظهر (${num(prayerTimes.dhuhr)})` : language === 'en' ? `Zenith (${num(astroTimes.transitHM)}) vs Dhuhr (${num(prayerTimes.dhuhr)})` : `Zénith (${num(astroTimes.transitHM)}) vs Dhouhr (${num(prayerTimes.dhuhr)})`}
+                    {isRTL ? `عبور خط الزوال (${num(astroTimes.transitHM)}) مقابل صلاة الظهر (${num(prayerTimes.dhuhr)})` : language === 'en' ? `Meridian transit (${num(astroTimes.transitHM)}) vs Dhuhr (${num(prayerTimes.dhuhr)})` : `Transit méridien (${num(astroTimes.transitHM)}) vs Dhouhr (${num(prayerTimes.dhuhr)})`}
                   </Text>
                 </View>
                 <View style={styles.eventBody}>
                   <Text style={[styles.bodyMetaLabel, { color: theme.cyan }, isRTL && { textAlign: 'right' }]}>
-                    {isRTL ? 'الاستواء الفلكي الفيزيائي :' : language === 'en' ? 'Solar Meridian Transit:' : 'Zénith physique méridien :'}
+                    {isRTL ? 'عبور مركز الشمس لخط الزوال المحلي :' : language === 'en' ? 'Solar Meridian Transit:' : 'Transit méridien solaire :'}
                   </Text>
                   <Text style={[styles.bodyMetaText, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                     {isRTL
-                      ? `عبور مركز الشمس خط الزوال المحلي الأقصى اليوم عند ${num(astroTimes.transitHMS)} UTC (${num(astroTimes.transitHM)}).`
+                      ? `يعبر مركز الشمس خط الزوال المحلي اليوم عند ${num(astroTimes.transitHMS)} بالتوقيت المحلي للموقع (${num(astroTimes.transitHM)}).`
                       : language === 'en'
-                      ? `Solar center meridian transit at ${num(astroTimes.transitHMS)} UTC (${num(astroTimes.transitHM)}).`
-                      : `Passage du centre du Soleil au méridien local (culminance céleste) à ${num(astroTimes.transitHMS)} UTC (${num(astroTimes.transitHM)}).`}
+                      ? `Solar center meridian transit at ${num(astroTimes.transitHMS)} local time (${num(astroTimes.transitHM)}).`
+                      : `Passage du centre du Soleil au méridien local à ${num(astroTimes.transitHMS)} (heure locale du lieu, ${num(astroTimes.transitHM)}).`}
                   </Text>
                   <Text style={[styles.bodyMetaLabel, { color: isDark ? theme.gold : theme.emerald, marginTop: 6 }, isRTL && { textAlign: 'right' }]}>
-                    {isRTL ? 'الضابط الفقهي (تحريم وقت الاستواء والزوال) :' : language === 'en' ? 'Liturgical Fiqh (Forbidden Window & Zawal):' : 'Fiqh liturgique (Interdiction du zénith & Zawal) :'}
+                    {isRTL ? 'قاعدة حساب وقت الظهر :' : language === 'en' ? 'Dhuhr calculation rule:' : 'Règle de calcul du Dhouhr :'}
                   </Text>
                   <Text style={[styles.bodyMetaText, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
                     {isRTL
-                      ? `تحرم الصلاة وقت الاستواء التام (وقت النهي). ولا يدخل الظهر إلا بالزوال وميل الشمس غرباً. وتضاف +${num(dhuhrBufferMin)} دقيقة احتياطاً لتصبح ${num(prayerTimes.dhuhr)}.`
+                      ? `يبدأ الظهر بعد الزوال. يضيف الحساب هامشاً قدره +${num(dhuhrBufferMin)} دقيقة بعد العبور، ثم يقرّب إلى الدقيقة الأعلى لتكون الساعة ${num(prayerTimes.dhuhr)}.`
                       : language === 'en'
-                      ? `Prayer is forbidden at exact zenith (Waqt an-Nahi). Dhuhr opens only after Zawal (westward decline). A +${num(dhuhrBufferMin)} min buffer is added to ensure validity (${num(prayerTimes.dhuhr)}).`
-                      : `Prière prohibée au zénith exact (Waqt an-Nahi). Le Dhouhr débute impérativement au Zawal (déclin vers l'ouest). Une marge de sécurité de +${num(dhuhrBufferMin)} min est appliquée (${num(prayerTimes.dhuhr)}).`}
+                      ? `Dhuhr begins after Zawal. The calculation adds a +${num(dhuhrBufferMin)} min buffer after transit, then rounds up to the next minute when needed (${num(prayerTimes.dhuhr)}).`
+                      : `Le Dhouhr commence après le Zawal. Le calcul ajoute une marge de +${num(dhuhrBufferMin)} min après le transit, puis arrondit à la minute supérieure si nécessaire (${num(prayerTimes.dhuhr)}).`}
                   </Text>
                 </View>
               </View>

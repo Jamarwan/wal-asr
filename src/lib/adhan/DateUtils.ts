@@ -23,13 +23,12 @@ export function roundedMinute(
   date: Date,
   rounding: ValueOf<typeof Rounding> = Rounding.Nearest,
 ) {
-  const seconds = date.getUTCSeconds();
-  let offset = seconds >= 30 ? 60 - seconds : -1 * seconds;
   if (rounding === Rounding.Up) {
-    offset = 60 - seconds;
-  } else if (rounding === Rounding.None) {
-    offset = 0;
+    return new Date(Math.ceil(date.getTime() / 60000) * 60000);
   }
+
+  const seconds = date.getUTCSeconds();
+  const offset = rounding === Rounding.None ? 0 : seconds >= 30 ? 60 - seconds : -seconds;
 
   return dateByAddingSeconds(date, offset);
 }
