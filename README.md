@@ -116,6 +116,9 @@ Les widgets et les intégrations Android utilisent du code natif : une compilati
 ## Documents et contribution
 
 - [Guide de conduite](CODE_OF_CONDUCT.md)
+- **Documentation technique**
+  - [Météo, couverture nuageuse et carte Terre/Terminateur](DOCUMENTATION_METEO_ET_CELESTE.md)
+  - [Horaires de prière et calendriers](DOCUMENTATION_HORAIRES_PRIERE_ET_CALENDRIERS.md)
 - [Documents de recherche en français](docs/fr/pdf/)
 - [Documents de recherche en anglais](docs/en/pdf/)
 - [Documents de recherche en arabe](docs/ar/pdf/)

@@ -116,6 +116,9 @@ Widgets and Android integrations include native code, so a full Android build re
 ## Documents and contributing
 
 - [Code of Conduct](CODE_OF_CONDUCT.md)
+- **Technical documentation**
+  - [Weather, cloud cover, and Earth/Terminator map](docs/en/weather-and-celestial.md)
+  - [Prayer times and calendars](docs/en/prayer-times-and-calendars.md)
 - [Research documents in French](docs/fr/pdf/)
 - [Research documents in English](docs/en/pdf/)
 - [Research documents in Arabic](docs/ar/pdf/)

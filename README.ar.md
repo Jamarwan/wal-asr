@@ -118,6 +118,9 @@ npx expo run:android
 ## المستندات والمساهمة
 
 - [ميثاق السلوك](CODE_OF_CONDUCT.md)
+- **التوثيق التقني**
+  - [الطقس والغطاء السحابي وخريطة الأرض والفاصل بين الليل والنهار](docs/ar/weather-and-celestial.md)
+  - [مواقيت الصلاة والتقويم](docs/ar/prayer-times-and-calendars.md)
 - [دراسات باللغة الفرنسية](docs/fr/pdf/)
 - [دراسات باللغة الإنجليزية](docs/en/pdf/)
 - [دراسات باللغة العربية](docs/ar/pdf/)
