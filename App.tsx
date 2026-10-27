@@ -1291,6 +1291,8 @@ function MainScreen({
               <SunDetailView
                 lat={activeLat}
                 lon={activeLon}
+                timeZone={settings.locationMode === 'city' ? settings.selectedCity.timezone : weather.timezone}
+                utcOffsetSeconds={weather.utcOffsetSeconds}
                 language={settings.language}
                 weather={weather}
                 temperatureUnit={settings.temperatureUnit}

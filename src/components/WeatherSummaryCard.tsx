@@ -62,34 +62,20 @@ export function WeatherSummaryCard({
     );
   }
 
-  // Calcul tendance du jour (min/max)
-  let minTemp: number | undefined;
-  let maxTemp: number | undefined;
-
-  if (weather?.daily && weather.daily.length > 0) {
-    minTemp = Math.round(weather.daily[0].minTempC);
-    maxTemp = Math.round(weather.daily[0].maxTempC);
-  } else if (weather?.hourly && weather.hourly.length > 0) {
-    const hourlyTemps = weather.hourly
-      .map(h => h.tempC)
-      .filter((t): t is number => typeof t === 'number' && !isNaN(t));
-    if (hourlyTemps.length > 0) {
-      minTemp = Math.round(Math.min(...hourlyTemps));
-      maxTemp = Math.round(Math.max(...hourlyTemps));
-    }
-  }
-
-  if (minTemp == null && weather?.tempC != null) {
-    minTemp = Math.round(weather.tempC - 3);
-    maxTemp = Math.round(weather.tempC + 4);
-  }
-
-  const actualMin = minTemp != null && maxTemp != null ? Math.min(minTemp, maxTemp) : undefined;
-  const actualMax = minTemp != null && maxTemp != null ? Math.max(minTemp, maxTemp) : undefined;
+  const todayForecast = weather.daily?.[0];
+  const hasDailyRange = todayForecast
+    && Number.isFinite(todayForecast.minTempC)
+    && Number.isFinite(todayForecast.maxTempC);
+  const actualMin = hasDailyRange
+    ? Math.round(Math.min(todayForecast.minTempC, todayForecast.maxTempC))
+    : undefined;
+  const actualMax = hasDailyRange
+    ? Math.round(Math.max(todayForecast.minTempC, todayForecast.maxTempC))
+    : undefined;
 
   const todayMinMaxText = actualMin != null && actualMax != null
     ? isRTL
-      ? `اليوم \u200E${toArabicDigits(Math.round(convertTemperature(actualMin, temperatureUnit)))}° / \u200E${toArabicDigits(Math.round(convertTemperature(actualMax, temperatureUnit)))}°`
+      ? `اليوم \u200E${toArabicDigits(formatTemp(actualMin))}\u200E / \u200E${toArabicDigits(formatTemp(actualMax))}\u200E`
       : language === 'en'
       ? `Today ${formatTemp(actualMin)} / ${formatTemp(actualMax)}`
       : `Auj. ${formatTemp(actualMin)} / ${formatTemp(actualMax)}`
@@ -465,7 +451,7 @@ const styles = StyleSheet.create({
   weatherTempRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   weatherHeroTemp: {
     fontSize: 38,
@@ -476,7 +462,7 @@ const styles = StyleSheet.create({
   },
   weatherDescWrap: {
     flex: 1,
-    gap: 2,
+    gap: 3,
     justifyContent: 'center',
   },
   weatherConditionText: {
@@ -497,7 +483,7 @@ const styles = StyleSheet.create({
   },
   weatherHeroIconContainer: {
     width: 108,
-    height: 74,
+    height: 72,
     alignItems: 'center',
     justifyContent: 'center',
   },

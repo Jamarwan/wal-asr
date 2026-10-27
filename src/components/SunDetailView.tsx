@@ -4,7 +4,7 @@ import * as Astronomy from 'astronomy-engine';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { getSunAstronomicalData } from '../lib/astronomyMetrics';
+import { getSunAstronomicalData, SUN_APPARENT_HORIZON_DEG } from '../lib/astronomyMetrics';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { AstroLottie } from './AstroLottie';
 import { GoldBorderCard } from './GoldBorderCard';
@@ -43,6 +43,8 @@ const EARTH_ICON = require('../assets/celestial/earth.png');
 interface Props {
   lat: number;
   lon: number;
+  timeZone?: string;
+  utcOffsetSeconds?: number;
   language?: SupportedLanguage;
   weather?: CurrentWeather;
   temperatureUnit?: TemperatureUnit;
@@ -108,6 +110,8 @@ function formatEpicDateTime(dateStr?: string, language: SupportedLanguage = 'fr'
 export const SunDetailView: React.FC<Props> = ({
   lat,
   lon,
+  timeZone,
+  utcOffsetSeconds,
   language = 'fr',
   weather,
   temperatureUnit = 'C',
@@ -159,7 +163,13 @@ export const SunDetailView: React.FC<Props> = ({
     return () => clearInterval(timer);
   }, []);
 
-  const sun = getSunAstronomicalData(lat, lon, now);
+  const sun = getSunAstronomicalData(
+    lat,
+    lon,
+    now,
+    utcOffsetSeconds ?? weather?.utcOffsetSeconds,
+    timeZone ?? weather?.timezone
+  );
 
   // Calcul astronomique haute précision de l'angle parallactique (q)
   const observer = new Astronomy.Observer(lat, lon, 0);
@@ -179,7 +189,7 @@ export const SunDetailView: React.FC<Props> = ({
   const effectiveDiscRotation = isRealSdoChannel
     ? parallacticAngle - solarPAngle
     : parallacticAngle;
-  const isSunBelowHorizon = sun.altitudeDeg < -0.833;
+  const isSunBelowHorizon = sun.altitudeDeg < SUN_APPARENT_HORIZON_DEG;
 
   const frames = nasaData?.frames || [];
   const currentFrame = frames.length > 0 ? frames[Math.min(selectedFrameIndex, frames.length - 1)] : null;
@@ -316,8 +326,8 @@ export const SunDetailView: React.FC<Props> = ({
               <Text style={styles.badgePillSub} numberOfLines={1}>
                 {viewMode === 'sun'
                   ? (isSunBelowHorizon
-                    ? `${language === 'ar' ? 'تحت الأفق · ' : language === 'en' ? 'Below horiz. · ' : 'Couché · '}${language === 'ar' ? 'الميل ' : language === 'en' ? 'Tilt ' : 'Déversement '}${effectiveDiscRotation >= 0 ? '+' : ''}${language === 'ar' ? toArabicDigits(effectiveDiscRotation.toFixed(1)) : effectiveDiscRotation.toFixed(1)}°`
-                    : `${language === 'ar' ? 'الميل : ' : language === 'en' ? 'Tilt: ' : 'Déversement : '}${effectiveDiscRotation >= 0 ? '+' : ''}${language === 'ar' ? toArabicDigits(effectiveDiscRotation.toFixed(1)) : effectiveDiscRotation.toFixed(1)}°`)
+                    ? `${language === 'ar' ? 'تحت الأفق · ' : language === 'en' ? 'Below horiz. · ' : 'Couché · '}${language === 'ar' ? 'الميل ' : language === 'en' ? 'Tilt ' : 'Inclinaison '}${effectiveDiscRotation >= 0 ? '+' : ''}${language === 'ar' ? toArabicDigits(effectiveDiscRotation.toFixed(1)) : effectiveDiscRotation.toFixed(1)}°`
+                    : `${language === 'ar' ? 'الميل : ' : language === 'en' ? 'Tilt: ' : 'Inclinaison : '}${effectiveDiscRotation >= 0 ? '+' : ''}${language === 'ar' ? toArabicDigits(effectiveDiscRotation.toFixed(1)) : effectiveDiscRotation.toFixed(1)}°`)
                   : currentFrame
                   ? formatEpicDateTime(currentFrame.date, language)
                   : language === 'ar'
@@ -413,7 +423,7 @@ export const SunDetailView: React.FC<Props> = ({
                   }}
                 >
                   <Text style={[styles.channelChipText, sdoChannel === 'hmiic' && styles.channelChipTextActive]}>
-                    Taches (HMI)
+                    {language === 'ar' ? 'بقع شمسية (HMI)' : language === 'en' ? 'Sunspots (HMI)' : 'Taches (HMI)'}
                   </Text>
                 </TouchableOpacity>
 
@@ -426,7 +436,7 @@ export const SunDetailView: React.FC<Props> = ({
                   }}
                 >
                   <Text style={[styles.channelChipText, sdoChannel === 'aia171' && styles.channelChipTextActive]}>
-                    Couronne 171Å
+                    {language === 'ar' ? 'الإكليل 171Å' : language === 'en' ? 'Corona 171Å' : 'Couronne 171Å'}
                   </Text>
                 </TouchableOpacity>
               </View>

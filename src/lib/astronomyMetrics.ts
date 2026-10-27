@@ -1,5 +1,8 @@
 import * as Astronomy from 'astronomy-engine';
 import { calculateMoonLimbOrientation } from './astronomyPhysics';
+import { utcOffsetSecondsAt, wallTimeToInstant } from './timeZoneUtils';
+
+export const SUN_APPARENT_HORIZON_DEG = -0.833;
 
 export interface ArcData {
   isUp: boolean;
@@ -113,20 +116,37 @@ export function formatAzimuthDMS(deg: number): string {
   return `${d}°${String(m).padStart(2, '0')}'${String(s).padStart(2, '0')}"`;
 }
 
-export function formatTimeHM(date: Date | null, utcOffsetMinutes?: number): string {
+function getOffsetMinutes(date: Date, utcOffsetMinutes?: number, timeZone?: string | null): number {
+  const fallbackOffsetSeconds = typeof utcOffsetMinutes === 'number'
+    ? utcOffsetMinutes * 60
+    : -date.getTimezoneOffset() * 60;
+  return utcOffsetSecondsAt(timeZone, date.getTime(), fallbackOffsetSeconds) / 60;
+}
+
+export function formatTimeHM(
+  date: Date | null,
+  utcOffsetMinutes?: number,
+  timeZone?: string | null
+): string {
   if (!date || isNaN(date.getTime())) return '--:--';
-  const offsetMin = typeof utcOffsetMinutes === 'number' ? utcOffsetMinutes : -date.getTimezoneOffset();
+  const offsetMin = getOffsetMinutes(date, utcOffsetMinutes, timeZone);
   const shifted = new Date(date.getTime() + offsetMin * 60000);
   const h = String(shifted.getUTCHours()).padStart(2, '0');
   const m = String(shifted.getUTCMinutes()).padStart(2, '0');
   return `${h}:${m}`;
 }
 
-export function getDayRelativeLabel(eventDate: Date | null, refDate: Date, utcOffsetMinutes?: number): string {
+export function getDayRelativeLabel(
+  eventDate: Date | null,
+  refDate: Date,
+  utcOffsetMinutes?: number,
+  timeZone?: string | null
+): string {
   if (!eventDate || isNaN(eventDate.getTime())) return '';
-  const offsetMin = typeof utcOffsetMinutes === 'number' ? utcOffsetMinutes : -refDate.getTimezoneOffset();
-  const eD = new Date(eventDate.getTime() + offsetMin * 60000);
-  const rD = new Date(refDate.getTime() + offsetMin * 60000);
+  const eventOffsetMin = getOffsetMinutes(eventDate, utcOffsetMinutes, timeZone);
+  const refOffsetMin = getOffsetMinutes(refDate, utcOffsetMinutes, timeZone);
+  const eD = new Date(eventDate.getTime() + eventOffsetMin * 60000);
+  const rD = new Date(refDate.getTime() + refOffsetMin * 60000);
   const da = Date.UTC(eD.getUTCFullYear(), eD.getUTCMonth(), eD.getUTCDate());
   const db = Date.UTC(rD.getUTCFullYear(), rD.getUTCMonth(), rD.getUTCDate());
   const diffDays = Math.round((da - db) / 86400000);
@@ -180,7 +200,12 @@ interface ComputedTwilights {
   };
 }
 
-function computeTwilights(obs: Astronomy.Observer, noon: Date): ComputedTwilights {
+function computeTwilights(
+  obs: Astronomy.Observer,
+  noon: Date,
+  utcOffsetMinutes?: number,
+  timeZone?: string
+): ComputedTwilights {
   const safeSearch = (dir: number, targetAlt: number) => {
     try {
       if (targetAlt === 0) {
@@ -196,9 +221,7 @@ function computeTwilights(obs: Astronomy.Observer, noon: Date): ComputedTwilight
 
   const fmt = (d: Date | null) => {
     if (!d || isNaN(d.getTime())) return '--:--';
-    const h = String(d.getHours()).padStart(2, '0');
-    const m = String(d.getMinutes()).padStart(2, '0');
-    return `${h}:${m}`;
+    return formatTimeHM(d, utcOffsetMinutes, timeZone);
   };
 
   return {
@@ -217,7 +240,13 @@ function computeTwilights(obs: Astronomy.Observer, noon: Date): ComputedTwilight
   };
 }
 
-export function getSunAstronomicalData(lat: number, lon: number, date: Date = new Date()): SunMetrics {
+export function getSunAstronomicalData(
+  lat: number,
+  lon: number,
+  date: Date = new Date(),
+  utcOffsetSeconds?: number,
+  timeZone?: string
+): SunMetrics {
   const observer = new Astronomy.Observer(lat, lon, 0);
   const sunEquator = Astronomy.Equator(Astronomy.Body.Sun, date, observer, true, true);
   const sunHorizon = Astronomy.Horizon(date, observer, sunEquator.ra, sunEquator.dec, 'normal');
@@ -236,8 +265,18 @@ export function getSunAstronomicalData(lat: number, lon: number, date: Date = ne
   const haS = Math.floor(((haAbs - haH) * 60 - haM) * 60);
   const hourAngleStr = `${haSign}${String(haH).padStart(2, '0')}h ${String(haM).padStart(2, '0')}m ${String(haS).padStart(2, '0')}s`;
 
-  const noon = new Date(date);
-  noon.setHours(12, 0, 0, 0);
+  const fallbackOffsetSeconds = utcOffsetSeconds ?? -date.getTimezoneOffset() * 60;
+  const offsetAtDate = utcOffsetSecondsAt(timeZone, date.getTime(), fallbackOffsetSeconds);
+  const localDate = new Date(date.getTime() + offsetAtDate * 1000);
+  const noon = wallTimeToInstant(
+    localDate.getUTCFullYear(),
+    localDate.getUTCMonth() + 1,
+    localDate.getUTCDate(),
+    12,
+    0,
+    timeZone,
+    fallbackOffsetSeconds
+  );
   const rise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, +1, noon, -1);
   const set = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, -1, noon, +1);
   const transit = Astronomy.SearchHourAngle(Astronomy.Body.Sun, observer, 0, noon);
@@ -257,7 +296,7 @@ export function getSunAstronomicalData(lat: number, lon: number, date: Date = ne
   // Exact Lever-Coucher Arc Logic:
   // If isDay (Sun > horizon): current arc started at last sunrise (direction -1), ends at next sunset (direction +1)
   // If !isDay (Sun <= horizon, Night): current arc started at last sunset (direction -1), ends at next sunrise (direction +1)
-  const isDay = sunHorizon.altitude > 0;
+  const isDay = sunHorizon.altitude >= SUN_APPARENT_HORIZON_DEG;
   let startEvent: Date | null = null;
   let endEvent: Date | null = null;
   let startLabel: 'Lev' | 'Couch' = 'Lev';
@@ -292,15 +331,16 @@ export function getSunAstronomicalData(lat: number, lon: number, date: Date = ne
   const arc: ArcData = {
     isUp: isDay,
     startLabel,
-    startTimeStr: formatTimeHM(startEvent),
-    startSub: getDayRelativeLabel(startEvent, date),
+    startTimeStr: formatTimeHM(startEvent, fallbackOffsetSeconds / 60, timeZone),
+    startSub: getDayRelativeLabel(startEvent, date, fallbackOffsetSeconds / 60, timeZone),
     endLabel,
-    endTimeStr: formatTimeHM(endEvent),
-    endSub: getDayRelativeLabel(endEvent, date),
+    endTimeStr: formatTimeHM(endEvent, fallbackOffsetSeconds / 60, timeZone),
+    endSub: getDayRelativeLabel(endEvent, date, fallbackOffsetSeconds / 60, timeZone),
     progressRatio,
   };
 
-  const tw = computeTwilights(observer, noon);
+  const utcOffsetMinutes = fallbackOffsetSeconds / 60;
+  const tw = computeTwilights(observer, noon, utcOffsetMinutes, timeZone);
 
   let currentPhaseName = 'Journée en cours';
   if (sunHorizon.altitude > 0) {
@@ -326,10 +366,10 @@ export function getSunAstronomicalData(lat: number, lon: number, date: Date = ne
     azimuthDms: formatAzimuthDMS(sunHorizon.azimuth),
     distanceAU: sunEquator.dist.toFixed(4).replace('.', ',') + ' UA',
     zodiac,
-    transitStr: formatTimeHM(transitDate),
+    transitStr: formatTimeHM(transitDate, utcOffsetMinutes, timeZone),
     dayLengthStr,
-    riseStr: formatTimeHM(riseDate),
-    setStr: formatTimeHM(setDate),
+    riseStr: formatTimeHM(riseDate, utcOffsetMinutes, timeZone),
+    setStr: formatTimeHM(setDate, utcOffsetMinutes, timeZone),
     isDay,
     altitudeDeg: sunHorizon.altitude,
     azimuthDeg: sunHorizon.azimuth,
