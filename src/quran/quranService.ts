@@ -200,6 +200,16 @@ let sleepTimerInterval: any = null;
 let sleepTimerMode: number | 'end_of_surah' | null = null;
 let sleepTimerRemainingSec: number | null = null;
 
+function clearPlayerLockScreenControls(player: any) {
+  try {
+    if (typeof player.clearLockScreenControls === 'function') {
+      player.clearLockScreenControls();
+    }
+  } catch (err) {
+    console.warn('[quranService] Failed to clear lock screen controls:', err);
+  }
+}
+
 // Synchronize automatically with phone hardware buttons & external volume changes
 VolumeService.addListener((status) => {
   currentVolume = status.volume;
@@ -392,6 +402,7 @@ export async function setReciter(reciterId: string, reloadIfPlaying: boolean = t
 
   if (changed) {
     if (activePlayer) {
+      clearPlayerLockScreenControls(activePlayer);
       try {
         activePlayer.pause();
         activePlayer.remove();
@@ -415,11 +426,7 @@ export function setContinuousPlayback(enabled: boolean) {
 
 export async function stopQuranAudio() {
   if (activePlayer) {
-    try {
-      if (typeof activePlayer.clearLockScreenControls === 'function') {
-        activePlayer.clearLockScreenControls();
-      }
-    } catch { }
+    clearPlayerLockScreenControls(activePlayer);
     try {
       activePlayer.pause();
       activePlayer.remove();
@@ -531,6 +538,7 @@ export async function playAyah(
 ) {
   // Dispose of active player instance without resetting currentSurahNumber to null
   if (activePlayer) {
+    clearPlayerLockScreenControls(activePlayer);
     try {
       activePlayer.pause();
       activePlayer.remove();
@@ -581,24 +589,6 @@ export async function playAyah(
     );
     activePlayer = player;
 
-    // Note: setActiveForLockScreen nécessite que l'APK soit recompilé avec le service AndroidManifest.
-    // Désactivé temporairement pour éviter le toast rouge de LogBox dans Metro.
-    // L'audio en arrière-plan continue de fonctionner via shouldPlayInBackground: true.
-    /*
-    if (typeof player.setActiveForLockScreen === 'function') {
-      try {
-        const meta = getSurahMeta(surahNumber);
-        player.setActiveForLockScreen(true, {
-          title: meta ? `Sourate ${meta.romanized} (${meta.arabic}) - Verset ${ayahNumber}` : `Coran - Verset ${ayahNumber}`,
-          artist: reciter ? reciter.name : 'Wal-Asr Coran',
-          album: 'Saint Coran (Wal-Asr)',
-        });
-      } catch (lockErr) {
-        console.warn('[quranService] setActiveForLockScreen warning:', lockErr);
-      }
-    }
-    */
-
     if (VolumeService.isAvailable()) {
       applyPlayerVolume(player, 1.0, isAudioMuted);
     } else {
@@ -616,9 +606,11 @@ export async function playAyah(
     player.addListener('playbackStatusUpdate', async (status: any) => {
       if (!status) return;
 
-      if (status.isPlaying && !isAudioPlaying) {
-        isAudioPlaying = true;
-        isAudioLoading = false;
+      if (typeof status.isPlaying === 'boolean' && status.isPlaying !== isAudioPlaying) {
+        isAudioPlaying = status.isPlaying;
+        if (status.isPlaying) {
+          isAudioLoading = false;
+        }
         notifyAudioListeners();
       }
 
@@ -652,6 +644,26 @@ export async function playAyah(
     });
 
     player.play();
+    if (typeof player.setActiveForLockScreen === 'function') {
+      const meta = getSurahMeta(surahNumber);
+      try {
+        player.setActiveForLockScreen(
+          true,
+          {
+            title: meta
+              ? `${meta.romanized} · ${surahNumber}:${ayahNumber}`
+              : `Qur'an · ${surahNumber}:${ayahNumber}`,
+            artist: reciter ? reciter.name : 'Wal-Asr',
+            albumTitle: 'Wal-Asr - Saint Coran',
+          },
+          { showSeekBackward: true, showSeekForward: true }
+        );
+      } catch (lockErr) {
+        console.warn('[quranService] setActiveForLockScreen warning:', lockErr);
+      }
+    } else {
+      console.warn('[quranService] Lock screen controls are unavailable on this audio player');
+    }
     isAudioPlaying = true;
     isAudioLoading = false;
     notifyAudioListeners();
@@ -666,6 +678,7 @@ export async function playAyah(
  */
 export function setCurrentAyah(surahNumber: number, ayahNumber: number, reciterId?: string) {
   if (activePlayer) {
+    clearPlayerLockScreenControls(activePlayer);
     try {
       activePlayer.pause();
       activePlayer.remove();
@@ -813,5 +826,4 @@ export async function playEndOfSurah(surahNumber?: number) {
     setCurrentAyah(targetSurah, lastAyah, currentReciterId);
   }
 }
-
 

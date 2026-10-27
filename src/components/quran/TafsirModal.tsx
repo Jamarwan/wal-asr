@@ -338,8 +338,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   surahArabicTitle: {
-    fontFamily: 'Amiri_Bold',
+    fontFamily: 'KFGQPCHafs',
     fontSize: 20,
+    lineHeight: 40,
+    writingDirection: 'rtl',
   },
   closeBtn: {
     width: 32,
@@ -355,9 +357,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   arabicQuoteText: {
-    fontFamily: 'Amiri_Regular',
+    fontFamily: 'KFGQPCHafs',
     fontSize: 18,
-    lineHeight: 28,
+    lineHeight: 38,
     textAlign: 'right',
     writingDirection: 'rtl',
   },

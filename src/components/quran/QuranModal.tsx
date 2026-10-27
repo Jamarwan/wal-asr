@@ -2202,7 +2202,7 @@ export const QuranModal: React.FC<Props> = ({
                     borderRadius={36}
                     angle="diagonal"
                     innerBackgroundColor={theme.badgeBg}
-                    style={{ marginBottom: 16 }}
+                    style={{ width: 71, height: 71, alignSelf: 'center', marginBottom: 16 }}
                   >
                     <View style={styles.emptyIconCircle}>
                       <Ionicons name="bookmark-outline" size={32} color={theme.sectionBadgeIcon} />
@@ -2910,8 +2910,9 @@ const styles = StyleSheet.create({
   },
   heroArabicTitle: {
     fontSize: 34,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: 'bold',
+    fontFamily: 'KFGQPCHafs',
+    lineHeight: 64,
+    writingDirection: 'rtl',
     marginBottom: 4,
     textAlign: 'center',
   },
@@ -2950,9 +2951,10 @@ const styles = StyleSheet.create({
   },
   basmalahText: {
     fontSize: 26,
-    fontFamily: 'Outfit_600SemiBold',
-    fontWeight: '600',
+    fontFamily: 'KFGQPCHafs',
+    lineHeight: 52,
     textAlign: 'center',
+    writingDirection: 'rtl',
     marginBottom: 6,
   },
   basmalahTranslation: {
@@ -3046,8 +3048,9 @@ const styles = StyleSheet.create({
   },
   structureArabicTitle: {
     fontSize: 20,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: '700',
+    fontFamily: 'KFGQPCHafs',
+    lineHeight: 40,
+    writingDirection: 'rtl',
   },
   structureDesc: {
     fontSize: 13,
@@ -3094,8 +3097,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sajdaArabicText: {
-    fontFamily: 'Outfit_600SemiBold',
-    fontWeight: '600',
+    fontFamily: 'KFGQPCHafs',
     textAlign: 'right',
     writingDirection: 'rtl',
     marginVertical: 10,
@@ -3163,12 +3165,11 @@ const styles = StyleSheet.create({
   },
   favArabicText: {
     fontSize: 20,
-    fontFamily: 'Outfit_600SemiBold',
-    fontWeight: '600',
+    fontFamily: 'KFGQPCHafs',
     textAlign: 'right',
     writingDirection: 'rtl',
     marginVertical: 8,
-    lineHeight: 32,
+    lineHeight: 42,
   },
   favTranslationText: {
     fontFamily: 'Outfit_400Regular',

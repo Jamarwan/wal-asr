@@ -248,7 +248,14 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               language === 'ar' ? 'تغيير القارئ' : language === 'en' ? 'Change reciter' : 'Changer de récitateur'
             }
           >
-            <Text style={[styles.compactSurahTitle, { color: isDark ? '#FFF9E6' : '#FFFFFF' }]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.compactSurahTitle,
+                isRTL && styles.arabicSurahTitle,
+                { color: isDark ? '#FFF9E6' : '#FFFFFF' },
+              ]}
+              numberOfLines={1}
+            >
               {isRTL && surahMeta
                 ? `${surahMeta.arabic} · آية ${toArabicDigits(ayahNumber)}/${toArabicDigits(surahMeta.ayahCount)}`
                 : surahMeta
@@ -425,7 +432,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
           >
             <Ionicons name="book-outline" size={13} color="#F2E7D2" />
             <Text
-              style={[styles.surahPillText, { color: '#F2E7D2' }]}
+              style={[
+                styles.surahPillText,
+                isRTL && styles.arabicSurahPillText,
+                { color: '#F2E7D2' },
+              ]}
               numberOfLines={1}
             >
               {isRTL && surahMeta
@@ -1039,6 +1050,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     flexShrink: 1,
   },
+  arabicSurahPillText: {
+    fontFamily: 'KFGQPCHafs',
+    writingDirection: 'rtl',
+  },
   ayahPillInner: {
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -1203,6 +1218,10 @@ const styles = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     letterSpacing: 0.1,
+  },
+  arabicSurahTitle: {
+    fontFamily: 'KFGQPCHafs',
+    writingDirection: 'rtl',
   },
   compactReciterSub: {
     fontSize: 10.5,

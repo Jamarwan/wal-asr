@@ -475,8 +475,9 @@ const styles = StyleSheet.create({
   },
   arabicTitle: {
     fontSize: 22,
-    fontFamily: 'Outfit_700Bold',
-    fontWeight: 'bold',
+    fontFamily: 'KFGQPCHafs',
+    lineHeight: 42,
+    writingDirection: 'rtl',
     textAlign: 'right',
     paddingRight: 4,
   },
