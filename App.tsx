@@ -1322,8 +1322,8 @@ function MainScreen({
               <SunDetailView
                 lat={activeLat}
                 lon={activeLon}
-                timeZone={activeTimeZone}
-                utcOffsetSeconds={activeOffsetSeconds}
+              timeZone={activeTimeZone}
+              utcOffsetSeconds={activeOffsetSeconds}
                 language={settings.language}
                 weather={weather}
                 temperatureUnit={settings.temperatureUnit}
