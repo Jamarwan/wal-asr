@@ -1,0 +1,293 @@
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
+index f7c4364..9908cef 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
+@@ -161,6 +161,10 @@ class AudioPlayer(
+     }
+   }
+ 
++  fun emitLockScreenControl(action: String) {
++    emit("mediaControl", mapOf("action" to action))
++  }
++
+   private fun startUpdating() {
+     updateJob?.cancel()
+     updateJob = flow {
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt
+index 1d9541e..14a2841 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt
+@@ -5,7 +5,6 @@ import android.os.Build
+ import expo.modules.kotlin.records.Field
+ import expo.modules.kotlin.records.Record
+ import expo.modules.kotlin.types.Enumerable
+-import java.net.URL
+ 
+ class AudioSource(
+   @Field val uri: String?,
+@@ -43,7 +42,7 @@ class Metadata(
+   @Field val title: String?,
+   @Field val artist: String?,
+   @Field val albumTitle: String?,
+-  @Field val artworkUrl: URL?
++  @Field val artworkUrl: String?
+ ) : Record
+ 
+ enum class AndroidOutputFormat(val value: String) : Enumerable {
+@@ -101,7 +100,9 @@ enum class LockScreenButtons(val value: Int) : Enumerable {
+ 
+ class AudioLockScreenOptions(
+   @Field val showSeekForward: Boolean,
+-  @Field val showSeekBackward: Boolean
++  @Field val showSeekBackward: Boolean,
++  @Field val showPreviousTrack: Boolean = false,
++  @Field val showNextTrack: Boolean = false
+ ) : Record
+ 
+ enum class InterruptionMode(val value: String) : Enumerable {
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+index f32f2d0..9b971ce 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
+@@ -12,6 +12,7 @@ import android.graphics.BitmapFactory
+ import android.os.Build
+ import android.os.Bundle
+ import android.os.IBinder
++import android.util.Log
+ import androidx.annotation.OptIn
+ import androidx.core.app.NotificationCompat
+ import androidx.media3.common.Player
+@@ -33,6 +34,7 @@ import kotlinx.coroutines.cancel
+ import kotlinx.coroutines.isActive
+ import kotlinx.coroutines.launch
+ import java.lang.ref.WeakReference
++import java.io.IOException
+ import java.net.URL
+ 
+ @OptIn(UnstableApi::class)
+@@ -43,7 +45,7 @@ class AudioControlsService : MediaSessionService() {
+   private var currentPlayer: AudioPlayer? = null
+   private var currentOptions: AudioLockScreenOptions? = null
+   private val scope = CoroutineScope(Dispatchers.IO)
+-  private var currentArtworkUrl: URL? = null
++  private var currentArtworkUrl: String? = null
+   private var currentArtwork: Bitmap? = null
+   private var artworkLoadJob: Job? = null
+   private val notificationId: Int
+@@ -75,6 +77,8 @@ class AudioControlsService : MediaSessionService() {
+ 
+         ACTION_SEEK_FORWARD -> currentPlayerRef.seekTo(currentPlayerRef.currentPosition + SEEK_INTERVAL_MS)
+         ACTION_SEEK_BACKWARD -> currentPlayerRef.seekTo(currentPlayerRef.currentPosition - SEEK_INTERVAL_MS)
++        ACTION_PREVIOUS_TRACK -> currentPlayer?.emitLockScreenControl("previousTrack")
++        ACTION_NEXT_TRACK -> currentPlayer?.emitLockScreenControl("nextTrack")
+       }
+     }
+ 
+@@ -143,6 +147,17 @@ class AudioControlsService : MediaSessionService() {
+       val compactViewIndices = mutableListOf<Int>()
+       var currentIndex = 0
+ 
++      if (currentOptions?.showPreviousTrack == true) {
++        builder.addAction(
++          NotificationCompat.Action(
++            androidx.media3.session.R.drawable.media3_icon_previous,
++            "Previous",
++            buildActionPendingIntent(ACTION_PREVIOUS_TRACK)
++          )
++        )
++        currentIndex++
++      }
++
+       if (currentOptions?.showSeekBackward == true) {
+         builder.addAction(
+           NotificationCompat.Action(
+@@ -178,6 +193,17 @@ class AudioControlsService : MediaSessionService() {
+           )
+         )
+         compactViewIndices.add(currentIndex)
++        currentIndex++
++      }
++
++      if (currentOptions?.showNextTrack == true) {
++        builder.addAction(
++          NotificationCompat.Action(
++            androidx.media3.session.R.drawable.media3_icon_next,
++            "Next",
++            buildActionPendingIntent(ACTION_NEXT_TRACK)
++          )
++        )
+       }
+ 
+       style.setShowActionsInCompactView(*compactViewIndices.toIntArray())
+@@ -191,6 +217,17 @@ class AudioControlsService : MediaSessionService() {
+     val session = mediaSession ?: return
+     val mediaButtons = mutableListOf<CommandButton>()
+ 
++    if (currentOptions?.showPreviousTrack == true) {
++      mediaButtons.add(
++        CommandButton.Builder(CommandButton.ICON_PREVIOUS)
++          .setDisplayName("Previous")
++          .setEnabled(true)
++          .setSessionCommand(SessionCommand(ACTION_PREVIOUS_TRACK, Bundle.EMPTY))
++          .setSlots(CommandButton.SLOT_BACK)
++          .build()
++      )
++    }
++
+     // Add seek backward button if enabled
+     if (currentOptions?.showSeekBackward == true) {
+       mediaButtons.add(
+@@ -198,7 +235,7 @@ class AudioControlsService : MediaSessionService() {
+           .setDisplayName("Seek Backward")
+           .setEnabled(true)
+           .setSessionCommand(SessionCommand(ACTION_SEEK_BACKWARD, Bundle.EMPTY))
+-          .setSlots(CommandButton.SLOT_BACK)
++          .setSlots(CommandButton.SLOT_BACK_SECONDARY)
+           .build()
+       )
+     }
+@@ -220,6 +257,17 @@ class AudioControlsService : MediaSessionService() {
+           .setDisplayName("Seek Forward")
+           .setEnabled(true)
+           .setSessionCommand(SessionCommand(ACTION_SEEK_FORWARD, Bundle.EMPTY))
++          .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
++          .build()
++      )
++    }
++
++    if (currentOptions?.showNextTrack == true) {
++      mediaButtons.add(
++        CommandButton.Builder(CommandButton.ICON_NEXT)
++          .setDisplayName("Next")
++          .setEnabled(true)
++          .setSessionCommand(SessionCommand(ACTION_NEXT_TRACK, Bundle.EMPTY))
+           .setSlots(CommandButton.SLOT_FORWARD)
+           .build()
+       )
+@@ -299,7 +347,14 @@ class AudioControlsService : MediaSessionService() {
+       appContext?.mainQueue?.launch {
+         val context = appContext?.reactContext ?: return@launch
+         val session = MediaSession.Builder(context, player.ref)
+-          .setCallback(AudioMediaSessionCallback())
++          .setCallback(
++            AudioMediaSessionCallback { action ->
++              when (action) {
++                ACTION_PREVIOUS_TRACK -> player.emitLockScreenControl("previousTrack")
++                ACTION_NEXT_TRACK -> player.emitLockScreenControl("nextTrack")
++              }
++            }
++          )
+           .build()
+ 
+         // Replace the basic media session with a session connected to our playback service.
+@@ -388,20 +443,33 @@ class AudioControlsService : MediaSessionService() {
+     clearSessionInternal()
+   }
+ 
+-  private fun loadArtworkFromUrl(url: URL, callback: (Bitmap?) -> Unit) {
++  private fun loadArtworkFromUrl(url: String, callback: (Bitmap?) -> Unit) {
+     if (url != currentArtworkUrl) {
+       currentArtworkUrl = url
+       artworkLoadJob?.cancel()
+ 
+       artworkLoadJob = scope.launch {
+         try {
+-          val inputStream = url.openConnection().getInputStream()
+-          val bitmap = BitmapFactory.decodeStream(inputStream)
++          val bitmap = if (
++            url.startsWith("http://") ||
++            url.startsWith("https://") ||
++            url.startsWith("file://")
++          ) {
++            URL(url).openConnection().getInputStream().use(BitmapFactory::decodeStream)
++          } else {
++            val resourceId = resources.getIdentifier(url, "drawable", packageName)
++            if (resourceId == 0) {
++              throw IOException("Android drawable resource '$url' was not found.")
++            }
++            BitmapFactory.decodeResource(resources, resourceId)
++              ?: throw IOException("Android drawable resource '$url' could not be decoded.")
++          }
+ 
+           if (isActive) {
+             callback(bitmap)
+           }
+         } catch (e: Exception) {
++          Log.w("AudioControlsService", "Failed to load media artwork '$url'.", e)
+           if (isActive) {
+             callback(null)
+           }
+@@ -463,6 +531,8 @@ class AudioControlsService : MediaSessionService() {
+ 
+     const val ACTION_SEEK_FORWARD = "expo.modules.audio.action.SEEK_FORWARD"
+     const val ACTION_SEEK_BACKWARD = "expo.modules.audio.action.SEEK_BACKWARD"
++    const val ACTION_PREVIOUS_TRACK = "expo.modules.audio.action.PREVIOUS_TRACK"
++    const val ACTION_NEXT_TRACK = "expo.modules.audio.action.NEXT_TRACK"
+ 
+     const val SEEK_INTERVAL_MS = 10000L
+   }
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
+index 839aaef..e0118b4 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioMediaSessionCallback.kt
+@@ -10,7 +10,9 @@ import androidx.media3.common.util.UnstableApi
+ import com.google.common.util.concurrent.ListenableFuture
+ 
+ @OptIn(UnstableApi::class)
+-class AudioMediaSessionCallback : MediaSession.Callback {
++class AudioMediaSessionCallback(
++  private val onTrackNavigation: (String) -> Unit
++) : MediaSession.Callback {
+   override fun onConnect(
+     session: MediaSession,
+     controller: MediaSession.ControllerInfo
+@@ -35,6 +37,8 @@ class AudioMediaSessionCallback : MediaSession.Callback {
+           MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+             .add(SessionCommand(AudioControlsService.ACTION_SEEK_BACKWARD, Bundle.EMPTY))
+             .add(SessionCommand(AudioControlsService.ACTION_SEEK_FORWARD, Bundle.EMPTY))
++            .add(SessionCommand(AudioControlsService.ACTION_PREVIOUS_TRACK, Bundle.EMPTY))
++            .add(SessionCommand(AudioControlsService.ACTION_NEXT_TRACK, Bundle.EMPTY))
+             .build()
+         )
+         .build()
+@@ -56,6 +60,8 @@ class AudioMediaSessionCallback : MediaSession.Callback {
+       AudioControlsService.ACTION_SEEK_BACKWARD -> {
+         session.player.seekTo(session.player.currentPosition - AudioControlsService.SEEK_INTERVAL_MS)
+       }
++      AudioControlsService.ACTION_PREVIOUS_TRACK,
++      AudioControlsService.ACTION_NEXT_TRACK -> onTrackNavigation(command.customAction)
+     }
+     return super.onCustomCommand(session, controller, command, args)
+   }
+diff --git a/node_modules/expo-audio/src/AudioConstants.ts b/node_modules/expo-audio/src/AudioConstants.ts
+index 72a157c..9071a82 100644
+--- a/node_modules/expo-audio/src/AudioConstants.ts
++++ b/node_modules/expo-audio/src/AudioConstants.ts
+@@ -3,6 +3,14 @@
+  * Options for configuring which playback controls should be displayed on the lock screen.
+  */
+ export type AudioLockScreenOptions = {
++  /**
++   * Whether the previous track button should be displayed on the lock screen.
++   */
++  showPreviousTrack?: boolean;
++  /**
++   * Whether the next track button should be displayed on the lock screen.
++   */
++  showNextTrack?: boolean;
+   /**
+    * Whether the seek forward button should be displayed on the lock screen.
+    */
+diff --git a/node_modules/expo-audio/src/AudioModule.types.ts b/node_modules/expo-audio/src/AudioModule.types.ts
+index f5b3dee..7fb83c2 100644
+--- a/node_modules/expo-audio/src/AudioModule.types.ts
++++ b/node_modules/expo-audio/src/AudioModule.types.ts
+@@ -277,6 +277,8 @@ export type AudioEvents = {
+   playbackStatusUpdate(status: AudioStatus): void;
+   /** Fired when audio sampling is enabled and new sample data is available. */
+   audioSampleUpdate(data: AudioSample): void;
++  /** Fired when a custom media control is pressed on the lock screen. */
++  mediaControl(action: { action: 'previousTrack' | 'nextTrack' }): void;
+ };
+ 
+ export declare class AudioRecorder extends SharedObject<RecordingEvents> {

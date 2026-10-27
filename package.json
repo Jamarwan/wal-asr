@@ -1,8 +1,18 @@
 {
   "name": "wal-asr",
-  "version": "1.2.8",
+  "version": "1.2.9",
   "main": "index.js",
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-audio"
+        ]
+      }
+    }
+  },
   "scripts": {
+    "postinstall": "patch-package",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
@@ -58,6 +68,7 @@
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@types/react": "~19.2.0",
+    "patch-package": "^8.0.1",
     "typescript": "^5.3.3"
   },
   "private": true,

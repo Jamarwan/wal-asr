@@ -1925,7 +1925,7 @@ export default function App() {
       (newPartial.goldTheme !== undefined && newPartial.goldTheme !== previousSettings.goldTheme)
     ) {
       refreshQuranLockScreenMetadata().catch((err) => {
-        console.warn('[App] Failed to refresh Quran media artwork after theme change:', err);
+        console.warn('[App] Failed to refresh St Coran media artwork after theme change:', err);
       });
     }
   };

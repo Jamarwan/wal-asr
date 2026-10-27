@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Asset } from 'expo-asset';
-import { AppState, Appearance } from 'react-native';
+import { Appearance } from 'react-native';
 import { SURAH_LOADERS } from './surahLoaders';
 import { SURAHS_CATALOG, getSurahMeta } from './surahsCatalog';
 import { AyahData, QuranAudioStatus, Reciter, SurahDetail, SurahMeta } from './types';
@@ -187,6 +187,7 @@ async function ensureAudioModeConfigured() {
 
 let activePlayer: any = null;
 let playbackStatusSubscription: { remove: () => void } | null = null;
+let mediaControlSubscription: { remove: () => void } | null = null;
 let playbackGeneration = 0;
 let lockScreenControlsActive = false;
 let currentReciterId = normalizeReciterId(getSettings()?.quranSettings?.reciterId);
@@ -215,7 +216,11 @@ function clearPlayerLockScreenControls(player: any) {
   }
 }
 
-const LOCK_SCREEN_OPTIONS = { showSeekBackward: true, showSeekForward: true };
+const LOCK_SCREEN_OPTIONS = {
+  showPreviousTrack: true,
+  showNextTrack: true,
+};
+
 const QURAN_MEDIA_ARTWORKS = {
   dark: require('../../assets/quran-media-artwork-dark.png'),
   celeste: require('../../assets/quran-media-artwork-light-celeste.png'),
@@ -249,25 +254,17 @@ async function getQuranMediaArtworkUrl(): Promise<string> {
   return asset.localUri;
 }
 
-async function getQuranLockScreenMetadata(
-  surahNumber: number,
-  ayahNumber: number,
-  reciterId: string
-) {
+async function getQuranLockScreenMetadata(surahNumber: number, ayahNumber: number) {
   const meta = getSurahMeta(surahNumber);
-  const reciter = getReciter(reciterId);
   const metadata = {
     title: meta
       ? `${meta.romanized} · ${surahNumber}:${ayahNumber}`
       : `Qur'an · ${surahNumber}:${ayahNumber}`,
-    artist: reciter ? reciter.name : 'Wal-Asr',
-    albumTitle: 'Wal-Asr · Saint Coran',
   };
-
   try {
     return { ...metadata, artworkUrl: await getQuranMediaArtworkUrl() };
   } catch (err) {
-    console.warn('[quranService] Failed to load Quran media artwork:', err);
+    console.warn('[quranService] Failed to load St Coran media artwork:', err);
     return metadata;
   }
 }
@@ -276,7 +273,6 @@ export async function refreshQuranLockScreenMetadata(): Promise<void> {
   const player = activePlayer;
   const surahNumber = currentSurahNumber;
   const ayahNumber = currentAyahNumber;
-  const reciterId = currentReciterId;
   const generation = playbackGeneration;
   if (
     !player ||
@@ -288,12 +284,8 @@ export async function refreshQuranLockScreenMetadata(): Promise<void> {
     return;
   }
 
-  const metadata = await getQuranLockScreenMetadata(surahNumber, ayahNumber, reciterId);
-  if (
-    player === activePlayer &&
-    generation === playbackGeneration &&
-    lockScreenControlsActive
-  ) {
+  const metadata = await getQuranLockScreenMetadata(surahNumber, ayahNumber);
+  if (player === activePlayer && generation === playbackGeneration && lockScreenControlsActive) {
     player.setActiveForLockScreen(true, metadata, LOCK_SCREEN_OPTIONS);
   }
 }
@@ -306,18 +298,12 @@ Appearance.addChangeListener(() => {
   }
 });
 
-AppState.addEventListener('change', (state) => {
-  if (state === 'active' && getSettings().themeMode === 'auto') {
-    refreshQuranLockScreenMetadata().catch((err) => {
-      console.warn('[quranService] Failed to refresh media artwork on foreground:', err);
-    });
-  }
-});
-
 function disposeActivePlayer() {
   playbackGeneration += 1;
   playbackStatusSubscription?.remove();
   playbackStatusSubscription = null;
+  mediaControlSubscription?.remove();
+  mediaControlSubscription = null;
   if (!activePlayer) return;
 
   if (lockScreenControlsActive) {
@@ -441,16 +427,8 @@ export async function restoreLastQuranPosition(): Promise<{ surahNumber: number;
     ? Math.max(1, Math.min(savedPosition.ayahNumber, surahMeta.ayahCount))
     : 1;
 
-  currentSurahNumber = surahNumber;
-  currentAyahNumber = ayahNumber;
   lastKnownSurahNumber = surahNumber;
   lastKnownAyahNumber = ayahNumber;
-  currentAudioPositionMs = 0;
-  currentActiveWordIndex = null;
-  isAudioPlaying = false;
-  isAudioLoading = false;
-  isStandaloneAyah = false;
-  notifyAudioListeners();
 
   if (surahNumber !== savedPosition.surahNumber || ayahNumber !== savedPosition.ayahNumber) {
     await saveLastQuranPosition(surahNumber, ayahNumber);
@@ -733,6 +711,16 @@ export async function playAyah(
         { keepAudioSessionActive: true, updateInterval: 250 }
       );
       activePlayer = player;
+      mediaControlSubscription = player.addListener(
+        'mediaControl',
+        ({ action }: { action: 'previousTrack' | 'nextTrack' }) => {
+          if (action === 'previousTrack') {
+            void playPreviousAyah();
+          } else {
+            void playNextAyah();
+          }
+        }
+      );
     }
 
     if (VolumeService.isAvailable()) {
@@ -798,14 +786,12 @@ export async function playAyah(
       }
     });
 
-    const metadata = await getQuranLockScreenMetadata(surahNumber, ayahNumber, currentReciterId);
     if (generation !== playbackGeneration || player !== activePlayer) return;
-
     if (typeof player.setActiveForLockScreen === 'function') {
       try {
         player.setActiveForLockScreen(
           true,
-          metadata,
+          await getQuranLockScreenMetadata(surahNumber, ayahNumber),
           LOCK_SCREEN_OPTIONS
         );
         lockScreenControlsActive = true;
