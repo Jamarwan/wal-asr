@@ -22,6 +22,7 @@ import {
 import { getMoonView } from './moonDisplay';
 import { BRIGHT_STARS } from './celestialService';
 import { STAR_SPECTRA } from '../components/StarAstroIcon';
+import { buildPolylinePath } from './skyPath';
 
 const DEG2RAD = Math.PI / 180;
 
@@ -365,7 +366,6 @@ function computeRealDiurnalArc(
 
             prevSample = { t, alt: h.altitude, az: h.azimuth };
         }
-        pts.sort((a, b) => a[0] - b[0]);
         return pts;
     } catch {
         return [];
@@ -724,7 +724,21 @@ export function computeSkyBodies(
 // ───────────────────────── Rendu SVG ─────────────────────────
 function arcPath(points: Array<[number, number]>): string {
     if (points.length < 2) return '';
-    return 'M' + points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L');
+    const zenithY = Math.min(...points.map(([, y]) => y));
+    return buildPolylinePath(
+        points.map(([x, y], index) => {
+            if (index === 0) return { x, y, visible: true };
+
+            const [previousX, previousY] = points[index - 1];
+            const jump = Math.abs(x - previousX);
+            const crossesZenith = jump <= 360 &&
+                y <= zenithY + 12 &&
+                previousY <= zenithY + 12;
+
+            return { x, y, visible: jump <= 100 || crossesZenith };
+        }),
+        360
+    );
 }
 
 /**
