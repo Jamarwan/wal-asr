@@ -15,6 +15,7 @@ Une mise à jour corrective qui harmonise les décomptes de prière et améliore
 
 ### 🎨 Stabilité & ergonomie
 - Mise à jour plus cohérente des widgets lors des alarmes de rafraîchissement déjà programmées.
+- Affichage des températures minimales et maximales du jour dans la carte de l’Observatoire de la Kaaba, avec libellés en français, anglais et arabe.
 
 ---
 
@@ -23,7 +24,7 @@ Une mise à jour corrective qui harmonise les décomptes de prière et améliore
 - **Synchronisation des versions** : alignement dans `app.json`, `package.json`, `package-lock.json`, `android/app/build.gradle` et `SettingsModal.tsx`.
 - **Validation TypeScript** : `npm run typecheck`.
 - **Validation Android** : compilation Kotlin Gradle.
-- **Distribution** : publication Android déclenchée par le tag GitHub `v1.1.8`.
+- **Distribution** : republication Android de la version existante `v1.1.8`, sans changement de version.
 
 ---
 
