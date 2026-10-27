@@ -1,8 +1,13 @@
 import * as Astronomy from 'astronomy-engine';
-import { getSubSolarRegion, calculateSolarParallacticAngle, getSolarPPositionAngle } from './nasaSolarService';
+import {
+  getSubSolarRegion,
+  calculateSolarParallacticAngle,
+  getSolarAxisNodeLongitude,
+  getSolarPPositionAngle,
+} from './nasaSolarService';
 
-export interface JplHorizonsSolarData {
-  // Coordonnées Équatoriales de la date (JPL DE440)
+export interface SolarEphemerisData {
+  // Coordonnées topocentriques équatoriales vraies de la date.
   rightAscensionHms: string;
   declinationDms: string;
   rightAscensionHours: number;
@@ -35,23 +40,23 @@ export interface JplHorizonsSolarData {
 
 const SPEED_OF_LIGHT_KM_S = 299792.458;
 const AU_KM = 149597870.7;
-const SOLAR_RADIUS_KM = 696340.0;
+const SOLAR_RADIUS_KM = 695700.0;
 const EARTH_RADIUS_KM = 6371.0;
 
 function formatHMS(hours: number): string {
-  const normalized = ((hours % 24) + 24) % 24;
-  const h = Math.floor(normalized);
-  const m = Math.floor((normalized - h) * 60);
-  const s = ((normalized - h) * 60 - m) * 60;
+  const tenthsOfSecond = Math.round((((hours % 24) + 24) % 24) * 36000) % 864000;
+  const h = Math.floor(tenthsOfSecond / 36000);
+  const m = Math.floor((tenthsOfSecond % 36000) / 600);
+  const s = (tenthsOfSecond % 600) / 10;
   return `${h}h ${String(m).padStart(2, '0')}m ${s.toFixed(1).padStart(4, '0')}s`;
 }
 
 function formatDMS(deg: number): string {
   const sign = deg < 0 ? '-' : '+';
-  const abs = Math.abs(deg);
-  const d = Math.floor(abs);
-  const m = Math.floor((abs - d) * 60);
-  const s = Math.round(((abs - d) * 60 - m) * 60);
+  const totalArcSeconds = Math.round(Math.abs(deg) * 3600);
+  const d = Math.floor(totalArcSeconds / 3600);
+  const m = Math.floor((totalArcSeconds % 3600) / 60);
+  const s = totalArcSeconds % 60;
   return `${sign}${d}°${String(m).padStart(2, '0')}'${String(s).padStart(2, '0')}"`;
 }
 
@@ -78,51 +83,60 @@ function calculateGreatCircleDistanceKm(
 }
 
 /**
- * Calcule les éphémérides solaires conformes à la norme JPL Horizons (DE440)
- * pour un observateur terrestre donné à un instant T.
+ * Calcule une éphéméride solaire avec Astronomy Engine pour un observateur et un instant donnés.
+ * Astronomy Engine n'est pas JPL Horizons et n'utilise pas les éphémérides DE440.
  */
-export function computeJplHorizonsSolarEphemeris(
+export function computeSolarEphemeris(
   lat: number,
   lon: number,
   date: Date = new Date()
-): JplHorizonsSolarData {
+): SolarEphemerisData {
   const observer = new Astronomy.Observer(lat, lon, 0);
 
-  // 1. Équateur de la date avec aberration astronomique complète
-  const sunEq = Astronomy.Equator(Astronomy.Body.Sun, date, observer, false, true);
+  // 1. Coordonnées locales de date, cohérentes avec le temps sidéral apparent.
+  const sunEq = Astronomy.Equator(Astronomy.Body.Sun, date, observer, true, true);
+  const sunGeoVector = Astronomy.GeoVector(Astronomy.Body.Sun, date, true);
+  const sunGeoVectorOfDate = Astronomy.RotateVector(
+    Astronomy.Rotation_EQJ_EQD(date),
+    sunGeoVector
+  );
+  const sunGeoEq = Astronomy.EquatorFromVector(sunGeoVectorOfDate);
 
   const rightAscensionHours = sunEq.ra;
   const declinationDeg = sunEq.dec;
-  const distAu = sunEq.dist;
+  const distAu = sunGeoVector.Length();
   const distKm = distAu * AU_KM;
 
-  // 2. Vitesse radiale (dérivée temporelle sur dt = 60s)
-  const dtSeconds = 60;
-  const datePlus = new Date(date.getTime() + dtSeconds * 1000);
-  const sunEqPlus = Astronomy.Equator(Astronomy.Body.Sun, datePlus, observer, false, true);
-  const distKmPlus = sunEqPlus.dist * AU_KM;
-  const radialVelocityKmS = (distKmPlus - distKm) / dtSeconds;
+  // 2. Vitesse radiale géocentrique; une différence centrée élimine le biais avant/arrière.
+  const halfIntervalSeconds = 30;
+  const dateMinus = new Date(date.getTime() - halfIntervalSeconds * 1000);
+  const datePlus = new Date(date.getTime() + halfIntervalSeconds * 1000);
+  const distKmMinus = Astronomy.GeoVector(Astronomy.Body.Sun, dateMinus, true).Length() * AU_KM;
+  const distKmPlus = Astronomy.GeoVector(Astronomy.Body.Sun, datePlus, true).Length() * AU_KM;
+  const radialVelocityKmS = (distKmPlus - distKmMinus) / (2 * halfIntervalSeconds);
 
   // 3. Temps-lumière (Light-Time)
   const lightTimeSec = distKm / SPEED_OF_LIGHT_KM_S;
-  const ltMin = Math.floor(lightTimeSec / 60);
-  const ltSec = lightTimeSec % 60;
+  const lightTimeTenths = Math.round(lightTimeSec * 10);
+  const ltMin = Math.floor(lightTimeTenths / 600);
+  const ltSec = (lightTimeTenths % 600) / 10;
   const lightTimeStr = `${ltMin}m ${ltSec.toFixed(1)}s`;
 
   // 4. Diamètre angulaire apparent
   const angularDiameterRad = 2 * Math.asin(SOLAR_RADIUS_KM / distKm);
   const angularDiameterArcMin = (angularDiameterRad * 180 * 60) / Math.PI;
-  const diamMin = Math.floor(angularDiameterArcMin);
-  const diamSec = (angularDiameterArcMin - diamMin) * 60;
+  const diameterTenthsArcSec = Math.round(angularDiameterArcMin * 600);
+  const diamMin = Math.floor(diameterTenthsArcSec / 600);
+  const diamSec = (diameterTenthsArcSec % 600) / 10;
   const angularDiameterStr = `${diamMin}' ${diamSec.toFixed(1)}"`;
 
   // 5. Sous-point Solaire Terrestre (Zénith direct 90.0°)
   const siderealHours = Astronomy.SiderealTime(date);
-  const sunGhaDeg = (siderealHours * 15 - sunEq.ra * 15 + 360) % 360;
+  const sunGhaDeg = (siderealHours * 15 - sunGeoEq.ra * 15 + 360) % 360;
   let subSolarLon = -sunGhaDeg;
   while (subSolarLon < -180) subSolarLon += 360;
   while (subSolarLon > 180) subSolarLon -= 360;
-  const subSolarLat = declinationDeg;
+  const subSolarLat = sunGeoEq.dec;
 
   const latHem = subSolarLat >= 0 ? 'N' : 'S';
   const lonHem = subSolarLon >= 0 ? 'E' : 'W';
@@ -136,11 +150,13 @@ export function computeJplHorizonsSolarEphemeris(
   // Formule complète de l'angle de position P du pôle nord solaire par rapport au nord céleste (Meeus chap. 29)
   const polePosAngleDeg = getSolarPPositionAngle(date);
 
-  // B0 (Latitude héliographique du centre du disque terrestre)
-  // Inclinaison de l'axe de rotation du Soleil (I = 7.25°, nœud ascendant Omega = 75.76°)
+  // B0 (latitude héliographique du centre du disque) avec le nœud de l'axe à l'époque.
   const sunEcl = Astronomy.SunPosition(date);
   const lambdaDeg = sunEcl.elon;
-  const sinB0 = Math.sin(((lambdaDeg - 75.76) * Math.PI) / 180) * Math.sin((7.25 * Math.PI) / 180);
+  const nodeLongitudeDeg = getSolarAxisNodeLongitude(date);
+  const sinB0 =
+    Math.sin(((lambdaDeg - nodeLongitudeDeg) * Math.PI) / 180) *
+    Math.sin((7.25 * Math.PI) / 180);
   const heliographicLatDeg = (Math.asin(sinB0) * 180) / Math.PI;
 
   // 7. Angle Parallactique (q)

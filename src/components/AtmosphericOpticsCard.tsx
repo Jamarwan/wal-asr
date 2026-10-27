@@ -14,12 +14,13 @@ import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
 import { SupportedLanguage, toArabicDigits, formatDmsString } from '../lib/i18n/translations';
 import {
+  DEFAULT_ATMOSPHERE,
   getApparentAltitude,
   getAtmosphericRefraction,
   calculateOpticalAirmass,
   calculateAtmosphericExtinction,
 } from '../lib/astronomyPhysics';
-import { formatDMS } from '../lib/astronomyMetrics';
+import { formatDMS, SUNRISE_GEOMETRIC_ALTITUDE_DEG } from '../lib/astronomyMetrics';
 import { CurrentWeather, TemperatureUnit, formatTemperature } from '../lib/weatherService';
 
 if (
@@ -63,22 +64,21 @@ export const AtmosphericOpticsCard: React.FC<AtmosphericOpticsCardProps> = ({
     atmosphericWeather?.tempC
   );
   const refractionArcmin = getAtmosphericRefraction(
-    sunAltitudeDeg,
+    apparentAlt,
     atmosphericWeather?.surfacePressureHpa,
     atmosphericWeather?.tempC
   ) ?? 0;
-  const airmass = calculateOpticalAirmass(Math.max(0.1, apparentAlt)) ?? 1.0;
+  const solarPathVisible = sunAltitudeDeg >= SUNRISE_GEOMETRIC_ALTITUDE_DEG;
+  const airmass = solarPathVisible ? calculateOpticalAirmass(apparentAlt) : null;
   const aod = atmosphericWeather?.aerosolOpticalDepth ?? 0.15;
-  const extinction = calculateAtmosphericExtinction(
-    Math.max(0.1, apparentAlt),
-    aod
-  );
-  const extinctionMag = extinction?.totalExtinctionMag ?? 0.2;
+  const dust = atmosphericWeather?.dustUgM3 ?? DEFAULT_ATMOSPHERE.dustUgM3;
+  const extinction = solarPathVisible ? calculateAtmosphericExtinction(apparentAlt, aod, dust) : null;
+  const extinctionMag = extinction?.totalExtinctionMag;
   const refractionDms = `+${Math.floor(refractionArcmin)}'${String(Math.round((refractionArcmin % 1) * 60)).padStart(2, '0')}"`;
   const apparentAltDms = formatDMS(apparentAlt);
 
   const dni = atmosphericWeather?.directNormalIrradianceWm2;
-  const pressure = atmosphericWeather?.surfacePressureHpa != null ? Math.round(atmosphericWeather.surfacePressureHpa) : 1013;
+  const pressure = atmosphericWeather?.surfacePressureHpa;
   const temp = atmosphericWeather?.tempC != null ? formatTemperature(atmosphericWeather.tempC, temperatureUnit) : null;
 
   return (
@@ -144,6 +144,19 @@ export const AtmosphericOpticsCard: React.FC<AtmosphericOpticsCardProps> = ({
                 : 'PHYSIQUE & OPTIQUE ATMOSPHÉRIQUE'}
             </Text>
           </View>
+          <Text style={[styles.metricSub, { color: theme.textMuted, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' }]}>
+            {atmosphericWeather
+                ? (language === 'ar'
+                  ? 'مدخلات نموذج الطقس؛ تُستخدم القيم المرجعية عند غياب البيانات'
+                  : language === 'en'
+                    ? 'Weather-model inputs; reference values are used when data is unavailable'
+                    : 'Entrées du modèle météo; valeurs de référence si une donnée manque')
+                : (language === 'ar'
+                  ? 'بيانات الطقس غير متاحة؛ تُستخدم أجواء مرجعية'
+                  : language === 'en'
+                    ? 'Weather data unavailable; standard atmosphere used'
+                    : 'Données météo indisponibles; atmosphère standard utilisée')}
+          </Text>
 
           {/* Grille 2x2 des Métriques Atmosphériques */}
           <View style={styles.metricsGrid}>
@@ -161,10 +174,16 @@ export const AtmosphericOpticsCard: React.FC<AtmosphericOpticsCardProps> = ({
                   {language === 'ar' ? 'الارتفاع الظاهري (انكسار)' : language === 'en' ? 'Apparent Alt. (Refracted)' : 'Altitude Apparente'}
                 </Text>
                 <Text style={[styles.metricVal, { color: theme.cyan }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {isRTL ? formatDmsString(apparentAltDms, true) : apparentAltDms}
+                  {solarPathVisible
+                    ? (isRTL ? formatDmsString(apparentAltDms, true) : apparentAltDms)
+                    : (language === 'ar' ? 'تحت الأفق' : language === 'en' ? 'Below horizon' : 'Sous l’horizon')}
                 </Text>
                 <Text style={[styles.metricSub, { color: isDark ? theme.emeraldLight : '#006272' }]}>
-                  {language === 'ar' ? `انكسار : ${toArabicDigits(refractionDms)}` : `Réfraction : ${refractionDms}`}
+                  {language === 'ar'
+                    ? `انكسار : ${toArabicDigits(refractionDms)}`
+                    : language === 'en'
+                      ? `Refraction: ${refractionDms}`
+                      : `Réfraction : ${refractionDms}`}
                 </Text>
               </View>
 
@@ -177,22 +196,24 @@ export const AtmosphericOpticsCard: React.FC<AtmosphericOpticsCardProps> = ({
                 ]}
               >
                 <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                  {language === 'ar' ? 'الكتلة الهوائية (Hardie)' : language === 'en' ? 'Optical Airmass (X)' : "Masse d'air optique"}
+                  {language === 'ar' ? 'الكتلة الهوائية (Kasten–Young)' : language === 'en' ? 'Optical airmass (Kasten–Young)' : "Masse d'air optique (Kasten–Young)"}
                 </Text>
                 <Text style={[styles.metricVal, { color: theme.emerald }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {isRTL ? toArabicDigits((airmass ?? 1).toFixed(2)) : `${(airmass ?? 1).toFixed(2)} X`}
+                  {airmass == null ? '—' : isRTL ? toArabicDigits(airmass.toFixed(2)) : `${airmass.toFixed(2)} X`}
                 </Text>
                 <Text style={[styles.metricSub, { color: theme.textMuted }]}>
-                  {sunAltitudeDeg > 30
-                    ? (language === 'ar' ? 'سمك جوي مثالي' : language === 'en' ? 'Direct Zenith' : 'Zénith direct')
-                    : (language === 'ar' ? 'سمك جوي مائل' : language === 'en' ? 'Thick Horizon' : 'Horizon épais')}
+                  {!solarPathVisible
+                    ? (language === 'ar' ? 'غير منطبق تحت الأفق' : language === 'en' ? 'Not applicable below horizon' : 'Non applicable sous l’horizon')
+                    : sunAltitudeDeg > 30
+                    ? (language === 'ar' ? 'مسار جوي أقصر' : language === 'en' ? 'Shorter atmospheric path' : 'Trajet atmosphérique plus court')
+                    : (language === 'ar' ? 'مسار جوي أطول' : language === 'en' ? 'Longer atmospheric path' : 'Trajet atmosphérique plus long')}
                 </Text>
               </View>
             </View>
 
-            {/* Ligne 2 : Extinction CAMS & Rayonnement direct */}
+            {/* Ligne 2 : Extinction atmosphérique & rayonnement direct */}
             <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
-              {/* Extinction CAMS */}
+              {/* Extinction atmosphérique */}
               <View
                 style={[
                   styles.metricCell,
@@ -201,15 +222,23 @@ export const AtmosphericOpticsCard: React.FC<AtmosphericOpticsCardProps> = ({
                 ]}
               >
                 <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                  {language === 'ar' ? 'الخفوت الجوي (CAMS)' : language === 'en' ? 'Atm. Extinction' : 'Extinction CAMS'}
+                  {language === 'ar' ? 'الانطفاء الجوي' : language === 'en' ? 'Atmospheric extinction' : 'Extinction atmosphérique'}
                 </Text>
                 <Text style={[styles.metricVal, { color: isDark ? theme.gold : '#8A5700' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {language === 'ar'
-                    ? `${toArabicDigits((extinctionMag ?? 0.2).toFixed(2))} قدر`
-                    : `${(extinctionMag ?? 0.2).toFixed(2)} mag`}
+                  {extinctionMag == null
+                    ? '—'
+                    : language === 'ar'
+                      ? `${toArabicDigits(extinctionMag.toFixed(2))} قدر`
+                      : `${extinctionMag.toFixed(2)} mag`}
                 </Text>
                 <Text style={[styles.metricSub, { color: theme.textMuted }]}>
-                  AOD 550: {isRTL ? toArabicDigits((aod ?? 0.15).toFixed(2)) : (aod ?? 0.15).toFixed(2)}
+                  {extinctionMag == null
+                    ? (language === 'ar' ? 'غير منطبق تحت الأفق' : language === 'en' ? 'Not applicable below horizon' : 'Non applicable sous l’horizon')
+                    : `${atmosphericWeather?.aodDataAvailable
+                      ? `AOD 550 ${isRTL ? toArabicDigits(aod.toFixed(2)) : aod.toFixed(2)}`
+                      : (language === 'ar' ? `AOD مرجعي ${toArabicDigits(aod.toFixed(2))}` : language === 'en' ? `reference AOD ${aod.toFixed(2)}` : `AOD de référence ${aod.toFixed(2)}`)} · ${atmosphericWeather?.dustDataAvailable
+                        ? `${isRTL ? toArabicDigits(Math.round(dust)) : Math.round(dust)} µg/m³`
+                        : (language === 'ar' ? `غبار مرجعي ${toArabicDigits(Math.round(dust))}` : language === 'en' ? `reference dust ${Math.round(dust)}` : `poussières de référence ${Math.round(dust)}`)}`}
                 </Text>
               </View>
 
@@ -222,19 +251,19 @@ export const AtmosphericOpticsCard: React.FC<AtmosphericOpticsCardProps> = ({
                 ]}
               >
                 <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                  {language === 'ar' ? 'الإشعاع المباشر' : language === 'en' ? 'Direct Solar Irradiance' : 'Irradiance Directe'}
+                  {language === 'ar' ? 'الإشعاع المباشر المقدّر' : language === 'en' ? 'Modelled direct irradiance' : 'Irradiance directe estimée'}
                 </Text>
                 <Text style={[styles.metricVal, { color: theme.emeraldLight }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {dni != null && dni > 0
+                  {dni != null
                     ? (language === 'ar' ? `${toArabicDigits(Math.round(dni))} و/م²` : `${Math.round(dni)} W/m²`)
-                    : (language === 'ar' ? '٠ و/م² (ليل)' : language === 'en' ? '0 W/m² (Night)' : '0 W/m² (Nuit)')}
+                    : (language === 'ar' ? 'غير متاح' : language === 'en' ? 'Unavailable' : 'Indisponible')}
                 </Text>
                 <Text style={[styles.metricSub, { color: theme.textMuted }]}>
-                  {temp != null
+                  {temp != null && pressure != null
                     ? (language === 'ar'
-                        ? `${toArabicDigits(pressure)} هـ.با · ${toArabicDigits(temp)}`
-                        : `${pressure} hPa · ${temp}`)
-                    : `${pressure} hPa`}
+                        ? `${toArabicDigits(pressure.toFixed(1))} هـ.با · ${toArabicDigits(temp)}`
+                        : `${pressure.toFixed(1)} hPa · ${temp}`)
+                    : (language === 'ar' ? 'بيانات الطقس غير متاحة' : language === 'en' ? 'Weather data unavailable' : 'Données météo indisponibles')}
                 </Text>
               </View>
             </View>

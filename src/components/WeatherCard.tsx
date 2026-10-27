@@ -4,7 +4,7 @@ import { Ionicons, Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Path, Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import LottieView from 'lottie-react-native';
 import { useTheme } from '../theme/ThemeContext';
-import { CurrentWeather, HourlyWeather, DailyWeather, TemperatureUnit, convertTemperature, formatTemperature, getActive24hForecast, parseLocalIso, MIN_RAIN_RATE_MMH } from '../lib/weatherService';
+import { CurrentWeather, HourlyWeather, DailyWeather, TemperatureUnit, formatTemperature, getActive24hForecast, parseLocalIso, MIN_RAIN_RATE_MMH } from '../lib/weatherService';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import MoonPhaseIcon from './MoonPhaseIcon';
 
@@ -146,6 +146,7 @@ export function WeatherCard({
   const t = getTranslation(language);
   const isRTL = t.isRTL;
   const formatTemp = (valueC: number) => formatTemperature(valueC, temperatureUnit);
+  const seaLevelPressureHpa = weather.seaLevelPressureHpa;
 
   const [now, setNow] = useState(new Date());
 
@@ -338,16 +339,25 @@ export function WeatherCard({
     });
   }, [scrollRef]);
 
+  const tideMinuteMs = Math.floor(now.getTime() / 60000) * 60000;
+  const tideCalculationDate = useMemo(() => new Date(tideMinuteMs), [tideMinuteMs]);
   const tides = useMemo(() => {
     const effectiveLat = lat ?? DEFAULT_LOCATION.lat;
     const effectiveLon = lon ?? DEFAULT_LOCATION.lon;
-    return calculateTides(effectiveLat, effectiveLon, now, language);
-  }, [lat, lon, now, language]);
+    return calculateTides(
+      effectiveLat,
+      effectiveLon,
+      tideCalculationDate,
+      language,
+      timeZone ?? weather.timezone,
+      weather.utcOffsetSeconds ?? utcOffsetSeconds
+    );
+  }, [lat, lon, tideCalculationDate, language, timeZone, weather.timezone, weather.utcOffsetSeconds, utcOffsetSeconds]);
 
-  // Tranche glissante des 24 prochaines heures recalculée en temps réel selon `now`
+  // La prévision horaire évolue à la minute : inutile de la reconstruire à chaque seconde.
   const displayHourly = useMemo(() => {
     if (!weather.hourly || weather.hourly.length === 0) return [];
-    return getActive24hForecast(weather.hourly, now, weather.utcOffsetSeconds ?? 0, {
+    return getActive24hForecast(weather.hourly, tideCalculationDate, weather.utcOffsetSeconds ?? 0, {
       tempC: weather.tempC,
       conditionCode: weather.conditionCode,
       isDay: weather.isDay,
@@ -357,7 +367,7 @@ export function WeatherCard({
     }, weather.timezone);
   }, [
     weather.hourly,
-    now,
+    tideCalculationDate,
     weather.utcOffsetSeconds,
     weather.tempC,
     weather.conditionCode,
@@ -412,6 +422,9 @@ export function WeatherCard({
           {t.weatherStale}
         </Text>
       )}
+      <Text style={[styles.statusText, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
+        {t.weatherEstimated}
+      </Text>
       {/* ── 1. Current conditions hero block (avec heure et localisation intégrées) ── */}
       <GoldBorderCard
         borderWidth={1.5}
@@ -486,7 +499,7 @@ export function WeatherCard({
                 </Text>
                 <Text style={[styles.feelsLikeText, { color: theme.textMuted }]}>
                   {isRTL
-                    ? `المحسوسة ${toArabicDigits(Math.round(convertTemperature(weather.feelsLikeC, temperatureUnit)))}°\u200E`
+                    ? `المحسوسة ${toArabicDigits(formatTemp(weather.feelsLikeC))}\u200E`
                     : language === 'en'
                       ? `Feels like ${formatTemp(weather.feelsLikeC)}`
                       : `Ressenti  ${formatTemp(weather.feelsLikeC)}`}
@@ -557,7 +570,7 @@ export function WeatherCard({
                 : '—'}
             </Text>
             <Text style={[styles.heroThermalSub, { color: theme.textMuted }]} numberOfLines={1}>
-              {isRTL ? 'سطح الأرض / الخرسانة (0 سم)' : language === 'en' ? 'Surface / Ground (0 cm depth)' : 'Surface / Bitume (prof. 0 cm)'}
+              {isRTL ? 'سطح التربة (0 سم)' : language === 'en' ? 'Soil surface (0 cm)' : 'Surface du sol (0 cm)'}
             </Text>
           </View>
         </View>
@@ -580,7 +593,9 @@ export function WeatherCard({
             {displayHourly.map((item: HourlyWeather, idx: number) => {
               const hCode = idx === 0 ? weather.conditionCode : item.conditionCode;
               const hIsDay = idx === 0 ? weather.isDay : item.isDay;
-              const hDate = parseLocalIso(item.time, weather.utcOffsetSeconds ?? 0);
+              const hDate = item.timestampMs != null
+                ? new Date(item.timestampMs)
+                : parseLocalIso(item.time, weather.utcOffsetSeconds ?? utcOffsetSeconds, timeZone ?? weather.timezone);
 
               return (
                 <View
@@ -592,7 +607,7 @@ export function WeatherCard({
                   ]}
                 >
                   <Text style={[styles.hourlyTemp, { color: theme.textPrimary }]}>
-                    {'\u200E'}{isRTL ? toArabicDigits(Math.round(convertTemperature(item.tempC, temperatureUnit))) : Math.round(convertTemperature(item.tempC, temperatureUnit))}°
+                    {'\u200E'}{isRTL ? toArabicDigits(formatTemp(item.tempC)) : formatTemp(item.tempC)}
                   </Text>
 
                   <View style={[styles.hourlyRainContainer, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -681,7 +696,7 @@ export function WeatherCard({
 
                   <Text style={[styles.dailyTempRange, { color: theme.textPrimary }]}>
                     {isRTL
-                      ? `\u200E${toArabicDigits(Math.round(convertTemperature(item.maxTempC, temperatureUnit)))}° / \u200E${toArabicDigits(Math.round(convertTemperature(item.minTempC, temperatureUnit)))}°`
+                      ? `\u200E${toArabicDigits(formatTemp(item.maxTempC))} / \u200E${toArabicDigits(formatTemp(item.minTempC))}`
                       : `${formatTemp(item.maxTempC)} / ${formatTemp(item.minTempC)}`}
                   </Text>
 
@@ -969,7 +984,7 @@ export function WeatherCard({
         {humidityExpanded && (
           <View style={styles.accordionBody}>
             <Text style={[styles.accordionSubtext, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'الرطوبة المقاسة :' : language === 'en' ? 'Measured relative humidity :' : 'Humidité relative mesurée :'} {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}%`}
+              {isRTL ? 'الرطوبة النسبية المقدّرة :' : language === 'en' ? 'Model-estimated relative humidity:' : 'Humidité relative estimée par le modèle :'} {isRTL ? `${toArabicDigits(weather.humidity)}٪` : `${weather.humidity}%`}
             </Text>
 
             {displayHourly && displayHourly.length > 0 && (
@@ -1112,7 +1127,7 @@ export function WeatherCard({
               <Ionicons name="speedometer-outline" size={18} color={isDark ? theme.gold : '#3B82F6'} />
             </View>
             <Text style={[styles.accordionTitle, { color: isDark ? '#f2e7d2' : theme.textPrimary }]}>
-              {isRTL ? 'الضغط الجوي' : language === 'en' ? 'Barometric pressure' : 'Pression atmosphérique'}
+              {isRTL ? 'تقدير الضغط الجوي' : language === 'en' ? 'Model-estimated pressure' : 'Pression estimée par le modèle'}
             </Text>
             {weather.surfacePressureHpa != null && (
               <Text style={[styles.accordionValue, { color: isDark ? '#C5BEB3' : theme.textSecondary }]}>
@@ -1130,13 +1145,10 @@ export function WeatherCard({
         {pressureExpanded && (
           <View style={styles.accordionBody}>
             <Text style={[styles.accordionSubtext, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'الضغط السطحي المقاس :' : language === 'en' ? 'Measured surface pressure :' : 'Pression de surface mesurée :'} {weather.surfacePressureHpa != null ? `${isRTL ? toArabicDigits(Math.round(weather.surfacePressureHpa)) : Math.round(weather.surfacePressureHpa)} hPa` : '1013 hPa'} · {
-                (weather.surfacePressureHpa ?? 1013) >= 1020
-                  ? (isRTL ? 'مرتفع جوي (طقس مستقر)' : language === 'en' ? 'High pressure (Anticyclone)' : 'Haute pression (Anticyclone)')
-                  : (weather.surfacePressureHpa ?? 1013) <= 1005
-                    ? (isRTL ? 'منخفض جوي (طقس متقلب)' : language === 'en' ? 'Low pressure (Depression)' : 'Basse pression (Dépression)')
-                    : (isRTL ? 'ضغط جوي قياسي' : language === 'en' ? 'Standard pressure' : 'Pression normale standard')
-              }
+              {isRTL ? 'ضغط السطح المقدّر:' : language === 'en' ? 'Estimated surface pressure:' : 'Pression de surface estimée :'} {isRTL ? `${toArabicDigits(weather.surfacePressureHpa.toFixed(1))} هـ.ب` : `${weather.surfacePressureHpa.toFixed(1)} hPa`}
+              {seaLevelPressureHpa != null
+                ? ` · ${isRTL ? `ضغط مستوى البحر ${toArabicDigits(Math.round(seaLevelPressureHpa))} هـ.ب (مؤشر تقريبي)` : language === 'en' ? `Sea-level ${Math.round(seaLevelPressureHpa)} hPa (indicative)` : `Niveau mer ${Math.round(seaLevelPressureHpa)} hPa (indicatif)`}`
+                : ` · ${isRTL ? 'ضغط مستوى البحر غير متاح' : language === 'en' ? 'Sea-level pressure unavailable' : 'Pression niveau mer indisponible'}`}
             </Text>
 
             {/* Jauge barométrique visuelle (980 hPa -> 1040 hPa) */}
@@ -1144,27 +1156,29 @@ export function WeatherCard({
               <View style={[styles.pressureBarTrack, { backgroundColor: theme.cardAlt }]}>
                 {/* Repère standard 1013.25 */}
                 <View style={[styles.standardPressureLine, { left: `${((1013.25 - 980) / 60) * 100}%` }]} />
-                {/* Curseur de pression mesurée */}
-                <View
-                  style={[
-                    styles.currentPressureCursor,
-                    {
-                      left: `${Math.max(2, Math.min(96, (((weather.surfacePressureHpa ?? 1013) - 980) / 60) * 100))}%`,
-                      backgroundColor: '#F59E0B',
-                    },
-                  ]}
-                />
+                {/* Curseur de pression estimée ramenée au niveau de la mer */}
+                {seaLevelPressureHpa != null && (
+                  <View
+                    style={[
+                      styles.currentPressureCursor,
+                      {
+                        left: `${Math.max(2, Math.min(96, ((seaLevelPressureHpa - 980) / 60) * 100))}%`,
+                        backgroundColor: '#F59E0B',
+                      },
+                    ]}
+                  />
+                )}
               </View>
 
               <View style={[styles.pressureScaleLabels, isRTL && { flexDirection: 'row-reverse' }]}>
                 <Text style={[styles.pressureScaleText, { color: theme.textMuted }]}>
-                  {isRTL ? '٩٨٠ (منخفض)' : '980 (Dépression)'}
+                  {isRTL ? '٩٨٠ (منخفض)' : language === 'en' ? '980 (low)' : '980 (basse)'}
                 </Text>
                 <Text style={[styles.pressureScaleText, { color: theme.gold, fontWeight: '700' }]}>
-                  1013 hPa (Réf.)
+                  {isRTL ? '١٠١٣ هـ.ب (مرجع)' : '1013 hPa (ref.)'}
                 </Text>
                 <Text style={[styles.pressureScaleText, { color: theme.textMuted }]}>
-                  {isRTL ? '١٠٤٠ (مرتفع)' : '1040 (Anticyclone)'}
+                  {isRTL ? '١٠٤٠ (مرتفع)' : language === 'en' ? '1040 (high)' : '1040 (élevée)'}
                 </Text>
               </View>
             </View>
@@ -1173,22 +1187,31 @@ export function WeatherCard({
             <View style={styles.pressureCardsGrid}>
               {/* Card 1: Pression H/B avec icône Lottie pressure-high / pressure-low */}
               <View style={[styles.pressureMiniCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
-                <MeteoLottie
-                  name={(weather.surfacePressureHpa ?? 1013) >= 1013 ? 'pressure-high' : 'pressure-low'}
-                  size={44}
-                />
+                {seaLevelPressureHpa != null && seaLevelPressureHpa >= 1020 ? (
+                  <MeteoLottie name="pressure-high" size={44} />
+                ) : seaLevelPressureHpa != null && seaLevelPressureHpa <= 1005 ? (
+                  <MeteoLottie name="pressure-low" size={44} />
+                ) : (
+                  <Ionicons name="speedometer-outline" size={36} color={theme.textMuted} style={{ marginVertical: 4 }} />
+                )}
                 <Text style={[styles.miniCardLabel, { color: theme.textMuted }]}>
-                  {isRTL ? 'نوع الضغط' : language === 'en' ? 'Pressure type' : 'Type pression'}
+                  {isRTL ? 'ضغط مستوى البحر' : language === 'en' ? 'Sea-level pressure' : 'Pression niveau mer'}
                 </Text>
-                <Text style={[styles.miniCardVal, { color: (weather.surfacePressureHpa ?? 1013) >= 1013 ? theme.gold : theme.cyan }]}>
-                  {(weather.surfacePressureHpa ?? 1013) >= 1020
-                    ? (isRTL ? 'مرتفع' : language === 'en' ? 'High' : 'Haute')
-                    : (weather.surfacePressureHpa ?? 1013) <= 1005
-                      ? (isRTL ? 'منخفض' : language === 'en' ? 'Low' : 'Basse')
-                      : (isRTL ? 'قياسي' : language === 'en' ? 'Normal' : 'Normale')}
+                <Text style={[styles.miniCardVal, { color: seaLevelPressureHpa == null ? theme.textMuted : seaLevelPressureHpa >= 1020 ? theme.gold : seaLevelPressureHpa <= 1005 ? theme.cyan : theme.textPrimary }]}>
+                  {seaLevelPressureHpa == null
+                    ? (isRTL ? 'غير متاح' : language === 'en' ? 'Unavailable' : 'Indisponible')
+                    : seaLevelPressureHpa >= 1020
+                      ? (isRTL ? 'مرتفع (مؤشر)' : language === 'en' ? 'Elevated*' : 'Élevée*')
+                      : seaLevelPressureHpa <= 1005
+                        ? (isRTL ? 'منخفض (مؤشر)' : language === 'en' ? 'Low*' : 'Basse*')
+                        : (isRTL ? 'قريب من المرجع' : language === 'en' ? 'Near reference' : 'Proche référence')}
                 </Text>
                 <Text style={[styles.miniCardSub, { color: theme.textMuted }]}>
-                  {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa ?? 1013))} هـ.ب` : `${Math.round(weather.surfacePressureHpa ?? 1013)} hPa`}
+                  {seaLevelPressureHpa == null
+                    ? '—'
+                    : isRTL
+                      ? `${toArabicDigits(Math.round(seaLevelPressureHpa))} هـ.ب`
+                      : `${Math.round(seaLevelPressureHpa)} hPa`}
                 </Text>
               </View>
 
@@ -1234,13 +1257,17 @@ export function WeatherCard({
               <View style={[styles.pressureMiniCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
                 <Ionicons name="filter-outline" size={26} color={isDark ? theme.gold : '#8A5700'} style={{ marginVertical: 8 }} />
                 <Text style={[styles.miniCardLabel, { color: theme.textMuted }]}>
-                  {isRTL ? 'الأيروسول والغبار' : language === 'en' ? 'Aerosols & Dust' : 'Aérosols & CAMS'}
+                  {isRTL ? 'الهباء والغبار' : language === 'en' ? 'Aerosols & dust' : 'Aérosols et poussières'}
                 </Text>
                 <Text style={[styles.miniCardVal, { color: isDark ? theme.gold : '#8A5700' }]}>
-                  AOD {(weather.aerosolOpticalDepth ?? 0.15).toFixed(2)}
+                  {weather.aodDataAvailable
+                    ? `AOD ${weather.aerosolOpticalDepth.toFixed(2)}`
+                    : (isRTL ? 'AOD غير متاح' : language === 'en' ? 'AOD unavailable' : 'AOD indisponible')}
                 </Text>
                 <Text style={[styles.miniCardSub, { color: theme.textMuted }]} numberOfLines={1}>
-                  {weather.dustUgM3 > 0 ? `${Math.round(weather.dustUgM3)} µg/m³ CAMS` : 'Atmosphère limpide'}
+                  {weather.dustDataAvailable
+                    ? `${isRTL ? toArabicDigits(Math.round(weather.dustUgM3)) : Math.round(weather.dustUgM3)} µg/m³ CAMS`
+                    : (isRTL ? 'الغبار غير متاح' : language === 'en' ? 'Dust data unavailable' : 'Poussières indisponibles')}
                 </Text>
               </View>
 
@@ -1248,7 +1275,7 @@ export function WeatherCard({
               <View style={[styles.pressureMiniCard, { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder }]}>
                 <Ionicons name="eye-outline" size={26} color={theme.cyan} style={{ marginVertical: 8 }} />
                 <Text style={[styles.miniCardLabel, { color: theme.textMuted }]}>
-                  {isRTL ? 'الرؤية الأفقية' : language === 'en' ? 'Visibility' : 'Visibilité'}
+                  {isRTL ? 'الرؤية المقدّرة' : language === 'en' ? 'Estimated visibility' : 'Visibilité estimée'}
                 </Text>
                 <Text style={[styles.miniCardVal, { color: theme.cyan }]}>
                   {((weather.visibilityM ?? 25000) / 1000).toFixed(0)} km
@@ -1376,7 +1403,7 @@ export function WeatherCard({
 
         {tidesExpanded && (
           <View style={styles.accordionBody}>
-            {/* Falak-inspired tide header: Type badge + State + Coeff */}
+            {/* Falak-inspired tide header: type badge + state + relative index */}
             <View style={[styles.tideHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <View
                 style={[

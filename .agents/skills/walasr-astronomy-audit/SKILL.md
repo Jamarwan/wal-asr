@@ -117,7 +117,7 @@ export const KAABA_COORDINATES = {
 - Concordance absolue entre l'azimut du soleil et le gisement de la Qibla pour tout observateur voyant le soleil à cet instant (écart $\le 0.2^\circ$).
 
 ### 6. Marées Gravitationnelles (`src/lib/tidesService.ts`)
-- Calcul des coefficients de marée (échelle SHOM 20–120).
+- Indice astronomique relatif des marées (échelle interne 20–120; ne remplace pas un coefficient portuaire SHOM).
 - Syzygie (Nouvelle / Pleine Lune) $\to$ Vives-eaux (coeff $\ge 75$).
 - Quadrature (Premier / Dernier Quartier) $\to$ Mortes-eaux (coeff $\le 65$).
 

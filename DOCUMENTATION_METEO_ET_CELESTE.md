@@ -8,7 +8,7 @@ Cette documentation détaille l'architecture complète, les sources de données 
 
 Wal-Asr intègre un pipeline de données hybride associant :
 1. **Un flux d'imagerie satellitaire infrarouge mondial en temps réel** (NOAA / SSEC) pour la cartographie des masses nuageuses planétaires.
-2. **Une API météorologique multi-modèles à haute résolution** (Open-Meteo) pour les mesures numériques atmosphériques (pourcentage de nébulosité, humidité, pression, vent, etc.).
+2. **Une API météorologique multi-modèles à haute résolution** (Open-Meteo) pour les estimations numériques atmosphériques (nébulosité, humidité, pression, vent, etc.).
 3. **Un moteur astronomique de haute précision** dérivé de **XEphem / libastro** et d'**astronomy-engine** pour le calcul du terminateur jour/nuit, du subsolar point, du sublunar point et de la réfraction atmosphérique.
 4. **Un modèle d'optique physique atmosphérique** simulant en temps réel l'impact de la nébulosité et des aérosols sur le ciel, le crépuscule et la visibilité des astres.
 
@@ -78,11 +78,11 @@ Les pourcentages chiffrés de nébulosité affichés dans l'application (sur le 
 3. **ICON** (*Deutscher Wetterdienst*, Allemagne) : Résolution ~13 km globale, haute précision pour le continent africain et l'Europe.
 
 ### 3.2. Paramètres Atmosphériques Récupérés
-Dans [`src/lib/weatherService.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/weatherService.ts) :
+Dans [`src/lib/weatherService.ts`](file:///c:/Users/AI_SSE/wal-asr/src/lib/weatherService.ts), les champs de l’endpoint de prévision Open-Meteo sont des estimations de modèle, pas des observations de station :
 ```typescript
 const atmosphericFields =
   'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,' +
-  'wind_speed_10m,wind_direction_10m,precipitation,rain,showers,surface_pressure,' +
+  'wind_speed_10m,wind_direction_10m,precipitation,rain,showers,surface_pressure,pressure_msl,' +
   'cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,' +
   'visibility,direct_normal_irradiance,diffuse_radiation,' +
   'dew_point_2m,soil_temperature_0cm,temperature_850hPa,temperature_500hPa,temperature_200hPa';
@@ -94,8 +94,10 @@ const atmosphericFields =
 | `cloud_cover_low` | Nébulosité basse (stratus, cumulus, < 2 km) | % | Calcul d'extinction solaire, opacité du terminateur |
 | `cloud_cover_mid` | Nébulosité moyenne (altocumulus, 2-6 km) | % | Diffusion lumineuse, atténuation crépusculaire |
 | `cloud_cover_high` | Nébulosité haute (cirrus, > 6 km) | % | Halo lunaire, diffraction de l'aube et du couchant |
-| `dew_point_2m` | Température du point de rosée à 2 m | °C | Accordéon Humidité : condensation, moiteur de l'air, risque de brouillard |
-| `soil_temperature_0cm` | Température de surface du sol / bitume | °C | Accordéon Humidité : îlot de chaleur urbain, sensation thermique de sol |
+| `surface_pressure` | Pression atmosphérique estimée au niveau du lieu | hPa | Réfraction atmosphérique et affichage de la pression locale |
+| `pressure_msl` | Pression estimée ramenée au niveau moyen de la mer | hPa | Indication de pression comparable entre altitudes; ce n'est pas à elle seule une analyse synoptique |
+| `dew_point_2m` | Température estimée du point de rosée à 2 m | °C | Accordéon Humidité : condensation, moiteur de l'air, risque de brouillard |
+| `soil_temperature_0cm` | Température modélisée de la surface du sol à 0 cm | °C | Accordéon Humidité : état thermique estimé du sol; ne représente pas une chaussée particulière |
 | `temperature_850hPa` | Température à ~1 500 m d'altitude | °C | Accordéon Atmosphère : température à la base des nuages bas (stratus) |
 | `temperature_500hPa` | Température à ~5 500 m d'altitude | °C | Accordéon Atmosphère : étage moyen de la troposphère (altocumulus) |
 | `temperature_200hPa` | Température à ~12 000 m (tropopause) | °C | Accordéon Atmosphère : cirrus de glace, turbulence en haute altitude |
@@ -104,15 +106,15 @@ const atmosphericFields =
 
 ### 3.3. Intérêt Météorologique & Astronomique des Nouveaux Paramètres Thermiques
 1. **Point de rosée (`dew_point_2m`)** :
-   - Indique la température exacte à laquelle l'air ambiant doit être refroidi pour que la vapeur d'eau condense en gouttelettes de rosée ou en brouillard.
-   - Contrairement à l'humidité relative qui varie fortement avec la température du jour, le point de rosée est la mesure absolue du contenu en vapeur d'eau :
+   - Estime la température à laquelle l'air ambiant doit être refroidi pour que la vapeur d'eau condense en gouttelettes de rosée ou en brouillard.
+   - Contrairement à l'humidité relative qui varie fortement avec la température du jour, le point de rosée est un indicateur du contenu en vapeur d'eau :
      - $< 10\ ^\circ\text{C}$ : Air sec et net, transparence céleste optimale.
      - $10 - 15\ ^\circ\text{C}$ : Confort hygrothermique idéal.
      - $16 - 19\ ^\circ\text{C}$ : Légère sensation de moiteur.
      - $20 - 23\ ^\circ\text{C}$ : Air lourd, inconfortable, moiteur tropicale.
      - $\ge 24\ ^\circ\text{C}$ : Chaleur accablante, évaporation corporelle bloquée.
 2. **Température du sol (`soil_temperature_0cm`)** :
-   - Mesure la chaleur emmagasinée directement par la surface (terre/bitume), révélant l'amplitude thermique de l'environnement immédiat et la convection thermique nocturne.
+   - Estime la température du sol à sa surface; cette variable ne mesure pas spécifiquement le bitume et n'est pas une observation au sol.
 3. **Profil vertical par niveau de pression (`850 hPa`, `500 hPa`, `200 hPa`)** :
    - `temperature_850hPa` (~1 500 m) : Détecte les inversions thermiques nocturnes piégeant brumes et pollutions.
    - `temperature_500hPa` (~5 500 m) : Reflète l'advection d'air froid d'altitude favorisant l'instabilité orageuse.

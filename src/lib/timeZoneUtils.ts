@@ -130,7 +130,13 @@ export function getLocationDateAnchor(
   fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
 ): Date {
   const parts = getLocationDateParts(date, timeZone, fallbackOffsetSeconds);
-  return new Date(parts.year, parts.month - 1, parts.day, 12, 0, 0);
+  return getLocationCalendarDate(
+    parts.year,
+    parts.month,
+    parts.day,
+    timeZone,
+    fallbackOffsetSeconds
+  );
 }
 
 export function addLocationCalendarDays(

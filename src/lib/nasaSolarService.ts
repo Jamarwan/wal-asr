@@ -109,30 +109,29 @@ export function calculateSolarParallacticAngle(
   return (qRad * 180) / Math.PI;
 }
 
+export function getSolarAxisNodeLongitude(date: Date = new Date()): number {
+  const jd = date.getTime() / 86400000 + 2440587.5;
+  return 73.6667 + 1.3958333 * ((jd - 2396758) / 36525);
+}
+
 /**
  * Calcul astronomique de l'angle de position du pôle nord solaire (P)
  * Angle entre le Pôle Nord Céleste (équatorial) et le Pôle Nord de rotation du Soleil (Meeus chap. 29).
  * Varie entre -26.3° et +26.3° au cours de l'année.
  */
 export function getSolarPPositionAngle(date: Date = new Date()): number {
-  try {
-    const jd = (date.getTime() / 86400000) + 2440587.5;
-    const T = (jd - 2451545.0) / 36525;
-    const K = 73.6667 + 1.3958333 * T;
-    const I = 7.25;
+  const K = getSolarAxisNodeLongitude(date);
+  const I = 7.25;
 
-    const sunPos = Astronomy.SunPosition(date);
-    const lamRad = (sunPos.elon * Math.PI) / 180;
-    const KRad = (K * Math.PI) / 180;
-    const IRad = (I * Math.PI) / 180;
-    const epsRad = (23.43928 * Math.PI) / 180;
+  const sunPos = Astronomy.SunPosition(date);
+  const lamRad = (sunPos.elon * Math.PI) / 180;
+  const KRad = (K * Math.PI) / 180;
+  const IRad = (I * Math.PI) / 180;
+  const epsRad = (23.43928 * Math.PI) / 180;
 
-    const x = Math.atan(-Math.cos(lamRad) * Math.tan(epsRad));
-    const y = Math.atan(-Math.cos(lamRad - KRad) * Math.tan(IRad));
-    return ((x + y) * 180) / Math.PI;
-  } catch {
-    return 0;
-  }
+  const x = Math.atan(-Math.cos(lamRad) * Math.tan(epsRad));
+  const y = Math.atan(-Math.cos(lamRad - KRad) * Math.tan(IRad));
+  return ((x + y) * 180) / Math.PI;
 }
 
 export const DEFAULT_EPIC_FRAMES: EpicFrame[] = [

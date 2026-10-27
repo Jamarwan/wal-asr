@@ -12,7 +12,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
-import { computeJplHorizonsSolarEphemeris } from '../lib/jplHorizonsSolarService';
+import { computeSolarEphemeris } from '../lib/solarEphemerisService';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 
 if (
@@ -23,7 +23,7 @@ if (
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-export interface JplHorizonsSolarCardProps {
+export interface SolarEphemerisCardProps {
   lat: number;
   lon: number;
   cityName?: string;
@@ -95,7 +95,7 @@ function formatHeliographicLat(str: string, language: SupportedLanguage): string
   return str;
 }
 
-export const JplHorizonsSolarCard: React.FC<JplHorizonsSolarCardProps> = ({
+export const SolarEphemerisCard: React.FC<SolarEphemerisCardProps> = ({
   lat,
   lon,
   cityName = 'Ma Position',
@@ -116,11 +116,12 @@ export const JplHorizonsSolarCard: React.FC<JplHorizonsSolarCardProps> = ({
     return () => clearInterval(timer);
   }, [propNow]);
 
-  const effectiveDate = propNow || internalNow;
+  const effectiveTimestamp = Math.floor((propNow || internalNow).getTime() / 5000) * 5000;
+  const effectiveDate = useMemo(() => new Date(effectiveTimestamp), [effectiveTimestamp]);
 
   const ephem = useMemo(() => {
-    return computeJplHorizonsSolarEphemeris(lat, lon, effectiveDate);
-  }, [lat, lon, effectiveDate]);
+    return expanded ? computeSolarEphemeris(lat, lon, effectiveDate) : null;
+  }, [expanded, lat, lon, effectiveDate]);
 
   const toggleExpand = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -163,10 +164,10 @@ export const JplHorizonsSolarCard: React.FC<JplHorizonsSolarCardProps> = ({
             numberOfLines={1}
           >
             {language === 'ar'
-              ? 'تقويم الشمس الفلكي (ناسا JPL)'
+              ? 'حسابات فلكية شمسية (محرك فلكي)'
               : language === 'en'
-              ? 'JPL Horizons Solar Ephemeris'
-              : 'Éphémérides solaires JPL Horizons'}
+              ? 'Solar Ephemeris (Astronomy Engine)'
+              : 'Éphémérides solaires (modèle embarqué)'}
           </Text>
           <Feather
             name={expanded ? 'chevron-up' : 'chevron-down'}
@@ -177,7 +178,7 @@ export const JplHorizonsSolarCard: React.FC<JplHorizonsSolarCardProps> = ({
       </GoldBorderCard>
 
       {/* ── CONTENU DÉPLIABLE DYNAMIQUE ── */}
-      {expanded && (
+      {expanded && ephem && (
         <GoldBorderCard
           borderWidth={1.5}
           borderRadius={16}
@@ -190,10 +191,10 @@ export const JplHorizonsSolarCard: React.FC<JplHorizonsSolarCardProps> = ({
           <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <Text style={[styles.title, { color: theme.textSecondary }]}>
               {isRTL
-                ? 'تقويم الشمس الفلكي (ناسا JPL)'
+                ? 'حسابات فلكية شمسية (محرك فلكي)'
                 : language === 'en'
-                ? 'JPL HORIZONS SOLAR EPHEMERIS'
-                : 'ÉPHÉMÉRIDES SOLAIRES JPL HORIZONS'}
+                ? 'SOLAR EPHEMERIS (ASTRONOMY ENGINE)'
+                : 'ÉPHÉMÉRIDES SOLAIRES (MODÈLE EMBARQUÉ)'}
             </Text>
           </View>
 
@@ -236,7 +237,7 @@ export const JplHorizonsSolarCard: React.FC<JplHorizonsSolarCardProps> = ({
             </View>
           </View>
 
-          {/* ── 3. Grille des 4 Métriques Fondamentales JPL Horizons ── */}
+          {/* ── 3. Mesures astronomiques calculées par Astronomy Engine ── */}
           <View style={styles.metricsGrid}>
             {/* Ligne 1 : Temps-Lumière & Vitesse Radiale */}
             <View style={[styles.metricRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -249,7 +250,7 @@ export const JplHorizonsSolarCard: React.FC<JplHorizonsSolarCardProps> = ({
                 ]}
               >
                 <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                  ⏱️ {language === 'ar' ? 'زمن وصول الضوء' : language === 'en' ? 'Light-Time' : 'Temps-Lumière (c)'}
+                  ⏱️ {language === 'ar' ? 'زمن انتقال الضوء' : language === 'en' ? 'One-way light time' : 'Temps de propagation'}
                 </Text>
                 <Text style={[styles.metricVal, { color: theme.emerald }]} numberOfLines={1}>
                   {isRTL
@@ -257,7 +258,7 @@ export const JplHorizonsSolarCard: React.FC<JplHorizonsSolarCardProps> = ({
                     : ephem.lightTimeStr}
                 </Text>
                 <Text style={[styles.metricSub, { color: theme.textMuted }]} numberOfLines={1}>
-                  {language === 'ar' ? 'دورة الشمس إلى الأرض' : language === 'en' ? 'Sun → Earth propagation' : 'Délai Soleil → Observateur'}
+                  {language === 'ar' ? 'الشمس إلى موقع الرصد' : language === 'en' ? 'Sun to observing location' : 'Soleil → lieu d’observation'}
                 </Text>
               </View>
 
@@ -270,7 +271,7 @@ export const JplHorizonsSolarCard: React.FC<JplHorizonsSolarCardProps> = ({
                 ]}
               >
                 <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                  🛰️ {language === 'ar' ? 'السرعة الشعاعية' : language === 'en' ? 'Radial Velocity' : 'Vitesse Radiale (dr/dt)'}
+                  🛰️ {language === 'ar' ? 'السرعة الشعاعية شمس–أرض' : language === 'en' ? 'Sun–Earth radial velocity' : 'Vitesse radiale Soleil–Terre'}
                 </Text>
                 <Text style={[styles.metricVal, { color: theme.cyan }]} numberOfLines={1}>
                   {isRTL
@@ -279,8 +280,8 @@ export const JplHorizonsSolarCard: React.FC<JplHorizonsSolarCardProps> = ({
                 </Text>
                 <Text style={[styles.metricSub, { color: theme.textMuted }]} numberOfLines={1}>
                   {ephem.radialVelocityKmS.startsWith('+')
-                    ? (language === 'ar' ? 'ابتعاد مداري' : language === 'en' ? 'Receding' : 'Éloignement orbital')
-                    : (language === 'ar' ? 'اقتراب مداري' : language === 'en' ? 'Approaching' : 'Rapprochement orbital')}
+                    ? (language === 'ar' ? 'المسافة تزداد' : language === 'en' ? 'Distance increasing' : 'Distance croissante')
+                    : (language === 'ar' ? 'المسافة تتناقص' : language === 'en' ? 'Distance decreasing' : 'Distance décroissante')}
                 </Text>
               </View>
             </View>
@@ -337,7 +338,7 @@ export const JplHorizonsSolarCard: React.FC<JplHorizonsSolarCardProps> = ({
                 ]}
               >
                 <Text style={[styles.metricLabel, { color: theme.textMuted }]} numberOfLines={1}>
-                  ✨ {language === 'ar' ? 'المطلع المستقيم والميل' : language === 'en' ? 'Equatorial (RA / Dec)' : 'Astrométrie (α, δ)'}
+                  ✨ {language === 'ar' ? 'المطلع والميل (تاريخ الرصد)' : language === 'en' ? 'RA / Dec (of date)' : 'Coordonnées équatoriales de date'}
                 </Text>
                 <Text style={[styles.metricValCompact, { color: theme.textPrimary }]} numberOfLines={1}>
                   α: {num(ephem.rightAscensionHms)}

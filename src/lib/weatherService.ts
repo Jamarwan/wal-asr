@@ -55,6 +55,8 @@ export interface CurrentWeather {
   /** Intensité de précipitation courante en mm/h. */
   precipitationRateMmH: number;
   surfacePressureHpa: number;
+  /** Pression ramenée au niveau de la mer, utile à la comparaison synoptique. */
+  seaLevelPressureHpa?: number;
   cloudCoverPct: number;
   cloudCoverLowPct: number;
   cloudCoverMidPct: number;
@@ -64,6 +66,9 @@ export interface CurrentWeather {
   diffuseRadiationWm2: number;
   aerosolOpticalDepth: number;
   dustUgM3: number;
+  /** Disponibilité de la donnée API; false signifie que la valeur numérique est un recours physique. */
+  aodDataAvailable?: boolean;
+  dustDataAvailable?: boolean;
   elevationM: number;
   isDay: boolean;
   cityName: string;
@@ -99,7 +104,7 @@ export interface CurrentWeather {
  * Traduit un code WMO Open-Meteo en code de type OpenWeatherMap + libellé français.
  * Le libellé des précipitations faibles est « Pluie fine » partout (jamais « Bruine »,
  * terme qui ne convient pas à tous les climats).
- * `cloudCover` : nébulosité mesurée (%), -1 ou undefined = inconnue (pas d'arbitrage).
+ * `cloudCover` : nébulosité estimée par le modèle (%), -1 ou undefined = inconnue (pas d'arbitrage).
  */
 function wmoToOwm(
   wmo: number,
@@ -109,7 +114,7 @@ function wmoToOwm(
   const cc = cloudCover ?? -1;
 
   if (wmo === 0) {
-    // Nébulosité mesurée de 12 à 28 % (1-2 octas) : le code WMO a sous-estimé
+    // Nébulosité estimée de 12 à 28 % (1-2 octas) : le code WMO a sous-estimé
     if (cc >= 12 && cc <= 28) return { code: 801, desc: 'Peu nuageux' };
     if (cc > 28 && cc <= 50) return { code: 802, desc: isDay ? 'Éclaircies' : 'Partiellement nuageux' };
     if (cc > 50) return { code: 803, desc: 'Très nuageux' };
@@ -187,7 +192,7 @@ export const MIN_HOURLY_RAIN_CLOUD_PCT = 25;
 /** Probabilité (%) à partir de laquelle une pluie de trace est confirmée. */
 export const MIN_HOURLY_RAIN_POP_PCT = 50;
 
-/** Probabilité (%) en dessous de laquelle une pluie / un orage annoncé sans mesure est suspect. */
+/** Probabilité (%) en dessous de laquelle une pluie / un orage annoncé sans signal du modèle est suspect. */
 export const LOW_POP_PCT = 40;
 
 /** Nébulosité minimale (%) pour accepter une pluie faible sur le créneau courant. */
@@ -289,7 +294,7 @@ export interface CurrentWmoInput {
  * Fonction pure : cohérence entre le code WMO brut du créneau courant et les précipitations effectives.
  * - rétrograde les faux orages convectifs sans pluie au sol (< 1,5 mm/h) ;
  * - promeut un ciel annoncé sec vers pluie fine / pluie / neige si la pluie est avérée ;
- * - déclasse une pluie annoncée sans aucune mesure et avec une faible probabilité.
+ * - déclasse une pluie annoncée sans précipitation modélisée et avec une faible probabilité.
  */
 export function resolveCurrentWmo(i: CurrentWmoInput): { wmo: number; rainingNow: boolean } {
   let curWmo = i.rawWmo;
@@ -330,7 +335,7 @@ export function resolveCurrentWmo(i: CurrentWmoInput): { wmo: number; rainingNow
     curWmo = precipitationToWmo(i.curRateMmH, i.curShowers > 0, i.curSnowCmH);
   }
 
-  // 3. Pluie annoncée par le modèle sans précipitation mesurée et avec faible probabilité : déclassement.
+  // 3. Pluie annoncée sans précipitation modélisée et avec faible probabilité : déclassement.
   if (
     !rainingNow &&
     i.curAmount === 0 &&
@@ -423,8 +428,12 @@ function isCurrentWeatherRecord(
     'visibilityM', 'directNormalIrradianceWm2', 'diffuseRadiationWm2',
     'aerosolOpticalDepth', 'dustUgM3', 'elevationM',
   ];
+  const optionalNumericFields = ['seaLevelPressureHpa'];
+  const optionalBooleanFields = ['aodDataAvailable', 'dustDataAvailable'];
   return (
     numericFields.every((field) => typeof value[field] === 'number' && Number.isFinite(value[field])) &&
+    optionalNumericFields.every((field) => value[field] === undefined || (typeof value[field] === 'number' && Number.isFinite(value[field]))) &&
+    optionalBooleanFields.every((field) => value[field] === undefined || typeof value[field] === 'boolean') &&
     typeof value.description === 'string' &&
     typeof value.isDay === 'boolean' &&
     typeof value.cityName === 'string' &&
@@ -457,7 +466,12 @@ export function normalizeCachedWeather(value: unknown): CurrentWeather | null {
   ) {
     return null;
   }
-  const normalized = { ...record, precipitationRateMmH };
+  const normalized = {
+    ...record,
+    precipitationRateMmH,
+    aodDataAvailable: record.aodDataAvailable === true,
+    dustDataAvailable: record.dustDataAvailable === true,
+  };
   return isCurrentWeatherRecord(normalized) ? normalized : null;
 }
 
@@ -579,10 +593,17 @@ export function getActive24hForecast(
   });
 }
 
-/** AOD & poussières (CAMS). Ne rejette jamais : renvoie les valeurs par défaut en cas d'échec. */
-async function fetchAirQuality(lat: number, lon: number): Promise<{ aod: number; dust: number }> {
+/** AOD & poussières (CAMS); les indicateurs empêchent de confondre les valeurs de recours avec des données API. */
+async function fetchAirQuality(lat: number, lon: number): Promise<{
+  aod: number;
+  dust: number;
+  aodDataAvailable: boolean;
+  dustDataAvailable: boolean;
+}> {
   let aod: number = DEFAULT_ATMOSPHERE.aerosolOpticalDepth;
   let dust: number = DEFAULT_ATMOSPHERE.dustUgM3;
+  let aodDataAvailable = false;
+  let dustDataAvailable = false;
   try {
     const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,dust,aerosol_optical_depth&timezone=auto`;
     const aqRes = await fetchWithTimeout(aqUrl, 3500);
@@ -590,13 +611,23 @@ async function fetchAirQuality(lat: number, lon: number): Promise<{ aod: number;
       const aqData = await aqRes.json();
       const a = finite(aqData.current?.aerosol_optical_depth);
       const d = finite(aqData.current?.dust);
-      if (a !== null) aod = a;
-      if (d !== null) dust = d;
+      if (a !== null) {
+        aod = a;
+        aodDataAvailable = true;
+      }
+      if (d !== null) {
+        dust = d;
+        dustDataAvailable = true;
+      }
+    } else {
+      throw new Error(`Open-Meteo air-quality HTTP ${aqRes?.status ?? 'unavailable'}`);
     }
-  } catch {
-    // valeurs par défaut
+  } catch (error) {
+    if (typeof __DEV__ !== 'undefined' && __DEV__) {
+      console.warn('[weatherService] Air-quality data unavailable:', error);
+    }
   }
-  return { aod, dust };
+  return { aod, dust, aodDataAvailable, dustDataAvailable };
 }
 
 /**
@@ -734,6 +765,8 @@ function generateFallbackForecast(lat: number, lon: number, cityName: string): C
     diffuseRadiationWm2: 0,
     aerosolOpticalDepth: DEFAULT_ATMOSPHERE.aerosolOpticalDepth,
     dustUgM3: DEFAULT_ATMOSPHERE.dustUgM3,
+    aodDataAvailable: false,
+    dustDataAvailable: false,
     elevationM: 0,
     isDay,
     hourly,
@@ -757,11 +790,11 @@ export async function fetchCurrentWeather(
     const airQualityPromise = fetchAirQuality(lat, lon);
 
     const atmosphericFields =
-      'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,rain,showers,snowfall,surface_pressure,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,direct_normal_irradiance,diffuse_radiation,dew_point_2m,soil_temperature_0cm,temperature_850hPa,temperature_500hPa,temperature_200hPa,wind_speed_200hPa';
+      'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,precipitation,rain,showers,snowfall,surface_pressure,pressure_msl,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,direct_normal_irradiance,diffuse_radiation,dew_point_2m,soil_temperature_0cm,temperature_850hPa,temperature_500hPa,temperature_200hPa,wind_speed_200hPa';
     const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&${atmosphericFields}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,snowfall,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,cloud_cover_mean&timezone=auto&timeformat=unixtime&forecast_days=7`;
 
     const data = await fetchJsonWithRetry(forecastUrl, 10000, 2);
-    const { aod, dust } = await airQualityPromise;
+    const { aod, dust, aodDataAvailable, dustDataAvailable } = await airQualityPromise;
 
     // Sans température ni code météo actuels, on n'invente rien : on laisse le cache / le repli signalé prendre le relais.
     const curTemp = finite(data.current?.temperature_2m);
@@ -966,7 +999,8 @@ export async function fetchCurrentWeather(
         hourly[0]?.precipitationProbabilityPct ?? Math.round(finite(data.hourly?.precipitation_probability?.[startIdx]) ?? 0),
       // mm/h (intensité), pas la quantité des 15 dernières minutes
       precipitationRateMmH: Number(curRateMmH.toFixed(1)),
-      surfacePressureHpa: Math.round(finite(data.current?.surface_pressure) ?? DEFAULT_ATMOSPHERE.pressureHpa),
+      surfacePressureHpa: finite(data.current?.surface_pressure) ?? DEFAULT_ATMOSPHERE.pressureHpa,
+      seaLevelPressureHpa: finite(data.current?.pressure_msl) ?? undefined,
       cloudCoverPct: Math.round(finite(data.current?.cloud_cover) ?? 0),
       cloudCoverLowPct: Math.round(finite(data.current?.cloud_cover_low) ?? 0),
       cloudCoverMidPct: Math.round(finite(data.current?.cloud_cover_mid) ?? 0),
@@ -976,6 +1010,8 @@ export async function fetchCurrentWeather(
       diffuseRadiationWm2: Math.round(finite(data.current?.diffuse_radiation) ?? 0),
       aerosolOpticalDepth: aod,
       dustUgM3: dust,
+      aodDataAvailable,
+      dustDataAvailable,
       elevationM: Math.round(finite(data.elevation) ?? 0),
       isDay,
       dewPointC: roundOrUndefined(data.current?.dew_point_2m),

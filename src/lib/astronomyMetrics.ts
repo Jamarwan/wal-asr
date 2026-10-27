@@ -2,7 +2,7 @@ import * as Astronomy from 'astronomy-engine';
 import { calculateMoonLimbOrientation } from './astronomyPhysics';
 import { utcOffsetSecondsAt, wallTimeToInstant } from './timeZoneUtils';
 
-export const SUN_APPARENT_HORIZON_DEG = -0.833;
+export const SUNRISE_GEOMETRIC_ALTITUDE_DEG = -0.833;
 
 export interface ArcData {
   isUp: boolean;
@@ -42,6 +42,7 @@ export interface SunMetrics {
   setStr: string;
   isDay: boolean;
   altitudeDeg: number;
+  geometricAltitudeDeg: number;
   azimuthDeg: number;
   progressRatio: number;
   currentPhaseName: string;
@@ -250,6 +251,13 @@ export function getSunAstronomicalData(
   const observer = new Astronomy.Observer(lat, lon, 0);
   const sunEquator = Astronomy.Equator(Astronomy.Body.Sun, date, observer, true, true);
   const sunHorizon = Astronomy.Horizon(date, observer, sunEquator.ra, sunEquator.dec, 'normal');
+  const sunGeometricHorizon = Astronomy.Horizon(
+    date,
+    observer,
+    sunEquator.ra,
+    sunEquator.dec,
+    undefined
+  );
   const sunEcliptic = Astronomy.SunPosition(date);
 
   const zodiac = ZODIAC_SIGNS[Math.floor((((sunEcliptic.elon % 360) + 360) % 360) / 30) % 12];
@@ -296,7 +304,7 @@ export function getSunAstronomicalData(
   // Exact Lever-Coucher Arc Logic:
   // If isDay (Sun > horizon): current arc started at last sunrise (direction -1), ends at next sunset (direction +1)
   // If !isDay (Sun <= horizon, Night): current arc started at last sunset (direction -1), ends at next sunrise (direction +1)
-  const isDay = sunHorizon.altitude >= SUN_APPARENT_HORIZON_DEG;
+  const isDay = sunGeometricHorizon.altitude >= SUNRISE_GEOMETRIC_ALTITUDE_DEG;
   let startEvent: Date | null = null;
   let endEvent: Date | null = null;
   let startLabel: 'Lev' | 'Couch' = 'Lev';
@@ -364,7 +372,11 @@ export function getSunAstronomicalData(
   return {
     altitudeDms: formatDMS(sunHorizon.altitude),
     azimuthDms: formatAzimuthDMS(sunHorizon.azimuth),
-    distanceAU: sunEquator.dist.toFixed(4).replace('.', ',') + ' UA',
+    distanceAU:
+      Astronomy.GeoVector(Astronomy.Body.Sun, date, true)
+        .Length()
+        .toFixed(4)
+        .replace('.', ',') + ' UA',
     zodiac,
     transitStr: formatTimeHM(transitDate, utcOffsetMinutes, timeZone),
     dayLengthStr,
@@ -372,6 +384,7 @@ export function getSunAstronomicalData(
     setStr: formatTimeHM(setDate, utcOffsetMinutes, timeZone),
     isDay,
     altitudeDeg: sunHorizon.altitude,
+    geometricAltitudeDeg: sunGeometricHorizon.altitude,
     azimuthDeg: sunHorizon.azimuth,
     progressRatio,
     currentPhaseName,

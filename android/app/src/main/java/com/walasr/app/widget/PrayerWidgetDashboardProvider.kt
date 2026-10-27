@@ -363,7 +363,7 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                     // 8. Éphéméride Lune : PHASES DU CYCLE en Outfit véritable
                     bindLinearMoonPhases(views, context, json, language, colors, isDark)
 
-                    // 9. Marées : Prochaine marée (Marée haute / basse, compte à rebours, coefficient)
+                    // 9. Marées : prochaine marée (haute/basse, compte à rebours, indice relatif)
                     bindTidesCard(views, context, json, language, colors, isDark)
 
                 } else {
@@ -1006,11 +1006,13 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
                 )
             )
 
-            // 4. Badge Coefficient
+            // 4. Badge for the relative astronomical index
             val badgeText = if (language == "ar") {
-                "معامل ${WidgetTypographyRenderer.toArabicDigits(coefficient.toString())}"
+                "مؤشر ${WidgetTypographyRenderer.toArabicDigits(coefficient.toString())}"
+            } else if (language == "fr") {
+                "Indice $coefficient"
             } else {
-                "Coeff. $coefficient"
+                "Index $coefficient"
             }
             views.setImageViewBitmap(
                 R.id.widget_dashboard_tide_badge,

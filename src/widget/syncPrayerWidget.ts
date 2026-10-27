@@ -554,7 +554,14 @@ export async function syncPrayerWidget(params: {
   const effectiveLon = longitude ?? DEFAULT_LOCATION.lon;
   let tidesData: ReturnType<typeof calculateTides> | null = null;
   try {
-    tidesData = calculateTides(effectiveLat, effectiveLon, now, language);
+    tidesData = calculateTides(
+      effectiveLat,
+      effectiveLon,
+      now,
+      language,
+      timeZone ?? weather?.timezone,
+      weather?.utcOffsetSeconds ?? utcOffsetSeconds
+    );
   } catch (e) {
     console.warn('[syncPrayerWidget] Tides calculation error:', e);
   }

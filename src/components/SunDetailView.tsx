@@ -4,12 +4,12 @@ import * as Astronomy from 'astronomy-engine';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { getSunAstronomicalData, SUN_APPARENT_HORIZON_DEG } from '../lib/astronomyMetrics';
+import { getSunAstronomicalData, SUNRISE_GEOMETRIC_ALTITUDE_DEG } from '../lib/astronomyMetrics';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
 import { AstroLottie } from './AstroLottie';
 import { GoldBorderCard } from './GoldBorderCard';
 import { VisibleCelestialBodiesCard } from './VisibleCelestialBodiesCard';
-import { JplHorizonsSolarCard } from './JplHorizonsSolarCard';
+import { SolarEphemerisCard } from './SolarEphemerisCard';
 import { AtmosphericOpticsCard } from './AtmosphericOpticsCard';
 import { CesiumGlobeCard } from './CesiumGlobeCard';
 import { CelestialSphereCard } from './CelestialSphereCard';
@@ -189,7 +189,7 @@ export const SunDetailView: React.FC<Props> = ({
   const effectiveDiscRotation = isRealSdoChannel
     ? parallacticAngle - solarPAngle
     : parallacticAngle;
-  const isSunBelowHorizon = sun.altitudeDeg < SUN_APPARENT_HORIZON_DEG;
+  const isSunBelowHorizon = sun.geometricAltitudeDeg < SUNRISE_GEOMETRIC_ALTITUDE_DEG;
 
   const frames = nasaData?.frames || [];
   const currentFrame = frames.length > 0 ? frames[Math.min(selectedFrameIndex, frames.length - 1)] : null;
@@ -850,8 +850,8 @@ export const SunDetailView: React.FC<Props> = ({
           </View>
         </GoldBorderCard>
 
-        {/* Instrumentation scientifique : Éphémérides Solaires JPL Horizons (NASA DE440) */}
-        <JplHorizonsSolarCard
+        {/* Éphéméride solaire locale calculée par Astronomy Engine (modèle embarqué, pas JPL Horizons). */}
+        <SolarEphemerisCard
           lat={lat}
           lon={lon}
           cityName={weather?.cityName || 'Ma Ville'}
@@ -861,7 +861,7 @@ export const SunDetailView: React.FC<Props> = ({
 
         {/* Physique & Optique Atmosphérique Card (Bennett 1982, Hardie 1962, CAMS) */}
         <AtmosphericOpticsCard
-          sunAltitudeDeg={sun.altitudeDeg}
+          sunAltitudeDeg={sun.geometricAltitudeDeg}
           weather={weather}
           temperatureUnit={temperatureUnit}
           language={language}

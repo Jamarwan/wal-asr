@@ -647,9 +647,9 @@ export async function runAstronomyAudit(options: { generateReport?: boolean; jso
   recordCheck(
     'Tides',
     'TID-01',
-    'Modèle gravitationnel des marées (Vives-eaux vs Mortes-eaux)',
+    'Indice astronomique relatif des marées (vives-eaux vs mortes-eaux)',
     tidesOk ? 'PASS' : 'WARN',
-    `Nouvelle lune (Vives-eaux) : Coeff = ${tidesSpring.coefficient} (${tidesSpring.typeLabel}), Premier quartier (Mortes-eaux) : Coeff = ${tidesNeap.coefficient} (${tidesNeap.typeLabel})`
+    `Nouvelle lune (vives-eaux) : indice = ${tidesSpring.coefficient}/120 (${tidesSpring.typeLabel}), premier quartier (mortes-eaux) : indice = ${tidesNeap.coefficient}/120 (${tidesNeap.typeLabel})`
   );
 
   // ---------------------------------------------------------------------------
