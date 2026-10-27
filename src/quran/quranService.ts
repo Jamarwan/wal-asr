@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Asset } from 'expo-asset';
+import { AppState, Appearance } from 'react-native';
 import { SURAH_LOADERS } from './surahLoaders';
 import { SURAHS_CATALOG, getSurahMeta } from './surahsCatalog';
 import { AyahData, QuranAudioStatus, Reciter, SurahDetail, SurahMeta } from './types';
@@ -184,6 +186,9 @@ async function ensureAudioModeConfigured() {
 }
 
 let activePlayer: any = null;
+let playbackStatusSubscription: { remove: () => void } | null = null;
+let playbackGeneration = 0;
+let lockScreenControlsActive = false;
 let currentReciterId = normalizeReciterId(getSettings()?.quranSettings?.reciterId);
 let currentSurahNumber: number | null = null;
 let currentAyahNumber: number | null = null;
@@ -208,6 +213,124 @@ function clearPlayerLockScreenControls(player: any) {
   } catch (err) {
     console.warn('[quranService] Failed to clear lock screen controls:', err);
   }
+}
+
+const LOCK_SCREEN_OPTIONS = { showSeekBackward: true, showSeekForward: true };
+const QURAN_MEDIA_ARTWORKS = {
+  dark: require('../../assets/quran-media-artwork-dark.png'),
+  celeste: require('../../assets/quran-media-artwork-light-celeste.png'),
+  bordeaux: require('../../assets/quran-media-artwork-light-bordeaux.png'),
+  cafe: require('../../assets/quran-media-artwork-light-cafe.png'),
+};
+type QuranMediaArtworkTheme = keyof typeof QURAN_MEDIA_ARTWORKS;
+const quranMediaArtworkUris: Partial<Record<QuranMediaArtworkTheme, string>> = {};
+
+async function getQuranMediaArtworkUrl(): Promise<string> {
+  const { themeMode, goldTheme } = getSettings();
+  const isDark = themeMode === 'auto'
+    ? Appearance.getColorScheme() !== 'light'
+    : themeMode === 'dark';
+  const theme: QuranMediaArtworkTheme = isDark
+    ? 'dark'
+    : goldTheme === 'bordeaux'
+    ? 'bordeaux'
+    : goldTheme === 'cafe'
+    ? 'cafe'
+    : 'celeste';
+  const cachedUri = quranMediaArtworkUris[theme];
+  if (cachedUri) return cachedUri;
+
+  const asset = Asset.fromModule(QURAN_MEDIA_ARTWORKS[theme]);
+  await asset.downloadAsync();
+  if (!asset.localUri) {
+    throw new Error(`Quran ${theme} media artwork was not downloaded to a local file.`);
+  }
+  quranMediaArtworkUris[theme] = asset.localUri;
+  return asset.localUri;
+}
+
+async function getQuranLockScreenMetadata(
+  surahNumber: number,
+  ayahNumber: number,
+  reciterId: string
+) {
+  const meta = getSurahMeta(surahNumber);
+  const reciter = getReciter(reciterId);
+  const metadata = {
+    title: meta
+      ? `${meta.romanized} · ${surahNumber}:${ayahNumber}`
+      : `Qur'an · ${surahNumber}:${ayahNumber}`,
+    artist: reciter ? reciter.name : 'Wal-Asr',
+    albumTitle: 'Wal-Asr · Saint Coran',
+  };
+
+  try {
+    return { ...metadata, artworkUrl: await getQuranMediaArtworkUrl() };
+  } catch (err) {
+    console.warn('[quranService] Failed to load Quran media artwork:', err);
+    return metadata;
+  }
+}
+
+export async function refreshQuranLockScreenMetadata(): Promise<void> {
+  const player = activePlayer;
+  const surahNumber = currentSurahNumber;
+  const ayahNumber = currentAyahNumber;
+  const reciterId = currentReciterId;
+  const generation = playbackGeneration;
+  if (
+    !player ||
+    !lockScreenControlsActive ||
+    !surahNumber ||
+    !ayahNumber ||
+    typeof player.setActiveForLockScreen !== 'function'
+  ) {
+    return;
+  }
+
+  const metadata = await getQuranLockScreenMetadata(surahNumber, ayahNumber, reciterId);
+  if (
+    player === activePlayer &&
+    generation === playbackGeneration &&
+    lockScreenControlsActive
+  ) {
+    player.setActiveForLockScreen(true, metadata, LOCK_SCREEN_OPTIONS);
+  }
+}
+
+Appearance.addChangeListener(() => {
+  if (getSettings().themeMode === 'auto') {
+    refreshQuranLockScreenMetadata().catch((err) => {
+      console.warn('[quranService] Failed to refresh media artwork after appearance change:', err);
+    });
+  }
+});
+
+AppState.addEventListener('change', (state) => {
+  if (state === 'active' && getSettings().themeMode === 'auto') {
+    refreshQuranLockScreenMetadata().catch((err) => {
+      console.warn('[quranService] Failed to refresh media artwork on foreground:', err);
+    });
+  }
+});
+
+function disposeActivePlayer() {
+  playbackGeneration += 1;
+  playbackStatusSubscription?.remove();
+  playbackStatusSubscription = null;
+  if (!activePlayer) return;
+
+  if (lockScreenControlsActive) {
+    clearPlayerLockScreenControls(activePlayer);
+  }
+  try {
+    activePlayer.pause();
+    activePlayer.remove();
+  } catch (err) {
+    console.warn('[quranService] Failed to dispose Quran audio player:', err);
+  }
+  activePlayer = null;
+  lockScreenControlsActive = false;
 }
 
 // Synchronize automatically with phone hardware buttons & external volume changes
@@ -310,6 +433,32 @@ export function getCurrentAudioStatus(): QuranAudioStatus {
   };
 }
 
+export async function restoreLastQuranPosition(): Promise<{ surahNumber: number; ayahNumber: number }> {
+  const savedPosition = await loadLastQuranPosition();
+  const surahMeta = getSurahMeta(savedPosition.surahNumber);
+  const surahNumber = surahMeta ? savedPosition.surahNumber : 1;
+  const ayahNumber = surahMeta
+    ? Math.max(1, Math.min(savedPosition.ayahNumber, surahMeta.ayahCount))
+    : 1;
+
+  currentSurahNumber = surahNumber;
+  currentAyahNumber = ayahNumber;
+  lastKnownSurahNumber = surahNumber;
+  lastKnownAyahNumber = ayahNumber;
+  currentAudioPositionMs = 0;
+  currentActiveWordIndex = null;
+  isAudioPlaying = false;
+  isAudioLoading = false;
+  isStandaloneAyah = false;
+  notifyAudioListeners();
+
+  if (surahNumber !== savedPosition.surahNumber || ayahNumber !== savedPosition.ayahNumber) {
+    await saveLastQuranPosition(surahNumber, ayahNumber);
+  }
+
+  return { surahNumber, ayahNumber };
+}
+
 export function setPlaybackRate(rate: number) {
   currentPlaybackRate = rate;
   if (activePlayer) {
@@ -401,17 +550,10 @@ export async function setReciter(reciterId: string, reloadIfPlaying: boolean = t
   currentReciterId = norm;
 
   if (changed) {
-    if (activePlayer) {
-      clearPlayerLockScreenControls(activePlayer);
-      try {
-        activePlayer.pause();
-        activePlayer.remove();
-      } catch { }
-      activePlayer = null;
-    }
-
     if (reloadIfPlaying && currentSurahNumber && currentAyahNumber && isAudioPlaying) {
       await playAyah(currentSurahNumber, currentAyahNumber, currentReciterId);
+    } else if (activePlayer && lockScreenControlsActive) {
+      await refreshQuranLockScreenMetadata();
     } else {
       notifyAudioListeners();
     }
@@ -425,14 +567,7 @@ export function setContinuousPlayback(enabled: boolean) {
 }
 
 export async function stopQuranAudio() {
-  if (activePlayer) {
-    clearPlayerLockScreenControls(activePlayer);
-    try {
-      activePlayer.pause();
-      activePlayer.remove();
-    } catch { }
-    activePlayer = null;
-  }
+  disposeActivePlayer();
   isAudioPlaying = false;
   isAudioLoading = false;
   currentSurahNumber = null;
@@ -536,14 +671,15 @@ export async function playAyah(
   reciterId?: string,
   options?: { standalone?: boolean }
 ) {
-  // Dispose of active player instance without resetting currentSurahNumber to null
+  const generation = ++playbackGeneration;
+  playbackStatusSubscription?.remove();
+  playbackStatusSubscription = null;
   if (activePlayer) {
-    clearPlayerLockScreenControls(activePlayer);
     try {
       activePlayer.pause();
-      activePlayer.remove();
-    } catch { }
-    activePlayer = null;
+    } catch (err) {
+      console.warn('[quranService] Failed to pause previous ayah before replacing it:', err);
+    }
   }
 
   if (options?.standalone) {
@@ -566,14 +702,16 @@ export async function playAyah(
   lastKnownAyahNumber = ayahNumber;
   saveLastQuranPosition(surahNumber, ayahNumber).catch(() => {});
   isAudioLoading = true;
-  isAudioPlaying = false;
+  if (!activePlayer) {
+    isAudioPlaying = false;
+  }
   notifyAudioListeners();
 
-  const reciter = getReciter(currentReciterId);
-  const audioUrl = getAyahAudioUrl(reciter, surahNumber, ayahNumber);
+  const audioUrl = getAyahAudioUrl(getReciter(currentReciterId), surahNumber, ayahNumber);
 
   try {
     await ensureAudioModeConfigured();
+    if (generation !== playbackGeneration) return;
 
     const audioMod = getAudioModule();
     if (!audioMod || !audioMod.createAudioPlayer) {
@@ -583,11 +721,19 @@ export async function playAyah(
       return;
     }
 
-    const player = audioMod.createAudioPlayer(
-      { uri: audioUrl },
-      { keepAudioSessionActive: true, updateInterval: 250 }
-    );
-    activePlayer = player;
+    let player = activePlayer;
+    if (player) {
+      if (typeof player.replace !== 'function') {
+        throw new Error('The active Quran audio player cannot replace its source.');
+      }
+      player.replace({ uri: audioUrl });
+    } else {
+      player = audioMod.createAudioPlayer(
+        { uri: audioUrl },
+        { keepAudioSessionActive: true, updateInterval: 250 }
+      );
+      activePlayer = player;
+    }
 
     if (VolumeService.isAvailable()) {
       applyPlayerVolume(player, 1.0, isAudioMuted);
@@ -603,10 +749,15 @@ export async function playAyah(
       }
     } catch { }
 
-    player.addListener('playbackStatusUpdate', async (status: any) => {
-      if (!status) return;
+    let didHandleFinish = false;
+    playbackStatusSubscription = player.addListener('playbackStatusUpdate', async (status: any) => {
+      if (!status || generation !== playbackGeneration || player !== activePlayer) return;
 
-      if (typeof status.isPlaying === 'boolean' && status.isPlaying !== isAudioPlaying) {
+      if (
+        typeof status.isPlaying === 'boolean' &&
+        status.isPlaying !== isAudioPlaying &&
+        (status.isPlaying || !isAudioLoading)
+      ) {
         isAudioPlaying = status.isPlaying;
         if (status.isPlaying) {
           isAudioLoading = false;
@@ -621,21 +772,25 @@ export async function playAyah(
       }
 
       if (status.didJustFinish) {
+        if (didHandleFinish) return;
+        didHandleFinish = true;
         currentActiveWordIndex = null;
         currentAudioPositionMs = 0;
         // Ayah recitation ended
-        const meta = getSurahMeta(surahNumber);
-        if (continuousPlay && meta && ayahNumber < meta.ayahCount) {
+        const finishedSurahNumber = currentSurahNumber ?? surahNumber;
+        const finishedAyahNumber = currentAyahNumber ?? ayahNumber;
+        const meta = getSurahMeta(finishedSurahNumber);
+        if (continuousPlay && meta && finishedAyahNumber < meta.ayahCount) {
           // Play next ayah in current surah
-          await playAyah(surahNumber, ayahNumber + 1, currentReciterId);
-        } else if (continuousPlay && surahNumber < 114) {
+          await playAyah(finishedSurahNumber, finishedAyahNumber + 1, currentReciterId);
+        } else if (continuousPlay && finishedSurahNumber < 114) {
           if (sleepTimerMode === 'end_of_surah') {
             setSleepTimer(null);
             await stopQuranAudio();
             return;
           }
           // Advance to next surah ayah 1
-          await playAyah(surahNumber + 1, 1, currentReciterId);
+          await playAyah(finishedSurahNumber + 1, 1, currentReciterId);
         } else {
           // End of recitation
           await stopQuranAudio();
@@ -643,31 +798,31 @@ export async function playAyah(
       }
     });
 
-    player.play();
+    const metadata = await getQuranLockScreenMetadata(surahNumber, ayahNumber, currentReciterId);
+    if (generation !== playbackGeneration || player !== activePlayer) return;
+
     if (typeof player.setActiveForLockScreen === 'function') {
-      const meta = getSurahMeta(surahNumber);
       try {
         player.setActiveForLockScreen(
           true,
-          {
-            title: meta
-              ? `${meta.romanized} · ${surahNumber}:${ayahNumber}`
-              : `Qur'an · ${surahNumber}:${ayahNumber}`,
-            artist: reciter ? reciter.name : 'Wal-Asr',
-            albumTitle: 'Wal-Asr - Saint Coran',
-          },
-          { showSeekBackward: true, showSeekForward: true }
+          metadata,
+          LOCK_SCREEN_OPTIONS
         );
+        lockScreenControlsActive = true;
       } catch (lockErr) {
         console.warn('[quranService] setActiveForLockScreen warning:', lockErr);
       }
     } else {
       console.warn('[quranService] Lock screen controls are unavailable on this audio player');
     }
+
+    if (generation !== playbackGeneration || player !== activePlayer) return;
+    player.play();
     isAudioPlaying = true;
     isAudioLoading = false;
     notifyAudioListeners();
   } catch (err) {
+    if (generation !== playbackGeneration) return;
     console.error('[quranService] Failed to play ayah audio:', err);
     await stopQuranAudio();
   }
@@ -677,14 +832,7 @@ export async function playAyah(
  * Sets current surah and ayah without starting playback (for stopped/paused mode navigation)
  */
 export function setCurrentAyah(surahNumber: number, ayahNumber: number, reciterId?: string) {
-  if (activePlayer) {
-    clearPlayerLockScreenControls(activePlayer);
-    try {
-      activePlayer.pause();
-      activePlayer.remove();
-    } catch { }
-    activePlayer = null;
-  }
+  disposeActivePlayer();
   if (reciterId) {
     currentReciterId = normalizeReciterId(reciterId);
   } else {
@@ -826,4 +974,3 @@ export async function playEndOfSurah(surahNumber?: number) {
     setCurrentAyah(targetSurah, lastAyah, currentReciterId);
   }
 }
-

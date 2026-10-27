@@ -69,7 +69,13 @@ import { AlwaysOnDisplayModal } from './src/components/AlwaysOnDisplayModal';
 import { AodIcon } from './src/components/AodIcon';
 import { aodEventEmitter } from './src/native/AodModule';
 import { useQuranAudio } from './src/quran/useQuranAudio';
-import { togglePlaySingleAyah, setCurrentAyah, setReciter } from './src/quran/quranService';
+import {
+  togglePlaySingleAyah,
+  setCurrentAyah,
+  setReciter,
+  refreshQuranLockScreenMetadata,
+  restoreLastQuranPosition,
+} from './src/quran/quranService';
 import { normalizeReciterId } from './src/quran/recitersCatalog';
 import {
   markPrayerWidgetTimeZoneUnavailable,
@@ -1599,6 +1605,8 @@ function MainScreen({
       {/* Saint Coran - Module de Lecture et d'Écoute */}
       <QuranModal
         visible={quranModalVisible}
+        initialSurahNumber={quranAudio.surahNumber || 1}
+        initialAyahNumber={quranAudio.ayahNumber || 1}
         onClose={() => {
           setFloatingDismissed(false);
           setQuranModalVisible(false);
@@ -1885,7 +1893,12 @@ export default function App() {
   useEffect(() => {
     let isMounted = true;
     loadSettingsFromStorage()
-      .then((loaded) => {
+      .then(async (loaded) => {
+        try {
+          await restoreLastQuranPosition();
+        } catch (err) {
+          console.warn('[App] Error restoring the last Quran position:', err);
+        }
         if (isMounted) {
           setSettings({ ...loaded });
           setIsSettingsLoaded(true);
@@ -1904,8 +1917,17 @@ export default function App() {
   }, []);
 
   const handleSaveSettings = (newPartial: Partial<AppSettings>) => {
+    const previousSettings = getSettings();
     const updated = saveSettings(newPartial);
     setSettings({ ...updated });
+    if (
+      (newPartial.themeMode !== undefined && newPartial.themeMode !== previousSettings.themeMode) ||
+      (newPartial.goldTheme !== undefined && newPartial.goldTheme !== previousSettings.goldTheme)
+    ) {
+      refreshQuranLockScreenMetadata().catch((err) => {
+        console.warn('[App] Failed to refresh Quran media artwork after theme change:', err);
+      });
+    }
   };
 
   return (

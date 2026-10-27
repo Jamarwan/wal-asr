@@ -17,6 +17,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import type { FlatListProps } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -107,6 +108,7 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   initialSurahNumber?: number;
+  initialAyahNumber?: number;
   keepAwakeMode?: KeepAwakeMode;
   quranSettings?: QuranSettings;
   onSaveSettings?: (newPartial: Partial<AppSettings>) => void;
@@ -546,6 +548,7 @@ export const QuranModal: React.FC<Props> = ({
   visible,
   onClose,
   initialSurahNumber = 1,
+  initialAyahNumber = 1,
   keepAwakeMode = 'reading_and_listening',
   quranSettings,
   onSaveSettings,
@@ -555,9 +558,15 @@ export const QuranModal: React.FC<Props> = ({
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<QuranTabKey>('surah');
   const [currentSurahNumber, setCurrentSurahNumber] = useState<number>(initialSurahNumber);
+  const initialPositionRef = useRef({
+    surahNumber: initialSurahNumber,
+    ayahNumber: initialAyahNumber,
+  });
   const [surahDetail, setSurahDetail] = useState<SurahDetail | null>(null);
   const [isLoadingSurah, setIsLoadingSurah] = useState<boolean>(true);
-  const [targetScrollAyah, setTargetScrollAyah] = useState<number | null>(null);
+  const [targetScrollAyah, setTargetScrollAyah] = useState<number | null>(
+    initialAyahNumber > 1 ? initialAyahNumber : null
+  );
 
   const appLang = language || 'fr';
   const isRTL = appLang === 'ar';
@@ -589,7 +598,9 @@ export const QuranModal: React.FC<Props> = ({
   const [readingMode, setReadingMode] = useState<'mushaf' | 'translation'>('translation');
   const [isPlayerMinimized, setIsPlayerMinimized] = useState<boolean>(false);
   const mushafReaderRef = useRef<MushafReaderRef>(null);
-  const [mushafPage, setMushafPage] = useState<number>(() => findPageForAyah(currentSurahNumber, 1) || 1);
+  const [mushafPage, setMushafPage] = useState<number>(
+    () => findPageForAyah(currentSurahNumber, initialAyahNumber) || 1
+  );
   const [floatingHeaderHeight, setFloatingHeaderHeight] = useState<number>(105);
 
   // New features modals state
@@ -599,17 +610,29 @@ export const QuranModal: React.FC<Props> = ({
 
   // Synchronisation de la page Mushaf lors du changement de sourate
   useEffect(() => {
-    const p = findPageForAyah(currentSurahNumber, 1);
+    const ayahNumber =
+      currentSurahNumber === initialPositionRef.current.surahNumber
+        ? initialPositionRef.current.ayahNumber
+        : 1;
+    const p = findPageForAyah(currentSurahNumber, ayahNumber);
     if (p) setMushafPage(p);
   }, [currentSurahNumber]);
+
+  // Audio hook
+  const audio = useQuranAudio();
 
   const handleMushafPageChange = useCallback((page: number) => {
     setMushafPage(page);
     updateKhatmahProgress(page).catch(() => {});
-  }, []);
-
-  // Audio hook
-  const audio = useQuranAudio();
+    const pageStart = getPageMeta(page)?.start;
+    if (!pageStart) return;
+    const position = audio.isPlaying && audio.surahNumber && audio.ayahNumber
+      ? { surahNumber: audio.surahNumber, ayahNumber: audio.ayahNumber }
+      : { surahNumber: pageStart.surah, ayahNumber: pageStart.ayah };
+    saveLastQuranPosition(position.surahNumber, position.ayahNumber).catch((err) => {
+      console.warn('[QuranModal] Failed to save the Mushaf reading position:', err);
+    });
+  }, [audio.ayahNumber, audio.isPlaying, audio.surahNumber]);
 
   // Synchronise le récitateur de l'audio dès l'ouverture ou modification des réglages
   useEffect(() => {
@@ -619,6 +642,28 @@ export const QuranModal: React.FC<Props> = ({
   }, [quranSettings?.reciterId]);
 
   const flatListRef = useRef<FlatList<AyahData>>(null);
+  const isAyahListUserScrolling = useRef(false);
+  const firstVisibleAyahRef = useRef<AyahData | null>(null);
+  const onAyahViewableItemsChanged = useRef<
+    NonNullable<FlatListProps<AyahData>['onViewableItemsChanged']>
+  >(({ viewableItems }) => {
+    if (!isAyahListUserScrolling.current) return;
+    const firstVisibleAyah = viewableItems.find((token) => token.isViewable)?.item;
+    if (firstVisibleAyah) {
+      firstVisibleAyahRef.current = firstVisibleAyah;
+    }
+  }).current;
+  const saveVisibleReadingPosition = useCallback((finishScroll: boolean) => {
+    if (isAyahListUserScrolling.current && firstVisibleAyahRef.current) {
+      const { surahNumber, ayahNumber } = firstVisibleAyahRef.current;
+      saveLastQuranPosition(surahNumber, ayahNumber).catch((err) => {
+        console.warn('[QuranModal] Failed to save the reading position:', err);
+      });
+    }
+    if (finishScroll) {
+      isAyahListUserScrolling.current = false;
+    }
+  }, []);
   
   const quranPagerRef = useRef<ScrollView>(null);
   const topTabsScrollRef = useRef<ScrollView>(null);
@@ -852,13 +897,6 @@ export const QuranModal: React.FC<Props> = ({
       }
     }
   }, [visible]);
-
-  // Persist current surah position to storage when navigating
-  useEffect(() => {
-    if (currentSurahNumber >= 1 && currentSurahNumber <= 114) {
-      saveLastQuranPosition(currentSurahNumber, 1).catch(() => {});
-    }
-  }, [currentSurahNumber]);
 
   // Continuous playback sync: ONLY auto-switch when the audio player naturally advances to a new surah during playback
   const lastAudioSurahRef = useRef<number | null>(audio.surahNumber);
@@ -1190,6 +1228,9 @@ export const QuranModal: React.FC<Props> = ({
       setSearchQueries((prev) => ({ ...prev, surah: '' }));
       setTargetScrollAyah(null);
       setCurrentSurahNumber(meta.number);
+      saveLastQuranPosition(meta.number, 1).catch((err) => {
+        console.warn('[QuranModal] Failed to save the selected surah position:', err);
+      });
       setActiveTab('surah');
       quranPagerRef.current?.scrollTo({ x: 0, animated: true });
       topTabsScrollRef.current?.scrollTo({ x: 0, animated: true });
@@ -1835,6 +1876,12 @@ export const QuranModal: React.FC<Props> = ({
                 maxToRenderPerBatch={10}
                 updateCellsBatchingPeriod={50}
                 windowSize={5}
+                onScrollBeginDrag={() => {
+                  isAyahListUserScrolling.current = true;
+                }}
+                onScrollEndDrag={() => saveVisibleReadingPosition(false)}
+                onMomentumScrollEnd={() => saveVisibleReadingPosition(true)}
+                onViewableItemsChanged={onAyahViewableItemsChanged}
                 onScrollToIndexFailed={(info) => {
                   flatListRef.current?.scrollToOffset({
                     offset: info.averageItemLength > 0 ? info.averageItemLength * info.index : info.index * 200,
