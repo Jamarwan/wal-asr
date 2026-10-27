@@ -13,9 +13,9 @@ import androidx.core.content.ContextCompat
 /**
  * PrayerWidgetSyncManager
  *
- * Gère l'écoute dynamique des événements système de déverrouillage de l'appareil (USER_PRESENT)
- * et d'allumage de l'écran (SCREEN_ON). Un récepteur système statique sert aussi de
- * point d'entrée lorsque le processus de l'application n'est pas déjà en mémoire.
+ * Écoute dynamiquement le déverrouillage lorsque le processus de l'application est actif.
+ * Les broadcasts implicites de déverrouillage ne peuvent pas réveiller un receiver déclaré
+ * dans le manifeste sur les versions Android ciblées.
  */
 object PrayerWidgetSyncManager {
 
@@ -33,7 +33,16 @@ object PrayerWidgetSyncManager {
         override fun onReceive(context: Context?, intent: Intent?) {
             val action = intent?.action ?: return
             Log.d(TAG, "Event captured by dynamic receiver: $action")
-            context?.let { handleSystemRefresh(it, action) }
+            val appContext = context?.applicationContext ?: return
+            val pendingResult = goAsync()
+            try {
+                handleSystemRefresh(appContext, action) {
+                    pendingResult.finish()
+                }
+            } catch (e: Exception) {
+                pendingResult.finish()
+                Log.e(TAG, "Unlock-triggered widget refresh failed", e)
+            }
         }
     }
 
@@ -48,7 +57,6 @@ object PrayerWidgetSyncManager {
             val appContext = context.applicationContext ?: context
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_USER_PRESENT)
-                addAction(Intent.ACTION_SCREEN_ON)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ContextCompat.registerReceiver(
@@ -69,9 +77,16 @@ object PrayerWidgetSyncManager {
 
     private val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
-    fun handleSystemRefresh(context: Context, action: String?) {
+    fun handleSystemRefresh(
+        context: Context,
+        action: String?,
+        onRefreshComplete: () -> Unit = {}
+    ) {
         val appContext = context.applicationContext ?: context
-        if (!hasWidgets(appContext)) return
+        if (!hasWidgets(appContext)) {
+            onRefreshComplete()
+            return
+        }
 
         val now = System.currentTimeMillis()
         val shouldStartDataRefresh = synchronized(refreshLock) {
@@ -93,10 +108,10 @@ object PrayerWidgetSyncManager {
         }
 
         Log.d(TAG, "Refreshing widgets after system event: $action; data refresh=$shouldStartDataRefresh")
-        refreshAllWidgets(appContext)
         if (shouldStartDataRefresh) {
             startBackgroundDataRefresh(appContext)
         }
+        refreshAllWidgets(appContext, onRefreshComplete)
     }
 
     private fun hasWidgets(context: Context): Boolean {
@@ -140,18 +155,27 @@ object PrayerWidgetSyncManager {
      * Déclenche la mise à jour complète et dynamique de l'ensemble des widgets Wal-Asr
      * ainsi que de la notification permanente de manière asynchrone et isolée.
      */
-    fun refreshAllWidgets(context: Context) {
+    fun refreshAllWidgets(context: Context, onRefreshComplete: () -> Unit = {}) {
         val appContext = context.applicationContext ?: context
-        executor.execute {
-            try { PrayerWidgetProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Medium", e) }
-            try { PrayerWidgetSmallProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Small", e) }
-            try { PrayerWidgetHijriSquareProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err HijriSquare", e) }
-            try { PrayerWidgetHijriProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Hijri", e) }
-            try { PrayerWidgetFullProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Full", e) }
-            try { PrayerWidgetVerseProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Verse", e) }
-            try { PrayerWidgetCelestialProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Celestial", e) }
-            try { PrayerWidgetDashboardProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Dashboard", e) }
-            try { PrayerNotificationManager.updateOngoingNotification(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Notif", e) }
+        try {
+            executor.execute {
+                try {
+                    try { PrayerWidgetProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Medium", e) }
+                    try { PrayerWidgetSmallProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Small", e) }
+                    try { PrayerWidgetHijriSquareProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err HijriSquare", e) }
+                    try { PrayerWidgetHijriProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Hijri", e) }
+                    try { PrayerWidgetFullProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Full", e) }
+                    try { PrayerWidgetVerseProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Verse", e) }
+                    try { PrayerWidgetCelestialProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Celestial", e) }
+                    try { PrayerWidgetDashboardProvider.requestUpdate(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Dashboard", e) }
+                    try { PrayerNotificationManager.updateOngoingNotification(appContext) } catch (e: Throwable) { Log.e(TAG, "Err Notif", e) }
+                } finally {
+                    onRefreshComplete()
+                }
+            }
+        } catch (e: Exception) {
+            onRefreshComplete()
+            throw e
         }
     }
 }
