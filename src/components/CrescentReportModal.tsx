@@ -25,6 +25,7 @@ interface CrescentReportModalProps {
   elevationM?: number;
   timezoneLabel?: string;
   offsetMinutes?: number;
+  timeZone?: string;
   date: Date;
   hijriDay: number;
   hijriMonthName: string;
@@ -42,6 +43,7 @@ export const CrescentReportModal: React.FC<CrescentReportModalProps> = ({
   elevationM = 10,
   timezoneLabel = 'UTC+0',
   offsetMinutes = 0,
+  timeZone,
   date,
   hijriDay,
   hijriMonthName,
@@ -61,6 +63,7 @@ export const CrescentReportModal: React.FC<CrescentReportModalProps> = ({
       elevationM,
       timezoneLabel,
       offsetMinutes,
+      timeZone,
       date,
       hijriDay,
       hijriMonthName,
@@ -75,6 +78,7 @@ export const CrescentReportModal: React.FC<CrescentReportModalProps> = ({
     elevationM,
     timezoneLabel,
     offsetMinutes,
+    timeZone,
     date,
     hijriDay,
     hijriMonthName,

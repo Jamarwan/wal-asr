@@ -4,6 +4,7 @@ import { BRIGHT_STARS } from './celestialService';
 import { STAR_SPECTRA } from '../components/StarAstroIcon';
 import { KAABA_COORDINATES } from './compass/qiblaMath';
 import { getMoonView } from './moonDisplay';
+import { getLocationDateParts, wallTimeToInstant } from './timeZoneUtils';
 
 /** Demi-diamètre apparent moyen de la Lune (°) : bord supérieur visible au lever/coucher */
 const MOON_SEMIDIAMETER_DEG = 0.26;
@@ -27,39 +28,14 @@ function horizonOf(date: Date, obs: Astronomy.Observer, raHours: number, dec: nu
 }
 
 /** Décalage (ms) d'un fuseau IANA par rapport à UTC à un instant donné */
-function getTzOffsetMs(date: Date, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(date);
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
-  const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'));
-  return asUtc - Math.floor(date.getTime() / 1000) * 1000;
-}
-
 /** Date civile (année, mois 1-12, jour) au fuseau du lieu observé (ou du téléphone si absent) */
-export function getCivilDateParts(date: Date, timeZone?: string): { year: number; month: number; day: number } {
-  if (!timeZone) {
-    return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() };
-  }
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(date);
-    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
-    return { year: get('year'), month: get('month'), day: get('day') };
-  } catch {
-    return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() };
-  }
+export function getCivilDateParts(
+  date: Date,
+  timeZone?: string,
+  fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
+): { year: number; month: number; day: number } {
+  const { year, month, day } = getLocationDateParts(date, timeZone, fallbackOffsetSeconds);
+  return { year, month, day };
 }
 
 /**
@@ -67,8 +43,12 @@ export function getCivilDateParts(date: Date, timeZone?: string): { year: number
  * (getAstronomicalHijriDate lit la date UTC). Garantit que les jours grégorien et
  * hégirien basculent ensemble à minuit du fuseau affiché.
  */
-export function civilNoonUtc(date: Date, timeZone?: string): Date {
-  const { year, month, day } = getCivilDateParts(date, timeZone);
+export function civilNoonUtc(
+  date: Date,
+  timeZone?: string,
+  fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
+): Date {
+  const { year, month, day } = getCivilDateParts(date, timeZone, fallbackOffsetSeconds);
   return new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
 }
 
@@ -81,18 +61,13 @@ export function isKaabaLocation(lat: number, lon: number): boolean {
 }
 
 /** Minuit civil du lieu observé, exprimé en instant absolu */
-function startOfObserverDay(date: Date, timeZone?: string): Date {
-  if (!timeZone) {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
-  }
-  try {
-    const { year, month, day } = getCivilDateParts(date, timeZone);
-    const utcMidnight = Date.UTC(year, month - 1, day, 0, 0, 0);
-    const offset = getTzOffsetMs(new Date(utcMidnight), timeZone);
-    return new Date(utcMidnight - offset);
-  } catch {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0);
-  }
+function startOfObserverDay(
+  date: Date,
+  timeZone?: string,
+  fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
+): Date {
+  const { year, month, day } = getCivilDateParts(date, timeZone, fallbackOffsetSeconds);
+  return wallTimeToInstant(year, month, day, 0, 0, timeZone, fallbackOffsetSeconds);
 }
 
 export interface CelestialCoordDMS {
@@ -272,18 +247,21 @@ function computeTwilightTimeRange(
   date: Date,
   alt: number,
   timeZone?: string,
-  language: SupportedLanguage = 'fr'
+  language: SupportedLanguage = 'fr',
+  fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
 ): string {
   const fmt = (d: Date | null | undefined): string => {
     if (!d || isNaN(d.getTime())) return '--:--';
     try {
       const opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false };
-      if (timeZone) opts.timeZone = timeZone;
-      const res = new Intl.DateTimeFormat('fr-FR', opts).format(d);
+      opts.timeZone = timeZone ?? 'UTC';
+      const displayDate = timeZone ? d : new Date(d.getTime() + fallbackOffsetSeconds * 1000);
+      const res = new Intl.DateTimeFormat('fr-FR', opts).format(displayDate);
       return language === 'ar' ? toArabicDigits(res) : res;
     } catch {
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
+      const localDate = new Date(d.getTime() + fallbackOffsetSeconds * 1000);
+      const hh = String(localDate.getUTCHours()).padStart(2, '0');
+      const mm = String(localDate.getUTCMinutes()).padStart(2, '0');
       const res = `${hh}:${mm}`;
       return language === 'ar' ? toArabicDigits(res) : res;
     }
@@ -308,7 +286,7 @@ function computeTwilightTimeRange(
   };
 
   // Minuit du LIEU OBSERVÉ (et non du téléphone) : évite de prendre les événements du mauvais jour
-  const startOfDay = startOfObserverDay(date, timeZone);
+  const startOfDay = startOfObserverDay(date, timeZone, fallbackOffsetSeconds);
 
   const sunrise = safeSearchRiseSet(+1, startOfDay, 1.2);
   const sunset = safeSearchRiseSet(-1, startOfDay, 1.2);
@@ -358,10 +336,14 @@ export function computeTwilightEvent(
   language: SupportedLanguage = 'fr',
   timeZone?: string,
   providedObs?: Astronomy.Observer,
-  providedHorSun?: { geomAlt: number }
+  providedHorSun?: { geomAlt: number },
+  fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
 ): { nextEventLabel: string; nextEventTimeRange: string } {
   const isKaaba = isKaabaLocation(lat, lon);
   const effectiveTz = timeZone || (isKaaba ? 'Asia/Riyadh' : undefined);
+  const effectiveFallbackOffsetSeconds = effectiveTz === 'Asia/Riyadh'
+    ? 3 * 3600
+    : fallbackOffsetSeconds;
   const obs = providedObs || new Astronomy.Observer(lat, lon, isKaaba ? KAABA_COORDINATES.elevation : 0);
 
   let sunGeomAlt: number;
@@ -453,7 +435,14 @@ export function computeTwilightEvent(
 
   let nextEventTimeRange = '';
   try {
-    nextEventTimeRange = computeTwilightTimeRange(obs, date, sunGeomAlt, effectiveTz, language);
+    nextEventTimeRange = computeTwilightTimeRange(
+      obs,
+      date,
+      sunGeomAlt,
+      effectiveTz,
+      language,
+      effectiveFallbackOffsetSeconds
+    );
   } catch {
     nextEventTimeRange = '';
   }
@@ -467,10 +456,14 @@ export function computeCelestialSphere(
   lon: number,
   date: Date = new Date(),
   language: SupportedLanguage = 'fr',
-  timeZone?: string
+  timeZone?: string,
+  fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
 ): CelestialSpherePayload {
   const isKaaba = isKaabaLocation(lat, lon);
   const effectiveTz = timeZone || (isKaaba ? 'Asia/Riyadh' : undefined);
+  const effectiveFallbackOffsetSeconds = effectiveTz === 'Asia/Riyadh'
+    ? 3 * 3600
+    : fallbackOffsetSeconds;
   const obs = new Astronomy.Observer(lat, lon, isKaaba ? KAABA_COORDINATES.elevation : 0);
 
   // 1. Soleil
@@ -674,27 +667,31 @@ export function computeCelestialSphere(
     language,
     effectiveTz,
     obs,
-    horSun
+    horSun,
+    effectiveFallbackOffsetSeconds
   );
 
   // 6. Formatage date et heure selon le fuseau horaire de la localisation choisie
+  const displayDate = effectiveTz
+    ? date
+    : new Date(date.getTime() + effectiveFallbackOffsetSeconds * 1000);
   const dOptions: Intl.DateTimeFormatOptions = {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     weekday: 'short',
-    ...(effectiveTz ? { timeZone: effectiveTz } : {}),
+    timeZone: effectiveTz ?? 'UTC',
   };
   const tOptions: Intl.DateTimeFormatOptions = {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
-    ...(effectiveTz ? { timeZone: effectiveTz } : {}),
+    timeZone: effectiveTz ?? 'UTC',
   };
   const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
-  let dateStr = date.toLocaleDateString(locale, dOptions);
-  let timeStr = new Intl.DateTimeFormat(locale, tOptions).format(date);
+  let dateStr = displayDate.toLocaleDateString(locale, dOptions);
+  let timeStr = new Intl.DateTimeFormat(locale, tOptions).format(displayDate);
   if (isKaaba || effectiveTz === 'Asia/Riyadh') {
     timeStr = `${timeStr} UTC+3`;
   }

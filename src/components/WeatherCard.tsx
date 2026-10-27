@@ -125,6 +125,8 @@ export interface WeatherCardProps {
   lon?: number;
   cityName?: string;
   hijriFormatted?: string;
+  timeZone?: string;
+  utcOffsetSeconds?: number;
 }
 
 export function WeatherCard({
@@ -137,6 +139,8 @@ export function WeatherCard({
   lon,
   cityName = 'Position actuelle',
   hijriFormatted,
+  timeZone,
+  utcOffsetSeconds = 0,
 }: WeatherCardProps) {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
@@ -150,16 +154,20 @@ export function WeatherCard({
     return () => clearInterval(timer);
   }, []);
 
-  const dateStr = now.toLocaleDateString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
+  const displayNow = timeZone ? now : new Date(now.getTime() + utcOffsetSeconds * 1000);
+  const dateTimeZone = timeZone ?? 'UTC';
+  const dateStr = displayNow.toLocaleDateString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     weekday: 'short',
+    timeZone: dateTimeZone,
   });
-  const timeStr = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
+  const timeStr = displayNow.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    timeZone: dateTimeZone,
   });
 
   const coordStr = (lat != null && lon != null) ? formatCoordinates(lat, lon) : '';

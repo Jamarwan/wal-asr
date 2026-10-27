@@ -6,7 +6,7 @@ import { MoonDetailView } from './MoonDetailView';
 import { AppSettings } from '../lib/settingsService';
 import { EphemerisData } from '../lib/ephemeris';
 import { PrayerSummary } from '../lib/prayerService';
-import { CurrentWeather } from '../lib/weatherService';
+import { getLocationDateParts } from '../lib/timeZoneUtils';
 
 interface MoonTabContainerProps {
   isActive: boolean;
@@ -17,7 +17,8 @@ interface MoonTabContainerProps {
   activeCityName: string;
   ephem: EphemerisData;
   prayer: PrayerSummary;
-  weather: CurrentWeather;
+  timeZone?: string;
+  utcOffsetSeconds: number;
   onOpenQuranToAyah?: (surah: number, ayah: number) => void;
   onPlayAyah?: (surah: number, ayah: number) => void;
 }
@@ -31,16 +32,21 @@ export function MoonTabContainer({
   activeCityName,
   ephem,
   prayer,
-  weather,
+  timeZone,
+  utcOffsetSeconds,
   onOpenQuranToAyah,
   onPlayAyah,
 }: MoonTabContainerProps) {
+  const locationDate = getLocationDateParts(now, timeZone, utcOffsetSeconds);
+  const locationDayKey = `${locationDate.year}-${locationDate.month}-${locationDate.day}`;
   return (
     <View>
       <CalendarCard
-        key={now.toDateString()}
+        key={locationDayKey}
         initialDate={now}
         language={settings.language}
+        timeZone={timeZone}
+        utcOffsetSeconds={utcOffsetSeconds}
         onSelectDate={() => { }}
         style={{ marginTop: 0 }}
       />
@@ -58,12 +64,8 @@ export function MoonTabContainer({
         language={settings.language}
         temperatureUnit={settings.temperatureUnit}
         hijriAdjustment={settings.hijriAdjustment}
-        timezone={
-          settings.locationMode === 'city'
-            ? settings.selectedCity.timezone
-            : settings.selectedCity?.timezone || undefined
-        }
-        utcOffsetSeconds={weather?.utcOffsetSeconds}
+        timezone={timeZone}
+        utcOffsetSeconds={utcOffsetSeconds}
         isActive={isActive}
         onOpenQuranToAyah={onOpenQuranToAyah}
         onPlayAyah={onPlayAyah}

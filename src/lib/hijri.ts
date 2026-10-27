@@ -5,6 +5,7 @@
  */
 
 import { toArabicDigits } from './i18n/translations';
+import { getLocationDateParts } from './timeZoneUtils';
 import {
   getAstronomicalHijriDate,
   formatHijriUmmAlQuraAstronomical,
@@ -74,11 +75,24 @@ export const HIJRI_MONTHS_AR = [
 export function formatHijriUmmAlQura(
   date: Date = new Date(),
   locale: string = 'fr',
-  adjustmentDays: number = 0
+  adjustmentDays: number = 0,
+  timeZone?: string,
+  fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
 ): HijriDateInfo {
-  // Ajustement officiel de la Cour Suprême ou manuel (±1 ou ±2 jours)
-  const adjustedDate = adjustmentDays !== 0 ? new Date(date.getTime() + adjustmentDays * 86400000) : date;
-  const dayOfWeek = adjustedDate.getDay(); // 0 = Dimanche, 5 = Vendredi
+  const civilDate = getLocationDateParts(date, timeZone, fallbackOffsetSeconds);
+  const adjustedCivilDate = new Date(Date.UTC(
+    civilDate.year,
+    civilDate.month - 1,
+    civilDate.day + adjustmentDays,
+    12
+  ));
+  const adjustedDate = new Date(Date.UTC(
+    adjustedCivilDate.getUTCFullYear(),
+    adjustedCivilDate.getUTCMonth(),
+    adjustedCivilDate.getUTCDate(),
+    12
+  ));
+  const dayOfWeek = adjustedCivilDate.getUTCDay(); // 0 = dimanche, 5 = vendredi dans le calendrier du lieu
   const isFriday = dayOfWeek === 5;
   const isEn = locale === 'en';
   const isAr = locale === 'ar';
@@ -162,6 +176,7 @@ export function formatHijriUmmAlQura(
         day: 'numeric',
         month: 'long',
         year: 'numeric',
+        timeZone: timeZone ?? 'UTC',
       });
       const parts = dtf.formatToParts(adjustedDate);
       let day = 1;
@@ -178,6 +193,7 @@ export function formatHijriUmmAlQura(
         day: 'numeric',
         month: 'long',
         year: 'numeric',
+        timeZone: timeZone ?? 'UTC',
       });
       const formattedAr = toArabicDigits(dtfAr.format(adjustedDate));
       const formatted = isAr ? formattedAr : `${day} ${monthName} ${year} AH`;

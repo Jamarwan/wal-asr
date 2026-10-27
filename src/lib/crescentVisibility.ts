@@ -1,5 +1,6 @@
 import * as Astronomy from 'astronomy-engine';
 import { calculateMoonLimbOrientation } from './astronomyPhysics';
+import { utcOffsetSecondsAt } from './timeZoneUtils';
 
 export interface CrescentVisibilityResult {
   title: string;
@@ -271,6 +272,7 @@ export interface CrescentReportTextParams {
   elevationM?: number;
   timezoneLabel?: string;
   offsetMinutes?: number;
+  timeZone?: string;
   date: Date;
   hijriDay: number;
   hijriMonthName: string;
@@ -288,9 +290,10 @@ function formatUtcTime(d: Date | null): string {
   return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}`;
 }
 
-function formatLocalTime(d: Date | null, offsetMinutes: number = 0): string {
+function formatLocalTime(d: Date | null, offsetMinutes: number = 0, timeZone?: string): string {
   if (!d) return '--:--:--';
-  const localDate = new Date(d.getTime() + offsetMinutes * 60000);
+  const offsetSeconds = utcOffsetSecondsAt(timeZone, d.getTime(), offsetMinutes * 60);
+  const localDate = new Date(d.getTime() + offsetSeconds * 1000);
   return `${pad2(localDate.getUTCHours())}:${pad2(localDate.getUTCMinutes())}:${pad2(localDate.getUTCSeconds())}`;
 }
 
@@ -317,6 +320,7 @@ export function generateCrescentReportText(params: CrescentReportTextParams): st
     elevationM = 10,
     timezoneLabel = 'UTC+0',
     offsetMinutes = 0,
+    timeZone,
     date,
     hijriDay,
     hijriMonthName,
@@ -326,19 +330,21 @@ export function generateCrescentReportText(params: CrescentReportTextParams): st
   } = params;
 
   const coordsStr = formatCoordinates(lat, lon);
-  const dateStr = date.toLocaleDateString(lang === 'ar' ? 'ar-SA' : lang === 'en' ? 'en-US' : 'fr-FR', {
+  const displayDate = timeZone ? date : new Date(date.getTime() + offsetMinutes * 60000);
+  const dateStr = displayDate.toLocaleDateString(lang === 'ar' ? 'ar-SA' : lang === 'en' ? 'en-US' : 'fr-FR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: timeZone ?? 'UTC',
   });
 
   const conjUtc = formatUtcTime(result.conjunctionDate);
-  const conjLocal = formatLocalTime(result.conjunctionDate, offsetMinutes);
+  const conjLocal = formatLocalTime(result.conjunctionDate, offsetMinutes, timeZone);
   const sunsetUtc = formatUtcTime(result.sunsetDate);
-  const sunsetLocal = formatLocalTime(result.sunsetDate, offsetMinutes);
+  const sunsetLocal = formatLocalTime(result.sunsetDate, offsetMinutes, timeZone);
   const moonsetUtc = formatUtcTime(result.moonsetDate);
-  const moonsetLocal = formatLocalTime(result.moonsetDate, offsetMinutes);
+  const moonsetLocal = formatLocalTime(result.moonsetDate, offsetMinutes, timeZone);
 
   const rawAltStr = result.rawAltitude.toFixed(2);
   const rawElongStr = result.rawElongation.toFixed(2);
@@ -508,4 +514,3 @@ Observatoire Astronomique Wal-Asr
 ✦ Observatoire Astronomique Wal-Asr (العَصْر)
 ✦ Moteurs de calcul : astronomy-engine · astronomyPhysics (Bennett 1982, Meeus ch. 48, XEphem moon.c)`;
 }
-

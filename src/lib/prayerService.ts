@@ -16,6 +16,7 @@ import type {
 } from './settingsService';
 import { toArabicDigits } from './i18n/translations';
 import { DEFAULT_LOCATION } from './defaultLocation';
+import { getLocationDateAnchor, getLocationDateParts, utcOffsetSecondsAt } from './timeZoneUtils';
 
 export { DEFAULT_LOCATION } from './defaultLocation';
 
@@ -151,22 +152,24 @@ function prayerName(key: string, lang: PrayerLanguage, jumuah: boolean): string 
  * Avec `utcOffsetMinutes` (décalage UTC du LIEU, ex. Dakar = 0, Paris été = 120), c'est l'heure
  * murale du lieu : indispensable quand l'appareil n'est pas dans le fuseau du lieu affiché.
  */
-function formatHhMm(d: Date, utcOffsetMinutes?: number): string {
-  if (utcOffsetMinutes === undefined) {
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    return `${hh}:${mm}`;
-  }
-  const l = new Date(d.getTime() + utcOffsetMinutes * 60000);
+function formatHhMm(d: Date, utcOffsetMinutes?: number, timeZone?: string): string {
+  const fallbackOffsetSeconds = utcOffsetMinutes === undefined
+    ? -d.getTimezoneOffset() * 60
+    : utcOffsetMinutes * 60;
+  const offsetSeconds = utcOffsetSecondsAt(timeZone, d.getTime(), fallbackOffsetSeconds);
+  const l = new Date(d.getTime() + offsetSeconds * 1000);
   const hh = String(l.getUTCHours()).padStart(2, '0');
   const mm = String(l.getUTCMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
 }
 
 /** Jour de la semaine (0 = dimanche) dans le fuseau du lieu, ou de l'appareil sans décalage. */
-function weekdayAtLocation(d: Date, utcOffsetMinutes?: number): number {
-  if (utcOffsetMinutes === undefined) return d.getDay();
-  return new Date(d.getTime() + utcOffsetMinutes * 60000).getUTCDay();
+function weekdayAtLocation(d: Date, utcOffsetMinutes?: number, timeZone?: string): number {
+  const fallbackOffsetSeconds = utcOffsetMinutes === undefined
+    ? -d.getTimezoneOffset() * 60
+    : utcOffsetMinutes * 60;
+  const parts = getLocationDateParts(d, timeZone, fallbackOffsetSeconds);
+  return new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay();
 }
 
 /**
@@ -255,19 +258,24 @@ export function getPrayerTimesForLocation(
   highLatKey: HighLatitudeRuleKey = 'middleofthenight',
   polarKey: PolarCircleResolutionKey = 'AqrabBalad',
   utcOffsetMinutes?: number,
-  options: PrayerSummaryOptions = {}
+  options: PrayerSummaryOptions = {},
+  timeZone?: string
 ): PrayerSummary {
   const lang: PrayerLanguage = options.language ?? 'fr';
   const jumuahOnFriday = options.jumuahOnFriday ?? true;
-  const fmt = (d: Date) => formatHhMm(d, utcOffsetMinutes);
+  const fallbackOffsetSeconds = utcOffsetMinutes === undefined
+    ? -date.getTimezoneOffset() * 60
+    : utcOffsetMinutes * 60;
+  const calculationDate = getLocationDateAnchor(date, timeZone, fallbackOffsetSeconds);
+  const fmt = (d: Date) => formatHhMm(d, utcOffsetMinutes, timeZone);
 
-  const isFriday = weekdayAtLocation(date, utcOffsetMinutes) === 5;
+  const isFriday = weekdayAtLocation(date, utcOffsetMinutes, timeZone) === 5;
   const jumuah = isFriday && jumuahOnFriday;
 
   const coordinates = new Coordinates(lat, lon);
   const params = getCalculationParameters(methodKey, madhabKey, offsets, highLatKey, polarKey);
 
-  const pt = new PrayerTimes(coordinates, date, params);
+  const pt = new PrayerTimes(coordinates, calculationDate, params);
   const sunnah = new SunnahTimes(pt);
   const qiblaExact = Qibla(coordinates);
   const qiblaDeg = Math.round(qiblaExact);
@@ -283,7 +291,7 @@ export function getPrayerTimesForLocation(
   let tomorrowFajr: Date | null = null;
   const getTomorrowFajr = (): Date => {
     if (!tomorrowFajr) {
-      const tomorrow = new Date(date);
+      const tomorrow = new Date(calculationDate);
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrowFajr = new PrayerTimes(coordinates, tomorrow, params).fajr;
     }

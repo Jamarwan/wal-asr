@@ -21,6 +21,7 @@ import { EphemerisData } from '../lib/ephemeris';
 import { getMoonPhaseName, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { MoonNasaImage } from './MoonNasaImage';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
+import { addLocationCalendarDays, getLocationDateParts } from '../lib/timeZoneUtils';
 
 interface AlwaysOnDisplayModalProps {
   visible: boolean;
@@ -33,6 +34,8 @@ interface AlwaysOnDisplayModalProps {
   temperatureUnit?: TemperatureUnit;
   ephemeris?: EphemerisData | null;
   showSecondsDefault?: boolean;
+  timeZone?: string;
+  utcOffsetSeconds?: number;
 }
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -57,6 +60,8 @@ export function AlwaysOnDisplayModal({
   temperatureUnit = 'C',
   ephemeris,
   showSecondsDefault = false,
+  timeZone,
+  utcOffsetSeconds = 0,
 }: AlwaysOnDisplayModalProps) {
   const [now, setNow] = useState(new Date());
   const [showControls, setShowControls] = useState(false);
@@ -117,9 +122,10 @@ export function AlwaysOnDisplayModal({
   const isRTL = language === 'ar';
 
   // Formatage de l'heure
-  const hours = now.getHours().toString().padStart(2, '0');
-  const minutes = now.getMinutes().toString().padStart(2, '0');
-  const seconds = now.getSeconds().toString().padStart(2, '0');
+  const localNow = getLocationDateParts(now, timeZone, utcOffsetSeconds);
+  const hours = String(localNow.hour).padStart(2, '0');
+  const minutes = String(localNow.minute).padStart(2, '0');
+  const seconds = String(localNow.second).padStart(2, '0');
 
   const formattedHours = isRTL ? toArabicDigits(hours) : hours;
   const formattedMinutes = isRTL ? toArabicDigits(minutes) : minutes;
@@ -149,13 +155,13 @@ export function AlwaysOnDisplayModal({
       // Si la date est antérieure à maintenant, c'est la prière de demain (ex: Fajr)
       if (prayer?.nextIsTomorrow || d.getTime() <= now.getTime() - 60000) {
         if (d.getTime() < now.getTime()) {
-          d.setDate(d.getDate() + 1);
+          return addLocationCalendarDays(d, 1, timeZone, utcOffsetSeconds);
         }
       }
       return d;
     }
     return null;
-  }, [nextPrayerItem, prayer?.nextIsTomorrow, now]);
+  }, [nextPrayerItem, prayer?.nextIsTomorrow, now, timeZone, utcOffsetSeconds]);
 
   const liveCountdown = useMemo(() => {
     if (!targetPrayerDate) {
@@ -193,16 +199,18 @@ export function AlwaysOnDisplayModal({
   const gregorianStr = useMemo(() => {
     try {
       const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
-      return now.toLocaleDateString(locale, {
+      const locationDate = timeZone ? now : new Date(now.getTime() + utcOffsetSeconds * 1000);
+      return locationDate.toLocaleDateString(locale, {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
         year: 'numeric',
+        timeZone: timeZone ?? 'UTC',
       });
     } catch {
       return '';
     }
-  }, [now, language]);
+  }, [now, language, timeZone, utcOffsetSeconds]);
 
   // Météo minimale
   const weatherTemp = weather && !weather.isSimulated

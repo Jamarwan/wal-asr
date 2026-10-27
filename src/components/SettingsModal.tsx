@@ -106,9 +106,10 @@ import { getTranslation, formatDigits, toArabicDigits } from '../lib/i18n/transl
 import { syncPrayerWidget } from '../widget/syncPrayerWidget';
 import { getPrayerTimesForLocation } from '../lib/prayerService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
+import { utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
-const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.1.9';
+const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.2.0';
 
 // react-native-svg ne supporte pas xlink:href sur les dégradés : on recopie les stops
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
@@ -962,6 +963,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       const now = new Date();
       const lat = newSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.latitude : newSettings.selectedCity.latitude;
       const lon = newSettings.locationMode === 'gps' && gpsDetails ? gpsDetails.longitude : newSettings.selectedCity.longitude;
+      const weatherMatchesLocation =
+        !!weather &&
+        !weather.isSimulated &&
+        Math.abs((weather.lat ?? Number.POSITIVE_INFINITY) - lat) < 0.01 &&
+        Math.abs((weather.lon ?? Number.POSITIVE_INFINITY) - lon) < 0.01;
+      const targetTimeZone = newSettings.locationMode === 'city' || !gpsDetails
+        ? newSettings.selectedCity.timezone
+        : weatherMatchesLocation
+          ? weather?.timezone
+          : undefined;
+      const targetOffsetSeconds = utcOffsetSecondsAt(
+        targetTimeZone,
+        now.getTime(),
+        weatherMatchesLocation ? weather?.utcOffsetSeconds ?? 0 : 0
+      );
       const prayer = getPrayerTimesForLocation(
         lat,
         lon,
@@ -970,9 +986,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         newSettings.madhab,
         newSettings.offsets,
         newSettings.highLatitudeRule,
-        newSettings.polarCircleResolution
+        newSettings.polarCircleResolution,
+        targetOffsetSeconds / 60,
+        { language: lang, jumuahOnFriday: true },
+        targetTimeZone
       );
-      const hijri = formatHijriUmmAlQura(now, lang, newSettings.hijriAdjustment);
+      const hijri = formatHijriUmmAlQura(now, lang, newSettings.hijriAdjustment, targetTimeZone, targetOffsetSeconds);
       const cityName = newSettings.locationMode === 'gps' && gpsDetails
         ? (gpsDetails.cityName || gpsDetails.formattedAddress || 'Position actuelle')
         : getCityDisplayName(newSettings.selectedCity, lang);
@@ -983,6 +1002,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         hijri,
         language: lang,
         widgetSettings: newSettings.widgetSettings,
+        latitude: lat,
+        longitude: lon,
+        timeZone: targetTimeZone,
+        utcOffsetSeconds: targetOffsetSeconds,
         weather,
         ephemeris,
         goldTheme: newSettings.goldTheme,

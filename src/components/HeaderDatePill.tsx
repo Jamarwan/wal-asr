@@ -4,48 +4,73 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { GoldBorderCard } from './GoldBorderCard';
+import { getLocationDateParts } from '../lib/timeZoneUtils';
 
 export interface HeaderDatePillProps {
   currentDate?: Date;
+  timeZone?: string;
+  utcOffsetSeconds?: number;
   hijriFormatted?: string;
   language?: SupportedLanguage;
   pillStyle?: any;
   textStyle?: any;
 }
 
-export function formatGregorianHeaderDate(date: Date, language: SupportedLanguage = 'fr'): string {
+export function formatGregorianHeaderDate(
+  date: Date,
+  language: SupportedLanguage = 'fr',
+  timeZone?: string,
+  utcOffsetSeconds: number = -date.getTimezoneOffset() * 60
+): string {
   try {
+    const dateParts = getLocationDateParts(date, timeZone, utcOffsetSeconds);
     if (language === 'ar') {
       const dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
       const monthNames = [
         'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
         'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
       ];
-      const day = dayNames[date.getDay()];
-      const dayNum = toArabicDigits(date.getDate());
-      const month = monthNames[date.getMonth()];
-      const year = toArabicDigits(date.getFullYear());
+      const localDate = new Date(Date.UTC(dateParts.year, dateParts.month - 1, dateParts.day));
+      const day = dayNames[localDate.getUTCDay()];
+      const dayNum = toArabicDigits(dateParts.day);
+      const month = monthNames[dateParts.month - 1];
+      const year = toArabicDigits(dateParts.year);
       return `${day} ${dayNum} ${month} ${year}`;
     }
+    const displayDate = timeZone
+      ? date
+      : new Date(date.getTime() + utcOffsetSeconds * 1000);
+    const dateTimeZone = timeZone ?? 'UTC';
     if (language === 'en') {
-      const str = date.toLocaleDateString('en-US', {
+      const str = displayDate.toLocaleDateString('en-US', {
         weekday: 'short',
         month: 'short',
         day: 'numeric',
         year: 'numeric',
+        timeZone: dateTimeZone,
       });
       return str;
     }
     // French (default)
-    const str = date.toLocaleDateString('fr-FR', {
+    const str = displayDate.toLocaleDateString('fr-FR', {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
       year: 'numeric',
+      timeZone: dateTimeZone,
     });
     return str.charAt(0).toUpperCase() + str.slice(1);
   } catch {
-    return date.toDateString();
+    return new Date(date.getTime() + utcOffsetSeconds * 1000).toLocaleDateString(
+      language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR',
+      {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }
+    );
   }
 }
 
@@ -58,6 +83,8 @@ export function formatGregorianHeaderDate(date: Date, language: SupportedLanguag
  */
 export function HeaderDatePill({
   currentDate = new Date(),
+  timeZone,
+  utcOffsetSeconds,
   hijriFormatted = '',
   language = 'fr',
   pillStyle,
@@ -76,8 +103,8 @@ export function HeaderDatePill({
   }, [language]);
 
   const gregorianStr = useMemo(
-    () => formatGregorianHeaderDate(currentDate, language),
-    [currentDate, language]
+    () => formatGregorianHeaderDate(currentDate, language, timeZone, utcOffsetSeconds),
+    [currentDate, language, timeZone, utcOffsetSeconds]
   );
 
   const hijriStr = useMemo(() => {

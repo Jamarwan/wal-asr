@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Paint
+import android.util.Log
 import android.widget.RemoteViews
 import android.view.View
 import com.walasr.app.MainActivity
@@ -30,9 +31,19 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_USER_PRESENT,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_TIME_CHANGED,
-            ACTION_REFRESH -> {
+            Intent.ACTION_TIME_CHANGED -> {
                 PrayerWidgetSyncManager.refreshAllWidgets(context)
+            }
+            ACTION_REFRESH -> {
+                val pendingResult = goAsync()
+                try {
+                    PrayerWidgetSyncManager.handleSystemRefresh(context, intent.action) {
+                        pendingResult.finish()
+                    }
+                } catch (e: Exception) {
+                    pendingResult.finish()
+                    Log.e("PrayerWidgetProvider", "Scheduled widget refresh failed", e)
+                }
             }
         }
     }

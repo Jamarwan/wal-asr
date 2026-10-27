@@ -8,6 +8,7 @@ import {
   shadowLengthRatio,
   shadowMmPerMeter,
 } from './taamudGeometry';
+import { utcOffsetSecondsAt } from './timeZoneUtils';
 
 export * from './taamudGeometry';
 export * from './taamudChartData';
@@ -153,6 +154,7 @@ function findBestZenithTransit(
  * @param language         langue d'affichage ('fr' | 'en' | 'ar')
  * @param targetYear       année cible optionnelle (par défaut : année courante ou prochaine si dépassée)
  * @param utcOffsetMinutes décalage UTC optionnel en minutes du fuseau d'affichage local
+ * @param timeZone         fuseau IANA du lieu, prioritaire sur le décalage fixe
  */
 export function computeTaamudData(
   referenceDate: Date = new Date(),
@@ -160,7 +162,8 @@ export function computeTaamudData(
   userLon: number,
   language: SupportedLanguage = 'fr',
   targetYear?: number,
-  utcOffsetMinutes?: number
+  utcOffsetMinutes?: number,
+  timeZone?: string
 ): {
   events: [TaamudEvent, TaamudEvent];
   nextUpcomingId: 'may' | 'july';
@@ -196,8 +199,14 @@ export function computeTaamudData(
     const makkahTimeStr = `${formatTwoDigits(makkahRounded.getUTCHours())}:${formatTwoDigits(makkahRounded.getUTCMinutes())}`;
 
     // Heure locale du fuseau demandé (par défaut : appareil, à la date de l'événement)
-    const localOffsetMinutes =
-      utcOffsetMinutes !== undefined ? utcOffsetMinutes : -zenith.date.getTimezoneOffset();
+    const fallbackOffsetSeconds = utcOffsetMinutes !== undefined
+      ? utcOffsetMinutes * 60
+      : -zenith.date.getTimezoneOffset() * 60;
+    const localOffsetMinutes = utcOffsetSecondsAt(
+      timeZone,
+      zenith.date.getTime(),
+      fallbackOffsetSeconds
+    ) / 60;
     const localDate = new Date(zenith.date.getTime() + localOffsetMinutes * 60 * 1000);
     const localRounded = new Date(roundedMs + localOffsetMinutes * 60 * 1000);
     const localTimeStr = `${formatTwoDigits(localRounded.getUTCHours())}:${formatTwoDigits(localRounded.getUTCMinutes())}`;

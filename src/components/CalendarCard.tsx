@@ -5,6 +5,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { formatHijriUmmAlQura, HijriDateInfo, getHijriYearOverview, YEAR_ANCHORS } from '../lib/hijri';
 import { getTranslation, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { GoldBorderCard } from './GoldBorderCard';
+import { getLocationCalendarDate, getLocationDateParts } from '../lib/timeZoneUtils';
 
 interface Props {
   initialDate?: Date;
@@ -13,6 +14,8 @@ interface Props {
   style?: any;
   showWeekStrip?: boolean;
   showConcordance?: boolean;
+  timeZone?: string;
+  utcOffsetSeconds?: number;
 }
 
 const DAYS_SHORT_FR = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
@@ -92,14 +95,19 @@ export function CalendarCard({
   style,
   showWeekStrip = true,
   showConcordance = true,
+  timeZone,
+  utcOffsetSeconds = 0,
 }: Props) {
   const { theme, isDark } = useTheme();
+  const makeCalendarDate = (year: number, month: number, day: number) =>
+    getLocationCalendarDate(year, month, day, timeZone, utcOffsetSeconds);
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
-    const d = new Date(initialDate);
-    d.setHours(12, 0, 0, 0);
-    return d;
+    const parts = getLocationDateParts(initialDate, timeZone, utcOffsetSeconds);
+    return makeCalendarDate(parts.year, parts.month, parts.day);
   });
   const [concordanceMode, setConcordanceMode] = useState<'month' | 'year'>('month');
+  const selectedParts = getLocationDateParts(selectedDate, timeZone, utcOffsetSeconds);
+  const selectedWeekday = new Date(Date.UTC(selectedParts.year, selectedParts.month - 1, selectedParts.day)).getUTCDay();
 
   const t = getTranslation(language);
   const isRTL = t.isRTL;
@@ -112,17 +120,17 @@ export function CalendarCard({
 
   // Compute Hijri data for the currently selected date
   const hijri = useMemo<HijriDateInfo>(() => {
-    return formatHijriUmmAlQura(selectedDate, language);
-  }, [selectedDate, language]);
+    return formatHijriUmmAlQura(selectedDate, language, 0, timeZone, utcOffsetSeconds);
+  }, [selectedDate, language, timeZone, utcOffsetSeconds]);
 
   // Vue d'ensemble des 12 mois lunaires pour la concordance mois par mois
   const hijriYearOverview = useMemo(() => {
     try {
-      return getHijriYearOverview(selectedDate);
+      return getHijriYearOverview(new Date(Date.UTC(selectedParts.year, selectedParts.month - 1, selectedParts.day, 12)));
     } catch {
       return null;
     }
-  }, [selectedDate]);
+  }, [selectedParts.year, selectedParts.month, selectedParts.day]);
 
   // Liste pluriannuelle pour la concordance année par année (calculé uniquement en mode 'year')
   const yearsOverview = useMemo(() => {
@@ -133,8 +141,8 @@ export function CalendarCard({
         const anchorStr = YEAR_ANCHORS[y];
         const anchorDate = new Date(anchorStr + 'T12:00:00Z');
         const overview = getHijriYearOverview(anchorDate);
-        const startY = anchorDate.getFullYear();
-        const endY = overview.months[11]?.endDate ? overview.months[11].endDate.getFullYear() : startY + 1;
+        const startY = anchorDate.getUTCFullYear();
+        const endY = overview.months[11]?.endDate ? overview.months[11].endDate.getUTCFullYear() : startY + 1;
         const gregSpan = startY === endY ? `${startY}` : `${startY}–${endY}`;
         const isSelected = y === hijri.year;
         return {
@@ -206,27 +214,23 @@ export function CalendarCard({
     }
   }, [concordanceMode, hijri.year, scrollToActiveYear]);
 
-  const isToday = useMemo(() => {
-    const today = new Date();
-    return (
-      selectedDate.getDate() === today.getDate() &&
-      selectedDate.getMonth() === today.getMonth() &&
-      selectedDate.getFullYear() === today.getFullYear()
-    );
-  }, [selectedDate]);
+  const todayParts = getLocationDateParts(new Date(), timeZone, utcOffsetSeconds);
+  const isToday =
+    selectedParts.day === todayParts.day &&
+    selectedParts.month === todayParts.month &&
+    selectedParts.year === todayParts.year;
 
   // Navigate day by day
   const handleShiftStep = (direction: -1 | 1) => {
-    const next = new Date(selectedDate);
-    next.setHours(12, 0, 0, 0);
-    next.setDate(next.getDate() + direction);
+    const nextParts = new Date(Date.UTC(selectedParts.year, selectedParts.month - 1, selectedParts.day + direction));
+    const next = makeCalendarDate(nextParts.getUTCFullYear(), nextParts.getUTCMonth() + 1, nextParts.getUTCDate());
     setSelectedDate(next);
     onSelectDate?.(next);
   };
 
   const handleResetToday = () => {
-    const today = new Date();
-    today.setHours(12, 0, 0, 0);
+    const currentParts = getLocationDateParts(new Date(), timeZone, utcOffsetSeconds);
+    const today = makeCalendarDate(currentParts.year, currentParts.month, currentParts.day);
     setSelectedDate(today);
     onSelectDate?.(today);
   };
@@ -236,42 +240,39 @@ export function CalendarCard({
     const days = [];
     const offsets = [-3, -2, -1, 0, 1, 2, 3];
     for (const offset of offsets) {
-      const d = new Date(selectedDate);
-      d.setHours(12, 0, 0, 0);
-      d.setDate(d.getDate() + offset);
-      const h = formatHijriUmmAlQura(d);
+      const currentParts = new Date(Date.UTC(selectedParts.year, selectedParts.month - 1, selectedParts.day + offset));
+      const d = makeCalendarDate(currentParts.getUTCFullYear(), currentParts.getUTCMonth() + 1, currentParts.getUTCDate());
+      const h = formatHijriUmmAlQura(d, language, 0, timeZone, utcOffsetSeconds);
+      const dParts = getLocationDateParts(d, timeZone, utcOffsetSeconds);
+      const weekday = new Date(Date.UTC(dParts.year, dParts.month - 1, dParts.day)).getUTCDay();
       const isDayToday = (() => {
-        const tNow = new Date();
-        return (
-          d.getDate() === tNow.getDate() &&
-          d.getMonth() === tNow.getMonth() &&
-          d.getFullYear() === tNow.getFullYear()
-        );
+        const tNow = getLocationDateParts(new Date(), timeZone, utcOffsetSeconds);
+        return dParts.day === tNow.day && dParts.month === tNow.month && dParts.year === tNow.year;
       })();
       const isSelected = offset === 0;
 
       days.push({
         date: d,
-        gregorianDay: d.getDate(),
-        gregorianDayName: daysShort[d.getDay()],
+        gregorianDay: dParts.day,
+        gregorianDayName: daysShort[weekday],
         hijriDay: h.day,
-        isFriday: d.getDay() === 5,
+        isFriday: weekday === 5,
         isWhiteDay: h.isWhiteDay,
         isToday: isDayToday,
         isSelected,
       });
     }
     return days;
-  }, [selectedDate, daysShort]);
+  }, [selectedParts.year, selectedParts.month, selectedParts.day, daysShort, language, timeZone, utcOffsetSeconds]);
 
   // Numéro de semaine ISO-8601 pour la date sélectionnée
   const isoWeek = useMemo(() => {
-    const d = new Date(Date.UTC(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()));
+    const d = new Date(Date.UTC(selectedParts.year, selectedParts.month - 1, selectedParts.day));
     const dayNum = d.getUTCDay() || 7;
     d.setUTCDate(d.getUTCDate() + 4 - dayNum);
     const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
     return Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-  }, [selectedDate]);
+  }, [selectedParts.year, selectedParts.month, selectedParts.day]);
 
   const weekNumberLabel = useMemo(() => {
     if (language === 'ar') {
@@ -283,11 +284,11 @@ export function CalendarCard({
     return `Semaine ${isoWeek}`;
   }, [language, isoWeek]);
 
-  const dayOfWeekStr = daysFull[selectedDate.getDay()];
-  const hijriDayStr = hijriDays[selectedDate.getDay()];
-  const gregMonthStr = monthsFull[selectedDate.getMonth()];
-  const gregYear = selectedDate.getFullYear();
-  const gregDay = selectedDate.getDate();
+  const dayOfWeekStr = daysFull[selectedWeekday];
+  const hijriDayStr = hijriDays[selectedWeekday];
+  const gregMonthStr = monthsFull[selectedParts.month - 1];
+  const gregYear = selectedParts.year;
+  const gregDay = selectedParts.day;
 
   return (
     <View style={[styles.card, style]}>
@@ -557,8 +558,7 @@ export function CalendarCard({
                           <TouchableOpacity
                             style={styles.stripPillInner}
                             onPress={() => {
-                              const d = new Date(item.date);
-                              d.setHours(12, 0, 0, 0);
+                              const d = item.date;
                               setSelectedDate(d);
                               onSelectDate?.(d);
                             }}
@@ -582,8 +582,7 @@ export function CalendarCard({
                           },
                         ]}
                         onPress={() => {
-                          const d = new Date(item.date);
-                          d.setHours(12, 0, 0, 0);
+                          const d = item.date;
                           setSelectedDate(d);
                           onSelectDate?.(d);
                         }}
@@ -712,8 +711,8 @@ export function CalendarCard({
                   >
                     {hijriYearOverview.months.map((m) => {
                       const isSelected = m.monthIndex === hijri.monthIndex;
-                      const startStr = `${m.startDate.getDate()} ${monthsShort[m.startDate.getMonth()]}`;
-                      const endStr = `${m.endDate.getDate()} ${monthsShort[m.endDate.getMonth()]}`;
+                      const startStr = `${m.startDate.getUTCDate()} ${monthsShort[m.startDate.getUTCMonth()]}`;
+                      const endStr = `${m.endDate.getUTCDate()} ${monthsShort[m.endDate.getUTCMonth()]}`;
                       const monthName = language === 'ar' ? m.monthNameAr : language === 'en' ? m.monthNameEn : m.monthNameFr;
                       const daysLabel = language === 'ar' ? `${toArabicDigits(m.daysInMonth)} ج` : `${m.daysInMonth} j`;
 
@@ -760,8 +759,11 @@ export function CalendarCard({
                             <TouchableOpacity
                               style={styles.concordanceMonthPillContent}
                               onPress={() => {
-                                const d = new Date(m.startDate);
-                                d.setHours(12, 0, 0, 0);
+                                const d = makeCalendarDate(
+                                  m.startDate.getUTCFullYear(),
+                                  m.startDate.getUTCMonth() + 1,
+                                  m.startDate.getUTCDate()
+                                );
                                 setSelectedDate(d);
                                 onSelectDate?.(d);
                               }}
@@ -782,8 +784,11 @@ export function CalendarCard({
                           ]}
                           onLayout={handleMonthLayout}
                           onPress={() => {
-                            const d = new Date(m.startDate);
-                            d.setHours(12, 0, 0, 0);
+                            const d = makeCalendarDate(
+                              m.startDate.getUTCFullYear(),
+                              m.startDate.getUTCMonth() + 1,
+                              m.startDate.getUTCDate()
+                            );
                             setSelectedDate(d);
                             onSelectDate?.(d);
                           }}
@@ -851,8 +856,11 @@ export function CalendarCard({
                             <TouchableOpacity
                               style={styles.concordanceYearPillContent}
                               onPress={() => {
-                                const d = new Date(item.anchorDate);
-                                d.setHours(12, 0, 0, 0);
+                                const d = makeCalendarDate(
+                                  item.anchorDate.getUTCFullYear(),
+                                  item.anchorDate.getUTCMonth() + 1,
+                                  item.anchorDate.getUTCDate()
+                                );
                                 setSelectedDate(d);
                                 onSelectDate?.(d);
                               }}

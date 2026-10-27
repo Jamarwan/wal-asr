@@ -42,6 +42,7 @@ import {
   formatMinuteOfDay,
   AltitudeDay,
 } from '../lib/taamudService';
+import { getLocationDateParts, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION } from '../lib/compass/qiblaMath';
 import { greatCircle } from '../lib/taamudGeometry';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
@@ -105,6 +106,8 @@ interface Props {
   lon: number;
   cityName?: string;
   language?: SupportedLanguage;
+  utcOffsetMinutes?: number;
+  timeZone?: string;
   onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
   onPlayAyah?: (surahNumber: number, ayahNumber: number) => void;
   isPlaying?: boolean;
@@ -118,6 +121,8 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
   lon,
   cityName,
   language = 'fr',
+  utcOffsetMinutes,
+  timeZone,
   onOpenQuranToAyah,
   onPlayAyah,
   isPlaying: isPlayingProp,
@@ -156,17 +161,17 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
   // Calcul de l'année par défaut du prochain cycle de Ta'amud
   const defaultYear = useMemo(() => {
     const now = new Date();
-    const curYear = now.getUTCFullYear();
+    const curYear = getLocationDateParts(now, timeZone, (utcOffsetMinutes ?? 0) * 60).year;
     const events = computeTaamudData(now, KAABA_LAT, KAABA_LNG, 'fr', curYear).events;
     return events.every((event) => event.isPassed) ? curYear + 1 : curYear;
-  }, []);
+  }, [timeZone, utcOffsetMinutes]);
 
   const [selectedYear, setSelectedYear] = useState<number>(defaultYear);
 
   // Calcul astronomique haute précision en temps réel pour l'année sélectionnée
   const taamudData = useMemo(() => {
-    return computeTaamudData(new Date(), lat, lon, language, selectedYear);
-  }, [lat, lon, language, selectedYear]);
+    return computeTaamudData(new Date(), lat, lon, language, selectedYear, utcOffsetMinutes, timeZone);
+  }, [lat, lon, language, selectedYear, utcOffsetMinutes, timeZone]);
 
   const selectedEvent = useMemo(() => {
     return (

@@ -98,6 +98,7 @@ import {
   localizeCityName,
 } from './src/lib/settingsService';
 import { WALASR_GOLD_PALETTE } from './src/theme/colors';
+import { getLocationDateParts, utcOffsetSecondsAt } from './src/lib/timeZoneUtils';
 import {
   SupportedLanguage,
   getTranslation,
@@ -721,6 +722,26 @@ function MainScreen({
     setRefreshing(false);
   }, [activeLat, activeLon, activeCityName, loadWeather, requestGpsLocation, settings.locationMode]);
 
+  const weatherMatchesLocation =
+    !weather.isSimulated &&
+    typeof weather.lat === 'number' &&
+    typeof weather.lon === 'number' &&
+    Math.abs(weather.lat - activeLat) < 0.01 &&
+    Math.abs(weather.lon - activeLon) < 0.01;
+  const activeTimeZone = settings.locationMode === 'city' || !gpsCoords
+    ? settings.selectedCity.timezone
+    : weatherMatchesLocation
+      ? weather.timezone
+      : undefined;
+  const activeOffsetSeconds = utcOffsetSecondsAt(
+    activeTimeZone,
+    now.getTime(),
+    weatherMatchesLocation ? weather.utcOffsetSeconds ?? 0 : 0
+  );
+  const activeOffsetMinutes = activeOffsetSeconds / 60;
+  const locationDateParts = getLocationDateParts(now, activeTimeZone, activeOffsetSeconds);
+  const locationDayKey = `${locationDateParts.year}-${locationDateParts.month}-${locationDateParts.day}`;
+
   const prayer = getPrayerTimesForLocation(
     activeLat,
     activeLon,
@@ -730,8 +751,9 @@ function MainScreen({
     settings.offsets,
     settings.highLatitudeRule,
     settings.polarCircleResolution,
-    undefined,
-    { language: settings.language, jumuahOnFriday: true }
+    activeOffsetMinutes,
+    { language: settings.language, jumuahOnFriday: true },
+    activeTimeZone
   );
 
   // Live clock tick : 1s dans la dernière minute pour décompte précis en secondes, 10s le reste du temps
@@ -765,11 +787,11 @@ function MainScreen({
           windSpeed200hPaKmh: weather.windSpeed200hPaKmh,
           windKph: weather.windKph,
         },
-    weather.utcOffsetSeconds != null ? Math.round(weather.utcOffsetSeconds / 60) : -now.getTimezoneOffset(),
+    activeOffsetMinutes,
     settings.language,
-    weather.timezone
+    activeTimeZone
   );
-  const hijri = formatHijriUmmAlQura(now, settings.language, settings.hijriAdjustment);
+  const hijri = formatHijriUmmAlQura(now, settings.language, settings.hijriAdjustment, activeTimeZone, activeOffsetSeconds);
 
   // Request notification permission, then guide the user through exact alarms and
   // battery optimisation (once per session, only after onboarding is done).
@@ -797,6 +819,8 @@ function MainScreen({
       isDark,
       latitude: activeLat,
       longitude: activeLon,
+      timeZone: activeTimeZone,
+      utcOffsetSeconds: activeOffsetSeconds,
       goldTheme: settings.goldTheme,
       homeBanner: settings.homeBanner,
     });
@@ -809,7 +833,7 @@ function MainScreen({
   // Schedule prayer notifications + native adhan alarms.
   // Deliberately NOT tied to the clock tick: only location, settings or the day change it.
   // (schedulePrayerNotifications is also serialized and skips identical plans.)
-  const dayKey = now.toDateString();
+  const dayKey = locationDayKey;
   const syncNotifications = useCallback(() => {
     const today = getPrayerTimesForLocation(
       activeLat,
@@ -820,8 +844,9 @@ function MainScreen({
       settings.offsets,
       settings.highLatitudeRule,
       settings.polarCircleResolution,
-      undefined,
-      { language: settings.language, jumuahOnFriday: true }
+      activeOffsetMinutes,
+      { language: settings.language, jumuahOnFriday: true },
+      activeTimeZone
     );
     schedulePrayerNotifications({
       prayers: today.prayers,
@@ -830,9 +855,11 @@ function MainScreen({
       language: settings.language,
       latitude: activeLat,
       longitude: activeLon,
+      timeZone: activeTimeZone,
+      utcOffsetSeconds: activeOffsetSeconds,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeLat, activeLon, activeCityName, settings, dayKey]);
+  }, [activeLat, activeLon, activeCityName, activeTimeZone, activeOffsetMinutes, settings, dayKey]);
 
   useEffect(() => {
     syncNotifications();
@@ -1236,6 +1263,8 @@ function MainScreen({
               <CalendarCard
                 initialDate={now}
                 language={settings.language}
+                timeZone={activeTimeZone}
+                utcOffsetSeconds={activeOffsetSeconds}
                 onSelectDate={() => { }}
                 showWeekStrip={false}
                 showConcordance={false}
@@ -1274,6 +1303,8 @@ function MainScreen({
                 prayerSummary={prayer}
                 cityName={activeCityName}
                 hijriFormatted={hijri.formatted}
+                timeZone={activeTimeZone}
+                utcOffsetSeconds={activeOffsetSeconds}
                 onSaveSettings={onSaveSettings}
                 scrollRef={mainScrollRef}
               />
@@ -1291,8 +1322,8 @@ function MainScreen({
               <SunDetailView
                 lat={activeLat}
                 lon={activeLon}
-                timeZone={settings.locationMode === 'city' ? settings.selectedCity.timezone : weather.timezone}
-                utcOffsetSeconds={weather.utcOffsetSeconds}
+                timeZone={activeTimeZone}
+                utcOffsetSeconds={activeOffsetSeconds}
                 language={settings.language}
                 weather={weather}
                 temperatureUnit={settings.temperatureUnit}
@@ -1319,6 +1350,8 @@ function MainScreen({
                 lon={activeLon}
                 cityName={activeCityName}
                 hijriFormatted={hijri.formatted}
+                timeZone={activeTimeZone}
+                utcOffsetSeconds={activeOffsetSeconds}
               />
               <WeatherVerseCard
                 language={settings.language}
@@ -1345,7 +1378,8 @@ function MainScreen({
                 activeCityName={activeCityName}
                 ephem={ephem}
                 prayer={prayer}
-                weather={weather}
+                timeZone={activeTimeZone}
+                utcOffsetSeconds={activeOffsetSeconds}
                 onOpenQuranToAyah={(surah, ayah) => {
                   setFloatingDismissed(false);
                   setQuranModalVisible(true);
@@ -1373,6 +1407,8 @@ function MainScreen({
                   lon={activeLon}
                   cityName={activeCityName}
                   language={settings.language}
+                  utcOffsetMinutes={activeOffsetMinutes}
+                  timeZone={activeTimeZone}
                   onOpenQuranToAyah={(surah, ayah) => {
                     setQuranModalVisible(true);
                     quranAudio.setCurrentAyah(surah, ayah);
@@ -1548,6 +1584,8 @@ function MainScreen({
         temperatureUnit={settings.temperatureUnit}
         ephemeris={ephem}
         showSecondsDefault={settings.aodShowSeconds}
+        timeZone={activeTimeZone}
+        utcOffsetSeconds={activeOffsetSeconds}
       />
 
       {/* ── Pastille flottante en bas (style FloatingTabPill YO) ── */}

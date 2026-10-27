@@ -58,11 +58,96 @@ export function utcOffsetSecondsAt(
     const day = p.day ?? d.getUTCDate();
     const wallMs = Date.UTC(year, month, day, h, p.minute ?? 0, p.second ?? 0);
     if (isNaN(wallMs)) return fallbackOffsetSeconds;
-    const offset = Math.round((wallMs - ms) / 1000);
+    const epochSecondMs = Math.floor(ms / 1000) * 1000;
+    const offset = (wallMs - epochSecondMs) / 1000;
     return Number.isFinite(offset) ? offset : fallbackOffsetSeconds;
   } catch {
     return fallbackOffsetSeconds;
   }
+}
+
+export interface LocationDateParts {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+}
+
+export function getLocationDateParts(
+  date: Date,
+  timeZone?: string | null,
+  fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
+): LocationDateParts {
+  if (timeZone) {
+    const formatter = getFormatter(timeZone);
+    if (formatter) {
+      try {
+        const parts = formatter.formatToParts(date);
+        const values: Record<string, number> = {};
+        for (const part of parts) {
+          if (part.type !== 'literal') values[part.type] = Number(part.value);
+        }
+        return {
+          year: values.year,
+          month: values.month,
+          day: values.day,
+          hour: values.hour % 24,
+          minute: values.minute,
+          second: values.second,
+        };
+      } catch {
+        // Fall through to the explicitly supplied offset.
+      }
+    }
+  }
+
+  const shifted = new Date(date.getTime() + fallbackOffsetSeconds * 1000);
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+    hour: shifted.getUTCHours(),
+    minute: shifted.getUTCMinutes(),
+    second: shifted.getUTCSeconds(),
+  };
+}
+
+export function getLocationCalendarDate(
+  year: number,
+  month: number,
+  day: number,
+  timeZone?: string | null,
+  fallbackOffsetSeconds: number = 0
+): Date {
+  return wallTimeToInstant(year, month, day, 12, 0, timeZone, fallbackOffsetSeconds);
+}
+
+export function getLocationDateAnchor(
+  date: Date,
+  timeZone?: string | null,
+  fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
+): Date {
+  const parts = getLocationDateParts(date, timeZone, fallbackOffsetSeconds);
+  return new Date(parts.year, parts.month - 1, parts.day, 12, 0, 0);
+}
+
+export function addLocationCalendarDays(
+  date: Date,
+  days: number,
+  timeZone?: string | null,
+  fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
+): Date {
+  const parts = getLocationDateParts(date, timeZone, fallbackOffsetSeconds);
+  const next = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + days, 12));
+  return getLocationCalendarDate(
+    next.getUTCFullYear(),
+    next.getUTCMonth() + 1,
+    next.getUTCDate(),
+    timeZone,
+    fallbackOffsetSeconds
+  );
 }
 
 /**

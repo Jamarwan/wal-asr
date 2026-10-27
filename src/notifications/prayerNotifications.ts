@@ -20,6 +20,12 @@ import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { HijriDateInfo, formatHijriUmmAlQura } from '../lib/hijri';
 import { toggleAudioPreview, stopAudioPreview } from '../lib/audioService';
 import { AdhanPlayer, BUNDLED_RAW_SOUNDS, soundKeyToRaw } from '../lib/adhanPlayer';
+import {
+  addLocationCalendarDays,
+  getLocationDateParts,
+  utcOffsetSecondsAt,
+  wallTimeToInstant,
+} from '../lib/timeZoneUtils';
 
 /*
  * ARCHITECTURE (Android)
@@ -82,24 +88,32 @@ const prayerLabel = (p: PrayerItem, language: Lang): string =>
 export function formatNotificationDate(
   date: Date,
   language: SupportedLanguage = 'fr',
-  hijriAdjustment: number = 0
+  hijriAdjustment: number = 0,
+  timeZone?: string,
+  fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
 ): string {
   if (language === 'ar') {
-    const hijri = formatHijriUmmAlQura(date, 'ar', hijriAdjustment);
+    const hijri = formatHijriUmmAlQura(date, 'ar', hijriAdjustment, timeZone, fallbackOffsetSeconds);
     return toArabicDigits(hijri.formatted);
   }
+  const displayDate = timeZone
+    ? date
+    : new Date(date.getTime() + fallbackOffsetSeconds * 1000);
+  const displayTimeZone = timeZone ?? 'UTC';
   if (language === 'en') {
-    return date.toLocaleDateString('en-US', {
+    return displayDate.toLocaleDateString('en-US', {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
+      timeZone: displayTimeZone,
     });
   }
   // Français (défaut)
-  const str = date.toLocaleDateString('fr-FR', {
+  const str = displayDate.toLocaleDateString('fr-FR', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    timeZone: displayTimeZone,
   });
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
@@ -473,6 +487,8 @@ type ScheduleParams = {
   language?: SupportedLanguage;
   latitude?: number;
   longitude?: number;
+  timeZone?: string;
+  utcOffsetSeconds?: number;
   mode?: PlanMode;
 };
 
@@ -482,6 +498,8 @@ type StoredContext = {
   language: SupportedLanguage;
   latitude: number;
   longitude: number;
+  timeZone?: string;
+  utcOffsetSeconds?: number;
 };
 
 type PlannedItem = {
@@ -531,13 +549,17 @@ export function schedulePrayerNotifications(params: ScheduleParams): Promise<voi
  * scheduled prayer still knows which prayer comes next ("Ensuite : …").
  */
 function collectPrayers(params: ScheduleParams): PrayerItem[] {
-  const { prayers, settings, latitude, longitude } = params;
+  const { prayers, settings, latitude, longitude, timeZone } = params;
   const all: PrayerItem[] = [...prayers];
   if (latitude !== undefined && longitude !== undefined) {
     const today = new Date();
+    const offsetSeconds = utcOffsetSecondsAt(
+      timeZone,
+      today.getTime(),
+      params.utcOffsetSeconds ?? -today.getTimezoneOffset() * 60
+    );
     for (let d = 0; d <= PLAN_DAYS + 1; d++) {
-      // Local noon of day +d (except d=0): immune to DST shifts around midnight.
-      const day = d === 0 ? today : new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, 12, 0, 0);
+      const day = d === 0 ? today : addLocationCalendarDays(today, d, timeZone, offsetSeconds);
       try {
         const summary = getPrayerTimesForLocation(
           latitude,
@@ -548,8 +570,9 @@ function collectPrayers(params: ScheduleParams): PrayerItem[] {
           settings.offsets,
           settings.highLatitudeRule,
           settings.polarCircleResolution,
-          undefined,
-          { language: (params.language || 'fr') as any, jumuahOnFriday: true }
+          offsetSeconds / 60,
+          { language: (params.language || 'fr') as any, jumuahOnFriday: true },
+          timeZone
         );
         if (d > 0) {
           all.push(...summary.prayers);
@@ -627,28 +650,44 @@ function contentSignature(
   });
 }
 
+function getSystemTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<void> {
   const { cityName, settings, language = 'fr', latitude, longitude, mode = 'full' } = params;
+  const timeZone = params.timeZone ?? (params.utcOffsetSeconds === undefined ? getSystemTimeZone() : undefined);
+  const utcOffsetSeconds = params.utcOffsetSeconds;
   const audioCfg = settings.adhanAudio;
   const nowMs = Date.now();
+  const scheduleParams = { ...params, timeZone };
 
   // Persist context so background events can re-plan without the UI.
   if (latitude !== undefined && longitude !== undefined) {
-    const ctx: StoredContext = { cityName, settings, language, latitude, longitude };
+    const ctx: StoredContext = { cityName, settings, language, latitude, longitude, timeZone, utcOffsetSeconds };
     await AsyncStorage.setItem(CONTEXT_KEY, JSON.stringify(ctx)).catch(() => { });
   }
 
-  const allPrayers = collectPrayers(params);
-  const todayStart = new Date();
-  const horizonEnd = new Date(
-    todayStart.getFullYear(),
-    todayStart.getMonth(),
-    todayStart.getDate() + PLAN_DAYS,
-    23,
-    59,
-    59,
-    999
-  ).getTime();
+  const allPrayers = collectPrayers(scheduleParams);
+  const horizonOffsetSeconds = utcOffsetSecondsAt(
+    timeZone,
+    nowMs,
+    utcOffsetSeconds ?? -new Date(nowMs).getTimezoneOffset() * 60
+  );
+  const localToday = getLocationDateParts(new Date(nowMs), timeZone, horizonOffsetSeconds);
+  const horizonEnd = wallTimeToInstant(
+    localToday.year,
+    localToday.month,
+    localToday.day + PLAN_DAYS + 1,
+    0,
+    0,
+    timeZone,
+    horizonOffsetSeconds
+  ).getTime() - 1;
   const future = allPrayers.filter((p) => p.date.getTime() > nowMs && p.date.getTime() <= horizonEnd);
   const exactAlarms = await canUseExactAlarms();
   const nativeAdhan = usesNativeScheduling();
@@ -657,6 +696,7 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
     t: future.map((p) => `${p.id}@${p.date.getTime()}`),
     a: audioCfg,
     l: language,
+    z: timeZone,
     h: settings.hijriAdjustment,
     x: exactAlarms,
     n: nativeAdhan,
@@ -810,7 +850,7 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
               `Prayer Reminder · ${prayerLabel(p, 'en')}`,
               `تذكير بقرب الصلاة · صلاة ${p.nameAr}`
             ),
-            subtitle: formatNotificationDate(p.date, language, settings.hijriAdjustment),
+            subtitle: formatNotificationDate(p.date, language, settings.hijriAdjustment, timeZone, horizonOffsetSeconds),
             body: tr(
               language,
               `La prière du ${prayerLabel(p, 'fr')} commence dans ${reminderMins} minutes (${p.time})`,
@@ -909,6 +949,8 @@ export async function replanFromStoredContext(mode: PlanMode = 'full'): Promise<
     if (!raw) return;
     const ctx: StoredContext = JSON.parse(raw);
     const s = ctx.settings;
+    const timeZone = ctx.timeZone ?? (s.locationMode === 'city' ? s.selectedCity.timezone : undefined);
+    const offsetSeconds = utcOffsetSecondsAt(timeZone, Date.now(), ctx.utcOffsetSeconds ?? 0);
     const today = getPrayerTimesForLocation(
       ctx.latitude,
       ctx.longitude,
@@ -918,8 +960,9 @@ export async function replanFromStoredContext(mode: PlanMode = 'full'): Promise<
       s.offsets,
       s.highLatitudeRule,
       s.polarCircleResolution,
-      undefined,
-      { language: (ctx.language || 'fr') as any, jumuahOnFriday: true }
+      offsetSeconds / 60,
+      { language: (ctx.language || 'fr') as any, jumuahOnFriday: true },
+      timeZone
     );
     await schedulePrayerNotifications({
       prayers: today.prayers,
@@ -928,6 +971,8 @@ export async function replanFromStoredContext(mode: PlanMode = 'full'): Promise<
       language: ctx.language,
       latitude: ctx.latitude,
       longitude: ctx.longitude,
+      timeZone,
+      utcOffsetSeconds: offsetSeconds,
       mode,
     });
   } catch (e) {
@@ -1001,7 +1046,13 @@ export async function triggerTestAdhanNotification(
   await notifee.displayNotification({
     id: testNotifId,
     title: testTitle,
-    subtitle: formatNotificationDate(new Date(), language, settings.hijriAdjustment),
+    subtitle: formatNotificationDate(
+      new Date(),
+      language,
+      settings.hijriAdjustment,
+      settings.selectedCity.timezone,
+      utcOffsetSecondsAt(settings.selectedCity.timezone)
+    ),
     body: testBody,
     data: { kind: 'test' },
     android: {

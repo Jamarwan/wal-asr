@@ -63,6 +63,8 @@ interface Props {
   onClose: () => void;
   lat: number;
   lon: number;
+  timeZone?: string;
+  utcOffsetSeconds?: number;
   language?: SupportedLanguage;
   initialSettings?: CelestialSphereSettings;
   onSettingsChange?: (s: CelestialSphereSettings) => void;
@@ -87,6 +89,8 @@ export const CelestialSphereModal: React.FC<Props> = ({
   onClose,
   lat,
   lon,
+  timeZone,
+  utcOffsetSeconds,
   language = 'fr',
   initialSettings = DEFAULT_CELESTIAL_SETTINGS,
   onSettingsChange,
@@ -204,13 +208,22 @@ export const CelestialSphereModal: React.FC<Props> = ({
     return () => clearInterval(timer);
   }, [visible, isLive]);
 
-  // Fuseau horaire d'affichage (Riyad pour la Kaaba, sinon fuseau local du téléphone)
-  const displayTz = fixedKaaba || currentViewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
+  const displayTz = fixedKaaba || currentViewMode === 'kaaba' ? 'Asia/Riyadh' : timeZone;
+  const displayOffsetSeconds = displayTz === 'Asia/Riyadh'
+    ? 3 * 3600
+    : utcOffsetSeconds;
 
   // Calcul astronomique
   const payload: CelestialSpherePayload = useMemo(() => {
-    return computeCelestialSphere(effectiveLat, effectiveLon, currentDate, language, displayTz);
-  }, [effectiveLat, effectiveLon, currentDate, language, displayTz]);
+    return computeCelestialSphere(
+      effectiveLat,
+      effectiveLon,
+      currentDate,
+      language,
+      displayTz,
+      displayOffsetSeconds
+    );
+  }, [effectiveLat, effectiveLon, currentDate, language, displayTz, displayOffsetSeconds]);
 
   // Détermination de l'azimut et de l'élévation cibles de l'astre (événement ou astre du jour/nuit en direct)
   const targetAstroCoords = useMemo(() => {
@@ -263,21 +276,24 @@ export const CelestialSphereModal: React.FC<Props> = ({
   // Synchronisation des dates Grégorienne & Hégirienne (Oumm al-Qura) avec le lecteur temporel
   // Les deux jours basculent ensemble à minuit du fuseau affiché (Riyad pour la Kaaba).
   const hijriInfo = useMemo(() => {
-    return formatHijriUmmAlQura(civilNoonUtc(currentDate, displayTz), language);
-  }, [currentDate, language, displayTz]);
+    return formatHijriUmmAlQura(civilNoonUtc(currentDate, displayTz, displayOffsetSeconds), language);
+  }, [currentDate, language, displayTz, displayOffsetSeconds]);
 
   const gregorianDateStr = useMemo(() => {
     const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
-    const effectiveTz = fixedKaaba || currentViewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
-    const str = currentDate.toLocaleDateString(locale, {
+    const effectiveTz = displayTz;
+    const displayDate = effectiveTz
+      ? currentDate
+      : new Date(currentDate.getTime() + (displayOffsetSeconds ?? -currentDate.getTimezoneOffset() * 60) * 1000);
+    const str = displayDate.toLocaleDateString(locale, {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
       year: 'numeric',
-      ...(effectiveTz ? { timeZone: effectiveTz } : {}),
+      timeZone: effectiveTz ?? 'UTC',
     });
     return language === 'ar' ? toArabicDigits(str) : str;
-  }, [currentDate, language, currentViewMode, fixedKaaba]);
+  }, [currentDate, language, displayTz, displayOffsetSeconds]);
 
   const hijriDateStr = useMemo(() => {
     if (language === 'ar') {

@@ -895,6 +895,8 @@ export const SunDetailView: React.FC<Props> = ({
         <CelestialSphereCard
           lat={lat}
           lon={lon}
+          timeZone={timeZone}
+          utcOffsetSeconds={utcOffsetSeconds}
           language={language}
           showExegesis={true}
           borderless

@@ -22,6 +22,7 @@ import { getMoonAstronomicalData } from '../lib/astronomyMetrics';
 import { EphemerisData, getPhaseTargetFraction, calculateEphemeris } from '../lib/ephemeris';
 import { calculateCrescentVisibility } from '../lib/crescentVisibility';
 import { formatHijriUmmAlQura } from '../lib/hijri';
+import { getLocationDateParts, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 import { PrayerSummary } from '../lib/prayerService';
 import { TemperatureUnit } from '../lib/weatherService';
 import { CelestialTrajectoryArc } from './CelestialTrajectoryArc';
@@ -210,11 +211,10 @@ function formatLocationClockParts(
     const offsetHours = Math.round(offsetSec / 3600);
     const sign = offsetHours >= 0 ? '+' : '-';
     offsetStr = `UTC${sign}${Math.abs(offsetHours)}`;
-    const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-    const targetDate = new Date(utcMs + offsetSec * 1000);
-    const hh = String(targetDate.getHours()).padStart(2, '0');
-    const mm = String(targetDate.getMinutes()).padStart(2, '0');
-    const ss = String(targetDate.getSeconds()).padStart(2, '0');
+    const targetDate = new Date(now.getTime() + offsetSec * 1000);
+    const hh = String(targetDate.getUTCHours()).padStart(2, '0');
+    const mm = String(targetDate.getUTCMinutes()).padStart(2, '0');
+    const ss = String(targetDate.getUTCSeconds()).padStart(2, '0');
     formattedTime = `${hh}:${mm}:${ss}`;
   }
 
@@ -298,22 +298,23 @@ export const MoonDetailView: React.FC<Props> = ({
   const activeLon = viewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
 
   // Décalage horaire UTC actif en minutes
+  const activeTimeZone = viewMode === 'kaaba' ? 'Asia/Riyadh' : timezone;
   const activeOffsetMinutes = useMemo(() => {
-    if (viewMode === 'kaaba') return 180; // La Mecque UTC+3 fixe
-    if (typeof utcOffsetSeconds === 'number') return Math.round(utcOffsetSeconds / 60);
-    if (weatherCache?.utcOffsetSeconds != null) return Math.round(weatherCache.utcOffsetSeconds / 60);
-    return -now.getTimezoneOffset();
-  }, [viewMode, utcOffsetSeconds, weatherCache?.utcOffsetSeconds, now]);
+    const fallbackOffsetSeconds = typeof utcOffsetSeconds === 'number'
+      ? utcOffsetSeconds
+      : weatherCache?.utcOffsetSeconds ?? -now.getTimezoneOffset() * 60;
+    return utcOffsetSecondsAt(activeTimeZone, now.getTime(), fallbackOffsetSeconds) / 60;
+  }, [activeTimeZone, utcOffsetSeconds, weatherCache?.utcOffsetSeconds, now]);
 
   // Horloge temps réel position locale
   const localClock = useMemo(() => {
     return formatLocationClockParts(
       now,
-      timezone,
+      activeTimeZone,
       lon,
       utcOffsetSeconds ?? weatherCache?.utcOffsetSeconds
     );
-  }, [now, timezone, lon, utcOffsetSeconds, weatherCache?.utcOffsetSeconds]);
+  }, [now, activeTimeZone, lon, utcOffsetSeconds, weatherCache?.utcOffsetSeconds]);
 
   // Horloge temps réel Sainte Kaaba (La Mecque, UTC+3)
   const kaabaClock = useMemo(() => {
@@ -351,7 +352,8 @@ export const MoonDetailView: React.FC<Props> = ({
   // Clés temporelles pour éviter de recalculer inutilement des fonctions astronomiques lourdes chaque seconde
   const minuteKey = Math.floor(now.getTime() / 60000);
   const hourKey = Math.floor(now.getTime() / 3600000);
-  const dayKey = now.toDateString();
+  const dayParts = getLocationDateParts(now, activeTimeZone, activeOffsetMinutes * 60);
+  const dayKey = `${dayParts.year}-${dayParts.month}-${dayParts.day}`;
 
   // Recalcul dynamique temps réel à la seconde de toutes les métriques astronomiques de la Lune pour la position sélectionnée
   const moon = useMemo(() => {
@@ -425,8 +427,8 @@ export const MoonDetailView: React.FC<Props> = ({
 
   // Calcul de la date hégirienne d'Oumm al-Qura (rafraîchi chaque jour)
   const hijri = useMemo(() => {
-    return formatHijriUmmAlQura(now, language, hijriAdjustment);
-  }, [dayKey, language, hijriAdjustment]);
+    return formatHijriUmmAlQura(now, language, hijriAdjustment, activeTimeZone, activeOffsetMinutes * 60);
+  }, [dayKey, language, hijriAdjustment, activeTimeZone, activeOffsetMinutes]);
 
   // Période d'observation du nouveau croissant : affiché de façon PERMANENTE tout au long du 29e jour hégirien
   const isObservationPeriod = hijri.day === 29;
@@ -447,10 +449,11 @@ export const MoonDetailView: React.FC<Props> = ({
 
   const activeTimezoneLabel = useMemo(() => {
     if (viewMode === 'kaaba') return 'UTC+3 (AST)';
+    if (activeTimeZone) return activeTimeZone;
     const offsetH = activeOffsetMinutes / 60;
     const sign = offsetH >= 0 ? '+' : '';
     return `UTC${sign}${offsetH % 1 === 0 ? offsetH : offsetH.toFixed(1)}`;
-  }, [viewMode, activeOffsetMinutes]);
+  }, [viewMode, activeTimeZone, activeOffsetMinutes]);
 
   // Calcul en direct des données de visibilité du nouveau croissant pour la position active (rafraîchi chaque jour)
   const crescent = useMemo(() => {
@@ -1414,6 +1417,7 @@ export const MoonDetailView: React.FC<Props> = ({
         elevationM={viewMode === 'kaaba' ? 277 : (weatherCache?.elevationM ?? 10)}
         timezoneLabel={activeTimezoneLabel}
         offsetMinutes={activeOffsetMinutes}
+        timeZone={activeTimeZone}
         date={now}
         hijriDay={hijri.day}
         hijriMonthName={hijri.monthName}
@@ -1429,6 +1433,8 @@ export const MoonDetailView: React.FC<Props> = ({
           onClose={() => setShowSphereModal(false)}
           lat={lat}
           lon={lon}
+          timeZone={timezone}
+          utcOffsetSeconds={activeOffsetMinutes * 60}
           language={language}
           initialCameraMode="observer"
           activeEventTarget="moon"

@@ -20,6 +20,7 @@ import { getPrayerTimesForLocation, getCalculationParameters } from '../lib/pray
 import { getSettings, AppSettings, CalculationMethodKey, MadhabKey } from '../lib/settingsService';
 import { Madhab } from '../lib/adhan/Madhab';
 import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { getLocationCalendarDate, getLocationDateParts, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 
 if (
   Platform.OS === 'android' &&
@@ -37,22 +38,25 @@ export interface AstronomyFiqhConcordanceCardProps {
   language?: SupportedLanguage;
   settings?: AppSettings;
   utcOffsetMinutes?: number;
+  timeZone?: string;
   scrollRef?: React.RefObject<ScrollView | null>;
 }
 
-function formatHM(d: Date | null, utcOffsetMinutes?: number): string {
+function formatHM(d: Date | null, utcOffsetMinutes?: number, timeZone?: string): string {
   if (!d || isNaN(d.getTime())) return '--:--';
-  const offsetMin = typeof utcOffsetMinutes === 'number' ? utcOffsetMinutes : -d.getTimezoneOffset();
-  const shifted = new Date(d.getTime() + offsetMin * 60000);
+  const fallbackOffsetSeconds = typeof utcOffsetMinutes === 'number' ? utcOffsetMinutes * 60 : -d.getTimezoneOffset() * 60;
+  const offsetSeconds = utcOffsetSecondsAt(timeZone, d.getTime(), fallbackOffsetSeconds);
+  const shifted = new Date(d.getTime() + offsetSeconds * 1000);
   const h = String(shifted.getUTCHours()).padStart(2, '0');
   const m = String(shifted.getUTCMinutes()).padStart(2, '0');
   return `${h}:${m}`;
 }
 
-function formatHMS(d: Date | null, utcOffsetMinutes?: number): string {
+function formatHMS(d: Date | null, utcOffsetMinutes?: number, timeZone?: string): string {
   if (!d || isNaN(d.getTime())) return '--:--:--';
-  const offsetMin = typeof utcOffsetMinutes === 'number' ? utcOffsetMinutes : -d.getTimezoneOffset();
-  const shifted = new Date(d.getTime() + offsetMin * 60000);
+  const fallbackOffsetSeconds = typeof utcOffsetMinutes === 'number' ? utcOffsetMinutes * 60 : -d.getTimezoneOffset() * 60;
+  const offsetSeconds = utcOffsetSecondsAt(timeZone, d.getTime(), fallbackOffsetSeconds);
+  const shifted = new Date(d.getTime() + offsetSeconds * 1000);
   const h = String(shifted.getUTCHours()).padStart(2, '0');
   const m = String(shifted.getUTCMinutes()).padStart(2, '0');
   const s = String(shifted.getUTCSeconds()).padStart(2, '0');
@@ -150,6 +154,7 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
   language = 'fr',
   settings: propSettings,
   utcOffsetMinutes,
+  timeZone,
   scrollRef,
 }) => {
   const { theme, isDark } = useTheme();
@@ -199,15 +204,17 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
       activeSettings?.highLatitudeRule,
       activeSettings?.polarCircleResolution,
       utcOffsetMinutes,
-      { language: language as any }
+      { language: language as any },
+      timeZone
     );
-  }, [lat, lon, effectiveDate, activeSettings, utcOffsetMinutes, language]);
+  }, [lat, lon, effectiveDate, activeSettings, utcOffsetMinutes, timeZone, language]);
 
   // 3. Calcul en direct de l'Astronomie Physique Pure (Astronomy Engine)
   const astroTimes = useMemo(() => {
     const obs = new Astronomy.Observer(lat, lon, 0);
-    const noon = new Date(effectiveDate);
-    noon.setHours(12, 0, 0, 0);
+    const fallbackOffsetSeconds = typeof utcOffsetMinutes === 'number' ? utcOffsetMinutes * 60 : -effectiveDate.getTimezoneOffset() * 60;
+    const civilDate = getLocationDateParts(effectiveDate, timeZone, fallbackOffsetSeconds);
+    const noon = getLocationCalendarDate(civilDate.year, civilDate.month, civilDate.day, timeZone, fallbackOffsetSeconds);
 
     const rise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, noon, -1);
     const set = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, noon, +1);
@@ -238,22 +245,22 @@ export const AstronomyFiqhConcordanceCard: React.FC<AstronomyFiqhConcordanceCard
       methodDawnDate,
       methodDuskDate,
       // Valeurs formatées
-      riseHM: formatHM(rise ? rise.date : null, utcOffsetMinutes),
-      riseHMS: formatHMS(rise ? rise.date : null, utcOffsetMinutes),
-      setHM: formatHM(set ? set.date : null, utcOffsetMinutes),
-      setHMS: formatHMS(set ? set.date : null, utcOffsetMinutes),
-      transitHM: formatHM(transit ? transit.time.date : null, utcOffsetMinutes),
-      transitHMS: formatHMS(transit ? transit.time.date : null, utcOffsetMinutes),
-      dawn18HM: formatHM(dawn18, utcOffsetMinutes),
-      dawn18HMS: formatHMS(dawn18, utcOffsetMinutes),
-      dusk18HM: formatHM(dusk18, utcOffsetMinutes),
-      dusk18HMS: formatHMS(dusk18, utcOffsetMinutes),
-      methodDawnHM: formatHM(methodDawnDate, utcOffsetMinutes),
-      methodDawnHMS: formatHMS(methodDawnDate, utcOffsetMinutes),
-      methodDuskHM: formatHM(methodDuskDate, utcOffsetMinutes),
-      methodDuskHMS: formatHMS(methodDuskDate, utcOffsetMinutes),
+      riseHM: formatHM(rise ? rise.date : null, utcOffsetMinutes, timeZone),
+      riseHMS: formatHMS(rise ? rise.date : null, utcOffsetMinutes, timeZone),
+      setHM: formatHM(set ? set.date : null, utcOffsetMinutes, timeZone),
+      setHMS: formatHMS(set ? set.date : null, utcOffsetMinutes, timeZone),
+      transitHM: formatHM(transit ? transit.time.date : null, utcOffsetMinutes, timeZone),
+      transitHMS: formatHMS(transit ? transit.time.date : null, utcOffsetMinutes, timeZone),
+      dawn18HM: formatHM(dawn18, utcOffsetMinutes, timeZone),
+      dawn18HMS: formatHMS(dawn18, utcOffsetMinutes, timeZone),
+      dusk18HM: formatHM(dusk18, utcOffsetMinutes, timeZone),
+      dusk18HMS: formatHMS(dusk18, utcOffsetMinutes, timeZone),
+      methodDawnHM: formatHM(methodDawnDate, utcOffsetMinutes, timeZone),
+      methodDawnHMS: formatHMS(methodDawnDate, utcOffsetMinutes, timeZone),
+      methodDuskHM: formatHM(methodDuskDate, utcOffsetMinutes, timeZone),
+      methodDuskHMS: formatHMS(methodDuskDate, utcOffsetMinutes, timeZone),
     };
-  }, [lat, lon, effectiveDate, utcOffsetMinutes, fajrAngle, ishaAngle, ishaInterval]);
+  }, [lat, lon, effectiveDate, utcOffsetMinutes, timeZone, fajrAngle, ishaAngle, ishaInterval]);
 
   const toggleExpand = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);

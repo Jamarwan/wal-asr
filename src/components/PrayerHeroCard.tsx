@@ -38,8 +38,9 @@ export function PrayerHeroCard({
       return `dans ${s} s`;
     }
 
-    const hours = Math.floor(prayer.timeRemainingMs / 3600000);
-    const mins = Math.floor((prayer.timeRemainingMs % 3600000) / 60000);
+    const totalMinutes = Math.ceil(prayer.timeRemainingMs / 60000);
+    const hours = Math.floor(totalMinutes / 60);
+    const mins = totalMinutes % 60;
     if (language === 'ar') {
       if (hours > 0) {
         return `خلال ${toArabicDigits(hours)} س و ${toArabicDigits(mins)} د`;

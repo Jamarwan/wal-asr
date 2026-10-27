@@ -30,6 +30,8 @@ import { UmmAlQuraCriterionResult } from '../lib/hijriUmmAlQura';
 interface Props {
   lat: number;
   lon: number;
+  timeZone?: string;
+  utcOffsetSeconds?: number;
   language?: SupportedLanguage;
   fixedKaaba?: boolean;
   style?: any;
@@ -49,6 +51,8 @@ interface Props {
 export const CelestialSphereCard: React.FC<Props> = ({
   lat,
   lon,
+  timeZone,
+  utcOffsetSeconds,
   language = 'fr',
   fixedKaaba = false,
   style,
@@ -139,32 +143,44 @@ export const CelestialSphereCard: React.FC<Props> = ({
     return () => clearInterval(timer);
   }, [isLive]);
 
-  // Fuseau horaire d'affichage (Riyad pour la Kaaba, sinon fuseau local du téléphone)
-  const displayTz = fixedKaaba || viewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
+  const displayTz = fixedKaaba || viewMode === 'kaaba' ? 'Asia/Riyadh' : timeZone;
+  const displayOffsetSeconds = displayTz === 'Asia/Riyadh'
+    ? 3 * 3600
+    : utcOffsetSeconds;
 
   // Données astronomiques recalculées en temps réel
   const payload: CelestialSpherePayload = useMemo(() => {
-    return computeCelestialSphere(effectiveLat, effectiveLon, currentDate, language, displayTz);
-  }, [effectiveLat, effectiveLon, currentDate, language, displayTz]);
+    return computeCelestialSphere(
+      effectiveLat,
+      effectiveLon,
+      currentDate,
+      language,
+      displayTz,
+      displayOffsetSeconds
+    );
+  }, [effectiveLat, effectiveLon, currentDate, language, displayTz, displayOffsetSeconds]);
 
   // Synchronisation des dates Grégorienne & Hégirienne (Oumm al-Qura) avec le lecteur temporel
   // Les deux jours basculent ensemble à minuit du fuseau affiché (Riyad pour la Kaaba).
   const hijriInfo = useMemo(() => {
-    return formatHijriUmmAlQura(civilNoonUtc(currentDate, displayTz), language);
-  }, [currentDate, language, displayTz]);
+    return formatHijriUmmAlQura(civilNoonUtc(currentDate, displayTz, displayOffsetSeconds), language);
+  }, [currentDate, language, displayTz, displayOffsetSeconds]);
 
   const gregorianDateStr = useMemo(() => {
     const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
-    const effectiveTz = fixedKaaba || viewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
-    const str = currentDate.toLocaleDateString(locale, {
+    const effectiveTz = displayTz;
+    const displayDate = effectiveTz
+      ? currentDate
+      : new Date(currentDate.getTime() + (displayOffsetSeconds ?? -currentDate.getTimezoneOffset() * 60) * 1000);
+    const str = displayDate.toLocaleDateString(locale, {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
       year: 'numeric',
-      ...(effectiveTz ? { timeZone: effectiveTz } : {}),
+      timeZone: effectiveTz ?? 'UTC',
     });
     return language === 'ar' ? toArabicDigits(str) : str;
-  }, [currentDate, language, viewMode, fixedKaaba]);
+  }, [currentDate, language, displayTz, displayOffsetSeconds]);
 
   const hijriDateStr = useMemo(() => {
     if (language === 'ar') {
@@ -1032,6 +1048,8 @@ export const CelestialSphereCard: React.FC<Props> = ({
           onClose={() => setFullscreenVisible(false)}
           lat={effectiveLat}
           lon={effectiveLon}
+          timeZone={timeZone}
+          utcOffsetSeconds={utcOffsetSeconds}
           language={language}
           initialSettings={settings}
           onSettingsChange={applySettings}

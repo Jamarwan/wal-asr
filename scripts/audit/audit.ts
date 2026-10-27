@@ -825,6 +825,72 @@ async function sectionNotifications() {
     } finally { setNow(null); }
   });
 
+  await check(S, 'E10', 'Fuseau du lieu : jour civil et passage DST indépendants du fuseau système', async () => {
+    const timeZones = await load('src/lib/timeZoneUtils.ts');
+    const celestialSphere = await load('src/lib/celestialSphereService.ts');
+    const instant = new RealDate('2027-03-28T00:30:00Z');
+    const paris = timeZones.getLocationDateParts(instant, 'Europe/Paris');
+    const tokyo = timeZones.getLocationDateParts(instant, 'Asia/Tokyo');
+    const newYorkInstant = new RealDate('2027-01-01T00:30:00Z');
+    const newYorkCivilDate = celestialSphere.getCivilDateParts(newYorkInstant, 'America/New_York');
+    const newYorkCivilNoon = celestialSphere.civilNoonUtc(newYorkInstant, 'America/New_York');
+    const fractionalOffset = timeZones.utcOffsetSecondsAt(
+      'Europe/Paris',
+      new RealDate('2027-01-15T12:00:00.999Z').getTime()
+    );
+    const parisNoon = timeZones.getLocationCalendarDate(2027, 3, 28, 'Europe/Paris');
+    const beforeDstNoon = new RealDate('2027-03-27T11:00:00Z');
+    const nextParisNoon = timeZones.addLocationCalendarDays(beforeDstNoon, 1, 'Europe/Paris');
+    const prayerWithUtcFallback = prayer.getPrayerTimesForLocation(
+      48.8566,
+      2.3522,
+      instant,
+      'MuslimWorldLeague',
+      'shafi',
+      undefined,
+      'middleofthenight',
+      'AqrabBalad',
+      0,
+      { language: 'fr' },
+      'Europe/Paris'
+    );
+    const prayerWithDifferentFallback = prayer.getPrayerTimesForLocation(
+      48.8566,
+      2.3522,
+      instant,
+      'MuslimWorldLeague',
+      'shafi',
+      undefined,
+      'middleofthenight',
+      'AqrabBalad',
+      720,
+      { language: 'fr' },
+      'Europe/Paris'
+    );
+    if (paris.hour !== 1 || paris.day !== 28 || tokyo.hour !== 9 || tokyo.day !== 28 || fractionalOffset !== 3600) {
+      return bad(`Jour/heure local erroné : Paris=${JSON.stringify(paris)}, Tokyo=${JSON.stringify(tokyo)}`);
+    }
+    if (
+      newYorkCivilDate.year !== 2026 ||
+      newYorkCivilDate.month !== 12 ||
+      newYorkCivilDate.day !== 31 ||
+      newYorkCivilNoon.toISOString() !== '2026-12-31T12:00:00.000Z'
+    ) {
+      return bad(`Date civile incorrecte pour New York : ${JSON.stringify(newYorkCivilDate)} / ${newYorkCivilNoon.toISOString()}`);
+    }
+    if (parisNoon.toISOString() !== '2027-03-28T10:00:00.000Z' || nextParisNoon.toISOString() !== parisNoon.toISOString()) {
+      return bad(`Midi civil DST incorrect : ${parisNoon.toISOString()} / ${nextParisNoon.toISOString()}`);
+    }
+    if (
+      prayerWithUtcFallback.fajr !== prayerWithDifferentFallback.fajr ||
+      prayerWithUtcFallback.sunrise !== prayerWithDifferentFallback.sunrise ||
+      prayerWithUtcFallback.dhuhr !== prayerWithDifferentFallback.dhuhr
+    ) {
+      return bad('Les horaires de prière changent selon le décalage de secours malgré un fuseau IANA valide');
+    }
+    return ok('Paris/Tokyo : jours locaux et DST corrects ; minuit New York respecté ; horaires de prière stables');
+  });
+
   if (origTz === undefined) delete process.env.TZ; else process.env.TZ = origTz;
 }
 

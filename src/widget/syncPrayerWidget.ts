@@ -18,6 +18,7 @@ import { BANNER_BG1_SVG_LIGHT } from '../assets/bannerBg1Svg';
 import { getHomeBannerXml, HomeBannerKey } from '../assets/bannersCatalog';
 import { calculateTides } from '../lib/tidesService';
 import { DEFAULT_LOCATION } from '../lib/defaultLocation';
+import { getLocationDateParts, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 
 export async function syncPrayerWidget(params: {
   prayer: PrayerSummary;
@@ -32,6 +33,8 @@ export async function syncPrayerWidget(params: {
   isDark?: boolean;
   latitude?: number;
   longitude?: number;
+  timeZone?: string;
+  utcOffsetSeconds?: number;
   goldTheme?: GoldThemeKey;
   homeBanner?: HomeBannerKey;
 }): Promise<void> {
@@ -51,6 +54,8 @@ export async function syncPrayerWidget(params: {
     isDark = false,
     latitude,
     longitude,
+    timeZone,
+    utcOffsetSeconds = 0,
     goldTheme = 'gold_24k',
     homeBanner,
   } = params;
@@ -74,7 +79,8 @@ export async function syncPrayerWidget(params: {
   }
 
   const now = new Date();
-  const isFriday = prayer.isFriday ?? (now.getDay() === 5);
+  const nowParts = getLocationDateParts(now, timeZone, utcOffsetSeconds);
+  const isFriday = prayer.isFriday ?? (new Date(Date.UTC(nowParts.year, nowParts.month - 1, nowParts.day)).getUTCDay() === 5);
   const nextPrayerKey = prayer.nextPrayer || 'dhuhr';
   const isNextDhuhr = nextPrayerKey === 'dhuhr' || nextPrayerKey === 'joumoua' || nextPrayerKey === 'jumuah';
   const nextPrayerName = language === 'ar'
@@ -94,11 +100,16 @@ export async function syncPrayerWidget(params: {
       : `${prefix} ${cleanCountdown}`
     : '';
   const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';
-  const gregorianRaw = now.toLocaleDateString(locale, {
+  const locationNow = timeZone
+    ? now
+    : new Date(now.getTime() + utcOffsetSeconds * 1000);
+  const dateTimeZone = timeZone ?? 'UTC';
+  const gregorianRaw = locationNow.toLocaleDateString(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: dateTimeZone,
   });
   const gregorianStr = language === 'ar' ? toArabicDigits(gregorianRaw) : gregorianRaw;
 
@@ -262,10 +273,11 @@ export async function syncPrayerWidget(params: {
   }
 
   // Combined Gregorian + Hijri Dates for widget header
-  const gregShortRaw = now.toLocaleDateString(locale, {
+  const gregShortRaw = locationNow.toLocaleDateString(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    timeZone: dateTimeZone,
   });
   const gregShort = language === 'ar' ? toArabicDigits(gregShortRaw) : gregShortRaw;
   const hijriShort = language === 'ar'
@@ -324,10 +336,6 @@ export async function syncPrayerWidget(params: {
   const moonParallacticAngle = ephemeris?.parallacticAngle ?? 0;
   const moonPhaseAngle = ephemeris?.phaseAngle ?? 290;
   const moonFraction = Math.max(0, Math.min(1, rawMoonPct / 100));
-
-  const offsetMin = typeof weather?.utcOffsetSeconds === 'number'
-    ? Math.round(weather.utcOffsetSeconds / 60)
-    : -now.getTimezoneOffset();
 
   // Titre et libellé du cycle : phase réelle en cours (ex: "DERNIER CROISSANT")
   const currentPhaseTitle = ephemeris
@@ -397,7 +405,8 @@ export async function syncPrayerWidget(params: {
         else if (qCode === 'LAST_QUARTER') label = 'Dernier quartier';
       }
 
-      const d = new Date(qDate.getTime() + offsetMin * 60000);
+      const eventOffsetMin = utcOffsetSecondsAt(timeZone, qDate.getTime(), utcOffsetSeconds) / 60;
+      const d = new Date(qDate.getTime() + eventOffsetMin * 60000);
       const dayOfWeek = d.getUTCDay();
       const dateNum = d.getUTCDate();
       const monthIdx = d.getUTCMonth();

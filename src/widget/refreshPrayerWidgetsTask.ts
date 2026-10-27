@@ -6,6 +6,7 @@ import { getPrayerTimesForLocation } from '../lib/prayerService';
 import { CurrentWeather, fetchCurrentWeather } from '../lib/weatherService';
 import { AppSettings, loadSettingsFromStorage } from '../lib/settingsService';
 import { syncPrayerWidget } from './syncPrayerWidget';
+import { utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 
 interface CachedGpsDetails {
   latitude: number;
@@ -77,6 +78,21 @@ export async function refreshPrayerWidgetsAfterUnlock(): Promise<void> {
     console.warn('[widgetRefresh] Weather refresh failed; updating with available data:', error);
   }
 
+  const weatherMatchesLocation =
+    !!weather &&
+    !weather.isSimulated &&
+    Math.abs((weather.lat ?? Number.POSITIVE_INFINITY) - latitude) < 0.01 &&
+    Math.abs((weather.lon ?? Number.POSITIVE_INFINITY) - longitude) < 0.01;
+  const timeZone = settings.locationMode === 'city' || !gps
+    ? settings.selectedCity.timezone
+    : weatherMatchesLocation
+      ? weather?.timezone
+      : undefined;
+  const offsetSeconds = utcOffsetSecondsAt(
+    timeZone,
+    now.getTime(),
+    weatherMatchesLocation ? weather?.utcOffsetSeconds ?? 0 : 0
+  );
   const prayer = getPrayerTimesForLocation(
     latitude,
     longitude,
@@ -86,10 +102,11 @@ export async function refreshPrayerWidgetsAfterUnlock(): Promise<void> {
     settings.offsets,
     settings.highLatitudeRule,
     settings.polarCircleResolution,
-    undefined,
-    { language: settings.language, jumuahOnFriday: true }
+    offsetSeconds / 60,
+    { language: settings.language, jumuahOnFriday: true },
+    timeZone
   );
-  const hijri = formatHijriUmmAlQura(now, settings.language, settings.hijriAdjustment);
+  const hijri = formatHijriUmmAlQura(now, settings.language, settings.hijriAdjustment, timeZone, offsetSeconds);
   const ephemeris = calculateEphemeris(
     latitude,
     longitude,
@@ -111,11 +128,9 @@ export async function refreshPrayerWidgetsAfterUnlock(): Promise<void> {
           windKph: weather.windKph,
         }
       : undefined,
-    weather?.utcOffsetSeconds != null
-      ? Math.round(weather.utcOffsetSeconds / 60)
-      : -now.getTimezoneOffset(),
+    offsetSeconds / 60,
     settings.language,
-    weather?.timezone
+    timeZone
   );
 
   await syncPrayerWidget({
@@ -131,6 +146,8 @@ export async function refreshPrayerWidgetsAfterUnlock(): Promise<void> {
     isDark: getIsDark(settings),
     latitude,
     longitude,
+    timeZone,
+    utcOffsetSeconds: offsetSeconds,
     goldTheme: settings.goldTheme,
     homeBanner: settings.homeBanner,
   });

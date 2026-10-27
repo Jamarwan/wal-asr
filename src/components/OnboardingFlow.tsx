@@ -217,9 +217,13 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
       method,
       madhab,
       undefined,
-      autoProfile.highLatitudeRule
+      autoProfile.highLatitudeRule,
+      undefined,
+      undefined,
+      { language: lang },
+      selectedCity?.timezone
     );
-  }, [selectedCity?.latitude, selectedCity?.longitude, method, madhab, autoProfile.highLatitudeRule]);
+  }, [selectedCity?.latitude, selectedCity?.longitude, selectedCity?.timezone, method, madhab, autoProfile.highLatitudeRule, lang]);
 
   // Dynamic search and manual decimal coordinates state
   const [searchQuery, setSearchQuery] = useState<string>('');

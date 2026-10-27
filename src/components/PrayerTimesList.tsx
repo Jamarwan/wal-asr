@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { PrayerItem, PrayerSummary, getPrayerTimesForLocation } from '../lib/prayerService';
+import { PrayerItem, PrayerSummary, formatTimeRemaining, getPrayerTimesForLocation } from '../lib/prayerService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 import {
   AppSettings,
@@ -28,6 +28,11 @@ import { HeaderDatePill } from './HeaderDatePill';
 import { GoldBorderCard } from './GoldBorderCard';
 import { AstronomyFiqhConcordanceCard } from './AstronomyFiqhConcordanceCard';
 import { ReligiousStudiesCard } from './ReligiousStudiesCard';
+import {
+  getLocationCalendarDate,
+  getLocationDateParts,
+  utcOffsetSecondsAt,
+} from '../lib/timeZoneUtils';
 
 export type PrayerScheduleMode = 'day' | 'week' | 'month' | 'year';
 
@@ -138,6 +143,8 @@ interface Props {
   prayerSummary?: PrayerSummary;
   cityName?: string;
   hijriFormatted?: string;
+  timeZone?: string;
+  utcOffsetSeconds?: number;
   onSaveSettings?: (p: Partial<AppSettings>) => void;
   scrollRef?: React.RefObject<ScrollView | null>;
 }
@@ -177,6 +184,8 @@ export function PrayerTimesList({
   prayerSummary,
   cityName,
   hijriFormatted,
+  timeZone,
+  utcOffsetSeconds = 0,
   onSaveSettings,
   scrollRef,
 }: Props) {
@@ -193,9 +202,15 @@ export function PrayerTimesList({
   const daysFull = lang === 'ar' ? DAYS_FULL_AR : lang === 'en' ? DAYS_FULL_EN : DAYS_FULL;
   const monthsFull = lang === 'ar' ? MONTHS_FULL_AR : lang === 'en' ? MONTHS_FULL_EN : MONTHS_FULL;
 
+  const offsetMinutesAt = (date: Date) => utcOffsetSecondsAt(timeZone, date.getTime(), utcOffsetSeconds) / 60;
+  const makeCalendarDate = (year: number, month: number, day: number) =>
+    getLocationCalendarDate(year, month, day, timeZone, utcOffsetSeconds);
   const [mode, setMode] = useState<PrayerScheduleMode>('day');
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isLandscapeModalVisible, setIsLandscapeModalVisible] = useState(false);
+  const selectedParts = getLocationDateParts(selectedDate, timeZone, utcOffsetSeconds);
+  const selectedYear = selectedParts.year;
+  const selectedMonth = selectedParts.month - 1;
 
   const toggleForceLandscape = () => {
     setIsLandscapeModalVisible(!isLandscapeModalVisible);
@@ -246,57 +261,12 @@ export function PrayerTimesList({
 
   const getRemainingForPrayer = (pDate: Date) => {
     const ms = Math.max(0, pDate.getTime() - Date.now());
-    if (ms <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
-    if (ms < 60000) {
-      const s = Math.ceil(ms / 1000);
-      if (s <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
-      if (lang === 'ar') return `خلال ${toArabicDigits(s)} ث`;
-      if (lang === 'en') return `in ${s}s`;
-      return `dans ${s} s`;
-    }
-    const hours = Math.floor(ms / 3600000);
-    const mins = Math.floor((ms % 3600000) / 60000);
-    if (lang === 'ar') {
-      if (hours > 0) return `خلال ${toArabicDigits(hours)} س و ${toArabicDigits(mins)} د`;
-      return `خلال ${toArabicDigits(mins)} د`;
-    }
-    if (lang === 'en') {
-      if (hours > 0) return `in ${hours}h ${String(mins).padStart(2, '0')}m`;
-      return `in ${mins} min`;
-    }
-    if (hours > 0) return `dans ${hours}h ${String(mins).padStart(2, '0')}mn`;
-    return `dans ${mins} mn`;
+    return formatTimeRemaining(ms, lang);
   };
 
   const formattedRemaining = useMemo(() => {
     if (!prayerSummary) return null;
-    const ms = prayerSummary.timeRemainingMs;
-    if (ms <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
-    if (ms < 60000) {
-      const s = Math.ceil(ms / 1000);
-      if (s <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
-      if (lang === 'ar') return `خلال ${toArabicDigits(s)} ث`;
-      if (lang === 'en') return `in ${s}s`;
-      return `dans ${s} s`;
-    }
-    const hours = Math.floor(ms / 3600000);
-    const mins = Math.floor((ms % 3600000) / 60000);
-    if (lang === 'ar') {
-      if (hours > 0) {
-        return `خلال ${toArabicDigits(hours)} س و ${toArabicDigits(mins)} د`;
-      }
-      return `خلال ${toArabicDigits(mins)} دقيقة`;
-    }
-    if (lang === 'en') {
-      if (hours > 0) {
-        return `in ${hours}h ${String(mins).padStart(2, '0')}m`;
-      }
-      return `in ${mins} min`;
-    }
-    if (hours > 0) {
-      return `dans ${hours}h ${String(mins).padStart(2, '0')}mn`;
-    }
-    return `dans ${mins} mn`;
+    return formatTimeRemaining(prayerSummary.timeRemainingMs, lang);
   }, [prayerSummary, lang]);
 
   // Helper to compute prayers for any given date
@@ -310,38 +280,41 @@ export function PrayerTimesList({
         settings?.madhab,
         settings?.offsets,
         settings?.highLatitudeRule,
-        settings?.polarCircleResolution
+        settings?.polarCircleResolution,
+        offsetMinutesAt(d),
+        { language: lang },
+        timeZone
       );
     };
-  }, [lat, lon, settings]);
+  }, [lat, lon, settings, timeZone, utcOffsetSeconds, lang]);
 
   // 1. WEEK DATA: 7 consecutive days starting from Monday of the selected week
   const weekData = useMemo(() => {
-    const base = new Date(selectedDate);
-    const day = base.getDay();
+    const base = getLocationDateParts(selectedDate, timeZone, utcOffsetSeconds);
+    const day = new Date(Date.UTC(base.year, base.month - 1, base.day)).getUTCDay();
     const diffToMonday = (day === 0 ? -6 : 1) - day;
-    const monday = new Date(base);
-    monday.setDate(base.getDate() + diffToMonday);
-
+    const mondayUtc = new Date(Date.UTC(base.year, base.month - 1, base.day + diffToMonday));
     const today = new Date();
+    const todayParts = getLocationDateParts(today, timeZone, utcOffsetSeconds);
     const list = [];
     for (let i = 0; i < 7; i++) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
+      const currentUtc = new Date(Date.UTC(mondayUtc.getUTCFullYear(), mondayUtc.getUTCMonth(), mondayUtc.getUTCDate() + i));
+      const year = currentUtc.getUTCFullYear();
+      const month = currentUtc.getUTCMonth();
+      const dayOfMonth = currentUtc.getUTCDate();
+      const d = makeCalendarDate(year, month + 1, dayOfMonth);
+      const weekday = currentUtc.getUTCDay();
       const times = computeTimes(d);
-      const hijri = formatHijriUmmAlQura(d);
-      const isDayToday =
-        d.getDate() === today.getDate() &&
-        d.getMonth() === today.getMonth() &&
-        d.getFullYear() === today.getFullYear();
-      const isFriday = d.getDay() === 5;
+      const hijri = formatHijriUmmAlQura(d, lang, settings?.hijriAdjustment, timeZone, utcOffsetSeconds);
+      const isDayToday = dayOfMonth === todayParts.day && month + 1 === todayParts.month && year === todayParts.year;
+      const isFriday = weekday === 5;
 
       list.push({
         date: d,
-        dayName: daysShort[d.getDay()],
-        dayFullName: daysFull[d.getDay()],
-        dayNum: d.getDate(),
-        monthShort: monthsFull[d.getMonth()].slice(0, 4),
+        dayName: daysShort[weekday],
+        dayFullName: daysFull[weekday],
+        dayNum: dayOfMonth,
+        monthShort: monthsFull[month].slice(0, 4),
         hijriDay: hijri.day,
         hijriMonth: hijri.monthName,
         isToday: isDayToday,
@@ -351,31 +324,30 @@ export function PrayerTimesList({
       });
     }
     return list;
-  }, [selectedDate, computeTimes, daysShort, daysFull, monthsFull]);
+  }, [selectedDate, computeTimes, daysShort, daysFull, monthsFull, timeZone, utcOffsetSeconds, lang, settings?.hijriAdjustment]);
 
   // 2. MONTH DATA: All days of selected month
   const monthData = useMemo(() => {
-    const year = selectedDate.getFullYear();
-    const month = selectedDate.getMonth();
-    const daysCount = new Date(year, month + 1, 0).getDate();
+    const { year, month: monthValue } = getLocationDateParts(selectedDate, timeZone, utcOffsetSeconds);
+    const month = monthValue - 1;
+    const daysCount = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 
     const today = new Date();
+    const todayParts = getLocationDateParts(today, timeZone, utcOffsetSeconds);
     const list = [];
     for (let day = 1; day <= daysCount; day++) {
-      const d = new Date(year, month, day);
+      const d = makeCalendarDate(year, month + 1, day);
+      const weekday = new Date(Date.UTC(year, month, day)).getUTCDay();
       const times = computeTimes(d);
-      const hijri = formatHijriUmmAlQura(d);
-      const isDayToday =
-        d.getDate() === today.getDate() &&
-        d.getMonth() === today.getMonth() &&
-        d.getFullYear() === today.getFullYear();
-      const isFriday = d.getDay() === 5;
+      const hijri = formatHijriUmmAlQura(d, lang, settings?.hijriAdjustment, timeZone, utcOffsetSeconds);
+      const isDayToday = day === todayParts.day && month + 1 === todayParts.month && year === todayParts.year;
+      const isFriday = weekday === 5;
 
       list.push({
         date: d,
         dayNum: day,
-        dayName: daysShort[d.getDay()],
-        dayFullName: daysFull[d.getDay()],
+        dayName: daysShort[weekday],
+        dayFullName: daysFull[weekday],
         hijriDay: hijri.day,
         hijriMonth: hijri.monthName,
         isToday: isDayToday,
@@ -390,48 +362,46 @@ export function PrayerTimesList({
       });
     }
     return list;
-  }, [selectedDate, computeTimes, daysShort, daysFull]);
+  }, [selectedDate, computeTimes, daysShort, daysFull, timeZone, utcOffsetSeconds, lang, settings?.hijriAdjustment]);
 
   // 3. YEAR DATA: 12 months overview
   const yearData = useMemo(() => {
-    const year = selectedDate.getFullYear();
+    const { year } = getLocationDateParts(selectedDate, timeZone, utcOffsetSeconds);
     return monthsFull.map((name, monthIndex) => {
-      const firstDay = new Date(year, monthIndex, 1);
-      const midDay = new Date(year, monthIndex, 15);
-      const lastDay = new Date(year, monthIndex + 1, 0);
+      const firstDay = makeCalendarDate(year, monthIndex + 1, 1);
+      const midDay = makeCalendarDate(year, monthIndex + 1, 15);
+      const lastDay = makeCalendarDate(year, monthIndex + 2, 0);
 
       const firstTimes = computeTimes(firstDay);
       const lastTimes = computeTimes(lastDay);
-      const hijriMid = formatHijriUmmAlQura(midDay);
+      const hijriMid = formatHijriUmmAlQura(midDay, lang, settings?.hijriAdjustment, timeZone, utcOffsetSeconds);
+      const lastParts = getLocationDateParts(lastDay, timeZone, utcOffsetSeconds);
 
       return {
         monthIndex,
         name,
-        daysCount: lastDay.getDate(),
+        daysCount: lastParts.day,
         hijriMonth: hijriMid.monthName,
         fajrSpan: `${firstTimes.fajr} → ${lastTimes.fajr}`,
         maghribSpan: `${firstTimes.maghrib} → ${lastTimes.maghrib}`,
       };
     });
-  }, [selectedDate, computeTimes, monthsFull]);
+  }, [selectedDate, computeTimes, monthsFull, timeZone, utcOffsetSeconds, lang, settings?.hijriAdjustment]);
 
   // Navigation handlers
   const shiftWeek = (delta: number) => {
-    const next = new Date(selectedDate);
-    next.setDate(next.getDate() + delta * 7);
-    setSelectedDate(next);
+    const p = getLocationDateParts(selectedDate, timeZone, utcOffsetSeconds);
+    const next = new Date(Date.UTC(p.year, p.month - 1, p.day + delta * 7));
+    setSelectedDate(makeCalendarDate(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()));
   };
 
   const shiftMonth = (delta: number) => {
-    const next = new Date(selectedDate);
-    next.setMonth(next.getMonth() + delta);
-    setSelectedDate(next);
+    const next = new Date(Date.UTC(selectedYear, selectedMonth + delta, 1));
+    setSelectedDate(makeCalendarDate(next.getUTCFullYear(), next.getUTCMonth() + 1, 1));
   };
 
   const shiftYear = (delta: number) => {
-    const next = new Date(selectedDate);
-    next.setFullYear(next.getFullYear() + delta);
-    setSelectedDate(next);
+    setSelectedDate(makeCalendarDate(selectedYear + delta, selectedMonth + 1, 1));
   };
 
   // Reusable Full Table View (used both inline and in landscape modal)
@@ -586,6 +556,8 @@ export function PrayerTimesList({
         <HeaderDatePill
           hijriFormatted={hijriFormatted}
           language={lang}
+          timeZone={timeZone}
+          utcOffsetSeconds={utcOffsetSeconds}
         />
       </View>
 
@@ -963,6 +935,8 @@ export function PrayerTimesList({
             cityName={cityName}
             language={lang}
             settings={settings}
+            utcOffsetMinutes={offsetMinutesAt(selectedDate)}
+            timeZone={timeZone}
             scrollRef={scrollRef}
           />
 
@@ -996,7 +970,7 @@ export function PrayerTimesList({
                   : `Semaine du ${weekData[0]?.dayNum} au ${weekData[6]?.dayNum} ${weekData[6]?.monthShort}`}
               </Text>
               <Text style={[styles.navSub, { color: theme.textMuted }]}>
-                {isRTL ? toArabicDigits(selectedDate.getFullYear()) : selectedDate.getFullYear()} · {isRTL ? '٧ أيام شرعية' : '7 jours canoniques'}
+                {isRTL ? toArabicDigits(selectedYear) : selectedYear} · {isRTL ? '٧ أيام شرعية' : '7 jours canoniques'}
               </Text>
             </View>
             <GoldBorderCard
@@ -1038,7 +1012,7 @@ export function PrayerTimesList({
             </GoldBorderCard>
             <View style={styles.navLabelBox}>
               <Text style={[styles.navTitle, { color: theme.textPrimary }]}>
-                {monthsFull[selectedDate.getMonth()]} {isRTL ? toArabicDigits(selectedDate.getFullYear()) : selectedDate.getFullYear()}
+                {monthsFull[selectedMonth]} {isRTL ? toArabicDigits(selectedYear) : selectedYear}
               </Text>
               <Text style={[styles.navSub, { color: theme.textMuted }]}>
                 {isRTL ? `${toArabicDigits(monthData.length)} يوماً · تقويم أم القرى` : `${monthData.length} jours · Concordance Oumm al-Qura`}
@@ -1058,7 +1032,7 @@ export function PrayerTimesList({
 
           {renderTableView(
             monthData,
-            isRTL ? `إمساكية شهر ${monthsFull[selectedDate.getMonth()]} ${toArabicDigits(selectedDate.getFullYear())}` : `Calendrier de ${monthsFull[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`,
+            isRTL ? `إمساكية شهر ${monthsFull[selectedMonth]} ${toArabicDigits(selectedYear)}` : `Calendrier de ${monthsFull[selectedMonth]} ${selectedYear}`,
             isRTL ? `${toArabicDigits(monthData.length)} يوماً · مواقيت الصلاة الدقيقة` : `${monthData.length} jours · Horaires précis de prière`
           )}
         </View>
@@ -1081,7 +1055,7 @@ export function PrayerTimesList({
             </GoldBorderCard>
             <View style={styles.navLabelBox}>
               <Text style={[styles.navTitle, { color: theme.textPrimary }]}>
-                {isRTL ? `عام ${toArabicDigits(selectedDate.getFullYear())}` : `Année ${selectedDate.getFullYear()}`}
+                {isRTL ? `عام ${toArabicDigits(selectedYear)}` : `Année ${selectedYear}`}
               </Text>
               <Text style={[styles.navSub, { color: theme.textMuted }]}>
                 {isRTL ? 'إمساكية الـ ١٢ شهراً الفلكية والشرعية' : 'Tableau des 12 mois astronomiques & islamiques'}
@@ -1107,15 +1081,13 @@ export function PrayerTimesList({
                 style={[
                   styles.yearCard,
                   { backgroundColor: theme.cardAlt, borderColor: theme.cardBorder },
-                  selectedDate.getMonth() === m.monthIndex && {
+                  selectedMonth === m.monthIndex && {
                     borderColor: theme.borderGold,
                     borderWidth: 1.5,
                   },
                 ]}
                 onPress={() => {
-                  const d = new Date(selectedDate);
-                  d.setMonth(m.monthIndex);
-                  setSelectedDate(d);
+                  setSelectedDate(makeCalendarDate(selectedYear, m.monthIndex + 1, 1));
                   setMode('month');
                 }}
                 activeOpacity={0.7}
@@ -1205,13 +1177,13 @@ export function PrayerTimesList({
                 weekData,
                 isRTL ? `جدول الأسبوع بكامل الشاشة` : `Tableau Hebdomadaire Plein Écran`,
                 isRTL
-                  ? `أسبوع ${toArabicDigits(weekData[0]?.dayNum)} إلى ${toArabicDigits(weekData[6]?.dayNum)} ${weekData[6]?.monthShort} ${toArabicDigits(selectedDate.getFullYear())}`
-                  : `Semaine du ${weekData[0]?.dayNum} au ${weekData[6]?.dayNum} ${weekData[6]?.monthShort} ${selectedDate.getFullYear()}`
+                  ? `أسبوع ${toArabicDigits(weekData[0]?.dayNum)} إلى ${toArabicDigits(weekData[6]?.dayNum)} ${weekData[6]?.monthShort} ${toArabicDigits(selectedYear)}`
+                  : `Semaine du ${weekData[0]?.dayNum} au ${weekData[6]?.dayNum} ${weekData[6]?.monthShort} ${selectedYear}`
               )}
             {(mode === 'month' || mode === 'day' || mode === 'year') &&
               renderTableView(
                 monthData,
-                isRTL ? `إمساكية شهر ${monthsFull[selectedDate.getMonth()]} ${toArabicDigits(selectedDate.getFullYear())}` : `Calendrier de ${monthsFull[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`,
+                isRTL ? `إمساكية شهر ${monthsFull[selectedMonth]} ${toArabicDigits(selectedYear)}` : `Calendrier de ${monthsFull[selectedMonth]} ${selectedYear}`,
                 isRTL ? `${toArabicDigits(monthData.length)} يوماً · عرض بانورامي شامل` : `${monthData.length} jours · Vue Panoramique`
               )}
           </View>
