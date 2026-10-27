@@ -189,38 +189,20 @@ export function KaabaObservatoryCard({
     }
   }, [now]);
 
-  const todayMinMaxText = kaabaWeather ? (() => {
-    let minTemp: number | undefined;
-    let maxTemp: number | undefined;
-
-    if (kaabaWeather.daily.length > 0) {
-      minTemp = Math.round(kaabaWeather.daily[0].minTempC);
-      maxTemp = Math.round(kaabaWeather.daily[0].maxTempC);
-    } else if (kaabaWeather.hourly.length > 0) {
-      const hourlyTemps = kaabaWeather.hourly
-        .map(hour => hour.tempC)
-        .filter((temp): temp is number => typeof temp === 'number' && !Number.isNaN(temp));
-      if (hourlyTemps.length > 0) {
-        minTemp = Math.round(Math.min(...hourlyTemps));
-        maxTemp = Math.round(Math.max(...hourlyTemps));
-      }
-    }
-
-    if (minTemp == null && kaabaWeather.tempC != null) {
-      minTemp = Math.round(kaabaWeather.tempC - 3);
-      maxTemp = Math.round(kaabaWeather.tempC + 4);
-    }
-
-    if (minTemp == null || maxTemp == null) return null;
-
-    const min = formatWeatherTemperature(Math.min(minTemp, maxTemp));
-    const max = formatWeatherTemperature(Math.max(minTemp, maxTemp));
-    return isRTL
-      ? `اليوم \u200E${min} / \u200E${max}`
-      : language === 'en'
-        ? `Today ${min} / ${max}`
-        : `Auj. ${min} / ${max}`;
-  })() : null;
+  const todayForecast = kaabaWeather?.daily?.[0];
+  const todayMinMaxText = todayForecast
+    && Number.isFinite(todayForecast.minTempC)
+    && Number.isFinite(todayForecast.maxTempC)
+    ? (() => {
+        const min = formatWeatherTemperature(Math.round(Math.min(todayForecast.minTempC, todayForecast.maxTempC)));
+        const max = formatWeatherTemperature(Math.round(Math.max(todayForecast.minTempC, todayForecast.maxTempC)));
+        return isRTL
+          ? `اليوم \u200E${min} / \u200E${max}`
+          : language === 'en'
+            ? `Today ${min} / ${max}`
+            : `Auj. ${min} / ${max}`;
+      })()
+    : null;
 
   return (
     <View style={styles.container}>
