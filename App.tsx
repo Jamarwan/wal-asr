@@ -1543,6 +1543,7 @@ function MainScreen({
         hijri={hijri}
         language={settings.language}
         weather={weather}
+        temperatureUnit={settings.temperatureUnit}
         ephemeris={ephem}
         showSecondsDefault={settings.aodShowSeconds}
       />

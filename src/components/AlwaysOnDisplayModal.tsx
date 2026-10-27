@@ -18,7 +18,7 @@ import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
 import { inlineGradientHrefs } from '../assets/svgUtils';
 import { CurrentWeather, TemperatureUnit, formatTemperature } from '../lib/weatherService';
 import { EphemerisData } from '../lib/ephemeris';
-import { toArabicDigits } from '../lib/i18n/translations';
+import { getMoonPhaseName, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { MoonNasaImage } from './MoonNasaImage';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 
@@ -28,7 +28,7 @@ interface AlwaysOnDisplayModalProps {
   prayer?: any;
   cityName?: string;
   hijri?: any;
-  language?: string;
+  language?: SupportedLanguage;
   weather?: CurrentWeather | null;
   temperatureUnit?: TemperatureUnit;
   ephemeris?: EphemerisData | null;
@@ -208,6 +208,9 @@ export function AlwaysOnDisplayModal({
   const weatherTemp = weather && !weather.isSimulated
     ? formatTemperature(weather.tempC, temperatureUnit)
     : '';
+  const weatherTempLabel = isRTL
+    ? toArabicDigits(weatherTemp).replace(/°C$/, '°م').replace(/°F$/, '°ف')
+    : weatherTemp;
 
   // Niveaux d'opacité de l'écran (protection oculaire de nuit)
   const opacityMultiplier = dimLevel === 'minimal' ? 0.35 : dimLevel === 'night' ? 0.65 : 1.0;
@@ -244,7 +247,11 @@ export function AlwaysOnDisplayModal({
                   color="#F2E7D2"
                 />
                 <Text style={styles.controlPillText}>
-                  {dimLevel === 'minimal' ? 'Eco OLED' : dimLevel === 'night' ? 'Nuit' : 'Normal'}
+                  {dimLevel === 'minimal'
+                    ? language === 'ar' ? 'توفير الطاقة' : language === 'en' ? 'OLED saver' : 'Eco OLED'
+                    : dimLevel === 'night'
+                      ? language === 'ar' ? 'ليلي' : language === 'en' ? 'Night' : 'Nuit'
+                      : language === 'ar' ? 'عادي' : language === 'en' ? 'Normal' : 'Normal'}
                 </Text>
               </TouchableOpacity>
 
@@ -258,7 +265,11 @@ export function AlwaysOnDisplayModal({
               >
                 <Ionicons name="time-outline" size={15} color="#F2E7D2" />
                 <Text style={styles.controlPillText}>
-                  {showSeconds ? 'Sec : ON' : 'Sec : OFF'}
+                  {language === 'ar'
+                    ? showSeconds ? 'الثواني: مفعّلة' : 'الثواني: معطّلة'
+                    : language === 'en'
+                      ? showSeconds ? 'Seconds: ON' : 'Seconds: OFF'
+                      : showSeconds ? 'Sec : ON' : 'Sec : OFF'}
                 </Text>
               </TouchableOpacity>
 
@@ -268,7 +279,9 @@ export function AlwaysOnDisplayModal({
                 activeOpacity={0.7}
               >
                 <Ionicons name="close-circle-outline" size={16} color="#F2E7D2" />
-                <Text style={styles.controlPillText}>Quitter</Text>
+                <Text style={styles.controlPillText}>
+                  {language === 'ar' ? 'خروج' : language === 'en' ? 'Close' : 'Quitter'}
+                </Text>
               </TouchableOpacity>
             </View>
           )}
@@ -296,10 +309,10 @@ export function AlwaysOnDisplayModal({
             </View>
 
             {/* Ville & Météo discrète */}
-            <View style={styles.headerRow}>
+            <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
               <Text style={styles.cityName}>{cityName}</Text>
               {weatherTemp !== '' && (
-                <View style={styles.weatherBadge}>
+                <View style={[styles.weatherBadge, isRTL && { flexDirection: 'row-reverse' }]}>
                   {weather ? (
                     <WeatherLottieIcon
                       conditionCode={weather.conditionCode ?? 800}
@@ -309,7 +322,7 @@ export function AlwaysOnDisplayModal({
                       autoPlay={true}
                     />
                   ) : null}
-                  <Text style={styles.weatherText}>{weatherTemp}</Text>
+                  <Text style={styles.weatherText}>{weatherTempLabel}</Text>
                 </View>
               )}
             </View>
@@ -374,7 +387,7 @@ export function AlwaysOnDisplayModal({
                   showHalo={true}
                 />
                 <Text style={styles.moonPhaseText}>
-                  {ephemeris.moonPhase} • {isRTL ? `${toArabicDigits(Math.round(ephemeris.moonFraction || 0))}٪` : `${Math.round(ephemeris.moonFraction || 0)}%`}
+                  {getMoonPhaseName(ephemeris.moonPhaseCode, language)} • {isRTL ? `${toArabicDigits(Math.round(ephemeris.moonFraction || 0))}٪` : `${Math.round(ephemeris.moonFraction || 0)}%`}
                 </Text>
               </View>
             )}
@@ -382,7 +395,11 @@ export function AlwaysOnDisplayModal({
 
           {/* Indication discrète en bas de l'écran */}
           <Text style={styles.bottomHint}>
-            {showControls ? 'Touchez l\'écran pour fermer les réglages' : 'Touchez pour afficher les options • Wal-Asr AOD'}
+            {isRTL
+              ? showControls ? 'المس الشاشة لإغلاق الإعدادات' : 'المس لعرض الخيارات • والعصر AOD'
+              : language === 'en'
+                ? showControls ? 'Tap to close settings' : 'Tap to show options • Wal-Asr AOD'
+                : showControls ? 'Touchez l\'écran pour fermer les réglages' : 'Touchez pour afficher les options • Wal-Asr AOD'}
           </Text>
         </View>
       </TouchableWithoutFeedback>

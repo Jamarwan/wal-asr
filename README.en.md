@@ -25,16 +25,23 @@ Wal-Asr is an Android app available in French, English, and Arabic. It brings to
 
 ## Features
 
-- **Prayer times**: multiple calculation methods, Asr madhhab selection, high-latitude rules, and location-specific adjustments.
-- **Qibla**: direction to the Kaaba, with a compass that uses the device sensors when available.
+- **Prayer times**: multiple calculation methods, Asr madhhab selection, high-latitude and polar-region rules, and per-prayer adjustments.
+- **Qibla**: WGS 84 geodesic bearing to the Kaaba, with a compass that uses the device sensors when available.
 - **Quran**: all 114 surahs, reading progress, bookmarks, khatmah tracking, tafsir, and audio recitations. The reciter catalog includes both Hafs and Warsh readings.
 - **Hijri calendar**: dates and related Islamic calendar tools.
-- **Astronomy tools**: Sun and Moon positions and ephemerides, visible-sky information, lunar phases, and tools related to Ta'āmud (the Sun passing over the Kaaba at zenith).
-- **Crescent observation**: information and reports to support Hilal observations.
-- **Weather and environment**: current conditions and forecasts, online satellite imagery, and tide estimates.
+- **Astronomy tools**: Sun and Moon positions and ephemerides, atmospheric refraction, observing conditions, lunar phases, and tools related to Ta'āmud (the Sun passing over the Kaaba at zenith).
+- **Crescent observation**: reports detailing lunar geometry and visibility criteria.
+- **Weather and environment**: current conditions and forecasts, temperatures in °C or °F, online satellite imagery, and tide estimates.
 - **Zakat al-Maal**: a calculator using online gold, silver, and exchange rates.
 - **Reminders and night display**: prayer notifications, an always-on display (AOD), and eight native Android widgets.
 - **Personalization**: French, English, and Arabic, with theme and display options.
+
+## Calculation detail and learning
+
+- **Configurable assumptions**: prayer calculation method, Asr madhhab, high-latitude rules, polar-region handling, and individual prayer adjustments let users account for different conventions. These choices can produce different times; select the settings that match your local references.
+- **Astronomical models made explicit**: the tools include Bennett's (1982) atmospheric-refraction model and the Kasten–Young (1989) optical-airmass model. Qibla uses a WGS 84 geodesic bearing to the Kaaba coordinates.
+- **A traceable crescent estimate**: reports show values such as conjunction, lunar age, altitude, elongation, and the interval between moonset and sunset, alongside the Danjon criterion and Odeh's (2004) visibility zone. This is an astronomical estimate, not confirmation of a visual sighting.
+- **Explanations, not just results**: Astronomy–Fiqh concordance views compare the selected method, astronomical parameters, and calculated prayer times to help explain why results differ. Further studies and guides are linked below.
 
 ## Screenshots
 
@@ -48,6 +55,14 @@ Wal-Asr is an Android app available in French, English, and Arabic. It brings to
 | :---: | :---: | :---: | :---: |
 | <img src="assets/screenshots/sc_en/sc_5.png" width="180" alt="Quran reader" /> | <img src="assets/screenshots/sc_en/sc_6.png" width="180" alt="Bordeaux theme" /> | <img src="assets/screenshots/sc_en/sc_7.png" width="180" alt="Coffee theme" /> | <img src="assets/screenshots/sc_en/sc_8.png" width="180" alt="Dark mode" /> |
 
+</div>
+
+### Always-on display (AOD)
+
+The AOD brings together the clock, next prayer, and celestial information in a dimmed display. It also offers low-brightness modes and periodically shifts the content to help reduce screen burn-in.
+
+<div align="center">
+<img src="assets/screenshots/AOD/aod_1_en.png" width="320" alt="Wal-Asr always-on display" />
 </div>
 
 ### Android widgets

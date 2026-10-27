@@ -4,7 +4,7 @@
 
 # Wal-Asr · وَالْعَصْرِ
 
-**Un compagnon islamique qui réunit horaires de prière, Coran et outils d'observation du ciel.**
+**Un compagnon islamique qui réunit horaires de prière, lecture du St Coran et outils d'observation du ciel.**
 
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jamarwan/wal-asr/releases/latest)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?logo=react&logoColor=black)](https://reactnative.dev/)
@@ -21,20 +21,27 @@
 
 ## Présentation
 
-Wal-Asr est une application Android en français, anglais et arabe. Elle rassemble des outils pratiques pour la prière et la lecture du Coran, ainsi que des informations astronomiques et météorologiques. L'interface prend en charge les thèmes clair et sombre, ainsi que l'affichage de droite à gauche.
+Wal-Asr est une application Android en français, anglais et arabe. Elle rassemble des outils pratiques pour la prière et la lecture du St Coran, ainsi que des informations astronomiques et météorologiques. L'interface prend en charge les thèmes clair et sombre, ainsi que l'affichage de droite à gauche.
 
 ## Fonctionnalités
 
-- **Horaires de prière** : calcul selon plusieurs méthodes, choix du madhhab pour l'Asr, règles pour les hautes latitudes et réglages par lieu.
-- **Qibla** : direction calculée vers la Kaaba et boussole utilisant les capteurs de l'appareil lorsqu'ils sont disponibles.
-- **Coran** : texte des 114 sourates, suivi de lecture, favoris, khatma, tafsir et récitations audio. Le catalogue audio comprend des récitations en Hafs ainsi qu'en Warsh.
+- **Horaires de prière** : calcul selon plusieurs méthodes, choix du madhhab pour l'Asr, règles pour les hautes latitudes et les régions polaires, et ajustements individuels par prière.
+- **Qibla** : relèvement géodésique WGS 84 vers la Kaaba et boussole utilisant les capteurs de l'appareil lorsqu'ils sont disponibles.
+- **St Coran** : texte des 114 sourates, suivi de lecture, favoris, khatma, tafsir et récitations audio. Le catalogue audio comprend des récitations en Hafs ainsi qu'en Warsh.
 - **Calendrier hégirien** : dates et outils associés au calendrier islamique.
-- **Outils astronomiques** : positions et éphémérides du Soleil et de la Lune, ciel observable, phases lunaires et outils liés au Ta'āmud (passage du Soleil au zénith de la Kaaba).
-- **Observation du croissant** : informations et rapports pour accompagner l'observation du Hilal.
-- **Météo et environnement** : conditions actuelles et prévisions, imagerie satellitaire en ligne et estimations liées aux marées.
+- **Outils astronomiques** : positions et éphémérides du Soleil et de la Lune, réfraction atmosphérique, conditions du ciel observable, phases lunaires et outils liés au Ta'āmud (passage du Soleil au zénith de la Kaaba).
+- **Observation du croissant** : rapports détaillant les paramètres géométriques de la Lune et les critères de visibilité.
+- **Météo et environnement** : conditions actuelles et prévisions, affichage des températures en °C ou °F, imagerie satellitaire en ligne et estimations liées aux marées.
 - **Zakat al-Maal** : calculateur avec cours de l'or, de l'argent et taux de change récupérés en ligne.
 - **Rappels et écran de veille** : notifications de prière, affichage permanent (AOD) et huit widgets Android natifs.
 - **Personnalisation** : langues française, anglaise et arabe, thèmes et options d'affichage.
+
+## Calculs, précision et pédagogie
+
+- **Des paramètres visibles et réglables** : la méthode de calcul des prières, le madhhab de l'Asr, les règles de hautes latitudes et les ajustements par prière permettent d'adapter les horaires à différentes conventions. Ces choix peuvent produire des horaires différents ; sélectionnez ceux qui correspondent à vos références locales.
+- **Des modèles astronomiques explicités** : les outils présentent notamment les corrections de réfraction de Bennett (1982) et la masse d'air optique de Kasten–Young (1989). Le calcul de la Qibla utilise un relèvement géodésique WGS 84 vers les coordonnées de la Kaaba.
+- **Une estimation du Hilal décomposée** : les rapports exposent des éléments comme la conjonction, l'âge, la hauteur, l'élongation et le décalage entre les couchers, ainsi que les critères de Danjon et la zone du modèle d'Odeh (2004). Il s'agit d'une estimation astronomique, pas d'une confirmation d'observation visuelle.
+- **Une approche explicative** : les vues de concordance Astronomie–Fiqh mettent en regard la méthode configurée, les paramètres astronomiques et les horaires calculés, afin d'aider à comprendre l'origine des écarts. Des études et guides complémentaires sont disponibles plus bas.
 
 ## Aperçus
 
@@ -44,10 +51,18 @@ Wal-Asr est une application Android en français, anglais et arabe. Elle rassemb
 | :---: | :---: | :---: | :---: |
 | <img src="assets/screenshots/sc_fr/sc_1.png" width="180" alt="Écran d'accueil" /> | <img src="assets/screenshots/sc_fr/sc_2.png" width="180" alt="Horaires de prière" /> | <img src="assets/screenshots/sc_fr/sc_3.png" width="180" alt="Calendrier hégirien" /> | <img src="assets/screenshots/sc_fr/sc_4.png" width="180" alt="Météo" /> |
 
-| Coran | Thème bordeaux | Thème café | Mode sombre |
+| St Coran | Thème bordeaux | Thème café | Mode sombre |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_fr/sc_5.png" width="180" alt="Lecture du Coran" /> | <img src="assets/screenshots/sc_fr/sc_6.png" width="180" alt="Thème bordeaux" /> | <img src="assets/screenshots/sc_fr/sc_7.png" width="180" alt="Thème café" /> | <img src="assets/screenshots/sc_fr/sc_8.png" width="180" alt="Mode sombre" /> |
+| <img src="assets/screenshots/sc_fr/sc_5.png" width="180" alt="Lecture du St Coran" /> | <img src="assets/screenshots/sc_fr/sc_6.png" width="180" alt="Thème bordeaux" /> | <img src="assets/screenshots/sc_fr/sc_7.png" width="180" alt="Thème café" /> | <img src="assets/screenshots/sc_fr/sc_8.png" width="180" alt="Mode sombre" /> |
 
+</div>
+
+### Affichage permanent (AOD)
+
+L'AOD rassemble l'heure, la prochaine prière et des informations célestes dans un affichage assombri. Il propose également des niveaux de luminosité réduite et un déplacement périodique du contenu pour limiter le marquage de l'écran.
+
+<div align="center">
+<img src="assets/screenshots/AOD/aod_1.png" width="320" alt="Affichage permanent AOD de Wal-Asr" />
 </div>
 
 ### Widgets Android

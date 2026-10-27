@@ -108,7 +108,7 @@ import { getPrayerTimesForLocation } from '../lib/prayerService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
-const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.1.4';
+const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.1.5';
 
 // react-native-svg ne supporte pas xlink:href sur les dégradés : on recopie les stops
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
@@ -230,6 +230,11 @@ const SETTINGS_I18N = {
 
     themeTitle: 'Apparence',
     themeHelp: "Choisissez entre le mode sombre céleste, le mode clair haute visibilité, ou laissez l'application s'adapter automatiquement à votre système.",
+    themeDisplayPrefsTitle: "Préférences d'affichage",
+    temperatureUnitTitle: 'Unité de température',
+    temperatureUnitHelp: "Ce choix s'applique à la météo, à l'AOD et aux widgets.",
+    temperatureCelsius: 'Celsius (°C)',
+    temperatureFahrenheit: 'Fahrenheit (°F)',
     themeAutoLabel: 'Automatique (Système)',
     themeAutoSub: 'Bascule automatiquement selon le réglage de votre téléphone Android',
     themeDarkLabel: 'Mode Sombre (Céleste)',
@@ -374,6 +379,11 @@ const SETTINGS_I18N = {
 
     themeTitle: 'Appearance',
     themeHelp: 'Choose between celestial dark mode, high-visibility light mode, or let the app adapt automatically to your system.',
+    themeDisplayPrefsTitle: 'Display preferences',
+    temperatureUnitTitle: 'Temperature unit',
+    temperatureUnitHelp: 'This setting applies to weather, the AOD, and widgets.',
+    temperatureCelsius: 'Celsius (°C)',
+    temperatureFahrenheit: 'Fahrenheit (°F)',
     themeAutoLabel: 'Automatic (System)',
     themeAutoSub: 'Switches automatically based on your Android device settings',
     themeDarkLabel: 'Dark Mode (Celestial)',
@@ -518,6 +528,11 @@ const SETTINGS_I18N = {
 
     themeTitle: 'المظهر',
     themeHelp: 'اختر بين الوضع الداكن الفلكي، الوضع الفاتح عالي التباين، أو الضبط التلقائي حسب نظام هاتفك.',
+    themeDisplayPrefsTitle: 'تفضيلات العرض',
+    temperatureUnitTitle: 'وحدة درجة الحرارة',
+    temperatureUnitHelp: 'يُطبّق هذا الاختيار على الطقس وشاشة العرض الدائم والودجات.',
+    temperatureCelsius: 'مئوية (°C)',
+    temperatureFahrenheit: 'فهرنهايت (°F)',
     themeAutoLabel: 'تلقائي (حسب النظام)',
     themeAutoSub: 'يتغير تلقائياً حسب إعدادات المظهر في هاتفك الأندرويد',
     themeDarkLabel: 'الوضع الداكن (فلكي)',
@@ -4168,6 +4183,60 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     ? 'Instantly customize the aesthetic style of the app and home screen widgets. Choose your preferred palette in one click.'
                     : "Personnalisez l'esthétique générale de l'application et de tous vos widgets Android. Chaque choix s'applique instantanément."}
                 </Text>
+
+                <Text style={[styles.sectionTitle, { marginTop: 16 }, isRTL && { textAlign: 'right' }]}>
+                  {i18n.themeDisplayPrefsTitle}
+                </Text>
+                <Text style={[styles.widgetStepText, { marginTop: 6 }, isRTL && { textAlign: 'right' }]}>
+                  {i18n.temperatureUnitTitle}
+                </Text>
+                <Text style={[styles.widgetSub, isRTL && { textAlign: 'right' }]}>
+                  {i18n.temperatureUnitHelp}
+                </Text>
+                <View style={[{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 8 }, isRTL && { flexDirection: 'row-reverse' }]}>
+                  {([
+                    { key: 'C', label: i18n.temperatureCelsius },
+                    { key: 'F', label: i18n.temperatureFahrenheit },
+                  ] as const).map((option) => {
+                    const isSelected = localSettings.temperatureUnit === option.key;
+                    return (
+                      <TouchableOpacity
+                        key={option.key}
+                        activeOpacity={0.8}
+                        style={{ flex: 1 }}
+                        onPress={() => {
+                          const updated: AppSettings = {
+                            ...localSettings,
+                            temperatureUnit: option.key,
+                          };
+                          setLocalSettings(updated);
+                          onSaveSettings(updated);
+                          syncWidgetsWithSettings(updated);
+                        }}
+                      >
+                        <GoldBorderCard
+                          borderWidth={isSelected ? 1.8 : 1}
+                          borderRadius={12}
+                          angle="diagonal"
+                          glow={isSelected}
+                          innerBackgroundColor={isSelected ? colors.badgeBg : (isDark ? '#1C1E22' : '#F3EFEA')}
+                          contentStyle={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 12, paddingHorizontal: 8 }}
+                        >
+                          <Text
+                            style={{
+                              fontFamily: isSelected ? 'Outfit_700Bold' : 'Outfit_600SemiBold',
+                              fontSize: 13,
+                              color: isSelected ? '#F2E7D2' : (isDark ? colors.textMuted : '#64748B'),
+                              textAlign: 'center',
+                            }}
+                          >
+                            {option.label}
+                          </Text>
+                        </GoldBorderCard>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
 
                 {/* Sélecteur de Mode Système / Manuel */}
                 <View style={[{ flexDirection: 'row', gap: 8, marginVertical: 12 }, isRTL && { flexDirection: 'row-reverse' }]}>
