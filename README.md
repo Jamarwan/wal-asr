@@ -61,11 +61,16 @@ Wal-Asr est une application Android en français, anglais et arabe. Elle rassemb
 
 ### Affichage permanent (AOD)
 
-L'AOD rassemble l'heure, la prochaine prière et des informations célestes dans un affichage assombri. Il propose également des niveaux de luminosité réduite et un déplacement périodique du contenu pour limiter le marquage de l'écran.
-
-<div align="center">
-<img src="assets/screenshots/AOD/aod_1.png" width="320" alt="Affichage permanent AOD de Wal-Asr" />
-</div>
+<table width="100%">
+  <tr>
+    <td width="60%" valign="middle">
+      <p>L'AOD rassemble l'heure, la prochaine prière et des informations célestes dans un affichage assombri. Il propose également des niveaux de luminosité réduite et un déplacement périodique du contenu pour limiter le marquage de l'écran.</p>
+    </td>
+    <td width="40%" align="center" valign="middle">
+      <img src="assets/screenshots/AOD/aod_1.png" width="240" alt="Affichage permanent AOD de Wal-Asr" />
+    </td>
+  </tr>
+</table>
 
 ### Widgets Android
 

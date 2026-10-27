@@ -61,11 +61,16 @@ Wal-Asr is an Android app available in French, English, and Arabic. It brings to
 
 ### Always-on display (AOD)
 
-The AOD brings together the clock, next prayer, and celestial information in a dimmed display. It also offers low-brightness modes and periodically shifts the content to help reduce screen burn-in.
-
-<div align="center">
-<img src="assets/screenshots/AOD/aod_1_en.png" width="320" alt="Wal-Asr always-on display" />
-</div>
+<table width="100%">
+  <tr>
+    <td width="60%" valign="middle">
+      <p>The AOD brings together the clock, next prayer, and celestial information in a dimmed display. It also offers low-brightness modes and periodically shifts the content to help reduce screen burn-in.</p>
+    </td>
+    <td width="40%" align="center" valign="middle">
+      <img src="assets/screenshots/AOD/aod_1_en.png" width="240" alt="Wal-Asr always-on display" />
+    </td>
+  </tr>
+</table>
 
 ### Android widgets
 
