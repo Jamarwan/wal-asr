@@ -189,6 +189,39 @@ export function KaabaObservatoryCard({
     }
   }, [now]);
 
+  const todayMinMaxText = kaabaWeather ? (() => {
+    let minTemp: number | undefined;
+    let maxTemp: number | undefined;
+
+    if (kaabaWeather.daily.length > 0) {
+      minTemp = Math.round(kaabaWeather.daily[0].minTempC);
+      maxTemp = Math.round(kaabaWeather.daily[0].maxTempC);
+    } else if (kaabaWeather.hourly.length > 0) {
+      const hourlyTemps = kaabaWeather.hourly
+        .map(hour => hour.tempC)
+        .filter((temp): temp is number => typeof temp === 'number' && !Number.isNaN(temp));
+      if (hourlyTemps.length > 0) {
+        minTemp = Math.round(Math.min(...hourlyTemps));
+        maxTemp = Math.round(Math.max(...hourlyTemps));
+      }
+    }
+
+    if (minTemp == null && kaabaWeather.tempC != null) {
+      minTemp = Math.round(kaabaWeather.tempC - 3);
+      maxTemp = Math.round(kaabaWeather.tempC + 4);
+    }
+
+    if (minTemp == null || maxTemp == null) return null;
+
+    const min = formatWeatherTemperature(Math.min(minTemp, maxTemp));
+    const max = formatWeatherTemperature(Math.max(minTemp, maxTemp));
+    return isRTL
+      ? `اليوم \u200E${min} / \u200E${max}`
+      : language === 'en'
+        ? `Today ${min} / ${max}`
+        : `Auj. ${min} / ${max}`;
+  })() : null;
+
   return (
     <View style={styles.container}>
       {/* ── 1. Badges d'information : Fuseau horaire La Mecque (UTC+3) & Couverture Nuageuse ── */}
@@ -331,6 +364,11 @@ export function KaabaObservatoryCard({
                           ? `Feels like ${formatWeatherTemperature(kaabaWeather.feelsLikeC)}`
                           : `Ressenti ${formatWeatherTemperature(kaabaWeather.feelsLikeC)}`}
                     </Text>
+                    {todayMinMaxText ? (
+                      <Text style={[styles.weatherMinMaxText, { color: theme.textMuted }]}>
+                        {todayMinMaxText}
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
               </View>
@@ -739,6 +777,12 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
+  },
+  weatherMinMaxText: {
+    fontSize: 11.5,
+    lineHeight: 15,
+    fontFamily: 'Outfit_500Medium',
+    fontWeight: '500',
   },
   weatherHeroIconContainer: {
     width: 108,
