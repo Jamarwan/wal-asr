@@ -40,6 +40,7 @@ export const BANNER_DAY_ALTITUDE = -0.22;
 export const BANNER_NIGHT_ALTITUDE = -6;
 
 const BANNER_ARC_HORIZON_ALTITUDE = BANNER_DAY_ALTITUDE;
+const BANNER_SUN_HORIZON_CONTACT_ALTITUDE = 2.65;
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -295,10 +296,16 @@ export function skyTopForViewBox(viewBoxY: number): number {
 
 export function altitudeToY(alt: number, yTop: number = BANNER_SKY.yTop): number {
     const { yHorizon, pxPerDegBelow } = BANNER_SKY;
-    // Projection altimétrique de la voûte céleste : de l'horizon (y=375) au zénith (yTop).
-    // Puissance 0.55 : contact exact avec l'horizon au coucher et cohérence avec le graphique méridien
-    // tout en assurant une transition douce et majestueuse jusqu'au zénith.
-    if (alt >= 0) return yHorizon - (yHorizon - yTop) * Math.pow(Math.min(alt, 90) / 90, 0.55);
+    const skyHeight = yHorizon - yTop;
+    if (alt >= 0) {
+        // Calibrate the responsive projection so the enlarged solar disk meets the horizon at chart scale.
+        const horizonContactOffset = sunScreenRadius(BANNER_SUN_HORIZON_CONTACT_ALTITUDE);
+        const projectionPower = skyHeight > horizonContactOffset
+            ? Math.log(horizonContactOffset / skyHeight) /
+              Math.log(BANNER_SUN_HORIZON_CONTACT_ALTITUDE / 90)
+            : 1;
+        return yHorizon - skyHeight * Math.pow(Math.min(alt, 90) / 90, projectionPower);
+    }
     return yHorizon - Math.max(-5, alt) * pxPerDegBelow;
 }
 

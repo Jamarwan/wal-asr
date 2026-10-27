@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Dimensions, LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { AppState, Dimensions, LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 export const DYNAMIC_BANNER_HEIGHT = 150;
@@ -1047,10 +1047,16 @@ export default function DynamicBanner({
         }
     }, []);
 
-    // Horloge temps réel (rafraîchissement chaque minute)
+    // Keep the banner aligned with the live celestial chart and refresh immediately on return.
     useEffect(() => {
-        const id = setInterval(() => setNow(new Date()), 60_000);
-        return () => clearInterval(id);
+        const id = setInterval(() => setNow(new Date()), 10_000);
+        const subscription = AppState.addEventListener("change", (state) => {
+            if (state === "active") setNow(new Date());
+        });
+        return () => {
+            clearInterval(id);
+            subscription.remove();
+        };
     }, []);
 
     // Chargement automatique du cache météo si non passé par les props
