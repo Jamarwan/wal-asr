@@ -468,13 +468,11 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   weatherHeroTemp: {
-    fontSize: 42,
-    lineHeight: 46,
+    fontSize: 38,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '700',
     letterSpacing: -0.2,
     paddingRight: 6,
-    includeFontPadding: false,
   },
   weatherDescWrap: {
     flex: 1,
@@ -483,13 +481,11 @@ const styles = StyleSheet.create({
   },
   weatherConditionText: {
     fontSize: 15,
-    lineHeight: 18,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
   },
   weatherFeelsLikeText: {
-    fontSize: 12,
-    lineHeight: 15,
+    fontSize: 11.5,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
