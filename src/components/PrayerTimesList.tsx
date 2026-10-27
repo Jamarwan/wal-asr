@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
-import { PrayerItem, PrayerSummary, getPrayerTimesForLocation } from '../lib/prayerService';
+import { PrayerItem, PrayerSummary, formatTimeRemaining, getPrayerTimesForLocation } from '../lib/prayerService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 import {
   AppSettings,
@@ -246,57 +246,12 @@ export function PrayerTimesList({
 
   const getRemainingForPrayer = (pDate: Date) => {
     const ms = Math.max(0, pDate.getTime() - Date.now());
-    if (ms <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
-    if (ms < 60000) {
-      const s = Math.ceil(ms / 1000);
-      if (s <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
-      if (lang === 'ar') return `خلال ${toArabicDigits(s)} ث`;
-      if (lang === 'en') return `in ${s}s`;
-      return `dans ${s} s`;
-    }
-    const hours = Math.floor(ms / 3600000);
-    const mins = Math.floor((ms % 3600000) / 60000);
-    if (lang === 'ar') {
-      if (hours > 0) return `خلال ${toArabicDigits(hours)} س و ${toArabicDigits(mins)} د`;
-      return `خلال ${toArabicDigits(mins)} د`;
-    }
-    if (lang === 'en') {
-      if (hours > 0) return `in ${hours}h ${String(mins).padStart(2, '0')}m`;
-      return `in ${mins} min`;
-    }
-    if (hours > 0) return `dans ${hours}h ${String(mins).padStart(2, '0')}mn`;
-    return `dans ${mins} mn`;
+    return formatTimeRemaining(ms, lang);
   };
 
   const formattedRemaining = useMemo(() => {
     if (!prayerSummary) return null;
-    const ms = prayerSummary.timeRemainingMs;
-    if (ms <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
-    if (ms < 60000) {
-      const s = Math.ceil(ms / 1000);
-      if (s <= 0) return lang === 'en' ? 'now' : lang === 'ar' ? 'الآن' : 'maintenant';
-      if (lang === 'ar') return `خلال ${toArabicDigits(s)} ث`;
-      if (lang === 'en') return `in ${s}s`;
-      return `dans ${s} s`;
-    }
-    const hours = Math.floor(ms / 3600000);
-    const mins = Math.floor((ms % 3600000) / 60000);
-    if (lang === 'ar') {
-      if (hours > 0) {
-        return `خلال ${toArabicDigits(hours)} س و ${toArabicDigits(mins)} د`;
-      }
-      return `خلال ${toArabicDigits(mins)} دقيقة`;
-    }
-    if (lang === 'en') {
-      if (hours > 0) {
-        return `in ${hours}h ${String(mins).padStart(2, '0')}m`;
-      }
-      return `in ${mins} min`;
-    }
-    if (hours > 0) {
-      return `dans ${hours}h ${String(mins).padStart(2, '0')}mn`;
-    }
-    return `dans ${mins} mn`;
+    return formatTimeRemaining(prayerSummary.timeRemainingMs, lang);
   }, [prayerSummary, lang]);
 
   // Helper to compute prayers for any given date
