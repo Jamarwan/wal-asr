@@ -1186,14 +1186,18 @@ export const MoonDetailView: React.FC<Props> = ({
           style={{ width: '100%', marginTop: 14 }}
           contentStyle={styles.librationCardContent}
         >
-          <View style={[styles.librationHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={styles.librationHeader}>
             <View style={[styles.librationTitleGroup, isRTL && { flexDirection: 'row-reverse' }]}>
               <Ionicons name="telescope-outline" size={15} color={theme.emerald} />
               <Text style={[styles.librationTitle, { color: theme.textSecondary }]}>
                 {isRTL ? 'الميسان السيلينوغرافي والفيزياء الفلكية' : language === 'en' ? 'SELENOGRAPHIC LIBRATIONS & GEOMETRY' : 'LIBRATIONS SÉLÉNOGRAPHIQUES & GÉOMÉTRIE'}
               </Text>
             </View>
-            <View style={[styles.librationBadge, { backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted, borderColor: theme.emerald }]}>
+            <View style={[
+              styles.librationBadge,
+              { backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted, borderColor: theme.emerald },
+              isRTL ? { alignSelf: 'flex-start' } : { alignSelf: 'flex-end' },
+            ]}>
               <Text style={[styles.librationBadgeText, { color: isDark ? theme.emeraldLight : theme.emerald }]} numberOfLines={1}>
                 {isRTL
                   ? 'حتى ٥٩٪ من السطح عبر الزمن'
@@ -1859,27 +1863,26 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   librationHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: 'column',
+    alignItems: 'stretch',
     gap: 8,
   },
   librationTitleGroup: {
-    flex: 1,
-    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minWidth: 0,
   },
   librationTitle: {
+    flex: 1,
     flexShrink: 1,
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   librationBadge: {
-    flexShrink: 0,
+    maxWidth: '100%',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,

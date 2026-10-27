@@ -3,7 +3,7 @@
     "name": "Wal-Asr",
     "slug": "wal-asr",
     "scheme": "walasr",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "splash": {
@@ -24,7 +24,7 @@
     },
     "android": {
       "package": "com.walasr.app",
-      "versionCode": 26,
+      "versionCode": 27,
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",

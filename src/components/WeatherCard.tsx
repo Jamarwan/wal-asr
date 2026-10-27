@@ -1122,18 +1122,31 @@ export function WeatherCard({
           style={[styles.accordionHeader, isRTL && { flexDirection: 'row-reverse' }]}
           onPress={handleTogglePressure}
         >
-          <View style={[styles.accordionHeaderLeft, isRTL && { flexDirection: 'row-reverse' }]}>
+          <View style={[
+            styles.accordionHeaderLeft,
+            styles.pressureAccordionHeaderLeft,
+            isRTL && { flexDirection: 'row-reverse' },
+          ]}>
             <View style={[styles.accordionIconCircle, { backgroundColor: isDark ? 'rgba(15, 77, 68, 0.25)' : '#EFF6FF' }]}>
               <Ionicons name="speedometer-outline" size={18} color={isDark ? theme.gold : '#3B82F6'} />
             </View>
-            <Text style={[styles.accordionTitle, { color: isDark ? '#f2e7d2' : theme.textPrimary }]}>
-              {isRTL ? 'تقدير الضغط الجوي' : language === 'en' ? 'Model-estimated pressure' : 'Pression estimée par le modèle'}
-            </Text>
-            {weather.surfacePressureHpa != null && (
-              <Text style={[styles.accordionValue, { color: isDark ? '#C5BEB3' : theme.textSecondary }]}>
-                · {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
+            <View style={styles.pressureAccordionText}>
+              <Text
+                style={[
+                  styles.accordionTitle,
+                  styles.pressureAccordionTitle,
+                  { color: isDark ? '#f2e7d2' : theme.textPrimary, textAlign: isRTL ? 'right' : 'left' },
+                ]}
+                numberOfLines={2}
+              >
+                {isRTL ? 'تقدير الضغط الجوي' : language === 'en' ? 'Model-estimated pressure' : 'Pression estimée par le modèle'}
               </Text>
-            )}
+              {weather.surfacePressureHpa != null && (
+                <Text style={[styles.accordionValue, { color: isDark ? '#C5BEB3' : theme.textSecondary }]}>
+                  {isRTL ? `${toArabicDigits(Math.round(weather.surfacePressureHpa))} هـ.ب` : `${Math.round(weather.surfacePressureHpa)} hPa`}
+                </Text>
+              )}
+            </View>
           </View>
           <Ionicons
             name={pressureExpanded ? 'chevron-up' : 'chevron-down'}
@@ -2153,6 +2166,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  pressureAccordionHeaderLeft: {
+    flex: 1,
+    minWidth: 0,
+  },
+  pressureAccordionText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  pressureAccordionTitle: {
+    flexShrink: 1,
   },
   accordionIconCircle: {
     width: 34,

@@ -238,9 +238,9 @@ export function AlwaysOnDisplayModal({
         <View style={styles.container}>
           {/* Barre de contrôle supérieure (s'affiche au toucher, disparaît seule) */}
           {showControls && (
-            <View style={styles.topControlBar}>
+            <View style={[styles.topControlBar, isRTL && { flexDirection: 'row-reverse' }]}>
               <TouchableOpacity
-                style={styles.controlPill}
+                style={[styles.controlPill, isRTL && { flexDirection: 'row-reverse' }]}
                 onPress={() => {
                   setDimLevel((prev) =>
                     prev === 'normal' ? 'night' : prev === 'night' ? 'minimal' : 'normal'
@@ -264,7 +264,7 @@ export function AlwaysOnDisplayModal({
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.controlPill}
+                style={[styles.controlPill, isRTL && { flexDirection: 'row-reverse' }]}
                 onPress={() => {
                   setShowSeconds((prev) => !prev);
                   revealControls();
@@ -282,7 +282,11 @@ export function AlwaysOnDisplayModal({
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.controlPill, styles.closePill]}
+                style={[
+                  styles.controlPill,
+                  styles.closePill,
+                  isRTL && { flexDirection: 'row-reverse' },
+                ]}
                 onPress={onClose}
                 activeOpacity={0.7}
               >
