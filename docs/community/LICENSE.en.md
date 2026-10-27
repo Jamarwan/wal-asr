@@ -20,7 +20,7 @@
 </p>
 
 <p>
-  <b>Celestial observatory, Hilal crescent detection, high-precision Islamic prayer times, and Quranic spirituality.</b><br>
+  <b>Celestial observatory, Hilal crescent detection, high-precision Islamic prayer times, and spirituality inspired by the Holy Quran.</b><br>
   <i>Application de prières, d'astronomie céleste, d'observation du croissant et de spiritualité islamique.</i><br>
   <span dir="rtl"><b>تطبيق لمواقيت الصلاة، الأرصاد الفلكية، تحري الهلال والروحانيات الإسلامية.</b></span>
 </p>

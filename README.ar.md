@@ -3,10 +3,10 @@
 <div align="center">
 
 <img src="assets/01_walasr.png" width="112" alt="أيقونة تطبيق والعصر" />
+<br><br>
+<img src="assets/walasr_logo_ar_petrol.png" width="300" alt="شعار والعصر بالخط العربي" />
 
-# وَالْعَصْرِ · Wal-Asr
-
-**رفيق إسلامي يجمع بين مواقيت الصلاة وقراءة القرآن وأدوات استكشاف السماء.**
+**رفيق إسلامي يجمع بين مواقيت الصلاة وقراءة القرآن الكريم وأدوات استكشاف السماء.**
 
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jamarwan/wal-asr/releases/latest)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?logo=react&logoColor=black)](https://reactnative.dev/)
@@ -23,7 +23,7 @@
 
 ## نبذة عن التطبيق
 
-والعصر تطبيق لأجهزة أندرويد، متاح باللغات الفرنسية والإنجليزية والعربية. يجمع أدوات عملية للصلاة وقراءة القرآن مع معلومات فلكية وبيانات عن الطقس. وتدعم الواجهة الوضعين الفاتح والداكن، كما تدعم العرض من اليمين إلى اليسار.
+والعصر تطبيق لأجهزة أندرويد، متاح باللغات الفرنسية والإنجليزية والعربية. يجمع أدوات عملية للصلاة وقراءة القرآن الكريم مع معلومات فلكية وبيانات عن الطقس. وتدعم الواجهة الوضعين الفاتح والداكن، كما تدعم العرض من اليمين إلى اليسار.
 
 ## المزايا
 
@@ -55,7 +55,7 @@
 
 | القرآن الكريم | العنابي | القهوة | الوضع الداكن |
 | :---: | :---: | :---: | :---: |
-| <img src="assets/screenshots/sc_ar/sc_5.png" width="180" alt="قارئ القرآن" /> | <img src="assets/screenshots/sc_ar/sc_6.png" width="180" alt="المظهر العنابي" /> | <img src="assets/screenshots/sc_ar/sc_7.png" width="180" alt="مظهر القهوة" /> | <img src="assets/screenshots/sc_ar/sc_8.png" width="180" alt="الوضع الداكن" /> |
+| <img src="assets/screenshots/sc_ar/sc_5.png" width="180" alt="قارئ القرآن الكريم" /> | <img src="assets/screenshots/sc_ar/sc_6.png" width="180" alt="المظهر العنابي" /> | <img src="assets/screenshots/sc_ar/sc_7.png" width="180" alt="مظهر القهوة" /> | <img src="assets/screenshots/sc_ar/sc_8.png" width="180" alt="الوضع الداكن" /> |
 
 </div>
 
@@ -69,7 +69,7 @@
 
 ### ودجات أندرويد
 
-تتوفر الودجات الثمانية بتنسيقات متعددة لعرض مواقيت الصلاة والصلاة القادمة، والتاريخ الهجري، وآية من القرآن، إلى جانب لوحات معلومات وبيانات فلكية. ويخضع تحديثها لآليات العمل في الخلفية وقيود توفير الطاقة في أندرويد.
+تتوفر الودجات الثمانية بتنسيقات متعددة لعرض مواقيت الصلاة والصلاة القادمة، والتاريخ الهجري، وآية من القرآن الكريم، إلى جانب لوحات معلومات وبيانات فلكية. ويخضع تحديثها لآليات العمل في الخلفية وقيود توفير الطاقة في أندرويد.
 
 <div align="center">
 <img src="assets/screenshots/widgets/w_ar/sc_1_1.png" width="190" alt="ودجت لوحة المعلومات" />

@@ -1,9 +1,10 @@
 <div align="center">
 
 <img src="assets/01_walasr.png" width="112" alt="Icône de Wal-Asr" />
+<br><br>
+<img src="assets/walasr-logo-petrol-header.png" width="320" alt="Logo Wal-Asr bleu pétrole" />
 
 # Wal-Asr · وَالْعَصْرِ
-
 **Un compagnon islamique qui réunit horaires de prière, lecture du St Coran et outils d'observation du ciel.**
 
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jamarwan/wal-asr/releases/latest)

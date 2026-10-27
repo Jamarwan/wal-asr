@@ -1,6 +1,6 @@
-# 🌟 Wal-Asr v1.0.4 · Calculateur de Zakat al-Maal & Perfectionnement du Lecteur Coranique
+# 🌟 Wal-Asr v1.0.4 · Calculateur de Zakat al-Maal & Perfectionnement du Lecteur du St Coran
 
-Introduction majeure du Calculateur de Zakat al-Maal certifié conforme au Fiqh avec cours en direct des métaux précieux et devises mondiales, synchronisation temps réel des récitateurs du Saint Coran, et ajout d'un sélecteur rapide de mode de thème.
+Introduction majeure du Calculateur de Zakat al-Maal certifié conforme au Fiqh avec cours en direct des métaux précieux et devises mondiales, synchronisation temps réel des récitateurs du St Coran, et ajout d'un sélecteur rapide de mode de thème.
 
 ---
 
@@ -22,7 +22,7 @@ Introduction majeure du Calculateur de Zakat al-Maal certifié conforme au Fiqh 
   - Remplissage structuré : métaux précieux, espèces disponibles (cash en main), comptes bancaires & livrets d'épargne, créances recouvrables, stocks commerciaux destinés à la vente, actions, cryptomonnaies et déduction du passif immédiat (dettes court terme et factures échues).
 - **Bilan Officiel & Partage** :
   - Carte grand format à bordure Or 7-stops, badge d'éligibilité légale, rappel canonique de la règle du Hawl (année lunaire de 354 jours), et partage du rapport complet.
-- **Méditation Spirituelle & Audio Coranique** :
+- **Méditation spirituelle & audio du St Coran** :
   - Verset sacré de la Zakat (Sourate Al-Baqarah, 2:43) en calligraphie sacrée KFGQPC Hafs, traductions et récitation audio dédiée par Cheikh Mishary Rashid Alafasy.
 - **Localisation Intégrale en Langue Arabe (RTL)** :
   - Appellations arabes officielles de toutes les devises dans les pastilles de sélection (`فرنك سيفا (XOF)`, `فرنك غيني (GNF)`, `أوقية موريتانية (MRU)`, `درهم مغربي (MAD)`, `ريال سعودي (SAR)`, `يورو (€)`, `دولار ($)`, etc.).
@@ -30,7 +30,7 @@ Introduction majeure du Calculateur de Zakat al-Maal certifié conforme au Fiqh 
 
 ---
 
-### 📖 Perfectionnement du Saint Coran & Récitateurs en Temps Réel
+### 📖 Perfectionnement du St Coran & Récitateurs en Temps Réel
 - **Synchronisation Instantanée du Récitateur** :
   - Le changement de récitateur dans le catalogue officiel (Mishary Alafasy, Abdulbasit Abdussamad, Mahmoud Khalil Al-Husary, Saad Al-Ghamdi, Maher Al-Muaiqly, etc.) met immédiatement à jour le moteur de lecture audio sans désynchronisation.
 - **Fluidité de Navigation & Lecture Verset par Verset** :

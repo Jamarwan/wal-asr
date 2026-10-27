@@ -22,7 +22,7 @@ Cette mise à jour harmonise le lieu utilisé par défaut afin que météo, hora
 - **Montée de version applicative** : passage à la version `1.1.3` (code Android `15`).
 - **Synchronisation des versions** : alignement dans `app.json`, `package.json`, `package-lock.json`, `android/app/build.gradle` et `SettingsModal.tsx`.
 - **Validation TypeScript stricte** : `npm run typecheck` validé.
-- **Validation du projet** : audits globaux, astronomiques, corpus coranique et compilation Kotlin exécutés.
+- **Validation du projet** : audits globaux, astronomiques, corpus du St Coran et compilation Kotlin exécutés.
 
 ---
 

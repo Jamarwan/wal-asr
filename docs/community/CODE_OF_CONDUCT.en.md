@@ -35,7 +35,7 @@ As contributors, maintainers, and users of Wal-Asr, we pledge to make this space
 
 ### A. Truth & Scientific Rigor (*Al-Haqq*)
 - **Algorithmic Excellence**: Wal-Asr is a high-precision astronomical celestial observatory. Any enhancement made to computational engines (Sun and Moon ephemerides, atmospheric refraction, sidereal time, precession, WGS 84 geodesic azimuth, new crescent visibility criteria) must rest upon sound, verifiable, and documented scientific foundations (IAU, NASA, Bennett, Kasten-Young, Odeh, Yallop models).
-- **Inviolability of Sacred Texts**: The Uthmani Quranic text, diacritics (*Tashkeel*), established translations, and prophetic narrations must be handled with utmost reverence. No textual alteration, omission, or carelessness shall be permitted.
+- **Inviolability of Sacred Texts**: The Uthmani text of the Holy Quran, its diacritics (*Tashkeel*), established translations, and prophetic narrations must be handled with utmost reverence. No textual alteration, omission, or carelessness shall be permitted.
 - **Intellectual Honesty**: We humbly acknowledge our errors, openly document the boundaries of our models, and receive factual corrections with gratitude.
 
 ### B. Endurance & Benevolence (*As-Sabr & Al-Ihsân*)
@@ -73,7 +73,7 @@ The following behaviors are strictly prohibited across all project spaces:
 1. Insults, ad hominem attacks, mocking, disparagement, or intimidation, whether direct or indirect.
 2. Any discriminatory, xenophobic, racist, hostile, or degrading remarks based on background, nationality, religion, legal school, gender, or disability.
 3. Aggressive proselytizing, sterile ideological debates, and off-topic theological arguments.
-4. Deliberate alteration, sabotage, or falsification of astronomical computations, Quranic verses, or software functionality.
+4. Deliberate alteration, sabotage, or falsification of astronomical computations, verses of the Holy Quran, or software functionality.
 5. Public or private harassment, including non-consensual disclosure of private information (*doxxing*).
 6. Exploiting this repository for spamming, malicious distribution, or license-violating commercial abuse.
 

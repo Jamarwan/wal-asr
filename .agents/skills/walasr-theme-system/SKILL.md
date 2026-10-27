@@ -18,7 +18,7 @@ Toute modification visuelle, ajout de composant, création d'écran ou ajustemen
 
 - L'utilisateur demande de modifier ou styliser un écran, une carte, un bouton ou un composant de Wal-Asr.
 - L'utilisateur mentionne les couleurs (Crème, Doré, Vert Émeraude, Bleu Pétrole, Dark Mode, Light Mode).
-- L'utilisateur travaille sur le Coran (Mushaf 15 lignes, vue verset par verset, surlignage de récitation audio, bandeaux de sourates).
+- L'utilisateur travaille sur le St Coran (Mushaf 15 lignes, vue verset par verset, surlignage de récitation audio, bandeaux de sourates).
 - L'utilisateur demande d'harmoniser ou d'aligner des éléments sur le thème de l'application.
 - Création ou modification de cartes utilisant `GoldBorderCard`.
 
@@ -48,8 +48,8 @@ Toute modification visuelle, ajout de composant, création d'écran ou ajustemen
 | **Verset récité (Liseré)** | `#E5C478` (Or clair, `1.5px`) | `#CFAE68` (Or rayonnant, `1.5px`) |
 | **Bouton Retour `←` (Fond)** | `#0F4D44` | `#00798E` |
 | **Bouton Retour `←` (Flèche)** | `#F2E7D2` | `#F2E7D2` |
-| **Badge saut de page Coran (Fond)** | `#0F4D44` | `#00798E` |
-| **Badge saut de page Coran (Texte)** | `#F2E7D2` | `#F2E7D2` |
+| **Badge saut de page du St Coran (Fond)** | `#0F4D44` | `#00798E` |
+| **Badge saut de page du St Coran (Texte)** | `#F2E7D2` | `#F2E7D2` |
 | **Onglet actif & Bouton Khatmah** | `#0F4D44` + `#F2E7D2` | `#00798E` + `#F2E7D2` |
 
 ---
@@ -140,4 +140,3 @@ Avant de finaliser une modification de code sur l'interface :
 5. [ ] Aucune couleur `rgba(...)` transparente n'est-elle passée dans `innerBackgroundColor` de `GoldBorderCard` ?
 6. [ ] La compilation TypeScript (`npx tsc --noEmit`) est-elle validée ?
 7. [ ] Si des widgets sont modifiés : les miniatures `npm run widgets:previews` et `./gradlew :app:processDebugResources` sont-elles synchronisées ?
-
