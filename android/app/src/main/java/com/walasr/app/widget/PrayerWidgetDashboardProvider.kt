@@ -114,6 +114,9 @@ class PrayerWidgetDashboardProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.prayer_widget_dashboard)
             val prefs = context.getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
             val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null)
+            if (PrayerWidgetAvailability.isUnavailable(rawJson)) {
+                return PrayerWidgetAvailability.buildViews(context, rawJson)
+            }
 
             // 1. Clic global : ouvre l'application
             val launchIntent = Intent(context, MainActivity::class.java).apply {

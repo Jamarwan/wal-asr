@@ -5,8 +5,11 @@ import { calculateEphemeris } from '../lib/ephemeris';
 import { getPrayerTimesForLocation } from '../lib/prayerService';
 import { CurrentWeather, fetchCurrentWeather } from '../lib/weatherService';
 import { AppSettings, loadSettingsFromStorage } from '../lib/settingsService';
-import { syncPrayerWidget } from './syncPrayerWidget';
-import { utcOffsetSecondsAt } from '../lib/timeZoneUtils';
+import {
+  markPrayerWidgetTimeZoneUnavailable,
+  syncPrayerWidget,
+} from './syncPrayerWidget';
+import { isValidIanaTimeZone, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 
 interface CachedGpsDetails {
   latitude: number;
@@ -88,6 +91,10 @@ export async function refreshPrayerWidgetsAfterUnlock(): Promise<void> {
     : weatherMatchesLocation
       ? weather?.timezone
       : undefined;
+  if (!isValidIanaTimeZone(timeZone)) {
+    await markPrayerWidgetTimeZoneUnavailable(settings.language);
+    return;
+  }
   const offsetSeconds = utcOffsetSecondsAt(
     timeZone,
     now.getTime(),

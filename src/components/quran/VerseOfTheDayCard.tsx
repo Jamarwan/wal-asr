@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -8,7 +8,7 @@ import {
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { GoldBorderCard } from '../GoldBorderCard';
-import { DailyVerse, getVerseOfTheDay } from '../../quran/verseOfTheDayService';
+import { getVerseOfTheDay } from '../../quran/verseOfTheDayService';
 import { VerseShareModal } from './VerseShareModal';
 import { useQuranAudio } from '../../quran/useQuranAudio';
 
@@ -17,6 +17,7 @@ interface VerseOfTheDayCardProps {
   onPlayAyah?: (surahNumber: number, ayahNumber: number) => void;
   isPlaying?: boolean;
   language?: string;
+  date?: Date;
   style?: any;
 }
 
@@ -25,10 +26,15 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
   onPlayAyah,
   isPlaying: isPlayingProp,
   language = 'fr',
+  date,
   style,
 }) => {
   const { theme, isDark } = useTheme();
-  const [verse] = useState<DailyVerse>(() => getVerseOfTheDay(new Date()));
+  const referenceDate = date ?? new Date();
+  const verse = useMemo(
+    () => getVerseOfTheDay(referenceDate),
+    [referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate()]
+  );
   const [shareModalVisible, setShareModalVisible] = useState<boolean>(false);
   const quranAudio = useQuranAudio();
 
@@ -73,7 +79,7 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
             >
               <Ionicons name="sparkles" size={13} color={theme.sectionBadgeIcon} />
               <Text style={[styles.badgeText, { color: theme.sectionBadgeText }]}>
-                {language === 'ar' ? 'آية اليوم' : 'VERSET DU JOUR'}
+                {language === 'ar' ? 'آية اليوم' : language === 'en' ? 'VERSE OF THE DAY' : 'VERSET DU JOUR'}
               </Text>
             </View>
           </GoldBorderCard>
@@ -111,16 +117,18 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
           </View>
 
           {/* Translation */}
-          <View style={styles.translationBox}>
-            <Text
-              style={[
-                styles.translationText,
-                { color: theme.textSecondary },
-              ]}
-            >
-              « {language === 'en' ? verse.translationEn : verse.translationFr} »
-            </Text>
-          </View>
+          {language !== 'ar' && (
+            <View style={styles.translationBox}>
+              <Text
+                style={[
+                  styles.translationText,
+                  { color: theme.textSecondary },
+                ]}
+              >
+                « {language === 'en' ? verse.translationEn : verse.translationFr} »
+              </Text>
+            </View>
+          )}
 
           {/* Reference & Actions */}
           <View style={[styles.footerRow, { borderTopColor: theme.line }, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -149,7 +157,11 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
                   style={styles.iconActionBtn}
                   onPress={handlePlayToggle}
                   activeOpacity={0.75}
-                  accessibilityLabel={isPlaying ? 'Pause' : 'Écouter le verset'}
+                  accessibilityLabel={
+                    isPlaying
+                      ? language === 'ar' ? 'إيقاف مؤقت' : language === 'en' ? 'Pause' : 'Pause'
+                      : language === 'ar' ? 'استماع إلى الآية' : language === 'en' ? 'Listen to verse' : 'Écouter le verset'
+                  }
                 >
                   <Ionicons
                     name={isLoading ? 'reload' : isPlaying ? 'pause' : 'play'}
@@ -171,7 +183,9 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
                     style={styles.iconActionBtn}
                     onPress={() => onOpenQuranToAyah(verse.surahNumber, verse.ayahNumber)}
                     activeOpacity={0.75}
-                    accessibilityLabel="Lire dans le Saint Coran"
+                    accessibilityLabel={
+                      language === 'ar' ? 'قراءة في القرآن الكريم' : language === 'en' ? 'Read in the Holy Quran' : 'Lire dans le Saint Coran'
+                    }
                   >
                     <Ionicons name="book-outline" size={14} color={theme.textPrimary} />
                   </TouchableOpacity>
@@ -188,7 +202,9 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
                   style={styles.iconActionBtn}
                   onPress={() => setShareModalVisible(true)}
                   activeOpacity={0.75}
-                  accessibilityLabel="Partager le verset"
+                  accessibilityLabel={
+                    language === 'ar' ? 'مشاركة الآية' : language === 'en' ? 'Share verse' : 'Partager le verset'
+                  }
                 >
                   <Ionicons name="share-social-outline" size={14} color={theme.textPrimary} />
                 </TouchableOpacity>

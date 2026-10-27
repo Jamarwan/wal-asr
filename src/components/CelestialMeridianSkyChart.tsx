@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { AppState, AppStateStatus, View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import Svg, {
   Path,
   Line,
@@ -290,16 +290,21 @@ export function CelestialMeridianSkyChart({
   const [showPath, setShowPath] = useState(true);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
+  const [appState, setAppState] = useState<AppStateStatus>(AppState.currentState);
 
   const effectiveLat = viewMode === 'kaaba' ? KAABA_COORDINATES.latitude : lat;
   const effectiveLon = viewMode === 'kaaba' ? KAABA_COORDINATES.longitude : lon;
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(new Date());
-    }, 1000);
-    return () => clearInterval(timer);
+    const subscription = AppState.addEventListener('change', setAppState);
+    return () => subscription.remove();
   }, []);
+
+  useEffect(() => {
+    if (appState !== 'active') return;
+    const timer = setInterval(() => setNow(new Date()), 10_000);
+    return () => clearInterval(timer);
+  }, [appState]);
 
   const minuteKey = Math.floor(now.getTime() / 60000);
 
@@ -819,6 +824,9 @@ export function CelestialMeridianSkyChart({
                 key={st.key}
                 opacity={st.opacity}
                 onPress={() => setSelectedKey(isSelected ? null : st.key)}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={`${st.name}, ${language === 'en' ? 'star' : language === 'ar' ? 'نجم' : 'étoile'}${isSelected ? ', selected' : ''}`}
               >
                 {/* Halo externe diffus de la couleur spectrale Harvard */}
                 <Circle
@@ -945,6 +953,9 @@ export function CelestialMeridianSkyChart({
               <G
                 key={item.key}
                 onPress={() => setSelectedKey(item.key)}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={`${item.name}, ${isRTL ? `الارتفاع ${toArabicDigits(item.altDms)}، السمت ${toArabicDigits(item.azDms)}` : language === 'en' ? `altitude ${item.altDms}, azimuth ${item.azDms}` : `altitude ${item.altDms}, azimut ${item.azDms}`}`}
               >
                 {isMoon ? (
                   <G>

@@ -101,13 +101,34 @@ export function CalendarCard({
   const { theme, isDark } = useTheme();
   const makeCalendarDate = (year: number, month: number, day: number) =>
     getLocationCalendarDate(year, month, day, timeZone, utcOffsetSeconds);
+  const initialDateParts = getLocationDateParts(initialDate, timeZone, utcOffsetSeconds);
+  const initialDateKey = `${timeZone ?? 'local'}|${utcOffsetSeconds}|${initialDateParts.year}-${initialDateParts.month}-${initialDateParts.day}`;
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
-    const parts = getLocationDateParts(initialDate, timeZone, utcOffsetSeconds);
-    return makeCalendarDate(parts.year, parts.month, parts.day);
+    return makeCalendarDate(initialDateParts.year, initialDateParts.month, initialDateParts.day);
   });
+  const followsTodayRef = useRef(true);
+  const previousInitialDateKeyRef = useRef(initialDateKey);
   const [concordanceMode, setConcordanceMode] = useState<'month' | 'year'>('month');
   const selectedParts = getLocationDateParts(selectedDate, timeZone, utcOffsetSeconds);
   const selectedWeekday = new Date(Date.UTC(selectedParts.year, selectedParts.month - 1, selectedParts.day)).getUTCDay();
+
+  useEffect(() => {
+    if (previousInitialDateKeyRef.current === initialDateKey) return;
+    previousInitialDateKeyRef.current = initialDateKey;
+    if (followsTodayRef.current) {
+      setSelectedDate(makeCalendarDate(initialDateParts.year, initialDateParts.month, initialDateParts.day));
+    }
+  }, [initialDateKey, initialDateParts.day, initialDateParts.month, initialDateParts.year, timeZone, utcOffsetSeconds]);
+
+  const selectDate = (date: Date) => {
+    const parts = getLocationDateParts(date, timeZone, utcOffsetSeconds);
+    followsTodayRef.current =
+      parts.year === initialDateParts.year &&
+      parts.month === initialDateParts.month &&
+      parts.day === initialDateParts.day;
+    setSelectedDate(date);
+    onSelectDate?.(date);
+  };
 
   const t = getTranslation(language);
   const isRTL = t.isRTL;
@@ -214,7 +235,7 @@ export function CalendarCard({
     }
   }, [concordanceMode, hijri.year, scrollToActiveYear]);
 
-  const todayParts = getLocationDateParts(new Date(), timeZone, utcOffsetSeconds);
+  const todayParts = initialDateParts;
   const isToday =
     selectedParts.day === todayParts.day &&
     selectedParts.month === todayParts.month &&
@@ -224,13 +245,12 @@ export function CalendarCard({
   const handleShiftStep = (direction: -1 | 1) => {
     const nextParts = new Date(Date.UTC(selectedParts.year, selectedParts.month - 1, selectedParts.day + direction));
     const next = makeCalendarDate(nextParts.getUTCFullYear(), nextParts.getUTCMonth() + 1, nextParts.getUTCDate());
-    setSelectedDate(next);
-    onSelectDate?.(next);
+    selectDate(next);
   };
 
   const handleResetToday = () => {
-    const currentParts = getLocationDateParts(new Date(), timeZone, utcOffsetSeconds);
-    const today = makeCalendarDate(currentParts.year, currentParts.month, currentParts.day);
+    const today = makeCalendarDate(initialDateParts.year, initialDateParts.month, initialDateParts.day);
+    followsTodayRef.current = true;
     setSelectedDate(today);
     onSelectDate?.(today);
   };
@@ -246,7 +266,7 @@ export function CalendarCard({
       const dParts = getLocationDateParts(d, timeZone, utcOffsetSeconds);
       const weekday = new Date(Date.UTC(dParts.year, dParts.month - 1, dParts.day)).getUTCDay();
       const isDayToday = (() => {
-        const tNow = getLocationDateParts(new Date(), timeZone, utcOffsetSeconds);
+        const tNow = getLocationDateParts(initialDate, timeZone, utcOffsetSeconds);
         return dParts.day === tNow.day && dParts.month === tNow.month && dParts.year === tNow.year;
       })();
       const isSelected = offset === 0;
@@ -559,8 +579,7 @@ export function CalendarCard({
                             style={styles.stripPillInner}
                             onPress={() => {
                               const d = item.date;
-                              setSelectedDate(d);
-                              onSelectDate?.(d);
+                              selectDate(d);
                             }}
                             activeOpacity={0.7}
                           >
@@ -583,8 +602,7 @@ export function CalendarCard({
                         ]}
                         onPress={() => {
                           const d = item.date;
-                          setSelectedDate(d);
-                          onSelectDate?.(d);
+                          selectDate(d);
                         }}
                         activeOpacity={0.7}
                       >
@@ -764,8 +782,7 @@ export function CalendarCard({
                                   m.startDate.getUTCMonth() + 1,
                                   m.startDate.getUTCDate()
                                 );
-                                setSelectedDate(d);
-                                onSelectDate?.(d);
+                                selectDate(d);
                               }}
                               activeOpacity={0.75}
                             >
@@ -789,8 +806,7 @@ export function CalendarCard({
                               m.startDate.getUTCMonth() + 1,
                               m.startDate.getUTCDate()
                             );
-                            setSelectedDate(d);
-                            onSelectDate?.(d);
+                            selectDate(d);
                           }}
                           activeOpacity={0.75}
                         >
@@ -861,8 +877,7 @@ export function CalendarCard({
                                   item.anchorDate.getUTCMonth() + 1,
                                   item.anchorDate.getUTCDate()
                                 );
-                                setSelectedDate(d);
-                                onSelectDate?.(d);
+                                selectDate(d);
                               }}
                               activeOpacity={0.75}
                             >
@@ -881,8 +896,7 @@ export function CalendarCard({
                           ]}
                           onLayout={handleYearLayout}
                           onPress={() => {
-                            setSelectedDate(item.anchorDate);
-                            onSelectDate?.(item.anchorDate);
+                            selectDate(item.anchorDate);
                           }}
                           activeOpacity={0.75}
                         >

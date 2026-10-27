@@ -62,6 +62,9 @@ open class PrayerWidgetHijriProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.prayer_widget_hijri)
             val prefs = context.getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
             val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null)
+            if (PrayerWidgetAvailability.isUnavailable(rawJson)) {
+                return PrayerWidgetAvailability.buildViews(context, rawJson)
+            }
 
             val launchIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP

@@ -59,6 +59,10 @@ object PrayerNotificationManager {
     }
 
     fun updateOngoingNotification(context: Context, json: JSONObject) {
+        if (json.optBoolean(PrayerWidgetAvailability.KEY_TIME_ZONE_UNAVAILABLE, false)) {
+            cancelOngoingNotification(context)
+            return
+        }
         ensureChannel(context)
 
         val language = json.optString("language", "fr")

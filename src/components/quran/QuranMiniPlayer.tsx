@@ -223,7 +223,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               style={styles.compactPlayBtnInner}
               onPress={onPlayPause}
               activeOpacity={0.7}
-              accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
+              accessibilityLabel={
+                isPlaying
+                  ? language === 'ar' ? 'إيقاف مؤقت' : 'Pause'
+                  : language === 'ar' ? 'تشغيل' : language === 'en' ? 'Play' : 'Lecture'
+              }
             >
               {isLoading ? (
                 <Ionicons name="reload" size={15} color="#081c15" />
@@ -240,7 +244,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             style={[styles.compactInfoCol, isRTL && { alignItems: 'flex-end' }]}
             onPress={onOpenReciterPicker}
             activeOpacity={0.7}
-            accessibilityLabel="Changer de récitateur"
+            accessibilityLabel={
+              language === 'ar' ? 'تغيير القارئ' : language === 'en' ? 'Change reciter' : 'Changer de récitateur'
+            }
           >
             <Text style={[styles.compactSurahTitle, { color: isDark ? '#FFF9E6' : '#FFFFFF' }]} numberOfLines={1}>
               {isRTL && surahMeta
@@ -261,7 +267,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               onPress={isRTL ? onNext : onPrevious}
               activeOpacity={0.7}
               hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              accessibilityLabel="Verset précédent"
+              accessibilityLabel={
+                language === 'ar' ? 'الآية السابقة' : language === 'en' ? 'Previous verse' : 'Verset précédent'
+              }
             >
               <Ionicons name={isRTL ? 'play-skip-forward' : 'play-skip-back'} size={14} color={theme.borderGold} />
             </TouchableOpacity>
@@ -271,7 +279,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               onPress={isRTL ? onPrevious : onNext}
               activeOpacity={0.7}
               hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              accessibilityLabel="Verset suivant"
+              accessibilityLabel={
+                language === 'ar' ? 'الآية التالية' : language === 'en' ? 'Next verse' : 'Verset suivant'
+              }
             >
               <Ionicons name={isRTL ? 'play-skip-back' : 'play-skip-forward'} size={14} color={theme.borderGold} />
             </TouchableOpacity>
@@ -282,7 +292,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
                 onPress={() => setIsExpanded(true)}
                 activeOpacity={0.7}
                 hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-                accessibilityLabel="Régler le volume"
+                accessibilityLabel={
+                  language === 'ar' ? 'ضبط مستوى الصوت' : language === 'en' ? 'Adjust volume' : 'Régler le volume'
+                }
               >
                 <Ionicons
                   name={displayMuted ? 'volume-mute' : 'volume-medium'}
@@ -297,7 +309,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               onPress={onStop}
               activeOpacity={0.7}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityLabel="Arrêter et fermer le lecteur"
+              accessibilityLabel={
+                language === 'ar' ? 'إيقاف المشغل وإغلاقه' : language === 'en' ? 'Stop and close player' : 'Arrêter et fermer le lecteur'
+              }
             >
               <Ionicons name="close" size={15} color={theme.borderGold} />
             </TouchableOpacity>
@@ -461,7 +475,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               onPress={onStop}
               activeOpacity={0.65}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityLabel="Arrêter et fermer le lecteur audio"
+              accessibilityLabel={
+                language === 'ar' ? 'إيقاف مشغل الصوت وإغلاقه' : language === 'en' ? 'Stop and close audio player' : 'Arrêter et fermer le lecteur audio'
+              }
             >
               <Ionicons name="close" size={15} color="#F2E7D2" />
             </TouchableOpacity>
@@ -516,7 +532,9 @@ export const QuranMiniPlayer: React.FC<Props> = ({
               style={styles.ratePillInner}
               onPress={handleCycleSpeed}
               activeOpacity={0.7}
-              accessibilityLabel="Changer la vitesse de lecture"
+              accessibilityLabel={
+                language === 'ar' ? 'تغيير سرعة القراءة' : language === 'en' ? 'Change playback speed' : 'Changer la vitesse de lecture'
+              }
             >
               <Ionicons name="speedometer-outline" size={12} color={theme.gold} />
               <Text style={[styles.ratePillText, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>
@@ -692,7 +710,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             onPress={onPlayPause}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
+            accessibilityLabel={
+              isPlaying
+                ? language === 'ar' ? 'إيقاف مؤقت' : 'Pause'
+                : language === 'ar' ? 'تشغيل' : language === 'en' ? 'Play' : 'Lecture'
+            }
           >
             {isLoading ? (
               <Ionicons name="reload" size={20} color="#081c15" />
@@ -775,7 +797,11 @@ export const QuranMiniPlayer: React.FC<Props> = ({
             onPress={onToggleMute}
             activeOpacity={0.7}
             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            accessibilityLabel={displayMuted ? 'Rétablir le son' : 'Couper le son'}
+            accessibilityLabel={
+              displayMuted
+                ? language === 'ar' ? 'إلغاء كتم الصوت' : language === 'en' ? 'Unmute' : 'Rétablir le son'
+                : language === 'ar' ? 'كتم الصوت' : language === 'en' ? 'Mute' : 'Couper le son'
+            }
           >
             <Ionicons
               name={

@@ -187,7 +187,7 @@ export function EphemerisSummaryCard({
                   <Text style={[styles.moonFractionText, { color: theme.textSecondary }]}>
                     {isRTL
                       ? `${toArabicDigits(formattedPct)}٪ مضاءة`
-                      : `${formattedPct}% illuminée`}
+                      : `${formattedPct}% ${language === 'en' ? 'illuminated' : 'illuminée'}`}
                   </Text>
                 );
               })()}

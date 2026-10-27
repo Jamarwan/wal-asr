@@ -95,10 +95,10 @@ jobs:
       - name: 📦 Préparation de l'APK, des 9 Études PDF et Empreinte SHA256
         run: |
           mkdir -p release-assets
-          if [ -f "builds/walasr.apk" ]; then
-            cp builds/walasr.apk release-assets/walasr.apk
-          elif [ -f "android/app/build/outputs/apk/release/app-release.apk" ]; then
+          if [ -f "android/app/build/outputs/apk/release/app-release.apk" ]; then
             cp android/app/build/outputs/apk/release/app-release.apk release-assets/walasr.apk
+          elif [ -f "builds/walasr.apk" ]; then
+            cp builds/walasr.apk release-assets/walasr.apk
           else
             echo "ERREUR : APK introuvable !"
             exit 1

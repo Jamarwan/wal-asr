@@ -71,9 +71,13 @@ import { aodEventEmitter } from './src/native/AodModule';
 import { useQuranAudio } from './src/quran/useQuranAudio';
 import { togglePlaySingleAyah, setCurrentAyah, setReciter } from './src/quran/quranService';
 import { normalizeReciterId } from './src/quran/recitersCatalog';
-import { syncPrayerWidget } from './src/widget/syncPrayerWidget';
+import {
+  markPrayerWidgetTimeZoneUnavailable,
+  syncPrayerWidget,
+} from './src/widget/syncPrayerWidget';
 import {
   schedulePrayerNotifications,
+  clearPrayerNotificationSchedule,
   requestNotificationPermission,
   promptNotificationReliability,
   syncOngoingPrayerNotification,
@@ -98,7 +102,11 @@ import {
   localizeCityName,
 } from './src/lib/settingsService';
 import { WALASR_GOLD_PALETTE } from './src/theme/colors';
-import { getLocationDateParts, utcOffsetSecondsAt } from './src/lib/timeZoneUtils';
+import {
+  getLocationDateParts,
+  isValidIanaTimeZone,
+  utcOffsetSecondsAt,
+} from './src/lib/timeZoneUtils';
 import {
   SupportedLanguage,
   getTranslation,
@@ -728,19 +736,31 @@ function MainScreen({
     typeof weather.lon === 'number' &&
     Math.abs(weather.lat - activeLat) < 0.01 &&
     Math.abs(weather.lon - activeLon) < 0.01;
-  const activeTimeZone = settings.locationMode === 'city' || !gpsCoords
-    ? settings.selectedCity.timezone
-    : weatherMatchesLocation
+  const weatherTimeZone =
+    weatherMatchesLocation && isValidIanaTimeZone(weather.timezone)
       ? weather.timezone
       : undefined;
+  const activeTimeZone = settings.locationMode === 'city' || !gpsCoords
+    ? settings.selectedCity.timezone
+    : weatherTimeZone;
+  const locationTimeZoneReady = isValidIanaTimeZone(activeTimeZone);
   const activeOffsetSeconds = utcOffsetSecondsAt(
     activeTimeZone,
     now.getTime(),
-    weatherMatchesLocation ? weather.utcOffsetSeconds ?? 0 : 0
+    weatherTimeZone ? weather.utcOffsetSeconds ?? 0 : 0
   );
   const activeOffsetMinutes = activeOffsetSeconds / 60;
   const locationDateParts = getLocationDateParts(now, activeTimeZone, activeOffsetSeconds);
   const locationDayKey = `${locationDateParts.year}-${locationDateParts.month}-${locationDateParts.day}`;
+  const verseDate = locationTimeZoneReady
+    ? new Date(locationDateParts.year, locationDateParts.month - 1, locationDateParts.day, 12)
+    : new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  const timeZonePendingLabel =
+    settings.language === 'ar'
+      ? 'لم يتم تأكيد المنطقة الزمنية لموقع GPS. لن نعرض أوقاتاً تقديرية؛ حدّث الطقس أو اختر مدينة من الإعدادات.'
+      : settings.language === 'en'
+        ? 'The GPS time zone is not confirmed. Prayer times are not estimated; refresh weather or choose a city in Settings.'
+        : 'Fuseau GPS non confirmé. Les horaires ne sont pas estimés ; actualisez la météo ou choisissez une ville dans les réglages.';
 
   const prayer = getPrayerTimesForLocation(
     activeLat,
@@ -807,7 +827,8 @@ function MainScreen({
 
   // Synchronize native widgets (live countdown: follows the 10 s clock tick)
   const syncWidgets = useCallback(() => {
-    syncPrayerWidget({
+    if (!locationTimeZoneReady) return;
+    void syncPrayerWidget({
       prayer,
       cityName: activeCityName,
       hijri,
@@ -823,8 +844,17 @@ function MainScreen({
       utcOffsetSeconds: activeOffsetSeconds,
       goldTheme: settings.goldTheme,
       homeBanner: settings.homeBanner,
+    }).catch((error) => {
+      console.warn('[App] Native widget synchronization failed:', error);
     });
-  }, [prayer, activeCityName, hijri, settings.language, settings.temperatureUnit, settings.widgetSettings, settings.goldTheme, settings.homeBanner, weather, ephem, isDark, activeLat, activeLon]);
+  }, [locationTimeZoneReady, prayer, activeCityName, hijri, settings.language, settings.temperatureUnit, settings.widgetSettings, settings.goldTheme, settings.homeBanner, weather, ephem, isDark, activeLat, activeLon, activeTimeZone, activeOffsetSeconds]);
+
+  useEffect(() => {
+    if (locationTimeZoneReady) return;
+    void markPrayerWidgetTimeZoneUnavailable(settings.language).catch((error) => {
+      console.warn('[App] Could not clear native widget data without a confirmed time zone:', error);
+    });
+  }, [locationTimeZoneReady, settings.language]);
 
   useEffect(() => {
     syncWidgets();
@@ -835,6 +865,10 @@ function MainScreen({
   // (schedulePrayerNotifications is also serialized and skips identical plans.)
   const dayKey = locationDayKey;
   const syncNotifications = useCallback(() => {
+    if (!locationTimeZoneReady) {
+      void clearPrayerNotificationSchedule();
+      return;
+    }
     const today = getPrayerTimesForLocation(
       activeLat,
       activeLon,
@@ -859,7 +893,7 @@ function MainScreen({
       utcOffsetSeconds: activeOffsetSeconds,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeLat, activeLon, activeCityName, activeTimeZone, activeOffsetMinutes, settings, dayKey]);
+  }, [activeLat, activeLon, activeCityName, activeTimeZone, activeOffsetMinutes, activeOffsetSeconds, settings, dayKey, locationTimeZoneReady]);
 
   useEffect(() => {
     syncNotifications();
@@ -1234,12 +1268,18 @@ function MainScreen({
         >
           {activeTab === 'dashboard' && (
             <>
-              <PrayerHeroCard
-                prayer={prayer}
-                hijriFormatted={hijri.formatted}
-                cityName={activeCityName}
-                language={settings.language}
-              />
+              {locationTimeZoneReady ? (
+                <PrayerHeroCard
+                  prayer={prayer}
+                  hijriFormatted={hijri.formatted}
+                  cityName={activeCityName}
+                  language={settings.language}
+                />
+              ) : (
+                <View style={styles.timeZonePendingCard}>
+                  <Text style={[styles.timeZonePendingText, { color: theme.textPrimary }]}>{timeZonePendingLabel}</Text>
+                </View>
+              )}
               <WeatherSummaryCard
                 weather={weather}
                 ephem={ephem}
@@ -1251,6 +1291,7 @@ function MainScreen({
               />
               <VerseOfTheDayCard
                 language={settings.language}
+                date={verseDate}
                 onOpenQuranToAyah={(surah, ayah) => {
                   setFloatingDismissed(false);
                   setQuranModalVisible(true);
@@ -1260,40 +1301,45 @@ function MainScreen({
                   quranAudio.togglePlaySingleAyah(surah, ayah);
                 }}
               />
-              <CalendarCard
-                initialDate={now}
-                language={settings.language}
-                timeZone={activeTimeZone}
-                utcOffsetSeconds={activeOffsetSeconds}
-                onSelectDate={() => { }}
-                showWeekStrip={false}
-                showConcordance={false}
-                style={{ marginTop: 16 }}
-              />
-              <EphemerisSummaryCard
-                ephem={ephem}
-                lat={activeLat}
-                lon={activeLon}
-                date={now}
-                cityName={activeCityName}
-                onPressSun={() => handleSelectTab('prayers')}
-                onPressMoon={() => handleSelectTab('moon')}
-                language={settings.language}
-                showSkyConditions={false}
-                onOpenQuranToAyah={(surah, ayah) => {
-                  setFloatingDismissed(false);
-                  setQuranModalVisible(true);
-                  quranAudio.setCurrentAyah(surah, ayah);
-                }}
-                onPlayAyah={(surah, ayah) => {
-                  setFloatingDismissed(false);
-                  quranAudio.playSingleAyah(surah, ayah);
-                }}
-              />
+              {locationTimeZoneReady ? (
+                <CalendarCard
+                  initialDate={now}
+                  language={settings.language}
+                  timeZone={activeTimeZone}
+                  utcOffsetSeconds={activeOffsetSeconds}
+                  onSelectDate={() => { }}
+                  showWeekStrip={false}
+                  showConcordance={false}
+                  style={{ marginTop: 16 }}
+                />
+              ) : null}
+              {locationTimeZoneReady ? (
+                <EphemerisSummaryCard
+                  ephem={ephem}
+                  lat={activeLat}
+                  lon={activeLon}
+                  date={now}
+                  cityName={activeCityName}
+                  onPressSun={() => handleSelectTab('prayers')}
+                  onPressMoon={() => handleSelectTab('moon')}
+                  language={settings.language}
+                  showSkyConditions={false}
+                  onOpenQuranToAyah={(surah, ayah) => {
+                    setFloatingDismissed(false);
+                    setQuranModalVisible(true);
+                    quranAudio.setCurrentAyah(surah, ayah);
+                  }}
+                  onPlayAyah={(surah, ayah) => {
+                    setFloatingDismissed(false);
+                    quranAudio.playSingleAyah(surah, ayah);
+                  }}
+                />
+              ) : null}
             </>
           )}
 
           {activeTab === 'prayers' && (
+            locationTimeZoneReady ? (
             <>
               <PrayerTimesList
                 prayers={prayer.prayers}
@@ -1336,6 +1382,11 @@ function MainScreen({
                 }}
               />
             </>
+            ) : (
+              <View style={styles.timeZonePendingCard}>
+                <Text style={[styles.timeZonePendingText, { color: theme.textPrimary }]}>{timeZonePendingLabel}</Text>
+              </View>
+            )
           )}
 
           {activeTab === 'weather' && (
@@ -1689,7 +1740,12 @@ function MainScreen({
                 icon: settingsModalVisible ? 'close' : 'options-outline',
                 label: '',
                 active: settingsModalVisible,
-                accessibilityLabel: settingsModalVisible ? 'Fermer les réglages' : 'Réglages',
+                accessibilityLabel:
+                  settings.language === 'ar'
+                    ? settingsModalVisible ? 'إغلاق الإعدادات' : 'الإعدادات'
+                    : settings.language === 'en'
+                      ? settingsModalVisible ? 'Close settings' : 'Settings'
+                      : settingsModalVisible ? 'Fermer les réglages' : 'Réglages',
                 onPress: () => {
                   if (settingsModalVisible) {
                     setSettingsModalVisible(false);
@@ -1980,5 +2036,21 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 110,
+  },
+  timeZonePendingCard: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: 'rgba(207, 174, 104, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(207, 174, 104, 0.35)',
+  },
+  timeZonePendingText: {
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
   },
 });

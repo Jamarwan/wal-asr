@@ -254,7 +254,7 @@ export function WeatherSummaryCard({
                 <Text style={[styles.thermalMetricVal, { color: theme.textPrimary }]}>
                   {isRTL ? toArabicDigits(formatTemp(weather.dewPointC)) : formatTemp(weather.dewPointC)}
                 </Text>
-                <Text style={[styles.thermalMetricSub, { color: isDark ? theme.emeraldLight : theme.emerald }]} numberOfLines={1}>
+                <Text style={[styles.thermalMetricSub, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
                   ({getDewPointComfortText(weather.dewPointC, language, isRTL)})
                 </Text>
               </View>

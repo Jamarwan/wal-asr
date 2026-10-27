@@ -353,11 +353,10 @@ export const CURATED_INSPIRATIONAL_VERSES: DailyVerse[] = [
  * Deterministic picker for the verse of the day based on day of year
  */
 export function getVerseOfTheDay(date: Date = new Date()): DailyVerse {
-  // Day of year deterministic seed
-  const start = new Date(date.getFullYear(), 0, 0);
-  const diff = date.getTime() - start.getTime() + (start.getTimezoneOffset() - date.getTimezoneOffset()) * 60 * 1000;
-  const oneDay = 1000 * 60 * 60 * 24;
-  const dayOfYear = Math.floor(diff / oneDay);
+  // Use civil date fields so DST transitions cannot move the daily seed by one day.
+  const year = date.getFullYear();
+  const dayOfYear =
+    Math.floor((Date.UTC(year, date.getMonth(), date.getDate()) - Date.UTC(year, 0, 1)) / 86400000) + 1;
 
   const index = Math.abs(dayOfYear) % CURATED_INSPIRATIONAL_VERSES.length;
   const item = { ...CURATED_INSPIRATIONAL_VERSES[index] };

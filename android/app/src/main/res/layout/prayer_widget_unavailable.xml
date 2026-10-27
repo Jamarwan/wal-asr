@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_unavailable_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="@dimen/widget_card_inset">
+
+    <ImageView
+        android:id="@+id/widget_unavailable_card"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_card_dark"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/widget_unavailable_brand"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="WAL-ASR"
+            android:textColor="#CFAE68"
+            android:textSize="10sp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.08"
+            android:gravity="center" />
+
+        <TextView
+            android:id="@+id/widget_unavailable_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Horaires momentanément masqués"
+            android:textColor="#F2E7D2"
+            android:textSize="15sp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center" />
+
+        <TextView
+            android:id="@+id/widget_unavailable_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:text="Le fuseau horaire GPS n'est pas encore confirmé."
+            android:textColor="#C5BEB3"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif"
+            android:gravity="center" />
+
+        <TextView
+            android:id="@+id/widget_unavailable_action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:text="Actualisez la météo ou ouvrez l'application."
+            android:textColor="#CFAE68"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center" />
+    </LinearLayout>
+</FrameLayout>

@@ -100,6 +100,9 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.prayer_widget)
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val rawJson = prefs.getString(PREFS_KEY_PAYLOAD, null)
+            if (PrayerWidgetAvailability.isUnavailable(rawJson)) {
+                return PrayerWidgetAvailability.buildViews(context, rawJson)
+            }
 
             // Click on root launches the app
             val launchIntent = Intent(context, MainActivity::class.java).apply {

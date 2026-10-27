@@ -57,7 +57,8 @@ Date et fuseau de la localisation
 | [`src/components/CalendarCard.tsx`](./src/components/CalendarCard.tsx) | Calendrier de consultation et navigation par jour, semaine, mois et année. |
 | [`src/components/PrayerTimesList.tsx`](./src/components/PrayerTimesList.tsx) | Liste du jour et tableaux de prières pour plusieurs jours. |
 | [`src/notifications/prayerNotifications.ts`](./src/notifications/prayerNotifications.ts) | Construction et programmation des rappels et notifications de prière. |
-| [`src/widget/refreshPrayerWidgetsTask.ts`](./src/widget/refreshPrayerWidgetsTask.ts) | Préparation et synchronisation des données des widgets. |
+| [`src/widget/refreshPrayerWidgetsTask.ts`](./src/widget/refreshPrayerWidgetsTask.ts) | Préparation et synchronisation des données des widgets; refuse une mise à jour si le fuseau GPS n'est pas confirmé. |
+| [`android/app/src/main/java/com/walasr/app/widget/PrayerWidgetAvailability.kt`](./android/app/src/main/java/com/walasr/app/widget/PrayerWidgetAvailability.kt) | Remplace les données natives mises en cache par un état explicite lorsque le fuseau du lieu est indisponible. |
 | [`src/lib/settingsService.ts`](./src/lib/settingsService.ts) | Types, réglages par défaut, méthodes disponibles et profils régionaux automatiques. |
 
 ---
@@ -77,6 +78,8 @@ Les fonctions de [`src/lib/timeZoneUtils.ts`](./src/lib/timeZoneUtils.ts) établ
 - Si le fuseau IANA est absent ou invalide, les fonctions peuvent utiliser le décalage explicite fourni par l'appelant. Ce repli fixe ne peut pas, à lui seul, représenter les futurs changements DST.
 
 Le formatage dans `prayerService.ts` calcule le décalage valable à la date de chaque prière avant de produire l'heure murale. À défaut de fuseau IANA, il utilise le décalage fourni en minutes, ou le décalage de l'appareil lorsque celui-ci n'est pas fourni.
+
+**Garde-fou de l'interface GPS** — En mode GPS, le fuseau est accepté uniquement depuis une réponse météo non simulée dont les coordonnées correspondent à la position active et dont le nom IANA est valide. Tant qu'il n'est pas confirmé, l'accueil masque les horaires, le calendrier et les éphémérides dépendants de l'heure locale; l'onglet Prières affiche un état explicite. Le planificateur supprime les notifications et alarmes précédentes et efface son contexte persistant afin qu'un événement en arrière-plan ne recrée pas un plan fondé sur un ancien lieu ou un offset UTC de secours. Les widgets natifs ne conservent pas les dernières données affichables : leur charge utile persistée est remplacée par un état d'indisponibilité localisé, qui remplace leur contenu et annule la notification permanente jusqu'à la confirmation d'un fuseau valide. La tâche de rafraîchissement en arrière-plan applique la même règle. Le repli à zéro n'est donc jamais présenté comme une heure GPS fiable. En mode Ville, le fuseau IANA de la ville reste la référence.
 
 ### 2.2 Date civile de calcul
 
@@ -278,6 +281,8 @@ Ces instants sont des repères nocturnes calculés, et non des prières obligato
 
 `CalendarCard` transforme `initialDate` en jour civil dans le fuseau de la localisation, puis conserve une date ancrée à midi local. Les navigations par jour, par semaine et par mois avancent dans des composantes calendaires, plutôt que d'ajouter aveuglément 86 400 000 ms à un instant local.
 
+Tant que l'utilisateur consulte le jour courant, la carte suit les changements de jour civil de la localisation et les changements de fuseau. Dès qu'une date est choisie manuellement, le rafraîchissement de `initialDate` ne remplace plus cette sélection; l'action « aujourd'hui » réactive explicitement le suivi automatique.
+
 Le calendrier expose :
 
 - navigation quotidienne et retour à « aujourd'hui »;
@@ -292,6 +297,8 @@ La vue hebdomadaire des horaires commence le lundi. Le jour de semaine est calcu
 ### 7.2 Localisation de l'interface
 
 Les libellés grégoriens et les jours de semaine de `CalendarCard` sont définis en français, anglais et arabe. Les nombres arabes peuvent être convertis via les helpers d'i18n. Le choix de langue affecte le texte et la direction d'écriture; il ne change pas le jour civil sélectionné ni les instants de prière.
+
+La carte du verset du jour reçoit le jour civil de la localisation comme date de référence. `getVerseOfTheDay(...)` calcule le numéro ordinal à partir des composantes calendaires, sans diviser une durée locale par 24 heures; un changement DST ne peut donc pas décaler la sélection d'un jour. La date de référence est rafraîchie au changement du jour du lieu, tandis que le widget qui appelle le service sans date explicite conserve le jour civil de l'appareil.
 
 ---
 
@@ -385,7 +392,7 @@ Chourouq, milieu de la nuit et dernier tiers ont une sémantique de rappel disti
 
 ### 9.3 Widgets
 
-`refreshPrayerWidgetsTask.ts` calcule le résumé de prière et la date hégirienne à partir des mêmes réglages persistés, puis `syncPrayerWidget.ts` transmet le contenu aux widgets. Toute modification du format de résumé ou du fuseau doit donc être propagée à la fois aux composants React Native et à la synchronisation native.
+`refreshPrayerWidgetsTask.ts` calcule le résumé de prière et la date hégirienne à partir des mêmes réglages persistés, puis `syncPrayerWidget.ts` transmet le contenu aux widgets. Toute modification du format de résumé ou du fuseau doit donc être propagée à la fois aux composants React Native et à la synchronisation native. Si le fuseau requis est absent ou invalide, les chemins de synchronisation interactif, paramètres et arrière-plan appellent le module natif pour remplacer immédiatement la charge utile par un marqueur d'indisponibilité. Les fournisseurs de tous les widgets affichent alors une carte temporaire localisée au lieu de leurs données mémorisées; la publication d'une charge utile valide restaure automatiquement chaque disposition habituelle.
 
 ---
 

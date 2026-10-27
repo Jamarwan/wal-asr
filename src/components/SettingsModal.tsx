@@ -103,13 +103,16 @@ import {
 } from '../lib/settingsService';
 
 import { getTranslation, formatDigits, toArabicDigits } from '../lib/i18n/translations';
-import { syncPrayerWidget } from '../widget/syncPrayerWidget';
+import {
+  markPrayerWidgetTimeZoneUnavailable,
+  syncPrayerWidget,
+} from '../widget/syncPrayerWidget';
 import { getPrayerTimesForLocation } from '../lib/prayerService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
-import { utcOffsetSecondsAt } from '../lib/timeZoneUtils';
+import { isValidIanaTimeZone, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
-const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.2.2';
+const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.2.3';
 
 // react-native-svg ne supporte pas xlink:href sur les dégradés : on recopie les stops
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
@@ -973,6 +976,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         : weatherMatchesLocation
           ? weather?.timezone
           : undefined;
+      if (!isValidIanaTimeZone(targetTimeZone)) {
+        console.warn('[SettingsModal] Skipping widget sync until the location time zone is confirmed.');
+        await markPrayerWidgetTimeZoneUnavailable(lang);
+        return;
+      }
       const targetOffsetSeconds = utcOffsetSecondsAt(
         targetTimeZone,
         now.getTime(),

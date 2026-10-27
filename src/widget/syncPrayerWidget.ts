@@ -18,7 +18,19 @@ import { BANNER_BG1_SVG_LIGHT } from '../assets/bannerBg1Svg';
 import { getHomeBannerXml, HomeBannerKey } from '../assets/bannersCatalog';
 import { calculateTides } from '../lib/tidesService';
 import { DEFAULT_LOCATION } from '../lib/defaultLocation';
-import { getLocationDateParts, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
+import {
+  getLocationDateParts,
+  isValidIanaTimeZone,
+  utcOffsetSecondsAt,
+} from '../lib/timeZoneUtils';
+
+export async function markPrayerWidgetTimeZoneUnavailable(
+  language: SupportedLanguage = 'fr'
+): Promise<void> {
+  const mod = getPrayerWidgetModule();
+  if (!mod) return;
+  await mod.markTimeZoneUnavailable(language);
+}
 
 export async function syncPrayerWidget(params: {
   prayer: PrayerSummary;
@@ -40,6 +52,11 @@ export async function syncPrayerWidget(params: {
 }): Promise<void> {
   const mod = getPrayerWidgetModule();
   if (!mod) return;
+
+  if (!isValidIanaTimeZone(params.timeZone)) {
+    await mod.markTimeZoneUnavailable(params.language ?? 'fr');
+    return;
+  }
 
   const {
     prayer,

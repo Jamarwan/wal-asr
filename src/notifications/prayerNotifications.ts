@@ -544,6 +544,43 @@ export function schedulePrayerNotifications(params: ScheduleParams): Promise<voi
   return run;
 }
 
+export function clearPrayerNotificationSchedule(): Promise<void> {
+  const run = planQueue.then(async () => {
+    try {
+      const ids = await notifee.getTriggerNotificationIds();
+      await Promise.all(
+        ids
+          .filter((id) => id.startsWith(ID_PRAYER) || id.startsWith(ID_REMIND))
+          .map((id) => notifee.cancelTriggerNotification(id))
+      );
+    } catch (error) {
+      console.warn('[notif] Could not clear scheduled prayer notifications:', error);
+    }
+
+    if (usesNativeScheduling()) {
+      try {
+        const cleared = await AdhanPlayer.setSchedule([]);
+        if (!cleared) console.warn('[notif] Native prayer alarms could not be cleared.');
+      } catch (error) {
+        console.warn('[notif] Native prayer alarms could not be cleared:', error);
+      }
+    }
+
+    lastSignature = null;
+    await Promise.all(
+      [CONTEXT_KEY, PLAN_SIG_KEY].map((key) =>
+        AsyncStorage.removeItem(key).catch((error) => {
+          console.warn(`[notif] Could not clear stored schedule value ${key}:`, error);
+        })
+      )
+    );
+  }).catch((error) => {
+    console.warn('[notif] Failed to clear prayer notification schedule:', error);
+  });
+  planQueue = run;
+  return run;
+}
+
 /**
  * Prayers of today (as given) + the next PLAN_DAYS days. One extra day is computed so that the last
  * scheduled prayer still knows which prayer comes next ("Ensuite : …").

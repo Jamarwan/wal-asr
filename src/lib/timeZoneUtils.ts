@@ -29,6 +29,10 @@ function getFormatter(timeZone: string): Intl.DateTimeFormat | null {
   }
 }
 
+export function isValidIanaTimeZone(timeZone: unknown): timeZone is string {
+  return typeof timeZone === 'string' && timeZone.length > 0 && getFormatter(timeZone) !== null;
+}
+
 /**
  * Calcule le décalage UTC réel (en secondes) d'un fuseau IANA à un instant `ms` donné.
  * Si `timeZone` est absent ou invalide, retourne `fallbackOffsetSeconds`.
