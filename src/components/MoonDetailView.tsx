@@ -1195,7 +1195,11 @@ export const MoonDetailView: React.FC<Props> = ({
             </View>
             <View style={[styles.librationBadge, { backgroundColor: isDark ? theme.emeraldTint : theme.emeraldMuted, borderColor: theme.emerald }]}>
               <Text style={[styles.librationBadgeText, { color: isDark ? theme.emeraldLight : theme.emerald }]} numberOfLines={1}>
-                {isRTL ? '٥٩٪ مساحة مرئية' : language === 'en' ? '59% observable' : '59% observable'}
+                {isRTL
+                  ? 'حتى ٥٩٪ من السطح عبر الزمن'
+                  : language === 'en'
+                  ? 'Up to 59% of the surface over time'
+                  : 'Jusqu’à 59 % de la surface au fil du temps'}
               </Text>
             </View>
           </View>

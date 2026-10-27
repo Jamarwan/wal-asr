@@ -246,31 +246,35 @@ export function WeatherSummaryCard({
         {(weather.dewPointC != null || weather.soilTemp0cmC != null) && (
           <View style={[styles.thermalMetricsRow, isRTL && { flexDirection: 'row-reverse' }]}>
             {weather.dewPointC != null && (
-              <View style={[styles.thermalMetricCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.025)', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="water" size={11} color={isDark ? theme.gold : '#0284C7'} />
-                <Text style={[styles.thermalMetricTitle, { color: theme.textSecondary }]}>
-                  {isRTL ? 'نقطة الندى' : language === 'en' ? 'Dew Pt' : 'Pt de rosée'}
-                </Text>
-                <Text style={[styles.thermalMetricVal, { color: theme.textPrimary }]}>
+              <View style={[styles.thermalMetricCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.025)', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}>
+                <View style={[styles.thermalMetricHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="water" size={12} color={isDark ? theme.gold : '#0284C7'} />
+                  <Text style={[styles.thermalMetricTitle, { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {isRTL ? 'نقطة الندى' : language === 'en' ? 'Dew Point' : 'Point de rosée'}
+                  </Text>
+                </View>
+                <Text style={[styles.thermalMetricVal, { color: theme.textPrimary }]} numberOfLines={1}>
                   {isRTL ? toArabicDigits(formatTemp(weather.dewPointC)) : formatTemp(weather.dewPointC)}
                 </Text>
-                <Text style={[styles.thermalMetricSub, { color: isDark ? theme.emeraldLight : theme.emerald }]}>
-                  ({getDewPointComfortText(weather.dewPointC, language, isRTL)})
+                <Text style={[styles.thermalMetricSub, { color: isDark ? theme.emeraldLight : theme.emerald, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={2}>
+                  {getDewPointComfortText(weather.dewPointC, language, isRTL)}
                 </Text>
               </View>
             )}
 
             {weather.soilTemp0cmC != null && (
-              <View style={[styles.thermalMetricCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.025)', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }, isRTL && { flexDirection: 'row-reverse' }]}>
-                <Ionicons name="thermometer-outline" size={11} color={isDark ? theme.gold : '#EA580C'} />
-                <Text style={[styles.thermalMetricTitle, { color: theme.textSecondary }]}>
-                  {isRTL ? 'حرارة الأرض' : language === 'en' ? 'Soil Temp' : 'Sol 0 cm'}
-                </Text>
-                <Text style={[styles.thermalMetricVal, { color: theme.textPrimary }]}>
+              <View style={[styles.thermalMetricCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.025)', borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}>
+                <View style={[styles.thermalMetricHeader, isRTL && { flexDirection: 'row-reverse' }]}>
+                  <Ionicons name="thermometer-outline" size={12} color={isDark ? theme.gold : '#EA580C'} />
+                  <Text style={[styles.thermalMetricTitle, { color: theme.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    {isRTL ? 'حرارة سطح الأرض' : language === 'en' ? 'Soil Surface' : 'Surface du sol'}
+                  </Text>
+                </View>
+                <Text style={[styles.thermalMetricVal, { color: theme.textPrimary }]} numberOfLines={1}>
                   {isRTL ? toArabicDigits(formatTemp(weather.soilTemp0cmC)) : formatTemp(weather.soilTemp0cmC)}
                 </Text>
-                <Text style={[styles.thermalMetricSub, { color: theme.textMuted }]} numberOfLines={1}>
-                  · {isRTL ? 'سطح (0 سم)' : language === 'en' ? 'surface' : 'surface'}
+                <Text style={[styles.thermalMetricSub, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={2}>
+                  {isRTL ? 'على عمق ٠ سم' : language === 'en' ? 'At 0 cm depth' : 'À 0 cm de profondeur'}
                 </Text>
               </View>
             )}
@@ -520,30 +524,37 @@ const styles = StyleSheet.create({
   },
   thermalMetricCard: {
     flex: 1,
+    minWidth: 0,
+    gap: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  thermalMetricHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 4.5,
-    borderRadius: 8,
-    borderWidth: 1,
+    minWidth: 0,
   },
   thermalMetricTitle: {
-    fontSize: 9.5,
+    flexShrink: 1,
+    fontSize: 10,
     fontFamily: 'Outfit_600SemiBold',
     fontWeight: '600',
   },
   thermalMetricVal: {
-    fontSize: 10,
+    fontSize: 17,
     fontFamily: 'Outfit_700Bold',
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
+    letterSpacing: 0,
   },
   thermalMetricSub: {
-    fontSize: 8.5,
+    fontSize: 9,
+    lineHeight: 12,
     fontFamily: 'Outfit_500Medium',
     fontWeight: '500',
-    flexShrink: 1,
   },
   cardDivider: {
     width: '100%',

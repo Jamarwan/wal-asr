@@ -186,6 +186,154 @@ export function formatHighPrecisionCoordinates(lat: number, lon: number): string
 }
 
 
+interface MoonPassageEvents {
+  riseDate: Date | null;
+  transitDate: Date | null;
+  setDate: Date | null;
+  startEvent: Date | null;
+  endEvent: Date | null;
+  startLabel: 'Lev' | 'Couch';
+  endLabel: 'Lev' | 'Couch';
+}
+
+interface CachedMoonPassageEvents {
+  computedAt: number;
+  expiresAt: number;
+  isUp: boolean;
+  events: MoonPassageEvents;
+}
+
+const MOON_PASSAGE_CACHE_LIMIT = 8;
+const MOON_PASSAGE_EMPTY_CACHE_TTL_MS = 60_000;
+const moonPassageCache = new Map<string, CachedMoonPassageEvents>();
+
+function getMoonPassageEvents(
+  lat: number,
+  lon: number,
+  observer: Astronomy.Observer,
+  date: Date,
+  isUp: boolean
+): MoonPassageEvents {
+  const cacheKey = `${lat},${lon}`;
+  const nowMs = date.getTime();
+  const cached = moonPassageCache.get(cacheKey);
+
+  if (
+    cached &&
+    cached.isUp === isUp &&
+    nowMs >= cached.computedAt &&
+    nowMs < cached.expiresAt
+  ) {
+    moonPassageCache.delete(cacheKey);
+    moonPassageCache.set(cacheKey, cached);
+    return cached.events;
+  }
+
+  const nextRise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, date, 2);
+  const riseDate = nextRise ? nextRise.date : null;
+
+  let transitDate: Date | null = null;
+  let setDate: Date | null = null;
+
+  if (riseDate) {
+    const transit = Astronomy.SearchHourAngle(Astronomy.Body.Moon, observer, 0, riseDate);
+    transitDate = transit ? transit.time.date : null;
+    const moonset = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, riseDate, 2);
+    setDate = moonset ? moonset.date : null;
+  }
+
+  if (!transitDate) {
+    const transit = Astronomy.SearchHourAngle(Astronomy.Body.Moon, observer, 0, date);
+    transitDate = transit ? transit.time.date : null;
+  }
+  if (!setDate) {
+    const moonset = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, date, 2);
+    setDate = moonset ? moonset.date : null;
+  }
+
+  let startEvent: Date | null = null;
+  let endEvent: Date | null = null;
+  let startLabel: 'Lev' | 'Couch' = 'Lev';
+  let endLabel: 'Lev' | 'Couch' = 'Couch';
+
+  if (isUp) {
+    const lastRise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, date, -1);
+    const nextSet = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, date, +1);
+    startEvent = lastRise ? lastRise.date : null;
+    endEvent = nextSet ? nextSet.date : null;
+  } else {
+    const lastSet = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, date, -1);
+    const nextRise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, date, +1);
+    startEvent = lastSet ? lastSet.date : null;
+    endEvent = nextRise ? nextRise.date : null;
+    startLabel = 'Couch';
+    endLabel = 'Lev';
+  }
+
+  const events: MoonPassageEvents = {
+    riseDate,
+    transitDate,
+    setDate,
+    startEvent,
+    endEvent,
+    startLabel,
+    endLabel,
+  };
+  const futureEvents = [
+    riseDate,
+    transitDate,
+    setDate,
+    startEvent,
+    endEvent,
+  ].filter((event): event is Date => event !== null && event.getTime() > nowMs);
+  const expiresAt = futureEvents.length > 0
+    ? Math.min(...futureEvents.map((event) => event.getTime()))
+    : nowMs + MOON_PASSAGE_EMPTY_CACHE_TTL_MS;
+
+  moonPassageCache.delete(cacheKey);
+  moonPassageCache.set(cacheKey, { computedAt: nowMs, expiresAt, isUp, events });
+  if (moonPassageCache.size > MOON_PASSAGE_CACHE_LIMIT) {
+    const oldestKey = moonPassageCache.keys().next().value;
+    if (oldestKey !== undefined) moonPassageCache.delete(oldestKey);
+  }
+
+  return events;
+}
+
+const UTC_DAY_MS = 86_400_000;
+const NEW_MOON_CACHE_LIMIT = 4;
+const newMoonDatesByUtcDay = new Map<number, Date[]>();
+
+function getLastNewMoonDate(date: Date): Date | null {
+  const dateMs = date.getTime();
+  const utcDayStart = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  let newMoonDates = newMoonDatesByUtcDay.get(utcDayStart);
+
+  if (!newMoonDates) {
+    const searchStart = new Date(utcDayStart - 32 * UTC_DAY_MS);
+    const searchEndMs = utcDayStart + UTC_DAY_MS;
+    newMoonDates = [];
+    let quarter = Astronomy.SearchMoonQuarter(searchStart);
+
+    while (quarter && quarter.time.date.getTime() < searchEndMs) {
+      if (quarter.quarter === 0) newMoonDates.push(quarter.time.date);
+      quarter = Astronomy.NextMoonQuarter(quarter);
+    }
+
+    newMoonDatesByUtcDay.set(utcDayStart, newMoonDates);
+    if (newMoonDatesByUtcDay.size > NEW_MOON_CACHE_LIMIT) {
+      const oldestDay = newMoonDatesByUtcDay.keys().next().value;
+      if (oldestDay !== undefined) newMoonDatesByUtcDay.delete(oldestDay);
+    }
+  }
+
+  for (let index = newMoonDates.length - 1; index >= 0; index--) {
+    const newMoonDate = newMoonDates[index];
+    if (newMoonDate && newMoonDate.getTime() < dateMs) return newMoonDate;
+  }
+  return null;
+}
+
 interface ComputedTwilights {
   morning: {
     astronomical: string;
@@ -422,13 +570,7 @@ export function getMoonAstronomicalData(
   const haS = Math.floor(((haAbs - haH) * 60 - haM) * 60);
   const hourAngleStr = `${haSign}${String(haH).padStart(2, '0')}h ${String(haM).padStart(2, '0')}m ${String(haS).padStart(2, '0')}s`;
 
-  const startDate = new Date(date.getTime() - 32 * 86400000);
-  let q = Astronomy.SearchMoonQuarter(startDate);
-  let lastNewMoon: Date | null = null;
-  while (q && q.time.date < date) {
-    if (q.quarter === 0) lastNewMoon = q.time.date;
-    q = Astronomy.NextMoonQuarter(q);
-  }
+  const lastNewMoon = getLastNewMoonDate(date);
   const ageMs = lastNewMoon ? date.getTime() - lastNewMoon.getTime() : 0;
   const ageDays = Math.floor(ageMs / 86400000);
   const ageHours = Math.floor((ageMs % 86400000) / 3600000);
@@ -467,59 +609,9 @@ export function getMoonAstronomicalData(
     phaseCode = 'WANING_CRESCENT';
   }
 
-  // Exact Lever-Coucher Arc & Ephemerides Logic for Moon:
-  // Unlike the Sun (fixed 24h cycle), the Moon's diurnal cycle is ~24h50m and crosses calendar days.
-  // Ephemerides (Lever, Transit, Coucher) must represent a coherent single celestial passage:
-  // If isUp (Moon > horizon): current passage started at last rise (direction -1), culminates in between, and ends at next set (direction +1).
-  // If !isUp (Moon <= horizon): next visible passage starts at next rise (direction +1), culminates in between, and ends at its set.
-  // Prochain cycle lunaire complet : prochain levé, son transit et son couché (ex: couché de demain)
-  const nextRise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, date, 2);
-  const riseDate = nextRise ? nextRise.date : null;
-
-  let transitDate: Date | null = null;
-  let setDate: Date | null = null;
-
-  if (riseDate) {
-    const tr = Astronomy.SearchHourAngle(Astronomy.Body.Moon, observer, 0, riseDate);
-    transitDate = tr ? tr.time.date : null;
-    const s = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, riseDate, 2);
-    setDate = s ? s.date : null;
-  }
-
-  // Fallbacks de sécurité (ex: zones polaires)
-  if (!transitDate) {
-    const t = Astronomy.SearchHourAngle(Astronomy.Body.Moon, observer, 0, date);
-    transitDate = t ? t.time.date : null;
-  }
-  if (!setDate) {
-    const s = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, date, 2);
-    setDate = s ? s.date : null;
-  }
-
-  // Exact Lever-Coucher Arc Logic for Moon:
-  // If isUp (Moon > horizon): started at last rise (direction -1), ends at next set (direction +1)
-  // If !isUp (Moon <= horizon): started at last set (direction -1), ends at next rise (direction +1)
   const isUp = moonHorizon.altitude > 0;
-  let startEvent: Date | null = null;
-  let endEvent: Date | null = null;
-  let startLabel: 'Lev' | 'Couch' = 'Lev';
-  let endLabel: 'Lev' | 'Couch' = 'Couch';
-
-  if (isUp) {
-    const lastRise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, date, -1);
-    const nextSet = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, date, +1);
-    startEvent = lastRise ? lastRise.date : null;
-    endEvent = nextSet ? nextSet.date : null;
-    startLabel = 'Lev';
-    endLabel = 'Couch';
-  } else {
-    const lastSet = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, -1, date, -1);
-    const nextRise = Astronomy.SearchRiseSet(Astronomy.Body.Moon, observer, +1, date, +1);
-    startEvent = lastSet ? lastSet.date : null;
-    endEvent = nextRise ? nextRise.date : null;
-    startLabel = 'Couch';
-    endLabel = 'Lev';
-  }
+  const passage = getMoonPassageEvents(lat, lon, observer, date, isUp);
+  const { riseDate, transitDate, setDate, startEvent, endEvent, startLabel, endLabel } = passage;
 
   let progressRatio = 0.5;
   if (startEvent && endEvent) {
