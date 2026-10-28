@@ -11,6 +11,7 @@ import { GoldBorderCard } from '../GoldBorderCard';
 import { getVerseOfTheDay } from '../../quran/verseOfTheDayService';
 import { VerseShareModal } from './VerseShareModal';
 import { useQuranAudio } from '../../quran/useQuranAudio';
+import { formatQuranReference } from '../../lib/i18n/translations';
 
 interface VerseOfTheDayCardProps {
   onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
@@ -140,8 +141,10 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
                   ? `Surah ${verse.surahRomanized}`
                   : `Sourate ${verse.surahRomanized}`}
               </Text>
-              <Text style={[styles.refAyah, { color: theme.textMuted }]}>
-                · {verse.surahNumber}:{verse.ayahNumber}
+              <Text style={[styles.refAyah, { color: theme.textMuted }, isRTL && { writingDirection: 'ltr' }]}>
+                {isRTL
+                  ? formatQuranReference(verse.surahNumber, verse.ayahNumber, true)
+                  : `· ${formatQuranReference(verse.surahNumber, verse.ayahNumber)}`}
               </Text>
             </View>
 

@@ -205,6 +205,10 @@ const SETTINGS_I18N = {
     locationManualLng: 'Longitude (°)',
     locationManualAlt: 'Altitude (m)',
     locationManualName: 'Nom du lieu',
+    locationManualLatPlaceholder: 'Ex. : 14.739001',
+    locationManualLngPlaceholder: 'Ex. : -17.440221',
+    locationManualAltPlaceholder: 'Ex. : 48',
+    locationManualNamePlaceholder: 'Ex. : Mon observatoire',
     locationManualApplyBtn: 'Appliquer les coordonnées',
     locationManualCopyGpsBtn: 'Copier la position GPS',
     locationManualApplied: 'Coordonnées appliquées avec succès !',
@@ -354,6 +358,10 @@ const SETTINGS_I18N = {
     locationManualLng: 'Longitude (°)',
     locationManualAlt: 'Altitude (m)',
     locationManualName: 'Location Name',
+    locationManualLatPlaceholder: 'e.g. 14.739001',
+    locationManualLngPlaceholder: 'e.g. -17.440221',
+    locationManualAltPlaceholder: 'e.g. 48',
+    locationManualNamePlaceholder: 'e.g. My Observatory',
     locationManualApplyBtn: 'Apply Coordinates',
     locationManualCopyGpsBtn: 'Copy Current GPS',
     locationManualApplied: 'Coordinates applied successfully!',
@@ -503,6 +511,10 @@ const SETTINGS_I18N = {
     locationManualLng: 'خط الطول (°)',
     locationManualAlt: 'الارتفاع (م)',
     locationManualName: 'اسم الموقع',
+    locationManualLatPlaceholder: 'مثال: 14.739001',
+    locationManualLngPlaceholder: 'مثال: -17.440221',
+    locationManualAltPlaceholder: 'مثال: 48',
+    locationManualNamePlaceholder: 'مثال: مرصدي',
     locationManualApplyBtn: 'تطبيق الإحداثيات',
     locationManualCopyGpsBtn: 'نسخ إحداثيات GPS',
     locationManualApplied: 'تم تطبيق الإحداثيات بنجاح!',
@@ -2323,8 +2335,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
                       >
                         <TextInput
-                          style={[styles.manualTextInputInner, isRTL && { textAlign: 'right' }]}
-                          placeholder="ex: 14.739001"
+                          style={[styles.manualTextInputInner, { writingDirection: 'ltr', textAlign: 'left' }]}
+                          placeholder={i18n.locationManualLatPlaceholder}
                           placeholderTextColor={colors.textMuted}
                           keyboardType="numeric"
                           value={manualLat}
@@ -2344,8 +2356,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
                       >
                         <TextInput
-                          style={[styles.manualTextInputInner, isRTL && { textAlign: 'right' }]}
-                          placeholder="ex: -17.440221"
+                          style={[styles.manualTextInputInner, { writingDirection: 'ltr', textAlign: 'left' }]}
+                          placeholder={i18n.locationManualLngPlaceholder}
                           placeholderTextColor={colors.textMuted}
                           keyboardType="numeric"
                           value={manualLng}
@@ -2369,8 +2381,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         innerBackgroundColor={isDark ? '#1C1E22' : 'rgba(255, 255, 255, 0.95)'}
                       >
                         <TextInput
-                          style={[styles.manualTextInputInner, isRTL && { textAlign: 'right' }]}
-                          placeholder="ex: 48"
+                          style={[styles.manualTextInputInner, { writingDirection: 'ltr', textAlign: 'left' }]}
+                          placeholder={i18n.locationManualAltPlaceholder}
                           placeholderTextColor={colors.textMuted}
                           keyboardType="numeric"
                           value={manualAlt}
@@ -2388,7 +2400,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       >
                         <TextInput
                           style={[styles.manualTextInputInner, isRTL && { textAlign: 'right' }]}
-                          placeholder="ex: Mon Observatoire"
+                          placeholder={i18n.locationManualNamePlaceholder}
                           placeholderTextColor={colors.textMuted}
                           value={manualName}
                           onChangeText={setManualName}

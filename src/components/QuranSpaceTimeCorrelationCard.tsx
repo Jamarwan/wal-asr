@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { GoldBorderCard } from './GoldBorderCard';
 import { useTheme } from '../theme/ThemeContext';
 import { getDynamicTaamudExplanation } from '../lib/taamudService';
+import { formatQuranReference } from '../lib/i18n/translations';
 
 if (
   Platform.OS === 'android' &&
@@ -150,8 +151,8 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
                 : '« N’as-tu pas vu comment ton Seigneur étend l’ombre ? S’Il avait voulu, certes, Il l’aurait faite immobile. Puis Nous lui fîmes du soleil son indice, puis Nous la saisissons [pour la ramener] vers Nous avec facilité. »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة الفرقان ٢٥:٤٥-٤٦)' : '(Sourate Al-Furqān 25:45-46)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar' ? `(سورة الفرقان ${formatQuranReference(25, '45-46', true)})` : '(Sourate Al-Furqān 25:45-46)'}
           </Text>
         </View>
 
@@ -249,8 +250,8 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
                 : '« A Allah seul appartiennent l’Est et l’Ouest. Où que vous vous tourniez, la Face (direction) d’Allah est donc là, car Allah a la grâce immense; Il est Omniscient. »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة البقرة ٢:١١٥)' : '(Sourate Al-Baqarah 2:115)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar' ? `(سورة البقرة ${formatQuranReference(2, 115, true)})` : '(Sourate Al-Baqarah 2:115)'}
           </Text>
         </View>
 
@@ -274,8 +275,8 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
                 : '« Certes nous te voyons tourner le visage en tous sens dans le ciel. Nous te faisons donc orienter vers une direction qui te plaît. Tourne donc ton visage vers la Mosquée sacrée. »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة البقرة ٢:١٤٤)' : '(Sourate Al-Baqarah 2:144)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar' ? `(سورة البقرة ${formatQuranReference(2, 144, true)})` : '(Sourate Al-Baqarah 2:144)'}
           </Text>
         </View>
 
@@ -353,8 +354,8 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
                 : '« ainsi que des points de repère. Et au moyen des étoiles [les gens] se guident. »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة النحل ١٦:١٦)' : '(Sourate An-Nahl 16:16)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar' ? `(سورة النحل ${formatQuranReference(16, 16, true)})` : '(Sourate An-Nahl 16:16)'}
           </Text>
         </View>
 
@@ -370,8 +371,8 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
                 : '« Et c’est Lui qui vous a assigné les étoiles, pour que, par elles, vous vous guidiez dans les ténèbres de la terre et de la mer. »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة الأنعام ٦:٩٧)' : '(Sourate Al-An’ām 6:97)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar' ? `(سورة الأنعام ${formatQuranReference(6, 97, true)})` : '(Sourate Al-An’ām 6:97)'}
           </Text>
         </View>
 
@@ -453,8 +454,8 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
                   : '« ... car la Salât demeure, pour les croyants, une prescription, à des temps déterminés. »'}
               </Text>
             )}
-            <Text style={[styles.verseRef, { color: goldAccent }]}>
-              {language === 'ar' ? '(سورة النساء ٤:١٠٣)' : '(Sourate An-Nisā’ 4:103)'}
+            <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+              {language === 'ar' ? `(سورة النساء ${formatQuranReference(4, 103, true)})` : '(Sourate An-Nisā’ 4:103)'}
             </Text>
           </View>
         </View>
@@ -475,8 +476,8 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
                   : '« Et où que vous soyez, tournez-y vos visages. »'}
               </Text>
             )}
-            <Text style={[styles.verseRef, { color: goldAccent }]}>
-              {language === 'ar' ? '(سورة البقرة ٢:١٤٤)' : '(Sourate Al-Baqarah 2:144)'}
+            <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+              {language === 'ar' ? `(سورة البقرة ${formatQuranReference(2, 144, true)})` : '(Sourate Al-Baqarah 2:144)'}
             </Text>
           </View>
         </View>
@@ -519,8 +520,8 @@ export const QuranSpaceTimeCorrelationCard: React.FC<QuranSpaceTimeCorrelationCa
                 : '« Seigneur des deux Levants et Seigneur des deux Couchants. »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة الرحمن ٥٥:١٧)' : '(Sourate Ar-Rahmān 55:17)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar' ? `(سورة الرحمن ${formatQuranReference(55, 17, true)})` : '(Sourate Ar-Rahmān 55:17)'}
           </Text>
         </View>
 

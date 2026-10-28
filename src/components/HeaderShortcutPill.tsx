@@ -37,6 +37,7 @@ export interface ShortcutItem {
 export interface HeaderShortcutPillProps {
   items: ShortcutItem[];
   isDark?: boolean;
+  isRTL?: boolean;
   /** Couleur principale (active fill). Défaut : vert émeraude Wal-Asr */
   accentColor?: string;
   /** Couleur claire de l'accent (bordure active) */
@@ -55,6 +56,7 @@ const SEPARATOR_W = 1;
 export function HeaderShortcutPill({
   items,
   isDark = false,
+  isRTL = false,
   accentColor = '#1B6B52',
   accentLight = '#4ADE80',
   style,
@@ -74,6 +76,7 @@ export function HeaderShortcutPill({
       <View
         style={[
           styles.pill,
+          isRTL && { flexDirection: 'row-reverse' },
           {
             height: PILL_HEIGHT,
             paddingHorizontal: PILL_PADDING_H,

@@ -5,7 +5,7 @@ index f7c4364..9908cef 100644
 @@ -161,6 +161,10 @@ class AudioPlayer(
      }
    }
- 
+
 +  fun emitLockScreenControl(action: String) {
 +    emit("mediaControl", mapOf("action" to action))
 +  }
@@ -14,7 +14,7 @@ index f7c4364..9908cef 100644
      updateJob?.cancel()
      updateJob = flow {
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt
-index 1d9541e..14a2841 100644
+index 1d9541e..fd10d3b 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioRecords.kt
 @@ -5,7 +5,6 @@ import android.os.Build
@@ -22,7 +22,7 @@ index 1d9541e..14a2841 100644
  import expo.modules.kotlin.records.Record
  import expo.modules.kotlin.types.Enumerable
 -import java.net.URL
- 
+
  class AudioSource(
    @Field val uri: String?,
 @@ -43,7 +42,7 @@ class Metadata(
@@ -32,21 +32,26 @@ index 1d9541e..14a2841 100644
 -  @Field val artworkUrl: URL?
 +  @Field val artworkUrl: String?
  ) : Record
- 
+
  enum class AndroidOutputFormat(val value: String) : Enumerable {
-@@ -101,7 +100,9 @@ enum class LockScreenButtons(val value: Int) : Enumerable {
+@@ -101,7 +100,14 @@ enum class LockScreenButtons(val value: Int) : Enumerable {
  
  class AudioLockScreenOptions(
    @Field val showSeekForward: Boolean,
 -  @Field val showSeekBackward: Boolean
 +  @Field val showSeekBackward: Boolean,
 +  @Field val showPreviousTrack: Boolean = false,
-+  @Field val showNextTrack: Boolean = false
++  @Field val showNextTrack: Boolean = false,
++  @Field val previousTrackTitle: String? = null,
++  @Field val nextTrackTitle: String? = null,
++  @Field val playTitle: String? = null,
++  @Field val pauseTitle: String? = null,
++  @Field val isRTL: Boolean = false
  ) : Record
  
  enum class InterruptionMode(val value: String) : Enumerable {
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index f32f2d0..9b971ce 100644
+index f32f2d0..4675e26 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 @@ -12,6 +12,7 @@ import android.graphics.BitmapFactory
@@ -83,53 +88,106 @@ index f32f2d0..9b971ce 100644
        }
      }
  
-@@ -143,6 +147,17 @@ class AudioControlsService : MediaSessionService() {
+@@ -122,11 +126,20 @@ class AudioControlsService : MediaSessionService() {
+     )
+   }
+ 
++  private fun getRequiredAppDrawableId(name: String): Int {
++    return resources.getIdentifier(name, "drawable", packageName).takeIf { it != 0 }
++      ?: throw IllegalStateException("Wal-Asr drawable resource '$name' was not found.")
++  }
++
++  private fun getControlTitle(title: String?, fallback: String): String {
++    return title?.takeIf { it.isNotBlank() } ?: fallback
++  }
++
+   private fun buildNotification(): Notification? {
+     val session = mediaSession ?: return null
+ 
+     val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+-      .setSmallIcon(androidx.media3.session.R.drawable.media3_icon_circular_play)
++      .setSmallIcon(getRequiredAppDrawableId("notification_icon"))
+       // If the title is null or empty string android sets the notification to "<AppName> is running..." we want to keep the notification empty so we \u200E to keep the text empty.
+       .setContentTitle(currentMetadata?.title ?: "\u200E")
+       .setContentText(currentMetadata?.artist)
+@@ -142,6 +155,35 @@ class AudioControlsService : MediaSessionService() {
+     if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
        val compactViewIndices = mutableListOf<Int>()
        var currentIndex = 0
- 
-+      if (currentOptions?.showPreviousTrack == true) {
-+        builder.addAction(
-+          NotificationCompat.Action(
-+            androidx.media3.session.R.drawable.media3_icon_previous,
-+            "Previous",
-+            buildActionPendingIntent(ACTION_PREVIOUS_TRACK)
-+          )
++      val previousAction = if (currentOptions?.showPreviousTrack == true) {
++        NotificationCompat.Action(
++          getRequiredAppDrawableId("quran_media_button_previous"),
++          getControlTitle(currentOptions?.previousTrackTitle, "Previous"),
++          buildActionPendingIntent(ACTION_PREVIOUS_TRACK)
 +        )
-+        currentIndex++
++      } else {
++        null
++      }
++      val nextAction = if (currentOptions?.showNextTrack == true) {
++        NotificationCompat.Action(
++          getRequiredAppDrawableId("quran_media_button_next"),
++          getControlTitle(currentOptions?.nextTrackTitle, "Next"),
++          buildActionPendingIntent(ACTION_NEXT_TRACK)
++        )
++      } else {
++        null
 +      }
 +
++      if (currentOptions?.isRTL == true) {
++        nextAction?.let { builder.addAction(it) }
++      } else {
++        previousAction?.let { builder.addAction(it) }
++      }
++      val hasLeadingNavigationAction =
++        if (currentOptions?.isRTL == true) nextAction != null else previousAction != null
++      if (hasLeadingNavigationAction) {
++        currentIndex++
++      }
+ 
        if (currentOptions?.showSeekBackward == true) {
          builder.addAction(
-           NotificationCompat.Action(
-@@ -178,6 +193,17 @@ class AudioControlsService : MediaSessionService() {
+@@ -162,7 +204,10 @@ class AudioControlsService : MediaSessionService() {
+           } else {
+             androidx.media3.session.R.drawable.media3_icon_play
+           },
+-          if (session.player.isPlaying) "Pause" else "Play",
++          getControlTitle(
++            if (session.player.isPlaying) currentOptions?.pauseTitle else currentOptions?.playTitle,
++            if (session.player.isPlaying) "Pause" else "Play"
++          ),
+           buildActionPendingIntent(if (session.player.isPlaying) ACTION_PAUSE else ACTION_PLAY)
+         )
+       )
+@@ -178,6 +223,15 @@ class AudioControlsService : MediaSessionService() {
            )
          )
          compactViewIndices.add(currentIndex)
 +        currentIndex++
 +      }
 +
-+      if (currentOptions?.showNextTrack == true) {
-+        builder.addAction(
-+          NotificationCompat.Action(
-+            androidx.media3.session.R.drawable.media3_icon_next,
-+            "Next",
-+            buildActionPendingIntent(ACTION_NEXT_TRACK)
-+          )
-+        )
++      if (previousAction != null || nextAction != null) {
++        if (currentOptions?.isRTL == true) {
++          previousAction?.let { builder.addAction(it) }
++        } else {
++          nextAction?.let { builder.addAction(it) }
++        }
        }
  
        style.setShowActionsInCompactView(*compactViewIndices.toIntArray())
-@@ -191,6 +217,17 @@ class AudioControlsService : MediaSessionService() {
+@@ -191,6 +245,20 @@ class AudioControlsService : MediaSessionService() {
      val session = mediaSession ?: return
      val mediaButtons = mutableListOf<CommandButton>()
  
 +    if (currentOptions?.showPreviousTrack == true) {
 +      mediaButtons.add(
 +        CommandButton.Builder(CommandButton.ICON_PREVIOUS)
-+          .setDisplayName("Previous")
++          .setIconResId(getRequiredAppDrawableId("quran_media_button_previous"))
++          .setDisplayName(getControlTitle(currentOptions?.previousTrackTitle, "Previous"))
 +          .setEnabled(true)
 +          .setSessionCommand(SessionCommand(ACTION_PREVIOUS_TRACK, Bundle.EMPTY))
-+          .setSlots(CommandButton.SLOT_BACK)
++          .setSlots(
++            if (currentOptions?.isRTL == true) CommandButton.SLOT_FORWARD else CommandButton.SLOT_BACK
++          )
 +          .build()
 +      )
 +    }
@@ -137,7 +195,7 @@ index f32f2d0..9b971ce 100644
      // Add seek backward button if enabled
      if (currentOptions?.showSeekBackward == true) {
        mediaButtons.add(
-@@ -198,7 +235,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -198,7 +266,7 @@ class AudioControlsService : MediaSessionService() {
            .setDisplayName("Seek Backward")
            .setEnabled(true)
            .setSessionCommand(SessionCommand(ACTION_SEEK_BACKWARD, Bundle.EMPTY))
@@ -146,10 +204,25 @@ index f32f2d0..9b971ce 100644
            .build()
        )
      }
-@@ -220,6 +257,17 @@ class AudioControlsService : MediaSessionService() {
+@@ -206,7 +274,12 @@ class AudioControlsService : MediaSessionService() {
+     // Add play/pause button (always present)
+     mediaButtons.add(
+       CommandButton.Builder(if (isPlaying) CommandButton.ICON_PAUSE else CommandButton.ICON_PLAY)
+-        .setDisplayName(if (isPlaying) "Pause" else "Play")
++        .setDisplayName(
++          getControlTitle(
++            if (isPlaying) currentOptions?.pauseTitle else currentOptions?.playTitle,
++            if (isPlaying) "Pause" else "Play"
++          )
++        )
+         .setEnabled(true)
+         .setPlayerCommand(Player.COMMAND_PLAY_PAUSE)
+         .setSlots(CommandButton.SLOT_CENTRAL)
+@@ -220,7 +293,21 @@ class AudioControlsService : MediaSessionService() {
            .setDisplayName("Seek Forward")
            .setEnabled(true)
            .setSessionCommand(SessionCommand(ACTION_SEEK_FORWARD, Bundle.EMPTY))
+-          .setSlots(CommandButton.SLOT_FORWARD)
 +          .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
 +          .build()
 +      )
@@ -158,13 +231,17 @@ index f32f2d0..9b971ce 100644
 +    if (currentOptions?.showNextTrack == true) {
 +      mediaButtons.add(
 +        CommandButton.Builder(CommandButton.ICON_NEXT)
-+          .setDisplayName("Next")
++          .setIconResId(getRequiredAppDrawableId("quran_media_button_next"))
++          .setDisplayName(getControlTitle(currentOptions?.nextTrackTitle, "Next"))
 +          .setEnabled(true)
 +          .setSessionCommand(SessionCommand(ACTION_NEXT_TRACK, Bundle.EMPTY))
-           .setSlots(CommandButton.SLOT_FORWARD)
++          .setSlots(
++            if (currentOptions?.isRTL == true) CommandButton.SLOT_BACK else CommandButton.SLOT_FORWARD
++          )
            .build()
        )
-@@ -299,7 +347,14 @@ class AudioControlsService : MediaSessionService() {
+     }
+@@ -299,7 +386,14 @@ class AudioControlsService : MediaSessionService() {
        appContext?.mainQueue?.launch {
          val context = appContext?.reactContext ?: return@launch
          val session = MediaSession.Builder(context, player.ref)
@@ -180,7 +257,7 @@ index f32f2d0..9b971ce 100644
            .build()
  
          // Replace the basic media session with a session connected to our playback service.
-@@ -388,20 +443,33 @@ class AudioControlsService : MediaSessionService() {
+@@ -388,20 +482,33 @@ class AudioControlsService : MediaSessionService() {
      clearSessionInternal()
    }
  
@@ -217,7 +294,7 @@ index f32f2d0..9b971ce 100644
            if (isActive) {
              callback(null)
            }
-@@ -463,6 +531,8 @@ class AudioControlsService : MediaSessionService() {
+@@ -463,6 +570,8 @@ class AudioControlsService : MediaSessionService() {
  
      const val ACTION_SEEK_FORWARD = "expo.modules.audio.action.SEEK_FORWARD"
      const val ACTION_SEEK_BACKWARD = "expo.modules.audio.action.SEEK_BACKWARD"
@@ -260,7 +337,7 @@ index 839aaef..e0118b4 100644
      return super.onCustomCommand(session, controller, command, args)
    }
 diff --git a/node_modules/expo-audio/src/AudioConstants.ts b/node_modules/expo-audio/src/AudioConstants.ts
-index 72a157c..9071a82 100644
+index 72a157c..42fa64a 100644
 --- a/node_modules/expo-audio/src/AudioConstants.ts
 +++ b/node_modules/expo-audio/src/AudioConstants.ts
 @@ -3,6 +3,14 @@
@@ -278,6 +355,16 @@ index 72a157c..9071a82 100644
    /**
     * Whether the seek forward button should be displayed on the lock screen.
     */
+@@ -11,4 +19,9 @@ export type AudioLockScreenOptions = {
+    * Whether the seek backward button should be displayed on the lock screen.
+    */
+   showSeekBackward?: boolean;
++  previousTrackTitle?: string;
++  nextTrackTitle?: string;
++  playTitle?: string;
++  pauseTitle?: string;
++  isRTL?: boolean;
+ };
 diff --git a/node_modules/expo-audio/src/AudioModule.types.ts b/node_modules/expo-audio/src/AudioModule.types.ts
 index f5b3dee..7fb83c2 100644
 --- a/node_modules/expo-audio/src/AudioModule.types.ts

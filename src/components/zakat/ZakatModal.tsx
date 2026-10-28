@@ -36,7 +36,7 @@ import {
   getCurrentRatesState,
 } from '../../lib/zakat/zakatRatesService';
 import { parseZakatAmount } from '../../lib/zakat/parseZakatAmount';
-import { toArabicDigits } from '../../lib/i18n/translations';
+import { formatQuranReference, toArabicDigits } from '../../lib/i18n/translations';
 
 const ZAKAT_VERSE = {
   surahNumber: 2,
@@ -44,7 +44,6 @@ const ZAKAT_VERSE = {
   arabicText: 'وَأَقِيمُوا۟ ٱلصَّلَوٰةَ وَءَاتُوا۟ ٱلزَّكَوٰةَ وَٱرْكَعُوا۟ مَعَ ٱلرَّٰكِعِينَ',
   translationFr: "Et accomplissez la Salat, et acquittez la Zakat, et inclinez-vous avec ceux qui s'inclinent.",
   translationEn: 'And establish prayer and give zakah and bow with those who bow [in worship and obedience].',
-  reflectionAr: 'أمر قرآني جامع بإقام الصلاة الراتبة وإيتاء الزكاة المفروضة مع جماعة المصلين',
 };
 
 export interface ZakatViewProps {
@@ -133,6 +132,10 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
   const activeSymbol = isRTL
     ? (activeCurrencyConfig.symbolAr || activeCurrencyConfig.symbol)
     : activeCurrencyConfig.symbol;
+  const formatActiveCurrencyAmount = (amount: number, decimals = activeCurrencyConfig.decimals) => {
+    const formattedAmount = `${formatCurrencyAmount(amount, selectedCurrency, decimals, isRTL)} ${activeSymbol}`;
+    return isRTL ? `\u2066${formattedAmount}\u2069` : formattedAmount;
+  };
 
   // Calcul instantané du bilan de la Zakat
   const result = useMemo(() => {
@@ -221,40 +224,41 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
   };
 
   const handleShareSummary = async () => {
-    const symbol = activeSymbol;
     const text = isRTL
       ? `📊 حساب زكاة المال (تطبيق وَالْعَصْرِ)\n\n` +
         `• العملة: ${activeCurrencyConfig.nameAr}\n` +
-        `• نصاب ${result.nisabStandard === 'gold' ? 'الذهب (٨٥غ)' : 'الفضة (٥٩٥غ)'}: ${result.hasValidMetalRates ? `${formatCurrencyAmount(result.nisabThreshold, result.currency, activeCurrencyConfig.decimals, true)} ${symbol}` : '—'}\n` +
-        `• إجمالي الأصول الخاضعة للزكاة: ${result.hasValidInputs ? `${formatCurrencyAmount(result.netZakatableWealth, result.currency, activeCurrencyConfig.decimals, true)} ${symbol}` : '—'}\n` +
+        `• نصاب ${result.nisabStandard === 'gold' ? 'الذهب (٨٥غ)' : 'الفضة (٥٩٥غ)'}: ${result.hasValidMetalRates ? formatActiveCurrencyAmount(result.nisabThreshold) : '—'}\n` +
+        `• إجمالي الأصول الخاضعة للزكاة: ${result.hasValidInputs ? formatActiveCurrencyAmount(result.netZakatableWealth) : '—'}\n` +
         `• الحالة: ${!result.hasValidInputs ? 'يرجى تصحيح المبالغ المدخلة' : result.isEligibleForZakat ? 'اكتمل النصاب والحول ✅ (وجبت الزكاة)' : result.isNisabReached ? 'بلغ النصاب ولم يكتمل الحول' : 'دون النصاب'}\n` +
         `• الحول مكتمل: ${result.isHawlComplete ? 'نعم' : 'لا'}\n` +
-        `• مقدار الزكاة الواجبة (٢٫٥٪): ${result.hasValidInputs && result.hasValidMetalRates ? `${formatCurrencyAmount(result.zakatDue, result.currency, activeCurrencyConfig.decimals, true)} ${symbol}` : '—'}\n\n` +
+        `• مقدار الزكاة الواجبة (٢٫٥٪): ${result.hasValidInputs && result.hasValidMetalRates ? formatActiveCurrencyAmount(result.zakatDue) : '—'}\n\n` +
         `﴿ ${ZAKAT_VERSE.arabicText} ﴾\n` +
-        `«سورة البقرة: ٤٣» — تطبيق وَالْعَصْرِ`
+        `«سورة البقرة: ${formatQuranReference(2, 43, true)}» — تطبيق وَالْعَصْرِ`
       : language === 'en'
       ? `📊 Zakat al-Maal Summary (Wal-Asr App)\n\n` +
         `• Currency: ${activeCurrencyConfig.nameEn}\n` +
-        `• Nisab Threshold (${result.nisabStandard === 'gold' ? 'Gold 85g' : 'Silver 595g'}): ${result.hasValidMetalRates ? `${formatCurrencyAmount(result.nisabThreshold, result.currency, activeCurrencyConfig.decimals, false)} ${symbol}` : '—'}\n` +
-        `• Net Zakatable Wealth: ${result.hasValidInputs ? `${formatCurrencyAmount(result.netZakatableWealth, result.currency, activeCurrencyConfig.decimals, false)} ${symbol}` : '—'}\n` +
+        `• Nisab Threshold (${result.nisabStandard === 'gold' ? 'Gold 85g' : 'Silver 595g'}): ${result.hasValidMetalRates ? formatActiveCurrencyAmount(result.nisabThreshold) : '—'}\n` +
+        `• Net Zakatable Wealth: ${result.hasValidInputs ? formatActiveCurrencyAmount(result.netZakatableWealth) : '—'}\n` +
         `• Status: ${!result.hasValidInputs ? 'Review invalid amounts' : result.isEligibleForZakat ? 'Nisab and Hawl confirmed ✅ (Zakat due)' : result.isNisabReached ? 'Nisab reached; Hawl not confirmed' : 'Below Nisab'}\n` +
         `• Hawl completed: ${result.isHawlComplete ? 'Yes' : 'No'}\n` +
-        `• Total Zakat Due (2.5%): ${result.hasValidInputs && result.hasValidMetalRates ? `${formatCurrencyAmount(result.zakatDue, result.currency, activeCurrencyConfig.decimals, false)} ${symbol}` : '—'}\n\n` +
+        `• Total Zakat Due (2.5%): ${result.hasValidInputs && result.hasValidMetalRates ? formatActiveCurrencyAmount(result.zakatDue) : '—'}\n\n` +
         `"${ZAKAT_VERSE.translationEn}"\n` +
         `— Surah Al-Baqarah (2:43) · Wal-Asr`
       : `📊 Bilan de Zakat al-Maal (Application Wal-Asr)\n\n` +
         `• Devise : ${activeCurrencyConfig.nameFr}\n` +
-        `• Seuil du Nissâb (${result.nisabStandard === 'gold' ? 'Or 85g' : 'Argent 595g'}) : ${result.hasValidMetalRates ? `${formatCurrencyAmount(result.nisabThreshold, result.currency, activeCurrencyConfig.decimals, false)} ${symbol}` : '—'}\n` +
-        `• Patrimoine Net Zakatable : ${result.hasValidInputs ? `${formatCurrencyAmount(result.netZakatableWealth, result.currency, activeCurrencyConfig.decimals, false)} ${symbol}` : '—'}\n` +
+        `• Seuil du Nissâb (${result.nisabStandard === 'gold' ? 'Or 85g' : 'Argent 595g'}) : ${result.hasValidMetalRates ? formatActiveCurrencyAmount(result.nisabThreshold) : '—'}\n` +
+        `• Patrimoine Net Zakatable : ${result.hasValidInputs ? formatActiveCurrencyAmount(result.netZakatableWealth) : '—'}\n` +
         `• Statut : ${!result.hasValidInputs ? 'Vérifier les montants saisis' : result.isEligibleForZakat ? 'Nissâb et Hawl confirmés ✅ (Zakat due)' : result.isNisabReached ? 'Nissâb atteint, Hawl non confirmé' : 'En deçà du Nissâb'}\n` +
         `• Hawl accompli : ${result.isHawlComplete ? 'Oui' : 'Non'}\n` +
-        `• Zakat à Acquitter (2,5%) : ${result.hasValidInputs && result.hasValidMetalRates ? `${formatCurrencyAmount(result.zakatDue, result.currency, activeCurrencyConfig.decimals, false)} ${symbol}` : '—'}\n\n` +
+        `• Zakat à Acquitter (2,5%) : ${result.hasValidInputs && result.hasValidMetalRates ? formatActiveCurrencyAmount(result.zakatDue) : '—'}\n\n` +
         `« ${ZAKAT_VERSE.translationFr} »\n` +
         `— Sourate Al-Baqarah (2:43) · Wal-Asr`;
 
     try {
       await Share.share({ message: text });
-    } catch {}
+    } catch (error) {
+      console.warn('[ZakatModal] Unable to share the Zakat summary:', error);
+    }
   };
 
   const renderSectionHeader = (title: string, icon: keyof typeof Ionicons.glyphMap) => (
@@ -541,7 +545,7 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
                   </Text>
                   <Text style={[styles.priceColValue, { color: isDark ? '#CFAE68' : '#835E24' }]}>
                     {result.hasValidGoldPrice
-                      ? `${formatCurrencyAmount(result.goldPricePerGram24k, selectedCurrency, 2, isRTL)} ${activeSymbol}`
+                      ? formatActiveCurrencyAmount(result.goldPricePerGram24k, 2)
                       : (isRTL ? 'غير متوفر' : language === 'en' ? 'Unavailable' : 'Indisponible')}
                   </Text>
                 </View>
@@ -552,7 +556,7 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
                   </Text>
                   <Text style={[styles.priceColValue, { color: isDark ? '#CFAE68' : '#835E24' }]}>
                     {result.hasValidSilverPrice
-                      ? `${formatCurrencyAmount(result.silverPricePerGram, selectedCurrency, 2, isRTL)} ${activeSymbol}`
+                      ? formatActiveCurrencyAmount(result.silverPricePerGram, 2)
                       : (isRTL ? 'غير متوفر' : language === 'en' ? 'Unavailable' : 'Indisponible')}
                   </Text>
                 </View>
@@ -560,9 +564,18 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
 
               {/* Bouton pour forcer manuellement le prix du gramme */}
               <TouchableOpacity
-                style={styles.toggleCustomPricesBtn}
+                style={[styles.toggleCustomPricesBtn, isRTL && { flexDirection: 'row-reverse' }]}
                 onPress={() => setIsCustomPricesEnabled(!isCustomPricesEnabled)}
                 activeOpacity={0.7}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: isCustomPricesEnabled }}
+                accessibilityLabel={
+                  isRTL
+                    ? 'تعديل أسعار الذهب والفضة يدوياً'
+                    : language === 'en'
+                    ? 'Adjust metal prices manually'
+                    : 'Ajuster les cours manuellement'
+                }
               >
                 <Ionicons
                   name={isCustomPricesEnabled ? 'checkbox' : 'square-outline'}
@@ -652,8 +665,8 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
                   </Text>
                   <Text style={[styles.subSummaryValue, { color: isDark ? '#CFAE68' : '#835E24' }]}>
                     {isRTL
-                      ? `${toArabicDigits(result.totalGoldPureEquivalentGrams)} غ (${formatCurrencyAmount(result.goldValue, selectedCurrency, 2, true)} ${activeSymbol})`
-                      : `${result.totalGoldPureEquivalentGrams} g (${formatCurrencyAmount(result.goldValue, selectedCurrency, 2, false)} ${activeSymbol})`}
+                      ? `${toArabicDigits(result.totalGoldPureEquivalentGrams)} غ (${formatActiveCurrencyAmount(result.goldValue, 2)})`
+                      : `${result.totalGoldPureEquivalentGrams} g (${formatActiveCurrencyAmount(result.goldValue, 2)})`}
                   </Text>
                 </View>
               )}
@@ -764,10 +777,10 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
                       : !result.hasValidMetalRates
                       ? (isRTL ? 'النصاب: في انتظار تحديد السعر' : language === 'en' ? 'Nisab: Awaiting spot rates' : 'Nissâb : En attente du cours')
                       : isRTL
-                      ? `النصاب: ${formatCurrencyAmount(result.nisabThreshold, selectedCurrency, activeCurrencyConfig.decimals, true)} ${activeSymbol}`
+                      ? `النصاب: ${formatActiveCurrencyAmount(result.nisabThreshold)}`
                       : language === 'en'
-                      ? `Nisab: ${formatCurrencyAmount(result.nisabThreshold, selectedCurrency, activeCurrencyConfig.decimals, false)} ${activeSymbol}`
-                      : `Nissâb : ${formatCurrencyAmount(result.nisabThreshold, selectedCurrency, activeCurrencyConfig.decimals, false)} ${activeSymbol}`}
+                      ? `Nisab: ${formatActiveCurrencyAmount(result.nisabThreshold)}`
+                      : `Nissâb : ${formatActiveCurrencyAmount(result.nisabThreshold)}`}
                   </Text>
                 </View>
 
@@ -815,7 +828,7 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
                 </Text>
                 <Text style={styles.resultLineValue}>
                   {result.hasValidInputs
-                    ? `${formatCurrencyAmount(result.netZakatableWealth, selectedCurrency, activeCurrencyConfig.decimals, isRTL)} ${activeSymbol}`
+                    ? formatActiveCurrencyAmount(result.netZakatableWealth)
                     : '—'}
                 </Text>
               </View>
@@ -832,9 +845,9 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
                 <Ionicons
                   name={isHawlComplete ? 'checkbox' : 'square-outline'}
                   size={17}
-                  color={isDark ? '#CFAE68' : '#835E24'}
+                  color={theme.sectionBadgeIcon}
                 />
-                <Text style={[styles.toggleCustomPricesText, { color: isDark ? '#CFAE68' : '#835E24' }]}>
+                <Text style={[styles.toggleCustomPricesText, { color: theme.sectionBadgeText }]}>
                   {isRTL
                     ? 'أؤكد مرور حول قمري كامل على بلوغ النصاب'
                     : language === 'en'
@@ -851,7 +864,7 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
                 <Text style={styles.zakatDueBigAmount}>
                   {!result.hasValidMetalRates || !result.hasValidInputs
                     ? '—'
-                    : `${formatCurrencyAmount(result.zakatDue, selectedCurrency, activeCurrencyConfig.decimals, isRTL)} ${activeSymbol}`}
+                    : formatActiveCurrencyAmount(result.zakatDue)}
                 </Text>
                 {!result.hasValidInputs && (
                   <Text style={[styles.hawlReminder, { color: '#FCA5A5', textAlign: isRTL ? 'right' : 'center' }]}>
@@ -919,16 +932,13 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
                 </Text>
               </View>
 
-              {/* Traduction contextuelle */}
-              <View style={styles.verseTranslationBox}>
-                <Text style={[styles.verseTranslationText, { color: theme.textSecondary }]}>
-                  « {language === 'en'
-                    ? ZAKAT_VERSE.translationEn
-                    : language === 'ar'
-                    ? ZAKAT_VERSE.reflectionAr
-                    : ZAKAT_VERSE.translationFr} »
-                </Text>
-              </View>
+              {language !== 'ar' && (
+                <View style={styles.verseTranslationBox}>
+                  <Text style={[styles.verseTranslationText, { color: theme.textSecondary }]}>
+                    « {language === 'en' ? ZAKAT_VERSE.translationEn : ZAKAT_VERSE.translationFr} »
+                  </Text>
+                </View>
+              )}
 
               {/* Ligne de pied : Référence & Actions (Play Or Wal-Asr, Lire dans le Coran, Partager) */}
               <View style={[styles.verseFooterRow, { borderTopColor: isDark ? 'rgba(242, 231, 210, 0.2)' : 'rgba(207, 174, 104, 0.3)' }, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -936,8 +946,8 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
                   <Text style={[styles.verseRefSurah, { color: isDark ? '#CFAE68' : '#835E24' }]}>
                     {isRTL ? 'سورة البقرة' : language === 'en' ? 'Surah Al-Baqarah' : 'Sourate Al-Baqarah'}
                   </Text>
-                  <Text style={[styles.verseRefAyah, { color: theme.textSecondary }]}>
-                    {isRTL ? '· ٢:٤٣' : '· 2:43'}
+                  <Text style={[styles.verseRefAyah, { color: theme.textSecondary }, isRTL && { writingDirection: 'ltr' }]}>
+                    {isRTL ? formatQuranReference(2, 43, true) : `· ${formatQuranReference(2, 43)}`}
                   </Text>
                 </View>
 

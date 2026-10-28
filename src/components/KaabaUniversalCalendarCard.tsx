@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GoldBorderCard } from './GoldBorderCard';
 import { useTheme } from '../theme/ThemeContext';
+import { formatQuranReference } from '../lib/i18n/translations';
 
 interface KaabaUniversalCalendarCardProps {
   language?: 'fr' | 'en' | 'ar';
@@ -90,8 +91,8 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
                 : '« Allah a institué la Ste Kaaba, la Maison sacrée, comme un lieu de rassemblement pour les gens. (Il a institué) le mois sacré, l’offrande (d’animaux,) et les guirlandes... »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة المائدة ٥:٩٧)' : '(Sourate Al-Mā’idah 5:97)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar' ? `(سورة المائدة ${formatQuranReference(5, 97, true)})` : '(Sourate Al-Mā’idah 5:97)'}
           </Text>
         </View>
 
@@ -107,8 +108,8 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
                 : '« La première Maison qui ait été édifiée pour les gens, c’est bien celle de Bakka (la Mecque) bénie et une bonne direction pour l’univers. »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة آل عمران ٣:٩٦)' : '(Sourate Āli ’Imrān 3:96)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar' ? `(سورة آل عمران ${formatQuranReference(3, 96, true)})` : '(Sourate Āli ’Imrān 3:96)'}
           </Text>
         </View>
 
@@ -175,8 +176,10 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
                 : '« ... afin que tu avertisses la Mère des Cités (la Mecque) et les gens tout autour. »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة الأنعام ٦:٩٢ والشورى ٤٢:٧)' : '(Sourate Al-An’ām 6:92 & Ach-Chūrā 42:7)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar'
+              ? `(سورة الأنعام ${formatQuranReference(6, 92, true)} والشورى ${formatQuranReference(42, 7, true)})`
+              : '(Sourate Al-An’ām 6:92 & Ach-Chūrā 42:7)'}
           </Text>
         </View>
 
@@ -239,8 +242,8 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
                 : '« Ils t’interrogent sur les nouvelles lunes - Dis: “Elles servent aux gens pour compter le temps, et aussi pour le hajj [pèlerinage]”. »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة البقرة ٢:١٨٩)' : '(Sourate Al-Baqarah 2:189)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar' ? `(سورة البقرة ${formatQuranReference(2, 189, true)})` : '(Sourate Al-Baqarah 2:189)'}
           </Text>
         </View>
 
@@ -256,8 +259,8 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
                 : '« Le nombre de mois, auprès d’Allah, est de douze [mois], dans la prescription d’Allah, le jour où Il créa les cieux et la terre. Quatre d’eux sont sacrés: telle est la religion droite... »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة التوبة ٩:٣٦)' : '(Sourate At-Tawbah 9:36)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar' ? `(سورة التوبة ${formatQuranReference(9, 36, true)})` : '(Sourate At-Tawbah 9:36)'}
           </Text>
         </View>
 
@@ -307,8 +310,8 @@ export const KaabaUniversalCalendarCard: React.FC<KaabaUniversalCalendarCardProp
                 : '« Et d’où que tu sortes, tourne ton visage vers la Mosquée sacrée. Et où que vous soyez, tournez-y vos visages... »'}
             </Text>
           )}
-          <Text style={[styles.verseRef, { color: goldAccent }]}>
-            {language === 'ar' ? '(سورة البقرة ٢:١٤٩-١٥٠)' : '(Sourate Al-Baqarah 2:149-150)'}
+          <Text style={[styles.verseRef, { color: goldAccent }, isRTL && { writingDirection: 'rtl' }]}>
+            {language === 'ar' ? `(سورة البقرة ${formatQuranReference(2, '149-150', true)})` : '(Sourate Al-Baqarah 2:149-150)'}
           </Text>
         </View>
 

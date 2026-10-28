@@ -45,7 +45,7 @@ import {
 import { getLocationDateParts, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION } from '../lib/compass/qiblaMath';
 import { greatCircle } from '../lib/taamudGeometry';
-import { SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
+import { formatQuranReference, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { TaamudEphemerisHistoryCard } from './TaamudEphemerisHistoryCard';
 import {
   TaamudAltitudeChart,
@@ -500,8 +500,8 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
               <Text style={[styles.refSurah, { color: theme.gold }]}>
                 {language === 'ar' ? 'سورة الفرقان' : 'Sourate Al-Furqān'}
               </Text>
-              <Text style={[styles.refAyah, { color: theme.textMuted }]}>
-                · {isRTL ? toArabicDigits('25:45-46') : '25:45-46'}
+              <Text style={[styles.refAyah, { color: theme.textMuted }, isRTL && { writingDirection: 'ltr' }]}>
+                {isRTL ? formatQuranReference(25, '45-46', true) : `· ${formatQuranReference(25, '45-46')}`}
               </Text>
             </View>
 

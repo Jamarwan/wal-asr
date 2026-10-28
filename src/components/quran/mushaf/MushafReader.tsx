@@ -23,6 +23,7 @@ import { useTheme } from '../../../theme/ThemeContext';
 import { MUSHAF_TOTAL_PAGES } from '../../../quran/mushafLayoutService';
 import { findPageForAyah, getPageMeta, formatArabicPageNumber } from '../../../quran/mushafPagesCatalog';
 import { getSurahByNumber } from '../../../quran/surahsCatalog';
+import { SupportedLanguage, toArabicDigits } from '../../../lib/i18n/translations';
 import { MushafPageView } from './MushafPageView';
 import { GoldBorderCard } from '../../GoldBorderCard';
 
@@ -42,6 +43,7 @@ export interface MushafReaderProps {
   onPlayAyah?: (surah: number, ayah: number) => void;
   onSeekToWord?: (wordPosition: number) => void;
   onPageChange?: (page: number) => void;
+  language?: SupportedLanguage;
 }
 
 const ALL_PAGES = Array.from({ length: MUSHAF_TOTAL_PAGES }, (_, i) => i + 1);
@@ -57,10 +59,12 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
       onPlayAyah,
       onSeekToWord,
       onPageChange,
+      language = 'fr',
     },
     ref
   ) => {
   const { theme, isDark } = useTheme();
+  const isRTL = language === 'ar';
   const screenWidth = Dimensions.get('window').width;
   const [currentPage, setCurrentPage] = useState<number>(initialPage);
   const [isJumpModalVisible, setIsJumpModalVisible] = useState(false);
@@ -209,7 +213,7 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
             activeOpacity={0.7}
           >
             <Ionicons
-              name="chevron-back"
+              name={isRTL ? 'chevron-forward' : 'chevron-back'}
               size={18}
               color={currentPage <= 1 ? (isDark ? 'rgba(242,231,210,0.25)' : 'rgba(26,24,20,0.25)') : theme.gold}
             />
@@ -228,10 +232,14 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
               contentStyle={styles.badgeContent}
             >
               <Text style={[styles.badgeText, { color: '#F2E7D2' }]}>
-                {primarySurah ? `سورة ${primarySurah.arabic}` : `Page ${currentPage}`}
+                {primarySurah ? `سورة ${primarySurah.arabic}` : isRTL ? `صفحة ${toArabicDigits(currentPage)}` : language === 'en' ? `Page ${currentPage}` : `Page ${currentPage}`}
               </Text>
-              <Text style={[styles.badgeSubText, { color: '#F2E7D2' }]}>
-                Page {currentPage} / {MUSHAF_TOTAL_PAGES} ▾
+              <Text style={[styles.badgeSubText, { color: '#F2E7D2' }, isRTL && { writingDirection: 'ltr' }]}>
+                {isRTL
+                  ? `صفحة ${toArabicDigits(currentPage)} / ${toArabicDigits(MUSHAF_TOTAL_PAGES)} ▾`
+                  : language === 'en'
+                  ? `Page ${currentPage} / ${MUSHAF_TOTAL_PAGES} ▾`
+                  : `Page ${currentPage} / ${MUSHAF_TOTAL_PAGES} ▾`}
               </Text>
             </GoldBorderCard>
           </TouchableOpacity>
@@ -243,7 +251,7 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
             activeOpacity={0.7}
           >
             <Ionicons
-              name="chevron-forward"
+              name={isRTL ? 'chevron-back' : 'chevron-forward'}
               size={18}
               color={currentPage >= MUSHAF_TOTAL_PAGES ? (isDark ? 'rgba(242,231,210,0.25)' : 'rgba(26,24,20,0.25)') : theme.gold}
             />
@@ -293,7 +301,7 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
             contentStyle={{ padding: 20, alignItems: 'center' }}
           >
             <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>
-              Aller à une page du Mushaf
+              {isRTL ? 'الانتقال إلى صفحة في المصحف' : language === 'en' ? 'Go to a Mushaf page' : 'Aller à une page du Mushaf'}
             </Text>
 
             <View style={styles.modalQuickGrid}>
@@ -317,7 +325,7 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
                         { color: isSelected ? '#F2E7D2' : theme.textPrimary },
                       ]}
                     >
-                      p. {p}
+                      {isRTL ? `صفحة ${toArabicDigits(p)}` : language === 'en' ? `p. ${p}` : `p. ${p}`}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -329,7 +337,7 @@ export const MushafReader = React.forwardRef<MushafReaderRef, MushafReaderProps>
               onPress={() => setIsJumpModalVisible(false)}
             >
               <Text style={[styles.modalCloseText, { color: theme.textPrimary }]}>
-                Fermer
+                {isRTL ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
               </Text>
             </TouchableOpacity>
           </GoldBorderCard>

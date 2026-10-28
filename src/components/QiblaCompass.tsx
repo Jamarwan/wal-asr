@@ -170,6 +170,7 @@ export function QiblaCompass({
         <CompassDial
           heading={heading}
           qiblaDeg={calculatedQiblaDeg}
+          language={language}
           isAligned={isAligned}
           signalStrength={signalStrength >= 0 ? signalStrength : 85}
           isLoading={mode === 'checking'}

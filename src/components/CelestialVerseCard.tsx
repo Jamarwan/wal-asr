@@ -10,6 +10,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
 import { VerseShareModal } from './quran/VerseShareModal';
 import { useQuranAudio } from '../quran/useQuranAudio';
+import { formatQuranReference } from '../lib/i18n/translations';
 
 const SURAH_NUMBER = 41;
 const AYAH_NUMBER = 37;
@@ -106,8 +107,8 @@ export const CelestialVerseCard: React.FC<CelestialVerseCardProps> = ({
               <Text style={[styles.refSurah, { color: theme.gold }]}>
                 {language === 'ar' ? 'سورة فصلت' : 'Sourate Fussilat'}
               </Text>
-              <Text style={[styles.refAyah, { color: theme.textMuted }]}>
-                · {SURAH_NUMBER}:{AYAH_NUMBER}
+              <Text style={[styles.refAyah, { color: theme.textMuted }, isRTL && { writingDirection: 'ltr' }]}>
+                {isRTL ? formatQuranReference(SURAH_NUMBER, AYAH_NUMBER, true) : `· ${formatQuranReference(SURAH_NUMBER, AYAH_NUMBER)}`}
               </Text>
             </View>
 

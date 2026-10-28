@@ -11,6 +11,7 @@ import { isSajdaAyah } from './sajdaCatalog';
 import { findPageForAyah } from './mushafPagesCatalog';
 import { getActiveWordAtMs, getWordStartMs, loadReciterTimings } from './timingService';
 import { VolumeService } from '../native/VolumeModule';
+import { toArabicDigits } from '../lib/i18n/translations';
 
 // Clé de persistance de la dernière position d'écoute/lecture
 const LAST_POSITION_STORAGE_KEY = '@walasr_quran_last_position';
@@ -216,10 +217,18 @@ function clearPlayerLockScreenControls(player: any) {
   }
 }
 
-const LOCK_SCREEN_OPTIONS = {
-  showPreviousTrack: true,
-  showNextTrack: true,
-};
+function getQuranLockScreenOptions() {
+  const language = getSettings().language;
+  return {
+    showPreviousTrack: true,
+    showNextTrack: true,
+    isRTL: language === 'ar',
+    previousTrackTitle: language === 'ar' ? 'السابق' : language === 'en' ? 'Previous' : 'Précédent',
+    nextTrackTitle: language === 'ar' ? 'التالي' : language === 'en' ? 'Next' : 'Suivant',
+    playTitle: language === 'ar' ? 'تشغيل' : language === 'en' ? 'Play' : 'Lire',
+    pauseTitle: language === 'ar' ? 'إيقاف مؤقت' : language === 'en' ? 'Pause' : 'Pause',
+  };
+}
 
 const QURAN_MEDIA_ARTWORKS = {
   dark: require('../../assets/quran-media-artwork-dark.png'),
@@ -256,10 +265,27 @@ async function getQuranMediaArtworkUrl(): Promise<string> {
 
 async function getQuranLockScreenMetadata(surahNumber: number, ayahNumber: number) {
   const meta = getSurahMeta(surahNumber);
+  const language = getSettings().language;
+  const surahName = meta
+    ? language === 'ar'
+      ? meta.arabic
+      : language === 'en'
+      ? meta.english
+      : meta.french
+    : null;
+  const reference = language === 'ar'
+    ? `\u2066${toArabicDigits(`${surahNumber}:${ayahNumber}`)}\u2069`
+    : `${surahNumber}:${ayahNumber}`;
   const metadata = {
-    title: meta
-      ? `${meta.romanized} · ${surahNumber}:${ayahNumber}`
-      : `Qur'an · ${surahNumber}:${ayahNumber}`,
+    title: surahName
+      ? language === 'ar'
+        ? `\u2067${surahName} · ${reference}\u2069`
+        : `${surahName} · ${reference}`
+      : language === 'ar'
+      ? `\u2067القرآن · ${reference}\u2069`
+      : language === 'en'
+      ? `Qur'an · ${reference}`
+      : `Coran · ${reference}`,
   };
   try {
     return { ...metadata, artworkUrl: await getQuranMediaArtworkUrl() };
@@ -286,7 +312,7 @@ export async function refreshQuranLockScreenMetadata(): Promise<void> {
 
   const metadata = await getQuranLockScreenMetadata(surahNumber, ayahNumber);
   if (player === activePlayer && generation === playbackGeneration && lockScreenControlsActive) {
-    player.setActiveForLockScreen(true, metadata, LOCK_SCREEN_OPTIONS);
+    player.setActiveForLockScreen(true, metadata, getQuranLockScreenOptions());
   }
 }
 
@@ -792,7 +818,7 @@ export async function playAyah(
         player.setActiveForLockScreen(
           true,
           await getQuranLockScreenMetadata(surahNumber, ayahNumber),
-          LOCK_SCREEN_OPTIONS
+          getQuranLockScreenOptions()
         );
         lockScreenControlsActive = true;
       } catch (lockErr) {

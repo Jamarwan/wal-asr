@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { GoldBorderCard } from '../GoldBorderCard';
+import { SupportedLanguage, toArabicDigits } from '../../lib/i18n/translations';
 import {
   KhatmahPlan,
   KhatmahStats,
@@ -23,7 +24,7 @@ interface KhatmahModalProps {
   visible: boolean;
   onClose: () => void;
   onNavigateToPage: (page: number) => void;
-  language?: string;
+  language?: SupportedLanguage;
 }
 
 export const KhatmahModal: React.FC<KhatmahModalProps> = ({
@@ -33,6 +34,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
   language = 'fr',
 }) => {
   const { theme, isDark } = useTheme();
+  const isRTL = language === 'ar';
   const [stats, setStats] = useState<KhatmahStats>(() => computeKhatmahStats(null));
   const [isConfiguring, setIsConfiguring] = useState<boolean>(false);
   const [selectedDays, setSelectedDays] = useState<number>(30);
@@ -84,8 +86,8 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
             contentStyle={styles.modalCard}
           >
             {/* Header */}
-            <View style={styles.headerRow}>
-              <View style={styles.headerTitleWrap}>
+            <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
+              <View style={[styles.headerTitleWrap, isRTL && { flexDirection: 'row-reverse' }]}>
                 <View
                   style={[
                     styles.tagBadge,
@@ -93,7 +95,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                   ]}
                 >
                   <Ionicons name="flag" size={14} color="#F2E7D2" />
-                  <Text style={styles.tagText}>Khatmah</Text>
+                  <Text style={styles.tagText}>{isRTL ? 'الختمة' : 'Khatmah'}</Text>
                 </View>
                 <Text style={[styles.arabicTitle, { color: theme.gold }]}>
                   ختمة القرآن الكريم
@@ -104,6 +106,8 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                 onPress={onClose}
                 style={[styles.closeBtn, { backgroundColor: isDark ? '#2A2D33' : '#E5DFD5' }]}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={isRTL ? 'إغلاق' : language === 'en' ? 'Close' : 'Fermer'}
               >
                 <Ionicons name="close" size={20} color={isDark ? '#F2E7D2' : theme.textPrimary} />
               </TouchableOpacity>
@@ -114,17 +118,36 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                 /* Plan Configurator */
                 <View style={styles.configBox}>
                   <Text style={[styles.configHeading, { color: isDark ? '#F2E7D2' : theme.textPrimary }]}>
-                    Planifier une lecture complète
+                    {isRTL ? 'خطّط لختم القرآن الكريم' : language === 'en' ? 'Plan a complete Quran reading' : 'Planifier une lecture complète'}
                   </Text>
-                  <Text style={[styles.configSub, { color: isDark ? 'rgba(242, 231, 210, 0.75)' : theme.textSecondary }]}>
-                    Définissez la durée souhaitée pour lire les 604 pages du Saint Coran. Le rythme quotidien sera calculé automatiquement.
+                  <Text style={[styles.configSub, { color: isDark ? 'rgba(242, 231, 210, 0.75)' : theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                    {isRTL
+                      ? `اختر المدة المناسبة لقراءة صفحات المصحف الـ${toArabicDigits(604)}، وسيُحسب وِردك اليومي تلقائياً.`
+                      : language === 'en'
+                      ? 'Choose how long you would like to take to read all 604 pages of the Holy Quran. Your daily reading target will be calculated automatically.'
+                      : 'Définissez la durée souhaitée pour lire les 604 pages du Saint Coran. Le rythme quotidien sera calculé automatiquement.'}
                   </Text>
 
                   <View style={styles.optionsGrid}>
                     {[
-                      { days: 30, title: '30 Jours', sub: '~ 20 pages / jour (1 Juz)', badge: 'Ramadan' },
-                      { days: 60, title: '60 Jours', sub: '~ 10 pages / jour (1/2 Juz)', badge: 'Équilibré' },
-                      { days: 90, title: '90 Jours', sub: '~ 7 pages / jour (1 Quart)', badge: 'Tranquille' },
+                      {
+                        days: 30,
+                        title: isRTL ? `${toArabicDigits(30)} يوماً` : language === 'en' ? '30 Days' : '30 Jours',
+                        sub: isRTL ? `نحو ${toArabicDigits(20)} صفحة يومياً (جزء واحد)` : language === 'en' ? '~20 pages / day (1 Juz)' : '~ 20 pages / jour (1 Juz)',
+                        badge: isRTL ? 'رمضان' : 'Ramadan',
+                      },
+                      {
+                        days: 60,
+                        title: isRTL ? `${toArabicDigits(60)} يوماً` : language === 'en' ? '60 Days' : '60 Jours',
+                        sub: isRTL ? `نحو ${toArabicDigits(10)} صفحات يومياً (نصف جزء)` : language === 'en' ? '~10 pages / day (1/2 Juz)' : '~ 10 pages / jour (1/2 Juz)',
+                        badge: isRTL ? 'متوازن' : language === 'en' ? 'Balanced' : 'Équilibré',
+                      },
+                      {
+                        days: 90,
+                        title: isRTL ? `${toArabicDigits(90)} يوماً` : language === 'en' ? '90 Days' : '90 Jours',
+                        sub: isRTL ? `نحو ${toArabicDigits(7)} صفحات يومياً (ربع جزء)` : language === 'en' ? '~7 pages / day (1/4 Juz)' : '~ 7 pages / jour (1 Quart)',
+                        badge: isRTL ? 'مريح' : language === 'en' ? 'Relaxed' : 'Tranquille',
+                      },
                     ].map((opt) => {
                       const isSelected = selectedDays === opt.days;
                       return (
@@ -144,11 +167,12 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                             },
                           ]}
                         >
-                          <View style={styles.optionHeader}>
+                          <View style={[styles.optionHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                             <Text
                               style={[
                                 styles.optionTitle,
                                 { color: isSelected ? '#F2E7D2' : theme.textPrimary },
+                                isRTL && { textAlign: 'right' },
                               ]}
                             >
                               {opt.title}
@@ -177,6 +201,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                             style={[
                               styles.optionSub,
                               { color: isSelected ? 'rgba(242, 231, 210, 0.85)' : theme.textSecondary },
+                              isRTL && { textAlign: 'right' },
                             ]}
                           >
                             {opt.sub}
@@ -192,7 +217,9 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                     activeOpacity={0.8}
                   >
                     <Ionicons name="sparkles" size={18} color="#F2E7D2" />
-                    <Text style={styles.primaryButtonText}>Démarrer ce plan</Text>
+                    <Text style={styles.primaryButtonText}>
+                      {isRTL ? 'ابدأ هذه الخطة' : language === 'en' ? 'Start this plan' : 'Démarrer ce plan'}
+                    </Text>
                   </TouchableOpacity>
 
                   {stats.plan && (
@@ -202,7 +229,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                       activeOpacity={0.7}
                     >
                       <Text style={[styles.cancelConfigText, { color: theme.textSecondary }]}>
-                        Retour au plan en cours
+                        {isRTL ? 'العودة إلى الخطة الحالية' : language === 'en' ? 'Back to current plan' : 'Retour au plan en cours'}
                       </Text>
                     </TouchableOpacity>
                   )}
@@ -221,10 +248,10 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                     ]}
                   >
                     <View style={styles.progressTopRow}>
-                      <Text style={[styles.pageNumberBig, { color: theme.gold }]}>
-                        Page {stats.currentPage}
+                      <Text style={[styles.pageNumberBig, { color: theme.gold }, isRTL && { writingDirection: 'ltr' }]}>
+                        {isRTL ? `صفحة ${toArabicDigits(stats.currentPage)}` : language === 'en' ? `Page ${stats.currentPage}` : `Page ${stats.currentPage}`}
                         <Text style={[styles.pageTotalSub, { color: theme.textSecondary }]}>
-                          {' '}/ 604
+                          {isRTL ? ` / ${toArabicDigits(604)}` : ' / 604'}
                         </Text>
                       </Text>
                       <View
@@ -233,7 +260,9 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                           { backgroundColor: theme.badgeBg },
                         ]}
                       >
-                        <Text style={styles.percentText}>{stats.progressPercent}%</Text>
+                        <Text style={[styles.percentText, isRTL && { writingDirection: 'ltr' }]}>
+                          {isRTL ? `${toArabicDigits(stats.progressPercent)}٪` : `${stats.progressPercent}%`}
+                        </Text>
                       </View>
                     </View>
 
@@ -250,31 +279,31 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                       />
                     </View>
 
-                    <View style={styles.statsSummaryGrid}>
+                    <View style={[styles.statsSummaryGrid, isRTL && { flexDirection: 'row-reverse' }]}>
                       <View style={styles.statCol}>
                         <Text style={[styles.statVal, { color: theme.textPrimary }]}>
-                          {stats.dailyQuota}
+                          {isRTL ? toArabicDigits(stats.dailyQuota) : stats.dailyQuota}
                         </Text>
                         <Text style={[styles.statLabel, { color: theme.textSecondary }]}>
-                          Pages / jour
+                          {isRTL ? 'صفحة / يوم' : language === 'en' ? 'Pages / day' : 'Pages / jour'}
                         </Text>
                       </View>
 
                       <View style={styles.statCol}>
                         <Text style={[styles.statVal, { color: theme.textPrimary }]}>
-                          {stats.daysRemaining} j
+                          {isRTL ? `${toArabicDigits(stats.daysRemaining)} يوم` : language === 'en' ? `${stats.daysRemaining} days` : `${stats.daysRemaining} j`}
                         </Text>
                         <Text style={[styles.statLabel, { color: theme.textSecondary }]}>
-                          Restants
+                          {isRTL ? 'متبقية' : language === 'en' ? 'Remaining' : 'Restants'}
                         </Text>
                       </View>
 
                       <View style={styles.statCol}>
                         <Text style={[styles.statVal, { color: theme.textPrimary }]}>
-                          {stats.pagesRemaining}
+                          {isRTL ? toArabicDigits(stats.pagesRemaining) : stats.pagesRemaining}
                         </Text>
                         <Text style={[styles.statLabel, { color: theme.textSecondary }]}>
-                          Pages à lire
+                          {isRTL ? 'صفحات للقراءة' : language === 'en' ? 'Pages to read' : 'Pages à lire'}
                         </Text>
                       </View>
                     </View>
@@ -290,7 +319,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                       },
                     ]}
                   >
-                    <View style={styles.todayHeader}>
+                    <View style={[styles.todayHeader, isRTL && { flexDirection: 'row-reverse' }]}>
                       <Ionicons
                         name="checkmark-circle-outline"
                         size={20}
@@ -298,12 +327,24 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                       />
                       <Text style={[styles.todayTitle, { color: theme.textPrimary }]}>
                         {stats.todayRemainingQuota === 0
-                          ? "Objectif d'aujourd'hui atteint ! 🎉"
+                          ? isRTL
+                            ? 'اكتمل وِرد اليوم! 🎉'
+                            : language === 'en'
+                            ? "Today's goal completed! 🎉"
+                            : "Objectif d'aujourd'hui atteint ! 🎉"
+                          : isRTL
+                          ? `وِرد اليوم: تبقّت ${toArabicDigits(stats.todayRemainingQuota)} صفحة`
+                          : language === 'en'
+                          ? `Today's goal: ${stats.todayRemainingQuota} page(s) remaining`
                           : `Objectif du jour : encore ${stats.todayRemainingQuota} page(s)`}
                       </Text>
                     </View>
-                    <Text style={[styles.todaySub, { color: theme.textSecondary }]}>
-                      {stats.todayPagesRead} page(s) lue(s) aujourd'hui sur les {stats.dailyQuota} recommandées.
+                    <Text style={[styles.todaySub, { color: theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
+                      {isRTL
+                        ? `قرأت ${toArabicDigits(stats.todayPagesRead)} صفحة اليوم من أصل ${toArabicDigits(stats.dailyQuota)} صفحة موصى بها.`
+                        : language === 'en'
+                        ? `You have read ${stats.todayPagesRead} of ${stats.dailyQuota} recommended pages today.`
+                        : `${stats.todayPagesRead} page(s) lue(s) aujourd'hui sur les ${stats.dailyQuota} recommandées.`}
                     </Text>
                   </View>
 
@@ -318,11 +359,15 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                   >
                     <Ionicons name="book-outline" size={18} color="#F2E7D2" />
                     <Text style={styles.primaryButtonText}>
-                      Reprendre la lecture (Page {stats.currentPage})
+                      {isRTL
+                        ? `متابعة القراءة (صفحة ${toArabicDigits(stats.currentPage)})`
+                        : language === 'en'
+                        ? `Continue reading (Page ${stats.currentPage})`
+                        : `Reprendre la lecture (Page ${stats.currentPage})`}
                     </Text>
                   </TouchableOpacity>
 
-                  <View style={styles.secondaryActionsRow}>
+                  <View style={[styles.secondaryActionsRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <TouchableOpacity
                       style={[styles.secondaryButton, { borderColor: 'rgba(207, 174, 104, 0.3)' }]}
                       onPress={() => setIsConfiguring(true)}
@@ -330,7 +375,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                     >
                       <Ionicons name="create-outline" size={16} color={theme.textPrimary} />
                       <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-                        Changer le plan
+                        {isRTL ? 'تغيير الخطة' : language === 'en' ? 'Change plan' : 'Changer le plan'}
                       </Text>
                     </TouchableOpacity>
 
@@ -341,7 +386,7 @@ export const KhatmahModal: React.FC<KhatmahModalProps> = ({
                     >
                       <Ionicons name="trash-outline" size={16} color="#EF4444" />
                       <Text style={[styles.secondaryBtnText, { color: '#EF4444' }]}>
-                        Réinitialiser
+                        {isRTL ? 'إعادة الضبط' : language === 'en' ? 'Reset' : 'Réinitialiser'}
                       </Text>
                     </TouchableOpacity>
                   </View>

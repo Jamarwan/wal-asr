@@ -1,6 +1,7 @@
 import React, { memo } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { SupportedLanguage, toArabicDigits } from '../../lib/i18n/translations';
 
 export const DIAL_SIZE = 280;
 const C = DIAL_SIZE / 2;
@@ -12,6 +13,7 @@ const KAABA = 18;
 interface Props {
   heading: number; // Device heading in degrees from true North
   qiblaDeg: number; // Qibla bearing from true North
+  language: SupportedLanguage;
   isAligned: boolean;
   signalStrength?: number; // 0-100
   isLoading?: boolean;
@@ -34,6 +36,7 @@ function polar(r: number, deg: number): { x: number; y: number } {
 function CompassDialImpl({
   heading,
   qiblaDeg,
+  language,
   isAligned,
   signalStrength = 85,
   isLoading = false,
@@ -45,10 +48,10 @@ function CompassDialImpl({
   const signalFraction = Math.max(0, Math.min(1, signalStrength / 100));
 
   const cardinals: Array<[number, string]> = [
-    [0, 'N'],
-    [90, 'E'],
-    [180, 'S'],
-    [270, 'O'],
+    [0, language === 'ar' ? 'ش' : 'N'],
+    [90, language === 'ar' ? 'ق' : 'E'],
+    [180, language === 'ar' ? 'ج' : 'S'],
+    [270, language === 'ar' ? 'غ' : language === 'en' ? 'W' : 'O'],
   ];
 
   // Tip of the needle at the Qibla bearing angle
@@ -135,7 +138,7 @@ function CompassDialImpl({
                   textAnchor="middle"
                   transform={`rotate(${heading} ${p.x} ${p.y})`}
                 >
-                  {deg}
+                  {language === 'ar' ? toArabicDigits(deg) : deg}
                 </SvgText>
               );
             })}

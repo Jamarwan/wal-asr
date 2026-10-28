@@ -10,7 +10,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
 import { VerseShareModal } from './quran/VerseShareModal';
 import { useQuranAudio } from '../quran/useQuranAudio';
-import { toArabicDigits } from '../lib/i18n/translations';
+import { formatQuranReference } from '../lib/i18n/translations';
 
 const SURAH_NUMBER = 25;
 const AYAH_NUMBER = 61;
@@ -71,9 +71,7 @@ export const FurqanVerseCard: React.FC<FurqanVerseCardProps> = ({
       ? 'Surah Al-Furqan'
       : 'Sourate Al-Furqān';
 
-  const refNumber = isRTL
-    ? `${toArabicDigits(SURAH_NUMBER)}:${toArabicDigits(AYAH_NUMBER)}`
-    : `${SURAH_NUMBER}:${AYAH_NUMBER}`;
+  const refNumber = formatQuranReference(SURAH_NUMBER, AYAH_NUMBER, isRTL);
 
   return (
     <>
@@ -124,8 +122,8 @@ export const FurqanVerseCard: React.FC<FurqanVerseCardProps> = ({
               <Text style={[styles.refSurah, { color: theme.gold }]}>
                 {surahName}
               </Text>
-              <Text style={[styles.refAyah, { color: theme.textMuted }]}>
-                · {refNumber}
+              <Text style={[styles.refAyah, { color: theme.textMuted }, isRTL && { writingDirection: 'ltr' }]}>
+                {isRTL ? refNumber : `· ${refNumber}`}
               </Text>
             </View>
 

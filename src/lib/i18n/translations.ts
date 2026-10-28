@@ -1266,6 +1266,15 @@ export function toArabicDigits(val: string | number | null | undefined): string 
   return String(val).replace(/[0-9]/g, (d) => ARABIC_DIGITS[+d]);
 }
 
+export function formatQuranReference(
+  surahNumber: string | number,
+  ayahNumber: string | number,
+  isRTL: boolean = false
+): string {
+  const reference = `${surahNumber}:${ayahNumber}`;
+  return isRTL ? `\u2066${toArabicDigits(reference)}\u2069` : reference;
+}
+
 /**
  * Formats a number or string with digits based on language or RTL mode
  */

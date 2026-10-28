@@ -1674,6 +1674,7 @@ function MainScreen({
         >
           <HeaderShortcutPill
             isDark={isDark}
+            isRTL={isRTL}
             accentColor={theme.emerald}
             accentLight={theme.emeraldLight}
             style={{ width: '100%' }}
@@ -1922,10 +1923,11 @@ export default function App() {
     setSettings({ ...updated });
     if (
       (newPartial.themeMode !== undefined && newPartial.themeMode !== previousSettings.themeMode) ||
-      (newPartial.goldTheme !== undefined && newPartial.goldTheme !== previousSettings.goldTheme)
+      (newPartial.goldTheme !== undefined && newPartial.goldTheme !== previousSettings.goldTheme) ||
+      (newPartial.language !== undefined && newPartial.language !== previousSettings.language)
     ) {
       refreshQuranLockScreenMetadata().catch((err) => {
-        console.warn('[App] Failed to refresh St Coran media artwork after theme change:', err);
+        console.warn('[App] Failed to refresh Quran media metadata after settings change:', err);
       });
     }
   };

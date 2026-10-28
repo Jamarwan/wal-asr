@@ -118,135 +118,158 @@ interface Props {
 interface JuzCardRowProps {
   item: JuzMeta;
   theme: any;
-  translationLang: QuranTranslationLang;
+  appLang: SupportedLanguage;
   onPress: (surah: number, ayah: number) => void;
 }
 
 const JuzCardRow = React.memo<JuzCardRowProps>(
-  ({ item, theme, translationLang, onPress }) => (
-    <TouchableOpacity
-      onPress={() => onPress(item.start.surah, item.start.ayah)}
-      activeOpacity={0.75}
-      style={{ marginBottom: 12 }}
-    >
-      <GoldBorderCard
-        borderWidth={1.5}
-        borderRadius={16}
-        innerBackgroundColor={theme.card}
-        contentStyle={styles.structureCardInner}
+  ({ item, theme, appLang, onPress }) => {
+    const isRTL = appLang === 'ar';
+    const startSurah = getSurahMeta(item.start.surah);
+    const endSurah = getSurahMeta(item.end.surah);
+
+    return (
+      <TouchableOpacity
+        onPress={() => onPress(item.start.surah, item.start.ayah)}
+        activeOpacity={0.75}
+        style={{ marginBottom: 12 }}
       >
-        <View style={styles.structureCardTop}>
-          <GoldBorderCard
-            borderWidth={1}
-            borderRadius={10}
-            innerBackgroundColor={theme.isDark ? '#2b2416' : '#fdf8ee'}
-          >
-            <View style={styles.structureBadgeInner}>
-              <Text style={[styles.structureBadgeText, { color: theme.isDark ? theme.goldLight : '#835e24' }]}>
-                Juz {item.juzNumber}
-              </Text>
-            </View>
-          </GoldBorderCard>
-          <Text style={[styles.structureArabicTitle, { color: theme.textPrimary }]}>
-            {item.nameArabic}
-          </Text>
-        </View>
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={16}
+          innerBackgroundColor={theme.card}
+          contentStyle={styles.structureCardInner}
+        >
+          <View style={[styles.structureCardTop, isRTL && { flexDirection: 'row-reverse' }]}>
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={10}
+              innerBackgroundColor={theme.isDark ? '#2b2416' : '#fdf8ee'}
+            >
+              <View style={styles.structureBadgeInner}>
+                <Text style={[styles.structureBadgeText, { color: theme.isDark ? theme.goldLight : '#835e24' }]}>
+                  {isRTL ? `الجزء ${toArabicDigits(item.juzNumber)}` : `Juz ${item.juzNumber}`}
+                </Text>
+              </View>
+            </GoldBorderCard>
+            <Text style={[styles.structureArabicTitle, { color: theme.textPrimary }, isRTL && { textAlign: 'right', writingDirection: 'rtl' }]}>
+              {item.nameArabic}
+            </Text>
+          </View>
 
-        <Text style={[styles.structureDesc, { color: theme.textSecondary }]}>
-          {translationLang === 'en' ? item.nameEn : item.nameFr}
-        </Text>
-
-        <View style={styles.structureFooter}>
-          <Text style={[styles.structureMetaText, { color: theme.textSecondary }]}>
-            {item.totalAyahs} {translationLang === 'ar_only' ? 'آية' : translationLang === 'en' ? 'verses' : 'versets'}
+          <Text style={[styles.structureDesc, { color: theme.textSecondary }, isRTL && { textAlign: 'right', writingDirection: 'rtl' }]}>
+            {isRTL
+              ? `من سورة ${startSurah?.arabic ?? ''} (${toArabicDigits(item.start.surah)}:${toArabicDigits(item.start.ayah)}) إلى سورة ${endSurah?.arabic ?? ''} (${toArabicDigits(item.end.surah)}:${toArabicDigits(item.end.ayah)})`
+              : appLang === 'en' ? item.nameEn : item.nameFr}
           </Text>
-          <GoldBorderCard
-            borderWidth={1}
-            borderRadius={10}
-            innerBackgroundColor={theme.badgeBg}
-          >
-            <View style={styles.readPillInner}>
-              <Text style={[styles.readPillText, { color: '#f2e7d2' }]}>
-                {translationLang === 'ar_only' ? 'قراءة الجزء ←' : translationLang === 'en' ? 'Read Juz →' : 'Lire ce Juz →'}
-              </Text>
-            </View>
-          </GoldBorderCard>
-        </View>
-      </GoldBorderCard>
-    </TouchableOpacity>
-  ),
+
+          <View style={[styles.structureFooter, isRTL && { flexDirection: 'row-reverse' }]}>
+            <Text style={[styles.structureMetaText, { color: theme.textSecondary }]}>
+              {isRTL
+                ? `${toArabicDigits(item.totalAyahs)} آية`
+                : `${item.totalAyahs} ${appLang === 'en' ? 'verses' : 'versets'}`}
+            </Text>
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={10}
+              innerBackgroundColor={theme.badgeBg}
+            >
+              <View style={styles.readPillInner}>
+                <Text style={[styles.readPillText, { color: '#f2e7d2' }, isRTL && { writingDirection: 'rtl' }]}>
+                  {isRTL ? 'قراءة الجزء' : appLang === 'en' ? 'Read Juz →' : 'Lire ce Juz →'}
+                </Text>
+              </View>
+            </GoldBorderCard>
+          </View>
+        </GoldBorderCard>
+      </TouchableOpacity>
+    );
+  },
   (prev, next) =>
     prev.item.juzNumber === next.item.juzNumber &&
     prev.theme.bg === next.theme.bg &&
-    prev.translationLang === next.translationLang
+    prev.appLang === next.appLang
 );
 
 interface HizbCardRowProps {
   item: HizbMeta;
   theme: any;
-  translationLang: QuranTranslationLang;
+  appLang: SupportedLanguage;
   onPress: (surah: number, ayah: number) => void;
 }
 
 const HizbCardRow = React.memo<HizbCardRowProps>(
-  ({ item, theme, translationLang, onPress }) => (
-    <TouchableOpacity
-      onPress={() => onPress(item.start.surah, item.start.ayah)}
-      activeOpacity={0.75}
-      style={{ marginBottom: 12 }}
-    >
-      <GoldBorderCard
-        borderWidth={1.5}
-        borderRadius={16}
-        innerBackgroundColor={theme.card}
-        contentStyle={styles.structureCardInner}
+  ({ item, theme, appLang, onPress }) => {
+    const isRTL = appLang === 'ar';
+    const surahMeta = getSurahMeta(item.start.surah);
+    const surahName = isRTL
+      ? item.surahNameAr
+      : appLang === 'en'
+        ? surahMeta?.english ?? item.surahName
+        : surahMeta?.french ?? item.surahName;
+
+    return (
+      <TouchableOpacity
+        onPress={() => onPress(item.start.surah, item.start.ayah)}
+        activeOpacity={0.75}
+        style={{ marginBottom: 12 }}
       >
-        <View style={styles.structureCardTop}>
-          <GoldBorderCard
-            borderWidth={1}
-            borderRadius={10}
-            innerBackgroundColor={theme.isDark ? '#2b2416' : '#fdf8ee'}
-          >
-            <View style={styles.structureBadgeInner}>
-              <Text style={[styles.structureBadgeText, { color: theme.isDark ? theme.goldLight : '#835e24' }]}>
-                Hizb {item.hizbNumber}
-              </Text>
-            </View>
-          </GoldBorderCard>
-          <Text style={[styles.structureArabicTitle, { color: theme.textPrimary }]}>
-            {item.surahNameAr}
+        <GoldBorderCard
+          borderWidth={1.5}
+          borderRadius={16}
+          innerBackgroundColor={theme.card}
+          contentStyle={styles.structureCardInner}
+        >
+          <View style={[styles.structureCardTop, isRTL && { flexDirection: 'row-reverse' }]}>
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={10}
+              innerBackgroundColor={theme.isDark ? '#2b2416' : '#fdf8ee'}
+            >
+              <View style={styles.structureBadgeInner}>
+                <Text style={[styles.structureBadgeText, { color: theme.isDark ? theme.goldLight : '#835e24' }]}>
+                  {isRTL ? `الحزب ${toArabicDigits(item.hizbNumber)}` : `Hizb ${item.hizbNumber}`}
+                </Text>
+              </View>
+            </GoldBorderCard>
+            <Text style={[styles.structureArabicTitle, { color: theme.textPrimary }, isRTL && { textAlign: 'right', writingDirection: 'rtl' }]}>
+              {item.surahNameAr}
+            </Text>
+          </View>
+
+          <Text style={[styles.structureDesc, { color: theme.textSecondary }, isRTL && { textAlign: 'right', writingDirection: 'rtl' }]}>
+            {isRTL
+              ? `سورة ${surahName} · الآية ${toArabicDigits(item.start.ayah)} · الجزء ${toArabicDigits(item.juzNumber)}`
+              : `${surahName} — ${appLang === 'en' ? `Verse ${item.start.ayah}` : `Verset ${item.start.ayah}`} · Juz ${item.juzNumber}`}
           </Text>
-        </View>
 
-        <Text style={[styles.structureDesc, { color: theme.textSecondary }]}>
-          {item.surahName} — {translationLang === 'ar_only' ? `الآية ${item.start.ayah}` : translationLang === 'en' ? `Verse ${item.start.ayah}` : `Verset ${item.start.ayah}`} · Juz {item.juzNumber}
-        </Text>
-
-        <View style={styles.structureFooter}>
-          <GoldBorderCard
-            borderWidth={1}
-            borderRadius={10}
-            innerBackgroundColor={theme.badgeBg}
-          >
-            <View style={styles.readPillInner}>
-              <Text style={[styles.readPillText, { color: '#f2e7d2' }]}>
-                {translationLang === 'ar_only' ? 'فتح الحزب ←' : translationLang === 'en' ? 'Open Hizb →' : 'Ouvrir ce Hizb →'}
-              </Text>
-            </View>
-          </GoldBorderCard>
-        </View>
-      </GoldBorderCard>
-    </TouchableOpacity>
-  ),
+          <View style={[styles.structureFooter, isRTL && { flexDirection: 'row-reverse' }]}>
+            <GoldBorderCard
+              borderWidth={1}
+              borderRadius={10}
+              innerBackgroundColor={theme.badgeBg}
+            >
+              <View style={styles.readPillInner}>
+                <Text style={[styles.readPillText, { color: '#f2e7d2' }, isRTL && { writingDirection: 'rtl' }]}>
+                  {isRTL ? 'فتح الحزب' : appLang === 'en' ? 'Open Hizb →' : 'Ouvrir ce Hizb →'}
+                </Text>
+              </View>
+            </GoldBorderCard>
+          </View>
+        </GoldBorderCard>
+      </TouchableOpacity>
+    );
+  },
   (prev, next) =>
     prev.item.hizbNumber === next.item.hizbNumber &&
     prev.theme.bg === next.theme.bg &&
-    prev.translationLang === next.translationLang
+    prev.appLang === next.appLang
 );
 
 interface SajdaCardRowProps {
   item: SajdaItem;
   theme: any;
+  appLang: SupportedLanguage;
   translationLang: QuranTranslationLang;
   arabicFontSize: number;
   translationFontSize: number;
@@ -259,6 +282,7 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
   ({
     item,
     theme,
+    appLang,
     translationLang,
     arabicFontSize,
     translationFontSize,
@@ -266,15 +290,22 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
     onTogglePlay,
     onJumpToAyah,
   }) => {
+    const isRTL = appLang === 'ar';
+    const surahName = isRTL
+      ? item.surahNameAr
+      : appLang === 'en'
+        ? getSurahMeta(item.surahNumber)?.english ?? item.surahName
+        : item.surahNameFr;
+
     return (
-      <View style={{ marginBottom: 12 }}>
-        <GoldBorderCard
-          borderWidth={1.5}
-          borderRadius={16}
-          innerBackgroundColor={theme.card}
-          contentStyle={styles.structureCardInner}
-        >
-          <View style={styles.structureCardTop}>
+        <View style={{ marginBottom: 12 }}>
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={16}
+            innerBackgroundColor={theme.card}
+            contentStyle={styles.structureCardInner}
+          >
+            <View style={[styles.structureCardTop, isRTL && { flexDirection: 'row-reverse' }]}>
             <GoldBorderCard
               borderWidth={1}
               borderRadius={10}
@@ -282,7 +313,7 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
             >
               <View style={styles.structureBadgeInner}>
                 <Text style={[styles.structureBadgeText, { color: theme.isDark ? '#f8e8ac' : '#835e24' }]}>
-                  ۩ Sajda #{item.id}
+                  {isRTL ? `۩ سجدة ${toArabicDigits(item.id)}` : `۩ Sajda #${item.id}`}
                 </Text>
               </View>
             </GoldBorderCard>
@@ -308,14 +339,14 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
                   ]}
                 >
                   {item.isObligatory
-                    ? translationLang === 'ar_only'
+                    ? isRTL
                       ? 'واجبة'
-                      : translationLang === 'en'
+                      : appLang === 'en'
                       ? 'Obligatory'
                       : 'Obligatoire'
-                    : translationLang === 'ar_only'
+                    : isRTL
                     ? 'مستحبة'
-                    : translationLang === 'en'
+                    : appLang === 'en'
                     ? 'Recommended'
                     : 'Recommandée'}
                 </Text>
@@ -323,20 +354,16 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
             </GoldBorderCard>
 
             <Text
-              style={[styles.structureArabicTitle, { color: theme.textPrimary }]}
+              style={[styles.structureArabicTitle, { color: theme.textPrimary }, isRTL && { textAlign: 'right', writingDirection: 'rtl' }]}
             >
-              {item.surahNameAr} ({item.ayahNumber})
+              {item.surahNameAr} ({isRTL ? toArabicDigits(item.ayahNumber) : item.ayahNumber})
             </Text>
           </View>
 
-          <Text style={[styles.structureDesc, { color: theme.textSecondary }]}>
-            {item.surahName} ({translationLang === 'en' ? (getSurahMeta(item.surahNumber)?.english || item.surahName) : item.surahNameFr}) —{' '}
-            {translationLang === 'ar_only'
-              ? `الآية ${item.ayahNumber}`
-              : translationLang === 'en'
-              ? `Verse ${item.ayahNumber}`
-              : `Verset ${item.ayahNumber}`}{' '}
-            · Juz {item.juzNumber}
+          <Text style={[styles.structureDesc, { color: theme.textSecondary }, isRTL && { textAlign: 'right', writingDirection: 'rtl' }]}>
+            {isRTL
+              ? `سورة ${surahName} · الآية ${toArabicDigits(item.ayahNumber)} · الجزء ${toArabicDigits(item.juzNumber)}`
+              : `${surahName} — ${appLang === 'en' ? `Verse ${item.ayahNumber}` : `Verset ${item.ayahNumber}`} · Juz ${item.juzNumber}`}
           </Text>
 
           <Text
@@ -369,7 +396,7 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
             </Text>
           )}
 
-          <View style={styles.sajdaFooterRow}>
+          <View style={[styles.sajdaFooterRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <GoldBorderCard
               borderWidth={1}
               borderRadius={10}
@@ -398,12 +425,12 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
                   ]}
                 >
                   {isPlayingThis
-                    ? translationLang === 'ar_only'
+                    ? isRTL
                       ? 'إيقاف'
                       : 'Pause'
-                    : translationLang === 'ar_only'
+                    : isRTL
                     ? 'استماع'
-                    : translationLang === 'en'
+                    : appLang === 'en'
                     ? 'Listen'
                     : 'Écouter'}
                 </Text>
@@ -426,9 +453,9 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
                     { color: '#f2e7d2' },
                   ]}
                 >
-                  {translationLang === 'ar_only'
-                    ? 'قراءة في السورة ←'
-                    : translationLang === 'en'
+                  {isRTL
+                    ? 'قراءة في السورة'
+                    : appLang === 'en'
                     ? 'Read in surah →'
                     : 'Lire dans la sourate →'}
                 </Text>
@@ -445,12 +472,14 @@ const SajdaCardRow = React.memo<SajdaCardRowProps>(
     prev.arabicFontSize === next.arabicFontSize &&
     prev.translationFontSize === next.translationFontSize &&
     prev.translationLang === next.translationLang &&
+    prev.appLang === next.appLang &&
     prev.theme.bg === next.theme.bg
 );
 
 interface FavoriteCardRowProps {
   item: QuranBookmark;
   theme: any;
+  appLang: SupportedLanguage;
   translationLang: QuranTranslationLang;
   onRemove: (surahNumber: number, ayahNumber: number) => void;
   onPlay: (surahNumber: number, ayahNumber: number) => void;
@@ -458,7 +487,15 @@ interface FavoriteCardRowProps {
 }
 
 const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
-  ({ item, theme, translationLang, onRemove, onPlay, onJumpToAyah }) => (
+  ({ item, theme, appLang, translationLang, onRemove, onPlay, onJumpToAyah }) => {
+    const isRTL = appLang === 'ar';
+    const surahName = isRTL
+      ? getSurahMeta(item.surahNumber)?.arabic ?? item.surahNameAr
+      : appLang === 'en'
+        ? getSurahMeta(item.surahNumber)?.english ?? item.surahName
+        : getSurahMeta(item.surahNumber)?.french ?? item.surahName;
+
+    return (
     <View style={{ marginBottom: 12 }}>
       <GoldBorderCard
         borderWidth={1.5}
@@ -466,7 +503,7 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
         innerBackgroundColor={theme.card}
         contentStyle={styles.structureCardInner}
       >
-        <View style={styles.structureCardTop}>
+        <View style={[styles.structureCardTop, isRTL && { flexDirection: 'row-reverse' }]}>
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
@@ -474,7 +511,9 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
           >
             <View style={styles.structureBadgeInner}>
               <Text style={[styles.structureBadgeText, { color: '#F2E7D2' }]}>
-                {item.surahName} {item.ayahNumber}
+                {isRTL
+                  ? `سورة ${surahName} · ${toArabicDigits(item.ayahNumber)}`
+                  : `${surahName} ${item.ayahNumber}`}
               </Text>
             </View>
           </GoldBorderCard>
@@ -503,7 +542,7 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
           </Text>
         )}
 
-        <View style={styles.structureFooter}>
+        <View style={[styles.structureFooter, isRTL && { flexDirection: 'row-reverse' }]}>
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
@@ -515,7 +554,7 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
             >
               <Ionicons name="play" size={14} color="#f2e7d2" />
               <Text style={[styles.favActionBtnText, { color: '#f2e7d2' }]}>
-                {translationLang === 'ar_only' ? 'استماع' : translationLang === 'en' ? 'Play' : 'Écouter'}
+                {isRTL ? 'استماع' : appLang === 'en' ? 'Play' : 'Écouter'}
               </Text>
             </TouchableOpacity>
           </GoldBorderCard>
@@ -530,17 +569,19 @@ const FavoriteCardRow = React.memo<FavoriteCardRowProps>(
               onPress={() => onJumpToAyah(item.surahNumber, item.ayahNumber)}
             >
               <Text style={[styles.favActionBtnText, { color: '#f2e7d2' }]}>
-                {translationLang === 'ar_only' ? 'قراءة في السورة ←' : translationLang === 'en' ? 'Read in Surah →' : 'Lire dans la sourate →'}
+                {isRTL ? 'قراءة في السورة' : appLang === 'en' ? 'Read in Surah →' : 'Lire dans la sourate →'}
               </Text>
             </TouchableOpacity>
           </GoldBorderCard>
         </View>
-      </GoldBorderCard>
-    </View>
-  ),
+        </GoldBorderCard>
+      </View>
+    );
+  },
   (prev, next) =>
     prev.item.id === next.item.id &&
     prev.theme.bg === next.theme.bg &&
+    prev.appLang === next.appLang &&
     prev.translationLang === next.translationLang
 );
 
@@ -1474,11 +1515,11 @@ export const QuranModal: React.FC<Props> = ({
       <JuzCardRow
         item={item}
         theme={theme}
-        translationLang={translationLang}
+        appLang={appLang}
         onPress={handleJumpToAyah}
       />
     ),
-    [theme, translationLang, handleJumpToAyah]
+    [theme, appLang, handleJumpToAyah]
   );
 
   const keyExtractorJuz = useCallback((item: JuzMeta) => String(item.juzNumber), []);
@@ -1489,11 +1530,11 @@ export const QuranModal: React.FC<Props> = ({
       <HizbCardRow
         item={item}
         theme={theme}
-        translationLang={translationLang}
+        appLang={appLang}
         onPress={handleJumpToAyah}
       />
     ),
-    [theme, translationLang, handleJumpToAyah]
+    [theme, appLang, handleJumpToAyah]
   );
 
   const keyExtractorHizb = useCallback((item: HizbMeta) => String(item.hizbNumber), []);
@@ -1510,6 +1551,7 @@ export const QuranModal: React.FC<Props> = ({
         <SajdaCardRow
           item={item}
           theme={theme}
+          appLang={appLang}
           translationLang={translationLang}
           arabicFontSize={arabicFontSize}
           translationFontSize={translationFontSize}
@@ -1524,6 +1566,7 @@ export const QuranModal: React.FC<Props> = ({
       audio.surahNumber,
       audio.ayahNumber,
       theme,
+      appLang,
       translationLang,
       arabicFontSize,
       translationFontSize,
@@ -1547,13 +1590,14 @@ export const QuranModal: React.FC<Props> = ({
       <FavoriteCardRow
         item={item}
         theme={theme}
+        appLang={appLang}
         translationLang={translationLang}
         onRemove={handleRemoveFavorite}
         onPlay={handlePlayAyah}
         onJumpToAyah={handleJumpToAyah}
       />
     ),
-    [theme, translationLang, handleRemoveFavorite, handlePlayAyah, handleJumpToAyah]
+    [theme, appLang, translationLang, handleRemoveFavorite, handlePlayAyah, handleJumpToAyah]
   );
 
   const keyExtractorFavorite = useCallback((item: QuranBookmark) => item.id, []);
@@ -1604,7 +1648,7 @@ export const QuranModal: React.FC<Props> = ({
               style={styles.navBtn}
               onPress={onClose}
               activeOpacity={0.7}
-              accessibilityLabel="Fermer le Coran"
+              accessibilityLabel={isRTL ? 'إغلاق القرآن الكريم' : appLang === 'en' ? 'Close the Quran' : 'Fermer le Coran'}
             >
               <Ionicons name={isRTL ? "arrow-forward" : "arrow-back"} size={20} color="#F2E7D2" />
             </TouchableOpacity>
@@ -1685,39 +1729,39 @@ export const QuranModal: React.FC<Props> = ({
         {readingMode === 'mushaf' && (
           <View style={[styles.mushafLinearBar, isRTL && { flexDirection: 'row-reverse' }]}>
             {/* Récitateur (Bouton doré plein avec GoldBorderCard identique au lecteur) */}
-            <GoldBorderCard
-              borderWidth={2}
-              borderRadius={20}
-              glow={true}
-              innerBackgroundColor={theme.gold}
-            >
-              <TouchableOpacity
-                style={styles.mushafCircleBtnInner}
-                onPress={() => setIsReciterPickerVisible(true)}
-                activeOpacity={0.7}
-                accessibilityLabel="Changer de récitateur"
+            <View style={[styles.mushafSideActions, isRTL && { flexDirection: 'row-reverse' }]}>
+              <GoldBorderCard
+                borderWidth={2}
+                borderRadius={20}
+                glow={true}
+                innerBackgroundColor={theme.gold}
               >
-                <Ionicons name="mic-outline" size={18} color="#081c15" />
-              </TouchableOpacity>
-            </GoldBorderCard>
+                <TouchableOpacity
+                  style={styles.mushafCircleBtnInner}
+                  onPress={() => setIsReciterPickerVisible(true)}
+                  activeOpacity={0.7}
+                  accessibilityLabel={isRTL ? 'تغيير القارئ' : appLang === 'en' ? 'Change reciter' : 'Changer de récitateur'}
+                >
+                  <Ionicons name="mic-outline" size={18} color="#081c15" />
+                </TouchableOpacity>
+              </GoldBorderCard>
 
-            {/* Bouton Objectif Khatmah en mode Mushaf */}
-            <GoldBorderCard
-              borderWidth={1.5}
-              borderRadius={18}
-              innerBackgroundColor={theme.badgeBg}
-              glow={true}
-              style={{ marginLeft: 6 }}
-            >
-              <TouchableOpacity
-                style={styles.mushafCircleBtnInner}
-                onPress={() => setIsKhatmahModalVisible(true)}
-                activeOpacity={0.7}
-                accessibilityLabel="Objectif Khatmah"
+              <GoldBorderCard
+                borderWidth={1.5}
+                borderRadius={18}
+                innerBackgroundColor={theme.badgeBg}
+                glow={true}
               >
-                <Ionicons name="flag" size={16} color="#F2E7D2" />
-              </TouchableOpacity>
-            </GoldBorderCard>
+                <TouchableOpacity
+                  style={styles.mushafCircleBtnInner}
+                  onPress={() => setIsKhatmahModalVisible(true)}
+                  activeOpacity={0.7}
+                  accessibilityLabel={isRTL ? 'هدف ختم القرآن' : appLang === 'en' ? 'Khatmah goal' : 'Objectif Khatmah'}
+                >
+                  <Ionicons name="flag" size={16} color="#F2E7D2" />
+                </TouchableOpacity>
+              </GoldBorderCard>
+            </View>
 
             {/* Groupe central: Bouton pagination précédent ‹ + Badge interactif + Bouton pagination suivant › */}
             <View style={[styles.mushafPageNavGroup, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -1728,7 +1772,7 @@ export const QuranModal: React.FC<Props> = ({
                 disabled={mushafPage <= 1}
                 activeOpacity={0.7}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityLabel="Page précédente"
+                accessibilityLabel={isRTL ? 'الصفحة السابقة' : appLang === 'en' ? 'Previous page' : 'Page précédente'}
               >
                 <Ionicons
                   name={isRTL ? "chevron-forward" : "chevron-back"}
@@ -1742,7 +1786,7 @@ export const QuranModal: React.FC<Props> = ({
                 style={styles.mushafPageJumpBadge}
                 onPress={() => mushafReaderRef.current?.openJumpModal()}
                 activeOpacity={0.8}
-                accessibilityLabel="Aller à une page du Mushaf"
+                accessibilityLabel={isRTL ? 'الانتقال إلى صفحة في المصحف' : appLang === 'en' ? 'Go to a Mushaf page' : 'Aller à une page du Mushaf'}
               >
                 <GoldBorderCard
                   borderWidth={1.5}
@@ -1752,10 +1796,14 @@ export const QuranModal: React.FC<Props> = ({
                   contentStyle={styles.mushafBadgeContent}
                 >
                   <Text style={[styles.mushafBadgeText, { color: '#F2E7D2' }]}>
-                    {mushafPrimarySurah ? `سورة ${mushafPrimarySurah.arabic}` : `Page ${mushafPage}`}
+                    {mushafPrimarySurah ? `سورة ${mushafPrimarySurah.arabic}` : isRTL ? `صفحة ${toArabicDigits(mushafPage)}` : appLang === 'en' ? `Page ${mushafPage}` : `Page ${mushafPage}`}
                   </Text>
-                  <Text style={[styles.mushafBadgeSubText, { color: '#F2E7D2' }]}>
-                    Page {mushafPage} / 604 ▾
+                  <Text style={[styles.mushafBadgeSubText, { color: '#F2E7D2' }, isRTL && { writingDirection: 'ltr' }]}>
+                    {isRTL
+                      ? `صفحة ${toArabicDigits(mushafPage)} / ${toArabicDigits(604)} ▾`
+                      : appLang === 'en'
+                      ? `Page ${mushafPage} / 604 ▾`
+                      : `Page ${mushafPage} / 604 ▾`}
                   </Text>
                 </GoldBorderCard>
               </TouchableOpacity>
@@ -1767,7 +1815,7 @@ export const QuranModal: React.FC<Props> = ({
                 disabled={mushafPage >= 604}
                 activeOpacity={0.7}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityLabel="Page suivante"
+                accessibilityLabel={isRTL ? 'الصفحة التالية' : appLang === 'en' ? 'Next page' : 'Page suivante'}
               >
                 <Ionicons
                   name={isRTL ? "chevron-back" : "chevron-forward"}
@@ -1808,6 +1856,7 @@ export const QuranModal: React.FC<Props> = ({
             <MushafReader
               ref={mushafReaderRef}
               initialPage={mushafPage}
+              language={appLang}
               hideQuickBar={true}
               onPageChange={handleMushafPageChange}
               activeSurah={audio.surahNumber ?? undefined}
@@ -2121,12 +2170,12 @@ export const QuranModal: React.FC<Props> = ({
                     <View style={styles.emptySearchContainer}>
                       <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
                       <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
-                        {translationLang === 'ar_only' ? 'لا توجد أجزاء مطابقة' : translationLang === 'en' ? 'No matching Juz' : 'Aucun Juz correspondant'}
+                        {isRTL ? 'لا توجد أجزاء مطابقة' : appLang === 'en' ? 'No matching Juz' : 'Aucun Juz correspondant'}
                       </Text>
                       <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
-                        {translationLang === 'ar_only'
+                        {isRTL
                           ? `لا يوجد جزء يطابق "${currentTabQuery}"`
-                          : translationLang === 'en'
+                          : appLang === 'en'
                           ? `No Juz matches "${currentTabQuery}"`
                           : `Aucun Juz ne correspond à « ${currentTabQuery} »`}
                       </Text>
@@ -2136,7 +2185,7 @@ export const QuranModal: React.FC<Props> = ({
                         activeOpacity={0.8}
                       >
                         <Text style={styles.clearFilterBtnText}>
-                          {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                          {isRTL ? 'إلغاء البحث' : appLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -2168,12 +2217,12 @@ export const QuranModal: React.FC<Props> = ({
                     <View style={styles.emptySearchContainer}>
                       <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
                       <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
-                        {translationLang === 'ar_only' ? 'لا توجد أحزاب مطابقة' : translationLang === 'en' ? 'No matching Hizb' : 'Aucun Hizb correspondant'}
+                        {isRTL ? 'لا توجد أحزاب مطابقة' : appLang === 'en' ? 'No matching Hizb' : 'Aucun Hizb correspondant'}
                       </Text>
                       <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
-                        {translationLang === 'ar_only'
+                        {isRTL
                           ? `لا يوجد حزب يطابق "${currentTabQuery}"`
-                          : translationLang === 'en'
+                          : appLang === 'en'
                           ? `No Hizb matches "${currentTabQuery}"`
                           : `Aucun Hizb ne correspond à « ${currentTabQuery} »`}
                       </Text>
@@ -2183,7 +2232,7 @@ export const QuranModal: React.FC<Props> = ({
                         activeOpacity={0.8}
                       >
                         <Text style={styles.clearFilterBtnText}>
-                          {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                          {isRTL ? 'إلغاء البحث' : appLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -2215,12 +2264,12 @@ export const QuranModal: React.FC<Props> = ({
                     <View style={styles.emptySearchContainer}>
                       <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
                       <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
-                        {translationLang === 'ar_only' ? 'لا توجد سجدات مطابقة' : translationLang === 'en' ? 'No matching Sajdah' : 'Aucune prosternation correspondante'}
+                        {isRTL ? 'لا توجد سجدات مطابقة' : appLang === 'en' ? 'No matching Sajdah' : 'Aucune prosternation correspondante'}
                       </Text>
                       <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
-                        {translationLang === 'ar_only'
+                        {isRTL
                           ? `لم يتم العثور على سجدة مطابقة لـ "${currentTabQuery}"`
-                          : translationLang === 'en'
+                          : appLang === 'en'
                           ? `No Sajdah found for "${currentTabQuery}"`
                           : `Aucune prosternation trouvée pour « ${currentTabQuery} »`}
                       </Text>
@@ -2230,7 +2279,7 @@ export const QuranModal: React.FC<Props> = ({
                         activeOpacity={0.8}
                       >
                         <Text style={styles.clearFilterBtnText}>
-                          {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                          {isRTL ? 'إلغاء البحث' : appLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -2257,16 +2306,16 @@ export const QuranModal: React.FC<Props> = ({
                     </View>
                   </GoldBorderCard>
                   <Text style={[styles.emptyFavoritesTitle, { color: theme.textPrimary }]}>
-                    {translationLang === 'ar_only'
+                    {isRTL
                       ? 'لا توجد آيات في المفضلة'
-                      : translationLang === 'en'
+                      : appLang === 'en'
                       ? 'No bookmarked verses'
                       : 'Aucun verset dans vos favoris'}
                   </Text>
                   <Text style={[styles.emptyFavoritesDesc, { color: theme.textSecondary }]}>
-                    {translationLang === 'ar_only'
+                    {isRTL
                       ? 'اضغط على أيقونة الإشارة المرجعية بجانب أي آية أثناء القراءة لإضافتها هنا.'
-                      : translationLang === 'en'
+                      : appLang === 'en'
                       ? 'Tap the bookmark icon on any verse during reading to save it here for quick access.'
                       : "Appuyez sur l'icône de marque-page à côté de n'importe quel verset pour l'ajouter à vos favoris."}
                   </Text>
@@ -2291,12 +2340,12 @@ export const QuranModal: React.FC<Props> = ({
                       <View style={styles.emptySearchContainer}>
                         <Ionicons name="search-outline" size={38} color={theme.textSecondary} />
                         <Text style={[styles.emptySearchTitle, { color: theme.textPrimary }]}>
-                          {translationLang === 'ar_only' ? 'لا توجد نتائج في المفضلة' : translationLang === 'en' ? 'No matching bookmarks' : 'Aucun favori correspondant'}
+                          {isRTL ? 'لا توجد نتائج في المفضلة' : appLang === 'en' ? 'No matching bookmarks' : 'Aucun favori correspondant'}
                         </Text>
                         <Text style={[styles.emptySearchSubtitle, { color: theme.textSecondary }]}>
-                          {translationLang === 'ar_only'
+                          {isRTL
                             ? `لا يوجد في المفضلة ما يطابق "${currentTabQuery}"`
-                            : translationLang === 'en'
+                            : appLang === 'en'
                             ? `No bookmarks match "${currentTabQuery}"`
                             : `Aucun de vos favoris ne correspond à « ${currentTabQuery} »`}
                         </Text>
@@ -2306,7 +2355,7 @@ export const QuranModal: React.FC<Props> = ({
                           activeOpacity={0.8}
                         >
                           <Text style={styles.clearFilterBtnText}>
-                            {translationLang === 'ar_only' ? 'إلغاء البحث' : translationLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
+                            {isRTL ? 'إلغاء البحث' : appLang === 'en' ? 'Clear search' : 'Effacer la recherche'}
                           </Text>
                         </TouchableOpacity>
                       </View>
@@ -2750,6 +2799,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 4,
     backgroundColor: 'transparent',
+  },
+  mushafSideActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   mushafPageNavGroup: {
     flexDirection: 'row',

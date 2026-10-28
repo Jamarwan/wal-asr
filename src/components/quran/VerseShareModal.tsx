@@ -15,6 +15,7 @@ import * as Sharing from 'expo-sharing';
 import { useTheme } from '../../theme/ThemeContext';
 import { GoldBorderCard } from '../GoldBorderCard';
 import { getSurahMeta } from '../../quran/surahsCatalog';
+import { formatQuranReference } from '../../lib/i18n/translations';
 
 interface VerseShareModalProps {
   visible: boolean;
@@ -48,6 +49,8 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
 
   const cardRef = useRef<View>(null);
   const surahMeta = getSurahMeta(surahNumber);
+  const isRTL = language === 'ar';
+  const verseReference = formatQuranReference(surahNumber, ayahNumber, isRTL);
   const effectiveTranslation = language === 'ar'
     ? ''
     : ((language === 'en' ? translationEn : translationFr) || translationFr || translationEn || '');
@@ -98,13 +101,13 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
     if (includeTranslation && effectiveTranslation) {
       message += `"${effectiveTranslation}"\n\n`;
     }
-    message += `— ${surahPrefix} ${surahTranslated}${language === 'ar' ? '' : ` (${surahMeta?.romanized || ''})`} [${surahNumber}:${ayahNumber}]\n`;
+    message += `— ${surahPrefix} ${surahTranslated}${language === 'ar' ? '' : ` (${surahMeta?.romanized || ''})`} [${verseReference}]\n`;
     message += watermarkShared;
 
     try {
       await Share.share({
         message,
-        title: `${surahPrefix} ${language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} (${surahNumber}:${ayahNumber}) - Wal-Asr`,
+        title: `${surahPrefix} ${language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} (${verseReference}) - Wal-Asr`,
       });
     } catch (err) {
       console.warn('[VerseShareModal] Erreur partage texte:', err);
@@ -128,13 +131,13 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
       if (isAvailable) {
         await Sharing.shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: `${surahPrefix} ${language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} (${surahNumber}:${ayahNumber}) - Wal-Asr`,
+          dialogTitle: `${surahPrefix} ${language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} (${verseReference}) - Wal-Asr`,
           UTI: 'public.png',
         });
       } else {
         await Share.share({
           url: uri,
-          message: `${surahPrefix} ${language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} (${surahNumber}:${ayahNumber})\n${language === 'ar' ? '✦ مشارك عبر والعصر' : language === 'en' ? '✦ Shared from Wal-Asr' : '✦ Partagé depuis Wal-Asr'}`,
+          message: `${surahPrefix} ${language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} (${verseReference})\n${language === 'ar' ? '✦ مشارك عبر والعصر' : language === 'en' ? '✦ Shared from Wal-Asr' : '✦ Partagé depuis Wal-Asr'}`,
         });
       }
     } catch (error) {
@@ -348,7 +351,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                           style={[styles.surahTagText, { color: themeColors.badgeText }]}
                           numberOfLines={1}
                         >
-                          {language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate'} {language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} · {surahNumber}:{ayahNumber}
+                          {language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate'} {language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} · {verseReference}
                         </Text>
                       </View>
 
@@ -384,7 +387,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                   ) : null}
                   <View style={[styles.textPreviewDivider, { borderTopColor: theme.line }]} />
                   <Text style={[styles.textPreviewMeta, { color: theme.gold }]}>
-                    — {language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate'} {language === 'ar' ? (surahMeta?.arabic || '') : language === 'en' ? (surahMeta?.english || '') : (surahMeta?.french || '')} {language === 'ar' ? '' : ` (${surahMeta?.romanized || ''})`} [{surahNumber}:{ayahNumber}]
+                    — {language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate'} {language === 'ar' ? (surahMeta?.arabic || '') : language === 'en' ? (surahMeta?.english || '') : (surahMeta?.french || '')} {language === 'ar' ? '' : ` (${surahMeta?.romanized || ''})`} [{verseReference}]
                   </Text>
                   <Text style={[styles.textPreviewWatermark, { color: theme.textMuted }]}>
                     {language === 'ar' ? '✦ مشارك عبر والعصر' : language === 'en' ? '✦ Shared from Wal-Asr' : '✦ Partagé depuis Wal-Asr'}

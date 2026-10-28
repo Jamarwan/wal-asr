@@ -12,7 +12,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { GoldBorderCard } from './GoldBorderCard';
 import { VerseShareModal } from './quran/VerseShareModal';
 import { useQuranAudio } from '../quran/useQuranAudio';
-import { toArabicDigits } from '../lib/i18n/translations';
+import { formatQuranReference } from '../lib/i18n/translations';
 import { SURAH_LOADERS } from '../quran/surahLoaders';
 
 const SURAH_NUMBER = 39;
@@ -132,8 +132,8 @@ export const ZumarVerseCard: React.FC<ZumarVerseCardProps> = ({
               <Text style={[styles.refSurah, { color: theme.gold }]}>
                 {language === 'ar' ? 'سورة الزمر' : language === 'en' ? 'Surah Az-Zumar' : 'Sourate Az-Zumar'}
               </Text>
-              <Text style={[styles.refAyah, { color: theme.textMuted }]}>
-                · {isRTL ? `${toArabicDigits(SURAH_NUMBER)}:${toArabicDigits(AYAH_NUMBER)}` : `${SURAH_NUMBER}:${AYAH_NUMBER}`}
+              <Text style={[styles.refAyah, { color: theme.textMuted }, isRTL && { writingDirection: 'ltr' }]}>
+                {isRTL ? formatQuranReference(SURAH_NUMBER, AYAH_NUMBER, true) : `· ${formatQuranReference(SURAH_NUMBER, AYAH_NUMBER)}`}
               </Text>
             </View>
 
