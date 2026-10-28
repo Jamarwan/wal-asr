@@ -17,6 +17,7 @@ Cette version harmonise l'interface arabe et le sens RTL dans le Coran, les cart
 - Harmonisation du sens RTL et des traductions arabes dans les reglages, les cartes du Coran, la Zakat, la boussole et les affichages associes.
 - Correction de l'ordre des options dans les reglages de la sphere celeste en arabe.
 - Le titre du widget et les noms des themes disposent de libelles arabes coherents, avec les chiffres arabo-indiens.
+- Les dates gregoriennes des rubans de concordance du calendrier utilisent aussi les chiffres arabo-indiens en arabe.
 
 ---
 

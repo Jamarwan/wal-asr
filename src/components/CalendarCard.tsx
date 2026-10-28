@@ -729,8 +729,10 @@ export function CalendarCard({
                   >
                     {hijriYearOverview.months.map((m) => {
                       const isSelected = m.monthIndex === hijri.monthIndex;
-                      const startStr = `${m.startDate.getUTCDate()} ${monthsShort[m.startDate.getUTCMonth()]}`;
-                      const endStr = `${m.endDate.getUTCDate()} ${monthsShort[m.endDate.getUTCMonth()]}`;
+                      const startDay = m.startDate.getUTCDate();
+                      const endDay = m.endDate.getUTCDate();
+                      const startStr = `${language === 'ar' ? toArabicDigits(startDay) : startDay} ${monthsShort[m.startDate.getUTCMonth()]}`;
+                      const endStr = `${language === 'ar' ? toArabicDigits(endDay) : endDay} ${monthsShort[m.endDate.getUTCMonth()]}`;
                       const monthName = language === 'ar' ? m.monthNameAr : language === 'en' ? m.monthNameEn : m.monthNameFr;
                       const daysLabel = language === 'ar' ? `${toArabicDigits(m.daysInMonth)} ج` : `${m.daysInMonth} j`;
 
@@ -854,7 +856,7 @@ export function CalendarCard({
                             </Text>
                           </View>
                           <Text style={[styles.pillGregSpan, { color: isSelected ? theme.textPrimary : theme.textSecondary }]}>
-                            {item.gregSpan}
+                            {language === 'ar' ? toArabicDigits(item.gregSpan) : item.gregSpan}
                           </Text>
                         </>
                       );
