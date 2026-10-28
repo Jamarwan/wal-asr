@@ -145,21 +145,17 @@ jobs:
             echo "body_path=RELEASE_NOTES.md" >> $GITHUB_OUTPUT
           fi
 
-      - name: 🧹 Nettoyage des anciens assets superflus de la Release
+      - name: 🗑️ Suppression de la Release existante avant republication
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.release_tag.outputs.tag }}"
-          echo "Vérification des assets attachés à la release $TAG..."
-          ALLOWED="walasr.apk walasr.apk.sha256 walasr-etudes-doctrinales.zip Certitude_Debut_Veritable_Asr.pdf Prosternation_Des_Ombres_Asal_Et_Asr.pdf Temps_Maximums_Des_Prieres.pdf Determination_True_Beginning_Asr_Prayer.pdf Jurisprudential_Guide_Prayer_Time_Limits.pdf Prostration_Shadows_Afternoon_Asal.pdf Tahdid_al-Bidaya_al-Haqiqiyya_Salat_al-Asr.pdf Sujud_al-Zilal_fi_al-Asal.pdf Dalil_al-Awqat_al-Quswa_li-al-Salawat.pdf"
-          
-          ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
-          for asset in $ASSETS; do
-            if ! echo "$ALLOWED" | grep -F -q "$asset"; then
-              echo "Suppression de l'asset superflu / ancien : $asset"
-              gh release delete-asset "$TAG" "$asset" -y 2>/dev/null || true
-            fi
-          done
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Suppression de la publication existante $TAG avant sa recréation."
+            gh release delete "$TAG" --yes
+          else
+            echo "Aucune publication existante pour $TAG."
+          fi
 
       - name: 🎉 Publication automatique sur GitHub Releases
         uses: softprops/action-gh-release@v2
