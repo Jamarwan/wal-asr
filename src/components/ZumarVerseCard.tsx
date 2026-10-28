@@ -209,6 +209,7 @@ export const ZumarVerseCard: React.FC<ZumarVerseCardProps> = ({
         arabicText={ARABIC_TEXT}
         translationFr={TRANSLATION_FR}
         translationEn={TRANSLATION_EN}
+        language={language}
         onClose={() => setShareModalVisible(false)}
       />
     </>

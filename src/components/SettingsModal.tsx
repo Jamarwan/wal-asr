@@ -112,7 +112,7 @@ import { formatHijriUmmAlQura } from '../lib/hijri';
 import { isValidIanaTimeZone, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
-const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.2.9';
+const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.3.0';
 
 // react-native-svg ne supporte pas xlink:href sur les dégradés : on recopie les stops
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
@@ -3314,7 +3314,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 </View>
                                 {reciter.sub ? (
                                   <Text style={[{ fontSize: 11, color: isSelected ? 'rgba(242,231,210,0.75)' : colors.textSecondary, marginTop: 2 }, isRTL && { textAlign: 'right' }]}>
-                                    {reciter.sub}
+                                    {lang === 'ar' ? reciter.subAr : reciter.sub}
                                   </Text>
                                 ) : null}
                               </View>
@@ -3354,7 +3354,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <View style={[styles.widgetHeaderRow, isRTL && { flexDirection: 'row-reverse' }]}>
                     <Text style={styles.widgetTitle}>
                       {lang === 'ar'
-                        ? 'لوحة القيادة الشاملة Wal-Asr Dashboard'
+                        ? 'لوحة التحكم الشاملة'
                         : lang === 'en'
                         ? 'Wal-Asr Dashboard (All-in-one)'
                         : 'Wal-Asr Dashboard (Tout-en-un)'}
@@ -4500,10 +4500,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 16, fontWeight: '700', color: colors.textPrimary }} numberOfLines={1}>
-                            {lang === 'ar' ? 'الذهب عيار 24 والعنابي' : lang === 'en' ? '24K Gold & Bordeaux' : 'Or 24K Bordeaux'}
+                            {lang === 'ar' ? 'الذهب عيار ٢٤ والعنابي' : lang === 'en' ? '24K Gold & Bordeaux' : 'Or 24K Bordeaux'}
                           </Text>
                           <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted }} numberOfLines={1} ellipsizeMode="tail">
-                            {lang === 'ar' ? 'ذهب عيار 24 · عنابي ملكي' : lang === 'en' ? '24K Gold · Imperial Bordeaux' : 'Or 24K Céleste · Bordeaux Impérial'}
+                            {lang === 'ar' ? 'ذهب عيار ٢٤ · عنابي ملكي' : lang === 'en' ? '24K Gold · Imperial Bordeaux' : 'Or 24K Céleste · Bordeaux Impérial'}
                           </Text>
                         </View>
                       </View>
@@ -4642,10 +4642,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 16, fontWeight: '700', color: colors.textPrimary }} numberOfLines={1}>
-                            {lang === 'ar' ? 'الذهب عيار 24 والبنّي' : lang === 'en' ? '24K Gold Coffee' : 'Or 24K Café'}
+                            {lang === 'ar' ? 'الذهب عيار ٢٤ والبنّي' : lang === 'en' ? '24K Gold Coffee' : 'Or 24K Café'}
                           </Text>
                           <Text style={{ fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textMuted }} numberOfLines={1} ellipsizeMode="tail">
-                            {lang === 'ar' ? 'ذهب عيار 24 · قهوة ملكية' : lang === 'en' ? '24K Celestial Gold · Precious Coffee' : 'Or 24K Céleste · Café Précieux'}
+                            {lang === 'ar' ? 'ذهب عيار ٢٤ · قهوة ملكية' : lang === 'en' ? '24K Celestial Gold · Precious Coffee' : 'Or 24K Céleste · Café Précieux'}
                           </Text>
                         </View>
                       </View>
@@ -5319,6 +5319,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   arabicText={'وَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾'}
                   translationFr={"Par le Temps ! L’homme est certes, en perdition, sauf ceux qui croient et accomplissent les bonnes œuvres, s’enjoignent mutuellement la vérité et s’enjoignent mutuellement l’endurance."}
                   translationEn={"By time, indeed, mankind is in loss, except for those who have believed and done righteous deeds and advised each other to truth and advised each other to patience."}
+                  language={lang}
                   onClose={() => setAsrShareModalVisible(false)}
                 />
 
@@ -5858,6 +5859,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   arabicText={ALI_IMRAN_103_ARABIC}
                   translationFr={ALI_IMRAN_103_FR}
                   translationEn={ALI_IMRAN_103_EN}
+                  language={lang}
                   onClose={() => setAliImranShareModalVisible(false)}
                 />
 
@@ -5869,6 +5871,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   arabicText={YUNUS_35_ARABIC}
                   translationFr={YUNUS_35_FR}
                   translationEn={YUNUS_35_EN}
+                  language={lang}
                   onClose={() => setYunusShareModalVisible(false)}
                 />
 

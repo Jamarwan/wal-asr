@@ -31,6 +31,7 @@ export interface Reciter {
   name: string;
   arabicName: string;
   sub: string;
+  subAr: string;
   folder: string;
   riwayah?: 'hafs' | 'warsh';
 }

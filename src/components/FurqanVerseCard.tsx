@@ -209,6 +209,7 @@ export const FurqanVerseCard: React.FC<FurqanVerseCardProps> = ({
         arabicText={ARABIC_TEXT}
         translationFr={TRANSLATION_FR}
         translationEn={TRANSLATION_EN}
+        language={language}
         onClose={() => setShareModalVisible(false)}
       />
     </>

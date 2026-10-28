@@ -9,6 +9,7 @@ import { GoldBorderCard } from '../GoldBorderCard';
 interface Props {
   ayah: AyahData;
   translationLang: QuranTranslationLang;
+  isRTL: boolean;
   arabicFontSize: number;
   translationFontSize: number;
   isPlaying: boolean;
@@ -27,6 +28,7 @@ interface Props {
 const AyahCardComponent: React.FC<Props> = ({
   ayah,
   translationLang,
+  isRTL,
   arabicFontSize,
   translationFontSize,
   isPlaying,
@@ -42,6 +44,32 @@ const AyahCardComponent: React.FC<Props> = ({
   hizbNumberStart,
 }) => {
   const { theme, isDark } = useTheme();
+  const accessibilityLabels = isRTL
+    ? {
+        tafsir: 'عرض التفسير',
+        share: 'مشاركة الآية',
+        removeFavorite: 'إزالة من المفضلة',
+        addFavorite: 'إضافة إلى المفضلة',
+        pause: 'إيقاف مؤقت',
+        play: 'استماع إلى هذه الآية',
+      }
+    : translationLang === 'en'
+      ? {
+          tafsir: 'View tafsir',
+          share: 'Share this verse',
+          removeFavorite: 'Remove from favorites',
+          addFavorite: 'Add to favorites',
+          pause: 'Pause',
+          play: 'Listen to this verse',
+        }
+      : {
+          tafsir: 'Consulter le tafsir',
+          share: 'Partager ce verset',
+          removeFavorite: 'Retirer des favoris',
+          addFavorite: 'Ajouter aux favoris',
+          pause: 'Pause',
+          play: 'Écouter ce verset',
+        };
 
   const translationText =
     translationLang === 'fr'
@@ -63,8 +91,8 @@ const AyahCardComponent: React.FC<Props> = ({
       contentStyle={{ padding: 16 }}
     >
       {/* Top action row: Ayah index, Juz badge, Sajda badge, Favorite & Audio play button */}
-      <View style={styles.topRow}>
-        <View style={styles.leftMeta}>
+      <View style={[styles.topRow, isRTL && styles.topRowRTL]}>
+        <View style={[styles.leftMeta, isRTL && styles.leftMetaRTL]}>
           <GoldBorderCard
             borderWidth={1}
             borderRadius={10}
@@ -130,7 +158,7 @@ const AyahCardComponent: React.FC<Props> = ({
           )}
         </View>
 
-        <View style={styles.rightActions}>
+        <View style={[styles.rightActions, isRTL && styles.rightActionsRTL]}>
           {onOpenTafsir && (
             <GoldBorderCard
               borderWidth={1}
@@ -141,7 +169,7 @@ const AyahCardComponent: React.FC<Props> = ({
                 style={styles.actionBtnInner}
                 onPress={onOpenTafsir}
                 activeOpacity={0.7}
-                accessibilityLabel="Consulter l'exégèse (Tafsir)"
+                accessibilityLabel={accessibilityLabels.tafsir}
               >
                 <Ionicons
                   name="book-outline"
@@ -162,7 +190,7 @@ const AyahCardComponent: React.FC<Props> = ({
                 style={styles.actionBtnInner}
                 onPress={onShareAyah}
                 activeOpacity={0.7}
-                accessibilityLabel="Partager ce verset"
+                accessibilityLabel={accessibilityLabels.share}
               >
                 <Ionicons
                   name="share-social-outline"
@@ -183,7 +211,7 @@ const AyahCardComponent: React.FC<Props> = ({
                 style={styles.actionBtnInner}
                 onPress={onToggleFavorite}
                 activeOpacity={0.7}
-                accessibilityLabel={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                accessibilityLabel={isFavorite ? accessibilityLabels.removeFavorite : accessibilityLabels.addFavorite}
               >
                 <Ionicons
                   name={isFavorite ? 'bookmark' : 'bookmark-outline'}
@@ -204,7 +232,7 @@ const AyahCardComponent: React.FC<Props> = ({
               style={styles.actionBtnInner}
               onPress={onPlayPress}
               activeOpacity={0.7}
-              accessibilityLabel={isPlaying ? 'Pause' : 'Écouter ce verset'}
+              accessibilityLabel={isPlaying ? accessibilityLabels.pause : accessibilityLabels.play}
             >
               {isLoading ? (
                 <Ionicons name="reload" size={16} color="#081c15" />
@@ -296,10 +324,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 12,
   },
+  topRowRTL: {
+    flexDirection: 'row-reverse',
+  },
   leftMeta: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  leftMetaRTL: {
+    flexDirection: 'row-reverse',
   },
   ayahBadge: {
     paddingHorizontal: 10,
@@ -347,6 +381,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  rightActionsRTL: {
+    flexDirection: 'row-reverse',
+  },
   actionBtnInner: {
     width: 32,
     height: 32,
@@ -392,6 +429,7 @@ export const AyahCard = React.memo(AyahCardComponent, (prev, next) => {
     prev.arabicFontSize === next.arabicFontSize &&
     prev.translationFontSize === next.translationFontSize &&
     prev.translationLang === next.translationLang &&
+    prev.isRTL === next.isRTL &&
     prev.activeWordIndex === next.activeWordIndex &&
     prev.ayah.arabic === next.ayah.arabic &&
     prev.ayah.translationFr === next.ayah.translationFr &&

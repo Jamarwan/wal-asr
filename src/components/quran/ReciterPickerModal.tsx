@@ -123,7 +123,7 @@ export const ReciterPickerModal: React.FC<Props> = ({
                         )}
                       </View>
                       <Text style={[styles.reciterSub, { color: isSelected ? 'rgba(242, 231, 210, 0.85)' : theme.textSecondary }, isRTL && { textAlign: 'right' }]}>
-                        {isRTL ? (item.riwayah === 'warsh' ? 'برواية ورش عن نافع' : 'برواية حفص عن عاصم') : item.sub}
+                        {isRTL ? item.subAr : item.sub}
                       </Text>
                       {!isRTL && (
                         <Text style={[styles.arabicName, { color: isSelected ? '#F2E7D2' : theme.textSecondary }]}>

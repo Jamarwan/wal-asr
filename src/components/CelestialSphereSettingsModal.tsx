@@ -166,7 +166,7 @@ export const CelestialSphereSettingsModal: React.FC<Props> = ({
                   return (
                     <TouchableOpacity
                       key={item.key}
-                      style={[styles.optionRow, isRTL && styles.optionRowRTL]}
+                      style={styles.optionRow}
                       onPress={() => toggleOption(item.key)}
                       activeOpacity={0.7}
                     >
@@ -250,9 +250,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-  },
-  optionRowRTL: {
-    flexDirection: 'row-reverse',
   },
   checkbox: {
     width: 20,

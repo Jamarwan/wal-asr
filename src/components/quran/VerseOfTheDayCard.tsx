@@ -222,6 +222,7 @@ export const VerseOfTheDayCard: React.FC<VerseOfTheDayCardProps> = ({
         arabicText={verse.arabic}
         translationFr={verse.translationFr}
         translationEn={verse.translationEn}
+        language={language}
         onClose={() => setShareModalVisible(false)}
       />
     </>

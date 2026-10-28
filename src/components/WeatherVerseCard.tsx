@@ -199,6 +199,7 @@ export const WeatherVerseCard: React.FC<WeatherVerseCardProps> = ({
         arabicText={ARABIC_TEXT}
         translationFr={TRANSLATION_FR}
         translationEn={TRANSLATION_EN}
+        language={language}
         onClose={() => setShareModalVisible(false)}
       />
     </>

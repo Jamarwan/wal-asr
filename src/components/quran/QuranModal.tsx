@@ -1420,6 +1420,7 @@ export const QuranModal: React.FC<Props> = ({
         <AyahCard
           ayah={item}
           translationLang={translationLang}
+          isRTL={isRTL}
           arabicFontSize={arabicFontSize}
           translationFontSize={translationFontSize}
           isPlaying={isPlayingThisAyah}
@@ -2348,7 +2349,7 @@ export const QuranModal: React.FC<Props> = ({
               ref={topTabsScrollRef}
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={[styles.tabRow, isRTL && { flexDirection: 'row-reverse' }]}
+              contentContainerStyle={styles.tabRow}
             >
               {TABS.map((tabItem) => {
                 const isActive = activeTab === tabItem.key;

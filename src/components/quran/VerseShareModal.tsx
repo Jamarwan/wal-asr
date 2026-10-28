@@ -48,6 +48,10 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
 
   const cardRef = useRef<View>(null);
   const surahMeta = getSurahMeta(surahNumber);
+  const effectiveTranslation = language === 'ar'
+    ? ''
+    : ((language === 'en' ? translationEn : translationFr) || translationFr || translationEn || '');
+  const hasEffectiveTranslation = Boolean(effectiveTranslation);
 
   const themeColors = {
     dark: {
@@ -85,7 +89,6 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
   const handleShareText = async () => {
     if (!surahMeta) return;
 
-    const effectiveTranslation = (language === 'en' ? translationEn : translationFr) || translationFr || translationEn || '';
     const surahPrefix = language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate';
     const surahTranslated = language === 'ar' ? (surahMeta?.arabic || '') : language === 'en' ? (surahMeta?.english || '') : (surahMeta?.french || '');
     const watermarkShared = language === 'ar' ? '✦ مشارك عبر والعصر' : language === 'en' ? '✦ Shared from Wal-Asr' : '✦ Partagé depuis Wal-Asr';
@@ -95,13 +98,13 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
     if (includeTranslation && effectiveTranslation) {
       message += `"${effectiveTranslation}"\n\n`;
     }
-    message += `— ${surahPrefix} ${surahTranslated} (${surahMeta?.romanized || ''}) [${surahNumber}:${ayahNumber}]\n`;
+    message += `— ${surahPrefix} ${surahTranslated}${language === 'ar' ? '' : ` (${surahMeta?.romanized || ''})`} [${surahNumber}:${ayahNumber}]\n`;
     message += watermarkShared;
 
     try {
       await Share.share({
         message,
-        title: `${surahPrefix} ${surahMeta?.romanized || ''} (${surahNumber}:${ayahNumber}) - Wal-Asr`,
+        title: `${surahPrefix} ${language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} (${surahNumber}:${ayahNumber}) - Wal-Asr`,
       });
     } catch (err) {
       console.warn('[VerseShareModal] Erreur partage texte:', err);
@@ -125,13 +128,13 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
       if (isAvailable) {
         await Sharing.shareAsync(uri, {
           mimeType: 'image/png',
-          dialogTitle: `${surahPrefix} ${surahMeta?.romanized || ''} (${surahNumber}:${ayahNumber}) - Wal-Asr`,
+          dialogTitle: `${surahPrefix} ${language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} (${surahNumber}:${ayahNumber}) - Wal-Asr`,
           UTI: 'public.png',
         });
       } else {
         await Share.share({
           url: uri,
-          message: `${surahPrefix} ${surahMeta?.romanized || ''} (${surahNumber}:${ayahNumber})\n${language === 'ar' ? '✦ مشارك عبر والعصر' : language === 'en' ? '✦ Shared from Wal-Asr' : '✦ Partagé depuis Wal-Asr'}`,
+          message: `${surahPrefix} ${language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} (${surahNumber}:${ayahNumber})\n${language === 'ar' ? '✦ مشارك عبر والعصر' : language === 'en' ? '✦ Shared from Wal-Asr' : '✦ Partagé depuis Wal-Asr'}`,
         });
       }
     } catch (error) {
@@ -174,7 +177,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
               <View style={styles.titleGroup}>
                 <Ionicons name="sparkles" size={16} color={theme.gold} />
                 <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>
-                  Partager le verset
+                  {language === 'ar' ? 'مشاركة الآية' : 'Partager le verset'}
                 </Text>
               </View>
               <TouchableOpacity
@@ -213,7 +216,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                     },
                   ]}
                 >
-                  Carte Image
+                  {language === 'ar' ? 'بطاقة صورة' : 'Carte Image'}
                 </Text>
               </TouchableOpacity>
 
@@ -242,7 +245,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                     },
                   ]}
                 >
-                  Texte seul
+                  {language === 'ar' ? 'نص فقط' : 'Texte seul'}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -251,9 +254,9 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
             {shareMode === 'image' && (
               <View style={styles.themeSelectorRow}>
                 {[
-                  { key: 'dark', label: 'Nuit Dorée' },
-                  { key: 'emerald', label: 'Émeraude' },
-                  { key: 'cream', label: 'Parchemin' },
+                  { key: 'dark', label: language === 'ar' ? 'ليلة ذهبية' : 'Nuit Dorée' },
+                  { key: 'emerald', label: language === 'ar' ? 'زمردي' : 'Émeraude' },
+                  { key: 'cream', label: language === 'ar' ? 'رق' : 'Parchemin' },
                 ].map((t) => {
                   const isSelected = cardTheme === t.key;
                   return (
@@ -320,7 +323,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                     </Text>
 
                     {/* French Translation */}
-                    {includeTranslation && (language === 'en' ? translationEn : translationFr) ? (
+                    {includeTranslation && hasEffectiveTranslation ? (
                       <View style={[styles.translationDivider, { borderTopColor: 'rgba(207, 174, 104, 0.25)' }]}>
                         <Text
                           style={[
@@ -328,7 +331,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                             { color: themeColors.translationText },
                           ]}
                         >
-                          « {(language === 'en' ? translationEn : translationFr) || translationFr || translationEn} »
+                          « {effectiveTranslation} »
                         </Text>
                       </View>
                     ) : null}
@@ -345,7 +348,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                           style={[styles.surahTagText, { color: themeColors.badgeText }]}
                           numberOfLines={1}
                         >
-                          {language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate'} {surahMeta?.romanized || ''} · {surahNumber}:{ayahNumber}
+                          {language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate'} {language === 'ar' ? (surahMeta?.arabic || '') : (surahMeta?.romanized || '')} · {surahNumber}:{ayahNumber}
                         </Text>
                       </View>
 
@@ -374,14 +377,14 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                   <Text style={[styles.textPreviewArabic, { color: theme.textPrimary }]}>
                     « {arabicText} »
                   </Text>
-                  {includeTranslation && ((language === 'en' ? translationEn : translationFr) || translationFr || translationEn) ? (
+                  {includeTranslation && hasEffectiveTranslation ? (
                     <Text style={[styles.textPreviewTranslation, { color: theme.textSecondary }]}>
-                      "{(language === 'en' ? translationEn : translationFr) || translationFr || translationEn}"
+                      "{effectiveTranslation}"
                     </Text>
                   ) : null}
                   <View style={[styles.textPreviewDivider, { borderTopColor: theme.line }]} />
                   <Text style={[styles.textPreviewMeta, { color: theme.gold }]}>
-                    — {language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate'} {language === 'en' ? (surahMeta?.english || '') : (surahMeta?.french || '')} ({surahMeta?.romanized}) [{surahNumber}:{ayahNumber}]
+                    — {language === 'ar' ? 'سورة' : language === 'en' ? 'Surah' : 'Sourate'} {language === 'ar' ? (surahMeta?.arabic || '') : language === 'en' ? (surahMeta?.english || '') : (surahMeta?.french || '')} {language === 'ar' ? '' : ` (${surahMeta?.romanized || ''})`} [{surahNumber}:{ayahNumber}]
                   </Text>
                   <Text style={[styles.textPreviewWatermark, { color: theme.textMuted }]}>
                     {language === 'ar' ? '✦ مشارك عبر والعصر' : language === 'en' ? '✦ Shared from Wal-Asr' : '✦ Partagé depuis Wal-Asr'}
@@ -391,23 +394,25 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
             </ScrollView>
 
             {/* Option Traduction Toggle */}
-            <TouchableOpacity
-              onPress={() => setIncludeTranslation(!includeTranslation)}
-              activeOpacity={0.7}
-              style={[
-                styles.translationToggleRow,
-                { backgroundColor: theme.cardAlt, borderColor: theme.line },
-              ]}
-            >
-              <Ionicons
-                name={includeTranslation ? 'checkbox' : 'square-outline'}
-                size={17}
-                color={includeTranslation ? theme.gold : theme.textMuted}
-              />
-              <Text style={[styles.translationToggleText, { color: theme.textPrimary }]}>
-                Inclure la traduction en français
-              </Text>
-            </TouchableOpacity>
+            {language !== 'ar' && hasEffectiveTranslation && (
+              <TouchableOpacity
+                onPress={() => setIncludeTranslation(!includeTranslation)}
+                activeOpacity={0.7}
+                style={[
+                  styles.translationToggleRow,
+                  { backgroundColor: theme.cardAlt, borderColor: theme.line },
+                ]}
+              >
+                <Ionicons
+                  name={includeTranslation ? 'checkbox' : 'square-outline'}
+                  size={17}
+                  color={includeTranslation ? theme.gold : theme.textMuted}
+                />
+                <Text style={[styles.translationToggleText, { color: theme.textPrimary }]}>
+                  Inclure la traduction en français
+                </Text>
+              </TouchableOpacity>
+            )}
 
             {/* Actions CTA */}
             <View style={styles.actionsFooter}>
@@ -424,7 +429,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                   <>
                     <ActivityIndicator size="small" color={theme.sectionBadgeIcon} />
                     <Text style={[styles.shareBtnText, { color: theme.sectionBadgeText }]}>
-                      Préparation de l'image...
+                      {language === 'ar' ? 'جارٍ إعداد الصورة...' : "Préparation de l'image..."}
                     </Text>
                   </>
                 ) : (
@@ -435,7 +440,7 @@ export const VerseShareModal: React.FC<VerseShareModalProps> = ({
                       color={theme.sectionBadgeIcon}
                     />
                     <Text style={[styles.shareBtnText, { color: theme.sectionBadgeText }]}>
-                      {shareMode === 'image' ? 'Partager l\'image' : 'Partager le texte'}
+                      {language === 'ar' ? (shareMode === 'image' ? 'مشاركة الصورة' : 'مشاركة النص') : shareMode === 'image' ? 'Partager l\'image' : 'Partager le texte'}
                     </Text>
                   </>
                 )}

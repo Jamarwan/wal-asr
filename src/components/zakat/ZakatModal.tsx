@@ -1013,6 +1013,7 @@ export const ZakatView: React.FC<ZakatViewProps> = ({
         arabicText={ZAKAT_VERSE.arabicText}
         translationFr={ZAKAT_VERSE.translationFr}
         translationEn={ZAKAT_VERSE.translationEn}
+        language={language}
         onClose={() => setVerseShareModalVisible(false)}
       />
     </View>
