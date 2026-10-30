@@ -32,6 +32,8 @@ interface CrescentReportModalProps {
   hijriYear: number;
   crescent: CrescentVisibilityResult;
   language?: string;
+  mode?: 'local' | 'kaaba';
+  weatherSource?: 'makkah' | 'stale' | 'none';
 }
 
 export const CrescentReportModal: React.FC<CrescentReportModalProps> = ({
@@ -50,6 +52,8 @@ export const CrescentReportModal: React.FC<CrescentReportModalProps> = ({
   hijriYear,
   crescent,
   language = 'fr',
+  mode = 'local',
+  weatherSource = 'none',
 }) => {
   const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
@@ -70,8 +74,12 @@ export const CrescentReportModal: React.FC<CrescentReportModalProps> = ({
       hijriYear,
       result: crescent,
       lang: language,
+      mode,
+      weatherSource,
     });
   }, [
+    mode,
+    weatherSource,
     locationName,
     lat,
     lon,

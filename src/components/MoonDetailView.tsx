@@ -20,7 +20,8 @@ import * as Astronomy from 'astronomy-engine';
 import { useTheme } from '../theme/ThemeContext';
 import { getMoonAstronomicalData } from '../lib/astronomyMetrics';
 import { EphemerisData, getPhaseTargetFraction, calculateEphemeris } from '../lib/ephemeris';
-import { calculateCrescentVisibility } from '../lib/crescentVisibility';
+import { calculateCrescentVisibility, calculateKaabaCrescentVisibility, assessKaabaWeather } from '../lib/crescentVisibility';
+import { fetchCurrentWeather, CurrentWeather } from '../lib/weatherService';
 import { formatHijriUmmAlQura } from '../lib/hijri';
 import { getLocationDateParts, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 import { PrayerSummary } from '../lib/prayerService';
@@ -255,10 +256,31 @@ export const MoonDetailView: React.FC<Props> = ({
   const t = getTranslation(language);
   const isRTL = t.isRTL;
   const [now, setNow] = useState(new Date());
-  const [weatherCache, setWeatherCache] = useState<any>(null);
+  const [weatherCache, setWeatherCache] = useState<CurrentWeather | null>(null);
+  // Météo La Mecque (jamais le cache de la position locale) ; null = indisponible → aucun ajustement
+  const [kaabaWeather, setKaabaWeather] = useState<CurrentWeather | null>(null);
 
   // Bascule temps réel entre l'observatoire local et l'observatoire de la Sainte Kaaba
   const [viewMode, setViewMode] = useState<'local' | 'kaaba'>('local');
+
+  useEffect(() => {
+    if (viewMode !== 'kaaba') return;
+    let alive = true;
+    const load = () =>
+      fetchCurrentWeather(KAABA_LAT, KAABA_LNG, 'Makkah', { isolatedCache: true })
+        .then((w) => {
+          if (alive) setKaabaWeather(w && !w.isSimulated ? w : null);
+        })
+        .catch(() => {
+          // On conserve la dernière météo : sa péremption est évaluée par son âge
+        });
+    load();
+    const id = setInterval(load, 15 * 60 * 1000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [viewMode]);
   const [showSphereModal, setShowSphereModal] = useState(false);
   const [showPerspectiveInfo, setShowPerspectiveInfo] = useState(false);
 
@@ -364,32 +386,33 @@ export const MoonDetailView: React.FC<Props> = ({
   const activeEphem = useMemo(() => {
     if (viewMode === 'local' && ephem) return ephem;
 
+    const wx = viewMode === 'kaaba' ? kaabaWeather : weatherCache;
     return calculateEphemeris(
       activeLat,
       activeLon,
       now,
-      weatherCache && !weatherCache.isSimulated
+      wx && !wx.isSimulated
         ? {
-            aerosolOpticalDepth: weatherCache.aerosolOpticalDepth,
-            dustUgM3: weatherCache.dustUgM3,
-            visibilityM: weatherCache.visibilityM,
-            cloudCoverPct: weatherCache.cloudCoverPct,
-            humidityPct: weatherCache.humidity,
-            tempC: weatherCache.tempC,
-            pressureHpa: weatherCache.surfacePressureHpa,
-            isSimulated: weatherCache.isSimulated,
-            temp850hPaC: weatherCache.temp850hPaC,
-            temp500hPaC: weatherCache.temp500hPaC,
-            temp200hPaC: weatherCache.temp200hPaC,
-            windSpeed200hPaKmh: weatherCache.windSpeed200hPaKmh,
-            windKph: weatherCache.windKph,
+            aerosolOpticalDepth: wx.aerosolOpticalDepth,
+            dustUgM3: wx.dustUgM3,
+            visibilityM: wx.visibilityM,
+            cloudCoverPct: wx.cloudCoverPct,
+            humidityPct: wx.humidity,
+            tempC: wx.tempC,
+            pressureHpa: wx.surfacePressureHpa,
+            isSimulated: wx.isSimulated,
+            temp850hPaC: wx.temp850hPaC,
+            temp500hPaC: wx.temp500hPaC,
+            temp200hPaC: wx.temp200hPaC,
+            windSpeed200hPaKmh: wx.windSpeed200hPaKmh,
+            windKph: wx.windKph,
           }
         : undefined,
       activeOffsetMinutes,
       language,
       viewMode === 'kaaba' ? 'Asia/Riyadh' : timezone
     );
-  }, [activeLat, activeLon, minuteKey, activeOffsetMinutes, weatherCache, language, viewMode, timezone, ephem]);
+  }, [activeLat, activeLon, minuteKey, activeOffsetMinutes, weatherCache, kaabaWeather, language, viewMode, timezone, ephem]);
   const currentFractionDisplay = moon.fractionPct
     ? moon.fractionPct.replace('%', '')
     : (moon.illumFraction * 100).toFixed(1).replace('.', ',');
@@ -455,14 +478,22 @@ export const MoonDetailView: React.FC<Props> = ({
     return `UTC${sign}${offsetH % 1 === 0 ? offsetH : offsetH.toFixed(1)}`;
   }, [viewMode, activeTimeZone, activeOffsetMinutes]);
 
+  const kaabaWx = useMemo(
+    () => assessKaabaWeather(kaabaWeather, Date.now()),
+    [kaabaWeather, minuteKey]
+  );
+
   // Calcul en direct des données de visibilité du nouveau croissant pour la position active (rafraîchi chaque jour)
   const crescent = useMemo(() => {
+    if (viewMode === 'kaaba') {
+      return calculateKaabaCrescentVisibility(now, language, kaabaWx.atmosphere);
+    }
     return calculateCrescentVisibility(activeLat, activeLon, now, language, {
       aod550: weatherCache?.aerosolOpticalDepth,
       dustUgM3: weatherCache?.dustUgM3,
       visibilityM: weatherCache?.visibilityM,
     });
-  }, [activeLat, activeLon, dayKey, language, weatherCache]);
+  }, [viewMode, activeLat, activeLon, dayKey, language, weatherCache, kaabaWx.status]);
 
 
   return (
@@ -962,6 +993,26 @@ export const MoonDetailView: React.FC<Props> = ({
                   </View>
                 </>
               ) : null}
+
+              {viewMode === 'kaaba' ? (
+                <>
+                  <View style={[styles.crescentDivider, { backgroundColor: theme.cardBorder }]} />
+                  <Text style={{ fontSize: 10.5, color: theme.textMuted, paddingTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
+                    {(() => {
+                      const v = crescent.odehV !== null ? ` · V=${crescent.odehV.toFixed(2)}` : '';
+                      const age = kaabaWx.ageMinutes ?? 0;
+                      const wxFr = kaabaWx.status === 'fresh' ? `météo Makkah (${age} min)` : kaabaWx.status === 'stale' ? 'météo périmée, non appliquée' : 'sans météo';
+                      const wxEn = kaabaWx.status === 'fresh' ? `Makkah weather (${age} min)` : kaabaWx.status === 'stale' ? 'weather outdated, not applied' : 'no weather';
+                      const wxAr = kaabaWx.status === 'fresh' ? `أرصاد مكة (${age} د)` : kaabaWx.status === 'stale' ? 'أرصاد قديمة غير مطبقة' : 'بدون أرصاد';
+                      return isRTL
+                        ? `عودة · ${KAABA_ELEVATION} م · ${wxAr}${v}`
+                        : language === 'en'
+                        ? `Odeh · ${KAABA_ELEVATION} m · ${wxEn}${v}`
+                        : `Odeh · ${KAABA_ELEVATION} m · ${wxFr}${v}`;
+                    })()}
+                  </Text>
+                </>
+              ) : null}
             </View>
 
             {/* Bouton de génération et partage dynamique temps réel du rapport complet */}
@@ -1422,7 +1473,7 @@ export const MoonDetailView: React.FC<Props> = ({
         locationName={activeLocationName}
         lat={activeLat}
         lon={activeLon}
-        elevationM={viewMode === 'kaaba' ? 277 : (weatherCache?.elevationM ?? 10)}
+        elevationM={viewMode === 'kaaba' ? KAABA_ELEVATION : (weatherCache?.elevationM ?? 10)}
         timezoneLabel={activeTimezoneLabel}
         offsetMinutes={activeOffsetMinutes}
         timeZone={activeTimeZone}
@@ -1432,6 +1483,8 @@ export const MoonDetailView: React.FC<Props> = ({
         hijriYear={hijri.year}
         crescent={crescent}
         language={language}
+        mode={viewMode}
+        weatherSource={viewMode === 'kaaba' ? (kaabaWx.status === 'fresh' ? 'makkah' : kaabaWx.status === 'stale' ? 'stale' : 'none') : 'none'}
       />
 
       {/* Modale de la Sphère Céleste 3D en Vue Observateur direct pointée sur la Lune */}

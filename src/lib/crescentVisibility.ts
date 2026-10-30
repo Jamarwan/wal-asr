@@ -1,6 +1,7 @@
 import * as Astronomy from 'astronomy-engine';
 import { calculateMoonLimbOrientation } from './astronomyPhysics';
 import { utcOffsetSecondsAt } from './timeZoneUtils';
+import { KAABA_LAT, KAABA_LNG, KAABA_ELEVATION } from './compass/qiblaMath';
 
 export interface CrescentVisibilityResult {
   title: string;
@@ -33,6 +34,20 @@ export interface CrescentVisibilityResult {
   chiDeg: number;
   danjonPassed: boolean;
   odehZone: 'A' | 'B' | 'C' | 'D';
+
+  // Provenance / reproductibilité
+  observerLat: number;
+  observerLon: number;
+  observerElevationM: number;
+  atmosphereApplied: boolean;
+  /** Marge V = ARCV − ARCV_Odeh(W) avant pénalité atmosphérique (null si critère non évalué). */
+  odehV: number | null;
+}
+
+export interface CrescentAtmosphericContext {
+  aod550?: number;
+  visibilityM?: number;
+  dustUgM3?: number;
 }
 
 export function calculateCrescentVisibility(
@@ -40,9 +55,10 @@ export function calculateCrescentVisibility(
   lon: number,
   date: Date = new Date(),
   lang: string = 'fr',
-  atmosphericContext?: { aod550?: number; visibilityM?: number; dustUgM3?: number }
+  atmosphericContext?: CrescentAtmosphericContext,
+  observerElevationM: number = 10
 ): CrescentVisibilityResult {
-  const obs = new Astronomy.Observer(lat, lon, 10);
+  const obs = new Astronomy.Observer(lat, lon, observerElevationM);
 
   // 1. Coucher du soleil du jour civil d'observation (29e jour hégirien)
   // Détermination de la date civile locale et du midi solaire à la longitude de l'observateur (100 % insensible au fuseau de l'appareil)
@@ -132,6 +148,12 @@ export function calculateCrescentVisibility(
   const aod = atmosphericContext?.aod550 ?? 0.15;
   const dust = atmosphericContext?.dustUgM3 ?? 0;
   const vis = atmosphericContext?.visibilityM ?? 25000;
+  const atmosphereApplied = [
+    atmosphericContext?.aod550,
+    atmosphericContext?.dustUgM3,
+    atmosphericContext?.visibilityM,
+  ].some((v) => typeof v === 'number' && Number.isFinite(v));
+  let odehV: number | null = null;
 
   // 9. Critère Odeh (2004) & Visibilité
   let isVisible = false;
@@ -158,7 +180,7 @@ export function calculateCrescentVisibility(
     const sdArcmin = (1737.4 / distKm) * (180 / Math.PI) * 60;
     const w = sdArcmin * (1 - Math.cos((arcl * Math.PI) / 180));
     const v = arcv - (7.1651 - 6.3226 * w + 0.7319 * Math.pow(w, 2) - 0.1018 * Math.pow(w, 3));
-
+    odehV = v;
     let vPenalty = 0;
     if (aod > 0.35 || dust > 50 || vis < 10000) {
       vPenalty = (aod > 0.35 ? (aod - 0.35) * 2.2 : 0) + (dust > 50 ? (dust - 50) / 75 : 0);
@@ -262,6 +284,73 @@ export function calculateCrescentVisibility(
     chiDeg: limb.zenithLimbAngleDeg,
     danjonPassed,
     odehZone,
+    observerLat: lat,
+    observerLon: lon,
+    observerElevationM,
+    atmosphereApplied,
+    odehV,
+  };
+}
+
+/**
+ * Sainte Kaaba uniquement : coordonnées et altitude (277 m) unifiées depuis qiblaMath.
+ * `kaabaAtmosphere` ne doit provenir QUE d'une météo récupérée pour La Mecque ;
+ * sans elle, aucun ajustement atmosphérique n'est appliqué.
+ */
+export function calculateKaabaCrescentVisibility(
+  date: Date = new Date(),
+  lang: string = 'fr',
+  kaabaAtmosphere?: CrescentAtmosphericContext
+): CrescentVisibilityResult {
+  return calculateCrescentVisibility(
+    KAABA_LAT,
+    KAABA_LNG,
+    date,
+    lang,
+    kaabaAtmosphere,
+    KAABA_ELEVATION
+  );
+}
+
+/** Âge maximal (2 h) au-delà duquel la météo de La Mecque n'ajuste plus le verdict. */
+export const KAABA_WEATHER_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+
+export type KaabaWeatherStatus = 'fresh' | 'stale' | 'unavailable';
+
+export interface KaabaWeatherAssessment {
+  status: KaabaWeatherStatus;
+  ageMinutes: number | null;
+  atmosphere?: CrescentAtmosphericContext;
+}
+
+/**
+ * Évalue la fraîcheur d'une météo de La Mecque. Une météo absente, simulée ou non datée est
+ * « indisponible » ; au-delà de 2 h elle est « périmée » : dans les deux cas, aucun ajustement.
+ */
+export function assessKaabaWeather(
+  weather: {
+    fetchedAt?: number;
+    isSimulated?: boolean;
+    aerosolOpticalDepth?: number;
+    dustUgM3?: number;
+    visibilityM?: number;
+  } | null | undefined,
+  nowMs: number = Date.now()
+): KaabaWeatherAssessment {
+  if (!weather || weather.isSimulated || typeof weather.fetchedAt !== 'number') {
+    return { status: 'unavailable', ageMinutes: null };
+  }
+  const ageMs = Math.max(0, nowMs - weather.fetchedAt);
+  const ageMinutes = Math.round(ageMs / 60000);
+  if (ageMs > KAABA_WEATHER_MAX_AGE_MS) return { status: 'stale', ageMinutes };
+  return {
+    status: 'fresh',
+    ageMinutes,
+    atmosphere: {
+      aod550: weather.aerosolOpticalDepth,
+      dustUgM3: weather.dustUgM3,
+      visibilityM: weather.visibilityM,
+    },
   };
 }
 
@@ -279,6 +368,10 @@ export interface CrescentReportTextParams {
   hijriYear: number;
   result: CrescentVisibilityResult;
   lang?: string;
+  /** 'kaaba' : rapport Kaaba uniquement (coordonnées/altitude/fuseau forcés, provenance, prudence). */
+  mode?: 'local' | 'kaaba';
+  /** Source météo réellement appliquée au calcul (Kaaba uniquement). */
+  weatherSource?: 'makkah' | 'stale' | 'none';
 }
 
 function pad2(n: number): string {
@@ -311,8 +404,65 @@ function formatCoordinates(lat: number, lon: number): string {
 
 /**
  * Génère le texte intégral, rigoureux et structuré du rapport d'observation du Hilal.
+ * En mode 'kaaba', le rapport ne contient que des données de la Sainte Kaaba.
  */
 export function generateCrescentReportText(params: CrescentReportTextParams): string {
+  if (params.mode !== 'kaaba') return buildReportText(params);
+
+  const lang = params.lang === 'ar' || params.lang === 'en' ? params.lang : 'fr';
+  const r = params.result;
+  const hasWx = params.weatherSource === 'makkah' && r.atmosphereApplied;
+  const caution = {
+    fr: 'Prévision de modèle (critère d’Odeh), non une observation confirmée : la déclaration officielle du mois relève des autorités compétentes.',
+    ar: 'تنبؤ نموذجي (معيار عودة) وليس رؤية مؤكدة؛ إعلان بداية الشهر من اختصاص الجهات الرسمية.',
+    en: 'Model forecast (Odeh criterion), not a confirmed sighting: the official month declaration rests with the competent authorities.',
+  }[lang];
+  const isStale = params.weatherSource === 'stale';
+  const atmo = {
+    fr: hasWx ? 'Météo de La Mecque appliquée (pénalité aérosols/poussières/visibilité)' : isStale ? 'Météo de La Mecque trop ancienne (> 2 h) : aucun ajustement atmosphérique appliqué' : 'Météo de La Mecque indisponible : aucun ajustement atmosphérique appliqué',
+    ar: hasWx ? 'طُبّقت أرصاد مكة المكرمة (أثر الهباء والغبار والرؤية)' : isStale ? 'أرصاد مكة المكرمة قديمة (> ساعتين): لم يُطبَّق أي تعديل جوي' : 'أرصاد مكة المكرمة غير متاحة: لم يُطبَّق أي تعديل جوي',
+    en: hasWx ? 'Makkah weather applied (aerosol/dust/visibility penalty)' : isStale ? 'Makkah weather too old (> 2 h): no atmospheric adjustment applied' : 'Makkah weather unavailable: no atmospheric adjustment applied',
+  }[lang];
+  const headers = {
+    fr: 'PROVENANCE & REPRODUCTIBILITÉ (Sainte Kaaba)',
+    ar: 'المصدر وقابلية إعادة الحساب (الكعبة المشرفة)',
+    en: 'PROVENANCE & REPRODUCIBILITY (Holy Kaaba)',
+  }[lang];
+  const labels = {
+    fr: ['Site', 'Altitude', 'Instant de calcul (UTC)', 'Marge Odeh V', 'Atmosphère', 'Réserve'],
+    ar: ['الموقع', 'الارتفاع', 'لحظة الحساب (UTC)', 'هامش عودة V', 'الغلاف الجوي', 'تنبيه'],
+    en: ['Site', 'Elevation', 'Computation instant (UTC)', 'Odeh margin V', 'Atmosphere', 'Caveat'],
+  }[lang];
+
+  const base = buildReportText({
+    ...params,
+    lat: KAABA_LAT,
+    lon: KAABA_LNG,
+    elevationM: KAABA_ELEVATION,
+    timeZone: 'Asia/Riyadh',
+    timezoneLabel: 'UTC+3 (AST)',
+    atmosphereText: atmo,
+    cautionText: caution,
+  });
+
+  const provenance = [
+    '',
+    '────────────────────────────────────────',
+    headers,
+    `• ${labels[0]} : ${KAABA_LAT.toFixed(7)}, ${KAABA_LNG.toFixed(7)} (WGS84)`,
+    `• ${labels[1]} : ${KAABA_ELEVATION} m`,
+    `• ${labels[2]} : ${params.date.toISOString()}`,
+    `• ${labels[3]} : ${r.odehV === null ? 'n/a' : r.odehV.toFixed(2)}`,
+    `• ${labels[4]} : ${atmo}`,
+    `• ${labels[5]} : ${caution}`,
+  ].join('\n');
+
+  return base + provenance;
+}
+
+function buildReportText(
+  params: CrescentReportTextParams & { atmosphereText?: string; cautionText?: string }
+): string {
   const {
     locationName,
     lat,
@@ -327,6 +477,8 @@ export function generateCrescentReportText(params: CrescentReportTextParams): st
     hijriYear,
     result,
     lang = 'fr',
+    atmosphereText,
+    cautionText,
   } = params;
 
   const coordsStr = formatCoordinates(lat, lon);
@@ -349,6 +501,39 @@ export function generateCrescentReportText(params: CrescentReportTextParams): st
   const rawAltStr = result.rawAltitude.toFixed(2);
   const rawElongStr = result.rawElongation.toFixed(2);
   const rawLagStr = result.rawLagMinutes.toFixed(1);
+
+  const kbLang = lang === 'ar' || lang === 'en' ? lang : 'fr';
+  const kaabaVerdictTable = {
+    fr: {
+      no: 'Selon le modèle, la conjonction n’a pas eu lieu avant le coucher du Soleil à La Mecque : pas de nouveau croissant attendu ce soir.',
+      set: 'Selon le modèle, la Lune se couche avant le Soleil à La Mecque : observation non attendue ce soir.',
+      yes: 'Selon le modèle d’Odeh, une observation est possible à La Mecque ; ce n’est pas une confirmation de visibilité effective.',
+      none: 'Selon le modèle d’Odeh, l’observation n’est pas attendue à La Mecque (marge insuffisante).',
+    },
+    ar: {
+      no: 'وفق النموذج لم يقع الاقتران قبل غروب الشمس في مكة المكرمة: لا يُتوقع هلال جديد هذا المساء.',
+      set: 'وفق النموذج يغيب القمر قبل الشمس في مكة المكرمة: لا يُتوقع رصده هذا المساء.',
+      yes: 'وفق نموذج عودة، الرؤية ممكنة في مكة المكرمة، وهذا ليس تأكيداً لرؤية فعلية.',
+      none: 'وفق نموذج عودة، لا يُتوقع رصد الهلال في مكة المكرمة (هامش غير كافٍ).',
+    },
+    en: {
+      no: 'Per the model, conjunction did not occur before sunset at Makkah: no new crescent expected this evening.',
+      set: 'Per the model, the Moon sets before the Sun at Makkah: sighting not expected this evening.',
+      yes: 'Per the Odeh model, a sighting is possible at Makkah; this is not confirmation of an actual sighting.',
+      none: 'Per the Odeh model, a sighting is not expected at Makkah (insufficient margin).',
+    },
+  }[kbLang];
+  const kaabaVerdict = result.criterionKey === 'not_new_crescent'
+    ? kaabaVerdictTable.no
+    : result.criterionKey === 'moonset_before_sunset'
+    ? kaabaVerdictTable.set
+    : result.isVisible
+    ? kaabaVerdictTable.yes
+    : kaabaVerdictTable.none;
+  const atmoLine = (fallback: string) =>
+    atmosphereText
+      ? atmosphereText + (result.atmosphericExtinctionNote ? ` — ${result.atmosphericExtinctionNote}` : '')
+      : result.atmosphericExtinctionNote || fallback;
 
   if (lang === 'ar') {
     const ageDesc = result.isBornBeforeSunset
@@ -393,12 +578,12 @@ export function generateCrescentReportText(params: CrescentReportTextParams): st
 🔬 التحليل الفيزيائي والظروف الجوية
 • حد دانجون الفيزيائي (1932): ${result.danjonPassed ? 'محقق (≥ 7°)' : `غير محقق (${rawElongStr}° < 7.00° — انقطاع حافة الهلال)`}
 • معيار عودة (2004): النطاق ${result.odehZone}
-• الغلاف الجوي: ${result.atmosphericExtinctionNote || 'ظروف رصد قياسية مستقرة'}
+• الغلاف الجوي: ${atmoLine('ظروف رصد قياسية مستقرة')}
 
 ⚖ الحكم الفلكي والشرعي
 • المعيار المعتمد: ${result.criterionText}
 • حالة الرؤية: ${result.statusText}
-• الخلاصة الفقهية: ${verdictCanonique}
+• الخلاصة الفقهية: ${cautionText ? kaabaVerdict : verdictCanonique}
 
 ────────────────────────────────────────
 ✦ تم الاستخراج بدقة عبر تطبيق والعصر (Wal-Asr)
@@ -448,12 +633,12 @@ Wal-Asr Celestial Observatory
 🔬 PHYSICAL ANALYSIS & MODEL
 • Danjon Physical Limit (1932): ${result.danjonPassed ? 'Passed (≥ 7°)' : `Failed (${rawElongStr}° < 7.00° — cusp discontinuity)`}
 • Odeh Visibility Model (2004): Zone ${result.odehZone}
-• Atmosphere: ${result.atmosphericExtinctionNote || 'Standard clear sky conditions'}
+• Atmosphere: ${atmoLine('Standard clear sky conditions')}
 
 ⚖ CANONICAL VERDICT (FIQH AL-FALAK)
 • Official Criterion: ${result.criterionText}
 • Sighting Status: ${result.statusText}
-• Jurisprudential Verdict: ${verdictCanonique}
+• Jurisprudential Verdict: ${cautionText ? kaabaVerdict : verdictCanonique}
 
 ────────────────────────────────────────
 ✦ Generated by Wal-Asr Astronomical Observatory
@@ -503,12 +688,12 @@ Observatoire Astronomique Wal-Asr
 🔬 ANALYSE PHYSIQUE & MODÈLE D'ODEH
 • Limite physique de Danjon (1932) : ${result.danjonPassed ? 'Respectée (≥ 7°)' : `Non respectée (${rawElongStr}° < 7.00° — croissant rompu)`}
 • Modèle de visibilité d'Odeh (2004) : Zone ${result.odehZone}
-• Atmosphère réelle : ${result.atmosphericExtinctionNote || 'Conditions crépusculaires de référence (visibilité 25 km)'}
+• Atmosphère réelle : ${atmoLine('Conditions crépusculaires de référence (visibilité 25 km)')}
 
 ⚖ VERDICT CANONIQUE (FIQH AL-FALAK)
 • Critère officiel : ${result.criterionText}
 • Statut de visibilité : ${result.statusText}
-• Conclusion jurisprudentielle : ${verdictCanonique}
+• Conclusion jurisprudentielle : ${cautionText ? kaabaVerdict : verdictCanonique}
 
 ────────────────────────────────────────
 ✦ Observatoire Astronomique Wal-Asr (العَصْر)

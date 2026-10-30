@@ -784,6 +784,7 @@ export async function fetchCurrentWeather(
   lat: number = DEFAULT_LOCATION.lat,
   lon: number = DEFAULT_LOCATION.lon,
   cityName: string = DEFAULT_LOCATION.cityName,
+  options?: { isolatedCache?: boolean },
 ): Promise<CurrentWeather> {
   try {
     // Qualité de l'air lancée EN PARALLÈLE de la prévision (ne bloque plus 3,5 s de plus)
@@ -1033,7 +1034,10 @@ export async function fetchCurrentWeather(
     memoryWeatherCacheMap.set(`${lat.toFixed(2)}_${lon.toFixed(2)}`, result);
     const locKey = getLocCacheKey(lat, lon);
     AsyncStorage.setItem(locKey, JSON.stringify(result)).catch(() => { });
-    AsyncStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(result)).catch(() => { });
+    // Un fetch isolé (ex. La Mecque en mode Kaaba) ne doit jamais écraser le cache de la position locale.
+    if (!options?.isolatedCache) {
+      AsyncStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(result)).catch(() => { });
+    }
     return result;
   } catch (e) {
     console.log('[weatherService] Network fetch failed, serving cache:', e);
@@ -1045,7 +1049,7 @@ export async function fetchCurrentWeather(
     try {
       const locKey = getLocCacheKey(lat, lon);
       let raw = await AsyncStorage.getItem(locKey);
-      if (!raw) {
+      if (!raw && !options?.isolatedCache) {
         raw = await AsyncStorage.getItem(WEATHER_CACHE_KEY);
       }
       if (raw) {

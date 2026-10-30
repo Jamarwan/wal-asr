@@ -7,7 +7,6 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "jsx": "react-jsx",
-    "baseUrl": ".",
     "paths": {
       "@notifee/react-native": ["./mocks/notifee.ts"],
       "react-native": ["./mocks/react-native.ts"],

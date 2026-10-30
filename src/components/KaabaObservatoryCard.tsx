@@ -73,7 +73,8 @@ export function KaabaObservatoryCard({
         const w = await fetchCurrentWeather(
           KAABA_COORDINATES.latitude,
           KAABA_COORDINATES.longitude,
-          'Makkah'
+          'Makkah',
+          { isolatedCache: true }
         );
         if (isMounted) {
           setKaabaWeather(w && !w.isSimulated ? w : null);
