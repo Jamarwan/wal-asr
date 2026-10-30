@@ -185,7 +185,6 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
   const styles = useMemo(() => createStyles(BRAND), [BRAND]);
 
   const [keepAwakeMode, setKeepAwakeMode] = useState<KeepAwakeMode>(initialSettings.keepAwakeMode || 'reading_and_listening');
-  const [adhanSoundType, setAdhanSoundType] = useState<string>(initialSettings.adhanAudio?.soundType || 'makkah');
   const [prayerNotifications, setPrayerNotifications] = useState<Record<string, boolean>>({
     fajr: initialSettings.adhanAudio?.fajr ?? true,
     sunrise: initialSettings.adhanAudio?.sunrise ?? true,
@@ -535,10 +534,11 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
 
   const handleFinish = () => {
     stopAudioPreview();
+    const initialSoundType = initialSettings.adhanAudio?.soundType || 'makkah';
     const chosenVoice =
-      adhanSoundType === 'beep' || adhanSoundType === 'system_default'
+      initialSoundType === 'beep' || initialSoundType === 'system_default'
         ? 'system_default'
-        : adhanSoundType;
+        : initialSoundType;
 
     onComplete({
       locationMode,
