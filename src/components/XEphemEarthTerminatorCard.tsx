@@ -72,13 +72,31 @@ export function computeTerminatorPaths(sunLatDeg: number, sunLngDeg: number, twi
       }
     } else {
       // Frontière crépusculaire avec décalage en altitude (-6°, etc.)
+      // Deux solutions existent ; on retient celle continue avec le terminateur géométrique
+      // pour éviter le saut de branche d'atan2 (bande verticale à ±90° du Soleil).
       const a = sinDec;
       const b = cosDec * Math.cos(dLngRad);
       const r = Math.sqrt(a * a + b * b);
       const phi = Math.atan2(b, a);
       const ratio = sinTwilight / r;
       if (Math.abs(ratio) <= 1) {
-        const latRad = Math.asin(ratio) - phi;
+        const baseRad =
+          Math.abs(tanDec) < 0.0001
+            ? -Math.cos(dLngRad) * (Math.PI / 2)
+            : Math.atan(-Math.cos(dLngRad) / tanDec);
+        const wrap = (v: number) => {
+          let w = v % (2 * Math.PI);
+          if (w > Math.PI) w -= 2 * Math.PI;
+          if (w <= -Math.PI) w += 2 * Math.PI;
+          return w;
+        };
+        const asinR = Math.asin(ratio);
+        const candidates = [wrap(asinR - phi), wrap(Math.PI - asinR - phi)].filter(
+          (c) => Math.abs(c) <= Math.PI / 2 + 1e-9
+        );
+        const latRad = candidates.length
+          ? candidates.reduce((best, c) => (Math.abs(c - baseRad) < Math.abs(best - baseRad) ? c : best))
+          : baseRad;
         latDeg = (latRad * 180) / Math.PI;
       } else {
         latDeg = sunLatDeg >= 0 ? -88 : 88;

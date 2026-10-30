@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { SupportedLanguage } from '../lib/i18n/translations';
 
+// Opacité commune aux tuiles IR et aux calottes polaires pour garder les continents lisibles
+const LAYER_OPACITY = 0.5;
 const TILE_URL = 'https://realearth.ssec.wisc.edu/tiles/{product}/1/{x}/{y}.png';
 const MERCATOR_LATITUDE_LIMIT = 85.05112878;
 const POLAR_MARGIN_PERCENT = ((90 - MERCATOR_LATITUDE_LIMIT) / 180) * 100;
@@ -27,6 +29,12 @@ export function GlobalSatelliteCloudLayer({ language = 'fr' }: { language?: Supp
         pointerEvents="none"
         style={[StyleSheet.absoluteFillObject, styles.layer]}
       >
+        {(['top', 'bottom'] as const).map((edge) => (
+          <View
+            key={`cap-${edge}`}
+            style={[styles.polarCap, edge === 'top' ? { top: 0 } : { bottom: 0 }]}
+          />
+        ))}
         {TILES.map((tile) => {
           const tileId: TileId = `${tile.x}-${tile.y}`;
           const useFallback = fallbackTiles[tileId] === true;
@@ -108,7 +116,15 @@ const styles = StyleSheet.create({
   },
   tile: {
     position: 'absolute',
-    opacity: 0.85,
+    opacity: LAYER_OPACITY,
+  },
+  polarCap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: `${POLAR_MARGIN_PERCENT}%`,
+    backgroundColor: '#1E2538',
+    opacity: LAYER_OPACITY,
   },
   errorBadge: {
     alignSelf: 'flex-start',
