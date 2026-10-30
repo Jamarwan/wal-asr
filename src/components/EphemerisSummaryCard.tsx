@@ -224,10 +224,10 @@ export function EphemerisSummaryCard({
               />
               <Text style={[styles.skyConditionTitle, { color: theme.textPrimary }]}>
                 {isRTL
-                  ? `الرصد الفلكي: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
+                  ? `ظروف الرصد: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
                   : language === 'en'
-                  ? `Sky observation: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
-                  : `Observation céleste : ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`}
+                  ? `Observing conditions: ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`
+                  : `Conditions d’observation : ${getSkyConditionRatingLabel(ephem.skyConditions.rating, language)}`}
               </Text>
             </View>
 
@@ -270,6 +270,21 @@ export function EphemerisSummaryCard({
               </Text>
             </View>
           </View>
+          <Text
+            style={{
+              color: theme.textMuted,
+              fontSize: 9,
+              lineHeight: 13,
+              marginTop: 6,
+              textAlign: isRTL ? 'right' : 'left',
+            }}
+          >
+            {isRTL
+              ? 'تقدير يستند إلى بيانات الطقس ونموذج، وليس قياسًا مباشرًا للسماء.'
+              : language === 'en'
+                ? 'Estimate based on weather data and a model, not a direct measurement of the sky.'
+                : 'Estimation basée sur les données météo et un modèle, pas une mesure directe du ciel.'}
+          </Text>
         </View>
       )}
 

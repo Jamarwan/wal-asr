@@ -462,10 +462,10 @@ export function KaabaObservatoryCard({
                     <View style={[styles.ratingDot, { backgroundColor: ratingColor }]} />
                     <Text style={[styles.skyConditionTitle, { color: theme.textPrimary }]}>
                       {isRTL
-                        ? 'الرصد الفلكي'
+                        ? 'ظروف الرصد'
                         : language === 'en'
-                          ? 'Sky observation'
-                          : 'Observation céleste'}
+                          ? 'Observing conditions'
+                          : 'Conditions d’observation'}
                     </Text>
                   </View>
                   <Text style={[styles.skySummaryText, { color: theme.textSecondary }]}>
@@ -535,6 +535,21 @@ export function KaabaObservatoryCard({
                   </Text>
                 </View>
               </View>
+              <Text
+                style={{
+                  color: theme.textMuted,
+                  fontSize: 9,
+                  lineHeight: 13,
+                  marginTop: 6,
+                  textAlign: isRTL ? 'right' : 'left',
+                }}
+              >
+                {isRTL
+                  ? 'تقدير يستند إلى بيانات الطقس ونموذج، وليس قياسًا مباشرًا للسماء.'
+                  : language === 'en'
+                    ? 'Estimate based on weather data and a model, not a direct measurement of the sky.'
+                    : 'Estimation basée sur les données météo et un modèle, pas une mesure directe du ciel.'}
+              </Text>
             </>
           );
         })()}
