@@ -12,6 +12,7 @@ import {
   Dimensions,
   useColorScheme,
   Switch,
+  Alert,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -51,6 +52,7 @@ import {
 import { TRANSLATIONS, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { requestNotificationPermission } from '../notifications/prayerNotifications';
 import { getPrayerTimesForLocation } from '../lib/prayerService';
+import { isValidIanaTimeZone } from '../lib/timeZoneUtils';
 
 // Palette dynamique synchronisée avec le thème officiel Wal-Asr (Dark/Light) et WALASR_GOLD_PALETTE
 export const getBrandColors = (isDark: boolean) => {
@@ -108,6 +110,20 @@ async function safeFetch(url: string, timeoutMs = 5000): Promise<Response> {
   } catch (err) {
     clearTimeout(timer);
     throw err;
+  }
+}
+
+async function resolveTimezoneForCoords(lat: number, lng: number): Promise<string | null> {
+  try {
+    const res = await safeFetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m&timezone=auto`,
+      4000
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    return isValidIanaTimeZone(data?.timezone) ? data.timezone : null;
+  } catch {
+    return null;
   }
 }
 
@@ -349,7 +365,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
     };
   }, [searchQuery, lang]);
 
-  const applyManualCoordinates = (latStr: string, lngStr: string, label?: string) => {
+  const applyManualCoordinates = (latStr: string, lngStr: string, label?: string, syncDrafts = false) => {
     const trimmedLat = latStr.trim().replace(',', '.');
     const trimmedLng = lngStr.trim().replace(',', '.');
     if (!trimmedLat || !trimmedLng) return;
@@ -383,11 +399,21 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
     setLocationMode('city');
     setIsGpsActive(false);
     setIsManualCoords(true);
+    if (syncDrafts) {
+      setDraftLat(trimmedLat);
+      setDraftLng(trimmedLng);
+    }
 
     const prof = getAutomatedPrayerProfile(undefined, undefined, lat, lng);
     setAutoProfile(prof);
     setMethod(prof.method);
     setMadhab(prof.madhab);
+
+    resolveTimezoneForCoords(lat, lng).then((tz) => {
+      if (tz) {
+        setSelectedCity((prev) => (prev.id === customCity.id ? { ...prev, timezone: tz } : prev));
+      }
+    });
 
     // Asynchronously reverse geocode to get the actual location/city name
     safeFetch(
@@ -399,12 +425,16 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
         const detected = data.locality || data.city || data.principalSubdivision;
         if (detected) {
           setPlaceLabel(detected);
-          setSelectedCity((prev) => ({
-            ...prev,
-            name: detected,
-            nameAr: lang === 'ar' ? detected : prev.nameAr,
-            nameEn: lang === 'en' ? detected : prev.nameEn,
-          }));
+          setSelectedCity((prev) =>
+            prev.id !== customCity.id
+              ? prev
+              : {
+                  ...prev,
+                  name: detected,
+                  nameAr: lang === 'ar' ? detected : prev.nameAr,
+                  nameEn: lang === 'en' ? detected : prev.nameEn,
+                }
+          );
         }
       })
       .catch(() => { });
@@ -426,6 +456,14 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
     setAutoProfile(prof);
     setMethod(prof.method);
     setMadhab(prof.madhab);
+
+    if (!isValidIanaTimeZone(city.timezone) || city.timezone === 'UTC') {
+      resolveTimezoneForCoords(city.latitude, city.longitude).then((tz) => {
+        if (tz) {
+          setSelectedCity((prev) => (prev.id === city.id ? { ...prev, timezone: tz } : prev));
+        }
+      });
+    }
   };
 
   const handleDetectGps = async () => {
@@ -472,9 +510,24 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
         setAutoProfile(prof);
         setMethod(prof.method);
         setMadhab(prof.madhab);
+      } else {
+        setCoordError(
+          lang === 'ar'
+            ? 'تم رفض إذن الموقع. اختر مدينة أو أدخل الإحداثيات يدويًا.'
+            : lang === 'en'
+              ? 'Location permission denied. Choose a city or enter coordinates manually.'
+              : "Autorisation de localisation refusée. Choisissez une ville ou saisissez les coordonnées."
+        );
       }
     } catch (e) {
       console.log('GPS detection error:', e);
+      setCoordError(
+        lang === 'ar'
+          ? 'تعذّر تحديد الموقع. اختر مدينة أو أدخل الإحداثيات يدويًا.'
+          : lang === 'en'
+            ? 'Could not get your position. Choose a city or enter coordinates manually.'
+            : "Position indisponible. Choisissez une ville ou saisissez les coordonnées."
+      );
     } finally {
       setDetectingGps(false);
     }
@@ -922,7 +975,8 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                 height={230}
                 isRTL={isRTL}
                 onCoordinatesChange={(lat, lng) => {
-                  applyManualCoordinates(lat.toFixed(4), lng.toFixed(4));
+                  setPlaceLabel(undefined);
+                  applyManualCoordinates(lat.toFixed(4), lng.toFixed(4), undefined, true);
                 }}
               />
             </View>
@@ -2313,7 +2367,7 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
             style={styles.primaryBtn}
             onPress={async () => {
               if (step === 2) {
-                if (draftLat.trim() || draftLng.trim()) {
+                if (isManualCoords && (draftLat.trim() || draftLng.trim())) {
                   const lat = parseFloat(draftLat.trim().replace(',', '.'));
                   const lng = parseFloat(draftLng.trim().replace(',', '.'));
                   if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
@@ -2336,6 +2390,16 @@ export function OnboardingFlow({ initialSettings, onComplete }: OnboardingFlowPr
                   try {
                     const granted = await requestNotificationPermission();
                     setNotificationsEnabled(granted);
+                    if (!granted) {
+                      Alert.alert(
+                        lang === 'ar' ? 'الإشعارات' : lang === 'en' ? 'Notifications' : 'Notifications',
+                        lang === 'ar'
+                          ? 'لم يُمنح إذن الإشعارات. يمكنك تفعيله لاحقًا من إعدادات النظام.'
+                          : lang === 'en'
+                            ? 'Notification permission was not granted. You can enable it later in system settings.'
+                            : "L'autorisation des notifications n'a pas été accordée. Vous pourrez l'activer plus tard dans les réglages du système."
+                      );
+                    }
                   } catch (err) {
                     console.warn('[Onboarding] Notification permission request error:', err);
                   }
