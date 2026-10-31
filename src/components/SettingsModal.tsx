@@ -112,7 +112,7 @@ import { formatHijriUmmAlQura } from '../lib/hijri';
 import { isValidIanaTimeZone, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
-const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.3.5';
+const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.3.6';
 
 // react-native-svg ne supporte pas xlink:href sur les dégradés : on recopie les stops
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
@@ -1609,7 +1609,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   ) => {
     const currentSounds = { ...(localSettings.adhanAudio.prayerSounds || {}) };
     if (applyToAll) {
-      (['dhuhr', 'asr', 'maghrib', 'isha', 'lastThirdOfTheNight'] as const).forEach((pk) => {
+      (['dhuhr', 'asr', 'maghrib', 'isha'] as const).forEach((pk) => {
         currentSounds[pk] = soundKey;
       });
     } else {

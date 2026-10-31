@@ -671,7 +671,7 @@ function contentSignature(
 ): string {
   const { settings, latitude, longitude } = params;
   return JSON.stringify({
-    v: 2,
+    v: 3,
     l: language,
     a: settings.adhanAudio,
     h: settings.hijriAdjustment,
@@ -756,7 +756,9 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
     const isTahajjud = prayerKey === 'lastThirdOfTheNight';
     const isNightEvent = isMidnight || isTahajjud;
 
-    const chosenSound = isSunrise
+    // Chourouq, milieu de la nuit et Tahajjud : notifications normales, jamais d'adhan
+    // (même si un ancien réglage « appliquer à toutes » a stocké une voix d'adhan).
+    const chosenSound = isSunrise || isNightEvent
       ? 'system_default'
       : (audioCfg.prayerSounds?.[prayerKey]
         || (prayerKey === 'fajr' ? audioCfg.fajrSoundType : undefined) // anciens réglages sans prayerSounds
