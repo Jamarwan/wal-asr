@@ -162,6 +162,23 @@ async function safeTimeoutFetch(url: string, timeoutMs = 3500): Promise<Response
   }
 }
 
+// Borne un appel natif ou réseau qui pourrait ne jamais répondre (l'acquisition GPS resterait alors bloquée)
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    promise.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      }
+    );
+  });
+}
+
 async function resolveLocationTelemetry(
   coords: {
     latitude: number;
@@ -236,10 +253,10 @@ async function resolveLocationTelemetry(
   // 3. Tertiary fallback: Native OS geocoder
   if (!detectedCity && !district) {
     try {
-      const geocoded = await Location.reverseGeocodeAsync({
-        latitude: lat,
-        longitude: lon,
-      });
+      const geocoded = await withTimeout(
+        Location.reverseGeocodeAsync({ latitude: lat, longitude: lon }),
+        4000
+      );
       if (geocoded && geocoded.length > 0) {
         const geo = geocoded[0];
         district = geo.district || geo.subregion || geo.street || '';
@@ -504,19 +521,38 @@ function MainScreen({
     }).catch(() => { });
   }, []);
 
+  // Ref plutôt que dépendance : sinon chaque nouvelle position recrée le callback et relance l'acquisition en boucle
+  const gpsDetailsRef = useRef<GpsDetails | null>(null);
+  useEffect(() => {
+    gpsDetailsRef.current = gpsDetails;
+  }, [gpsDetails]);
+
   const requestGpsLocation = useCallback(async () => {
     try {
       setIsLocating(true);
       setGpsError(null);
 
-      const { status } = await Location.requestForegroundPermissionsAsync();
+      // Lecture sans fenêtre système d'abord : la demande peut rester sans réponse si l'autorisation est déjà accordée
+      let status: string = await withTimeout(Location.getForegroundPermissionsAsync(), 3000)
+        .then((p) => p.status)
+        .catch(() => 'undetermined');
+      if (status !== 'granted') {
+        status = await withTimeout(Location.requestForegroundPermissionsAsync(), 30000)
+          .then((p) => p.status)
+          .catch(() => 'timeout');
+      }
+      if (status === 'timeout') {
+        setGpsError('Autorisation localisation sans réponse');
+        setIsLocating(false);
+        return;
+      }
       if (status !== 'granted') {
         setGpsError('Autorisation localisation refusée dans Android');
         setIsLocating(false);
         return;
       }
 
-      const servicesEnabled = await Location.hasServicesEnabledAsync();
+      const servicesEnabled = await withTimeout(Location.hasServicesEnabledAsync(), 3000).catch(() => true);
       if (!servicesEnabled) {
         setGpsError('Services de localisation désactivés sur le mobile');
         setIsLocating(false);
@@ -525,7 +561,7 @@ function MainScreen({
 
       if (Platform.OS === 'android') {
         try {
-          await Location.enableNetworkProviderAsync();
+          await withTimeout(Location.enableNetworkProviderAsync(), 4000);
         } catch { }
       }
 
@@ -533,7 +569,7 @@ function MainScreen({
 
       // 1. Instant fix from last known hardware position (<50ms)
       try {
-        const lastKnown = await Location.getLastKnownPositionAsync();
+        const lastKnown = await withTimeout(Location.getLastKnownPositionAsync(), 3000);
         if (lastKnown && lastKnown.coords) {
           lastLocRef.current = lastKnown;
           setGpsCoords((prev) => {
@@ -591,7 +627,20 @@ function MainScreen({
         lastLocRef.current = loc;
         lastGeocodedCoordsRef.current = { lat: loc.coords.latitude, lon: loc.coords.longitude };
 
-        const details = await resolveLocationTelemetry(loc.coords, settingsLanguageRef.current, loc.timestamp);
+        const details = await withTimeout(
+          resolveLocationTelemetry(loc.coords, settingsLanguageRef.current, loc.timestamp),
+          12000
+        ).catch(() => ({
+          latitude: loc!.coords.latitude,
+          longitude: loc!.coords.longitude,
+          altitude: loc!.coords.altitude != null ? Math.round(loc!.coords.altitude) : null,
+          accuracy: loc!.coords.accuracy != null ? Number(loc!.coords.accuracy.toFixed(1)) : null,
+          heading: loc!.coords.heading != null ? Math.round(loc!.coords.heading) : null,
+          speed: loc!.coords.speed != null ? Number(loc!.coords.speed.toFixed(1)) : null,
+          cityName: fallbackName,
+          formattedAddress: fallbackName,
+          timestamp: loc!.timestamp,
+        }));
         setGpsDetails(details);
         setGpsCoords({
           lat: loc.coords.latitude,
@@ -599,18 +648,18 @@ function MainScreen({
           cityName: details.cityName,
         });
         AsyncStorage.setItem('wal_asr_cached_gps_details', JSON.stringify(details)).catch(() => { });
-      } else if (!lastLocRef.current && !gpsDetails) {
+      } else if (!lastLocRef.current && !gpsDetailsRef.current) {
         setGpsError('Position satellite non disponible');
       }
     } catch (e: any) {
       console.log('GPS Error:', e);
-      if (!lastLocRef.current && !gpsDetails) {
+      if (!lastLocRef.current && !gpsDetailsRef.current) {
         setGpsError(e?.message || 'Erreur acquisition satellite');
       }
     } finally {
       setIsLocating(false);
     }
-  }, [gpsDetails]);
+  }, []);
 
   const activeLat =
     settings.locationMode === 'city'

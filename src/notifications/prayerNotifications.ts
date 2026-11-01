@@ -959,10 +959,15 @@ async function doSchedulePrayerNotifications(params: ScheduleParams): Promise<vo
   // Notifee can drop a trigger without throwing (e.g. exact-alarm permission revoked): verify.
   try {
     const after = new Set(await notifee.getTriggerNotificationIds());
-    const missing = planned.filter((i) => i.at > Date.now() + 5_000 && !after.has(i.id)).length;
+    const missingItems = planned.filter((i) => i.at > Date.now() + 5_000 && !after.has(i.id));
+    const missing = missingItems.length;
     if (missing > 0) {
       failures += missing;
-      console.warn(`[notif] ${missing} trigger(s) missing after scheduling`);
+      console.warn(
+        `[notif] ${missing} trigger(s) missing after scheduling: ${missingItems
+          .map((i) => `${i.id} (${new Date(i.at).toISOString()})`)
+          .join(', ')}`
+      );
     }
   } catch {
     // verification is best-effort
