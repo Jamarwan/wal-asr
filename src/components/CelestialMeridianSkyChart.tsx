@@ -302,33 +302,30 @@ export function CelestialMeridianSkyChart({
 
   useEffect(() => {
     if (appState !== 'active') return;
-    const timer = setInterval(() => setNow(new Date()), 10_000);
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, [appState]);
 
-  const minuteKey = Math.floor(now.getTime() / 60000);
-
-  // ── Calculs LOURDS, refaits une fois par MINUTE seulement ──
-  // trajectoires diurnes (≈ 270 échantillons chacune) et prochains passages au méridien (10 recherches).
+  // ── Tous les calculs astronomiques suivent l'instant courant ──
   // Les trajectoires ne sont calculées que si « Afficher les chemins » est coché.
   const heavy = useMemo(() => {
     const obs = makeObserver(viewMode, effectiveLat, effectiveLon);
-    const ref = new Date(minuteKey * 60000);
 
     const transits: Array<{ key: string; date: Date }> = [];
     for (const b of BODIES) {
       try {
-        const t = Astronomy.SearchHourAngle(b.body, obs, 0, ref);
+        const t = Astronomy.SearchHourAngle(b.body, obs, 0, now);
         transits.push({ key: b.key, date: t.time.date });
       } catch (e) {}
     }
 
     return {
       transits,
-      moonPathD: showPath ? computeDiurnalPath(Astronomy.Body.Moon, obs, ref) : '',
-      sunPathD: showPath ? computeDiurnalPath(Astronomy.Body.Sun, obs, ref) : '',
+      moonPathD: showPath ? computeDiurnalPath(Astronomy.Body.Moon, obs, now) : '',
+      sunPathD: showPath ? computeDiurnalPath(Astronomy.Body.Sun, obs, now) : '',
     };
-  }, [effectiveLat, effectiveLon, viewMode, minuteKey, showPath]);
+  }, [effectiveLat, effectiveLon, viewMode, now, showPath]);
 
   // ── Calculs LÉGERS, refaits à chaque seconde ──
   const live = useMemo(() => {
@@ -385,7 +382,7 @@ export function CelestialMeridianSkyChart({
       } catch (e) {}
     }
 
-    // Prochain passage au méridien (hors Soleil), décompte à la seconde à partir des dates calculées chaque minute
+    // Prochain passage au méridien (hors Soleil), recalculé à chaque seconde
     let nearestTransit: { name: string; seconds: number } | null = null;
     for (const tr of heavy.transits) {
       if (tr.key === 'sun') continue;
@@ -552,7 +549,7 @@ export function CelestialMeridianSkyChart({
       }
     }
 
-    // Cliché NASA de la phase lunaire temps réel et orientation physique étalonnée (moonDisplay.ts, mémoïsé à la minute)
+    // Cliché NASA de la phase lunaire et orientation physique, recalculés à la seconde.
     const moonView = getMoonView(now, effectiveLat, effectiveLon);
 
     return {
@@ -596,10 +593,10 @@ export function CelestialMeridianSkyChart({
   // Fuseau horaire d'affichage (Riyad pour la Kaaba, sinon fuseau local du téléphone)
   const effectiveTz = viewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
 
-  // Statut crépusculaire dynamique temps réel (identique à la Sphère Céleste 3D)
+  // Statut crépusculaire dynamique recalculé à chaque seconde.
   const twilightEvent = useMemo(() => {
     return computeTwilightEvent(effectiveLat, effectiveLon, now, language, effectiveTz);
-  }, [effectiveLat, effectiveLon, minuteKey, language, effectiveTz]);
+  }, [effectiveLat, effectiveLon, now, language, effectiveTz]);
 
   // Formatage de la date, heure et localisation
   const timeString = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {

@@ -1,6 +1,9 @@
 package com.walasr.app.aod
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
 import android.service.dreams.DreamService
@@ -66,6 +69,19 @@ class WalAsrDreamService : DreamService() {
         handler.removeCallbacks(ticker)
     }
 
+    private fun updateBattery() {
+        val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+        if (level < 0 || scale <= 0) return
+        val percent = (level * 100) / scale
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+        findViewById<BatteryGaugeView>(R.id.dream_battery_gauge)?.setLevel(percent, charging)
+        findViewById<TextView>(R.id.dream_battery)?.text = "$percent %"
+    }
+
     private fun updateDisplay() {
         val now = Calendar.getInstance()
         val sec = now.get(Calendar.SECOND)
@@ -85,6 +101,8 @@ class WalAsrDreamService : DreamService() {
         val dateFormat = SimpleDateFormat("EEEE d MMMM yyyy", Locale.getDefault())
         val dateStr = dateFormat.format(now.time).replaceFirstChar { it.uppercase() }
         findViewById<TextView>(R.id.dream_gregorian)?.text = dateStr
+
+        updateBattery()
 
         // 4. Données de prière depuis SharedPreferences
         val prefs = getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)

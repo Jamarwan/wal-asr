@@ -288,7 +288,7 @@ object BannerWidgetRenderer {
         astronomyJson: JSONObject? = null,
         json: JSONObject? = null
     ): Bitmap {
-        val nowSlot = System.currentTimeMillis() / (5 * 60_000L) // Cache 5 minutes
+        val nowSlot = System.currentTimeMillis() / (3 * 60_000L) // Cache 3 minutes
         val payloadIsNight = json?.optBoolean("bannerIsNight", false) ?: false
         val svgXmlFromPayload = if (json != null && json.has("bannerSvgXml") && !json.isNull("bannerSvgXml")) {
             val s = json.optString("bannerSvgXml")

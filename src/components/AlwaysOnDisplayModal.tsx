@@ -22,6 +22,8 @@ import { getMoonPhaseName, SupportedLanguage, toArabicDigits } from '../lib/i18n
 import { MoonNasaImage } from './MoonNasaImage';
 import { WeatherLottieIcon } from './WeatherLottieIcon';
 import { addLocationCalendarDays, getLocationDateParts } from '../lib/timeZoneUtils';
+import { BatteryGauge } from './BatteryGauge';
+import { getAodModule } from '../native/AodModule';
 
 interface AlwaysOnDisplayModalProps {
   visible: boolean;
@@ -67,6 +69,32 @@ export function AlwaysOnDisplayModal({
   const [showControls, setShowControls] = useState(false);
   const [dimLevel, setDimLevel] = useState<'normal' | 'night' | 'minimal'>('normal');
   const [showSeconds, setShowSeconds] = useState(showSecondsDefault);
+  const [battery, setBattery] = useState<{ level: number; charging: boolean } | null>(null);
+
+  // Niveau de batterie en temps réel (relevé chaque seconde, comme l'horloge)
+  useEffect(() => {
+    if (!visible) return;
+    const aod = getAodModule();
+    if (!aod || typeof aod.getBatteryStatus !== 'function') return;
+    let cancelled = false;
+    const read = () => {
+      aod.getBatteryStatus()
+        .then((s) => {
+          if (!cancelled && s) {
+            setBattery((prev) =>
+              prev && prev.level === s.level && prev.charging === s.charging ? prev : s
+            );
+          }
+        })
+        .catch(() => {});
+    };
+    read();
+    const id = setInterval(read, 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [visible]);
 
   // Anti-Burn-In Pixel Shifter (déplace subtilement le contenu de quelques pixels chaque minute)
   const [pixelShift, setPixelShift] = useState({ x: 0, y: 0 });
@@ -336,6 +364,13 @@ export function AlwaysOnDisplayModal({
                   ) : null}
                   <Text style={styles.weatherText}>{weatherTempLabel}</Text>
                 </View>
+              )}
+              {battery && (
+                <BatteryGauge
+                  level={battery.level}
+                  charging={battery.charging}
+                  label={isRTL ? `${toArabicDigits(battery.level)} ٪` : undefined}
+                />
               )}
             </View>
 

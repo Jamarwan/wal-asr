@@ -384,7 +384,7 @@ function generateSmallSvg(mode = 'light') {
 }
 
 // =========================================================================
-// 4. WIDGET HIJRI SQUARE (Date Hégirienne Carrée 2x2) - 400 x 400 px
+// 4. WIDGET HIJRI SQUARE (Calendrier Grégorien + Hégirien 4x2) - 800 x 400 px
 // =========================================================================
 function generateHijriSquareSvg(mode = 'light') {
   const isLight = mode === 'light';
@@ -393,18 +393,34 @@ function generateHijriSquareSvg(mode = 'light') {
   const dayNameColor = isLight ? '#1A1814' : '#F2E7D2';
   const monthColor = isLight ? '#64748B' : '#C5BEB3';
 
-  return `<svg width="400" height="400" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+  const gregHeaderColor = isLight ? '#64748B' : '#9CA3AF';
+  const card = (x, cx) => `<rect x="${x}" y="14" width="372" height="372" rx="26" ry="26" fill="${cardBg}" stroke="url(#goldGrad)" stroke-width="2.2" filter="url(#shadow)"/>`;
+
+  return `<svg width="800" height="400" viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">
   ${commonDefs}
-  <rect x="14" y="14" width="372" height="372" rx="26" ry="26" fill="${cardBg}" stroke="url(#goldGrad)" stroke-width="2.2" filter="url(#shadow)"/>
+  ${card(14)}
+  ${card(414)}
 
   <g transform="translate(200, 75)">
-    <path d="M-92,-10 A7,7 0 1,1 -84,-3 A5.5,5.5 0 0,0 -92,-10 Z" fill="none" stroke="${goldTone}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="-70" y="-3" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="${goldTone}" letter-spacing="0.5">LUNAIRE / HÉGIRIEN</text>
+    <g transform="translate(-100, -12) scale(0.9)" fill="none" stroke="${gregHeaderColor}" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12,2V4M12,20V22M4.93,4.93L6.34,6.34M17.66,17.66L19.07,19.07M2,12H4M20,12H22M4.93,19.07L6.34,17.66M17.66,6.34L19.07,4.93"/>
+    </g>
+    <text x="-72" y="-3" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="${gregHeaderColor}" letter-spacing="0.5">SOLAIRE / GRÉGORIEN</text>
   </g>
+  <text x="200" y="200" font-family="'Outfit', sans-serif" font-weight="700" font-size="108" fill="${dayNameColor}" text-anchor="middle">3</text>
+  <text x="200" y="260" font-family="'Outfit', sans-serif" font-weight="700" font-size="28" fill="${dayNameColor}" text-anchor="middle">Mardi</text>
+  <text x="200" y="305" font-family="'Outfit', sans-serif" font-weight="500" font-size="22" fill="${monthColor}" text-anchor="middle">Novembre 2026</text>
 
-  <text x="200" y="200" font-family="'Outfit', sans-serif" font-weight="700" font-size="108" fill="${goldTone}" text-anchor="middle">27</text>
-  <text x="200" y="260" font-family="'Outfit', sans-serif" font-weight="700" font-size="28" fill="${dayNameColor}" text-anchor="middle">Al-Khamis</text>
-  <text x="200" y="305" font-family="'Outfit', sans-serif" font-weight="500" font-size="22" fill="${monthColor}" text-anchor="middle">Rabia ath-Thani 1448</text>
+  <g transform="translate(600, 75)">
+    <g transform="translate(-100, -12) scale(0.9)" fill="none" stroke="${goldTone}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21,12.79A9,9 0 1,1 11.21,3 7,7 0 0,0 21,12.79z"/>
+    </g>
+    <text x="-72" y="-3" font-family="'Outfit', sans-serif" font-weight="700" font-size="15" fill="${goldTone}" letter-spacing="0.5">LUNAIRE / HÉGIRIEN</text>
+  </g>
+  <text x="600" y="200" font-family="'Outfit', sans-serif" font-weight="700" font-size="108" fill="${goldTone}" text-anchor="middle">23</text>
+  <text x="600" y="260" font-family="'Outfit', sans-serif" font-weight="700" font-size="28" fill="${dayNameColor}" text-anchor="middle">Ath-Thoulatha</text>
+  <text x="600" y="305" font-family="'Outfit', sans-serif" font-weight="500" font-size="22" fill="${monthColor}" text-anchor="middle">Joumada al-Oula 1448</text>
 </svg>`;
 }
 

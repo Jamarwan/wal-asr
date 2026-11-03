@@ -82,6 +82,30 @@ class AodModule(private val reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
+    fun getBatteryStatus(promise: Promise) {
+        try {
+            val intent = reactContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+            val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+            if (level < 0 || scale <= 0) {
+                promise.resolve(null)
+                return
+            }
+            val map = com.facebook.react.bridge.Arguments.createMap()
+            map.putInt("level", (level * 100) / scale)
+            map.putBoolean(
+                "charging",
+                status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                    status == BatteryManager.BATTERY_STATUS_FULL
+            )
+            promise.resolve(map)
+        } catch (e: Exception) {
+            promise.resolve(null)
+        }
+    }
+
+    @ReactMethod
     fun openScreensaverSettings(promise: Promise) {
         try {
             val intent = Intent(Settings.ACTION_DREAM_SETTINGS).apply {

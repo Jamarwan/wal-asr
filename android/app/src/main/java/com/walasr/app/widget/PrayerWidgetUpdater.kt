@@ -383,8 +383,10 @@ object PrayerWidgetUpdater {
     }
 
     /**
-     * Schedules an alarm to refresh the widgets at the exact time of the next prayer,
-     * or within 15 minutes to keep countdowns updated.
+     * Schedules the next widget refresh on the next minute boundary (finest cadence Android
+     * allows for widgets: updatePeriodMillis is floored at 30 min, and RemoteViews are not
+     * meant to be redrawn every second), or at the exact next prayer time if it comes sooner.
+     * Uses an exact alarm when the permission is granted, otherwise an inexact idle-safe one.
      */
     fun scheduleNextAlarm(context: Context, millisUntilNext: Long) {
         try {
@@ -399,12 +401,18 @@ object PrayerWidgetUpdater {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            // Refresh at next prayer time or maximum 15 minutes delay
-            val delayMillis = millisUntilNext.coerceIn(30_000L, 15 * 60_000L)
-            val triggerAt = System.currentTimeMillis() + delayMillis
+            val nowMs = System.currentTimeMillis()
+            val nextMinuteMs = (nowMs / 60_000L + 1L) * 60_000L
+            val nextPrayerMs = nowMs + millisUntilNext.coerceAtLeast(1_000L)
+            val triggerAt = minOf(nextMinuteMs, nextPrayerMs)
 
+            val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent)
+                if (canExact) {
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent)
+                } else {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent)
+                }
             } else {
                 alarmManager.set(AlarmManager.RTC, triggerAt, pendingIntent)
             }

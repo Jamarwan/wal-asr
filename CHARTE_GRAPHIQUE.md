@@ -251,7 +251,7 @@ Lors de la lecture audio d'un verset, le conteneur du verset en cours d'écoute 
 
 ## 9. Miniatures Officielles des Widgets Android (`android:previewImage`)
 
-Ce chapitre consigne les spécifications graphiques, les gabarits vectoriels, la chaîne d'outils de compilation et l'intégration système des miniatures de prévisualisation pour l'ensemble des **7 widgets Android** de Wal-Asr.
+Ce chapitre consigne les spécifications graphiques, les gabarits vectoriels, la chaîne d'outils de compilation et l'intégration système des miniatures de prévisualisation pour l'ensemble des **8 widgets Android** de Wal-Asr.
 
 ### 9.1. Contexte Technique & Problématique des Tiroirs de Widgets
 

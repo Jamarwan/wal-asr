@@ -112,7 +112,7 @@ import { formatHijriUmmAlQura } from '../lib/hijri';
 import { isValidIanaTimeZone, utcOffsetSecondsAt } from '../lib/timeZoneUtils';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
-const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.3.7';
+const APP_VERSION = Constants.expoConfig?.version ?? appJson.expo?.version ?? '1.3.8';
 
 // react-native-svg ne supporte pas xlink:href sur les dégradés : on recopie les stops
 const ABOUT_ICON_XML = inlineGradientHrefs(WALASR_SVG_INLINED);
@@ -4776,10 +4776,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <Ionicons name="flash-outline" size={20} color={colors.gold} />
                     <Text style={{ flex: 1, fontFamily: 'Outfit_400Regular', fontSize: 12, color: colors.textSecondary, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
                       {lang === 'ar'
-                        ? 'تطبيق فوري وتلقائي: ينعكس اختيارك لحظياً على كافة شاشات التطبيق، المصحف الشريف، لوحة الإشعارات وجميع عناصر الويدجت السبعة دون الحاجة لإعادة التشغيل.'
+                        ? 'تطبيق فوري وتلقائي: ينعكس اختيارك لحظياً على كافة شاشات التطبيق، المصحف الشريف، لوحة الإشعارات وجميع عناصر الويدجت دون الحاجة لإعادة التشغيل.'
                         : lang === 'en'
-                        ? 'Instant synchronization: Your selection applies immediately across all app screens, the Quran mushaf, adhan notifications, and all 7 Android widgets without restart.'
-                        : 'Synchronisation instantanée : Votre parure s’applique en direct à tous les écrans, au Mushaf, aux alertes d’adhan et à l’ensemble des 7 widgets Android.'}
+                        ? 'Instant synchronization: Your selection applies immediately across all app screens, the Quran mushaf, adhan notifications, and all Android widgets without restart.'
+                        : 'Synchronisation instantanée : Votre parure s’applique en direct à tous les écrans, au Mushaf, aux alertes d’adhan et à l’ensemble des widgets Android.'}
                     </Text>
                   </View>
                 </GoldBorderCard>

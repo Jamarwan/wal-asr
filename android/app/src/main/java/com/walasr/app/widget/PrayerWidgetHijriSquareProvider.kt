@@ -130,6 +130,8 @@ open class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
             views.setImageViewResource(R.id.widget_hijri_square_card, cardRes)
             val alpha255 = ((opacityVal.coerceIn(20, 100) * 255) / 100)
             views.setInt(R.id.widget_hijri_square_card, "setImageAlpha", alpha255)
+            views.setImageViewResource(R.id.widget_greg_square_card, cardRes)
+            views.setInt(R.id.widget_greg_square_card, "setImageAlpha", alpha255)
 
             // Day of week resolution
             val cal = Calendar.getInstance()
@@ -206,6 +208,51 @@ open class PrayerWidgetHijriSquareProvider : AppWidgetProvider() {
                     hijriMonthYear,
                     11.5f,
                     secondaryTextColor,
+                    WidgetTypographyRenderer.getOutfitMedium(context),
+                    align = Paint.Align.CENTER
+                )
+            )
+
+            // Gregorian card (SOLAIRE / GRÉGORIEN), same layout as the Hijri card
+            val locale = java.util.Locale(language)
+            fun capitalized(pattern: String): String =
+                java.text.SimpleDateFormat(pattern, locale).format(cal.time)
+                    .replaceFirstChar { it.titlecase(locale) }
+            val gregHeader = if (language == "ar") "شمسي / ميلادي" else if (language == "en") "SOLAR / GREGORIAN" else "SOLAIRE / GRÉGORIEN"
+            val gregDay = java.text.SimpleDateFormat("d", locale).format(cal.time)
+            val gregDayName = capitalized("EEEE")
+            val gregMonthYear = capitalized("LLLL yyyy")
+            val gregHeaderColor = if (isDark) Color.parseColor("#9CA3AF") else Color.parseColor("#64748B")
+
+            views.setInt(R.id.greg_widget_square_sun_icon, "setColorFilter", gregHeaderColor)
+            views.setImageViewBitmap(
+                R.id.greg_widget_square_badge,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context, gregHeader, 9.5f, gregHeaderColor,
+                    WidgetTypographyRenderer.getOutfitBold(context),
+                    letterSpacing = 0.05f, align = Paint.Align.CENTER
+                )
+            )
+            views.setImageViewBitmap(
+                R.id.greg_widget_square_day,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context, gregDay, 36f, primaryTextColor,
+                    WidgetTypographyRenderer.getOutfitBold(context),
+                    letterSpacing = -0.02f, align = Paint.Align.CENTER
+                )
+            )
+            views.setImageViewBitmap(
+                R.id.greg_widget_square_day_name,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context, gregDayName, 13f, primaryTextColor,
+                    WidgetTypographyRenderer.getOutfitBold(context),
+                    align = Paint.Align.CENTER
+                )
+            )
+            views.setImageViewBitmap(
+                R.id.greg_widget_square_month_year,
+                WidgetTypographyRenderer.createTextBitmap(
+                    context, gregMonthYear, 11.5f, secondaryTextColor,
                     WidgetTypographyRenderer.getOutfitMedium(context),
                     align = Paint.Align.CENTER
                 )

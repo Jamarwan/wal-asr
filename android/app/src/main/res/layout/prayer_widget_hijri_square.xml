@@ -1,74 +1,146 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_hijri_square_shell"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="@dimen/widget_card_inset">
+    android:orientation="horizontal"
+    android:weightSum="2">
 
-    <ImageView
-        android:id="@+id/widget_hijri_square_card"
-        android:layout_width="match_parent"
+    <!-- Solaire / Grégorien -->
+    <FrameLayout
+        android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_card"
-        android:contentDescription="@null"
-        android:importantForAccessibility="no" />
+        android:layout_weight="1"
+        android:padding="@dimen/widget_card_inset">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="12dp"
-        android:gravity="center">
+        <ImageView
+            android:id="@+id/widget_greg_square_card"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_card"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no" />
 
-        <!-- Top Header: ☾ LUNAIRE / HÉGIRIEN -->
         <LinearLayout
-            android:id="@+id/hijri_widget_square_header_row"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="4dp">
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:gravity="center">
 
-            <ImageView
-                android:id="@+id/hijri_widget_square_moon_icon"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:src="@drawable/ic_widget_moon"
-                android:contentDescription="@null" />
-
-            <ImageView
-                android:id="@+id/hijri_widget_square_badge"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="4dp">
+
+                <ImageView
+                    android:id="@+id/greg_widget_square_sun_icon"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:src="@drawable/ic_widget_sun"
+                    android:contentDescription="@null" />
+
+                <ImageView
+                    android:id="@+id/greg_widget_square_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:contentDescription="@null" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/greg_widget_square_day"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-2dp"
+                android:layout_marginBottom="-2dp"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/greg_widget_square_day_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/greg_widget_square_month_year"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
                 android:contentDescription="@null" />
         </LinearLayout>
+    </FrameLayout>
 
-        <!-- Big Day: 27 in GOLD -->
+    <!-- Lunaire / Hégirien -->
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:padding="@dimen/widget_card_inset">
+
         <ImageView
-            android:id="@+id/hijri_widget_square_day"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="-2dp"
-            android:layout_marginBottom="-2dp"
-            android:contentDescription="@null" />
+            android:id="@+id/widget_hijri_square_card"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_card"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no" />
 
-        <!-- Day Name: Al-Khamis in Outfit Bold -->
-        <ImageView
-            android:id="@+id/hijri_widget_square_day_name"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@null" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="12dp"
+            android:gravity="center">
 
-        <!-- Month & Year: Rabia ath-Thani 1448 in Outfit Medium -->
-        <ImageView
-            android:id="@+id/hijri_widget_square_month_year"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:contentDescription="@null" />
+            <LinearLayout
+                android:id="@+id/hijri_widget_square_header_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="4dp">
 
-    </LinearLayout>
+                <ImageView
+                    android:id="@+id/hijri_widget_square_moon_icon"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:src="@drawable/ic_widget_moon"
+                    android:contentDescription="@null" />
 
-</FrameLayout>
+                <ImageView
+                    android:id="@+id/hijri_widget_square_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:contentDescription="@null" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/hijri_widget_square_day"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-2dp"
+                android:layout_marginBottom="-2dp"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/hijri_widget_square_day_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@null" />
+
+            <ImageView
+                android:id="@+id/hijri_widget_square_month_year"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:contentDescription="@null" />
+        </LinearLayout>
+    </FrameLayout>
+
+</LinearLayout>

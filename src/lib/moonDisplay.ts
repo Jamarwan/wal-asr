@@ -32,11 +32,11 @@ let cacheKey = '';
 let cacheValue: MoonView | null = null;
 
 /**
- * Vue de la Lune pour un instant et un observateur donnés (mémoïsée à la minute).
+ * Vue de la Lune pour un instant et un observateur donnés (mémoïsée à la seconde).
  */
 export function getMoonView(date: Date, lat: number, lon: number): MoonView {
-  const minute = Math.floor(date.getTime() / 60000);
-  const key = `${minute}|${lat.toFixed(3)}|${lon.toFixed(3)}`;
+  const second = Math.floor(date.getTime() / 1000);
+  const key = `${second}|${lat.toFixed(3)}|${lon.toFixed(3)}`;
   if (key === cacheKey && cacheValue) return cacheValue;
 
   const moonPhaseDeg = Astronomy.MoonPhase(date); // 0..360, 0 = nouvelle lune

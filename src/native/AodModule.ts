@@ -4,6 +4,7 @@ const { WalAsrAod } = NativeModules;
 
 export interface AodInterface {
   isCharging(): Promise<boolean>;
+  getBatteryStatus(): Promise<{ level: number; charging: boolean } | null>;
   openScreensaverSettings(): Promise<boolean>;
   addListener(eventName: string): void;
   removeListeners(count: number): void;

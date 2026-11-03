@@ -13,7 +13,7 @@
   <string name="widget_desc_small">Carte compacte avec décompte et prochaine prière.</string>
   <string name="widget_name_hijri">Prochaine Prière (Bandeau 4x1)</string>
   <string name="widget_desc_hijri">Bandeau horizontal de la prochaine prière avec nom bilingue, décompte en temps réel, rappel et heure canonique.</string>
-  <string name="widget_name_hijri_square">Calendrier Hégirien (2x2)</string>
+  <string name="widget_name_hijri_square">Calendrier Hégirien (4x2)</string>
   <string name="widget_desc_hijri_square">Carte carrée avec grand jour hégirien (Umm al-Qura) et date grégorienne.</string>
   <string name="widget_name_verse">Verset du Jour (4x2)</string>
   <string name="widget_desc_verse">Verset inspirant du Saint Coran avec calligraphie arabe, traduction et actions rapides.</string>

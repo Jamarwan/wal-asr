@@ -24,7 +24,7 @@ object PrayerWidgetSyncManager {
     private const val KEY_LAST_SYSTEM_REFRESH = "last_system_refresh"
     private const val KEY_LAST_DATA_REFRESH = "last_data_refresh"
     private const val SYSTEM_REFRESH_DEBOUNCE_MS = 10_000L
-    private const val DATA_REFRESH_INTERVAL_MS = 5 * 60 * 1000L
+    private const val DATA_REFRESH_INTERVAL_MS = 3 * 60 * 1000L
     @Volatile
     private var isRegistered = false
     private val refreshLock = Any()

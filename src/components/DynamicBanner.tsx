@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AppState, Dimensions, LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { AppState, AppStateStatus, Dimensions, LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 export const DYNAMIC_BANNER_HEIGHT = 150;
@@ -1036,6 +1036,7 @@ export default function DynamicBanner({
     children,
 }: Props) {
     const [now, setNow] = useState(() => new Date());
+    const [appState, setAppState] = useState<AppStateStatus>(AppState.currentState);
     const [cachedWeather, setCachedWeather] = useState<CurrentWeather | null>(null);
     const [containerRatio, setContainerRatio] = useState<number>(DEFAULT_CONTAINER_RATIO);
 
@@ -1047,17 +1048,18 @@ export default function DynamicBanner({
         }
     }, []);
 
-    // Keep the banner aligned with the live celestial chart and refresh immediately on return.
+    // Keep every banner calculation synchronized with the current second.
     useEffect(() => {
-        const id = setInterval(() => setNow(new Date()), 10_000);
-        const subscription = AppState.addEventListener("change", (state) => {
-            if (state === "active") setNow(new Date());
-        });
-        return () => {
-            clearInterval(id);
-            subscription.remove();
-        };
+        const subscription = AppState.addEventListener("change", setAppState);
+        return () => subscription.remove();
     }, []);
+
+    useEffect(() => {
+        if (appState !== "active") return;
+        setNow(new Date());
+        const id = setInterval(() => setNow(new Date()), 1000);
+        return () => clearInterval(id);
+    }, [appState]);
 
     // Chargement automatique du cache météo si non passé par les props
     useEffect(() => {
