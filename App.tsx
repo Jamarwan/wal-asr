@@ -1375,6 +1375,7 @@ function MainScreen({
                   lon={activeLon}
                   date={now}
                   cityName={activeCityName}
+                  isActive={activeTab === 'dashboard'}
                   onPressSun={() => handleSelectTab('prayers')}
                   onPressMoon={() => handleSelectTab('moon')}
                   language={settings.language}

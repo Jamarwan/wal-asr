@@ -20,6 +20,7 @@ export interface EphemerisSummaryCardProps {
   onPressMoon?: () => void;
   language?: SupportedLanguage;
   showSkyConditions?: boolean;
+  isActive?: boolean;
   onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
   onPlayAyah?: (surahNumber: number, ayahNumber: number) => void;
 }
@@ -34,6 +35,7 @@ export function EphemerisSummaryCard({
   onPressMoon,
   language = 'fr',
   showSkyConditions = true,
+  isActive = true,
   onOpenQuranToAyah,
   onPlayAyah,
 }: EphemerisSummaryCardProps) {
@@ -301,6 +303,7 @@ export function EphemerisSummaryCard({
         lon={lon}
         cityName={cityName}
         language={language}
+        isActive={isActive}
       />
     </View>
   );

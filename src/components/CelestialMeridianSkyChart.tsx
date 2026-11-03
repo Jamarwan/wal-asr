@@ -22,9 +22,9 @@ import { MOON_FRAMES } from '../lib/moonFrameMap';
 import { getMoonView } from '../lib/moonDisplay';
 import { buildPolylinePath, PathPoint } from '../lib/skyPath';
 import { BRIGHT_STARS } from '../lib/celestialService';
-import { STAR_SPECTRA } from './StarAstroIcon';
+import { STAR_SPECTRA } from '../lib/starSpectra';
 import { KAABA_COORDINATES } from '../lib/compass/qiblaMath';
-import { computeTwilightEvent } from '../lib/celestialSphereService';
+import { computeTwilightEvent, horizonOf } from '../lib/celestialSphereService';
 
 const CELESTIAL_PHOTOS: Record<string, any> = {
   sun: require('../assets/celestial/sun.png'),
@@ -72,7 +72,7 @@ const chartX = (azimuthDeg: number) => X_CENTER + (((azimuthDeg - 180 + 540) % 3
 const chartY = (altitudeDeg: number) => Y_HORIZON - altitudeDeg * PX_PER_ALT_DEG;
 
 function makeObserver(viewMode: 'local' | 'kaaba', lat: number, lon: number): Astronomy.Observer {
-  return new Astronomy.Observer(lat, lon, viewMode === 'kaaba' ? (KAABA_COORDINATES.elevation ?? 277) : 0);
+  return new Astronomy.Observer(lat, lon, viewMode === 'kaaba' ? KAABA_COORDINATES.elevation : 0);
 }
 
 // Échantillonnage fin et continu pour un dôme parfaitement arrondi au sommet
@@ -99,7 +99,7 @@ function computeDiurnalPath(body: Astronomy.Body, obs: Astronomy.Observer, ref: 
     for (const tOffset of PATH_TIME_OFFSETS_H) {
       const sampleTime = new Date(transitTime.getTime() + tOffset * 3600000);
       const eq = Astronomy.Equator(body, sampleTime, obs, true, true);
-      const h = Astronomy.Horizon(sampleTime, obs, eq.ra, eq.dec, 'normal');
+      const h = horizonOf(sampleTime, obs, eq.ra, eq.dec);
       points.push({
         x: chartX(h.azimuth),
         y: chartY(Math.max(0, h.altitude)),
@@ -196,21 +196,13 @@ function getSkyGradient(sunAlt: number): SkyGradient {
 }
 
 function toDms(deg: number, isAlt: boolean = false): string {
-  const sign = deg >= 0 ? (isAlt ? '+' : '') : '-';
-  const abs = Math.abs(deg);
-  let d = Math.floor(abs);
-  let remMin = (abs - d) * 60;
-  let m = Math.floor(remMin);
-  let s = Math.round((remMin - m) * 60);
-  if (s >= 60) {
-    s = 0;
-    m += 1;
-    if (m >= 60) {
-      m = 0;
-      d += 1;
-    }
-  }
-  return `${sign}${d}\u00B0${m.toString().padStart(2, '0')}'${s.toString().padStart(2, '0')}"`;
+  // Arrondi à la seconde d'arc AVANT découpage : évite « 60" » et un « -0°00'00" » parasite.
+  const totalArcsec = Math.round(Math.abs(deg) * 3600);
+  const d = Math.floor(totalArcsec / 3600);
+  const m = Math.floor((totalArcsec % 3600) / 60);
+  const sec = totalArcsec % 60;
+  const sign = totalArcsec === 0 ? (isAlt ? '+' : '') : deg < 0 ? '-' : isAlt ? '+' : '';
+  return `${sign}${d}\u00B0${m.toString().padStart(2, '0')}'${sec.toString().padStart(2, '0')}"`;
 }
 
 function formatCountdown(totalSec: number, language: string = 'fr'): string {
@@ -273,6 +265,8 @@ export interface CelestialMeridianSkyChartProps {
   lon: number;
   cityName?: string;
   language?: SupportedLanguage;
+  /** Passer false quand l'écran n'est pas visible (onglet inactif) : arrête l'horloge et les calculs. */
+  isActive?: boolean;
 }
 
 export function CelestialMeridianSkyChart({
@@ -280,6 +274,7 @@ export function CelestialMeridianSkyChart({
   lon,
   cityName,
   language = 'fr',
+  isActive = true,
 }: CelestialMeridianSkyChartProps) {
   const { theme, isDark } = useTheme();
   const isRTL = language === 'ar';
@@ -300,32 +295,68 @@ export function CelestialMeridianSkyChart({
     return () => subscription.remove();
   }, []);
 
+  // Horloge calée sur la seconde réelle : chaque tick relit l'heure système (aucune dérive cumulée)
+  // et tombe juste après le changement de seconde, donc l'affichage ne saute ni ne double une seconde.
   useEffect(() => {
-    if (appState !== 'active') return;
-    setNow(new Date());
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, [appState]);
+    if (appState !== 'active' || !isActive) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const secondNow = () => new Date(Math.floor(Date.now() / 1000) * 1000);
+    const tick = () => {
+      setNow(secondNow());
+      timer = setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    };
+    setNow(secondNow());
+    timer = setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    return () => clearTimeout(timer);
+  }, [appState, isActive]);
 
-  // ── Tous les calculs astronomiques suivent l'instant courant ──
-  // Les trajectoires ne sont calculées que si « Afficher les chemins » est coché.
-  const heavy = useMemo(() => {
+  // ── Calculs par tranches de temps (pas à chaque seconde) ──
+  // Transits : recalculés toutes les 10 s. Trajectoires diurnes : toutes les 60 s, et seulement si
+  // « Afficher les chemins » est coché (la trajectoire réelle est fixe autour du transit).
+  // Étoiles : conversion J2000 → équateur de la date toutes les 60 s (précession ≈ 0,37° depuis 2000).
+  const transitBucket = Math.floor(now.getTime() / 10000);
+  const minuteBucket = Math.floor(now.getTime() / 60000);
+
+  const transits = useMemo(() => {
     const obs = makeObserver(viewMode, effectiveLat, effectiveLon);
-
-    const transits: Array<{ key: string; date: Date }> = [];
+    const ref = new Date(transitBucket * 10000);
+    const out: Array<{ key: string; date: Date }> = [];
     for (const b of BODIES) {
       try {
-        const t = Astronomy.SearchHourAngle(b.body, obs, 0, now);
-        transits.push({ key: b.key, date: t.time.date });
+        const t = Astronomy.SearchHourAngle(b.body, obs, 0, ref);
+        out.push({ key: b.key, date: t.time.date });
       } catch (e) {}
     }
+    return out;
+  }, [effectiveLat, effectiveLon, viewMode, transitBucket]);
 
+  const paths = useMemo(() => {
+    if (!showPath) return { moonPathD: '', sunPathD: '' };
+    const obs = makeObserver(viewMode, effectiveLat, effectiveLon);
+    const ref = new Date(minuteBucket * 60000);
     return {
-      transits,
-      moonPathD: showPath ? computeDiurnalPath(Astronomy.Body.Moon, obs, now) : '',
-      sunPathD: showPath ? computeDiurnalPath(Astronomy.Body.Sun, obs, now) : '',
+      moonPathD: computeDiurnalPath(Astronomy.Body.Moon, obs, ref),
+      sunPathD: computeDiurnalPath(Astronomy.Body.Sun, obs, ref),
     };
-  }, [effectiveLat, effectiveLon, viewMode, now, showPath]);
+  }, [effectiveLat, effectiveLon, viewMode, minuteBucket, showPath]);
+
+  const starsOfDate = useMemo(() => {
+    const time = new Date(minuteBucket * 60000);
+    let rot: Astronomy.RotationMatrix | null = null;
+    try {
+      rot = Astronomy.Rotation_EQJ_EQD(time);
+    } catch (e) {}
+    return BRIGHT_STARS.map((s) => {
+      if (!rot) return { ra: s.ra, dec: s.dec };
+      try {
+        const v = Astronomy.VectorFromSphere(new Astronomy.Spherical(s.dec, s.ra * 15, 1), time);
+        const eq = Astronomy.EquatorFromVector(Astronomy.RotateVector(rot, v));
+        return { ra: eq.ra, dec: eq.dec };
+      } catch (e) {
+        return { ra: s.ra, dec: s.dec };
+      }
+    });
+  }, [minuteBucket]);
 
   // ── Calculs LÉGERS, refaits à chaque seconde ──
   const live = useMemo(() => {
@@ -337,10 +368,10 @@ export function CelestialMeridianSkyChart({
     for (const b of BODIES) {
       try {
         const eq0 = Astronomy.Equator(b.body, now, obs, true, true);
-        const h0 = Astronomy.Horizon(now, obs, eq0.ra, eq0.dec, 'normal');
+        const h0 = horizonOf(now, obs, eq0.ra, eq0.dec);
 
         const eq1 = Astronomy.Equator(b.body, next1s, obs, true, true);
-        const h1 = Astronomy.Horizon(next1s, obs, eq1.ra, eq1.dec, 'normal');
+        const h1 = horizonOf(next1s, obs, eq1.ra, eq1.dec);
 
         const rateAltArcsec = (h1.altitude - h0.altitude) * 3600;
         const isRising = rateAltArcsec >= 0;
@@ -384,10 +415,10 @@ export function CelestialMeridianSkyChart({
 
     // Prochain passage au méridien (hors Soleil), recalculé à chaque seconde
     let nearestTransit: { name: string; seconds: number } | null = null;
-    for (const tr of heavy.transits) {
+    for (const tr of transits) {
       if (tr.key === 'sun') continue;
       const seconds = Math.round((tr.date.getTime() - now.getTime()) / 1000);
-      if (seconds >= 0 && seconds <= 86400 && (!nearestTransit || seconds < nearestTransit.seconds)) {
+      if (seconds >= 0 && seconds <= 90000 && (!nearestTransit || seconds < nearestTransit.seconds)) {
         const cfg = BODIES.find((bb) => bb.key === tr.key);
         nearestTransit = { name: cfg ? cfg.name[language] || cfg.name.fr : tr.key, seconds };
       }
@@ -432,9 +463,11 @@ export function CelestialMeridianSkyChart({
     // ── Étoiles visibles au-dessus de l'horizon ──
     const starList: StarEntry[] = [];
 
-    for (const s of BRIGHT_STARS) {
+    for (let si = 0; si < BRIGHT_STARS.length; si++) {
+      const s = BRIGHT_STARS[si];
       try {
-        const h0 = Astronomy.Horizon(now, obs, s.ra, s.dec, 'normal');
+        const sd = starsOfDate[si];
+        const h0 = horizonOf(now, obs, sd.ra, sd.dec);
         if (h0.altitude > 0) {
           const x = chartX(h0.azimuth);
           const y = chartY(h0.altitude);
@@ -561,7 +594,7 @@ export function CelestialMeridianSkyChart({
       moonRotationDeg: moonView.rotationDeg,
       sunAltitude,
     };
-  }, [effectiveLat, effectiveLon, viewMode, now, language, heavy]);
+  }, [effectiveLat, effectiveLon, viewMode, now, language, transits, starsOfDate]);
 
   const {
     visibleBodies,
@@ -572,8 +605,8 @@ export function CelestialMeridianSkyChart({
     moonRotationDeg,
     sunAltitude,
   } = live;
-  const trajectoryPathD = heavy.moonPathD;
-  const sunTrajectoryPathD = heavy.sunPathD;
+  const trajectoryPathD = paths.moonPathD;
+  const sunTrajectoryPathD = paths.sunPathD;
 
   // La face sombre de la photo est noire et opaque : de jour, on atténue la photo pour qu'elle ne
   // forme pas un disque noir sur le ciel bleu (opacité 0.62 en plein jour → 1 à partir de -6°).
@@ -594,9 +627,11 @@ export function CelestialMeridianSkyChart({
   const effectiveTz = viewMode === 'kaaba' ? 'Asia/Riyadh' : undefined;
 
   // Statut crépusculaire dynamique recalculé à chaque seconde.
+  // Le libellé n'évolue qu'à la minute : on le recalcule toutes les 10 s (deux recherches de
+  // lever/coucher + la plage horaire sont trop coûteuses pour être refaites chaque seconde).
   const twilightEvent = useMemo(() => {
-    return computeTwilightEvent(effectiveLat, effectiveLon, now, language, effectiveTz);
-  }, [effectiveLat, effectiveLon, now, language, effectiveTz]);
+    return computeTwilightEvent(effectiveLat, effectiveLon, new Date(transitBucket * 10000), language, effectiveTz);
+  }, [effectiveLat, effectiveLon, transitBucket, language, effectiveTz]);
 
   // Formatage de la date, heure et localisation
   const timeString = now.toLocaleTimeString(language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR', {

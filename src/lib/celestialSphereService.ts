@@ -1,7 +1,7 @@
 import * as Astronomy from 'astronomy-engine';
 import { SupportedLanguage, toArabicDigits } from './i18n/translations';
 import { BRIGHT_STARS } from './celestialService';
-import { STAR_SPECTRA } from '../components/StarAstroIcon';
+import { STAR_SPECTRA } from './starSpectra';
 import { KAABA_COORDINATES } from './compass/qiblaMath';
 import { getMoonView } from './moonDisplay';
 import { getLocationDateParts, wallTimeToInstant } from './timeZoneUtils';
@@ -15,19 +15,23 @@ const SUN_RISESET_ALT_DEG = -0.833;
  * Coordonnées horizontales d'un astre :
  *  - `geomAlt` : hauteur géométrique (sans réfraction) → utilisée pour TOUS les seuils
  *    (lever/coucher, crépuscules), cohérente avec SearchRiseSet / SearchAltitude.
- *  - `altitude` : hauteur apparente affichée. La réfraction n'est appliquée qu'au-dessus
- *    de −1° : sous l'horizon elle n'a aucun sens physique (astronomy-engine ajoute sinon ≈0,5°).
+ *  - `altitude` : hauteur apparente affichée. Sous l'horizon la réfraction n'a pas de sens physique
+ *    (astronomy-engine ajoute sinon ≈0,5°) : elle est donc introduite progressivement entre −2° et −0,5°
+ *    (géométriques), ce qui garde la continuité de la hauteur (pas de saut ni de coude dans les
+ *    trajectoires) tout en conservant la visibilité des astres dont le bord affleure l'horizon.
+ *    Source unique : le ciel méridien et la Sphère céleste doivent l'utiliser tous les deux.
  */
-function horizonOf(date: Date, obs: Astronomy.Observer, raHours: number, dec: number) {
+export function horizonOf(date: Date, obs: Astronomy.Observer, raHours: number, dec: number) {
   const geom = Astronomy.Horizon(date, obs, raHours, dec, undefined);
-  if (geom.altitude <= -1) {
+  if (geom.altitude <= -2) {
     return { altitude: geom.altitude, geomAlt: geom.altitude, azimuth: geom.azimuth };
   }
   const app = Astronomy.Horizon(date, obs, raHours, dec, 'normal');
-  return { altitude: app.altitude, geomAlt: geom.altitude, azimuth: app.azimuth };
+  const weight = Math.min(1, Math.max(0, (geom.altitude + 2) / 1.5));
+  const altitude = geom.altitude + (app.altitude - geom.altitude) * weight;
+  return { altitude, geomAlt: geom.altitude, azimuth: app.azimuth };
 }
 
-/** Décalage (ms) d'un fuseau IANA par rapport à UTC à un instant donné */
 /** Date civile (année, mois 1-12, jour) au fuseau du lieu observé (ou du téléphone si absent) */
 export function getCivilDateParts(
   date: Date,
@@ -171,26 +175,13 @@ export interface CelestialSpherePayload {
 /** Formate un angle décimal en Degrés, Minutes, Secondes d'arc (DMS) */
 export function formatDMS(val: number, isAltitude: boolean = false, language: SupportedLanguage = 'fr'): CelestialCoordDMS {
   const isNegative = val < 0;
-  const absVal = Math.abs(val);
-  const deg = Math.floor(absVal);
-  const remainderMinutes = (absVal - deg) * 60;
-  const min = Math.floor(remainderMinutes);
-  const sec = Math.round((remainderMinutes - min) * 60);
+  // Arrondi à la seconde d'arc AVANT découpage : pas de « 60" » ni de « -00°00'00" » parasite.
+  const totalArcsec = Math.round(Math.abs(val) * 3600);
+  const finalDeg = Math.floor(totalArcsec / 3600);
+  const finalMin = Math.floor((totalArcsec % 3600) / 60);
+  const finalSec = totalArcsec % 60;
 
-  // Gestion de l'arrondi à 60s
-  let finalSec = sec;
-  let finalMin = min;
-  let finalDeg = deg;
-  if (finalSec >= 60) {
-    finalSec = 0;
-    finalMin += 1;
-  }
-  if (finalMin >= 60) {
-    finalMin = 0;
-    finalDeg += 1;
-  }
-
-  const sign = isAltitude ? (isNegative ? '-' : '+') : '';
+  const sign = isAltitude ? (isNegative && totalArcsec > 0 ? '-' : '+') : '';
   const pad2 = (n: number) => (n < 10 ? `0${n}` : `${n}`);
   const pad3 = (n: number) => (n < 10 ? `00${n}` : n < 100 ? `0${n}` : `${n}`);
 
@@ -253,7 +244,12 @@ function computeTwilightTimeRange(
   const fmt = (d: Date | null | undefined): string => {
     if (!d || isNaN(d.getTime())) return '--:--';
     try {
-      const opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false };
+      const opts: Intl.DateTimeFormatOptions = {
+        hour: '2-digit',
+        minute: '2-digit',
+        // hourCycle h23 : évite « 24:05 » après minuit sur certains moteurs avec hour12:false seul.
+        hourCycle: 'h23',
+      };
       opts.timeZone = timeZone ?? 'UTC';
       const displayDate = timeZone ? d : new Date(d.getTime() + fallbackOffsetSeconds * 1000);
       const res = new Intl.DateTimeFormat('fr-FR', opts).format(displayDate);
@@ -276,7 +272,12 @@ function computeTwilightTimeRange(
     }
   };
 
-  const safeSearchAlt = (dir: number, fromDate: Date, limitDays: number, targetAlt: number) => {
+  const safeSearchAlt = (
+    dir: number,
+    fromDate: Date,
+    limitDays: number,
+    targetAlt: number
+  ) => {
     try {
       const res = Astronomy.SearchAltitude(Astronomy.Body.Sun, obs, dir, fromDate, limitDays, targetAlt);
       return res ? res.date : null;
@@ -297,34 +298,36 @@ function computeTwilightTimeRange(
   const astroDawn = safeSearchAlt(+1, startOfDay, 1.2, -18);
   const astroDusk = safeSearchAlt(-1, startOfDay, 1.2, -18);
 
-  const noonRes = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, startOfDay, 1.2);
-  const noon = noonRes?.time?.date ?? new Date(startOfDay.getTime() + 12 * 3600000);
+  // Le 5e argument de SearchHourAngle est la DIRECTION (+1/-1), pas une durée en jours.
+  let noon: Date;
+  try {
+    noon = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, startOfDay, 1).time.date;
+  } catch {
+    noon = new Date(startOfDay.getTime() + 12 * 3600000);
+  }
   const isMorning = date.getTime() < noon.getTime();
 
   const sep = ' — ';
+  const range = (a: Date | null, b: Date | null): string =>
+    // Latitudes polaires : pas d'événement, on n'affiche pas « --:-- — --:-- ».
+    !a && !b ? '' : `${fmt(a)}${sep}${fmt(b)}`;
 
   if (alt < -18) {
     if (isMorning) {
       const prevAstroDusk = safeSearchAlt(-1, new Date(startOfDay.getTime() - 24 * 3600000), 1.2, -18) || astroDusk;
-      return `${fmt(prevAstroDusk)}${sep}${fmt(astroDawn)}`;
+      return range(prevAstroDusk, astroDawn);
     } else {
       const nextAstroDawn = safeSearchAlt(+1, new Date(startOfDay.getTime() + 20 * 3600000), 1.2, -18) || astroDawn;
-      return `${fmt(astroDusk)}${sep}${fmt(nextAstroDawn)}`;
+      return range(astroDusk, nextAstroDawn);
     }
   } else if (alt < -12) {
-    return isMorning
-      ? `${fmt(astroDawn)}${sep}${fmt(nautDawn)}`
-      : `${fmt(nautDusk)}${sep}${fmt(astroDusk)}`;
+    return isMorning ? range(astroDawn, nautDawn) : range(nautDusk, astroDusk);
   } else if (alt < -6) {
-    return isMorning
-      ? `${fmt(nautDawn)}${sep}${fmt(civilDawn)}`
-      : `${fmt(civilDusk)}${sep}${fmt(nautDusk)}`;
+    return isMorning ? range(nautDawn, civilDawn) : range(civilDusk, nautDusk);
   } else if (alt < SUN_RISESET_ALT_DEG) {
-    return isMorning
-      ? `${fmt(civilDawn)}${sep}${fmt(sunrise)}`
-      : `${fmt(sunset)}${sep}${fmt(civilDusk)}`;
+    return isMorning ? range(civilDawn, sunrise) : range(sunset, civilDusk);
   } else {
-    return `${fmt(sunrise)}${sep}${fmt(sunset)}`;
+    return range(sunrise, sunset);
   }
 }
 
@@ -340,11 +343,16 @@ export function computeTwilightEvent(
   fallbackOffsetSeconds: number = -date.getTimezoneOffset() * 60
 ): { nextEventLabel: string; nextEventTimeRange: string } {
   const isKaaba = isKaabaLocation(lat, lon);
-  const effectiveTz = timeZone || (isKaaba ? 'Asia/Riyadh' : undefined);
+  const deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  const effectiveTz = timeZone || (isKaaba ? 'Asia/Riyadh' : deviceTimeZone);
   const effectiveFallbackOffsetSeconds = effectiveTz === 'Asia/Riyadh'
     ? 3 * 3600
     : fallbackOffsetSeconds;
-  const obs = providedObs || new Astronomy.Observer(lat, lon, isKaaba ? KAABA_COORDINATES.elevation : 0);
+  const obs = providedObs || new Astronomy.Observer(
+    lat,
+    lon,
+    isKaaba ? KAABA_COORDINATES.elevation : 0
+  );
 
   let sunGeomAlt: number;
   if (providedHorSun) {
@@ -357,9 +365,7 @@ export function computeTwilightEvent(
 
   let nextEventLabel = '';
   try {
-    const nextSunrise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, +1, date, 1);
     const nextSunset = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, -1, date, 1);
-    const diffSunriseH = nextSunrise ? (nextSunrise.date.getTime() - date.getTime()) / 3600000 : 99;
     const diffSunsetH = nextSunset ? (nextSunset.date.getTime() - date.getTime()) / 3600000 : 99;
 
     if (sunGeomAlt < -18) {
@@ -392,7 +398,8 @@ export function computeTwilightEvent(
           : 'Crépuscule civil';
     } else {
       if (diffSunsetH > 0 && diffSunsetH < 24) {
-        const totalMinutes = Math.round(diffSunsetH * 60);
+        // Arrondi au-dessus : jamais « 0 min » avant le coucher.
+        const totalMinutes = Math.ceil(diffSunsetH * 60);
         const hours = Math.floor(totalMinutes / 60);
         const minutes = totalMinutes % 60;
         let countdownStr = '';
@@ -686,7 +693,8 @@ export function computeCelestialSphere(
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-    hour12: false,
+    // h23 : évite « 24:05:00 » après minuit (hour12:false seul donne h24 en en-US sur certains moteurs)
+    hourCycle: 'h23',
     timeZone: effectiveTz ?? 'UTC',
   };
   const locale = language === 'ar' ? 'ar-SA' : language === 'en' ? 'en-US' : 'fr-FR';

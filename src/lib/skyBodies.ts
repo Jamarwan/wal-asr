@@ -21,7 +21,7 @@ import {
 } from './astronomyPhysics';
 import { getMoonView } from './moonDisplay';
 import { BRIGHT_STARS } from './celestialService';
-import { STAR_SPECTRA } from '../components/StarAstroIcon';
+import { STAR_SPECTRA } from './starSpectra';
 import { buildPolylinePath } from './skyPath';
 
 const DEG2RAD = Math.PI / 180;
