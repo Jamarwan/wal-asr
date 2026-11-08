@@ -135,6 +135,9 @@ export function determineFraction(
   }
   const norm = normalizeMoonFraction(moonFraction);
   if (norm != null) {
+    if (code?.toUpperCase() === "NEW_MOON" && norm > 0.01) {
+      return norm / 100;
+    }
     return norm;
   }
   if (code) {
@@ -291,7 +294,7 @@ export function MoonPhaseIcon({
     const angle = (effectivePhaseAngle != null && Number.isFinite(effectivePhaseAngle))
       ? ((effectivePhaseAngle % 360) + 360) % 360
       : resolvePhaseAngle(effectivePhaseAngle, effectiveFraction, code);
-    const frac = effectiveFraction ?? determineFraction(effectiveFraction, effectivePhaseAngle, code);
+    const frac = determineFraction(moonFraction, effectivePhaseAngle, code);
     const waxing = determineWaxing(angle, code);
     const south = (lat != null && Number.isFinite(lat)) ? lat < 0 : false;
     const baseLimbAngle = waxing ? 90 : 270;
