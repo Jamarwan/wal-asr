@@ -12,6 +12,7 @@ import android.widget.TextView
 import com.walasr.app.R
 import com.walasr.app.widget.PrayerWidgetProvider
 import com.walasr.app.widget.PrayerWidgetUpdater
+import com.walasr.app.widget.WidgetTypographyRenderer
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -69,7 +70,7 @@ class WalAsrDreamService : DreamService() {
         handler.removeCallbacks(ticker)
     }
 
-    private fun updateBattery() {
+    private fun updateBattery(language: String = "fr") {
         val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
@@ -79,16 +80,36 @@ class WalAsrDreamService : DreamService() {
         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
             status == BatteryManager.BATTERY_STATUS_FULL
         findViewById<BatteryGaugeView>(R.id.dream_battery_gauge)?.setLevel(percent, charging)
-        findViewById<TextView>(R.id.dream_battery)?.text = "$percent %"
+        val batteryText = if (language == "ar") {
+            "${WidgetTypographyRenderer.toArabicDigits(percent.toString())} ٪"
+        } else {
+            "$percent %"
+        }
+        findViewById<TextView>(R.id.dream_battery)?.text = batteryText
     }
 
     private fun updateDisplay() {
         val now = Calendar.getInstance()
         val sec = now.get(Calendar.SECOND)
 
-        // 1. Horloge HH:mm
-        val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
-        findViewById<TextView>(R.id.dream_time_hm)?.text = timeFormat.format(now.time)
+        // Données de prière et préférences depuis SharedPreferences
+        val prefs = getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
+        val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null)
+        val json = rawJson?.let { try { JSONObject(it) } catch (e: Exception) { null } }
+        val language = json?.optString("language", "fr") ?: "fr"
+        val isRTL = language == "ar"
+
+        // Respect du sens de lecture RTL (de droite à gauche en langue arabe)
+        val targetDirection = if (isRTL) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        findViewById<View>(R.id.dream_root)?.layoutDirection = targetDirection
+        findViewById<View>(R.id.dream_content)?.layoutDirection = targetDirection
+        findViewById<View>(R.id.dream_next_strip)?.layoutDirection = targetDirection
+
+        // 1. Horloge HH:mm (chiffres arabes en arabe, textDirection LTR pour préserver l'ordre HH:mm)
+        val rawTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now.time)
+        val timeView = findViewById<TextView>(R.id.dream_time_hm)
+        timeView?.textDirection = View.TEXT_DIRECTION_LTR
+        timeView?.text = if (isRTL) WidgetTypographyRenderer.toArabicDigits(rawTime) else rawTime
 
         // 2. Anti-Burn-In Pixel Shifting (déplacement de ±8px chaque minute à la seconde 0)
         if (sec == 0 && contentView != null) {
@@ -97,35 +118,55 @@ class WalAsrDreamService : DreamService() {
             contentView?.translationY = offsets[Random.nextInt(offsets.size)]
         }
 
-        // 3. Date Grégorienne
-        val dateFormat = SimpleDateFormat("EEEE d MMMM yyyy", Locale.getDefault())
-        val dateStr = dateFormat.format(now.time).replaceFirstChar { it.uppercase() }
+        // 3. Date Grégorienne (localisée selon la langue choisie dans l'application)
+        val gregorianFromPayload = json?.optString("gregorianDate", "")?.takeIf { it.isNotEmpty() }
+        val dateStr = gregorianFromPayload ?: run {
+            val appLocale = when (language) {
+                "ar" -> Locale("ar", "SA")
+                "en" -> Locale.ENGLISH
+                else -> Locale.FRENCH
+            }
+            val dateFormat = SimpleDateFormat("EEEE d MMMM yyyy", appLocale)
+            val formatted = dateFormat.format(now.time)
+            if (isRTL) WidgetTypographyRenderer.toArabicDigits(formatted) else formatted.replaceFirstChar { it.uppercase() }
+        }
         findViewById<TextView>(R.id.dream_gregorian)?.text = dateStr
 
-        updateBattery()
+        updateBattery(language)
 
-        // 4. Données de prière depuis SharedPreferences
-        val prefs = getSharedPreferences(PrayerWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
-        val rawJson = prefs.getString(PrayerWidgetProvider.PREFS_KEY_PAYLOAD, null) ?: return
+        if (json != null) {
+            try {
+                val rawCity = json.optString("cityName", "Wal-Asr")
+                val cityName = WidgetTypographyRenderer.localizeCity(rawCity, language)
+                val hijriDate = json.optString("hijriDate", "")
 
-        try {
-            val json = JSONObject(rawJson)
-            val cityName = json.optString("cityName", "Wal-Asr")
-            val hijriDate = json.optString("hijriDate", "")
-            val language = json.optString("language", "fr")
+                findViewById<TextView>(R.id.dream_location)?.text = cityName
+                findViewById<TextView>(R.id.dream_hijri)?.text = hijriDate
 
-            findViewById<TextView>(R.id.dream_location)?.text = cityName
-            findViewById<TextView>(R.id.dream_hijri)?.text = hijriDate
+                val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
+                val header = dynamicState.activeHeader
 
-            val dynamicState = PrayerWidgetUpdater.computeCurrentPrayerState(json)
-            val header = if (language == "ar") "الصلاة القادمة" else if (language == "en") "NEXT PRAYER" else "PROCHAINE PRIÈRE"
+                val labelView = findViewById<TextView>(R.id.dream_next_label)
+                if (header.isNullOrEmpty()) {
+                    labelView?.text = ""
+                    labelView?.visibility = View.GONE
+                } else {
+                    labelView?.text = header
+                    labelView?.visibility = View.VISIBLE
+                }
 
-            findViewById<TextView>(R.id.dream_next_label)?.text = header
-            findViewById<TextView>(R.id.dream_next_name)?.text = dynamicState.activeName
-            findViewById<TextView>(R.id.dream_next_time)?.text = dynamicState.activeTime
-            findViewById<TextView>(R.id.dream_next_countdown)?.text = dynamicState.countdownText
-        } catch (e: Exception) {
-            e.printStackTrace()
+                val nextNameView = findViewById<TextView>(R.id.dream_next_name)
+                nextNameView?.text = dynamicState.activeName
+
+                val nextTimeView = findViewById<TextView>(R.id.dream_next_time)
+                nextTimeView?.textDirection = View.TEXT_DIRECTION_LTR
+                nextTimeView?.text = dynamicState.activeTime
+
+                val nextCountdownView = findViewById<TextView>(R.id.dream_next_countdown)
+                nextCountdownView?.text = dynamicState.countdownText
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 }
