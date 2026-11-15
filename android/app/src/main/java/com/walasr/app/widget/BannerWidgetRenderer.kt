@@ -40,11 +40,11 @@ object BannerWidgetRenderer {
         SkyStep(50f, "#0d47a1", "#1976d2", "#90caf9", 0.0f),
         SkyStep(20f, "#1565c0", "#2196f3", "#b3e5fc", 0.0f),
         SkyStep(6f,  "#1a4f8c", "#4a97d0", "#fce4a0", 0.0f),
-        SkyStep(1f,  "#0f2044", "#c0561a", "#ff8c00", 0.04f),
-        SkyStep(0f,  "#0c1a3a", "#8b2e0a", "#e85c0a", 0.1f),
-        SkyStep(-3f, "#090f2a", "#5a2050", "#c04028", 0.2f),
-        SkyStep(-6f, "#060a20", "#2a1a48", "#6a2030", 0.35f),
-        SkyStep(-12f, "#05091a", "#0a1428", "#111d38", 0.8f),
+        SkyStep(1f, "#33639f", "#8fb0d6", "#f6d9a8", 0.04f),
+        SkyStep(0f, "#2f5a96", "#86a4cc", "#f4c98f", 0.1f),
+        SkyStep(-3f, "#28497f", "#7a8fbd", "#eca98a", 0.2f),
+        SkyStep(-6f, "#1c3463", "#4f5e92", "#b97f8e", 0.35f),
+        SkyStep(-12f, "#070e24", "#0c1736", "#16244a", 0.8f),
         SkyStep(-18f, "#0B131E", "#0B131E", "#0B131E", 1.0f)
     )
 
@@ -73,8 +73,9 @@ object BannerWidgetRenderer {
 
     private val DARK_POINTS = arrayOf(
         Pair(6f, 0.0f),
-        Pair(0f, 0.3f),
-        Pair(-6f, 0.65f),
+        Pair(0f, 0.1f),
+        Pair(-3f, 0.28f),
+        Pair(-6f, 0.55f),
         Pair(-12f, 0.9f),
         Pair(-18f, 1.0f)
     )

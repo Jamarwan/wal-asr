@@ -173,11 +173,11 @@ const SKY_KEYFRAMES: SkyKeyframe[] = [
     { alt: 50, top: "#0d47a1", mid: "#1976d2", bot: "#90caf9", star: 0 },
     { alt: 20, top: "#1565c0", mid: "#2196f3", bot: "#b3e5fc", star: 0 },
     { alt: 6, top: "#1a4f8c", mid: "#4a97d0", bot: "#fce4a0", star: 0 },
-    { alt: 1, top: "#0f2044", mid: "#c0561a", bot: "#ff8c00", star: 0.04 },
-    { alt: 0, top: "#0c1a3a", mid: "#8b2e0a", bot: "#e85c0a", star: 0.1 },
-    { alt: -3, top: "#090f2a", mid: "#5a2050", bot: "#c04028", star: 0.2 },
-    { alt: -6, top: "#060a20", mid: "#2a1a48", bot: "#6a2030", star: 0.35 },
-    { alt: -12, top: "#05091a", mid: "#0a1428", bot: "#111d38", star: 0.8 },
+    { alt: 1, top: "#33639f", mid: "#8fb0d6", bot: "#f6d9a8", star: 0.04 },
+    { alt: 0, top: "#2f5a96", mid: "#86a4cc", bot: "#f4c98f", star: 0.1 },
+    { alt: -3, top: "#28497f", mid: "#7a8fbd", bot: "#eca98a", star: 0.2 },
+    { alt: -6, top: "#1c3463", mid: "#4f5e92", bot: "#b97f8e", star: 0.35 },
+    { alt: -12, top: "#070e24", mid: "#0c1736", bot: "#16244a", star: 0.8 },
     { alt: -18, top: "#0B131E", mid: "#0B131E", bot: "#0B131E", star: 1 },
 ];
 
@@ -243,12 +243,11 @@ function getSkyPalette(
             pal.bot = lerpHex(pal.bot, "#cbd5e1", overcastFactor * 0.75);
         }
 
-        // Crépuscule : les nuages captent les teintes pourpres et ambrées
-        const duskCloud = Math.min(0.65, cloudCover / 100) * smoothstep(10, 40, cloudCover) * W.dusk;
+        // Crépuscule : les nuages sont éclairés par le Soleil (rose, ambre) ; le fond du ciel reste bleu en haut
+        const duskCloud = Math.min(0.5, cloudCover / 100) * smoothstep(10, 40, cloudCover) * W.dusk;
         if (duskCloud > 0) {
-            pal.top = lerpHex(pal.top, "#1e1b4b", duskCloud);
-            pal.mid = lerpHex(pal.mid, "#701a75", duskCloud);
-            pal.bot = lerpHex(pal.bot, "#c2410c", duskCloud);
+            pal.mid = lerpHex(pal.mid, "#c98a9a", duskCloud * 0.35);
+            pal.bot = lerpHex(pal.bot, "#f59e5b", duskCloud * 0.50);
         }
 
         // Nuit : ciel couvert plus sombre
@@ -267,9 +266,10 @@ function getSkyPalette(
                 pal.mid = lerpHex(pal.mid, "#cbd5e1", dayHaze * 0.25);
                 pal.bot = lerpHex(pal.bot, "#e0f2fe", dayHaze * 0.45);
             }
-            const sunsetHaze = Math.min(0.7, dustFactor * 0.75) * W.dusk;
+            // Plafonné : la brume ambre l'horizon sans brûler tout le ciel
+            const sunsetHaze = Math.min(0.35, dustFactor * 0.45) * W.dusk;
             if (sunsetHaze > 0) {
-                pal.mid = lerpHex(pal.mid, "#c2410c", sunsetHaze);
+                pal.mid = lerpHex(pal.mid, "#c2410c", sunsetHaze * 0.6);
                 pal.bot = lerpHex(pal.bot, "#f59e0b", sunsetHaze);
             }
             const nightHaze = Math.min(0.65, dustFactor * 0.70) * W.night;
@@ -393,8 +393,9 @@ const WHITE_RECT_RE = /<rect\b[^>]*fill="#fff"[^>]*\/>/g;
 
 const DARK_POINTS: Array<[number, number]> = [
     [6, 0],
-    [0, 0.3],
-    [-6, 0.65],
+    [0, 0.1],
+    [-3, 0.28],
+    [-6, 0.55],
     [-12, 0.9],
     [-18, 1],
 ];
