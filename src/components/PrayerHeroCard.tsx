@@ -140,9 +140,6 @@ export function PrayerHeroCard({
               <Text style={[styles.prayerNameArPrimary, { color: theme.emerald }]}>
                 {prayer.nextPrayerNameAr}
               </Text>
-              <Text style={[styles.prayerNameSub, { color: theme.textSecondary }]}>
-                {prayer.nextPrayerName}
-              </Text>
             </>
           ) : (
             <>
@@ -180,14 +177,14 @@ export function PrayerHeroCard({
           <Text style={[styles.progressSub, { color: theme.textMuted }]} numberOfLines={1}>
             {prayer.previousPrayerName
               ? isRTL
-                ? `${prayer.previousPrayerNameAr || prayer.previousPrayerName} · ${toArabicDigits(prayer.previousPrayerTime || '')}`
+                ? `${prayer.previousPrayerNameAr || prayer.previousPrayerName}\u200F \u2013 \u200F\u2066${toArabicDigits(prayer.previousPrayerTime || '')}\u2069`
                 : `${prayer.previousPrayerName} · ${prayer.previousPrayerTime}`
               : t.previousPrayerLabel}
           </Text>
 
           <Text style={[styles.progressPercent, { color: theme.textMuted }]} numberOfLines={1}>
             {isRTL
-              ? `${toArabicDigits(Math.round(prayer.progressPercent))}٪ ${t.elapsedLabel}`
+              ? `\u2066${toArabicDigits(Math.round(prayer.progressPercent))}٪\u2069 ${t.elapsedLabel}`
               : `${Math.round(prayer.progressPercent)}% ${t.elapsedLabel}`}
           </Text>
         </View>

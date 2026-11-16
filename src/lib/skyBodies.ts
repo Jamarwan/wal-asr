@@ -302,7 +302,7 @@ export function altitudeToY(alt: number, yTop: number = BANNER_SKY.yTop): number
         const horizonContactOffset = sunScreenRadius(BANNER_SUN_HORIZON_CONTACT_ALTITUDE);
         const projectionPower = skyHeight > horizonContactOffset
             ? Math.log(horizonContactOffset / skyHeight) /
-              Math.log(BANNER_SUN_HORIZON_CONTACT_ALTITUDE / 90)
+            Math.log(BANNER_SUN_HORIZON_CONTACT_ALTITUDE / 90)
             : 1;
         return yHorizon - skyHeight * Math.pow(Math.min(alt, 90) / 90, projectionPower);
     }
@@ -839,9 +839,9 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
                 `<circle cx="${st.x.toFixed(1)}" cy="${st.y.toFixed(1)}" r="${st.haloR.toFixed(1)}" fill="${st.glowColor}" opacity="0.65"/>` +
                 (st.spikeLen > 0
                     ? `<g stroke="${st.coreColor}" stroke-width="1.3" opacity="0.8" stroke-linecap="round">` +
-                      `<line x1="${(st.x - st.spikeLen).toFixed(1)}" y1="${st.y.toFixed(1)}" x2="${(st.x + st.spikeLen).toFixed(1)}" y2="${st.y.toFixed(1)}"/>` +
-                      `<line x1="${st.x.toFixed(1)}" y1="${(st.y - st.spikeLen).toFixed(1)}" x2="${st.x.toFixed(1)}" y2="${(st.y + st.spikeLen).toFixed(1)}"/>` +
-                      `</g>`
+                    `<line x1="${(st.x - st.spikeLen).toFixed(1)}" y1="${st.y.toFixed(1)}" x2="${(st.x + st.spikeLen).toFixed(1)}" y2="${st.y.toFixed(1)}"/>` +
+                    `<line x1="${st.x.toFixed(1)}" y1="${(st.y - st.spikeLen).toFixed(1)}" x2="${st.x.toFixed(1)}" y2="${(st.y + st.spikeLen).toFixed(1)}"/>` +
+                    `</g>`
                     : '') +
                 `<circle cx="${st.x.toFixed(1)}" cy="${st.y.toFixed(1)}" r="${st.coreR.toFixed(1)}" fill="${st.coreColor}"/>` +
                 `</g>`;
@@ -882,9 +882,11 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
     const sunFade = smoothstep(BANNER_DAY_ALTITUDE, 0.4, opt.sunAlt);
     if (sunFade > 0.005) {
         const warm = clamp(opt.warmth, 0, 1);
-        const core = lerpHex('#fff6d5', '#ff9a3c', warm);
+        const core = lerpHex('#fffdf2', '#ff9a3c', warm);
         const halo = lerpHex('#fff1b8', '#ff7a2a', warm);
-        const op = (sunFade * cloudDim).toFixed(2);
+        // Le Soleil reste très lumineux à travers une couverture nuageuse non orageuse : voile léger seulement
+        const sunDim = (1 - 0.30 * cloudCover) * rainDim;
+        const op = (sunFade * (isTotality ? cloudDim : sunDim)).toFixed(2);
 
         if (isTotality) {
             // Couronne solaire majestueuse lors de la Totalité
@@ -911,10 +913,11 @@ export function buildSkyBodiesSvg(b: SkyBodies, opt: SkyBodiesRenderOptions): st
                 `</g>`;
         } else {
             out +=
-                `<defs><radialGradient id="wa-sun-glow"><stop offset="0" stop-color="${halo}" stop-opacity="0.75"/>` +
-                `<stop offset="0.35" stop-color="${halo}" stop-opacity="0.28"/><stop offset="1" stop-color="${halo}" stop-opacity="0"/></radialGradient></defs>` +
+                `<defs><radialGradient id="wa-sun-glow"><stop offset="0" stop-color="${halo}" stop-opacity="0.95"/>` +
+                `<stop offset="0.25" stop-color="${halo}" stop-opacity="0.60"/>` +
+                `<stop offset="0.55" stop-color="${halo}" stop-opacity="0.22"/><stop offset="1" stop-color="${halo}" stop-opacity="0"/></radialGradient></defs>` +
                 `<g id="wa-sun" opacity="${op}">` +
-                `<circle cx="${b.sun.x.toFixed(1)}" cy="${b.sun.y.toFixed(1)}" r="${(rSun * 4.5).toFixed(1)}" fill="url(#wa-sun-glow)"/>` +
+                `<circle cx="${b.sun.x.toFixed(1)}" cy="${b.sun.y.toFixed(1)}" r="${(rSun * 6.5).toFixed(1)}" fill="url(#wa-sun-glow)"/>` +
                 `<circle cx="${b.sun.x.toFixed(1)}" cy="${b.sun.y.toFixed(1)}" r="${rSun.toFixed(1)}" fill="${core}"/>` +
                 `</g>`;
         }

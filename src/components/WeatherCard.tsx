@@ -890,7 +890,7 @@ export function WeatherCard({
         {windExpanded && (
           <View style={styles.accordionBody}>
             <Text style={[styles.accordionSubtext, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'سرعة الرياح المتوقعة :' : language === 'en' ? 'Forecast wind speed:' : 'Vitesse prévue :'} {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`} · {getWindDirectionText(weather.windDirectionDeg, 'long', language)} ({getWindDirectionText(weather.windDirectionDeg, 'short', language)})
+              {isRTL ? 'سرعة الرياح المتوقعة :' : language === 'en' ? 'Forecast wind speed:' : 'Vitesse prévue :'} {isRTL ? `${toArabicDigits(weather.windKph)} كم/س` : `${weather.windKph} km/h`} {isRTL ? '–' : '·'} {getWindDirectionText(weather.windDirectionDeg, 'long', language)} ({getWindDirectionText(weather.windDirectionDeg, 'short', language)})
             </Text>
 
             {displayHourly && displayHourly.length > 0 && (
@@ -1160,8 +1160,8 @@ export function WeatherCard({
             <Text style={[styles.accordionSubtext, { color: theme.textMuted, textAlign: isRTL ? 'right' : 'left' }]}>
               {isRTL ? 'ضغط السطح المقدّر:' : language === 'en' ? 'Estimated surface pressure:' : 'Pression de surface estimée :'} {isRTL ? `${toArabicDigits(weather.surfacePressureHpa.toFixed(1))} هـ.ب` : `${weather.surfacePressureHpa.toFixed(1)} hPa`}
               {seaLevelPressureHpa != null
-                ? ` · ${isRTL ? `ضغط مستوى البحر ${toArabicDigits(Math.round(seaLevelPressureHpa))} هـ.ب (مؤشر تقريبي)` : language === 'en' ? `Sea-level ${Math.round(seaLevelPressureHpa)} hPa (indicative)` : `Niveau mer ${Math.round(seaLevelPressureHpa)} hPa (indicatif)`}`
-                : ` · ${isRTL ? 'ضغط مستوى البحر غير متاح' : language === 'en' ? 'Sea-level pressure unavailable' : 'Pression niveau mer indisponible'}`}
+                ? `${isRTL ? ' – ' : ' · '}${isRTL ? `ضغط مستوى البحر ${toArabicDigits(Math.round(seaLevelPressureHpa))} هـ.ب (مؤشر تقريبي)` : language === 'en' ? `Sea-level ${Math.round(seaLevelPressureHpa)} hPa (indicative)` : `Niveau mer ${Math.round(seaLevelPressureHpa)} hPa (indicatif)`}`
+                : `${isRTL ? ' – ' : ' · '}${isRTL ? 'ضغط مستوى البحر غير متاح' : language === 'en' ? 'Sea-level pressure unavailable' : 'Pression niveau mer indisponible'}`}
             </Text>
 
             {/* Jauge barométrique visuelle (980 hPa -> 1040 hPa) */}

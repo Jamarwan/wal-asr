@@ -970,7 +970,7 @@ export function PrayerTimesList({
                   : `Semaine du ${weekData[0]?.dayNum} au ${weekData[6]?.dayNum} ${weekData[6]?.monthShort}`}
               </Text>
               <Text style={[styles.navSub, { color: theme.textMuted }]}>
-                {isRTL ? toArabicDigits(selectedYear) : selectedYear} · {isRTL ? '٧ أيام شرعية' : '7 jours canoniques'}
+                {isRTL ? toArabicDigits(selectedYear) : selectedYear} {isRTL ? '–' : '·'} {isRTL ? '٧ أيام شرعية' : '7 jours canoniques'}
               </Text>
             </View>
             <GoldBorderCard

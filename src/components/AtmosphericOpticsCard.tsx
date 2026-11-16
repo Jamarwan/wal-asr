@@ -236,7 +236,7 @@ export const AtmosphericOpticsCard: React.FC<AtmosphericOpticsCardProps> = ({
                     ? (language === 'ar' ? 'غير منطبق تحت الأفق' : language === 'en' ? 'Not applicable below horizon' : 'Non applicable sous l’horizon')
                     : `${atmosphericWeather?.aodDataAvailable
                       ? `AOD 550 ${isRTL ? toArabicDigits(aod.toFixed(2)) : aod.toFixed(2)}`
-                      : (language === 'ar' ? `AOD مرجعي ${toArabicDigits(aod.toFixed(2))}` : language === 'en' ? `reference AOD ${aod.toFixed(2)}` : `AOD de référence ${aod.toFixed(2)}`)} · ${atmosphericWeather?.dustDataAvailable
+                      : (language === 'ar' ? `AOD مرجعي ${toArabicDigits(aod.toFixed(2))}` : language === 'en' ? `reference AOD ${aod.toFixed(2)}` : `AOD de référence ${aod.toFixed(2)}`)}${isRTL ? ' – ' : ' · '}${atmosphericWeather?.dustDataAvailable
                         ? `${isRTL ? toArabicDigits(Math.round(dust)) : Math.round(dust)} µg/m³`
                         : (language === 'ar' ? `غبار مرجعي ${toArabicDigits(Math.round(dust))}` : language === 'en' ? `reference dust ${Math.round(dust)}` : `poussières de référence ${Math.round(dust)}`)}`}
                 </Text>

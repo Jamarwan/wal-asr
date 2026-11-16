@@ -704,7 +704,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 numberOfLines={1}
               >
                 {isRTL
-                  ? `${eventMay.dayAndMonthStr} · ${toArabicDigits(eventMay.makkahTimeStr)} (مكة)`
+                  ? `${eventMay.dayAndMonthStr} – ${toArabicDigits(eventMay.makkahTimeStr)} (مكة)`
                   : `${eventMay.dayAndMonthStr} · ${eventMay.makkahTimeStr} AST`}
               </Text>
             </View>
@@ -733,7 +733,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
                 numberOfLines={1}
               >
                 {isRTL
-                  ? `${eventJuly.dayAndMonthStr} · ${toArabicDigits(eventJuly.makkahTimeStr)} (مكة)`
+                  ? `${eventJuly.dayAndMonthStr} – ${toArabicDigits(eventJuly.makkahTimeStr)} (مكة)`
                   : `${eventJuly.dayAndMonthStr} · ${eventJuly.makkahTimeStr} AST`}
               </Text>
             </View>
@@ -1604,8 +1604,8 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
           timeZoneLabel={perspective === 'makkah' ? 'AST · UTC+3' : (isRTL ? `توقيت محلي (UTC${chartData.localOffset >= 0 ? '+' : ''}${Math.round(chartData.localOffset / 60)})` : `LOCAL · UTC${chartData.localOffset >= 0 ? '+' : ''}${Math.round(chartData.localOffset / 60)}`)}
           eventLabel={
             perspective === 'makkah'
-              ? `${isRTL ? toArabicDigits(selectedEvent.makkahTimeStr) : selectedEvent.makkahTimeStr} · ${selectedEvent.kaabaSunAltitudeDms}`
-              : `${isRTL ? toArabicDigits(selectedEvent.localTimeStr) : selectedEvent.localTimeStr} · ${isRTL ? toArabicDigits(selectedEvent.userSunAltitude.toFixed(1)) : selectedEvent.userSunAltitude.toFixed(1)}°`
+              ? `${isRTL ? toArabicDigits(selectedEvent.makkahTimeStr) : selectedEvent.makkahTimeStr}${isRTL ? ' – ' : ' · '}${selectedEvent.kaabaSunAltitudeDms}`
+              : `${isRTL ? toArabicDigits(selectedEvent.localTimeStr) : selectedEvent.localTimeStr}${isRTL ? ' – ' : ' · '}${isRTL ? toArabicDigits(selectedEvent.userSunAltitude.toFixed(1)) : selectedEvent.userSunAltitude.toFixed(1)}°`
           }
           sunriseLabel={isRTL ? 'شروق' : isEn ? 'Rise' : 'Lever'}
           sunsetLabel={isRTL ? 'غروب' : isEn ? 'Set' : 'Coucher'}
@@ -1677,7 +1677,7 @@ export const TaamudSunQiblaCard: React.FC<Props> = ({
           bearingFromKaabaDeg={gcKaabaUser.bearingDeg}
           userLabel={
             isRTL
-              ? `${cityName || 'الموقع'} · ${toArabicDigits(Math.round(gcKaabaUser.distanceKm))} كم`
+              ? `${cityName || 'الموقع'} – ${toArabicDigits(Math.round(gcKaabaUser.distanceKm))} كم`
               : isEn
               ? `${cityName || 'GPS Location'} · ${Math.round(gcKaabaUser.distanceKm).toLocaleString('en-US')} km`
               : `${cityName || 'Position GPS'} · ${Math.round(gcKaabaUser.distanceKm).toLocaleString('fr-FR')} km`

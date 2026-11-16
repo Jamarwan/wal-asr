@@ -36,6 +36,8 @@ import {
   WALASR_LOGO_DARK_SVG,
   WALASR_LOGO_LIGHT_SVG,
   WALASR_LOGO_AR_CREAM_SVG,
+  WALASR_LOGO_AR_PETROL_SVG,
+  WALASR_LOGO_PETROL_SVG,
 } from './src/assets/walasrLogoSvg';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -1135,13 +1137,14 @@ function MainScreen({
               weather={weather}
               style={{ width: '100%' }}
             >
-              {() => {
+              {(_isNight, cycleTheme) => {
+                const logoOnLightSky = cycleTheme?.logoVariant === 'petrol';
                 return (
                   <View style={[styles.appHeader, { position: 'relative' }]}>
-                    {/* Logo Wal-Asr officiel sur la bannière céleste (Choix 1 : Pureté Visuelle) :
-                        Le ciel étant physiquement sombre (bleu azur, pluie, crépuscule ou nuit),
-                        le Logo Crème officiel #F2E7D2 (01_walasr-logo-cream.svg) est appliqué en permanence.
-                        Le Logo Bleu Pétrole #00798E (04_walasr-logo-petrol.svg) est dédié aux fonds clairs.
+                    {/* Logo Wal-Asr : variante choisie dynamiquement selon la luminosité réelle du fond.
+                        Crème #F2E7D2 sur ciel sombre (nuit, crépuscule, bleu profond),
+                        Bleu Pétrole #00798E sur ciel clair (couvert, brume, aube pâle).
+                        Voir cycleTheme.logoVariant (contraste WCAG calculé dans DynamicBanner).
                     */}
                     <View style={{
                       position: 'absolute',
@@ -1149,19 +1152,19 @@ function MainScreen({
                       ...(settings.language === 'ar' ? { right: 14 } : { left: 14 }),
                       shadowColor: '#000',
                       shadowOffset: { width: 0, height: 1 },
-                      shadowOpacity: 0.35,
+                      shadowOpacity: logoOnLightSky ? 0.12 : 0.35,
                       shadowRadius: 2.5,
                       elevation: 2,
                     }}>
                       {settings.language === 'ar' ? (
                         <SvgXml
-                          xml={WALASR_LOGO_AR_CREAM_SVG}
+                          xml={logoOnLightSky ? WALASR_LOGO_AR_PETROL_SVG : WALASR_LOGO_AR_CREAM_SVG}
                           width={96}
                           height={43}
                         />
                       ) : (
                         <SvgXml
-                          xml={WALASR_LOGO_DARK_SVG}
+                          xml={logoOnLightSky ? WALASR_LOGO_PETROL_SVG : WALASR_LOGO_DARK_SVG}
                           width={110}
                           height={22}
                         />

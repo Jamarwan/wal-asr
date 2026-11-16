@@ -39,6 +39,8 @@ export interface BannerCycleTheme {
     skyTop: string;
     isSkyDark: boolean;
     logoColor: string;
+    /** Variante du logo Wal-Asr à afficher : crème sur fond sombre, bleu pétrole sur fond clair */
+    logoVariant: "cream" | "petrol";
     badgeBg: string;
     badgeBorder: string;
     badgeText: string;
@@ -236,11 +238,11 @@ function getSkyPalette(
             pal.mid = lerpHex(pal.mid, "#475569", 0.75 * precipW);
             pal.bot = lerpHex(pal.bot, "#64748b", 0.70 * precipW);
         } else {
-            // Ciel couvert : ardoise argentée / nacre
-            const overcastFactor = clamp01((cloudCover - 15) / 75) * W.day;
-            pal.top = lerpHex(pal.top, "#475569", overcastFactor * 0.85);
-            pal.mid = lerpHex(pal.mid, "#64748b", overcastFactor * 0.80);
-            pal.bot = lerpHex(pal.bot, "#cbd5e1", overcastFactor * 0.75);
+            // Ciel couvert : voile gris nacré uniforme. Dès ~65 % de nébulosité, le bleu du ciel clair a totalement disparu.
+            const overcastFactor = clamp01((cloudCover - 10) / 55) * W.day;
+            pal.top = lerpHex(pal.top, "#adb7c3", overcastFactor);
+            pal.mid = lerpHex(pal.mid, "#bdc5cf", overcastFactor);
+            pal.bot = lerpHex(pal.bot, "#d3d8df", overcastFactor);
         }
 
         // Crépuscule : les nuages sont éclairés par le Soleil (rose, ambre) ; le fond du ciel reste bleu en haut
@@ -438,10 +440,10 @@ function buildAtmosphericSvgLayers(
     // Teintes jour / crépuscule / nuit, interpolées en continu
     const cloudHighlight = mixByWeights(W, "#ffffff", "#fed7aa", "#475569");
     const cloudSunRim = mixByWeights(W, "#ffffff", "#fef08a", "#64748b");
-    const cloudMid = mixByWeights(W, "#f1f5f9", "#fdba74", "#334155");
-    const cloudBase = mixByWeights(W, "#cbd5e1", "#9a3412", "#0f172a");
-    const deckColor = mixByWeights(W, "#e2e8f0", "#c2410c", "#1e293b");
-    const deckShade = mixByWeights(W, "#94a3b8", "#7c2d12", "#090d16");
+    const cloudMid = mixByWeights(W, "#f1f5f9", "#f3d6c4", "#334155");
+    const cloudBase = mixByWeights(W, "#cbd5e1", "#a58a92", "#0f172a");
+    const deckColor = mixByWeights(W, "#e2e8f0", "#dccfd0", "#1e293b");
+    const deckShade = mixByWeights(W, "#bcc7d6", "#b3a2aa", "#090d16");
 
     // 1. Cirrus fins soyeux d'altitude (haute troposphère 7-13 km, ancrés à la crête dynamique du ciel)
     if (high > 15 || (effectiveCloud >= 12 && effectiveCloud < 55)) {
@@ -675,28 +677,37 @@ function buildAtmosphericSvgLayers(
     if (effectiveCloud >= 50) {
         const deckFactor = Math.min(1.0, (effectiveCloud - 45) / 55);
         const deckOp1 = (0.35 + deckFactor * 0.40).toFixed(2);
-        const deckOp2 = (0.25 + deckFactor * 0.35).toFixed(2);
+        const deckOp2 = (0.15 + deckFactor * 0.22).toFixed(2);
         const deckOp3 = (0.20 + deckFactor * 0.32).toFixed(2);
-        const deckOp4 = (0.15 + deckFactor * 0.28).toFixed(2);
+        const deckOp4 = (0.10 + deckFactor * 0.18).toFixed(2);
 
         const zenithDeck = viewBoxY < 48
             ? `<path d="M-50,${viewBoxY - 20} L 1520,${viewBoxY - 20} L 1520,70 C 1280,54 1020,38 750,48 C 480,58 220,38 -50,65 Z" fill="${deckColor}" opacity="${deckOp1}"/>`
             : "";
 
+        // Chaque bande s'estompe en haut ET en bas (dégradé vertical) : aucun bord net dans le ciel
+        const fade = (id: string, color: string) =>
+            `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">` +
+            `<stop offset="0" stop-color="${color}" stop-opacity="0"/>` +
+            `<stop offset="0.5" stop-color="${color}" stop-opacity="1"/>` +
+            `<stop offset="1" stop-color="${color}" stop-opacity="0"/>` +
+            `</linearGradient>`;
+
         elements +=
+            `<defs>${fade("wa-deck-light", deckColor)}${fade("wa-deck-shade", deckShade)}</defs>` +
             `<g id="wa-overcast-deck">` +
             zenithDeck +
-            `<path d="M-50,65 C 220,38 480,58 750,48 C 1020,38 1280,54 1520,48 L 1520,118 C 1200,132 850,112 550,120 C 280,126 80,116 -50,122 Z" fill="${deckColor}" opacity="${deckOp1}"/>` +
-            `<path d="M-50,110 C 280,88 620,112 900,98 C 1180,86 1380,108 1520,102 L 1520,165 C 1120,180 720,160 420,172 C 180,180 50,165 -50,170 Z" fill="${deckShade}" opacity="${deckOp2}"/>` +
-            `<path d="M-50,158 C 240,140 580,164 880,150 C 1160,138 1360,160 1520,152 L 1520,225 C 1160,238 780,218 460,230 C 200,238 60,225 -50,228 Z" fill="${deckColor}" opacity="${deckOp3}"/>` +
-            `<path d="M-50,215 C 260,198 620,220 920,208 C 1200,196 1380,218 1520,212 L 1520,310 C 1180,325 820,305 480,318 C 220,326 70,312 -50,316 Z" fill="${deckShade}" opacity="${deckOp4}"/>` +
+            `<path d="M-50,65 C 220,38 480,58 750,48 C 1020,38 1280,54 1520,48 L 1520,118 C 1200,132 850,112 550,120 C 280,126 80,116 -50,122 Z" fill="url(#wa-deck-light)" opacity="${deckOp1}"/>` +
+            `<path d="M-50,110 C 280,88 620,112 900,98 C 1180,86 1380,108 1520,102 L 1520,165 C 1120,180 720,160 420,172 C 180,180 50,165 -50,170 Z" fill="url(#wa-deck-shade)" opacity="${deckOp2}"/>` +
+            `<path d="M-50,158 C 240,140 580,164 880,150 C 1160,138 1360,160 1520,152 L 1520,225 C 1160,238 780,218 460,230 C 200,238 60,225 -50,228 Z" fill="url(#wa-deck-light)" opacity="${deckOp3}"/>` +
+            `<path d="M-50,215 C 260,198 620,220 920,208 C 1200,196 1380,218 1520,212 L 1520,310 C 1180,325 820,305 480,318 C 220,326 70,312 -50,316 Z" fill="url(#wa-deck-shade)" opacity="${deckOp4}"/>` +
             `</g>`;
     }
 
     // 5. Voile d'aérosols (modulé par la visibilité réelle)
     const dustFactor = computeDustFactor(dust, aod, weather.visibilityM);
     if (dustFactor > 0.05) {
-        const hazeColor = mixByWeights(W, "#f1f5f9", "#fdba74", "#453424");
+        const hazeColor = mixByWeights(W, "#f1f5f9", "#f6dcc8", "#453424");
         const hazeNightDamp = 1 - 0.35 * W.night;
         const hazeIntensity = (Math.min(0.5, 0.12 + dustFactor * 0.40) * hazeNightDamp).toFixed(2);
         elements +=
@@ -943,6 +954,20 @@ export function computeDynamicBannerState(
     }
 
     const skyLuminance = getHexLuminance(sky.top);
+    // Fond réellement visible sous le logo (coin haut-gauche) : ciel + voile nuageux continu qui l'éclaircit
+    const effCloud = weather ? getEffectiveCloudCover(weather) : 0;
+    let logoBg = sky.top;
+    if (effCloud >= 50 && altitude >= DAY_ALT) {
+        const deckFactor = Math.min(1, (effCloud - 45) / 55);
+        logoBg = lerpHex(sky.top, "#e2e8f0", 0.35 + deckFactor * 0.40);
+    }
+    // Choix par contraste WCAG : on garde la variante la plus lisible (crème #F2E7D2 ou bleu pétrole #00798E)
+    const LOGO_CREAM_LUM = getHexLuminance("#F2E7D2");
+    const LOGO_PETROL_LUM = getHexLuminance("#00798E");
+    const bgLum = getHexLuminance(logoBg);
+    const contrastCream = (LOGO_CREAM_LUM + 0.05) / (bgLum + 0.05);
+    const contrastPetrol = (bgLum + 0.05) / (LOGO_PETROL_LUM + 0.05);
+    const logoVariant: "cream" | "petrol" = contrastPetrol > contrastCream ? "petrol" : "cream";
     const isSkyDark = skyLuminance < 0.45; // True pour ciel bleu azur (#0d47a1), crépuscule, nuit, pluie, etc.
 
     let phase: BannerCyclePhase;
@@ -1015,6 +1040,7 @@ export function computeDynamicBannerState(
             skyTop: sky.top,
             isSkyDark,
             logoColor,
+            logoVariant,
             badgeBg,
             badgeBorder,
             badgeText,
