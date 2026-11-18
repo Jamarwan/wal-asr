@@ -35,3 +35,5 @@ docs/*
 !docs/ar/pdf/
 !docs/ar/pdf/*.pdf
 *.docx
+fichiers_temps/
+fichiers_temporaires/
