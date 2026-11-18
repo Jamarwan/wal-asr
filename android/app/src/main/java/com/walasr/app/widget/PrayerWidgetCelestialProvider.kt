@@ -187,9 +187,10 @@ class PrayerWidgetCelestialProvider : AppWidgetProvider() {
 
                     // 3. Télémétrie astronomique & Rendu de la Bannière Céleste Dynamique
                     val astronomyJson = json.optJSONObject("astronomy")
-                    val computedSunAlt = BannerWidgetRenderer.computeSunAltitude(now, json)
+                    val computedSunAlt = BannerWidgetRenderer.resolveSunAltitude(now, json)
                     val sunAlt = computedSunAlt
-                    val isNight = sunAlt < -6f
+                    val isNight = BannerWidgetRenderer.resolveIsNight(json, sunAlt)
+                    PrayerWidgetSyncManager.refreshDataIfTwilight(context, now, json)
 
                     val bannerBitmap = BannerWidgetRenderer.renderBannerBitmap(
                         context = context,

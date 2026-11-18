@@ -25,6 +25,10 @@ object PrayerWidgetSyncManager {
     private const val KEY_LAST_DATA_REFRESH = "last_data_refresh"
     private const val SYSTEM_REFRESH_DEBOUNCE_MS = 10_000L
     private const val DATA_REFRESH_INTERVAL_MS = 3 * 60 * 1000L
+    /** Cadence de régénération du SVG de la bannière pendant les crépuscules (les couleurs y changent vite). */
+    private const val TWILIGHT_DATA_REFRESH_INTERVAL_MS = 5 * 60 * 1000L
+    private const val TWILIGHT_MIN_ALT = -14f
+    private const val TWILIGHT_MAX_ALT = 8f
     @Volatile
     private var isRegistered = false
     private val refreshLock = Any()
@@ -128,6 +132,40 @@ object PrayerWidgetSyncManager {
         )
         return providers.any { provider ->
             manager.getAppWidgetIds(ComponentName(context, provider)).isNotEmpty()
+        }
+    }
+
+    /**
+     * Régénère le SVG de la bannière (tâche JS en arrière-plan) toutes les 5 minutes pendant les crépuscules,
+     * déclenché par le rendu minute des widgets. Hors crépuscule, la cadence reste événementielle.
+     * Fenêtre volontairement large (−14° à +8°) : l'estimation par les horaires de prière peut s'écarter de ~4°.
+     * Le plancher partagé KEY_LAST_DATA_REFRESH évite toute boucle (la sync JS rappelle le rendu du widget).
+     */
+    fun refreshDataIfTwilight(context: Context, now: java.util.Calendar, json: org.json.JSONObject) {
+        try {
+            val appContext = context.applicationContext ?: context
+            val estimated = BannerWidgetRenderer.computeSunAltitude(now, json)
+            val exact = json.optJSONObject("astronomy")
+                ?.takeIf { it.has("sunAlt") && !it.isNull("sunAlt") }
+                ?.optDouble("sunAlt")?.toFloat()
+            val inTwilight = estimated in TWILIGHT_MIN_ALT..TWILIGHT_MAX_ALT ||
+                (exact != null && exact in TWILIGHT_MIN_ALT..TWILIGHT_MAX_ALT)
+            if (!inTwilight) return
+
+            val nowMs = System.currentTimeMillis()
+            val shouldRefresh = synchronized(refreshLock) {
+                val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                val last = prefs.getLong(KEY_LAST_DATA_REFRESH, 0L)
+                val due = nowMs < last || nowMs - last >= TWILIGHT_DATA_REFRESH_INTERVAL_MS
+                if (due) prefs.edit().putLong(KEY_LAST_DATA_REFRESH, nowMs).apply()
+                due
+            }
+            if (shouldRefresh) {
+                Log.d(TAG, "Twilight data refresh (sunAlt≈$estimated)")
+                startBackgroundDataRefresh(appContext)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Twilight data refresh check failed", e)
         }
     }
 

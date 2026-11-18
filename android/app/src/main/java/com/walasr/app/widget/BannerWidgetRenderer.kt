@@ -407,6 +407,25 @@ object BannerWidgetRenderer {
     }
 
     /**
+     * Hauteur du Soleil utilisée par le widget : on privilégie la valeur exacte calculée par l'application
+     * (charge utile « astronomy.sunAlt », même source que le SVG de la bannière). L'estimation par les
+     * horaires de prière ne sert que de repli quand la position est inconnue.
+     */
+    fun resolveSunAltitude(now: Calendar, json: JSONObject): Float {
+        val exact = json.optJSONObject("astronomy")?.takeIf { it.has("sunAlt") && !it.isNull("sunAlt") }?.optDouble("sunAlt")
+        return if (exact != null && !exact.isNaN()) exact.toFloat() else computeSunAltitude(now, json)
+    }
+
+    /**
+     * État jour/nuit cohérent avec le SVG de la charge utile : même valeur que celle de l'application,
+     * pour que le SVG complet (astres, nuages) ne soit plus écarté dans les crépuscules.
+     */
+    fun resolveIsNight(json: JSONObject, sunAlt: Float): Boolean {
+        val hasPayloadSvg = json.has("bannerSvgXml") && !json.isNull("bannerSvgXml") && json.optString("bannerSvgXml").isNotEmpty()
+        return if (hasPayloadSvg && json.has("bannerIsNight")) json.optBoolean("bannerIsNight", false) else sunAlt < -6f
+    }
+
+    /**
      * Estimation continue de la hauteur du soleil selon les prières si la géolocalisation manque.
      */
     fun computeSunAltitude(now: Calendar, json: JSONObject): Float {
