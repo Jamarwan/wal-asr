@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { View, ScrollView } from 'react-native';
 import { CalendarCard } from './CalendarCard';
 import { YunusVerseCard } from './YunusVerseCard';
 import { MoonDetailView } from './MoonDetailView';
@@ -21,6 +21,8 @@ interface MoonTabContainerProps {
   utcOffsetSeconds: number;
   onOpenQuranToAyah?: (surah: number, ayah: number) => void;
   onPlayAyah?: (surah: number, ayah: number) => void;
+  scrollRef?: React.RefObject<ScrollView | null>;
+  focusPhasesRequest?: number;
 }
 
 export function MoonTabContainer({
@@ -36,6 +38,8 @@ export function MoonTabContainer({
   utcOffsetSeconds,
   onOpenQuranToAyah,
   onPlayAyah,
+  scrollRef,
+  focusPhasesRequest,
 }: MoonTabContainerProps) {
   const locationDate = getLocationDateParts(now, timeZone, utcOffsetSeconds);
   const locationDayKey = `${locationDate.year}-${locationDate.month}-${locationDate.day}`;
@@ -67,6 +71,8 @@ export function MoonTabContainer({
         timezone={timeZone}
         utcOffsetSeconds={utcOffsetSeconds}
         isActive={isActive}
+        scrollRef={scrollRef}
+        focusPhasesRequest={focusPhasesRequest}
         onOpenQuranToAyah={onOpenQuranToAyah}
         onPlayAyah={onPlayAyah}
       />

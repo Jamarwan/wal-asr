@@ -9,7 +9,9 @@ import {
   LayoutAnimation,
   Platform,
   UIManager,
+  ScrollView,
 } from 'react-native';
+import { scrollToSection } from '../lib/scrollToSection';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -57,6 +59,10 @@ import {
 } from '../lib/i18n/translations';
 
 interface Props {
+  /** ScrollView principale de l'application (pour le défilement vers une section) */
+  scrollRef?: React.RefObject<ScrollView | null>;
+  /** Identifiant d'une demande de défilement vers la carte Phases du cycle (0 / absent = aucune) */
+  focusPhasesRequest?: number;
   isActive?: boolean;
   lat: number;
   lon: number;
@@ -238,6 +244,8 @@ function formatLocationLocalTime(
 const QUARTER_TO_CODE = ['NEW_MOON', 'FIRST_QUARTER', 'FULL_MOON', 'LAST_QUARTER'];
 
 export const MoonDetailView: React.FC<Props> = ({
+  scrollRef,
+  focusPhasesRequest,
   isActive = true,
   lat,
   lon,
@@ -255,6 +263,11 @@ export const MoonDetailView: React.FC<Props> = ({
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
   const isRTL = t.isRTL;
+  const phasesSectionRef = useRef<View>(null);
+  useEffect(() => {
+    if (!focusPhasesRequest) return;
+    return scrollToSection(scrollRef, phasesSectionRef);
+  }, [focusPhasesRequest]);
   const [now, setNow] = useState(new Date());
   const [weatherCache, setWeatherCache] = useState<CurrentWeather | null>(null);
   // Météo La Mecque (jamais le cache de la position locale) ; null = indisponible → aucun ajustement
@@ -1351,6 +1364,8 @@ export const MoonDetailView: React.FC<Props> = ({
         {/* Calendrier des 4 prochaines phases majeures avec heures exactes (Fond noir spatial pur #000000 natif NASA) */}
         {upcomingQuarters.length > 0 && (
           <View
+            ref={phasesSectionRef}
+            collapsable={false}
             style={[
               styles.quartersCard,
               {

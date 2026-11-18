@@ -307,6 +307,9 @@ function MainScreen({
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [hasVisitedMoon, setHasVisitedMoon] = useState(false);
   const previousTabRef = useRef<Tab>('dashboard');
+  // Demandes de défilement vers une section précise après navigation depuis les cartes Éphémérides de l'accueil
+  const [focusTwilightsRequest, setFocusTwilightsRequest] = useState(0);
+  const [focusPhasesRequest, setFocusPhasesRequest] = useState(0);
 
   const dismissQibla = useCallback(() => {
     if (activeTab === 'qibla') {
@@ -1040,6 +1043,10 @@ function MainScreen({
     if (tabKey === 'moon') {
       setHasVisitedMoon(true);
     }
+    // Toute navigation ordinaire annule une éventuelle demande de défilement vers une section
+    // (les cartes de l'accueil la redéfinissent juste après l'appel).
+    setFocusTwilightsRequest(0);
+    setFocusPhasesRequest(0);
     setActiveTab(tabKey);
     mainScrollRef.current?.scrollTo({ y: 0, animated: false });
   };
@@ -1379,8 +1386,14 @@ function MainScreen({
                   date={now}
                   cityName={activeCityName}
                   isActive={activeTab === 'dashboard'}
-                  onPressSun={() => handleSelectTab('prayers')}
-                  onPressMoon={() => handleSelectTab('moon')}
+                  onPressSun={() => {
+                    handleSelectTab('prayers');
+                    setFocusTwilightsRequest(Date.now());
+                  }}
+                  onPressMoon={() => {
+                    handleSelectTab('moon');
+                    setFocusPhasesRequest(Date.now());
+                  }}
                   language={settings.language}
                   showSkyConditions={false}
                   onOpenQuranToAyah={(surah, ayah) => {
@@ -1425,6 +1438,8 @@ function MainScreen({
                 }}
               />
               <SunDetailView
+                scrollRef={mainScrollRef}
+                focusTwilightsRequest={focusTwilightsRequest}
                 lat={activeLat}
                 lon={activeLon}
               timeZone={activeTimeZone}
@@ -1480,6 +1495,8 @@ function MainScreen({
           {hasVisitedMoon ? (
             <View style={{ display: activeTab === 'moon' ? 'flex' : 'none' }}>
               <MoonTabContainer
+                scrollRef={mainScrollRef}
+                focusPhasesRequest={focusPhasesRequest}
                 isActive={activeTab === 'moon'}
                 now={now}
                 settings={settings}

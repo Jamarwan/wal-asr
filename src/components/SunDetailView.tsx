@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ActivityIndicator } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Image, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
+import { scrollToSection } from '../lib/scrollToSection';
 import * as Astronomy from 'astronomy-engine';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
@@ -50,6 +51,10 @@ interface Props {
   temperatureUnit?: TemperatureUnit;
   onOpenQuranToAyah?: (surahNumber: number, ayahNumber: number) => void;
   onPlayAyah?: (surahNumber: number, ayahNumber: number) => void;
+  /** ScrollView principale de l'application (pour le défilement vers une section) */
+  scrollRef?: React.RefObject<ScrollView | null>;
+  /** Identifiant d'une demande de défilement vers la carte Crépuscules (0 / absent = aucune) */
+  focusTwilightsRequest?: number;
 }
 
 type CelestialViewMode = 'sun' | 'dscovr';
@@ -117,9 +122,16 @@ export const SunDetailView: React.FC<Props> = ({
   temperatureUnit = 'C',
   onOpenQuranToAyah,
   onPlayAyah,
+  scrollRef,
+  focusTwilightsRequest,
 }) => {
   const { theme, isDark } = useTheme();
   const t = getTranslation(language);
+  const twilightSectionRef = useRef<View>(null);
+  useEffect(() => {
+    if (!focusTwilightsRequest) return;
+    return scrollToSection(scrollRef, twilightSectionRef);
+  }, [focusTwilightsRequest]);
   const isRTL = t.isRTL;
   const [now, setNow] = useState(new Date());
 
@@ -717,6 +729,7 @@ export const SunDetailView: React.FC<Props> = ({
         </View>
 
         {/* Crépuscules Card: Civil, Nautique, Astronomique (Aube & Crépuscule du soir) */}
+        <View ref={twilightSectionRef} collapsable={false} style={{ width: '100%' }}>
         <GoldBorderCard
           borderWidth={1.5}
           borderRadius={16}
@@ -849,6 +862,7 @@ export const SunDetailView: React.FC<Props> = ({
             </View>
           </View>
         </GoldBorderCard>
+        </View>
 
         {/* Éphéméride solaire locale calculée par Astronomy Engine (modèle embarqué, pas JPL Horizons). */}
         <SolarEphemerisCard
