@@ -423,6 +423,7 @@ export function CalendarCard({
                 angle="diagonal"
                 innerBackgroundColor={theme.cardAlt}
                 style={{ flex: 1 }}
+                fillHeight
                 contentStyle={{ padding: 14, alignItems: 'center' }}
               >
                 <View style={[styles.blockBadgeRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -435,8 +436,9 @@ export function CalendarCard({
                 <Text style={[styles.dateDetailTitle, { color: theme.textPrimary }]}>
                   {dayOfWeekStr}
                 </Text>
-                <Text style={[styles.dateDetailSub, { color: theme.textSecondary }]}>
-                  {gregMonthStr} {isRTL ? toArabicDigits(gregYear) : gregYear}
+                {/* Mois et année sur deux lignes fixes : les deux cartes gardent la même hauteur quel que soit le nom du mois */}
+                <Text style={[styles.dateDetailSub, { color: theme.textSecondary }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
+                  {`${gregMonthStr}\n${isRTL ? toArabicDigits(gregYear) : gregYear}`}
                 </Text>
               </GoldBorderCard>
 
@@ -447,6 +449,7 @@ export function CalendarCard({
                 angle="diagonal"
                 innerBackgroundColor={theme.cardAlt}
                 style={{ flex: 1 }}
+                fillHeight
                 contentStyle={{ padding: 14, alignItems: 'center' }}
               >
                 <View style={[styles.blockBadgeRow, isRTL && { flexDirection: 'row-reverse' }]}>
@@ -459,10 +462,10 @@ export function CalendarCard({
                 <Text style={[styles.dateDetailTitle, { color: theme.textPrimary }]}>
                   {hijriDayStr}
                 </Text>
-                <Text style={[styles.dateDetailSub, { color: theme.textSecondary }]}>
+                <Text style={[styles.dateDetailSub, { color: theme.textSecondary }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                   {isRTL
-                    ? `${hijri.monthNameAr} ${toArabicDigits(hijri.year)} هـ`
-                    : `${hijri.monthName} ${hijri.year}`}
+                    ? `${hijri.monthNameAr}\n${toArabicDigits(hijri.year)} هـ`
+                    : `${hijri.monthName}\n${hijri.year}`}
                 </Text>
               </GoldBorderCard>
             </View>

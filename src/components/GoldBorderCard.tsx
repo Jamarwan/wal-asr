@@ -33,6 +33,8 @@ export interface GoldBorderCardProps {
   palette?: WalAsrGoldPalette;
   /** Callback déclenché lors du positionnement/dimensionnement */
   onLayout?: (event: LayoutChangeEvent) => void;
+  /** Le contour et le contenu occupent toute la hauteur du conteneur (cartes côte à côte de même hauteur) */
+  fillHeight?: boolean;
 }
 
 const GRADIENT_COORDS: Record<GoldGradientAngle, { start: { x: number; y: number }; end: { x: number; y: number } }> = {
@@ -58,6 +60,7 @@ export function GoldBorderCard({
   glow = false,
   palette,
   onLayout,
+  fillHeight = false,
 }: GoldBorderCardProps) {
   let themePalette: WalAsrGoldPalette = WALASR_GOLD_PALETTE;
   try {
@@ -90,6 +93,7 @@ export function GoldBorderCard({
         end={coords.end}
         style={[
           styles.gradientBorder,
+          fillHeight && { flex: 1 },
           {
             padding: borderWidth,
             borderRadius,
@@ -104,6 +108,7 @@ export function GoldBorderCard({
             end={coords.end}
             style={[
               styles.innerContent,
+              fillHeight && { flex: 1 },
               contentStyle,
               {
                 borderRadius: innerRadius,
@@ -116,6 +121,7 @@ export function GoldBorderCard({
           <View
             style={[
               styles.innerContent,
+              fillHeight && { flex: 1 },
               contentStyle,
               {
                 borderRadius: innerRadius,
