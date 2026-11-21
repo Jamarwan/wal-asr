@@ -5,6 +5,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { formatHijriUmmAlQura, HijriDateInfo, getHijriYearOverview, YEAR_ANCHORS } from '../lib/hijri';
 import { getTranslation, SupportedLanguage, toArabicDigits } from '../lib/i18n/translations';
 import { GoldBorderCard } from './GoldBorderCard';
+import { CalendarDateJump } from './CalendarDateJump';
 import { getLocationCalendarDate, getLocationDateParts } from '../lib/timeZoneUtils';
 
 interface Props {
@@ -109,6 +110,7 @@ export function CalendarCard({
   const followsTodayRef = useRef(true);
   const previousInitialDateKeyRef = useRef(initialDateKey);
   const [concordanceMode, setConcordanceMode] = useState<'month' | 'year'>('month');
+  const [jumpOpen, setJumpOpen] = useState(false);
   const selectedParts = getLocationDateParts(selectedDate, timeZone, utcOffsetSeconds);
   const selectedWeekday = new Date(Date.UTC(selectedParts.year, selectedParts.month - 1, selectedParts.day)).getUTCDay();
 
@@ -312,6 +314,16 @@ export function CalendarCard({
 
   return (
     <View style={[styles.card, style]}>
+      <CalendarDateJump
+        visible={jumpOpen}
+        onClose={() => setJumpOpen(false)}
+        onPick={(y, m, d) => selectDate(makeCalendarDate(y, m, d))}
+        language={language}
+        gregorian={{ y: selectedParts.year, m: selectedParts.month, d: selectedParts.day }}
+        hijri={{ y: hijri.year, m: hijri.monthIndex, d: hijri.day }}
+        timeZone={timeZone}
+        utcOffsetSeconds={utcOffsetSeconds}
+      />
       {/* Header with Title & Quick Day Navigator */}
       <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
         <GoldBorderCard
@@ -356,6 +368,29 @@ export function CalendarCard({
               </TouchableOpacity>
             </GoldBorderCard>
           )}
+
+          {/* Saisie d'une date précise (grégorienne ou hégirienne) */}
+          <GoldBorderCard
+            borderWidth={1.5}
+            borderRadius={10}
+            angle="diagonal"
+            innerBackgroundColor={theme.badgeBg}
+          >
+            <TouchableOpacity
+              style={[styles.dateJumpBtn, isToday && { paddingHorizontal: 9 }]}
+              onPress={() => setJumpOpen(true)}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ar' ? 'الانتقال إلى تاريخ' : language === 'en' ? 'Go to a date' : 'Aller à une date'}
+            >
+              <Ionicons name="calendar-number-outline" size={14} color="#f2e7d2" />
+              {isToday && (
+                <Text style={[styles.todayBadgeText, { color: '#f2e7d2' }]}>
+                  {`${String(selectedParts.day).padStart(2, '0')}/${String(selectedParts.month).padStart(2, '0')}/${selectedParts.year}`}
+                </Text>
+              )}
+            </TouchableOpacity>
+          </GoldBorderCard>
 
           <GoldBorderCard
             borderWidth={1.5}
@@ -964,6 +999,15 @@ const styles = StyleSheet.create({
     height: 28,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  dateJumpBtn: {
+    height: 28,
+    minWidth: 28,
+    paddingHorizontal: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
   },
   todayBadgeContent: {
     height: 28,

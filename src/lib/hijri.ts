@@ -228,3 +228,47 @@ export function formatHijriUmmAlQura(
     }
   }
 }
+
+/** Années hégiriennes pour lesquelles le 1er Mouharram est ancré (YEAR_ANCHORS) : bornes de la conversion inverse. */
+export function getHijriConversionRange(): { min: number; max: number } {
+  const ys = Object.keys(YEAR_ANCHORS).map(Number);
+  return { min: Math.min(...ys), max: Math.max(...ys) };
+}
+
+/** Nombre de jours (29 ou 30) du mois hégirien donné (Oumm al-Qura), ou null hors des années prises en charge. */
+export function getHijriMonthLength(year: number, month: number): number | null {
+  const m = getHijriYearMonths(year)?.[month - 1];
+  return m ? m.daysInMonth : null;
+}
+
+function getHijriYearMonths(year: number): HijriMonthSummary[] | null {
+  const anchor = YEAR_ANCHORS[year];
+  if (!anchor) return null;
+  try {
+    const ov = getHijriYearOverview(new Date(anchor + 'T12:00:00Z'));
+    return ov.year === year ? ov.months : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Conversion inverse : date hégirienne (Oumm al-Qura) → date grégorienne.
+ * Retourne un instant UTC à midi (AAAA-MM-JJ du calendrier grégorien), ou null si la date n'existe pas
+ * (mois hors 1–12, jour hors du mois, année non prise en charge).
+ */
+export function hijriToGregorian(year: number, month: number, day: number): Date | null {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return null;
+  const months = getHijriYearMonths(year);
+  const m = months?.[month - 1];
+  if (!m || day < 1 || day > m.daysInMonth) return null;
+  return new Date(m.startDate.getTime() + (day - 1) * 86400000);
+}
+
+/** Plage de dates grégoriennes prise en charge par la conversion (du 1er Mouharram ancré au dernier jour de la dernière année ancrée). */
+export function getSupportedGregorianRange(): { start: Date; end: Date } {
+  const { min, max } = getHijriConversionRange();
+  const start = hijriToGregorian(min, 1, 1)!;
+  const end = hijriToGregorian(max, 12, getHijriMonthLength(max, 12) ?? 29)!;
+  return { start, end };
+}
