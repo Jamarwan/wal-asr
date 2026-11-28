@@ -15,6 +15,7 @@
 
 [تنزيل ملف APK](https://github.com/Jamarwan/wal-asr/releases/latest/download/walasr.apk) ·
 [جميع الإصدارات](https://github.com/Jamarwan/wal-asr/releases) ·
+[الموقع الإلكتروني](https://wal-asr-site.vercel.app/) ·
 [Français](README.md) · [English](README.en.md)
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.walasr.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FJamarwan%2Fwal-asr%22%2C%22author%22%3A%22Jamarwan%22%2C%22name%22%3A%22Wal-Asr%22%7D"><img src="assets/badges/obtainium.png" height="38" alt="تثبيت والعصر عبر Obtainium" /></a>
