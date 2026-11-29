@@ -4,7 +4,7 @@
 <br><br>
 <img src="assets/walasr-logo-petrol-header.png" width="320" alt="Logo Wal-Asr bleu pétrole" />
 
-**Un compagnon islamique qui réunit horaires de prière, lecture du St Coran et outils d'observation du ciel.**
+**Un compagnon islamique qui réunit horaires de prière, lecture du St Coran et outils d'observation du ciel, avec les règles du fiqh et les références coraniques qui les fondent.**
 
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jamarwan/wal-asr/releases/latest)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?logo=react&logoColor=black)](https://reactnative.dev/)

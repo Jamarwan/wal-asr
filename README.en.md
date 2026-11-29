@@ -4,7 +4,7 @@
 <br><br>
 <img src="assets/walasr-logo-petrol-header.png" width="320" alt="Wal-Asr petrol-blue logo" />
 
-**An Islamic companion bringing together prayer times, reading the Holy Quran, and tools for exploring the sky.**
+**An Islamic companion bringing together prayer times, reading the Holy Quran, and tools for exploring the sky, with the fiqh rules and Quranic references that underpin them.**
 
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jamarwan/wal-asr/releases/latest)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?logo=react&logoColor=black)](https://reactnative.dev/)

@@ -6,7 +6,7 @@
 <br><br>
 <img src="assets/walasr_logo_ar_petrol.png" width="300" alt="شعار والعصر بالخط العربي" />
 
-**رفيق إسلامي يجمع بين مواقيت الصلاة وقراءة القرآن الكريم وأدوات استكشاف السماء.**
+**رفيق إسلامي يجمع بين مواقيت الصلاة وقراءة القرآن الكريم وأدوات استكشاف السماء، مع قواعد الفقه والمراجع القرآنية التي تقوم عليها.**
 
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/Jamarwan/wal-asr/releases/latest)
 [![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?logo=react&logoColor=black)](https://reactnative.dev/)
