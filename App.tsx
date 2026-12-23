@@ -69,7 +69,7 @@ import { CelestialVerseCard } from './src/components/CelestialVerseCard';
 import { WeatherVerseCard } from './src/components/WeatherVerseCard';
 import { AlwaysOnDisplayModal } from './src/components/AlwaysOnDisplayModal';
 import { AodIcon } from './src/components/AodIcon';
-import { aodEventEmitter } from './src/native/AodModule';
+import { aodEventEmitter, getAodModule } from './src/native/AodModule';
 import { useQuranAudio } from './src/quran/useQuranAudio';
 import {
   togglePlaySingleAyah,
@@ -387,6 +387,10 @@ function MainScreen({
   const [quranModalVisible, setQuranModalVisible] = useState(false);
   const [surahPickerVisible, setSurahPickerVisible] = useState(false);
   const [aodVisible, setAodVisible] = useState(false);
+  // Évite de rouvrir l'AOD en boucle si l'utilisateur vient de le fermer pendant la même charge
+  const aodDismissedForChargeRef = useRef(false);
+  const settingsModalVisibleRef = useRef(false);
+  settingsModalVisibleRef.current = settingsModalVisible;
   const quranAudio = useQuranAudio();
   const [floatingDismissed, setFloatingDismissed] = useState(false);
   const [isFloatingPlayerMinimized, setIsFloatingPlayerMinimized] = useState(false);
@@ -400,16 +404,48 @@ function MainScreen({
     }
   }, [settings.quranSettings?.reciterId]);
 
-  // Détection du branchement chargeur pour déclenchement automatique de la Veilleuse OLED (AOD)
+  // Détection du chargeur (au démarrage, au retour au premier plan et au branchement) pour la Veilleuse OLED (AOD)
   useEffect(() => {
-    if (!aodEventEmitter) return;
-    const sub = aodEventEmitter.addListener('onPowerConnected', () => {
+    const aod = getAodModule();
+    const checkInitialOrForeground = () => {
+      if (!aod || typeof aod.isCharging !== 'function') return;
+      aod.isCharging()
+        .then((charging) => {
+          if (!charging) {
+            aodDismissedForChargeRef.current = false;
+            return;
+          }
+          if (
+            settings.aodAutoOnCharging &&
+            !aodDismissedForChargeRef.current &&
+            !settingsModalVisibleRef.current
+          ) {
+            setAodVisible(true);
+          }
+        })
+        .catch(() => {});
+    };
+
+    checkInitialOrForeground();
+
+    const appStateSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') checkInitialOrForeground();
+    });
+
+    const connectSub = aodEventEmitter?.addListener('onPowerConnected', () => {
+      aodDismissedForChargeRef.current = false;
       if (settings.aodAutoOnCharging) {
         setAodVisible(true);
       }
     });
+    const disconnectSub = aodEventEmitter?.addListener('onPowerDisconnected', () => {
+      aodDismissedForChargeRef.current = false;
+    });
+
     return () => {
-      sub.remove();
+      appStateSub.remove();
+      connectSub?.remove();
+      disconnectSub?.remove();
     };
   }, [settings.aodAutoOnCharging]);
 
@@ -1704,7 +1740,10 @@ function MainScreen({
       {/* ── Always-On Display (Veilleuse OLED) Modal ── */}
       <AlwaysOnDisplayModal
         visible={aodVisible}
-        onClose={() => setAodVisible(false)}
+        onClose={() => {
+          aodDismissedForChargeRef.current = true;
+          setAodVisible(false);
+        }}
         prayer={prayer}
         cityName={activeCityName}
         hijri={hijri}

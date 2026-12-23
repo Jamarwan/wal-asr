@@ -44,7 +44,13 @@ class WalAsrDreamService : DreamService() {
         super.onAttachedToWindow()
         isInteractive = true
         isFullscreen = true
-        setScreenBright(false)
+        // Garde le rétroéclairage lisible (sur LCD comme le Redmi 13C, setScreenBright(false) chute à ~0,3 %)
+        setScreenBright(true)
+        window?.let { w ->
+            val lp = w.attributes
+            lp.screenBrightness = 0.18f
+            w.attributes = lp
+        }
 
         setContentView(R.layout.dream_always_on_display)
         contentView = findViewById(R.id.dream_content)
