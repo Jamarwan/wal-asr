@@ -38,3 +38,14 @@ docs/*
 fichiers_temps/
 fichiers_temporaires/
 assets/walasr_branding/AI/
+reports/
+audit-report.*
+moon-frames-report.json
+scripts/patches/
+.env*
+!.env.example
+*.keystore
+!android/app/debug.keystore
+*.jks
+*.p12
+*.pem
