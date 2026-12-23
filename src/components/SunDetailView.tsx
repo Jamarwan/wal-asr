@@ -205,7 +205,6 @@ export const SunDetailView: React.FC<Props> = ({
 
   const frames = nasaData?.frames || [];
   const currentFrame = frames.length > 0 ? frames[Math.min(selectedFrameIndex, frames.length - 1)] : null;
-  const isRealEpicFrame = !earthImageError && Boolean(currentFrame && (currentFrame.hdUrl || currentFrame.thumbUrl));
 
   return (
     <View style={styles.container}>
@@ -394,10 +393,7 @@ export const SunDetailView: React.FC<Props> = ({
                   setEarthImageError(true);
                   setEarthLoading(false);
                 }}
-                style={[
-                  styles.earthPhoto,
-                  isRealEpicFrame && styles.earthPhotoScaled,
-                ]}
+                style={styles.earthPhoto}
                 resizeMode="contain"
               />
               {earthLoading && (
@@ -1077,9 +1073,6 @@ const styles = StyleSheet.create({
   earthPhoto: {
     width: 240,
     height: 240,
-  },
-  earthPhotoScaled: {
-    transform: [{ scale: 1.25 }],
   },
   imageLoadingOverlay: {
     ...StyleSheet.absoluteFillObject,
