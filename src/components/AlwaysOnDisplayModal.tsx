@@ -14,6 +14,7 @@ import {
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WALASR_FOREGROUND_SVG_INLINED } from '../assets/walasrSvg';
 import { inlineGradientHrefs } from '../assets/svgUtils';
 import { CurrentWeather, TemperatureUnit, formatTemperature } from '../lib/weatherService';
@@ -100,6 +101,9 @@ export function AlwaysOnDisplayModal({
   const [pixelShift, setPixelShift] = useState({ x: 0, y: 0 });
 
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const insets = useSafeAreaInsets();
+  // Marge haute réelle : certains systèmes (MIUI, encoche) affichent la barre d'état malgré StatusBar hidden
+  const controlsTop = Math.max(insets.top, StatusBar.currentHeight ?? 0, 24) + 16;
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   // Gestion du Keep Awake (maintien de l'écran allumé pendant le mode AOD)
@@ -266,7 +270,7 @@ export function AlwaysOnDisplayModal({
         <View style={styles.container}>
           {/* Barre de contrôle supérieure (s'affiche au toucher, disparaît seule) */}
           {showControls && (
-            <View style={[styles.topControlBar, isRTL && { flexDirection: 'row-reverse' }]}>
+            <View style={[styles.topControlBar, { top: controlsTop }, isRTL && { flexDirection: 'row-reverse' }]}>
               <TouchableOpacity
                 style={[styles.controlPill, isRTL && { flexDirection: 'row-reverse' }]}
                 onPress={() => {
